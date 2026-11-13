@@ -6,11 +6,27 @@
              x:DataType="vm:TestSuitesViewModel">
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Header: the test name and its place in the suite, previous and next, the way back, and the one accent button Save Test -->
+        <!-- Header: the way back first (Back To Suite Home for a suite test, Back To Test Library for a library test), the test
+             name and its place in the suite, previous and next, and the one accent button Save Test -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackMd" VerticalAlignment="Center">
-                    <TextBlock Classes="PageTitle" Text="{Binding ActiveEditor.Name}" VerticalAlignment="Center" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Panel Grid.Column="0" VerticalAlignment="Center">
+                    <Button Classes="Outline" Command="{Binding BackToSuiteCommand}" IsVisible="{Binding ShowSuiteLinks}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back To Suite Home" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" Command="{Binding BackToLibraryCommand}" IsVisible="{Binding IsLibraryEdit}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back To Test Library" />
+                        </StackPanel>
+                    </Button>
+                </Panel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackMd" VerticalAlignment="Center">
+                    <TextBlock Classes="PageTitle" Text="{Binding ActiveEditor.Name}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ActiveEditor.Name}" />
                     <Border Classes="StatusBadge Neutral"
                             IsVisible="{Binding EditingLayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <TextBlock Text="{Binding EditingLayerName, StringFormat='Layer: {0}'}" />
@@ -20,7 +36,7 @@
                     </Border>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
                     <Button Classes="Outline IconButton" ToolTip.Tip="Previous Test"
                             Command="{Binding PreviousTestCommand}" IsVisible="{Binding ShowSuiteLinks}">
                         <LucideIcon Kind="ChevronLeft" />
@@ -28,18 +44,6 @@
                     <Button Classes="Outline IconButton" ToolTip.Tip="Next Test"
                             Command="{Binding NextTestCommand}" IsVisible="{Binding ShowSuiteLinks}">
                         <LucideIcon Kind="ChevronRight" />
-                    </Button>
-                    <Button Classes="Outline" Command="{Binding BackToSuiteCommand}" IsVisible="{Binding ShowSuiteLinks}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back To Tests" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="Outline" Command="{Binding BackToLibraryCommand}" IsVisible="{Binding IsLibraryEdit}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back To Test Library" />
-                        </StackPanel>
                     </Button>
                     <Button Classes="Primary" Command="{Binding ActiveSaveCommand}">
                         <StackPanel Classes="ButtonContent">

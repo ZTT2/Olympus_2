@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
@@ -24,19 +27,9 @@ public partial class PageEditorView : UserControl
     private void OnAddTable(object? sender, RoutedEventArgs e) => Editor?.AddTable();
     private void OnAddOpenTable(object? sender, RoutedEventArgs e) => Editor?.AddTable(true);
 
-    private void OnRemoveTable(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PageTableEditorViewModel table) Editor?.RemoveTable(table.Id);
-    }
-
     private void OnAddCell(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { Tag: string kind }) Editor?.AddCell(kind);
-    }
-
-    private void OnRemoveCell(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PageCellEditorViewModel cell) Editor?.RemoveCell(cell.Id);
     }
 
     private void OnCellLabelLostFocus(object? sender, RoutedEventArgs e)
@@ -47,11 +40,6 @@ public partial class PageEditorView : UserControl
     }
 
     // ----- columns -----
-
-    private void OnAddColumn(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control { Tag: string kind } control && TableOf(control) is { } table) table.AddColumn(kind);
-    }
 
     private void OnRemoveColumn(object? sender, RoutedEventArgs e)
     {
@@ -111,16 +99,6 @@ public partial class PageEditorView : UserControl
 
     // ----- meter file mapping -----
 
-    private void OnAddImportMapping(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control control) TableOf(control)?.AddImportMapping();
-    }
-
-    private void OnRemoveImportMapping(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control control) TableOf(control)?.RemoveImportMapping();
-    }
-
     private void OnImportAliasLostFocus(object? sender, RoutedEventArgs e)
     {
         if (sender is not TextBox { DataContext: ImportAlias alias } box || TableOf(box) is not { } table) return;
@@ -132,26 +110,94 @@ public partial class PageEditorView : UserControl
 
     private void OnRevertPage(object? sender, RoutedEventArgs e) => Editor?.RevertToBase(null, null);
 
-    private void OnRevertTable(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PageTableEditorViewModel table) Editor?.RevertToBase(table.Id, null);
-    }
-
-    private void OnRevertColumn(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control { DataContext: LayerItemTag item } control && TableOf(control) is { } table) Editor?.RevertToBase(table.Id, item.Id);
-    }
-
-    private void OnRevertCell(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is PageCellEditorViewModel cell) Editor?.RevertToBase(null, cell.Id);
-    }
-
     private void OnRevertRemoved(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.DataContext is not RemovedItem item) return;
         if (item.TableId is not null) Editor?.RevertToBase(item.TableId, null);
         else Editor?.RevertToBase(null, item.CellId);
+    }
+
+    // ----- card menus (finding 30): one Add menu and one "⋯" menu per card, filled each time they open -----
+
+    private void OnTableAddMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is MenuFlyout menu && menu.Target?.DataContext is PageTableEditorViewModel table) Fill(menu, TableAddMenu(table));
+    }
+
+    private void OnTableMoreMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is MenuFlyout menu && menu.Target?.DataContext is PageTableEditorViewModel table) Fill(menu, TableMoreMenu(table));
+    }
+
+    private void OnCellMoreMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is MenuFlyout menu && menu.Target?.DataContext is PageCellEditorViewModel cell) Fill(menu, CellMoreMenu(cell));
+    }
+
+    private static void Fill(MenuFlyout menu, IEnumerable<Control> items)
+    {
+        menu.Items.Clear();
+        foreach (var item in items) menu.Items.Add(item);
+    }
+
+    /// <summary>The Add menu of a table card: the four column kinds, then the meter file mapping while the table has none.</summary>
+    public static IReadOnlyList<Control> TableAddMenu(PageTableEditorViewModel table)
+    {
+        var items = new List<Control>
+        {
+            Item("Add reading column", table.AddColumnOfKindCommand, PageColumn.Reading),
+            Item("Add calculated column", table.AddColumnOfKindCommand, PageColumn.Calculated),
+            Item("Add choice column", table.AddColumnOfKindCommand, PageColumn.Choice),
+            Item("Add text column", table.AddColumnOfKindCommand, PageColumn.Text),
+        };
+        if (!table.HasImport)
+        {
+            items.Add(new Separator());
+            items.Add(Item("Add meter file mapping", table.AddMeterFileMappingCommand));
+        }
+        return items;
+    }
+
+    /// <summary>
+    /// The "⋯" menu of a table card: in a layer, Revert to base for the table and for each column (the targets the old
+    /// per-table and per-column buttons had); then, after a separator, Remove meter file mapping (while there is one) and Remove table.
+    /// </summary>
+    public static IReadOnlyList<Control> TableMoreMenu(PageTableEditorViewModel table)
+    {
+        var items = new List<Control>();
+        if (table.IsLayer)
+        {
+            items.Add(Item("Revert table to base", table.RevertTableToBaseCommand));
+            foreach (var column in table.LayerColumns)
+                items.Add(Item($"Revert column \u201C{column.Label}\u201D to base", table.RevertColumnToBaseCommand, column));
+            items.Add(new Separator());
+        }
+        if (table.HasImport) items.Add(Item("Remove meter file mapping", table.RemoveMeterFileMappingCommand, tip: UndoTip("Remove meter file mapping")));
+        items.Add(Item("Remove table", table.RemoveTableCommand, tip: UndoTip("Remove table"), destructive: true));
+        return items;
+    }
+
+    /// <summary>The "⋯" menu of a page cell card: Revert to base in a layer, then Remove cell.</summary>
+    public static IReadOnlyList<Control> CellMoreMenu(PageCellEditorViewModel cell)
+    {
+        var items = new List<Control>();
+        if (cell.IsLayer)
+        {
+            items.Add(Item("Revert cell to base", cell.RevertCellToBaseCommand));
+            items.Add(new Separator());
+        }
+        items.Add(Item("Remove cell", cell.RemoveCellCommand, tip: UndoTip("Remove cell"), destructive: true));
+        return items;
+    }
+
+    private static string UndoTip(string action) => action + " (Ctrl+Z to undo)";
+
+    private static MenuItem Item(string header, System.Windows.Input.ICommand command, object? parameter = null, string? tip = null, bool destructive = false)
+    {
+        var item = new MenuItem { Header = header, Command = command, CommandParameter = parameter };
+        if (tip is not null) ToolTip.SetTip(item, tip);
+        if (destructive) item.Classes.Add("Destructive");
+        return item;
     }
 
     // ----- helpers -----

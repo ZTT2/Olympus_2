@@ -369,6 +369,7 @@ public class ClientReportViewerTests
         var managerWindow = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = manager } };
         managerWindow.Show();
         manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+        manager.OpenSelectedSiteCommand.Execute(null);   // leave the site picker for the unit tabs
         manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
         Dispatcher.UIThread.RunJobs();
         Assert.NotNull(managerWindow.CaptureRenderedFrame());

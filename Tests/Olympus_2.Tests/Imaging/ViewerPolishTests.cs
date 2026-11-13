@@ -349,6 +349,7 @@ public class ViewerPolishTests
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t);
+        vm.SelectedRibbonTab = 2;                                          // Image: the Window group
         var (window, view) = Show(vm);
         try
         {
@@ -419,7 +420,7 @@ public class ViewerPolishTests
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t);
-        vm.SelectedRibbonTab = 1;                                          // Series
+        vm.SelectedRibbonTab = 0;                                          // Home: the Series group
         var (window, view) = Show(vm);
         try
         {

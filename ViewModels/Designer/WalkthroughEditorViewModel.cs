@@ -256,6 +256,7 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
         Steps.RemoveAt(index);
         StepsChanged();
         if (wasSelected) SelectedStep = Steps.Count == 0 ? null : Steps[Math.Min(index, Steps.Count - 1)];
+        CancelRemove();
         OnEdited();
     }
 
@@ -346,8 +347,125 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
         if (index < 0) return;
         _walkthrough.ManufacturerNotes.RemoveAt(index);
         ManufacturerNotes.RemoveAt(index);
+        CancelRemove();
         OnEdited();
     }
+
+    // ------------------------------------------------------------------ remove questions (finding 12)
+
+    // A remove in the walkthrough editor asks first: the whole-draft Undo does not reach a library test's walkthrough, so a
+    // removed step, row or picture could not always be brought back. One question is open at a time; the strip under the list
+    // it belongs to shows it, and its destructive button runs the same Remove command as before.
+
+    /// <summary>The equipment row waiting for the Remove question's answer, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirmingRemoveEquipment))]
+    private WalkthroughTextRowViewModel? _pendingEquipment;
+
+    /// <summary>The note row waiting for the Remove question's answer, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirmingRemoveNote))]
+    private WalkthroughTextRowViewModel? _pendingNote;
+
+    /// <summary>The manufacturer note row waiting for the Remove question's answer, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirmingRemoveManufacturerNote))]
+    private ManufacturerNoteRowViewModel? _pendingManufacturerNote;
+
+    /// <summary>The step waiting for the Remove question's answer, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirmingRemoveStep))]
+    private WalkthroughStepViewModel? _pendingStep;
+
+    /// <summary>The step whose picture waits for the Remove Picture question's answer, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConfirmingRemovePicture))]
+    private WalkthroughStepViewModel? _pendingPicture;
+
+    /// <summary>The text of the open Remove question; empty when none is open.</summary>
+    [ObservableProperty]
+    private string _removeConfirmText = string.Empty;
+
+    public bool IsConfirmingRemoveEquipment => PendingEquipment is not null;
+    public bool IsConfirmingRemoveNote => PendingNote is not null;
+    public bool IsConfirmingRemoveManufacturerNote => PendingManufacturerNote is not null;
+    public bool IsConfirmingRemoveStep => PendingStep is not null;
+    public bool IsConfirmingRemovePicture => PendingPicture is not null;
+
+    /// <summary>Asks before removing an equipment row.</summary>
+    [RelayCommand]
+    public void AskRemoveEquipment(WalkthroughTextRowViewModel? row)
+    {
+        if (row is null || !Equipment.Contains(row)) return;
+        CancelRemove();
+        RemoveConfirmText = $"Remove {Quoted(row.Text, "this empty row")} from Equipment?";
+        PendingEquipment = row;
+    }
+
+    /// <summary>Asks before removing a note row.</summary>
+    [RelayCommand]
+    public void AskRemoveNote(WalkthroughTextRowViewModel? row)
+    {
+        if (row is null || !Notes.Contains(row)) return;
+        CancelRemove();
+        RemoveConfirmText = $"Remove {Quoted(row.Text, "this empty note")} from Notes?";
+        PendingNote = row;
+    }
+
+    /// <summary>Asks before removing a manufacturer note row.</summary>
+    [RelayCommand]
+    public void AskRemoveManufacturerNote(ManufacturerNoteRowViewModel? row)
+    {
+        if (row is null || !ManufacturerNotes.Contains(row)) return;
+        CancelRemove();
+        RemoveConfirmText = $"Remove the manufacturer note for {Quoted(row.Make, "no make")}, {row.ModelText}?";
+        PendingManufacturerNote = row;
+    }
+
+    /// <summary>Asks before removing a step (the selected one when none is given).</summary>
+    [RelayCommand]
+    public void AskRemoveStep(WalkthroughStepViewModel? step)
+    {
+        step ??= SelectedStep;
+        if (step is null || !Steps.Contains(step)) return;
+        CancelRemove();
+        RemoveConfirmText = $"Remove step {step.Number}? Its text, picture and caption go with it.";
+        PendingStep = step;
+    }
+
+    /// <summary>Asks before removing a step's picture and caption.</summary>
+    [RelayCommand]
+    public void AskRemovePicture(WalkthroughStepViewModel? step)
+    {
+        if (step is null || !Steps.Contains(step) || !step.HasImage) return;
+        CancelRemove();
+        RemoveConfirmText = $"Remove the picture and caption of step {step.Number}?";
+        PendingPicture = step;
+    }
+
+    /// <summary>Removes a step's picture and caption (the Remove Picture answer).</summary>
+    [RelayCommand]
+    public void RemovePicture(WalkthroughStepViewModel? step)
+    {
+        if (step is null) return;
+        if (ReferenceEquals(PendingPicture, step)) CancelRemove();
+        step.RemoveImage();
+    }
+
+    /// <summary>Closes the open Remove question without removing anything.</summary>
+    [RelayCommand]
+    public void CancelRemove()
+    {
+        PendingEquipment = null;
+        PendingNote = null;
+        PendingManufacturerNote = null;
+        PendingStep = null;
+        PendingPicture = null;
+        RemoveConfirmText = string.Empty;
+    }
+
+    private static string Quoted(string? text, string empty) =>
+        string.IsNullOrWhiteSpace(text) ? empty : "\u201C" + (text.Length > 60 ? text[..60] + "\u2026" : text) + "\u201D";
 
     // ------------------------------------------------------------------ helpers
 
@@ -387,6 +505,7 @@ public sealed partial class WalkthroughEditorViewModel : ObservableObject
         if (index < 0) return;
         model.RemoveAt(index);
         rows.RemoveAt(index);
+        CancelRemove();
         OnEdited();
     }
 

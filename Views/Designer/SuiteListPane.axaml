@@ -130,10 +130,22 @@
                             <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoSuitesVisible}">
                                 <LucideIcon Kind="ClipboardList" />
                                 <TextBlock Text="No test suites yet. Import Suite adds one from a suite file; New Suite starts an empty one." />
+                                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ImportCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Upload" />
+                                        <TextBlock Text="Import Suite…" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                             <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoMatchVisible}">
                                 <LucideIcon Kind="Search" />
                                 <TextBlock Text="No suite matches the filter. Clear the filter box or choose All modalities." />
+                                <Button x:Name="ClearFilterButton" Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="X" />
+                                        <TextBlock Text="Clear Filter" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </StackPanel>

@@ -98,10 +98,9 @@ public class ViewerLutTests
         pane.Lut = Lut(vm, "Jet");
 
         var entries = ViewerContextMenu.Build(vm, pane, under: null);
-        var colour = entries.Where(e => vm.LutOptions.Any(l => l.Name == e.Label)).ToList();
+        var colour = entries.Single(e => e.Label == ViewerContextMenu.ColourLabel).Children!;
 
         Assert.Equal(vm.LutOptions.Select(l => l.Name), colour.Select(e => e.Label));
-        Assert.True(colour[0].StartsGroup);
         Assert.Equal("Jet", Assert.Single(colour, e => e.IsChecked).Label);
     }
 
@@ -114,7 +113,8 @@ public class ViewerLutTests
         var pane = vm.Panes[0];
         vm.ActivePane = pane;
 
-        ViewerContextMenu.Build(vm, pane, under: null).Single(e => e.Label == "Bone").Run();
+        ViewerContextMenu.Build(vm, pane, under: null).Single(e => e.Label == ViewerContextMenu.ColourLabel)
+            .Children!.Single(e => e.Label == "Bone").Run();
 
         Assert.Equal("Bone", pane.Lut.Name);
         Assert.Equal("Bone", vm.SelectedLut.Name);

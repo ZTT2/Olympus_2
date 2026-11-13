@@ -669,6 +669,7 @@ public class TestingViewModelTests
         var managerWindow = new Window { Width = 1600, Height = 1000, Content = new EquipmentManagerView { DataContext = manager } };
         managerWindow.Show();
         manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+        manager.OpenSelectedSiteCommand.Execute(null);   // leave the site picker for the unit tabs
         manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
         for (var tab = 0; tab < 5; tab++)
         {

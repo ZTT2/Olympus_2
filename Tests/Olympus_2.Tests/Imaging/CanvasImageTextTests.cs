@@ -100,15 +100,15 @@ public class CanvasImageTextTests
     }
 
     [AvaloniaFact]
-    public async Task The_layout_tab_has_an_image_text_toggle()
+    public async Task The_image_tab_has_an_image_text_toggle()
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t);
         var (window, view) = Show(vm);
         Dispatcher.UIThread.RunJobs();
 
-        var layoutTab = view.GetVisualDescendants().OfType<TabItem>().First(i => Equals(i.Header, "Layout"));
-        layoutTab.IsSelected = true;
+        var imageTab = view.GetVisualDescendants().OfType<TabItem>().First(i => Equals(i.Header, ViewerRibbonLayout.ImageTab));
+        imageTab.IsSelected = true;
         Dispatcher.UIThread.RunJobs();
 
         var toggle = view.GetVisualDescendants().OfType<ToggleButton>()

@@ -67,6 +67,16 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private string _unitFilterString = string.Empty;
 
     [ObservableProperty] private bool _unitSelected;
+
+    /// <summary>
+    /// True while the page shows the site picker (the sites list taking the page); false once a site is opened, when
+    /// the page shows the site band, the units and the unit workspace. Going back to the picker keeps the selection.
+    /// </summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsSiteOpen))]
+    private bool _isSitePickerOpen = true;
+
+    /// <summary>A site is open: the site band, units list and unit workspace are shown instead of the picker.</summary>
+    public bool IsSiteOpen => !IsSitePickerOpen;
     [ObservableProperty] private int _xRayPortableCount;
 
     [ObservableProperty] private int _xRayRoomCount;
@@ -248,6 +258,32 @@ public partial class EquipmentManagerViewModel : PageViewModel
         if (keep is not null && SelectedUnitItem?.id != keep) UpdateSelectedUnit();
     }
 
+    /// <summary>Opens the selected site (leaves the picker for the site band, units and unit workspace).</summary>
+    [RelayCommand]
+    private void OpenSelectedSite()
+    {
+        if (SelectedSite is null) return;
+        IsSitePickerOpen = false;
+    }
+
+    /// <summary>Goes back to the site picker; the selected site and unit stay selected.</summary>
+    [RelayCommand]
+    private void ShowSitePicker() => IsSitePickerOpen = true;
+
+    /// <summary>
+    /// The site switcher of the site band: the selected site; choosing another site opens it (filters are cleared so
+    /// it can be shown).
+    /// </summary>
+    public Sites? SwitcherSite
+    {
+        get => SelectedSite;
+        set
+        {
+            if (value is null || value.SiteID == SelectedSiteId) return;
+            Reveal(value.SiteID);
+        }
+    }
+
     [RelayCommand]
     private void ClearFilter()
     {
@@ -347,6 +383,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         _visibleSiteIds = visible;
         SiteList = new BulkObservableCollection<Sites>();
         SiteList.ReplaceAll(sites);
+        OnPropertyChanged(nameof(SiteList));   // the site switcher lists them
         UnitList = new BulkObservableCollection<Units>();
         UnitList.ReplaceAll(units);
         SiteGroups = new BulkObservableCollection<GroupRow<Sites>>();
@@ -392,6 +429,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var site = SelectedSite;
         FacilitySelected = site != null;
         OnPropertyChanged(nameof(SiteHasNoUnits));
+        OnPropertyChanged(nameof(SwitcherSite));
+        if (site is null) IsSitePickerOpen = true;   // nothing to show in the site band: back to the picker
         Shortcode = site?.Shortcode;
         TestStatus = site?.CurrentTestStatus;
         SiteName = site?.Name ?? "No site selected";
@@ -454,13 +493,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     /// <summary>
     /// Selects a site and, optionally, one of its units and a unit tab (search results use this). Filters are cleared
-    /// so the rows are visible.
+    /// so the rows are visible, and the site is opened (the picker closes) when it could be selected.
     /// </summary>
     public void Reveal(int? siteId, int? unitId = null, int? unitTab = null)
     {
         if (siteId is null) return;
         if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
         SelectSite(siteId);
+        if (SelectedSiteId == siteId) IsSitePickerOpen = false;
 
         if (unitId is null) return;
         if (!string.IsNullOrEmpty(_unitFilterString)) UnitFilterString = string.Empty;

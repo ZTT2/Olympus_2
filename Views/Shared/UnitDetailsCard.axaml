@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.UnitDetailsCard"
+             x:DataType="views:UnitDetailsCard">
+
+    <UserControl.Styles>
+        <!-- One fact of the unit: label above value, at least a label column wide, so the facts wrap into columns
+             instead of clipping at the larger text sizes. -->
+        <!-- PROMOTE: StackPanel.DetailField (stacked label/value pair in a wrapping grid) -->
+        <Style Selector="StackPanel.DetailField">
+            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+            <Setter Property="MinWidth" Value="{DynamicResource DetailLabelWidth}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The selected unit's photo, name and facts, and its notes. Binds only to its own properties (Details, Photo),
+         so the Equipment Manager and the Client Report Viewer can both use it. -->
+    <StackPanel Spacing="{DynamicResource SpaceXl}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}">
+            <Border Grid.Column="0" Classes="PhotoFrame" VerticalAlignment="Top"
+                    Width="{DynamicResource PhotoSize}" Height="{DynamicResource PhotoSize}">
+                <Grid>
+                    <Image Source="{Binding $parent[views:UnitDetailsCard].Photo}" Stretch="UniformToFill"
+                           IsVisible="{Binding $parent[views:UnitDetailsCard].Photo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <LucideIcon Kind="Monitor" Size="{DynamicResource IconSizeLg}"
+                                Foreground="{DynamicResource MutedColor}"
+                                IsVisible="{Binding $parent[views:UnitDetailsCard].Photo, Converter={x:Static ObjectConverters.IsNull}}" />
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap">
+                        <Run Text="{Binding $parent[views:UnitDetailsCard].Details.Make}" /><Run Text=" " /><Run Text="{Binding $parent[views:UnitDetailsCard].Details.Model}" />
+                    </TextBlock>
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                               Text="{Binding $parent[views:UnitDetailsCard].Details.Modality}" />
+                </StackPanel>
+
+                <Rectangle Classes="HDivider" />
+
+                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Serial no." />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.SerialNumber, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Model no." />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.ModelNumber, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Local ID" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.LocalID, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Room" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.RoomNumber, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Department" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Department, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Primary physicist" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Owner, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Last tested" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.LastTestDate, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Status" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.CurrentTestStatus, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Next due" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.NextDue, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Test interval" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.TestInterval, TargetNullValue='—'}" />
+                    </StackPanel>
+                </WrapPanel>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="NOTES" />
+            <Rectangle Classes="HDivider" />
+            <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
+                <TextBlock Classes="Body" TextWrapping="Wrap"
+                           Text="{Binding $parent[views:UnitDetailsCard].Details.Notes, TargetNullValue='No notes recorded.'}" />
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

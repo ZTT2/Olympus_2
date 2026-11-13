@@ -6,7 +6,8 @@
 
     <!-- The Preview tab of the report designer: a toolbar (test session, Client Copy, Refresh Preview, page buttons) over the rendered report
          page, shown large. Pick a Complete test session, Refresh Preview renders the real PDF, shown page by page; the page scales to the
-         width of the tab and scrolls. The page buttons drive the same viewer model as the document viewer. -->
+         width of the tab and scrolls. The page buttons drive the same viewer model as the document viewer. Refresh Preview is Outline: Publish
+         in the page ribbon is the page's one Primary action. -->
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
         <Border Grid.Row="0" Classes="Panel">
@@ -25,7 +26,7 @@
                     </StackPanel>
                     <CheckBox x:Name="ClientCopyBox" Grid.Column="1" IsChecked="{Binding ClientCopy}" Content="Client Copy"
                               VerticalAlignment="Bottom" />
-                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding RefreshPreviewCommand}">
+                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding RefreshPreviewCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="RefreshCw" />
                             <TextBlock Text="Refresh Preview" />
@@ -57,6 +58,7 @@
             <Panel>
                 <StackPanel x:Name="EmptyPreview" Classes="EmptyState" IsVisible="{Binding !HasViewer}">
                     <LucideIcon Kind="Eye" />
+                    <TextBlock Text="No preview yet" />
                     <TextBlock x:Name="EmptyText" Text="Choose a test session and select Refresh Preview to see the report." />
                 </StackPanel>
                 <Panel IsVisible="{Binding HasViewer}"><Panel x:Name="ViewerHost" DataContext="{Binding Viewer}">

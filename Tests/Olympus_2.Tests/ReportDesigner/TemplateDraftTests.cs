@@ -708,6 +708,36 @@ public sealed class TemplateDraftTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_Templates_pane_shows_its_empty_state_when_there_are_no_templates()
+    {
+        var vm = NewList();
+        Assert.True(vm.HasTemplates);   // Standard is seeded
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        var pane = new TemplateListPane { DataContext = vm };
+        var window = ShowIn(pane);
+        try
+        {
+            var empty = pane.GetVisualDescendants().OfType<StackPanel>().Single(s => s.Name == "NoTemplatesState");
+            Assert.False(empty.IsEffectivelyVisible);
+            Assert.True(pane.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "TemplateList").IsEffectivelyVisible);
+
+            vm.Templates.Clear();
+            Settle(window);
+
+            Assert.False(vm.HasTemplates);
+            Assert.Contains(nameof(TemplateListViewModel.HasTemplates), raised);
+            Assert.True(empty.IsEffectivelyVisible);
+            Assert.Contains("No templates yet", VisibleTexts(pane));
+            Assert.False(pane.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "TemplateList").IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void The_Templates_pane_creates_a_template_from_the_typed_name()
     {
         var vm = NewList();
@@ -745,9 +775,14 @@ public sealed class TemplateDraftTests : IDisposable
             Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
             var texts = VisibleTexts(view);
             Assert.Contains("Publish Template Version", texts);
-            Assert.Contains("ERRORS (FIX THESE BEFORE PUBLISHING)", texts);
+            Assert.Contains(texts, t => t is not null && t.StartsWith("Publishing makes this draft the next published version"));   // the header's Lead
+            // The body follows the suite's Publish screen: before you publish (errors), warnings, the change note, then what changes.
+            Assert.Contains("Before you publish", texts);
+            Assert.Contains("Fix these errors before publishing", texts);
+            Assert.DoesNotContain("No errors", texts);
+            Assert.Contains("Change note", texts);
             Assert.Contains(texts, t => t is not null && t.StartsWith("R602 b2:"));
-            Assert.Contains("CHANGES SINCE THE LAST PUBLISHED VERSION", texts);
+            Assert.Contains("What changes", texts);
             Assert.Equal("1 added, 1 changed", vm.Diff.Summary);
             Assert.Contains("1 added, 1 changed", texts);
             Assert.Contains("Block added", texts);
@@ -759,7 +794,8 @@ public sealed class TemplateDraftTests : IDisposable
             var fixedVm = NewPublishDialog(draft.Id);
             view.DataContext = fixedVm;
             Settle(window);
-            Assert.DoesNotContain("ERRORS (FIX THESE BEFORE PUBLISHING)", VisibleTexts(view));
+            Assert.DoesNotContain("Fix these errors before publishing", VisibleTexts(view));
+            Assert.Contains("No errors", VisibleTexts(view));
             Assert.False(publish.IsEnabled);   // no change note yet
             view.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ChangeNoteBox").Text = "Reworded the report";
             Settle(window);

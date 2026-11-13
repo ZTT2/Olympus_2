@@ -551,6 +551,66 @@ public sealed class ReportDesignerTests : IDisposable
         Assert.Contains(page.EmptyText, Labels(view));
     }
 
+    /// <summary>Every command the page bound before the phase 4 redesign (grep of the original ReportTemplatesView.axaml): each stays bound.</summary>
+    private static readonly string[] BoundCommands =
+    {
+        "List.NewCommand", "List.ImportCommand", "List.DeleteTemplateCommand", "List.NewDraftCommand", "List.NewDraftFromCommand",
+        "List.CompareCommand", "List.ExportCommand", "List.RetireCommand", "List.DeleteDraftCommand", "Designer.UndoCommand",
+        "Designer.RedoCommand", "Designer.AddPageCommand", "DuplicateBlockCommand", "RemoveBlockCommand", "PublishCommand",
+    };
+
+    private static string PageSource()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) dir = dir.Parent;
+        Assert.True(dir is not null, "Olympus_2.sln was not found above the test output folder");
+        return File.ReadAllText(Path.Combine(dir!.FullName, "Views", "ReportTemplatesView.axaml"));
+    }
+
+    [AvaloniaFact]
+    public void With_no_template_open_the_Edit_group_is_off_and_Publish_is_the_one_Primary_action()
+    {
+        NewDraft();
+        var page = OpenPage("Custom");
+        page.List.SelectedVersion = null;
+        var (_, view) = Show(page);
+        Assert.False(page.HasDesigner);
+
+        // The header has the title and its one-line lead.
+        var header = Named<Border>(view, "PageHeader");
+        Assert.Contains("ScreenHeader", header.Classes);
+        Assert.Contains("Report Templates", Labels(header));
+        Assert.True(Named<TextBlock>(view, "PageLead").IsEffectivelyVisible);
+
+        // Every Edit-group button is off without an open template version, and so is Publish.
+        var editButtons = Named<RibbonGroup>(view, "EditGroup").GetVisualDescendants().OfType<Button>().ToList();
+        Assert.Equal(new[] { "UndoButton", "RedoButton", "AddPageButton", "DuplicateBlockButton", "RemoveBlockButton" }, editButtons.Select(b => b.Name));
+        Assert.All(editButtons, b => Assert.False(b.IsEffectivelyEnabled, $"{b.Name} is enabled with no template open"));
+        Assert.False(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
+        Assert.True(Named<Button>(view, "ImportTemplateButton").IsEffectivelyEnabled);   // the Template group stays on
+
+        // Publish is the only Primary button in the header and the ribbon (New Template is Outline).
+        var primaries = new Visual[] { header, Named<Border>(view, "PageRibbon") }
+            .SelectMany(v => v.GetVisualDescendants().OfType<Button>()).Where(b => b.Classes.Contains("Primary")).Select(b => b.Name).ToArray();
+        Assert.Equal(new[] { "PublishButton" }, primaries);
+        Assert.Contains("Outline", Named<Button>(view, "NewTemplateButton").Classes);
+
+        // Opening a version turns the Edit group on.
+        page.List.SelectedVersion = page.List.Versions.First();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(page.HasDesigner);
+        Assert.True(Named<RibbonGroup>(view, "EditGroup").IsEffectivelyEnabled);
+        Assert.True(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
+    }
+
+    [Fact]
+    public void Every_command_the_page_bound_before_the_redesign_is_still_bound()
+    {
+        var source = PageSource();
+        foreach (var command in BoundCommands)
+            Assert.Contains($"Command=\"{{Binding {command}}}\"", source);
+    }
+
     [AvaloniaFact]
     public void A_refused_canvas_edit_shows_in_the_designer_message_line()
     {

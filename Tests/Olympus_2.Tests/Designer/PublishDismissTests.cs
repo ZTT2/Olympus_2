@@ -14,7 +14,7 @@ namespace Olympus_2.Tests.Designer;
 
 /// <summary>
 /// Publish is a screen of the Test Suites page, and it stays open after a publish (Add To Release), so the page must still refresh
-/// when the Publish screen is left: by Back To Suite, or by the screen's Cancel/Close path (stage B4 follow-up).
+/// when the Publish screen is left: by Back To Suite Home, or by the screen's Cancel/Close path (stage B4 follow-up).
 /// </summary>
 public sealed class PublishDismissTests
 {

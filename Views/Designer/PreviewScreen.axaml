@@ -7,31 +7,35 @@
              x:DataType="vm:TestSuitesViewModel">
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Header: one title, the test name as a chip, Back (to the previous screen) and the one main action Try Draft On Unit -->
+        <!-- Header: Back To <the previous screen> first, one title with the test name as a chip and a lead, then the one
+             main action Try Draft On Unit. -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Classes="StackMd" VerticalAlignment="Center">
-                    <TextBlock Classes="PageTitle" Text="Preview and Try" VerticalAlignment="Center" />
-                    <Border Classes="StatusBadge Neutral" VerticalAlignment="Center"
-                            IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock x:Name="TestNameChip" Text="{Binding ActiveEditor.Name}" />
-                    </Border>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Button Grid.Column="0" x:Name="BackButton" Classes="Outline" VerticalAlignment="Center" Command="{Binding GoBackCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock x:Name="BackText" Text="{Binding GoBackText}" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Grid.Column="1" Classes="StackSm" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Classes="StackMd">
+                        <TextBlock Classes="PageTitle" Text="Preview and Try" VerticalAlignment="Center" />
+                        <Border Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                IsVisible="{Binding ActiveEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock x:Name="TestNameChip" Text="{Binding ActiveEditor.Name}" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding ActiveEditor.Name}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Classes="ScreenLead" Text="Check a test as the physicist will see it, then try the draft on a unit." />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                    <Button x:Name="BackButton" Classes="Outline" Command="{Binding GoBackCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="Primary" Command="{Binding Draft.TryOnUnitCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Play" />
-                            <TextBlock Text="Try Draft On Unit…" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Center" Command="{Binding Draft.TryOnUnitCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Play" />
+                        <TextBlock Text="Try Draft On Unit…" />
+                    </StackPanel>
+                </Button>
             </Grid>
         </Border>
 

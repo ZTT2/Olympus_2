@@ -41,16 +41,21 @@
                     </Grid>
                 </Border>
                 <ListBox Grid.Row="1" x:Name="TemplateList" Classes="Zebra" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasTemplates}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="m:ReportTemplate">
                             <StackPanel>
-                                <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                                 <TextBlock Classes="Secondary" Text="{Binding Scope}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                <StackPanel Grid.Row="1" x:Name="NoTemplatesState" Classes="EmptyState" IsVisible="{Binding !HasTemplates}">
+                    <LucideIcon Kind="FileText" />
+                    <TextBlock Text="No templates yet" />
+                    <TextBlock Text="Select New Template in the ribbon to start one, or Import to add one from a template file." />
+                </StackPanel>
             </Grid>
         </Border>
 

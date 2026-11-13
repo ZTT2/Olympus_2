@@ -8,15 +8,23 @@
              mc:Ignorable="d"
              x:Class="Olympus_2.Views.Designer.LibraryPane"
              x:DataType="vm:LibraryViewModel">
-    <Border Classes="Panel">
+    <Grid RowDefinitions="Auto,*">
+    <!-- Screen header: title and lead, Refresh (reload) on the right. The one Primary is Edit Test on the selected entry. -->
+    <Border Grid.Row="0" Classes="ScreenHeader Large">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+            <StackPanel Grid.Column="0" Classes="StackSm">
+                <TextBlock Classes="PageTitle" Text="Test Library" />
+                <TextBlock Classes="ScreenLead" Text="Tests saved for reuse. Edit one here, or add it to the open suite draft." />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Refresh" Command="{Binding RefreshCommand}" />
+        </Grid>
+    </Border>
+    <Border Grid.Row="1" Classes="Panel">
         <Grid RowDefinitions="Auto,Auto,Auto,*">
 
-            <!-- The list header: the title and Refresh. -->
+            <!-- The list header. -->
             <Border Grid.Row="0" Classes="PanelHeader">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="PanelTitle" Text="Test library" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="Outline" Content="Refresh" Command="{Binding RefreshCommand}" />
-                </Grid>
+                <TextBlock Classes="PanelTitle" Text="Tests" VerticalAlignment="Center" />
             </Border>
 
             <!-- Filter boxes. -->
@@ -32,7 +40,7 @@
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                       IsVisible="{Binding HasSelection}">
                     <TextBox x:Name="RenameBox" Grid.Column="0" Text="{Binding RenameText}" IsEnabled="{Binding HasSelection}" />
-                    <Button Grid.Column="1" Content="Rename" Command="{Binding RenameSelectedCommand}" />
+                    <Button Grid.Column="1" Classes="Outline" Content="Rename" Command="{Binding RenameSelectedCommand}" />
                     <Button Grid.Column="2" Classes="Primary" Content="Edit Test"
                             Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).EditLibraryTestCommand}"
                             CommandParameter="{Binding Selected}" IsEnabled="{Binding HasSelection}" />
@@ -54,6 +62,7 @@
                 <TextBlock Classes="Hint" Text="{Binding Notice}" TextWrapping="Wrap"
                            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <StackPanel x:Name="SelectionEmptyState" Classes="EmptyState" IsVisible="{Binding !HasSelection}">
+                    <LucideIcon Kind="MousePointerClick" />
                     <TextBlock Text="Select a test in the list to edit it." />
                 </StackPanel>
             </StackPanel>
@@ -74,12 +83,16 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel x:Name="EmptyState" Classes="EmptyState" IsVisible="{Binding IsLibraryEmpty}">
+                    <LucideIcon Kind="Library" />
                     <TextBlock Text="No tests in the library yet. Use Save To Library on a test in the designer." />
                 </StackPanel>
                 <StackPanel x:Name="NoMatchState" Classes="EmptyState" IsVisible="{Binding HasNoMatches}">
+                    <LucideIcon Kind="Search" />
                     <TextBlock Text="No tests match the filter." />
+                    <Button x:Name="ClearFilterButton" Classes="Outline" HorizontalAlignment="Center" Content="Clear Filter" Command="{Binding ClearFilterCommand}" />
                 </StackPanel>
             </Grid>
         </Grid>
     </Border>
+    </Grid>
 </UserControl>

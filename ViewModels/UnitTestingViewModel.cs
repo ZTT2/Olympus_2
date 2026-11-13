@@ -183,7 +183,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
 
     public string NoSessionsText => CanEdit
-        ? "No tests yet. Use New Test to start one."
+        ? "Start the first test for this unit."
         : "No completed tests have been recorded for this unit.";
 
     /// <summary>The unit the sessions were last loaded for.</summary>
@@ -523,6 +523,9 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     public bool ShowComparisonMessage => ComparisonMessage.Length > 0;
 
+    /// <summary>The comparison is empty because this unit has no completed test yet (its empty state offers New Test).</summary>
+    [ObservableProperty] private bool _comparisonNeedsTests;
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasComparison))]
     private IReadOnlyList<ComparisonRow> _comparisonRows = Array.Empty<ComparisonRow>();
 
@@ -549,6 +552,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         ComparisonTiles = Array.Empty<StatTile>();
         ComparisonSummary = string.Empty;
         ComparisonMessage = string.Empty;
+        ComparisonNeedsTests = false;
         DeviationSeries = Array.Empty<ISeries>();
         SelectedComparison = null;
         _fleetResults = new List<ResultPoint>();
@@ -605,6 +609,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         if (unitTests.Count == 0)
         {
             ComparisonMessage = "This unit has no completed tests yet, so there is nothing to compare.";
+            ComparisonNeedsTests = true;
             return;
         }
 

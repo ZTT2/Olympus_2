@@ -39,7 +39,7 @@ public sealed class QcUnitRow
     public bool NeedsAttention => Missed > 0 || Failed > 0;
 }
 
-/// <summary>One check on the selected unit's checklist, with a box to record today's value.</summary>
+/// <summary>One check on the selected unit's checklist. The page's detail pane shows the selected one, with the box to record today's value.</summary>
 public partial class QcCheckRow : ObservableObject
 {
     private readonly QualityControlViewModel _owner;
@@ -65,6 +65,12 @@ public partial class QcCheckRow : ObservableObject
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
     public string LastText => Item.LastPerformed is { } d ? $"Last {d.ToIsoDay()}" : "Never recorded";
+
+    /// <summary>The check's units, shown as a labelled value in the detail pane ("—" when it has none).</summary>
+    public string UnitsText => Check.Units is { Length: > 0 } u ? u : "—";
+
+    /// <summary>The day the check was last performed, shown as a labelled value in the detail pane.</summary>
+    public string LastRecordedText => Item.LastPerformed is { } d ? d.ToIsoDay() : "Never recorded";
 
     /// <summary>The value to record (blank records the check as performed without a number).</summary>
     [ObservableProperty] private string? _value;
@@ -121,6 +127,13 @@ public partial class QualityControlViewModel : PageViewModel
     /// <summary>The checklist shown was read for the selected unit (false while its load has not worked yet).</summary>
     private bool _checksLoaded;
 
+    /// <summary>
+    /// The check selected when a units reload started. The units list clears its selection when its rows are replaced,
+    /// which clears the checklist and its selection too, so the checklist reload falls back to this check: after
+    /// Record the detail pane stays on the check just recorded.
+    /// </summary>
+    private int? _keepCheckId;
+
     /// <summary>No site is chosen (the empty state over the units list).</summary>
     public bool HasNoSite => SelectedSite is null;
 
@@ -170,9 +183,17 @@ public partial class QualityControlViewModel : PageViewModel
         _ = Loading.Run("the units", () => ReadUnits(siteId, DateTime.Today), loaded =>
         {
             var keep = SelectedUnit?.Unit.id;   // read here, not captured: Retry runs this again later
-            Units.ReplaceAll(loaded.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
-            SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
-            SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
+            _keepCheckId = SelectedCheck?.Check.Id;
+            try
+            {
+                Units.ReplaceAll(loaded.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
+                SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
+                SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
+            }
+            finally
+            {
+                _keepCheckId = null;
+            }
         });
     }
 
@@ -213,7 +234,7 @@ public partial class QualityControlViewModel : PageViewModel
 
         _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, DateTime.Today), items =>
         {
-            var keep = SelectedCheck?.Check.Id;   // read here, not captured: Retry runs this again later
+            var keep = SelectedCheck?.Check.Id ?? _keepCheckId;   // read here, not captured: Retry runs this again later
             Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item)));
             _checksLoaded = true;
             UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {SelectedUnit?.StatusText}";

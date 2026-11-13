@@ -33,7 +33,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:StatTile">
                         <Border Classes="Panel Padded">
-                            <StackPanel Spacing="4">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                 <TextBlock Classes="TileValue" Text="{Binding Value}" />
                                 <TextBlock Classes="Hint" Text="{Binding Caption}" />

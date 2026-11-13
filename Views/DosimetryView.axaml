@@ -13,9 +13,21 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
     </UserControl.KeyBindings>
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-        <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+        <!-- Page header: title, one-line lead, counts -->
+        <Border Grid.Row="1" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Dosimetry" />
+                    <TextBlock Classes="ScreenLead" Text="Patient dose reports, filed by site. Choose a site to list its reports." />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Classes="ScreenBody Sections" ColumnDefinitions="3*,2*">
             <Border Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.AddCommand="{Binding NewCommand}"
                     controls:ListShortcuts.EditCommand="{Binding EditCommand}"
@@ -24,27 +36,28 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #DosimetryFilter}">
                 <Grid RowDefinitions="Auto,*">
+                    <!-- Toolbar: site and filter on the left; create, selection actions, divider, destructive, reload on the right -->
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Dosimetry" VerticalAlignment="Center" />
-                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource FilterBoxWidthWide}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
-                                      ToolTip.Tip="Reports are filed by site"
-                                      ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="m:Sites">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-                            <TextBox Grid.Column="3" x:Name="DosimetryFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                     PlaceholderText="Filter by MRN, name or exam"
-                                     IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
-                                <TextBox.InnerRightContent>
-                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                                </TextBox.InnerRightContent>
-                            </TextBox>
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <ComboBox MinWidth="{DynamicResource FilterBoxWidthWide}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
+                                          ToolTip.Tip="Reports are filed by site"
+                                          ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="m:Sites">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox x:Name="DosimetryFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                         PlaceholderText="Filter by MRN, name or exam"
+                                         IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
+                                    <TextBox.InnerRightContent>
+                                        <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dose report (Ctrl+N)"
                                         Command="{Binding NewCommand}">
                                     <StackPanel Classes="ButtonContent">
@@ -94,7 +107,7 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- No match -->
+                    <!-- The filter hides everything -->
                     <StackPanel Grid.Row="1" Classes="EmptyState">
                         <StackPanel.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -103,7 +116,7 @@
                             </MultiBinding>
                         </StackPanel.IsVisible>
                         <LucideIcon Kind="Search" />
-                        <TextBlock Text="Nothing matches the filter" />
+                        <TextBlock Text="No dose reports match the filter" />
                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="X" />
@@ -140,7 +153,7 @@
             </Border>
         </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

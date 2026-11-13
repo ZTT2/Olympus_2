@@ -170,6 +170,14 @@ public partial class SuiteListViewModel : VersionListViewModel
 
     partial void OnSelectedGroupChanged(string? value) => ApplyFilter();
 
+    /// <summary>Clear Filter (the filtered-empty state's recovery action): empties the filter box and chooses All modalities.</summary>
+    [RelayCommand]
+    public void ClearFilter()
+    {
+        FilterText = string.Empty;
+        SelectedGroup = null;
+    }
+
     private void RebuildModalityFilters()
     {
         ModalityFilters.Clear();

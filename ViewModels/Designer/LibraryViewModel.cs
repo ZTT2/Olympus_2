@@ -79,6 +79,14 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// <summary>The modality filter: an entry shows when it has this modality or none. "All modalities" shows every entry.</summary>
     [ObservableProperty] private string _modalityFilter = AllModalities;
 
+    /// <summary>Clear Filter (the no-match state's recovery action): empties the filter box and chooses All modalities.</summary>
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        FilterText = string.Empty;
+        ModalityFilter = AllModalities;
+    }
+
     /// <summary>The new name typed for the selected entry (starts as its current name).</summary>
     [ObservableProperty] private string _renameText = string.Empty;
 

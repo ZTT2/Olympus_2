@@ -5,20 +5,20 @@
              x:Class="Olympus_2.Views.VersionListPane"
              x:DataType="vm:VersionListViewModel">
     <Grid RowDefinitions="Auto,*">
-        <!-- Suite screen: the suite name, a lead and Back To Suite List. Report templates have no subject name and keep the panel title. -->
+        <!-- Suite screen: Back To Suites first, then the suite name and a lead. Report templates have no subject name and keep the panel title. -->
         <Border Grid.Row="0" Classes="ScreenHeader Large" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="{Binding SubjectName}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="ScreenLead" Text="Every version of this suite. Pick one to start a new draft from it, export it or compare it with another." />
-                </StackPanel>
-                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding BackCommand}"
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center" Command="{Binding BackCommand}"
                         IsVisible="{Binding BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Suite List" />
+                        <TextBlock Text="Back To Suites" />
                     </StackPanel>
                 </Button>
+                <StackPanel Grid.Column="1" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="{Binding SubjectName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="ScreenLead" Text="Every version of this suite. Pick one to start a new draft from it, export it or compare it with another." />
+                </StackPanel>
             </Grid>
         </Border>
         <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding SubjectName, Converter={x:Static StringConverters.IsNullOrEmpty}}">
@@ -33,13 +33,15 @@
                         <Border Classes="SectionHeader">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Versions" />
+                                <!-- Toolbar: the one Primary (start a draft from the selected version), Export, divider, then Retire and Delete Draft (both cannot be undone). -->
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm">
-                                    <Button Classes="Outline" Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}">
-                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="New Draft From..." /></StackPanel>
+                                    <Button Classes="Primary" Command="{Binding NewDraftFromCommand}" IsEnabled="{Binding CanNewDraftFrom}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="New Draft From…" /></StackPanel>
                                     </Button>
                                     <Button Classes="Outline" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}">
-                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export" /></StackPanel>
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export…" /></StackPanel>
                                     </Button>
+                                    <Rectangle Classes="VDivider Toolbar" />
                                     <Button Classes="Outline" Command="{Binding RetireCommand}" IsEnabled="{Binding CanRetire}">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire" /></StackPanel>
                                     </Button>

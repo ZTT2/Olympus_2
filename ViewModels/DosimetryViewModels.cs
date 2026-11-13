@@ -36,9 +36,9 @@ public partial class DosimetryViewModel : PageViewModel
         // Grouped by exam type; the exam date is each row's own text.
         Source = GridColumns.Grouped(Groups, "Exam type / exam date")
             .WithItemText<DoseReportDisplay, string>("MRN", r => r.Report.PatientMrn)
-            .WithItemText<DoseReportDisplay, string>("Patient", r => r.Report.PatientName)
-            .WithItemText<DoseReportDisplay, string>("Result", r => r.ResultSummary)
-            .WithItemText<DoseReportDisplay, string>("Physicist", r => r.Report.Physicist);
+            .WithItemTrimmedText<DoseReportDisplay>("Patient", r => r.Report.PatientName, TrimmedGridColumns.Share())
+            .WithItemTrimmedText<DoseReportDisplay>("Result", r => r.ResultSummary, TrimmedGridColumns.Share(2))
+            .WithItemTrimmedText<DoseReportDisplay>("Physicist", r => r.Report.Physicist, TrimmedGridColumns.Share());
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
         Items.CollectionChanged += (_, _) =>
         {

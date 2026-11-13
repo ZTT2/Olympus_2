@@ -7,97 +7,147 @@
              x:Class="Olympus_2.Views.UnitTestingPanel"
              x:DataType="vm:UnitTestingViewModel">
 
-    <!-- The selected unit's test sessions: start, continue, view, export and delete. -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+    <!-- The selected unit's test sessions. Toolbar groups: Start (New Test is the one Primary) · the selected test
+         (Open, Sign, Retest Failed, and the Report Delivery menu) · its report (View Report, Export PDF, Internal Copy);
+         Delete alone at the far right. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
         <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnit}">
             <TextBlock Classes="Hint" TextWrapping="Wrap"
                        Text="{Binding AssignmentText}" />
             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
                        Text="{Binding NoticeText}" />
-            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
-                <Button Classes="Primary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
-                        ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Plus" />
-                        <TextBlock Text="New Test" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <WrapPanel Grid.Column="0" Orientation="Horizontal"
+                           ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+
+                    <!-- Start -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">
+                        <Button Classes="Primary" IsEnabled="{Binding CanAddTest}"
+                                ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="New Test" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsEnabled="{Binding CanStartFromLast}"
+                                ToolTip.Tip="{Binding StartFromLastTip}" ToolTip.ShowOnDisabled="True" Command="{Binding StartFromLastCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Copy" />
+                                <TextBlock Text="Start from Last Test" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsEnabled="{Binding CanViewSuite}"
+                                ToolTip.Tip="{Binding ViewSuiteTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ViewSuiteCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Text="View Suite" />
+                            </StackPanel>
+                        </Button>
+                        <Rectangle Classes="VDivider Toolbar" />
                     </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanStartFromLast}"
-                        ToolTip.Tip="{Binding StartFromLastTip}" ToolTip.ShowOnDisabled="True" Command="{Binding StartFromLastCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Copy" />
-                        <TextBlock Text="Start from Last Test" />
+
+                    <!-- The selected test -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
+                                ToolTip.Tip="{Binding OpenTip}" Command="{Binding OpenTestCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ClipboardList" />
+                                <TextBlock Text="{Binding OpenText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}"
+                                ToolTip.Tip="Sign the selected completed test. It is then locked: later changes need a reason and are recorded as amendments."
+                                Command="{Binding SignCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Signature" />
+                                <TextBlock Text="Sign" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}"
+                                ToolTip.Tip="{Binding RetestTip}" ToolTip.ShowOnDisabled="True"
+                                Command="{Binding RetestCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="RotateCcw" />
+                                <TextBlock Text="Retest Failed" />
+                            </StackPanel>
+                        </Button>
+                        <Button Name="DeliveryMenuButton" Classes="Outline" IsVisible="{Binding CanEdit}"
+                                IsEnabled="{Binding HasSelectedSession}"
+                                ToolTip.Tip="Record when the selected test's report was sent to the site and acknowledged">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Send" />
+                                <TextBlock Text="Report Delivery" />
+                                <LucideIcon Kind="ChevronDown" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="Mark sent" IsEnabled="{Binding CanMarkSent}"
+                                              ToolTip.Tip="Record today as the date the selected signed test's report was sent to the site."
+                                              ToolTip.ShowOnDisabled="True" Command="{Binding MarkSentCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Mark acknowledged" IsEnabled="{Binding CanMarkAcknowledged}"
+                                              ToolTip.Tip="Record today as the date the site acknowledged the selected test's sent report."
+                                              ToolTip.ShowOnDisabled="True" Command="{Binding MarkAcknowledgedCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="MailCheck" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Rectangle Classes="VDivider Toolbar" />
                     </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}"
-                        ToolTip.Tip="{Binding ViewSuiteTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ViewSuiteCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ListChecks" />
-                        <TextBlock Text="View Suite" />
+
+                    <!-- The selected test's report -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
+                                ToolTip.Tip="View the selected test's report" Command="{Binding ViewReportCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Eye" />
+                                <TextBlock Text="View Report" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
+                                ToolTip.Tip="Export the selected test's report as a PDF"
+                                Command="{Binding ExportReportCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileDown" />
+                                <TextBlock Text="Export PDF" />
+                            </StackPanel>
+                        </Button>
+                        <CheckBox Content="Internal Copy" IsChecked="{Binding InternalCopy}" IsVisible="{Binding CanChooseInternalCopy}"
+                                  VerticalAlignment="Center"
+                                  ToolTip.Tip="Internal blocks are left out of the report unless this is ticked. Clients always get a client copy." />
                     </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsEnabled="{Binding HasSelectedSession}"
-                        ToolTip.Tip="{Binding OpenTip}" Command="{Binding OpenTestCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ClipboardList" />
-                        <TextBlock Text="{Binding OpenText}" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}"
-                        ToolTip.Tip="Sign the selected completed test. It is then locked: later changes need a reason and are recorded as amendments."
-                        Command="{Binding SignCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Signature" />
-                        <TextBlock Text="Sign" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}"
-                        ToolTip.Tip="{Binding RetestTip}" ToolTip.ShowOnDisabled="True"
-                        Command="{Binding RetestCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="RotateCcw" />
-                        <TextBlock Text="Retest Failed" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkSent}"
-                        ToolTip.Tip="Record today as the date the selected signed test's report was sent to the site."
-                        ToolTip.ShowOnDisabled="True" Command="{Binding MarkSentCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Send" />
-                        <TextBlock Text="Mark Sent" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}"
-                        ToolTip.Tip="Record today as the date the site acknowledged the selected test's sent report."
-                        ToolTip.ShowOnDisabled="True" Command="{Binding MarkAcknowledgedCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="MailCheck" />
-                        <TextBlock Text="Mark Acknowledged" />
-                    </StackPanel>
-                </Button>
-                <Button Classes="Outline IconButton" IsEnabled="{Binding HasSelectedSession}"
-                        ToolTip.Tip="View the selected test's report" Command="{Binding ViewReportCommand}">
-                    <LucideIcon Kind="Eye" />
-                </Button>
-                <CheckBox Content="Internal Copy" IsChecked="{Binding InternalCopy}" IsVisible="{Binding CanChooseInternalCopy}"
-                          VerticalAlignment="Center"
-                          ToolTip.Tip="Internal blocks are left out of the report unless this is ticked. Clients always get a client copy." />
-                <Button Classes="Outline IconButton" IsEnabled="{Binding HasSelectedSession}"
-                        ToolTip.Tip="Export the selected test's report as a PDF"
-                        Command="{Binding ExportReportCommand}" CommandParameter="{Binding $self}">
-                    <LucideIcon Kind="FileDown" />
-                </Button>
-                <Button Classes="Destructive IconButton" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}"
+                </WrapPanel>
+
+                <Button Grid.Column="1" Classes="Destructive IconButton" VerticalAlignment="Top"
+                        IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}"
                         ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" Command="{Binding DeleteSessionCommand}">
                     <LucideIcon Kind="Trash" />
                 </Button>
-            </WrapPanel>
+            </Grid>
         </StackPanel>
         <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
                       DoubleTapped="OnSessionDoubleTapped" />
-        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding ShowNoUnit}" Text="Select a unit to see its tests" />
-        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding ShowNoSessions}" Text="{Binding NoSessionsText}" />
+        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoUnit}">
+            <LucideIcon Kind="ClipboardList" />
+            <TextBlock Text="Select a unit to see its tests" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoSessions}">
+            <LucideIcon Kind="ClipboardList" />
+            <TextBlock Text="No tests yet" />
+            <TextBlock Classes="Hint" Text="{Binding NoSessionsText}" />
+            <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
+                    ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plus" />
+                    <TextBlock Text="New Test" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
     </Grid>
 </UserControl>

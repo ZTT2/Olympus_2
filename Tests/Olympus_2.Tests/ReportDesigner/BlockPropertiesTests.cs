@@ -648,6 +648,7 @@ public sealed class BlockPropertiesTests : IDisposable
         {
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
             Assert.Equal("Page and style", Named<TextBlock>(pane, "TitleText").Text);
+            Assert.True(Named<StackPanel>(pane, "NoBlockState").IsEffectivelyVisible);   // the no-block-selected empty state
             var labels = Labels(pane);
             foreach (var label in new[] { "Paper size", "Orientation", "Margins (pt)", "Font", "Base size (pt)", "Accent color" })
                 Assert.Contains(label, labels);
@@ -664,6 +665,7 @@ public sealed class BlockPropertiesTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Equal("Text", Named<TextBlock>(pane, "TitleText").Text);
+            Assert.False(Named<StackPanel>(pane, "NoBlockState").IsEffectivelyVisible);
             Assert.Contains("Show this block only when", Labels(pane));
             Assert.DoesNotContain("Paper size", Labels(pane));
         }

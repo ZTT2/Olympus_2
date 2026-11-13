@@ -9,28 +9,32 @@
     <!-- The page editor (E§4.3), shared by the Input Pages screen and the panel. The host owns the one scroll area. -->
     <StackPanel Classes="StackMd">
 
-        <!-- Problems strip: F218 to F227, S414 to S424, W509 to W512 for this page. -->
-        <Border x:Name="ProblemsStrip" Classes="ProblemStrip" IsVisible="{Binding HasProblems}">
+        <!-- Problems strip: the page's problems (F218 to F227, S414 to S424, W509 to W512) that no card shows. A problem that names a
+             table, a column or a page cell shows on that card instead (the column's own ones beside its fields). The message comes
+             first; the code is a chip after it. -->
+        <Border x:Name="ProblemsStrip" Classes="ProblemStrip" IsVisible="{Binding HasPageProblems}">
             <StackPanel Classes="StackXs">
                 <TextBlock Classes="PanelTitle" Text="Problems" />
-                <ItemsControl ItemsSource="{Binding Problems}">
+                <ItemsControl ItemsSource="{Binding PageProblems}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="suite:SuiteProblem">
-                            <TextBlock Classes="ErrorText" TextWrapping="Wrap">
-                                <Run Text="{Binding Code}" />
-                                <Run Text=" " />
-                                <Run Text="{Binding Message}" />
-                            </TextBlock>
+                            <Grid ColumnDefinitions="*,Auto" Classes="GridSm GapBottomXs">
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}" />
+                                <Border Grid.Column="1" Classes="CodeChip" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding Code}" />
+                                </Border>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
         </Border>
 
-        <StackPanel IsEnabled="{Binding !IsReadOnly}" Classes="StackMd">
+        <!-- Read-only (a page removed in the layer): every editor is disabled, but the cards still open and close. -->
+        <StackPanel Classes="StackMd">
 
             <!-- Page identity: the id is read-only text; the name can change at any time. -->
-            <StackPanel Classes="StackXs">
+            <StackPanel x:Name="PageIdentity" Classes="StackXs" IsEnabled="{Binding !IsReadOnly}">
                 <TextBlock Classes="FieldLabel" Text="Page name" />
                 <TextBox x:Name="PageNameBox" Text="{Binding Page.Name, Mode=OneWay}" LostFocus="OnPageNameLostFocus" />
                 <TextBlock Classes="Hint" Text="{Binding Page.Id, StringFormat='Id: {0}'}" />
@@ -51,29 +55,72 @@
                 </ItemsControl>
             </StackPanel>
 
-            <!-- One block per table. -->
+            <!-- One collapsible card per table (finding 30). Header: open/close, name, kind, origin tag, problem count, the Add menu
+                 and the "⋯" menu (Revert to base for the table and each column, Remove meter file mapping, Remove table). The menus
+                 are filled when they open (PageEditorView.TableAddMenu / TableMoreMenu). -->
             <TextBlock Classes="PanelTitle" Text="Tables" />
             <ItemsControl x:Name="TablesList" ItemsSource="{Binding Tables}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PageTableEditorViewModel">
-                        <Border Classes="Panel Padded GapBottomXs">
-                            <StackPanel Classes="StackMd">
-                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
-                                    <StackPanel Classes="StackXs">
-                                        <TextBlock Classes="FieldLabel" Text="Table label" />
-                                        <TextBox Text="{Binding Label}" />
-                                        <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
-                                        <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
-                                            <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding OriginTag}" />
-                                            </Border>
-                                            <Button Classes="Ghost" Content="Revert Table To Base" Click="OnRevertTable" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove Table" Click="OnRemoveTable">
-                                        <LucideIcon Kind="Trash" />
-                                    </Button>
-                                </Grid>
+                        <Border Classes="Panel GapBottomXs">
+                            <StackPanel>
+                                <Border Classes="SectionHeader">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Chevron" Command="{Binding ToggleExpandedCommand}" ToolTip.Tip="Show or hide this table" VerticalAlignment="Center">
+                                            <Panel>
+                                                <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
+                                                <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
+                                            </Panel>
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Label}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                                        <Border Grid.Column="2" Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding KindText}" />
+                                        </Border>
+                                        <Border Grid.Column="3" Classes="StatusBadge Neutral" VerticalAlignment="Center" IsVisible="{Binding IsLayer}">
+                                            <TextBlock Text="{Binding OriginTag}" />
+                                        </Border>
+                                        <Border Grid.Column="4" Classes="StatusBadge Fail" VerticalAlignment="Center" IsVisible="{Binding HasProblems}">
+                                            <StackPanel Orientation="Horizontal" Classes="StackXs">
+                                                <LucideIcon Kind="CircleAlert" />
+                                                <TextBlock Text="{Binding ProblemCountText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Grid.Column="5" Classes="Outline" VerticalAlignment="Center" IsEnabled="{Binding !IsReadOnly}"
+                                                ToolTip.Tip="Add a column or the meter file mapping">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Plus" />
+                                                <TextBlock Text="Add" />
+                                                <LucideIcon Kind="ChevronDown" />
+                                            </StackPanel>
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnTableAddMenuOpening" />
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button Grid.Column="6" Classes="Ghost IconButton" VerticalAlignment="Center" IsEnabled="{Binding !IsReadOnly}"
+                                                ToolTip.Tip="More table actions">
+                                            <LucideIcon Kind="Ellipsis" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnTableMoreMenuOpening" />
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <Border Classes="SectionBody" IsVisible="{Binding IsExpanded}">
+                            <StackPanel Classes="StackMd" IsEnabled="{Binding !IsReadOnly}">
+                                <!-- The table's own problems, as plain messages, at the top of its card. -->
+                                <ItemsControl ItemsSource="{Binding CardProblems}" IsVisible="{Binding HasProblems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Classes="StackXs">
+                                    <TextBlock Classes="FieldLabel" Text="Table label" />
+                                    <TextBox Text="{Binding Label}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
+                                </StackPanel>
 
                                 <!-- Rows: a fixed table lists its row labels; an open table has Start and MaxRows. -->
                                 <StackPanel Classes="StackXs" IsVisible="{Binding IsOpen}">
@@ -97,7 +144,7 @@
                                             <DataTemplate x:DataType="x:String">
                                                 <Grid ColumnDefinitions="*,Auto" Classes="GridSm GapBottomXs">
                                                     <TextBox Text="{Binding Mode=OneWay}" LostFocus="OnRowLabelLostFocus" />
-                                                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove Row" Click="OnRemoveRowLabel">
+                                                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove row (Ctrl+Z to undo)" Click="OnRemoveRowLabel">
                                                         <LucideIcon Kind="X" />
                                                     </Button>
                                                 </Grid>
@@ -122,11 +169,19 @@
                                                             <TextBlock Text="{Binding Kind}" />
                                                         </Border>
                                                         <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Id, StringFormat='Id: {0}'}" />
-                                                        <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove Column" Click="OnRemoveColumn">
+                                                        <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove column (Ctrl+Z to undo)" Click="OnRemoveColumn">
                                                             <LucideIcon Kind="Trash" />
                                                         </Button>
                                                     </Grid>
                                                     <TextBlock Classes="Hint" Text="This id is in a published version, so it cannot change." IsVisible="{Binding IsIdLocked}" />
+                                                    <!-- The validator's messages about this column, beside its fields. -->
+                                                    <ItemsControl ItemsSource="{Binding ValidationProblems}" IsVisible="{Binding HasValidationProblems}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                     <Grid ColumnDefinitions="*,*,*" Classes="GridSm">
                                                         <StackPanel Grid.Column="0" Classes="StackXs">
                                                             <TextBlock Classes="FieldLabel" Text="Label" />
@@ -160,7 +215,7 @@
                                                                 <DataTemplate x:DataType="x:String">
                                                                     <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                                                         <TextBox Text="{Binding Mode=OneWay}" LostFocus="OnItemLostFocus" />
-                                                                        <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove Item" Click="OnRemoveItem">
+                                                                        <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove item (Ctrl+Z to undo)" Click="OnRemoveItem">
                                                                             <LucideIcon Kind="X" />
                                                                         </Button>
                                                                     </Grid>
@@ -200,25 +255,19 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <StackPanel Orientation="Horizontal" Classes="StackSm">
-                                    <Button Classes="Ghost" Content="Add Reading Column" Tag="reading" Click="OnAddColumn" />
-                                    <Button Classes="Ghost" Content="Add Calculated Column" Tag="calculated" Click="OnAddColumn" />
-                                    <Button Classes="Ghost" Content="Add Choice Column" Tag="choice" Click="OnAddColumn" />
-                                    <Button Classes="Ghost" Content="Add Text Column" Tag="text" Click="OnAddColumn" />
-                                </StackPanel>
+                                <TextBlock Classes="Hint" Text="Add columns from the Add menu of this table." />
 
-                                <!-- Layer: the origin tag of each column, and Revert To Base for one column. -->
+                                <!-- Layer: the origin tag of each column; Revert to base for one column is in the "⋯" menu. -->
                                 <StackPanel Classes="StackXs" IsVisible="{Binding IsLayer}">
                                     <TextBlock Classes="FieldLabel" Text="Columns against the base" />
                                     <ItemsControl ItemsSource="{Binding LayerColumns}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:LayerItemTag">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" Classes="GridSm">
+                                                <Grid ColumnDefinitions="*,Auto" Classes="GridSm">
                                                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Label}" />
                                                     <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Tag}" />
                                                     </Border>
-                                                    <Button Grid.Column="2" Classes="Ghost" Content="Revert To Base" Click="OnRevertColumn" />
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -227,7 +276,7 @@
 
                                 <!-- Meter file mapping: header names per column, row header, skip rows and decimal mark. -->
                                 <TextBlock Classes="FieldLabel" Text="Meter file" />
-                                <Button Classes="Ghost" Content="Add Meter File Mapping" Click="OnAddImportMapping" IsVisible="{Binding !HasImport}" />
+                                <TextBlock Classes="Hint" Text="No meter file mapping. Add one from the Add menu of this table." IsVisible="{Binding !HasImport}" />
                                 <StackPanel Classes="StackXs" IsVisible="{Binding HasImport}">
                                     <StackPanel Classes="StackXs" IsVisible="{Binding CanEditImportRowHeader}">
                                         <TextBlock Classes="FieldLabel" Text="Row header" />
@@ -254,74 +303,103 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Button Classes="Ghost" Content="Remove Meter File Mapping" Click="OnRemoveImportMapping" />
                                 </StackPanel>
+                            </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <StackPanel Orientation="Horizontal" Classes="StackSm">
+            <StackPanel Orientation="Horizontal" Classes="StackSm" IsEnabled="{Binding !IsReadOnly}">
                 <Button x:Name="AddFixedTableButton" Classes="Ghost" Content="Add Table" Click="OnAddTable" />
                 <Button x:Name="AddOpenTableButton" Classes="Ghost" Content="Add Open Table" Click="OnAddOpenTable" />
             </StackPanel>
 
-            <!-- Page cells (reading or calculated, outside any table). -->
+            <!-- Page cells (reading or calculated, outside any table): one collapsible card each, with a "⋯" menu (Revert to base, Remove cell). -->
             <TextBlock Classes="PanelTitle" Text="Page cells" />
             <ItemsControl x:Name="CellsList" ItemsSource="{Binding Cells}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PageCellEditorViewModel">
-                        <Border Classes="Panel Padded GapBottomXs">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Classes="GridSm">
-                                <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Kind}" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Classes="StackXs">
-                                    <TextBlock Classes="FieldLabel" Text="Label" />
-                                    <TextBox Text="{Binding Label, Mode=OneWay}" LostFocus="OnCellLabelLostFocus" />
-                                    <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
-                                    <Grid ColumnDefinitions="*,*" Classes="GridSm">
-                                        <StackPanel Grid.Column="0" Classes="StackXs" IsVisible="{Binding CanEditUnit}">
-                                            <TextBlock Classes="FieldLabel" Text="Unit" />
-                                            <TextBox Text="{Binding Unit}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding CanEditDecimals}">
-                                            <TextBlock Classes="FieldLabel" Text="Decimals" />
-                                            <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <StackPanel Classes="StackXs" IsVisible="{Binding !IsCalculated}">
-                                        <TextBlock Classes="FieldLabel" Text="Demo value" />
-                                        <TextBox Text="{Binding DemoText}" />
-                                    </StackPanel>
-                                    <StackPanel Classes="StackXs" IsVisible="{Binding IsCalculated}">
-                                        <TextBlock Classes="FieldLabel" Text="Formula" />
-                                        <controls:FormulaEditor Text="{Binding Formula}" Context="{Binding FormulaContext}" />
-                                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormulaProblemText}"
-                                                   IsVisible="{Binding FormulaProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
-                                        <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                        <Border Classes="Panel GapBottomXs">
+                            <StackPanel>
+                                <Border Classes="SectionHeader">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Chevron" Command="{Binding ToggleExpandedCommand}" ToolTip.Tip="Show or hide this page cell" VerticalAlignment="Center">
+                                            <Panel>
+                                                <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
+                                                <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
+                                            </Panel>
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Label}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                                        <Border Grid.Column="2" Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Kind}" />
+                                        </Border>
+                                        <Border Grid.Column="3" Classes="StatusBadge Neutral" VerticalAlignment="Center" IsVisible="{Binding IsLayer}">
                                             <TextBlock Text="{Binding OriginTag}" />
                                         </Border>
-                                        <Button Classes="Ghost" Content="Revert To Base" Click="OnRevertCell" />
+                                        <Border Grid.Column="4" Classes="StatusBadge Fail" VerticalAlignment="Center" IsVisible="{Binding HasProblems}">
+                                            <StackPanel Orientation="Horizontal" Classes="StackXs">
+                                                <LucideIcon Kind="CircleAlert" />
+                                                <TextBlock Text="{Binding ProblemCountText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Grid.Column="5" Classes="Ghost IconButton" VerticalAlignment="Center" IsEnabled="{Binding !IsReadOnly}"
+                                                ToolTip.Tip="More page cell actions">
+                                            <LucideIcon Kind="Ellipsis" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnCellMoreMenuOpening" />
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <Border Classes="SectionBody" IsVisible="{Binding IsExpanded}">
+                                    <StackPanel Classes="StackXs" IsEnabled="{Binding !IsReadOnly}">
+                                        <ItemsControl ItemsSource="{Binding CardProblems}" IsVisible="{Binding HasProblems}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="FieldLabel" Text="Label" />
+                                        <TextBox Text="{Binding Label, Mode=OneWay}" LostFocus="OnCellLabelLostFocus" />
+                                        <TextBlock Classes="Hint" Text="{Binding Id, StringFormat='Id: {0}'}" />
+                                        <Grid ColumnDefinitions="*,*" Classes="GridSm">
+                                            <StackPanel Grid.Column="0" Classes="StackXs" IsVisible="{Binding CanEditUnit}">
+                                                <TextBlock Classes="FieldLabel" Text="Unit" />
+                                                <TextBox Text="{Binding Unit}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Classes="StackXs" IsVisible="{Binding CanEditDecimals}">
+                                                <TextBlock Classes="FieldLabel" Text="Decimals" />
+                                                <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Classes="StackXs" IsVisible="{Binding !IsCalculated}">
+                                            <TextBlock Classes="FieldLabel" Text="Demo value" />
+                                            <TextBox Text="{Binding DemoText}" />
+                                        </StackPanel>
+                                        <StackPanel Classes="StackXs" IsVisible="{Binding IsCalculated}">
+                                            <TextBlock Classes="FieldLabel" Text="Formula" />
+                                            <controls:FormulaEditor Text="{Binding Formula}" Context="{Binding FormulaContext}" />
+                                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormulaProblemText}"
+                                                       IsVisible="{Binding FormulaProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
                                     </StackPanel>
-                                </StackPanel>
-                                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove Cell" Click="OnRemoveCell">
-                                    <LucideIcon Kind="Trash" />
-                                </Button>
-                            </Grid>
+                                </Border>
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <StackPanel Orientation="Horizontal" Classes="StackSm">
+            <StackPanel Orientation="Horizontal" Classes="StackSm" IsEnabled="{Binding !IsReadOnly}">
                 <Button x:Name="AddReadingCellButton" Classes="Ghost" Content="Add Reading Cell" Tag="reading" Click="OnAddCell" />
                 <Button x:Name="AddCalculatedCellButton" Classes="Ghost" Content="Add Calculated Cell" Tag="calculated" Click="OnAddCell" />
             </StackPanel>
 
             <!-- Layer: base tables and cells that this page removed. -->
-            <StackPanel x:Name="RemovedItemsPanel" Classes="StackXs" IsVisible="{Binding HasRemovedItems}">
+            <StackPanel x:Name="RemovedItemsPanel" Classes="StackXs" IsVisible="{Binding HasRemovedItems}" IsEnabled="{Binding !IsReadOnly}">
                 <TextBlock Classes="PanelTitle" Text="Removed from the base" />
                 <ItemsControl ItemsSource="{Binding RemovedItems}">
                     <ItemsControl.ItemTemplate>

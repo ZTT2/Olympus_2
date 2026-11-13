@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Lucide.Avalonia;
 
 namespace Olympus_2.ViewModels;
 
@@ -20,27 +21,27 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     /// <summary>Creates the home with its six cards.</summary>
     public SuiteHomeViewModel()
     {
-        _outline = Card("Tests and Outline", SuiteScreen.Outline, "list");
+        _outline = Card("Tests and Outline", SuiteScreen.Outline, "list", "Edit Tests", LucideIconKind.Pencil);
         _outline.Description = "The tests in this suite and the groups they sit in.";
-        _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input");
+        _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input", "Edit Pages", LucideIconKind.Pencil);
         _inputPages.Description = "The pages where the physicist enters the measurements.";
         _inputPages.IsAvailable = InputPagesAvailable;
         _inputPages.UnavailableText = "Coming with input pages";
-        _scope = Card("Scope", SuiteScreen.Scope, "layers");
+        _scope = Card("Scope", SuiteScreen.Scope, "layers", "Edit Scope", LucideIconKind.Pencil);
         _scope.Description = "Which units get which tests.";
-        var preview = Card("Preview and Try", SuiteScreen.Preview, "play");
+        var preview = Card("Preview and Try", SuiteScreen.Preview, "play", "Open Preview", LucideIconKind.Eye);
         preview.Description = "Check a test and try the draft on a unit.";
         preview.Summary = "Preview a test and try the draft on a unit";
-        _problems = Card("Problems", SuiteScreen.Problems, "triangle-alert");
+        _problems = Card("Problems", SuiteScreen.Problems, "triangle-alert", "View Problems", LucideIconKind.ListChecks);
         _problems.Description = "Errors block publishing. Warnings must be acknowledged.";
-        _publish = Card("Publish", SuiteScreen.Publish, "upload");
+        _publish = Card("Publish", SuiteScreen.Publish, "upload", "Review And Publish", LucideIconKind.Send);
         _publish.Description = "Make this draft the next version of the suite.";
         Update(0, 0, 0, 0, 0);
     }
 
-    private SuiteHomeCardViewModel Card(string title, SuiteScreen screen, string icon)
+    private SuiteHomeCardViewModel Card(string title, SuiteScreen screen, string icon, string action, LucideIconKind actionIcon)
     {
-        var card = new SuiteHomeCardViewModel { Title = title, Screen = screen, IconName = icon };
+        var card = new SuiteHomeCardViewModel { Title = title, Screen = screen, IconName = icon, ActionText = action, ActionIcon = actionIcon };
         Cards.Add(card);
         return card;
     }
@@ -94,7 +95,9 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         _outline.Count = testCount.ToString();
         _scope.Count = layerCount.ToString();
         _problems.Count = (errorCount + warningCount).ToString();
+        // One Primary on the screen: fixing errors comes first, otherwise editing the tests.
         _problems.IsPrimaryAction = errorCount > 0;
+        _outline.IsPrimaryAction = errorCount == 0;
         _pageCount = pageCount;
         _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
         _problems.Summary = errorCount + warningCount == 0

@@ -13,6 +13,46 @@
              x:Class="Olympus_2.Views.DashboardView"
              x:DataType="viewmodel:DashboardViewModel">
 
+
+    <UserControl.Resources>
+        <!-- PROMOTE: dashboard sizes (lead: move to Theme.axaml if other pages need them) -->
+        <x:Double x:Key="DashboardChartMaxSize">440</x:Double>
+        <x:Double x:Key="DashboardChartPickerWidth">280</x:Double>
+        <x:Double x:Key="DashboardChartPickerMaxDropDownHeight">420</x:Double>
+        <x:Double x:Key="DashboardChartsPanelHeight">520</x:Double>
+        <x:Double x:Key="DashboardLegendMinWidth">200</x:Double>
+        <x:Double x:Key="DashboardTaskDetailsMaxHeight">380</x:Double>
+        <x:Double x:Key="DashboardAssigneeMaxWidth">140</x:Double>
+        <x:Double x:Key="DashboardModalityNameWidth">220</x:Double>
+        <x:Double x:Key="DashboardBarHeight">10</x:Double>
+        <x:Double x:Key="DashboardThumbnailWidth">104</x:Double>
+        <x:Double x:Key="DashboardThumbnailHeight">76</x:Double>
+        <Thickness x:Key="DashboardThumbnailMargin">0,0,8,8</Thickness>
+
+        <!-- One day of the month grid or the week strip -->
+        <DataTemplate x:Key="DayCellTemplate" x:DataType="viewmodel:CalendarDayCell">
+                                    <Button Classes="Ghost DayCell"
+                                            ToolTip.Tip="{Binding ToolTipText}"
+                                            Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).SelectDayCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Border Classes="DayFace"
+                                                Classes.otherMonth="{Binding !IsCurrentMonth}"
+                                                Classes.today="{Binding IsToday}"
+                                                Classes.selected="{Binding IsSelected}">
+                                            <Grid>
+                                                <TextBlock Classes="DayNumber" Text="{Binding DayNumber}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                            IsVisible="{Binding HasTasks}">
+                                                    <Ellipse Classes="TaskDot" />
+                                                    <Ellipse Classes="TaskDot" IsVisible="{Binding HasManyTasks}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <!-- ===== Month grid ===== -->
         <Style Selector="Button.DayCell">
@@ -126,323 +166,339 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- ===== Chart carousel: side arrows and position dots ===== -->
+        <!-- ===== Chart panel: side arrows ===== -->
         <Style Selector="Button.CarouselArrow">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
         </Style>
-        <!-- The button is the click target (16 px); the dot inside it is drawn smaller. -->
-        <Style Selector="Button.ChartDot">
-            <Setter Property="Width" Value="16" />
-            <Setter Property="Height" Value="16" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
+
+        <!-- ===== Attention tiles: a button per tile; the active one (the worklist's filter) is accented.
+             PROMOTE: Button.AttentionTile (a count card that filters a list) ===== -->
+        <Style Selector="Button.Outline.AttentionTile">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="{DynamicResource StatCardMinHeight}" />
+            <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
         </Style>
-        <Style Selector="Button.ChartDot Ellipse">
-            <Setter Property="Width" Value="6" />
-            <Setter Property="Height" Value="6" />
-            <Setter Property="Fill" Value="{DynamicResource MutedColor}" />
-            <Setter Property="Opacity" Value="0.55" />
+        <Style Selector="Button.Outline.AttentionTile LucideIcon.TileState">
+            <Setter Property="Size" Value="{DynamicResource IconSizeMd}" />
+            <Setter Property="Foreground" Value="{DynamicResource SuccessColor}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
-        <Style Selector="Button.ChartDot:pointerover Ellipse">
-            <Setter Property="Opacity" Value="1" />
+        <Style Selector="Button.Outline.AttentionTile.Alert LucideIcon.TileState">
+            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
         </Style>
-        <Style Selector="Button.ChartDot Ellipse.current">
-            <Setter Property="Width" Value="10" />
-            <Setter Property="Height" Value="10" />
-            <Setter Property="Fill" Value="{DynamicResource ForegroundColor}" />
-            <Setter Property="Opacity" Value="1" />
+        <Style Selector="Button.Outline.AttentionTile.Active">
+            <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        </Style>
+
+        <!-- ===== Header stats: Sites, Units, Up to date ===== -->
+        <Style Selector="StackPanel.HeaderStat">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- ===== Modality strip: one bar per modality ===== -->
+        <Style Selector="ProgressBar.ModalityBar">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="MinHeight" Value="{DynamicResource DashboardBarHeight}" />
+            <Setter Property="Height" Value="{DynamicResource DashboardBarHeight}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="3*,Auto" RowDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-        <controls:LoadErrorBanner Grid.Row="0" Grid.ColumnSpan="2" DataContext="{Binding Loading}" />
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+        <!-- Banner (when a read failed), header and tiles; a hidden banner takes no space -->
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceLg}">
+        <controls:LoadErrorBanner DataContext="{Binding Loading}" />
 
-        <!-- ============ Left: summary + modality ============ -->
-        <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
-            <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                <Border Grid.Column="0" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="2">
-                            <TextBlock Classes="PanelTitle" Text="Sites" />
-                            <TextBlock Classes="Hint" Text="Active and archived in database" />
-                        </StackPanel>
-                        <TextBlock Grid.Row="1" Classes="StatValue" VerticalAlignment="Center"
-                                   Text="{Binding SiteCount}" />
-                        <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
-                    </Grid>
-                </Border>
-
-                <Border Grid.Column="1" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="PanelTitle" Text="Total Unit Count" />
-                            <TextBlock Classes="Hint" Text="All units in database" />
-                        </StackPanel>
-                        <TextBlock Grid.Row="1" Classes="StatValue" VerticalAlignment="Center"
-                                   Text="{Binding UnitCount}" />
-                        <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
-                    </Grid>
-                </Border>
-
-                <Border Grid.Column="2" Classes="Panel Padded" MinHeight="{DynamicResource StatCardMinHeight}">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="PanelTitle" Text="Due State" />
-                            <TextBlock Classes="Hint" Text="Units by test due date" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                    Spacing="{DynamicResource SpaceXl}">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="Past their due date, or never tested">
-                                <TextBlock Classes="StatValue" Text="{Binding OverdueCount}" />
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <Border Classes="StatusBadge Fail" Padding="0" Width="{DynamicResource BadgeIconSize}"
-                                            Height="{DynamicResource BadgeIconSize}" />
-                                    <TextBlock Classes="Hint" Text="Overdue" />
-                                </StackPanel>
-                            </StackPanel>
-                            <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
-                            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="StatValue" Text="{Binding DueSoonCount}" />
-                                <TextBlock Classes="Hint" Text="Due in 30 days" />
-                            </StackPanel>
-                            <Rectangle Classes="VDivider" Height="40" VerticalAlignment="Center" />
-                            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="StatValue" Text="{Binding UpToDateCount}" />
-                                <TextBlock Classes="Hint" Text="Up to date" />
-                            </StackPanel>
-                        </StackPanel>
-                        <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding LastUpdated}" />
-                    </Grid>
-                </Border>
-
-            </Grid>
-
-            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-
-            <!-- Charts: a carousel. The arrows at the sides step through the charts; the dots below show the
-                 position and open a chart directly; the title and note name the chart shown. -->
-            <Border Grid.Column="0" Classes="Panel">
-                <Grid RowDefinitions="Auto,*,Auto">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                <TextBlock Classes="PanelTitle" Text="{Binding ChartTitle}" />
-                                <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap"
-                                           IsVisible="{Binding ChartNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            </StackPanel>
-                            <!-- Go to chart: every chart by title, in carousel order -->
-                            <ComboBox Grid.Column="1" VerticalAlignment="Center" Width="240" MaxDropDownHeight="420"
-                                      ToolTip.Tip="Go to chart" AutomationProperties.Name="Go to chart"
-                                      PlaceholderText="Go to chart"
-                                      IsVisible="{Binding CanStepCharts}"
-                                      ItemsSource="{Binding ChartTitles}"
-                                      SelectionChanged="OnGoToChartPicked" />
-                            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
-                                       IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
-                        </Grid>
-                    </Border>
-
-                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="8,0">
-                    <Button Grid.Column="0" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Previous chart"
-                            AutomationProperties.Name="Previous chart"
-                            IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
-                        <LucideIcon Kind="ChevronLeft" />
-                    </Button>
-                    <Button Grid.Column="2" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Next chart"
-                            AutomationProperties.Name="Next chart"
-                            IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
-                        <LucideIcon Kind="ChevronRight" />
-                    </Button>
-
-                    <Grid Grid.Column="1">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXl}"
-                          Margin="{DynamicResource PanelPadding}"
-                          IsVisible="{Binding IsPieChart}">
-                        <lvc:PieChart Grid.Column="0" Series="{Binding ChartSeries}" MaxWidth="440" MaxHeight="440" />
-
-                        <ItemsControl Grid.Column="1"
-                                      VerticalAlignment="Center"
-                                      MinWidth="200"
-                                      ItemsSource="{Binding ChartLegend}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="viewmodel:ChartSlice">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                        <Border Grid.Column="0" Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" CornerRadius="{DynamicResource SmCornerRadius}"
-                                                Background="{Binding Brush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Classes="Secondary" Text="{Binding Name}"
-                                                   VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding Count}"
-                                                   Margin="24,0,0,0" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Grid>
-
-                    <lvc:CartesianChart Margin="{DynamicResource PanelPadding}"
-                                        IsVisible="{Binding IsColumnChart}"
-                                        Series="{Binding ChartSeries}"
-                                        XAxes="{Binding ChartXAxes}"
-                                        YAxes="{Binding ChartYAxes}" />
-
-                    <StackPanel Spacing="{DynamicResource SpaceMd}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                IsVisible="{Binding !HasChartData}">
-                        <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeLg}"
-                                    Foreground="{DynamicResource MutedColor}" HorizontalAlignment="Center" />
-                        <TextBlock Classes="Secondary" HorizontalAlignment="Center"
-                                   Text="{Binding ChartEmptyText}" />
-                        <TextBlock Classes="Hint" HorizontalAlignment="Center"
-                                   IsVisible="{Binding !HasUnits}"
-                                   Text="Add units in the Equipment Manager to see the breakdown." />
+        <!-- ============ Header: one line saying what the page is for, the secondary counts, when it was read ============ -->
+        <Border Classes="ScreenHeader">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <TextBlock Classes="ScreenLead" Text="What needs doing first, and what is on the schedule" />
+                    <TextBlock Classes="Hint" Text="{Binding LastUpdated}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXl}" VerticalAlignment="Center">
+                    <StackPanel Classes="HeaderStat" ToolTip.Tip="Sites: active and archived in the database">
+                        <TextBlock Classes="FieldValue" Text="{Binding SiteCount}" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Sites" />
                     </StackPanel>
-                    </Grid>
-                    </Grid>
-
-                    <!-- Position dots: one per chart, the current one larger and filled -->
-                    <ItemsControl Grid.Row="2" ItemsSource="{Binding ChartDots}" IsVisible="{Binding CanStepCharts}"
-                                  HorizontalAlignment="Center" Margin="16,0,16,16">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" ItemSpacing="2" LineSpacing="2" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="viewmodel:ChartDot">
-                                <Button Classes="ChartDot" Command="{Binding Show}" CommandParameter="{Binding Index}"
-                                        ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Label}">
-                                    <Ellipse Classes.current="{Binding IsCurrent}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Grid>
-            </Border>
-
-            <!-- Tests due (and, below, test equipment calibrations due) -->
-            <Border Grid.Column="1" Classes="Panel">
-                <Grid RowDefinitions="Auto,*">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <StackPanel Spacing="2">
-                            <TextBlock Classes="PanelTitle" Text="Due for Testing" />
-                            <TextBlock Classes="Hint" Text="{Binding DueSummary}" />
-                            <TextBlock Classes="Hint" Text="{Binding QcSummary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                            <TextBlock Classes="Hint" IsVisible="{Binding !HasDueUnits}"
-                                       Text="No units are overdue or due in the next 30 days." />
-                            <ItemsControl ItemsSource="{Binding DueUnits}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="testing:DueItem">
-                                        <StackPanel>
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}" />
-                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <Border Classes="StatusBadge" HorizontalAlignment="Right" Classes.Fail="{Binding IsOverdue}">
-                                                        <TextBlock Text="{Binding StateText}" />
-                                                    </Border>
-                                                    <TextBlock Classes="Hint" HorizontalAlignment="Right"
-                                                               Text="{Binding NextDueDisplay, StringFormat='Due {0}'}" />
-                                                </StackPanel>
-                                                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
-                                                        ToolTip.Tip="Add this test to your schedule"
-                                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleDueTestCommand}"
-                                                        CommandParameter="{Binding}">
-                                                    <LucideIcon Kind="CalendarClock" />
-                                                </Button>
-                                            </Grid>
-                                            <Rectangle Classes="HDivider" Opacity="0.6" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <TextBlock Classes="GroupLabel" Margin="0,12,0,0" IsVisible="{Binding HasDueCalibrations}"
-                                       Text="TEST EQUIPMENT CALIBRATION" />
-                            <ItemsControl ItemsSource="{Binding DueCalibrations}" IsVisible="{Binding HasDueCalibrations}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="testing:CalibrationDueItem">
-                                        <StackPanel>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
-                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
-                                                </StackPanel>
-                                                <Border Grid.Column="1" Classes="StatusBadge" HorizontalAlignment="Right" Classes.Fail="{Binding IsExpired}">
-                                                    <TextBlock Text="{Binding StateText}" />
-                                                </Border>
-                                            </Grid>
-                                            <Rectangle Classes="HDivider" Opacity="0.6" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-
+                    <Rectangle Classes="VDivider" />
+                    <StackPanel Classes="HeaderStat" ToolTip.Tip="Total unit count: all units in the database">
+                        <TextBlock Classes="FieldValue" Text="{Binding UnitCount}" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Units" />
+                    </StackPanel>
+                    <Rectangle Classes="VDivider" />
+                    <StackPanel Classes="HeaderStat" ToolTip.Tip="Units whose test is up to date">
+                        <TextBlock Classes="FieldValue" Text="{Binding UpToDateCount}" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Up to date" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
+                        ToolTip.Tip="Reload" AutomationProperties.Name="Reload" Command="{Binding RefreshCommand}">
+                    <LucideIcon Kind="RefreshCw" />
+                </Button>
             </Grid>
+        </Border>
 
-        </Grid>
-
-        <!-- ============ Right: schedule ============ -->
-        <Border Grid.Row="1" Grid.Column="1" Classes="Panel" MinWidth="480" MaxWidth="600">
-            <Grid RowDefinitions="Auto,Auto,Auto,*">
-
-                <!-- Header -->
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="Schedule" />
-                            <TextBlock Classes="Hint" Text="{Binding ScheduleScopeText}" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="Primary" Command="{Binding AddTaskCommand}"
-                                VerticalAlignment="Center" ToolTip.Tip="Add a task on the selected day">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Plus" />
-                                <TextBlock Text="New task" />
+        <!-- ============ Attention tiles: a click filters the worklist below; a second click shows everything ============ -->
+        <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="viewmodel:AttentionTile">
+                    <Button Classes="Outline AttentionTile" Classes.Active="{Binding IsActive}" Classes.Alert="{Binding HasItems}"
+                            Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ToggleFilterCommand}"
+                            CommandParameter="{Binding}"
+                            ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                                <TextBlock Classes="TileValue" Text="{Binding Count}" />
+                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" />
                             </StackPanel>
-                        </Button>
+                            <Panel Grid.Column="1">
+                                <LucideIcon Classes="TileState" Kind="TriangleAlert" IsVisible="{Binding HasItems}" />
+                                <LucideIcon Classes="TileState" Kind="CircleCheck" IsVisible="{Binding !HasItems}" />
+                            </Panel>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+
+            <!-- ============ Left: the worklist, then the other charts ============ -->
+            <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceLg}">
+
+                <!-- Worklist: units due for testing and test equipment calibrations, grouped by tile -->
+                <Border Grid.Row="0" Classes="Panel">
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="PanelTitle" Text="{Binding WorklistTitle}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WorklistHint}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding QcSummary}"
+                                               IsVisible="{Binding QcSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Ghost" VerticalAlignment="Center"
+                                        IsVisible="{Binding IsFiltered}" Command="{Binding ClearFilterCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="X" />
+                                        <TextBlock Text="Show all" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasWorklistItems}">
+                            <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding WorklistGroups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodel:WorkGroup">
+                                        <StackPanel Margin="{DynamicResource ListRowMargin}">
+                                            <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
+                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="viewmodel:WorkItem">
+                                                        <StackPanel>
+                                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                                  Margin="{DynamicResource ListRowMargin}">
+                                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                                                    <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}"
+                                                                               ToolTip.Tip="{Binding Title}" />
+                                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right"
+                                                                            VerticalAlignment="Center">
+                                                                    <Border Classes="StatusBadge" HorizontalAlignment="Right" Classes.Fail="{Binding IsFail}">
+                                                                        <TextBlock Text="{Binding StateText}" />
+                                                                    </Border>
+                                                                    <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding DueText}"
+                                                                               IsVisible="{Binding HasDueText}" />
+                                                                </StackPanel>
+                                                                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                                                        IsVisible="{Binding CanSchedule}"
+                                                                        ToolTip.Tip="Add this test to your schedule"
+                                                                        AutomationProperties.Name="Add this test to your schedule"
+                                                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleDueTestCommand}"
+                                                                        CommandParameter="{Binding Unit}">
+                                                                    <LucideIcon Kind="CalendarClock" />
+                                                                </Button>
+                                                            </Grid>
+                                                            <Rectangle Classes="HDivider Subtle" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Nothing to do, or nothing in the filtered group -->
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasWorklistItems}">
+                            <LucideIcon Kind="ListChecks" />
+                            <TextBlock Text="{Binding WorklistEmptyTitle}" />
+                            <TextBlock Text="{Binding WorklistEmptyHint}" />
+                            <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding IsFiltered}"
+                                    Command="{Binding ClearFilterCommand}">
+                                <TextBlock Text="Show all" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- Month grid -->
-                <StackPanel Grid.Row="1" Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
-                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="{Binding MonthTitle}" />
-                            <TextBlock Classes="Hint" Text="{Binding MonthSummary}" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="Outline" Command="{Binding GoToTodayCommand}"
-                                VerticalAlignment="Center" Margin="0,0,6,0">
-                            <TextBlock Text="Today" />
-                        </Button>
-                        <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding PreviousMonthCommand}"
-                                ToolTip.Tip="Previous month" VerticalAlignment="Center">
-                            <LucideIcon Kind="ChevronLeft" />
-                        </Button>
-                        <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding NextMonthCommand}"
-                                ToolTip.Tip="Next month" VerticalAlignment="Center">
-                            <LucideIcon Kind="ChevronRight" />
-                        </Button>
-                    </Grid>
+                <!-- Charts: every dashboard chart, one at a time. The arrows step through them; Go to chart opens one. -->
+                <Border Grid.Row="1" Classes="Panel" Height="{DynamicResource DashboardChartsPanelHeight}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="{Binding ChartTitle}" />
+                                    <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap"
+                                               IsVisible="{Binding ChartNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <!-- Go to chart: every chart by title, in carousel order -->
+                                <ComboBox Grid.Column="1" VerticalAlignment="Center" Width="{DynamicResource DashboardChartPickerWidth}"
+                                          MaxDropDownHeight="{DynamicResource DashboardChartPickerMaxDropDownHeight}"
+                                          ToolTip.Tip="Go to chart" AutomationProperties.Name="Go to chart"
+                                          PlaceholderText="Go to chart"
+                                          IsVisible="{Binding CanStepCharts}"
+                                          ItemsSource="{Binding ChartTitles}"
+                                          SelectionChanged="OnGoToChartPicked" />
+                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
+                                           IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
+                            </Grid>
+                        </Border>
 
-                    <StackPanel Spacing="0">
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource SectionPadding}">
+                            <Button Grid.Column="0" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Previous chart"
+                                    AutomationProperties.Name="Previous chart"
+                                    IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
+                                <LucideIcon Kind="ChevronLeft" />
+                            </Button>
+                            <Button Grid.Column="2" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Next chart"
+                                    AutomationProperties.Name="Next chart"
+                                    IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
+                                <LucideIcon Kind="ChevronRight" />
+                            </Button>
+
+                            <Grid Grid.Column="1">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXl}"
+                                      IsVisible="{Binding IsPieChart}">
+                                    <lvc:PieChart Grid.Column="0" Series="{Binding ChartSeries}"
+                                                  MaxWidth="{DynamicResource DashboardChartMaxSize}"
+                                                  MaxHeight="{DynamicResource DashboardChartMaxSize}" />
+
+                                    <ItemsControl Grid.Column="1" VerticalAlignment="Center"
+                                                  MinWidth="{DynamicResource DashboardLegendMinWidth}"
+                                                  ItemsSource="{Binding ChartLegend}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="viewmodel:ChartSlice">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                      Margin="{DynamicResource ListRowMargin}">
+                                                    <Border Grid.Column="0" Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}"
+                                                            CornerRadius="{DynamicResource SmCornerRadius}"
+                                                            Background="{Binding Brush}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Classes="Secondary" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding Count}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+
+                                <lvc:CartesianChart IsVisible="{Binding IsColumnChart}"
+                                                    Series="{Binding ChartSeries}"
+                                                    XAxes="{Binding ChartXAxes}"
+                                                    YAxes="{Binding ChartYAxes}" />
+
+                                <StackPanel Classes="EmptyState" IsVisible="{Binding !HasChartData}">
+                                    <LucideIcon Kind="ClipboardList" />
+                                    <TextBlock Text="{Binding ChartEmptyText}" />
+                                    <TextBlock IsVisible="{Binding !HasUnits}"
+                                               Text="Add units in the Equipment Manager to see the breakdown." />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ============ Right: schedule, then units by modality ============ -->
+            <Grid Grid.Column="1" Width="{DynamicResource SidePanelWidth}" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceLg}">
+
+                <Border Grid.Row="0" Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+                        <!-- Header: title, zoom, New task -->
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Schedule" />
+                                    <TextBlock Classes="Hint" Text="{Binding ScheduleScopeText}" />
+                                </StackPanel>
+                                <!-- Zoom: Day, Week or Month -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <Button Classes="Outline Segment" Classes.Active="{Binding IsDayZoom}" Content="Day"
+                                            ToolTip.Tip="Show one day" Command="{Binding SetZoomCommand}"
+                                            CommandParameter="{x:Static viewmodel:CalendarZoom.Day}" />
+                                    <Button Classes="Outline Segment" Classes.Active="{Binding IsWeekZoom}" Content="Week"
+                                            ToolTip.Tip="Show the week" Command="{Binding SetZoomCommand}"
+                                            CommandParameter="{x:Static viewmodel:CalendarZoom.Week}" />
+                                    <Button Classes="Outline Segment" Classes.Active="{Binding IsMonthZoom}" Content="Month"
+                                            ToolTip.Tip="Show the month" Command="{Binding SetZoomCommand}"
+                                            CommandParameter="{x:Static viewmodel:CalendarZoom.Month}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Primary" Command="{Binding AddTaskCommand}"
+                                        VerticalAlignment="Center" ToolTip.Tip="Add a task on the selected day">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="New task" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- Period: title, Today, previous / next; then the week strip or the month grid -->
+                        <StackPanel Grid.Row="1" Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding PeriodTitle}" />
+                                    <TextBlock Classes="Hint" Text="{Binding PeriodSummary}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Outline" Command="{Binding GoToTodayCommand}"
+                                        VerticalAlignment="Center" Margin="{DynamicResource ToolbarDividerMargin}">
+                                    <TextBlock Text="Today" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding PreviousPeriodCommand}"
+                                        ToolTip.Tip="{Binding PreviousPeriodTip}" AutomationProperties.Name="{Binding PreviousPeriodTip}"
+                                        VerticalAlignment="Center">
+                                    <LucideIcon Kind="ChevronLeft" />
+                                </Button>
+                                <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding NextPeriodCommand}"
+                                        ToolTip.Tip="{Binding NextPeriodTip}" AutomationProperties.Name="{Binding NextPeriodTip}"
+                                        VerticalAlignment="Center">
+                                    <LucideIcon Kind="ChevronRight" />
+                                </Button>
+                            </Grid>
+
+                            <StackPanel Spacing="0" IsVisible="{Binding !IsDayZoom}">
                         <ItemsControl ItemsSource="{Binding WeekdayNames}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate>
@@ -454,53 +510,40 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <ItemsControl ItemsSource="{Binding CalendarDays}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Columns="7" Rows="6" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="viewmodel:CalendarDayCell">
-                                    <Button Classes="Ghost DayCell"
-                                            ToolTip.Tip="{Binding ToolTipText}"
-                                            Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).SelectDayCommand}"
-                                            CommandParameter="{Binding}">
-                                        <Border Classes="DayFace"
-                                                Classes.otherMonth="{Binding !IsCurrentMonth}"
-                                                Classes.today="{Binding IsToday}"
-                                                Classes.selected="{Binding IsSelected}">
-                                            <Grid>
-                                                <TextBlock Classes="DayNumber" Text="{Binding DayNumber}" VerticalAlignment="Center" />
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
-                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
-                                                            IsVisible="{Binding HasTasks}">
-                                                    <Ellipse Classes="TaskDot" />
-                                                    <Ellipse Classes="TaskDot" IsVisible="{Binding HasManyTasks}" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </StackPanel>
+                                <!-- Week strip -->
+                                <ItemsControl ItemsSource="{Binding WeekDays}" IsVisible="{Binding IsWeekZoom}"
+                                              ItemTemplate="{StaticResource DayCellTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="7" Rows="1" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
 
-                <!-- Selected day heading -->
-                <Border Grid.Row="2" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
-                        Padding="{DynamicResource SectionPadding}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="{Binding SelectedDateTitle}" />
-                            <Border Classes="StatusBadge Neutral" IsVisible="{Binding SelectedDateIsToday}">
-                                <TextBlock Text="Today" />
-                            </Border>
+                                <!-- Month grid -->
+                                <ItemsControl ItemsSource="{Binding CalendarDays}" IsVisible="{Binding IsMonthZoom}"
+                                              ItemTemplate="{StaticResource DayCellTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="7" Rows="6" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TaskSummary}" />
-                    </Grid>
-                </Border>
 
-                <!-- Agenda + details -->
-                <Grid Grid.Row="3" RowDefinitions="*,Auto">
+                        <!-- Selected day heading (the Day zoom's title already names the day) -->
+                        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
+                                Padding="{DynamicResource SectionPadding}" IsVisible="{Binding !IsDayZoom}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="{Binding SelectedDateTitle}" />
+                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding SelectedDateIsToday}">
+                                        <TextBlock Text="Today" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TaskSummary}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Agenda + details -->
+                        <Grid Grid.Row="3" RowDefinitions="*,Auto">
 
                     <ScrollViewer Grid.Row="0" IsVisible="{Binding HasTasksForSelectedDate}">
                         <ItemsControl Margin="{DynamicResource SectionPadding}" ItemsSource="{Binding TasksForSelectedDate}">
@@ -511,12 +554,12 @@
                                             CommandParameter="{Binding}">
                                 <Border Classes="TaskCard" Classes.selected="{Binding IsSelected}"
                                             Width="{Binding $parent[ItemsControl].Bounds.Width}">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <Border Grid.Column="0" Classes="Stripe"
                                                         Classes.overdue="{Binding IsOverdue}"
                                                         Classes.awaiting="{Binding IsAwaitingApproval}"
                                                         Classes.approved="{Binding IsApprovedPending}" />
-                                                <StackPanel Grid.Column="1" Spacing="4">
+                                                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                     <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                         <LucideIcon Classes="Meta" Kind="Clock" />
@@ -529,11 +572,11 @@
                                                             Classes.Accent="{Binding IsAwaitingApproval}">
                                                         <TextBlock Text="{Binding StatusText}" />
                                                     </Border>
-                                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
                                                         <Border Classes="Avatar">
                                                             <TextBlock Text="{Binding AssigneeInitials}" />
                                                         </Border>
-                                                        <TextBlock Classes="Meta" Text="{Binding AssignedUserName}" MaxWidth="140"
+                                                        <TextBlock Classes="Meta" Text="{Binding AssignedUserName}" MaxWidth="{DynamicResource DashboardAssigneeMaxWidth}"
                                                                    TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </StackPanel>
@@ -545,30 +588,24 @@
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <!-- Empty day -->
-                    <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                Margin="{DynamicResource SectionPadding}" IsVisible="{Binding !HasTasksForSelectedDate}">
-                        <Border Width="52" Height="52" CornerRadius="26" HorizontalAlignment="Center"
-                                Background="{DynamicResource SurfaceInsetColor}">
-                            <LucideIcon Kind="CalendarCheck" Size="{DynamicResource IconSizeMd}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Foreground="{DynamicResource MutedColor}" />
-                        </Border>
-                        <TextBlock Classes="Secondary" HorizontalAlignment="Center" Text="Nothing scheduled" />
-                        <TextBlock Classes="Hint" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                                   Text="Pick another day, or add a task for this one." />
-                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding AddTaskCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Plus" />
-                                <TextBlock Text="Add a task" />
+                            <!-- Empty day -->
+                            <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding !HasTasksForSelectedDate}">
+                                <LucideIcon Kind="CalendarCheck" />
+                                <TextBlock Text="Nothing scheduled" />
+                                <TextBlock Text="Pick another day, or add a task for this one." />
+                                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding AddTaskCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add a task" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
-                        </Button>
-                    </StackPanel>
 
                     <!-- Selected task details -->
                     <Border Grid.Row="1" IsVisible="{Binding HasSelectedTask}"
                             Background="{DynamicResource SurfaceRaisedColor}"
                             BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0">
-                        <ScrollViewer MaxHeight="380">
+                        <ScrollViewer MaxHeight="{DynamicResource DashboardTaskDetailsMaxHeight}">
                             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="PanelTitle" Text="{Binding SelectedTask.Name}" TextWrapping="Wrap" />
@@ -579,12 +616,12 @@
                                     </Border>
                                 </Grid>
 
-                                <StackPanel Spacing="6">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <LucideIcon Classes="Meta" Kind="Clock" />
                                         <TextBlock Classes="Meta" Text="{Binding SelectedTask.ScheduleText}" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                         <LucideIcon Classes="Meta" Kind="User" />
                                         <TextBlock Classes="Meta" Text="{Binding SelectedTask.AssignedUserName}" />
                                     </StackPanel>
@@ -593,9 +630,9 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedTask.Description}"
                                            IsVisible="{Binding SelectedTask.HasDescription}" />
 
-                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="10,8"
+                                <Border IsVisible="{Binding SelectedTask.HasNotes}" Padding="{DynamicResource InsetRowPadding}"
                                         Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                         <LucideIcon Classes="Meta" Kind="StickyNote" VerticalAlignment="Top" Margin="0,4,0,0" />
                                         <TextBlock Grid.Column="1" Classes="Meta" TextWrapping="Wrap" Text="{Binding SelectedTask.Notes}" />
                                     </Grid>
@@ -608,7 +645,8 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:TaskAttachment">
-                                            <Border Width="104" Height="76" Margin="0,0,8,8" ClipToBounds="True"
+                                            <Border Width="{DynamicResource DashboardThumbnailWidth}" Height="{DynamicResource DashboardThumbnailHeight}"
+                                                    Margin="{DynamicResource DashboardThumbnailMargin}" ClipToBounds="True"
                                                     CornerRadius="{DynamicResource MdCornerRadius}"
                                                     BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
                                                     ToolTip.Tip="{Binding FileName}">
@@ -618,7 +656,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                                     <Button Classes="Primary" Command="{Binding MarkSelectedCompleteCommand}"
                                             IsVisible="{Binding CanCompleteSelectedTask}">
                                         <StackPanel Classes="ButtonContent">
@@ -648,12 +686,46 @@
                             </StackPanel>
                         </ScrollViewer>
                     </Border>
-                </Grid>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Units by modality: a compact bar strip (every other chart is in the Charts panel) -->
+                <Border Grid.Row="1" Classes="Panel">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="Units by modality" />
+                                <TextBlock Classes="Hint" Text="All units" />
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl Grid.Row="1" Margin="{DynamicResource SectionPadding}" ItemsSource="{Binding ModalityBreakdown}"
+                                      IsVisible="{Binding HasModalityBreakdown}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodel:ChartSlice">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}"
+                                          ToolTip.Tip="{Binding Name}">
+                                        <TextBlock Grid.Column="0" Classes="Secondary" Width="{DynamicResource DashboardModalityNameWidth}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Name}" />
+                                        <ProgressBar Grid.Column="1" Classes="ModalityBar" Value="{Binding Count}"
+                                                     Maximum="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ModalityMax}" />
+                                        <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding Count}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasModalityBreakdown}">
+                            <LucideIcon Kind="ChartColumn" />
+                            <TextBlock Text="No units recorded yet" />
+                            <TextBlock Text="Add units in the Equipment Manager to see the breakdown." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
-        </Border>
+        </Grid>
 
         <!-- Overlay hosts for the task editor dialog and toasts -->
-        <shadUi:DialogHost Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

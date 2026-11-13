@@ -112,7 +112,8 @@
                                                         <Button Classes="Outline IconButton" ToolTip.Tip="Replace Picture" IsVisible="{Binding HasImage}" Click="OnPickPictureClick">
                                                             <LucideIcon Kind="RefreshCw" />
                                                         </Button>
-                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove Picture" IsVisible="{Binding HasImage}" Click="OnRemovePictureClick">
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove Picture" IsVisible="{Binding HasImage}" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).AskRemovePictureCommand}">
                                                             <LucideIcon Kind="X" />
                                                         </Button>
                                                         <Button Classes="Outline IconButton" ToolTip.Tip="Move Up" CommandParameter="{Binding}"
@@ -127,8 +128,8 @@
                                                                 Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).DuplicateStepCommand}">
                                                             <LucideIcon Kind="Copy" />
                                                         </Button>
-                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
-                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveStepCommand}">
+                                                        <Button Classes="Outline IconButton" ToolTip.Tip="Remove Step" CommandParameter="{Binding}"
+                                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).AskRemoveStepCommand}">
                                                             <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
                                                         </Button>
                                                     </StackPanel>
@@ -138,6 +139,26 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                            <!-- The Remove question (finding 12): the destructive button names its action and runs the Remove command. -->
+                            <Border x:Name="RemoveStepStrip" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemoveStep}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                        <Button Classes="Destructive" Content="Remove Step" Command="{Binding RemoveStepCommand}" CommandParameter="{Binding PendingStep}" />
+                                        <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <!-- The Remove question (finding 12): the destructive button names its action and runs the Remove command. -->
+                            <Border x:Name="RemovePictureStrip" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemovePicture}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                        <Button Classes="Destructive" Content="Remove Picture" Command="{Binding RemovePictureCommand}" CommandParameter="{Binding PendingPicture}" />
+                                        <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                             <!-- Drop zone after the last card -->
                             <Border x:Name="EndDropZone" Classes="StepDropZone" Height="{DynamicResource DropZoneHeight}" Background="Transparent">
                                 <Rectangle Classes="DropLine" IsVisible="False" />

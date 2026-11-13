@@ -10,16 +10,36 @@
              x:DataType="vm:ResourceViewModel"
              x:Class="Olympus_2.Views.ResourceView">
 
+    <UserControl.Resources>
+        <!-- PROMOTE: body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
+        <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
+        <Thickness x:Key="DetailRowMargin">0,3</Thickness>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <!-- Label / value rows in the details panel -->
         <Style Selector="Grid.DetailRow">
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Margin" Value="{DynamicResource DetailRowMargin}" />
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-        <TabControl Grid.Row="1" Name="ModalityTabs"
+
+        <!-- Page header: title, one-line lead, count of the list on the selected tab -->
+        <Border Grid.Row="1" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Resources" />
+                    <TextBlock Classes="ScreenLead" Text="Reference models and documents for each modality." />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding SelectedTab.Summary}" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Classes="ScreenBody">
+        <TabControl Name="ModalityTabs"
                     ItemsSource="{Binding Tabs}"
                     SelectedItem="{Binding SelectedTab}">
             <TabControl.ItemTemplate>
@@ -30,10 +50,11 @@
 
             <TabControl.ContentTemplate>
                 <DataTemplate x:DataType="vm:ModalityResourcesViewModel">
-                    <Grid ColumnDefinitions="5*,7*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,12,0,0">
+                    <Grid ColumnDefinitions="5*,7*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
 
                         <!-- ================= Selector ================= -->
                         <Border Grid.Column="0" Classes="Panel"
+                                controls:ListShortcuts.ReloadCommand="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}"
                                 controls:ListShortcuts.AddCommand="{Binding CreateCommand}"
                                 controls:ListShortcuts.EditCommand="{Binding EditCommand}"
                                 controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
@@ -60,10 +81,15 @@
                                                     Command="{Binding EditCommand}">
                                                 <LucideIcon Kind="Pencil" />
                                             </Button>
+                                            <Rectangle Classes="VDivider Toolbar" />
                                             <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}"
                                                     IsEnabled="{Binding CanEdit}"
                                                     Command="{Binding DeleteCommand}">
                                                 <LucideIcon Kind="Trash" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
+                                                    Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}">
+                                                <LucideIcon Kind="RefreshCw" />
                                             </Button>
                                         </StackPanel>
 
@@ -76,7 +102,7 @@
                                                     <LucideIcon Classes="FilterIcon" Kind="Search" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
-                                            <ComboBox Grid.Column="1" MinWidth="190"
+                                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}"
                                                       IsVisible="{Binding IsResourcesView}"
                                                       ToolTip.Tip="Show one type of resource"
                                                       ItemsSource="{Binding SubTypeFilterOptions}"
@@ -102,7 +128,7 @@
                                         </MultiBinding>
                                     </StackPanel.IsVisible>
                                     <LucideIcon Kind="Search" />
-                                    <TextBlock Text="Nothing matches the filter" />
+                                    <TextBlock Text="{Binding ListTitle, StringFormat='No {0} match the filter'}" />
                                     <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="X" />
@@ -185,11 +211,11 @@
                                                    Text="{Binding SelectedModel.UnitType, TargetNullValue='Unit type not set'}" />
                                     </StackPanel>
 
-                                    <TabControl Grid.Row="1" Classes="SubTabs" Margin="0,8,0,0" IsVisible="{Binding HasSelectedModel}"
+                                    <TabControl Grid.Row="1" Classes="SubTabs" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasSelectedModel}"
                                                 SelectedIndex="{Binding DetailsTabIndex}">
                                         <TabItem Header="Basic Details">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <StackPanel Margin="0,16,12,24" Spacing="{DynamicResource SpaceXl}">
+                                                <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceXl}">
                                                     <ItemsControl ItemsSource="{Binding ModelSections}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
@@ -235,14 +261,14 @@
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                                 <StackPanel>
                                                     <controls:LoadErrorBanner DataContext="{Binding SelectedModelPerformance.Loading}" />
-                                                    <views:PerformanceAveragesView Margin="0,16,12,24"
+                                                    <views:PerformanceAveragesView Margin="{DynamicResource SubTabBodyMargin}"
                                                                                    DataContext="{Binding SelectedModelPerformance}" />
                                                 </StackPanel>
                                             </ScrollViewer>
                                         </TabItem>
                                         <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
                                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                <views:CtProtocolsView Margin="0,16,12,24"
+                                                <views:CtProtocolsView Margin="{DynamicResource SubTabBodyMargin}"
                                                                        DataContext="{Binding SelectedModelProtocols}" />
                                             </ScrollViewer>
                                         </TabItem>
@@ -311,8 +337,9 @@
                 </DataTemplate>
             </TabControl.ContentTemplate>
         </TabControl>
+        </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

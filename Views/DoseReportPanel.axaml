@@ -10,7 +10,7 @@
     <!-- One dosimetry report, read-only (Dosimetry page and Client Report Viewer) -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="PageTitle" Text="{Binding Title}" />
                 <SelectableTextBlock Classes="Secondary" Text="{Binding PatientText}" />
                 <TextBlock Classes="Hint" Text="{Binding Report.PatientDob, StringFormat='Date of birth {0:yyyy-MM-dd}'}"
@@ -25,37 +25,37 @@
                 <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Physicist" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" Text="{Binding PhysicistText}" />
             </Grid>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="GroupLabel" Text="RESULTS" />
                 <ItemsControl ItemsSource="{Binding Results}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="FieldValue" Margin="0,4" Text="{Binding}" />
+                            <TextBlock Classes="FieldValue" Margin="{DynamicResource ListRowMargin}" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="GroupLabel" Text="VALUES USED" />
                 <ItemsControl ItemsSource="{Binding Inputs}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="Body" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
+                            <TextBlock Classes="Body" Margin="{DynamicResource ListRowMargin}" TextWrapping="Wrap" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="GroupLabel" Text="CALCULATION" />
                 <ItemsControl ItemsSource="{Binding Steps}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="sys:String">
-                            <TextBlock Classes="Hint" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
+                            <TextBlock Classes="Hint" Margin="{DynamicResource ListRowMargin}" TextWrapping="Wrap" Text="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-            <StackPanel Spacing="4" IsVisible="{Binding HasNotes}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNotes}">
                 <TextBlock Classes="GroupLabel" Text="NOTES" />
                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Report.Notes}" />
             </StackPanel>

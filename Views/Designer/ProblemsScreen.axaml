@@ -6,18 +6,18 @@
     <!-- The Problems screen: errors (they block publishing) and warnings, each with where it is and Go To Fix. -->
     <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center" Command="{Binding BackToSuiteCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock Text="Back To Suite Home" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" Classes="StackSm">
                     <TextBlock Classes="PageTitle" Text="Problems" />
                     <TextBlock Classes="ScreenLead" Text="Errors block publishing. Warnings must be acknowledged on the Publish screen." />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                    <Button Classes="Outline" Command="{Binding BackToSuiteCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="ArrowLeft" />
-                            <TextBlock Text="Back To Suite" />
-                        </StackPanel>
-                    </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
                     <Button Classes="Primary" x:Name="ContinueToPublishButton" IsEnabled="{Binding !HasProblemErrors}"
                             Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Publish}"
                             ToolTip.Tip="Fix the errors first">

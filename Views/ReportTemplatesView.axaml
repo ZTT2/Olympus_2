@@ -10,18 +10,27 @@
              x:DataType="vm:ReportTemplatesViewModel"
              x:Class="Olympus_2.Views.ReportTemplatesView">
 
-    <!-- The Report Templates page: a header (template, state, problems, save state), ONE page ribbon (Template, Version, Edit, Publish), the
+    <UserControl.Resources>
+        <!-- PROMOTE: the left divider of the ribbon's Publish group (Theme.axaml, beside RibbonRowPadding) -->
+        <Thickness x:Key="RibbonDividerThickness">1,0,0,0</Thickness>
+    </UserControl.Resources>
+
+    <!-- The Report Templates page: a header (title, lead, then the open template with its state, problems and save state), ONE page ribbon
+         (Template, Version, Edit, Publish; Publish is the page's one Primary action; Edit is off while no template version is open), the
          Templates and Versions column on the left and, on the right, the report designer of the selected template version in two tabs:
          Design (Blocks | page canvas | Page and style) and Preview (the rendered report, large). Shortcuts are in the buttons' tooltips. -->
     <Grid>
         <Grid RowDefinitions="Auto,*">
 
-            <!-- Title, then the open template with its state, problems and save state -->
-            <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <!-- Title and lead, then the open template with its state, problems and save state -->
+            <Border x:Name="PageHeader" Grid.Row="0" Classes="ScreenHeader Large">
                 <StackPanel Classes="StackSm">
                     <TextBlock Classes="PageTitle" Text="Report Templates" />
+                    <TextBlock x:Name="PageLead" Classes="ScreenLead"
+                               Text="The layouts of test reports. Open a template version to design it, then publish it so a release can use it." />
                     <StackPanel x:Name="HeaderMeta" Orientation="Horizontal" Classes="StackMd" IsVisible="{Binding HasDesigner}">
-                        <TextBlock x:Name="DesignerTitle" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding OpenTemplateName}" />
+                        <TextBlock x:Name="DesignerTitle" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding OpenTemplateName}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OpenTemplateName}" />
                         <Border Classes="StatusBadge Accent" VerticalAlignment="Center"
                                 IsVisible="{Binding OpenState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="Draft" /></StackPanel>
@@ -52,13 +61,13 @@
             <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
                 <!-- The one page ribbon: shortcuts are shown in the tooltips. -->
-                <Border Grid.Row="0" Classes="Ribbon">
+                <Border x:Name="PageRibbon" Grid.Row="0" Classes="Ribbon">
                     <Grid ColumnDefinitions="*,Auto">
                     <ScrollViewer Grid.Column="0" Classes="PageRibbonRow">
                         <StackPanel Classes="RibbonGroups">
                             <controls:RibbonGroup Header="Template">
                                 <StackPanel Classes="RibbonControls">
-                                    <Button x:Name="NewTemplateButton" Classes="Primary RibbonButton" ToolTip.Tip="Create a template">
+                                    <Button x:Name="NewTemplateButton" Classes="Outline RibbonButton" ToolTip.Tip="Create a template">
                                         <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="New Template" /></StackPanel>
                                         <Button.Flyout>
                                             <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
@@ -143,7 +152,8 @@
                                     </Button>
                                 </StackPanel>
                             </controls:RibbonGroup>
-                            <controls:RibbonGroup Header="Edit">
+                            <!-- Every Edit action needs an open template version: the whole group is off without one -->
+                            <controls:RibbonGroup x:Name="EditGroup" Header="Edit" IsEnabled="{Binding HasDesigner}">
                                 <StackPanel Classes="RibbonControls">
                                     <Button x:Name="UndoButton" Classes="Ghost RibbonButton" Command="{Binding Designer.UndoCommand}" ToolTip.Tip="Undo (Ctrl+Z)">
                                         <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Undo" /></StackPanel>
@@ -167,9 +177,9 @@
                             </controls:RibbonGroup>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border Grid.Column="1" Padding="{DynamicResource RibbonRowPadding}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1,0,0,0">
+                    <Border Grid.Column="1" Padding="{DynamicResource RibbonRowPadding}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="{DynamicResource RibbonDividerThickness}">
                         <StackPanel Classes="RibbonGroups">
-                            <controls:RibbonGroup Header="Publish">
+                            <controls:RibbonGroup x:Name="PublishGroup" Header="Publish" IsEnabled="{Binding HasDesigner}">
                                 <StackPanel Classes="RibbonControls">
                                     <Button x:Name="PublishButton" Classes="Primary RibbonButton" Command="{Binding PublishCommand}"
                                             ToolTip.Tip="Publish this draft (Ctrl+P). The draft saves itself; Ctrl+S saves it now.">
@@ -177,7 +187,8 @@
                                     </Button>
                                 </StackPanel>
                             </controls:RibbonGroup>
-                            </StackPanel></Border>
+                        </StackPanel>
+                    </Border>
                     </Grid>
                 </Border>
 
@@ -205,7 +216,12 @@
                         <Border x:Name="EmptyState" Classes="Panel" IsVisible="{Binding !HasDesigner}">
                             <StackPanel Classes="EmptyState" VerticalAlignment="Center">
                                 <LucideIcon Kind="FileText" />
+                                <TextBlock Text="No template version open" />
                                 <TextBlock Text="{Binding EmptyText}" />
+                                <Button x:Name="EmptyNewDraftButton" Classes="Outline" HorizontalAlignment="Center"
+                                        Command="{Binding List.NewDraftCommand}" IsEnabled="{Binding List.HasTemplate}">
+                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="New Draft" /></StackPanel>
+                                </Button>
                             </StackPanel>
                         </Border>
 

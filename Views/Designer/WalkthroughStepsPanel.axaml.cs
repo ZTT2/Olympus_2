@@ -98,11 +98,6 @@ public partial class WalkthroughStepsPanel : UserControl
         if (await PickImageBytesAsync() is { } bytes) await step.SetImageFromBytesAsync(bytes);
     }
 
-    private void OnRemovePictureClick(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.DataContext is WalkthroughStepViewModel step) step.RemoveImage();
-    }
-
     /// <summary>Shows the file picker and returns the bytes of the chosen picture file, or null when none was chosen or it cannot be read.</summary>
     private async Task<byte[]?> PickImageBytesAsync()
     {

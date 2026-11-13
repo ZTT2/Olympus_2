@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
@@ -115,6 +118,48 @@ public partial class PageCellEditorViewModel : ObservableObject
 
     /// <summary>Raises every property again after the page editor changed the model (a rename or a revert).</summary>
     internal void Refresh() => OnPropertyChanged(string.Empty);
+
+    // ----- card: collapse state, problems, the "⋯" menu commands (view state only; nothing is stored) -----
+
+    /// <summary>True when the page is read-only (a page removed in the layer): the card body and its menu are disabled.</summary>
+    public bool IsReadOnly => _owner?.IsReadOnly == true;
+
+    /// <summary>True when the cell's card shows its editor; kept by the page editor (by cell id) while the screen is open.</summary>
+    public bool IsExpanded
+    {
+        get => _owner?.IsCardExpanded(PageEditorViewModel.CellCardKey(Model.Id), _owner.Page.Cells.FirstOrDefault() == Model) ?? true;
+        set
+        {
+            if (IsExpanded == value) return;
+            _owner?.SetCardExpanded(PageEditorViewModel.CellCardKey(Model.Id), value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Opens or closes the card.</summary>
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
+
+    /// <summary>The validator's messages about this cell, shown at the top of its card.</summary>
+    public ObservableCollection<string> CardProblems { get; } = new();
+    public int ProblemCount => CardProblems.Count;
+    public bool HasProblems => CardProblems.Count > 0;
+    public string ProblemCountText => ProblemCount == 1 ? "1 problem" : $"{ProblemCount} problems";
+
+    internal void SetProblems(IEnumerable<string> messages)
+    {
+        CardProblems.Clear();
+        foreach (var message in messages) CardProblems.Add(message);
+        OnPropertyChanged(nameof(ProblemCount)); OnPropertyChanged(nameof(HasProblems)); OnPropertyChanged(nameof(ProblemCountText));
+    }
+
+    /// <summary>"⋯" menu, in a layer: Revert To Base for this cell.</summary>
+    [RelayCommand]
+    private void RevertCellToBase() => _owner?.RevertToBase(null, Model.Id);
+
+    /// <summary>"⋯" menu: removes the cell (the whole-draft Undo brings it back).</summary>
+    [RelayCommand]
+    private void RemoveCell() => _owner?.RemoveCell(Model.Id);
 
     private void Changed(string name)
     {

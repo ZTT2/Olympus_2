@@ -41,13 +41,15 @@ public partial class TestEquipmentViewModel : PageViewModel
 
         // Grouped by instrument category; the instrument's name is each row's own text.
         Source = GridColumns.Grouped(Groups, "Instrument")
-            .WithItemText<TestInstrument, string>("Type", i => string.IsNullOrWhiteSpace(i.Category) ? "Uncategorized" : i.Category)
-            .WithItemText<TestInstrument, string>("Make / model", i => i.MakeModel)
-            .WithItemText<TestInstrument, string>("Serial number", i => i.SerialNumber)
-            .WithItemText<TestInstrument, string>("Source / range", i => i.InventoryDetail)
+            .WithItemTrimmedText<TestInstrument>("Type", i => string.IsNullOrWhiteSpace(i.Category) ? "Uncategorized" : i.Category, TrimmedGridColumns.Share())
+            .WithItemTrimmedText<TestInstrument>("Make / model", i => i.MakeModel, TrimmedGridColumns.Share(1.5))
+            .WithItemTrimmedText<TestInstrument>("Serial number", i => i.SerialNumber, TrimmedGridColumns.Share())
+            .WithItemTrimmedText<TestInstrument>("Source / range", i => i.InventoryDetail, TrimmedGridColumns.Share(2))
             .WithItemText<TestInstrument, string>("Calibrated", i => i.CalibrationDateDisplay)
             .WithItemText<TestInstrument, string>("Calibration due", i => i.CalibrationDueDisplay)
-            .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText);
+            // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
+            .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText,
+                TrimmedGridColumns.StatusChipWidth);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
 
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));

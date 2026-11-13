@@ -262,6 +262,22 @@ public partial class TestSuitesViewModel
     [RelayCommand]
     private Task BackToListAsync() => RequestScreenAsync(SuiteScreen.SuiteList);
 
+    /// <summary>
+    ///     The label of the Back button that runs <see cref="GoBackCommand"/>: "Back To " and the screen it returns to
+    ///     ("Back To Suite Home", "Back To Suites", "Back To Edit Test", "Back To Test Library"), the one Back rule of the Test Suites page.
+    /// </summary>
+    public string GoBackText => "Back To " + BackTargetName(IsLibraryEdit ? null : PreviousScreen ?? (Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Home), IsLibraryEdit);
+
+    /// <summary>The name a Back button gives a screen: the suite list is "Suites", the suite home "Suite Home", the Test Library tab "Test Library", else the screen title.</summary>
+    internal static string BackTargetName(SuiteScreen? screen, bool library = false) => library
+        ? "Test Library"
+        : screen switch
+        {
+            SuiteScreen.SuiteList or null => "Suites",
+            SuiteScreen.Home => "Suite Home",
+            { } other => ScreenTitle(other)
+        };
+
     /// <summary>Back: returns to <see cref="PreviousScreen"/> (the Test Library tab for a library test) through the leave check.</summary>
     [RelayCommand]
     private Task GoBackAsync()

@@ -14,9 +14,12 @@ public partial class DicomImageCanvas
     /// <summary>The entries of the context menu opened last (null before the first one), for the tests.</summary>
     internal IReadOnlyList<ViewerMenuEntry>? OpenMenuEntries { get; private set; }
 
+    /// <summary>The menu opened last (null before the first one), for the tests.</summary>
+    internal ContextMenu? OpenMenu => _menu;
+
     /// <summary>
     /// Opens the menu for a click at <paramref name="at"/>. The measurement under the pointer is selected first,
-    /// so the user sees what "Delete Measurement" will remove. Hosts without a viewer (the black-out editor)
+    /// so the user sees what "Delete measurement" will remove. Hosts without a viewer (the black-out editor)
     /// have no menu.
     /// </summary>
     private void OpenContextMenu(Point at)
@@ -31,23 +34,39 @@ public partial class DicomImageCanvas
         OpenMenuEntries = entries;
 
         _menu?.Close();
+        _menu = new ContextMenu { ItemsSource = MenuItems(entries) };
+        _menu.Open(this);
+    }
+
+    /// <summary>The menu items of <paramref name="entries"/>, a separator before each group, submenus for entries with children.</summary>
+    private List<object> MenuItems(IReadOnlyList<ViewerMenuEntry> entries)
+    {
         var items = new List<object>();
         foreach (var entry in entries)
         {
             if (entry.StartsGroup && items.Count > 0) items.Add(new Separator());
-            var run = entry.Run;
+            var icon = new LucideIcon { Kind = entry.Icon };
+            if (this.FindResource("IconSizeSm") is double size) icon.Size = size;
             var item = new MenuItem
             {
                 Header = entry.Label,
-                Icon = new LucideIcon { Kind = entry.Icon, Size = 16 },
+                Icon = icon,
+                InputGesture = entry.Shortcut,
                 ToggleType = entry.IsChecked ? MenuItemToggleType.Radio : MenuItemToggleType.None,
                 IsChecked = entry.IsChecked
             };
-            item.Click += (_, _) => run();
+            if (entry.IsDestructive) item.Classes.Add("Destructive");
+            if (entry.Children is { } children)
+            {
+                item.ItemsSource = MenuItems(children);
+            }
+            else
+            {
+                var run = entry.Run;
+                item.Click += (_, _) => run();
+            }
             items.Add(item);
         }
-
-        _menu = new ContextMenu { ItemsSource = items };
-        _menu.Open(this);
+        return items;
     }
 }

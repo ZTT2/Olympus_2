@@ -9,6 +9,11 @@
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.ViewerSeriesTab">
 
+    <UserControl.Resources>
+        <!-- PROMOTE: the tallest the skipped-files list grows before it scrolls -->
+        <x:Double x:Key="SkippedListMaxHeight">220</x:Double>
+    </UserControl.Resources>
+
     <UserControl.Styles>
         <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
         <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
@@ -18,20 +23,7 @@
 
     <!-- The series tab of the side panel: import, the imported series (the one in the active pane has an accent edge) and skipped files. -->
     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-            <Button Classes="Outline" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
-                <StackPanel Classes="ButtonContent">
-                    <LucideIcon Kind="FilePlus" />
-                    <TextBlock Text="Import files…" />
-                </StackPanel>
-            </Button>
-            <Button Classes="Outline" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
-                <StackPanel Classes="ButtonContent">
-                    <LucideIcon Kind="FolderOpen" />
-                    <TextBlock Text="Import folder…" />
-                </StackPanel>
-            </Button>
-        </StackPanel>
+        <controls:ViewerImportButtons Grid.Row="0" Margin="{DynamicResource PanelPadding}" HorizontalAlignment="Left" />
 
         <Panel Grid.Row="1" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsImporting}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -67,7 +59,7 @@
 
         <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
             <Grid RowDefinitions="*,Auto">
-                <ListBox MaxHeight="220" ItemsSource="{Binding Skipped}">
+                <ListBox MaxHeight="{DynamicResource SkippedListMaxHeight}" ItemsSource="{Binding Skipped}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="dicom:SkippedFile">
                             <StackPanel>

@@ -107,7 +107,11 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>Creates the list and loads it.</summary>
     public TemplateListViewModel()
     {
-        Templates.CollectionChanged += (_, _) => OnPropertyChanged(nameof(TemplatesCountText));
+        Templates.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(TemplatesCountText));
+            OnPropertyChanged(nameof(HasTemplates));
+        };
         Versions.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(VersionsCountText));
@@ -119,6 +123,9 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     /// <summary>The count shown in the Templates section header, such as "3 templates".</summary>
     public string TemplatesCountText => Templates.Count == 1 ? "1 template" : $"{Templates.Count} templates";
+
+    /// <summary>True when there is at least one test report template; false shows the Templates section's empty state.</summary>
+    public bool HasTemplates => Templates.Count > 0;
 
     /// <summary>The count shown in the Versions section header, such as "2 versions".</summary>
     public string VersionsCountText => Versions.Count == 1 ? "1 version" : $"{Versions.Count} versions";

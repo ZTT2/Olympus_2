@@ -1,0 +1,31 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Views;
+
+/// <summary>
+/// The Details tab of a unit: photo, make and model, the unit's facts in a wrapping grid (so they never clip at the
+/// larger text sizes) and its notes. It binds only to <see cref="Details"/> and <see cref="Photo"/>, so the Equipment
+/// Manager and the Client Report Viewer can both use it.
+/// </summary>
+public partial class UnitDetailsCard : UserControl
+{
+    public static readonly StyledProperty<SelectedUnitDetails?> DetailsProperty =
+        AvaloniaProperty.Register<UnitDetailsCard, SelectedUnitDetails?>(nameof(Details));
+
+    public static readonly StyledProperty<IImage?> PhotoProperty =
+        AvaloniaProperty.Register<UnitDetailsCard, IImage?>(nameof(Photo));
+
+    public UnitDetailsCard()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>What to show about the unit; null shows dashes.</summary>
+    public SelectedUnitDetails? Details { get => GetValue(DetailsProperty); set => SetValue(DetailsProperty, value); }
+
+    /// <summary>The unit photo; null shows a placeholder icon.</summary>
+    public IImage? Photo { get => GetValue(PhotoProperty); set => SetValue(PhotoProperty, value); }
+}

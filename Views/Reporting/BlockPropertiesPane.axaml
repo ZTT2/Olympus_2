@@ -10,6 +10,13 @@
 
             <TextBlock x:Name="TitleText" Classes="PanelTitle" Text="{Binding Title}" />
 
+            <!-- No block selected: say so, then the page and style settings follow -->
+            <StackPanel x:Name="NoBlockState" Classes="EmptyState" IsVisible="{Binding !HasBlock}">
+                <LucideIcon Kind="MousePointerClick" />
+                <TextBlock Text="No block selected" />
+                <TextBlock Text="Select a block on the page to edit it. Until then, edit the page and style settings below." />
+            </StackPanel>
+
             <!-- Why the last change was refused -->
             <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
 

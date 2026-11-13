@@ -6,18 +6,31 @@
              x:DataType="vm:ScopeViewModel"
              x:Class="Olympus_2.Views.ScopePane">
     <Grid RowDefinitions="Auto,*">
-        <!-- Screen header: title, lead and Back To Suite; the page owns the navigation command. -->
+        <!-- Screen header: Back To Suite Home first (the page owns the navigation command), title and lead, then the one
+             Primary Add Layer (hidden while the add form is open; the form has its own Add Layer). -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Scope" />
-                    <TextBlock Classes="ScreenLead" Text="{Binding LeadText}" />
-                </StackPanel>
-                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center"
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center"
                         Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToSuiteCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Suite" />
+                        <TextBlock Text="Back To Suite Home" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Scope" />
+                    <TextBlock Classes="ScreenLead" Text="{Binding LeadText}" />
+                </StackPanel>
+                <Button Grid.Column="2" x:Name="HeaderAddLayerButton" Classes="Primary" VerticalAlignment="Center" Command="{Binding ShowAddFormCommand}">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="CanEdit" />
+                            <Binding Path="!ShowForm" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Layer" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -28,13 +41,10 @@
             <Border Grid.Column="0" Classes="Panel">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="SectionHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <!-- Add Layer moved to the screen header (the one Primary). -->
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Override layers" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding LayerCountText}" />
-                            <Button Grid.Column="3" Classes="Outline IconButton" VerticalAlignment="Center" IsVisible="{Binding CanEdit}"
-                                    Command="{Binding ShowAddFormCommand}" ToolTip.Tip="Add layer">
-                                <LucideIcon Kind="Plus" />
-                            </Button>
                         </Grid>
                     </Border>
                     <ListBox Grid.Row="1" x:Name="LayerList" Classes="Zebra" ItemsSource="{Binding Layers}" SelectedItem="{Binding SelectedLayer}"
@@ -57,7 +67,7 @@
                         <LucideIcon Kind="Layers" />
                         <TextBlock Classes="PanelTitle" Text="No override layers yet" />
                         <TextBlock Text="Add a layer to change tests for one make or model." />
-                        <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" Command="{Binding ShowAddFormCommand}">
+                        <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" Command="{Binding ShowAddFormCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Plus" />
                                 <TextBlock Text="Add Layer" />

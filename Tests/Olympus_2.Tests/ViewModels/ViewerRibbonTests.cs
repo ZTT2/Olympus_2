@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -28,11 +29,85 @@ public class ViewerRibbonTests
     }
 
     [Fact]
-    public void Hosted_viewer_has_no_series_tab_and_no_save_to_unit()
+    public void Hosted_viewer_has_no_series_group_and_no_save_to_unit()
     {
         var tabs = ViewerRibbonLayout.TabsFor(isHosted: true);
-        Assert.DoesNotContain(tabs, t => t.Name == "Series");
-        Assert.DoesNotContain(nameof(DicomViewerViewModel.SaveToUnitCommand), tabs.SelectMany(t => t.Groups).SelectMany(g => g.CommandNames));
+        Assert.DoesNotContain(tabs.SelectMany(t => t.Groups), g => g.Title == "Series");
+        var names = tabs.SelectMany(t => t.Groups).SelectMany(g => g.CommandNames).ToList();
+        Assert.DoesNotContain(nameof(DicomViewerViewModel.SaveToUnitCommand), names);
+        Assert.DoesNotContain(nameof(DicomViewerViewModel.ImportFilesCommand), names);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_ribbon_has_three_tabs_with_a_few_labelled_groups(bool hosted)
+    {
+        var tabs = ViewerRibbonLayout.TabsFor(hosted);
+        Assert.Equal(new[] { ViewerRibbonLayout.HomeTab, ViewerRibbonLayout.LayoutTab, ViewerRibbonLayout.ImageTab }, tabs.Select(t => t.Name));
+        Assert.All(tabs, t => Assert.InRange(t.Groups.Count, 1, 4));
+        Assert.All(tabs.SelectMany(t => t.Groups), g => Assert.False(string.IsNullOrWhiteSpace(g.Title)));
+        var tools = Assert.Single(tabs.SelectMany(t => t.Groups), g => g.CommandNames.Contains(nameof(DicomViewerViewModel.SelectedToolOption)));
+        Assert.Equal("Tools", tools.Title);
+        Assert.Contains(tools, tabs[0].Groups);
+    }
+
+    [AvaloniaFact]
+    public void Every_tool_appears_once_in_the_ribbon_and_once_in_the_context_menu_with_delete_last()
+    {
+        using var vm = new DicomViewerViewModel();
+        var view = new DicomViewerView { DataContext = vm };
+        var window = new Window { Width = 1600, Height = 900, Content = view };
+        window.Show();
+        try
+        {
+            // Ribbon: the Tools group of the Home tab lists the tool list, each tool once, with its shortcut in the tooltip.
+            var ribbon = view.FindControl<TabControl>("Ribbon")!;
+            var home = ribbon.Items.OfType<TabItem>().First();
+            Assert.Equal(ViewerRibbonLayout.HomeTab, home.Header);
+            var toolList = view.FindControl<ListBox>("ToolList")!;
+            Assert.Same(vm.ToolOptions, toolList.ItemsSource);
+            Assert.Same(home, toolList.FindLogicalAncestorOfType<TabItem>());
+            Assert.Equal("Tools", toolList.FindLogicalAncestorOfType<Olympus_2.Controls.RibbonGroup>()!.Header);
+            Assert.Equal(vm.ToolOptions.Count, vm.ToolOptions.Select(o => o.Tool).Distinct().Count());
+            var tips = toolList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("RibbonTool"))
+                .Select(b => ToolTip.GetTip(b) as string).ToList();
+            Assert.Equal(vm.ToolOptions.Select(o => o.ToolTipText), tips);
+            Assert.EndsWith("(Esc)", vm.ToolOptions.Single(o => o.Tool == ViewerTool.Pointer).ToolTipText);
+
+            // Context menu: every tool once in "Choose tool"; Delete measurement last.
+            var pane = vm.Panes[0];
+            var annotation = new Olympus_2.Models.Imaging.Annotation(Olympus_2.Models.Imaging.AnnotationKind.Distance);
+            var entries = ViewerContextMenu.Build(vm, pane, annotation);
+            var menuTools = entries.Single(e => e.Label == ViewerContextMenu.ToolsLabel).Children!;
+            Assert.Equal(vm.ToolOptions.Select(o => o.Label), menuTools.Select(e => e.Label));
+            Assert.Equal(ViewerContextMenu.DeleteLabel, entries[^1].Label);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Window_and_level_boxes_are_named_by_their_labels()
+    {
+        Olympus_2.Services.AccessibleNames.Register();
+        using var vm = new DicomViewerViewModel { SelectedRibbonTab = 2 };
+        var view = new DicomViewerView { DataContext = vm };
+        var window = new Window { Width = 1600, Height = 900, Content = view };
+        window.Show();
+        try
+        {
+            Olympus_2.Services.AccessibleNames.Refresh(view);
+            var names = view.GetVisualDescendants().OfType<NumericUpDown>()
+                .Select(b => Avalonia.Automation.AutomationProperties.GetName(b)).ToList();
+            Assert.Equal(new[] { "Window", "Level" }, names);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaTheory]

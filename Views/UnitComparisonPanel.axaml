@@ -9,21 +9,43 @@
              x:Class="Olympus_2.Views.UnitComparisonPanel"
              x:DataType="vm:UnitTestingViewModel">
 
-    <UserControl.Styles>
-    </UserControl.Styles>
+    <UserControl.Resources>
+        <!-- PROMOTE: chart and key sizes shared by the Performance and Reference Comparisons tabs -->
+        <x:Double x:Key="ChartHeight">240</x:Double>
+        <x:Double x:Key="ChartHeightTall">260</x:Double>
+        <x:Double x:Key="ChartKeySwatchWidth">16</x:Double>
+        <x:Double x:Key="ChartKeySwatchHeight">3</x:Double>
+        <!-- PROMOTE: inset of a unit tab's scrolling content (room for the scroll bar on the right) -->
+        <Thickness x:Key="UnitTabScrollInset">4,12,12,4</Thickness>
+    </UserControl.Resources>
 
     <!-- This unit's average results against every unit of the same make and model, at every site. -->
     <Panel>
-        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding ShowNoUnit}" Text="Select a unit to compare it with its make and model" />
-        <StackPanel IsVisible="{Binding ShowComparisonMessage}" Spacing="12" MaxWidth="520"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
-            <LucideIcon Kind="ChartColumn" Size="36" HorizontalAlignment="Center" Foreground="{DynamicResource MutedColor}" />
-            <TextBlock Classes="Secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ComparisonMessage}" />
+        <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoUnit}">
+            <LucideIcon Kind="ChartColumn" />
+            <TextBlock Text="Select a unit to compare it with its make and model" />
+        </StackPanel>
+        <StackPanel Classes="EmptyState" IsVisible="{Binding ShowComparisonMessage}">
+            <LucideIcon Kind="ChartColumn" />
+            <TextBlock Text="Nothing to compare yet" />
+            <TextBlock Classes="Hint" Text="{Binding ComparisonMessage}" />
+            <Button Classes="Outline" HorizontalAlignment="Center" IsEnabled="{Binding CanAddTest}"
+                    ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
+                <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="CanEdit" />
+                        <Binding Path="ComparisonNeedsTests" />
+                    </MultiBinding>
+                </Button.IsVisible>
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plus" />
+                    <TextBlock Text="New Test" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <ScrollViewer IsVisible="{Binding HasComparison}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,12,4">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource UnitTabScrollInset}">
                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ComparisonSummary}" />
 
                 <ItemsControl ItemsSource="{Binding ComparisonTiles}">
@@ -35,7 +57,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StatTile">
                             <Border Classes="Panel Padded">
-                                <StackPanel Spacing="4">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                     <TextBlock Classes="TileValue" Text="{Binding Value}" />
                                     <TextBlock Classes="Hint" Text="{Binding Caption}" />
@@ -63,7 +85,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ComparisonRow">
                                 <StackPanel>
-                                    <Rectangle Classes="HDivider" Opacity="0.6" />
+                                    <Rectangle Classes="HDivider Subtle" />
                                     <Grid Classes="MetricRow" ColumnDefinitions="2.3*,1.1*,1*,1*,0.9*,1.5*,0.9*,0.9*">
                                         <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
@@ -90,21 +112,21 @@
 
                 <!-- Difference from the model, all tests -->
                 <Border Classes="Panel Padded">
-                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Difference from the model average" />
                         <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap"
                                    Text="In standard deviations of all units of this model. Bars beyond ±2 SD are unusual." />
-                        <lvc:CartesianChart Grid.Row="2" Height="260" Series="{Binding DeviationSeries}"
+                        <lvc:CartesianChart Grid.Row="2" Height="{DynamicResource ChartHeightTall}" Series="{Binding DeviationSeries}"
                                             XAxes="{Binding DeviationXAxes}" YAxes="{Binding DeviationYAxes}" />
                     </Grid>
                 </Border>
 
                 <!-- One test over the years -->
                 <Border Classes="Panel Padded">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="By year" />
-                            <ComboBox Grid.Column="1" MinWidth="300" ItemsSource="{Binding ComparisonRows}"
+                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource FormFieldWidth}" ItemsSource="{Binding ComparisonRows}"
                                       SelectedItem="{Binding SelectedComparison}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ComparisonRow">
@@ -113,18 +135,18 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </Grid>
-                        <lvc:CartesianChart Grid.Row="1" Height="240" Series="{Binding TrendSeries}"
+                        <lvc:CartesianChart Grid.Row="1" Height="{DynamicResource ChartHeight}" Series="{Binding TrendSeries}"
                                             XAxes="{Binding TrendXAxes}" YAxes="{Binding TrendYAxes}" />
                         <ItemsControl Grid.Row="2" ItemsSource="{Binding TrendKey}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <WrapPanel ItemSpacing="16" />
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <Rectangle Width="{DynamicResource ChartKeySwatchWidth}" Height="{DynamicResource ChartKeySwatchHeight}" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />
                                     </StackPanel>
                                 </DataTemplate>

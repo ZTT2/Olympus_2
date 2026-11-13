@@ -217,6 +217,17 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     }
     public bool HasProblems => Problems.Count > 0;
 
+    /// <summary>The validator's messages about this column (from the page editor's problem list), shown beside its fields.</summary>
+    public ObservableCollection<string> ValidationProblems { get; } = new();
+    public bool HasValidationProblems => ValidationProblems.Count > 0;
+
+    internal void SetValidationProblems(IEnumerable<string> messages)
+    {
+        ValidationProblems.Clear();
+        foreach (var message in messages) ValidationProblems.Add(message);
+        OnPropertyChanged(nameof(HasValidationProblems));
+    }
+
     // ---- Defaults ----
 
     /// <summary>True for a reading, choice or text column of a table with fixed rows.</summary>

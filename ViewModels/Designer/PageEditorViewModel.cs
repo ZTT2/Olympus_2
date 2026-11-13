@@ -127,6 +127,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         Tables.Clear(); Cells.Clear();
         foreach (var table in Page.Tables) Tables.Add(new PageTableEditorViewModel(table, this));
         foreach (var cell in Page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id), this));
+        DistributeProblems();
         Edited();
         return true;
     }
@@ -171,7 +172,12 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     public bool IsReadOnly
     {
         get => _isReadOnly;
-        set { if (SetProperty(ref _isReadOnly, value)) foreach (var table in Tables) table.Refresh(); }
+        set
+        {
+            if (!SetProperty(ref _isReadOnly, value)) return;
+            foreach (var table in Tables) table.Refresh();
+            foreach (var cell in Cells) cell.Refresh();
+        }
     }
 
     /// <summary>The ids of the tests that read the page, in suite order. Derived and read-only.</summary>
@@ -193,6 +199,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
             Columns = { new PageColumn { Id = "value", Label = "Value", Kind = PageColumn.Reading } }
         };
         table.Label = "Table " + (Page.Tables.Count + 1);
+        SetCardExpanded(TableCardKey(table.Id), true);
         Page.Tables.Add(table);
         var editor = new PageTableEditorViewModel(table, this);
         Tables.Add(editor);
@@ -215,6 +222,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         if (IsReadOnly || kind is not (PageColumn.Reading or PageColumn.Calculated)) return null;
         var cell = new PageCell { Id = TestPageCopier.Unique("cell", AllItemIds()), Kind = kind };
         cell.Label = "Cell " + (Page.Cells.Count + 1);
+        SetCardExpanded(CellCardKey(cell.Id), true);
         if (kind == PageColumn.Calculated) cell.Formula = string.Empty;
         Page.Cells.Add(cell);
         var editor = PageCellEditorViewModel.From(cell, false, this);
@@ -326,6 +334,50 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         foreach (var problem in all.Where(Concerns).OrderBy(p => p.Severity == ProblemSeverity.Error ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2))
             Problems.Add(problem);
         OnPropertyChanged(nameof(HasProblems));
+        DistributeProblems();
+    }
+
+    // ----- cards: collapse state and problems beside the item -----
+
+    // The open or closed state of each table and page cell card, by key, while this editor lives (view state only; never stored).
+    private readonly Dictionary<string, bool> _expanded = new(StringComparer.Ordinal);
+
+    internal static string TableCardKey(string tableId) => "table:" + tableId;
+    internal static string CellCardKey(string cellId) => "cell:" + cellId;
+
+    /// <summary>The open state of a card; <paramref name="fallback"/> until the card was opened or closed (the first card starts open).</summary>
+    internal bool IsCardExpanded(string key, bool fallback) => _expanded.TryGetValue(key, out var open) ? open : fallback;
+
+    internal void SetCardExpanded(string key, bool open) => _expanded[key] = open;
+
+    /// <summary>
+    /// The page's problems that no table, column or page cell card shows (the validator names those as "table 'id'", "column 'id'"
+    /// and "page cell 'id'"); the strip at the top lists these. The cards list the rest beside the item.
+    /// </summary>
+    public ObservableCollection<SuiteProblem> PageProblems { get; } = new();
+    public bool HasPageProblems => PageProblems.Count > 0;
+
+    /// <summary>True when <paramref name="message"/> names the table (the validator's "table 'id'").</summary>
+    internal static bool MentionsTable(string message, string tableId) =>
+        message.Contains("table '" + tableId + "'", StringComparison.Ordinal);
+
+    /// <summary>True when <paramref name="message"/> names the column of the table ("table 't', column 'c'").</summary>
+    internal static bool MentionsColumn(string message, string tableId, string columnId) =>
+        message.Contains("table '" + tableId + "', column '" + columnId + "'", StringComparison.Ordinal);
+
+    /// <summary>True when <paramref name="message"/> names the page cell (the validator's "page cell 'id'").</summary>
+    internal static bool MentionsCell(string message, string cellId) =>
+        message.Contains("page cell '" + cellId + "'", StringComparison.Ordinal);
+
+    private void DistributeProblems()
+    {
+        var list = Problems.ToList();
+        foreach (var table in Tables) table.SetProblems(list);
+        foreach (var cell in Cells) cell.SetProblems(list.Where(p => MentionsCell(p.Message, cell.Id)).Select(p => p.Message));
+        PageProblems.Clear();
+        foreach (var problem in list.Where(p => !Tables.Any(t => MentionsTable(p.Message, t.Id)) && !Cells.Any(c => MentionsCell(p.Message, c.Id))))
+            PageProblems.Add(problem);
+        OnPropertyChanged(nameof(HasPageProblems));
     }
 
     /// <summary>Builds the preview from the demo values, else the defaults, else the generated series, and calculates it through <see cref="PageEvaluator"/>.</summary>

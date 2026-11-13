@@ -37,7 +37,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ReleasesViewModel _releases;
 
     /// <summary>The editor of the selected draft suite version, or null when the selection is not a draft.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft))] private SuiteDraftViewModel? _draft;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft), nameof(GoBackText))] private SuiteDraftViewModel? _draft;
 
     /// <summary>The override layer editor of the selected draft, or null.</summary>
     [ObservableProperty] private ScopeViewModel? _scope;
@@ -47,7 +47,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
-    [ObservableProperty] private SuiteScreen? _previousScreen;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GoBackText))] private SuiteScreen? _previousScreen;
 
     /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab))] private int _pageTab;
@@ -56,7 +56,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public bool IsSuitesTab => PageTab == 0;
 
     /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks), nameof(GoBackText))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
 
     /// <summary>True when the Edit Test screen edits a library test.</summary>
     public bool IsLibraryEdit => EditSource == SuiteEditSource.Library;

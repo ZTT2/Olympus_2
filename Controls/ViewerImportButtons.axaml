@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Controls.ViewerImportButtons">
+
+    <!-- Import DICOM files or a folder: the one definition used by the ribbon's Series group (Home tab) and the side
+         panel's Series tab. -->
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceSm}">
+        <Button Classes="Outline" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="FilePlus" />
+                <TextBlock Text="Import files…" />
+            </StackPanel>
+        </Button>
+        <Button Classes="Outline" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="FolderOpen" />
+                <TextBlock Text="Import folder…" />
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

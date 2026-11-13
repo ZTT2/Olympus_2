@@ -1,0 +1,322 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+
+namespace Olympus_2.Tests.ViewModels;
+
+/// <summary>
+/// The to-do-first Dashboard: four attention tiles that count what the Due State and the calibration list count and
+/// filter one worklist, and the Schedule's Day / Week / Month zoom.
+/// </summary>
+public class DashboardRedesignTests
+{
+    private static void SignInAdmin(TestDatabase db)
+    {
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+    }
+
+    private static void AddInstrument(string name, DateTime? due, string serial) =>
+        InstrumentManager.Save(new TestInstrument
+        {
+            Name = name, Category = TestInstrument.Categories[0], Make = "RaySafe", Model = "X2", SerialNumber = serial,
+            CalibrationDate = due?.AddYears(-1), CalibrationDue = due
+        });
+
+    /// <summary>
+    /// Two overdue units (one never tested), one due soon, one up to date; one expired calibration, two due (one soon,
+    /// one not recorded) and one current.
+    /// </summary>
+    private static void Seed()
+    {
+        var today = DateTime.Today;
+        var site = TestingTestData.AddSite("Tile Site");
+        TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "SN-NEVER", null);
+        var late = TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "SN-LATE", null);
+        var soon = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-SOON", null);
+        var fine = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-FINE", null);
+        TestingTestData.CompleteSession(late, today.AddMonths(-14));
+        TestingTestData.CompleteSession(soon, today.AddMonths(-12).AddDays(5));
+        TestingTestData.CompleteSession(fine, today.AddDays(-3));
+
+        AddInstrument("Expired meter", today.AddDays(-3), "C-1");
+        AddInstrument("Soon meter", today.AddDays(10), "C-2");
+        AddInstrument("Unrecorded phantom", null, "C-3");
+        AddInstrument("Current meter", today.AddYears(1), "C-4");
+    }
+
+    [AvaloniaFact]
+    public void The_tiles_count_what_the_due_state_and_the_calibration_list_count()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+
+            // The same numbers the Due State card showed, and the calibration list split by state.
+            Assert.Equal(2, dashboard.OverdueCount);
+            Assert.Equal(1, dashboard.DueSoonCount);
+            Assert.Equal(dashboard.OverdueCount, dashboard.OverdueTile.Count);
+            Assert.Equal(dashboard.DueSoonCount, dashboard.DueSoonTile.Count);
+            Assert.Equal(dashboard.DueCalibrations.Count(c => c.IsExpired), dashboard.CalibrationExpiredTile.Count);
+            Assert.Equal(dashboard.DueCalibrations.Count(c => !c.IsExpired), dashboard.CalibrationDueTile.Count);
+            Assert.Equal(1, dashboard.CalibrationExpiredTile.Count);
+            Assert.Equal(2, dashboard.CalibrationDueTile.Count);
+            Assert.Equal(1, dashboard.UpToDateCount);
+
+            // Unfiltered, the worklist holds every unit due and every calibration due, once each.
+            Assert.Null(dashboard.ActiveFilter);
+            Assert.Equal(dashboard.DueUnits.Count + dashboard.DueCalibrations.Count, dashboard.WorklistItems.Count());
+            Assert.Equal(dashboard.Tiles.Sum(t => t.Count), dashboard.WorklistItems.Count());
+            Assert.Equal(dashboard.Tiles.Select(t => t.Kind), dashboard.WorklistGroups.Select(g => g.Kind));
+            Assert.Equal("Needs attention", dashboard.WorklistTitle);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_tile_filters_the_worklist_to_exactly_its_items_and_a_second_click_clears_it()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.OverdueTile);
+            Assert.True(dashboard.IsFiltered);
+            Assert.True(dashboard.OverdueTile.IsActive);
+            Assert.False(dashboard.DueSoonTile.IsActive);
+            var group = Assert.Single(dashboard.WorklistGroups);
+            Assert.Equal(AttentionKind.Overdue, group.Kind);
+            Assert.Equal(dashboard.OverdueTile.GroupTitle, dashboard.WorklistTitle);
+            Assert.Equal(dashboard.DueUnits.Where(u => u.IsOverdue), dashboard.WorklistItems.Select(i => i.Unit));
+            Assert.Equal(dashboard.OverdueTile.Count, dashboard.WorklistItems.Count());
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);                  // another tile: switches
+            Assert.Equal(dashboard.DueUnits.Where(u => u.IsDueSoon), dashboard.WorklistItems.Select(i => i.Unit));
+            Assert.False(dashboard.OverdueTile.IsActive);
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationExpiredTile);
+            Assert.Equal(dashboard.DueCalibrations.Where(c => c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
+            Assert.All(dashboard.WorklistItems, i => Assert.False(i.CanSchedule));
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);
+            Assert.Equal(dashboard.DueCalibrations.Where(c => !c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);           // the same tile again: everything
+            Assert.Null(dashboard.ActiveFilter);
+            Assert.All(dashboard.Tiles, t => Assert.False(t.IsActive));
+            Assert.Equal(4, dashboard.WorklistGroups.Count);
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.OverdueTile);
+            dashboard.ClearFilterCommand.Execute(null);                                    // "Show all"
+            Assert.Null(dashboard.ActiveFilter);
+
+            // A reload keeps the filter.
+            dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);
+            dashboard.RefreshCommand.Execute(null);
+            Assert.Equal(AttentionKind.DueSoon, Assert.Single(dashboard.WorklistGroups).Kind);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_worklist_unit_row_still_adds_its_test_to_the_schedule()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+            dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);
+            var row = Assert.Single(dashboard.WorklistItems);
+            Assert.True(row.CanSchedule);
+
+            var unit = row.Unit!;
+            dashboard.ScheduleDueTestCommand.Execute(unit);
+
+            Assert.True(TestSchedule.HasOpenTask(unit.TaskName));
+            Assert.Contains(dashboard.TasksForSelectedDate, t => t.Name == unit.TaskName);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void With_nothing_due_the_worklist_is_empty_and_a_filter_says_its_group_is_empty()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            var dashboard = new DashboardViewModel();
+            Assert.False(dashboard.HasWorklistItems);
+            Assert.Equal("Nothing needs attention", dashboard.WorklistEmptyTitle);
+            Assert.All(dashboard.Tiles, t => Assert.Equal(0, t.Count));
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.OverdueTile);
+            Assert.False(dashboard.HasWorklistItems);
+            Assert.Equal("Nothing in this group", dashboard.WorklistEmptyTitle);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    private static void AddTask(User assignee, DateTime start, DateTime end, string name) =>
+        CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = name, StartAt = start, EndAt = end, AssignedUserId = assignee.UserId!.Value
+        }, [], [], assignee);
+
+    [AvaloniaFact]
+    public void Day_zoom_shows_the_one_day_and_steps_a_day_at_a_time()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            var admin = GlobalConfig.currentUser!;
+            var day = new DateTime(2026, 11, 18);
+            AddTask(admin, day.AddHours(9), day.AddHours(10), "Wednesday QC");
+            AddTask(admin, day.AddDays(1).AddHours(9), day.AddDays(1).AddHours(10), "Thursday survey");
+            AddTask(admin, day.AddDays(1), day.AddDays(2), "Thursday all day");
+            var dashboard = new DashboardViewModel { SelectedDate = day };
+
+            dashboard.SetZoomCommand.Execute(CalendarZoom.Day);
+            Assert.True(dashboard.IsDayZoom);
+            Assert.False(dashboard.IsMonthZoom);
+            Assert.Equal(new[] { "Wednesday QC" }, dashboard.TasksForSelectedDate.Select(t => t.Name));
+            Assert.Equal(dashboard.TaskSummary, dashboard.PeriodSummary);
+            Assert.Equal("Next day", dashboard.NextPeriodTip);
+
+            dashboard.NextPeriodCommand.Execute(null);
+            Assert.Equal(day.AddDays(1), dashboard.SelectedDate);
+            Assert.Equal(new[] { "Thursday all day", "Thursday survey" }, dashboard.TasksForSelectedDate.Select(t => t.Name).Order());
+            Assert.Equal("2 tasks", dashboard.PeriodSummary);
+
+            dashboard.PreviousPeriodCommand.Execute(null);
+            dashboard.PreviousPeriodCommand.Execute(null);
+            Assert.Equal(day.AddDays(-1), dashboard.SelectedDate);
+            Assert.Empty(dashboard.TasksForSelectedDate);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Week_zoom_counts_only_the_selected_weeks_tasks_and_steps_a_week_at_a_time()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            var admin = GlobalConfig.currentUser!;
+            var wednesday = new DateTime(2026, 11, 18);                                    // week of Sun 15 - Sat 21 Nov
+            AddTask(admin, new DateTime(2026, 11, 16, 9, 0, 0), new DateTime(2026, 11, 16, 10, 0, 0), "Monday");
+            AddTask(admin, new DateTime(2026, 11, 21, 9, 0, 0), new DateTime(2026, 11, 21, 10, 0, 0), "Saturday");
+            AddTask(admin, new DateTime(2026, 11, 22, 9, 0, 0), new DateTime(2026, 11, 22, 10, 0, 0), "Next Sunday");
+            AddTask(admin, new DateTime(2026, 11, 14, 9, 0, 0), new DateTime(2026, 11, 14, 10, 0, 0), "Last Saturday");
+            var dashboard = new DashboardViewModel { SelectedDate = wednesday };
+
+            dashboard.SetZoomCommand.Execute(CalendarZoom.Week);
+            Assert.True(dashboard.IsWeekZoom);
+            Assert.Equal(new DateTime(2026, 11, 15), dashboard.WeekStart);
+            Assert.Equal(Enumerable.Range(15, 7).Select(d => new DateTime(2026, 11, d)), dashboard.WeekDays.Select(c => c.Date));
+            Assert.Equal(new[] { 0, 1, 0, 0, 0, 0, 1 }, dashboard.WeekDays.Select(c => c.TaskCount));
+            Assert.Equal(2, dashboard.WeekTaskCount);
+            Assert.Equal("Tasks on 2 days this week", dashboard.PeriodSummary);
+            Assert.True(Assert.Single(dashboard.WeekDays, c => c.IsSelected).Date == wednesday);
+
+            // Picking a day of the strip shows its tasks.
+            dashboard.SelectDayCommand.Execute(dashboard.WeekDays[1]);
+            Assert.Equal(new[] { "Monday" }, dashboard.TasksForSelectedDate.Select(t => t.Name));
+            Assert.Equal(new DateTime(2026, 11, 16), Assert.Single(dashboard.WeekDays, c => c.IsSelected).Date);
+
+            dashboard.NextPeriodCommand.Execute(null);
+            Assert.Equal(new DateTime(2026, 11, 23), dashboard.SelectedDate);
+            Assert.Equal(new DateTime(2026, 11, 22), dashboard.WeekDays[0].Date);
+            Assert.Equal(1, dashboard.WeekDays[0].TaskCount);
+            Assert.Equal(1, dashboard.WeekTaskCount);
+
+            dashboard.PreviousPeriodCommand.Execute(null);
+            dashboard.PreviousPeriodCommand.Execute(null);
+            Assert.Equal(new DateTime(2026, 11, 8), dashboard.WeekStart);
+            Assert.Equal(1, dashboard.WeekDays.Single(c => c.Date == new DateTime(2026, 11, 14)).TaskCount);
+
+            // Back to Month: today's behaviour, on the selected day's month.
+            dashboard.SetZoomCommand.Execute(CalendarZoom.Month);
+            Assert.True(dashboard.IsMonthZoom);
+            Assert.Equal(42, dashboard.CalendarDays.Count);
+            Assert.Equal(new DateTime(2026, 11, 1), dashboard.DisplayMonth);
+            Assert.Equal(dashboard.MonthSummary, dashboard.PeriodSummary);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_page_shows_four_tiles_the_zoom_switch_and_last_updated_once()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        Window? window = null;
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+            window = new Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var tiles = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("AttentionTile")).ToList();
+            Assert.Equal(4, tiles.Count);
+            tiles[0].Command!.Execute(tiles[0].CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(AttentionKind.Overdue, dashboard.ActiveFilter);
+            Assert.Contains("Active", tiles[0].Classes);
+
+            var segments = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Segment"))
+                .Select(b => b.Content as string).ToList();
+            Assert.Equal(new[] { "Day", "Week", "Month" }, segments);
+
+            // Every other chart stays reachable through the chooser; no small position dots are left.
+            Assert.Single(window.GetVisualDescendants().OfType<ComboBox>(), c => c.PlaceholderText == "Go to chart");
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("ChartDot"));
+
+            Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dashboard.LastUpdated);
+        }
+        finally
+        {
+            window?.Close();
+            GlobalConfig.currentUser = null;
+        }
+    }
+}

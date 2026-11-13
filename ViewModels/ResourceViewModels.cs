@@ -107,11 +107,16 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(ListTitle), nameof(CreateTip),
         nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
-        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches))]
+        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
     public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView;
     public bool IsResourcesView => !IsModelsView;
+
+    /// <summary>How many entries the current list holds ("6 reference models"), shown in the page header row.</summary>
+    public string Summary => IsModelsView
+        ? $"{ModelCount} reference {(ModelCount == 1 ? "model" : "models")}"
+        : $"{ResourceCount} {(ResourceCount == 1 ? "resource" : "resources")}";
 
     public string ListTitle => IsModelsView ? $"{Name} reference models" : $"{Name} resources";
     public string CreateTip => (IsModelsView ? "Create a reference model" : "Add a resource") + " (Ctrl+N)";
@@ -133,11 +138,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public FlatTreeDataGridSource<ResourceItem> ResourceSource { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches), nameof(Summary))]
     private int _modelCount;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyList), nameof(EmptyListText), nameof(ShowNoSelection), nameof(NoSelectionText), nameof(NoMatches), nameof(Summary))]
     private int _resourceCount;
 
     /// <summary>The list has nothing at all (before any filter).</summary>
@@ -241,8 +246,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)
-            .WithReadOnlyText("Title", r => r.Title)
-            .WithReadOnlyText("Type", r => r.SubType)
+            .WithTrimmedText("Title", r => r.Title, TrimmedGridColumns.Share(2))
+            .WithTrimmedText("Type", r => r.SubType, TrimmedGridColumns.Share())
             .WithReadOnlyText("Year", r => r.Year)
             .WithReadOnlyText("File", r => r.FileType);
 

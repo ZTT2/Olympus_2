@@ -10,55 +10,87 @@
     <!-- After a publish the dialog stays open: the footer then offers Close only (CancelText, and no PrimaryCommand). -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="Publish Template Version" CloseCommand="{Binding CancelCommand}" />
+            <controls:DialogHeader Title="Publish Template Version" CloseCommand="{Binding CancelCommand}"
+                                   Lead="Publishing makes this draft the next published version of the template. A release can then include it." />
         </shadUi:Card.Header>
 
-        <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <!-- The body follows the Publish screen of a suite (PublishSuiteView): before you publish (errors), warnings, the change note,
+             then what changes; after a publish, the result line. -->
+        <StackPanel Classes="StackMd">
             <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasErrors}">
-                        <TextBlock Classes="GroupLabel" Text="ERRORS (FIX THESE BEFORE PUBLISHING)" />
-                        <ItemsControl ItemsSource="{Binding Errors}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+
+                    <!-- Before you publish: the errors that block it, or a plain "No errors" -->
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="SectionLabel" Text="Before you publish" />
+                        <Border x:Name="ErrorsCallout" Classes="Callout Warning" IsVisible="{Binding HasErrors}">
+                            <StackPanel Classes="StackSm">
+                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                    <LucideIcon Kind="CircleX" Foreground="{DynamicResource ErrorForegroundColor}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="RowTitle" Text="Fix these errors before publishing" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Errors}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Classes="StackSm" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="NoErrorsLine" Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding !HasErrors}">
+                            <LucideIcon Kind="CircleCheck" Foreground="{DynamicResource SuccessForegroundColor}" VerticalAlignment="Center" />
+                            <TextBlock Classes="Body" Text="No errors" VerticalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                        <TextBlock Classes="GroupLabel" Text="WARNINGS" />
+
+                    <!-- Warnings: they do not block publishing -->
+                    <StackPanel Classes="StackSm" IsVisible="{Binding HasWarnings}">
+                        <TextBlock Classes="SectionLabel" Text="Warnings" />
                         <ItemsControl ItemsSource="{Binding Warnings}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Classes="StackSm" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <TextBlock Classes="Secondary" Text="{Binding}" TextWrapping="Wrap" />
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <LucideIcon Grid.Column="0" Kind="TriangleAlert" Foreground="{DynamicResource WarningForegroundColor}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="GroupLabel" Text="CHANGES SINCE THE LAST PUBLISHED VERSION" />
-                        <TextBlock x:Name="DiffSummaryText" Text="{Binding Diff.Summary}" TextWrapping="Wrap" />
-                        <ScrollViewer MaxHeight="220">
+
+                    <!-- Change note: required before Publish works -->
+                    <StackPanel Classes="StackSm" IsEnabled="{Binding !HasPublished}">
+                        <TextBlock Classes="SectionLabel" Text="Change note" />
+                        <TextBox x:Name="ChangeNoteBox" AutomationProperties.Name="Change note" Text="{Binding ChangeNote}" AcceptsReturn="True"
+                                 TextWrapping="Wrap" MinHeight="{DynamicResource ListHeightSm}"
+                                 PlaceholderText="Say what changed and why. Shown in the version history." />
+                    </StackPanel>
+
+                    <!-- What changes since the last published version -->
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="SectionLabel" Text="What changes" />
+                        <TextBlock x:Name="DiffSummaryText" Classes="Body" Text="{Binding Diff.Summary}" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding Diff.Lines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DiffLine">
-                                        <StackPanel Classes="GapBottomXs">
-                                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
-                                            <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
-                                        </StackPanel>
+                                        <Border Classes="ZebraRow">
+                                            <StackPanel>
+                                                <TextBlock Classes="RowTitle" Text="{Binding Heading}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
                     </StackPanel>
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsEnabled="{Binding !HasPublished}">
-                        <TextBlock Classes="Hint" Text="Change note" />
-                        <TextBox x:Name="ChangeNoteBox" AutomationProperties.Name="Change note" Text="{Binding ChangeNote}" AcceptsReturn="True" MinHeight="60" />
-                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-            <TextBlock x:Name="ResultText" Text="{Binding ResultMessage}" TextWrapping="Wrap" IsVisible="{Binding HasPublished}" />
+            <TextBlock x:Name="ResultText" Classes="Body" Text="{Binding ResultMessage}" TextWrapping="Wrap" IsVisible="{Binding HasPublished}" />
         </StackPanel>
 
         <shadUi:Card.Footer>

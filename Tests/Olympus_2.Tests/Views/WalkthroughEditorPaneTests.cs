@@ -245,7 +245,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.Contains("Add Picture…", VisibleButtons(cards[1]));
             Assert.DoesNotContain("Replace Picture", VisibleButtons(cards[1]));
             foreach (var card in cards)
-                Assert.All(new[] { "Duplicate", "Move Up", "Move Down", "Remove" }, name => Assert.Contains(name, VisibleButtons(card)));
+                Assert.All(new[] { "Duplicate", "Move Up", "Move Down", "Remove Step" }, name => Assert.Contains(name, VisibleButtons(card)));
 
             // The caption box shows only for a step that has a picture.
             bool CaptionShown(Visual card) => card.GetVisualDescendants().OfType<TextBox>()

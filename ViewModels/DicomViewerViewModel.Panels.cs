@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
@@ -17,17 +18,25 @@ using Olympus_2.Services.Dicom;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// A tool in the ribbon's Tools group: icon above label. <paramref name="StartsGroup"/> draws a divider before it
-/// (navigate, measure, region and other tools).
+/// A tool of the viewer: the one definition that the ribbon's Tools group (Home tab, icon above label) and the viewer
+/// context menu's "Choose tool" submenu both read, in this order. <paramref name="StartsGroup"/> draws a divider before
+/// it (navigate, measure, region and other tools); <paramref name="Shortcut"/> is the key that chooses it, if any,
+/// shown in the ribbon tooltip and as the menu item's shortcut hint.
 /// </summary>
-public sealed record ToolOption(ViewerTool Tool, string Label, string Tip, LucideIconKind Icon, bool StartsGroup = false);
+public sealed record ToolOption(ViewerTool Tool, string Label, string Tip, LucideIconKind Icon, bool StartsGroup = false,
+    KeyGesture? Shortcut = null)
+{
+    /// <summary>The ribbon tooltip (and so the accessible name): the tip, then the shortcut in brackets.</summary>
+    public string ToolTipText => ViewerShortcuts.WithShortcut(Tip, Shortcut);
+}
 
 // Ribbon tools, the side panel's Measurements, Profile and Header tabs.
 public sealed partial class DicomViewerViewModel
 {
     public IReadOnlyList<ToolOption> ToolOptions { get; } = new[]
     {
-        new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements (Esc)", LucideIconKind.MousePointer2),
+        new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements", LucideIconKind.MousePointer2,
+            Shortcut: ViewerShortcuts.ChooseSelectTool),
         new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or right-drag with any tool)", LucideIconKind.Hand),
         new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)", LucideIconKind.ZoomIn),
         new ToolOption(ViewerTool.Distance, "Distance", "Length between two points", LucideIconKind.Ruler, StartsGroup: true),
@@ -42,7 +51,7 @@ public sealed partial class DicomViewerViewModel
 
     [ObservableProperty] private ToolOption? _selectedToolOption;
 
-    /// <summary>The ribbon's selected tab (0 Home, then Series on the page, Layout, Image).</summary>
+    /// <summary>The ribbon's selected tab (0 Home, 1 Layout, 2 Image; see <see cref="ViewerRibbonLayout"/>).</summary>
     [ObservableProperty] private int _selectedRibbonTab;
 
     /// <summary>True when the ribbon shows only its tab strip (the 72 px row of ribbon groups is hidden).</summary>

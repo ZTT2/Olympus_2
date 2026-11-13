@@ -116,7 +116,10 @@ public class ViewerContextMenuTests
             Assert.Equal(0, pane.PanX);
             Assert.Equal(0, pane.PanY);
             var entries = Assert.IsAssignableFrom<IReadOnlyList<ViewerMenuEntry>>(canvas.OpenMenuEntries);
-            Assert.Equal(vm.ToolOptions.Select(o => o.Label).Concat(vm.LutOptions.Select(l => l.Name)).Append(ViewerContextMenu.ResetLabel), entries.Select(e => e.Label));
+            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel },
+                entries.Select(e => e.Label));
+            Assert.Equal(vm.ToolOptions.Select(o => o.Label), entries[0].Children!.Select(e => e.Label));
+            Assert.Equal(vm.LutOptions.Select(l => l.Name), entries[1].Children!.Select(e => e.Label));
         }
         finally { window.Close(); }
     }
@@ -140,9 +143,9 @@ public class ViewerContextMenuTests
 
             Assert.Same(target, pane.Selected);
             var entries = canvas.OpenMenuEntries!;
-            Assert.Equal(ViewerContextMenu.DeleteLabel, entries[0].Label);
+            Assert.Equal(ViewerContextMenu.DeleteLabel, entries[^1].Label);
 
-            entries[0].Run();
+            entries[^1].Run();
             Assert.Equal(new[] { kept }, pane.Annotations);
             Assert.Null(pane.Selected);
         }
@@ -183,20 +186,75 @@ public class ViewerContextMenuTests
 
         var entries = ViewerContextMenu.Build(vm, pane, under: null);
 
-        var tools = entries.Take(vm.ToolOptions.Count).ToList();
-        Assert.Equal(vm.ToolOptions.Select(o => (o.Label, o.Icon, o.StartsGroup)), tools.Select(e => (e.Label, e.Icon, e.StartsGroup)));
+        // Common actions first: the tools submenu, built from the ribbon's tool list (same order, icons, groups, shortcuts).
+        var tools = entries[0].Children!;
+        Assert.Equal(ViewerContextMenu.ToolsLabel, entries[0].Label);
+        Assert.Equal(vm.ToolOptions.Select((o, i) => (o.Label, o.Icon, i > 0 && o.StartsGroup, o.Shortcut)),
+            tools.Select(e => (e.Label, e.Icon, e.StartsGroup, e.Shortcut)));
         Assert.Equal("Ellipse", Assert.Single(tools, e => e.IsChecked).Label);
+        Assert.Equal(ViewerShortcuts.ChooseSelectTool, tools.Single(e => e.Label == "Select").Shortcut);
         var reset = entries[^1];
         Assert.Equal(ViewerContextMenu.ResetLabel, reset.Label);
         Assert.True(reset.StartsGroup);
         Assert.DoesNotContain(entries, e => e.Label == ViewerContextMenu.DeleteLabel);
 
-        // With a measurement under the pointer Delete comes first and the tools start a new group.
+        // With a measurement under the pointer Delete comes last, after a separator, with its shortcut.
         var a = Draw(pane, ViewerTool.Distance, new PixelPoint(5, 5), new PixelPoint(25, 5));
         var withDelete = ViewerContextMenu.Build(vm, pane, a);
-        Assert.Equal(ViewerContextMenu.DeleteLabel, withDelete[0].Label);
-        Assert.True(withDelete[1].StartsGroup);
+        var delete = withDelete[^1];
+        Assert.Equal(ViewerContextMenu.DeleteLabel, delete.Label);
+        Assert.True(delete.StartsGroup);
+        Assert.True(delete.IsDestructive);
+        Assert.Equal(ViewerShortcuts.DeleteMeasurement, delete.Shortcut);
         Assert.Equal(entries.Count + 1, withDelete.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task The_menu_keeps_to_the_menu_standard()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        var a = Draw(pane, ViewerTool.Distance, new PixelPoint(5, 5), new PixelPoint(25, 5));
+
+        var entries = ViewerContextMenu.Build(vm, pane, a);
+
+        Assert.True(entries.Count <= 8, $"{entries.Count} top-level items");
+        foreach (var label in entries.Select(e => e.Label))
+            Assert.True(char.IsUpper(label[0]) && label.Skip(1).All(c => !char.IsUpper(c)), $"\"{label}\" is not sentence case");
+        Assert.Equal(ViewerContextMenu.DeleteLabel, entries[^1].Label);
+        Assert.Single(entries, e => e.IsDestructive);
+    }
+
+    [AvaloniaFact]
+    public async Task The_opened_menu_shows_submenus_shortcut_hints_and_delete_last()
+    {
+        using var t = new TempFolder();
+        using var vm = await Viewer(t);
+        var pane = vm.Panes[0];
+        Draw(pane, ViewerTool.Distance, new PixelPoint(10, 40), new PixelPoint(40, 40));
+        var (window, canvas) = Show(vm);
+        try
+        {
+            var at = canvas.TranslatePoint(canvas.ImageToScreen(new PixelPoint(25, 40)), window)!.Value;
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+
+            var items = canvas.OpenMenu!.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.DeleteLabel },
+                items.Select(i => i.Header as string));
+            Assert.All(items, i => Assert.NotNull(i.Icon));
+            var delete = items[^1];
+            Assert.Equal(ViewerShortcuts.DeleteMeasurement, delete.InputGesture);
+            Assert.Contains("Destructive", delete.Classes);
+            Assert.IsType<Separator>(canvas.OpenMenu.Items[canvas.OpenMenu.Items.Count - 2]);
+            var tools = items[0].Items.OfType<MenuItem>().ToList();
+            Assert.Equal(vm.ToolOptions.Select(o => o.Label), tools.Select(i => i.Header as string));
+            Assert.Equal(ViewerShortcuts.ChooseSelectTool, tools[0].InputGesture);
+            canvas.OpenMenu.Close();
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]
@@ -207,7 +265,7 @@ public class ViewerContextMenuTests
         var pane = vm.Panes[0];
         var entries = ViewerContextMenu.Build(vm, pane, under: null);
 
-        entries.Single(e => e.Label == "Distance").Run();
+        entries[0].Children!.Single(e => e.Label == "Distance").Run();
         Assert.Equal(ViewerTool.Distance, vm.Tool);
         Assert.Equal(ViewerTool.Distance, vm.SelectedToolOption?.Tool);   // the ribbon follows
 

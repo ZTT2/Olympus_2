@@ -108,7 +108,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DetailRow">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}"
-                                                  Margin="0,4">
+                                                  Margin="{DynamicResource ListRowMargin}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap"
                                                            Width="{DynamicResource DetailLabelWidth}"
                                                            Text="{Binding Label}" />

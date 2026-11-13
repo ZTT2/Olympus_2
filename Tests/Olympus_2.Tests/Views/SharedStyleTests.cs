@@ -231,6 +231,7 @@ public class SharedStyleTests
 
                 var manager = new EquipmentManagerViewModel();
                 manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
+                manager.OpenSelectedSiteCommand.Execute(null);   // the site band and unit tabs, not the picker
                 manager.SelectUnit(GroupedRows.Items(manager.UnitGroups).First().id);
                 Save(new EquipmentManagerView { DataContext = manager }, 2200, 1300, $"{theme} Equipment Manager");
 

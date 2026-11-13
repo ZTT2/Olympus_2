@@ -62,11 +62,11 @@ public partial class FollowUpsViewModel : PageViewModel
         Toast = new ToastManager();
         // Grouped by site, then severity (most severe first); the unit is each row's own text.
         Source = GridColumns.Grouped(Groups, "Site / severity / unit")
-            .WithItemText<IssueRow, string>("Failed test", r => r.Issue.TestName)
+            .WithItemTrimmedText<IssueRow>("Failed test", r => r.Issue.TestName, TrimmedGridColumns.Share(2))
             .WithItemText<IssueRow, string>("Opened", r => r.Opened)
             .WithItemText<IssueRow, object>("Days", r => r.DaysOpen)
             .WithItemText<IssueRow, string>("Site told", r => r.Notified)
-            .WithItemText<IssueRow, string>("Responsible", r => r.Issue.Responsible)
+            .WithItemTrimmedText<IssueRow>("Responsible", r => r.Issue.Responsible, TrimmedGridColumns.Share())
             .WithItemTemplate<IssueRow>("Status", r => StatusBadgeCell.Create(r.Status, r.StatusBadgeClass), r => r.Status)
             .WithItemText<IssueRow, object>("Images", r => r.ArtifactCount);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;

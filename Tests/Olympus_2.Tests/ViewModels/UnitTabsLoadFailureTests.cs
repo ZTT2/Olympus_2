@@ -224,6 +224,7 @@ public class UnitTabsLoadFailureTests
         var window = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = page } };
         window.Show();
         page.SelectSite(GroupedRows.Items(page.SiteGroups).First().SiteID);
+        page.OpenSelectedSiteCommand.Execute(null);   // leave the site picker for the unit tabs
         page.SelectUnit(GroupedRows.Items(page.UnitGroups).First().id);
         return (window, page, unit, site);
     }

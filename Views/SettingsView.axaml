@@ -9,77 +9,99 @@
              x:DataType="vm:SettingsViewModel"
              x:Class="Olympus_2.Views.SettingsView">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        <Border Grid.Row="1" Classes="ScreenHeader Large">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="PageTitle" Text="Settings" />
+                <TextBlock Classes="ScreenLead" Text="How Olympus looks on this computer, and your own profile and password." />
+            </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
                 <!-- ================= Left: this computer ================= -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
 
-                    <!-- Appearance -->
+                    <!-- Appearance: Mode, Colours and Text size, each its own labelled group -->
                     <Border Classes="Panel">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="Appearance" />
                             </Border>
-                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}">
-                                    <ComboBox Width="{DynamicResource FormFieldWidth}"
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+
+                                <!-- Mode -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="MODE" />
+                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
                                               shadUi:ControlAssist.Label="Mode"
                                               ItemsSource="{Binding ModeOptions}"
                                               SelectedItem="{Binding Mode}" />
-                                    <ComboBox Width="{DynamicResource FormFieldWidth}"
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Dark, Light, or System to follow your operating system. Applied at once and saved on this computer." />
+                                </StackPanel>
+
+                                <Rectangle Classes="HDivider" />
+
+                                <!-- Colours -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="COLOURS" />
+                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
                                               shadUi:ControlAssist.Label="Colours"
                                               ItemsSource="{Binding ColourOptions}"
                                               SelectedItem="{Binding Colours}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
                                 </StackPanel>
-                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
 
-                    <!-- Display -->
-                    <Border Classes="Panel">
-                        <Grid RowDefinitions="Auto,Auto">
-                            <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="PanelTitle" Text="Display" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
-                                               Text="{Binding CurrentScaleText}" />
-                                </Grid>
-                            </Border>
-                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
-                                <ComboBox HorizontalAlignment="Left" Width="420"
-                                          shadUi:ControlAssist.Label="UI scale"
-                                          ItemsSource="{Binding ScaleModes}"
-                                          SelectedItem="{Binding ScaleMode}" />
+                                <Rectangle Classes="HDivider" />
 
-                                <StackPanel Spacing="4" IsVisible="{Binding IsAutomaticScale}">
+                                <!-- Text size: the existing UI scale and size adjustment; they wait for Apply -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="FieldLabel" Text="Size adjustment" />
-                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SizeAdjustmentText}" />
+                                        <TextBlock Classes="SectionLabel" Text="TEXT SIZE" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                                   Text="{Binding CurrentScaleText}" />
                                     </Grid>
-                                    <Slider Minimum="70" Maximum="150" SmallChange="5" LargeChange="10"
-                                            TickFrequency="5" IsSnapToTickEnabled="True"
-                                            Value="{Binding SizeAdjustment}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Olympus fits itself to the screen; this makes everything larger or smaller than that." />
+                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                                              shadUi:ControlAssist.Label="UI scale"
+                                              ItemsSource="{Binding ScaleModes}"
+                                              SelectedItem="{Binding ScaleMode}" />
+
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsAutomaticScale}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="FieldLabel" Text="Size adjustment" />
+                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SizeAdjustmentText}" />
+                                        </Grid>
+                                        <Slider Minimum="70" Maximum="150" SmallChange="5" LargeChange="10"
+                                                TickFrequency="5" IsSnapToTickEnabled="True"
+                                                Value="{Binding SizeAdjustment}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="Olympus fits itself to the screen; this makes everything larger or smaller than that." />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFixedScale}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="FieldLabel" Text="Scale" />
+                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding FixedScaleText}" />
+                                        </Grid>
+                                        <Slider Minimum="50" Maximum="200" SmallChange="5" LargeChange="10"
+                                                TickFrequency="5" IsSnapToTickEnabled="True"
+                                                Value="{Binding FixedScale}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="The same size on every screen; 100 % is the size Olympus was designed at." />
+                                    </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Spacing="4" IsVisible="{Binding IsFixedScale}">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="FieldLabel" Text="Scale" />
-                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding FixedScaleText}" />
-                                    </Grid>
-                                    <Slider Minimum="50" Maximum="200" SmallChange="5" LargeChange="10"
-                                            TickFrequency="5" IsSnapToTickEnabled="True"
-                                            Value="{Binding FixedScale}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="The same size on every screen; 100 % is the size Olympus was designed at." />
-                                </StackPanel>
+                                <Rectangle Classes="HDivider" />
 
-                                <CheckBox Content="Full screen (no window frame)" IsChecked="{Binding StartFullScreen}" />
+                                <!-- Window -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="WINDOW" />
+                                    <CheckBox Content="Full screen (no window frame)" IsChecked="{Binding StartFullScreen}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Text size and Full screen change when you press Apply." />
+                                </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <Button Classes="Primary" IsEnabled="{Binding HasDisplayChanges}"
@@ -189,10 +211,10 @@
                             </Border>
                             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}"
                                         IsEnabled="{Binding HasAccount}">
-                                <Border Classes="PhotoFrame" Padding="12,8"
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}"
                                         IsVisible="{Binding PasswordChangeRequired}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <LucideIcon Kind="TriangleAlert" Size="18" VerticalAlignment="Center"
+                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeMd}" VerticalAlignment="Center"
                                                     Foreground="{DynamicResource ErrorColor}" />
                                         <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
                                                    Text="Your account is using a default or temporary password. Please choose a new one." />
@@ -224,6 +246,6 @@
             </Grid>
         </ScrollViewer>
 
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

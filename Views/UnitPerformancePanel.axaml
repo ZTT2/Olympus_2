@@ -10,13 +10,17 @@
              x:Class="Olympus_2.Views.UnitPerformancePanel"
              x:DataType="vm:UnitTestingViewModel">
 
-    <UserControl.Styles>
-    </UserControl.Styles>
-
     <UserControl.Resources>
+        <!-- PROMOTE: chart and key sizes shared by the Performance and Reference Comparisons tabs -->
+        <x:Double x:Key="ChartHeight">240</x:Double>
+        <x:Double x:Key="ChartHeightTall">260</x:Double>
+        <x:Double x:Key="ChartKeySwatchWidth">16</x:Double>
+        <x:Double x:Key="ChartKeySwatchHeight">3</x:Double>
+        <!-- PROMOTE: inset of a unit tab's scrolling content (room for the scroll bar on the right) -->
+        <Thickness x:Key="UnitTabScrollInset">4,12,12,4</Thickness>
                     <DataTemplate x:Key="TestRow" x:DataType="testing:TestAverage">
                         <StackPanel>
-                            <Rectangle Classes="HDivider" Opacity="0.6" />
+                            <Rectangle Classes="HDivider Subtle" />
                             <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
                                 <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
                                 <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
@@ -52,14 +56,25 @@
 
     <!-- The selected unit's results over time (completed tests only). -->
     <Panel>
-        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding ShowNoUnit}" Text="Select a unit to see its performance" />
-        <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                   TextWrapping="Wrap" MaxWidth="460" IsVisible="{Binding ShowNoPerformance}"
-                   Text="No completed tests yet. Results appear here once a test is completed on the Test Results tab." />
+        <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoUnit}">
+            <LucideIcon Kind="Activity" />
+            <TextBlock Text="Select a unit to see its performance" />
+        </StackPanel>
+        <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoPerformance}">
+            <LucideIcon Kind="Activity" />
+            <TextBlock Text="No completed tests yet" />
+            <TextBlock Classes="Hint" Text="Results appear here once a test is completed on the Test Results tab." />
+            <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddTest}"
+                    ToolTip.Tip="{Binding NewTestTip}" ToolTip.ShowOnDisabled="True" Command="{Binding NewTestCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plus" />
+                    <TextBlock Text="New Test" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
 
         <ScrollViewer IsVisible="{Binding HasPerformance}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="4,12,12,4">
+            <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource UnitTabScrollInset}">
                 <ItemsControl ItemsSource="{Binding PerformanceTiles}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -69,7 +84,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:StatTile">
                             <Border Classes="Panel Padded">
-                                <StackPanel Spacing="4">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
                                     <TextBlock Classes="TileValue" Text="{Binding Value}" />
                                     <TextBlock Classes="Hint" Text="{Binding Caption}" />
@@ -81,10 +96,10 @@
 
                 <!-- History chart -->
                 <Border Classes="Panel Padded">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Results over time" />
-                            <ComboBox Grid.Column="1" MinWidth="300" ItemsSource="{Binding ChartTests}"
+                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource FormFieldWidth}" ItemsSource="{Binding ChartTests}"
                                       SelectedItem="{Binding SelectedChartTest}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="testing:TestAverage">
@@ -93,18 +108,18 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </Grid>
-                        <lvc:CartesianChart Grid.Row="1" Height="240" Series="{Binding HistorySeries}"
+                        <lvc:CartesianChart Grid.Row="1" Height="{DynamicResource ChartHeight}" Series="{Binding HistorySeries}"
                                             XAxes="{Binding HistoryXAxes}" YAxes="{Binding HistoryYAxes}" />
                         <ItemsControl Grid.Row="2" ItemsSource="{Binding HistoryKey}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <WrapPanel ItemSpacing="16" />
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <Rectangle Width="{DynamicResource ChartKeySwatchWidth}" Height="{DynamicResource ChartKeySwatchHeight}" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -131,16 +146,16 @@
 
                     <!-- Results of tests the unit's current suite no longer has (spec section 6) -->
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoLongerInSuite}">
-                        <TextBlock Classes="GroupLabel" Margin="0,12,0,0" Text="NO LONGER IN SUITE" />
+                        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGap}" Text="NO LONGER IN SUITE" />
                         <Rectangle Classes="HDivider" />
                         <ItemsControl ItemsSource="{Binding NoLongerInSuiteTests}" ItemTemplate="{StaticResource TestRow}" />
                     </StackPanel>
                 </StackPanel>
 
                 <Border Classes="Panel Padded">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Results within limits, by test" />
-                        <lvc:CartesianChart Grid.Row="1" Height="260" Series="{Binding PassRateSeries}"
+                        <lvc:CartesianChart Grid.Row="1" Height="{DynamicResource ChartHeightTall}" Series="{Binding PassRateSeries}"
                                             XAxes="{Binding PassRateXAxes}" YAxes="{Binding PassRateYAxes}" />
                     </Grid>
                 </Border>

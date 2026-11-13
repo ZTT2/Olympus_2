@@ -58,8 +58,8 @@
                                                         Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveEquipmentDownCommand}">
                                                     <LucideIcon Kind="ArrowDown" />
                                                 </Button>
-                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
-                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveEquipmentCommand}">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove Equipment" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).AskRemoveEquipmentCommand}">
                                                     <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
                                                 </Button>
                                             </StackPanel>
@@ -68,6 +68,16 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- The Remove question (finding 12): the destructive button names its action and runs the Remove command. -->
+                        <Border x:Name="RemoveEquipmentStrip" Classes="Callout Warning" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsConfirmingRemoveEquipment}">
+                            <StackPanel Classes="StackSm">
+                                <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                    <Button Classes="Destructive" Content="Remove Equipment" Command="{Binding RemoveEquipmentCommand}" CommandParameter="{Binding PendingEquipment}" />
+                                    <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -105,8 +115,8 @@
                                                         Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).MoveNoteDownCommand}">
                                                     <LucideIcon Kind="ArrowDown" />
                                                 </Button>
-                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove" CommandParameter="{Binding}"
-                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveNoteCommand}">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="Remove Note" CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).AskRemoveNoteCommand}">
                                                     <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
                                                 </Button>
                                             </StackPanel>
@@ -115,6 +125,16 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <!-- The Remove question (finding 12): the destructive button names its action and runs the Remove command. -->
+                        <Border x:Name="RemoveNoteStrip" Classes="Callout Warning" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsConfirmingRemoveNote}">
+                            <StackPanel Classes="StackSm">
+                                <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                    <Button Classes="Destructive" Content="Remove Note" Command="{Binding RemoveNoteCommand}" CommandParameter="{Binding PendingNote}" />
+                                    <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -156,8 +176,8 @@
                                         <ComboBox Grid.Column="1" ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding ModelText}"
                                                   HorizontalAlignment="Stretch" VerticalAlignment="Top" PlaceholderText="Model" />
                                         <TextBox Grid.Column="2" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Note for this make and model" />
-                                        <Button Grid.Column="3" Classes="Outline IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove" CommandParameter="{Binding}"
-                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).RemoveManufacturerNoteCommand}">
+                                        <Button Grid.Column="3" Classes="Outline IconButton" VerticalAlignment="Top" ToolTip.Tip="Remove Manufacturer Note" CommandParameter="{Binding}"
+                                                Command="{Binding $parent[UserControl].((vm:WalkthroughEditorViewModel)DataContext).AskRemoveManufacturerNoteCommand}">
                                             <LucideIcon Kind="Trash" Foreground="{DynamicResource ErrorForegroundColor}" />
                                         </Button>
                                     </Grid>
@@ -165,6 +185,16 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- The Remove question (finding 12): the destructive button names its action and runs the Remove command. -->
+                    <Border x:Name="RemoveManufacturerNoteStrip" Classes="Callout Warning" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsConfirmingRemoveManufacturerNote}">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                <Button Classes="Destructive" Content="Remove Manufacturer Note" Command="{Binding RemoveManufacturerNoteCommand}" CommandParameter="{Binding PendingManufacturerNote}" />
+                                <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </Grid>

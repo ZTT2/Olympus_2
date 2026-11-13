@@ -108,6 +108,11 @@ public partial class DashboardViewModel : PageViewModel
     /// <summary>The slices of the Equipment by Modality chart, whichever chart is shown.</summary>
     public IReadOnlyList<ChartSlice> ModalityBreakdown { get; private set; } = Array.Empty<ChartSlice>();
 
+    /// <summary>The largest modality count: the full length of a bar in the modality strip (at least 1).</summary>
+    public int ModalityMax => ModalityBreakdown.Count == 0 ? 1 : Math.Max(1, ModalityBreakdown.Max(s => s.Count));
+
+    public bool HasModalityBreakdown => ModalityBreakdown.Count > 0;
+
     [RelayCommand]
     private void NextChart()
     {
@@ -147,6 +152,8 @@ public partial class DashboardViewModel : PageViewModel
         if (ChartIndex >= charts.Count) ChartIndex = 0;   // raises ShowChart through the property
         ShowChart();
         OnPropertyChanged(nameof(ModalityBreakdown));
+        OnPropertyChanged(nameof(ModalityMax));
+        OnPropertyChanged(nameof(HasModalityBreakdown));
         OnPropertyChanged(nameof(CanStepCharts));
     }
 
@@ -222,15 +229,22 @@ public partial class DashboardViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedDateTitle))]
     [NotifyPropertyChangedFor(nameof(SelectedDateIsToday))]
+    [NotifyPropertyChangedFor(nameof(WeekStart))]
+    [NotifyPropertyChangedFor(nameof(PeriodTitle))]
     private DateTime _selectedDate = DateTime.Today;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MonthTitle))]
+    [NotifyPropertyChangedFor(nameof(PeriodTitle))]
     private DateTime _displayMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
-    [ObservableProperty] private string _taskSummary = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PeriodSummary))]
+    private string _taskSummary = string.Empty;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MonthSummary))]
+    [NotifyPropertyChangedFor(nameof(PeriodSummary))]
     private int _monthTaskCount;
 
     public string MonthSummary => MonthTaskCount switch
@@ -312,6 +326,7 @@ public partial class DashboardViewModel : PageViewModel
         {
             DueCalibrations.ReplaceAll(items);
             OnPropertyChanged(nameof(HasDueCalibrations));
+            RebuildWorklist();
         });
 
     private void LoadDueUnits() =>
@@ -325,6 +340,7 @@ public partial class DashboardViewModel : PageViewModel
                 DueUnits.ReplaceAll(schedule.Where(i => i.NeedsAttention));
                 OnPropertyChanged(nameof(HasDueUnits));
                 OnPropertyChanged(nameof(DueSummary));
+                RebuildWorklist();
             });
 
     /// <summary>QC and open follow-ups, one line under the due list.</summary>
@@ -389,6 +405,14 @@ public partial class DashboardViewModel : PageViewModel
         {
             foreach (var cell in CalendarDays) cell.IsSelected = cell.Date == value.Date;
         }
+        if (_gridWeek == WeekStart)
+        {
+            foreach (var cell in WeekDays) cell.IsSelected = cell.Date == value.Date;
+        }
+        else
+        {
+            BuildWeek();
+        }
         RefreshTasks();
     }
 
@@ -410,6 +434,7 @@ public partial class DashboardViewModel : PageViewModel
     public void RefreshSchedule()
     {
         BuildMonth();
+        BuildWeek();
         RefreshTasks();
     }
 
@@ -485,6 +510,7 @@ public partial class DashboardViewModel : PageViewModel
     private void TasksChanged()
     {
         BuildMonth();
+        BuildWeek();
         RefreshTasks();
     }
 

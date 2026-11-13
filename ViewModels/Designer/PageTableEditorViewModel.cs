@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.Json.Nodes;
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
 namespace Olympus_2.ViewModels;
 
@@ -383,9 +384,88 @@ public partial class PageTableEditorViewModel : ViewModelBase
             Columns[i].Label = Model.Columns[i].Label ?? Model.Columns[i].Id;
             Columns[i].StatTick = Model.Columns[i].Kind == PageColumn.Reading && IsTicked(Model.Columns[i].Id);
         }
-        OnPropertyChanged(nameof(Id)); OnPropertyChanged(nameof(Label)); OnPropertyChanged(nameof(StatColumns));
+        OnPropertyChanged(nameof(Id)); OnPropertyChanged(nameof(Label)); OnPropertyChanged(nameof(StatColumns)); OnPropertyChanged(nameof(IsReadOnly));
         RefreshImportAliases();
     }
+
+    // ----- card: collapse state, kind, problems, the Add and "⋯" menu commands (view state only; nothing is stored) -----
+
+    /// <summary>True when the table's card shows its editor; kept by the page editor (by table id) while the screen is open.</summary>
+    public bool IsExpanded
+    {
+        get => _owner.IsCardExpanded(PageEditorViewModel.TableCardKey(Model.Id), Model == _owner.Page.Tables.FirstOrDefault());
+        set
+        {
+            if (IsExpanded == value) return;
+            _owner.SetCardExpanded(PageEditorViewModel.TableCardKey(Model.Id), value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Opens or closes the card.</summary>
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
+
+    /// <summary>"Fixed table" or "Open table", the kind chip of the card header.</summary>
+    public string KindText => IsOpen ? "Open table" : "Fixed table";
+
+    /// <summary>The table's own problems (not those of one column), as plain messages, shown at the top of the card.</summary>
+    public ObservableCollection<string> CardProblems { get; } = new();
+
+    /// <summary>Every problem of the table and its columns: the count chip of the card header.</summary>
+    public int ProblemCount { get; private set; }
+    public bool HasProblems => ProblemCount > 0;
+    public string ProblemCountText => ProblemCount == 1 ? "1 problem" : $"{ProblemCount} problems";
+
+    /// <summary>Fills <see cref="CardProblems"/>, the count and each column's own problems from the page editor's problem list.</summary>
+    internal void SetProblems(IReadOnlyList<SuiteProblem> problems)
+    {
+        var mine = problems.Where(p => PageEditorViewModel.MentionsTable(p.Message, Model.Id)).ToList();
+        var byColumn = new HashSet<SuiteProblem>();
+        foreach (var column in Columns)
+        {
+            var own = mine.Where(p => PageEditorViewModel.MentionsColumn(p.Message, Model.Id, column.Id)).ToList();
+            foreach (var p in own) byColumn.Add(p);
+            column.SetValidationProblems(own.Select(p => p.Message));
+        }
+        CardProblems.Clear();
+        foreach (var p in mine.Where(p => !byColumn.Contains(p))) CardProblems.Add(p.Message);
+        ProblemCount = mine.Count;
+        OnPropertyChanged(nameof(ProblemCount)); OnPropertyChanged(nameof(HasProblems)); OnPropertyChanged(nameof(ProblemCountText));
+    }
+
+    /// <summary>Add menu: adds a column of the kind ("reading", "calculated", "choice" or "text") and opens the card.</summary>
+    [RelayCommand]
+    private void AddColumnOfKind(string? kind)
+    {
+        if (AddColumn(kind ?? PageColumn.Reading) is not null) IsExpanded = true;
+    }
+
+    /// <summary>Add menu: adds the meter file mapping (shown only while the table has none).</summary>
+    [RelayCommand]
+    private void AddMeterFileMapping()
+    {
+        if (AddImportMapping()) IsExpanded = true;
+    }
+
+    /// <summary>"⋯" menu: removes the meter file mapping (shown only while the table has one).</summary>
+    [RelayCommand]
+    private void RemoveMeterFileMapping() => RemoveImportMapping();
+
+    /// <summary>"⋯" menu, in a layer: Revert To Base for the whole table.</summary>
+    [RelayCommand]
+    private void RevertTableToBase() => _owner.RevertToBase(Model.Id, null);
+
+    /// <summary>"⋯" menu, in a layer: Revert To Base for one column (one item per column, as the old per-column buttons).</summary>
+    [RelayCommand]
+    private void RevertColumnToBase(LayerItemTag? column)
+    {
+        if (column is not null) _owner.RevertToBase(Model.Id, column.Id);
+    }
+
+    /// <summary>"⋯" menu: removes the table (the whole-draft Undo brings it back).</summary>
+    [RelayCommand]
+    private void RemoveTable() => _owner.RemoveTable(Model.Id);
 
     private PageColumn? Find(string columnId) => Model.Columns.FirstOrDefault(c => c.Id == columnId);
     private bool IsTicked(string columnId) => Model.StatColumns is null || Model.StatColumns.Contains(columnId);

@@ -51,7 +51,13 @@ public sealed partial class SuiteHomeCardViewModel : ObservableObject
     /// <summary>True when the card shows a big number.</summary>
     public bool HasCount => Count.Length > 0;
 
-    /// <summary>True when the Open button is the main action of the screen (the Problems card while there are errors).</summary>
+    /// <summary>The label of the card's action button; it names what happens ("Edit Tests", "View Problems").</summary>
+    [ObservableProperty] private string _actionText = "Open";
+
+    /// <summary>The icon of the card's action button.</summary>
+    [ObservableProperty] private LucideIconKind _actionIcon = LucideIconKind.FolderOpen;
+
+    /// <summary>True when the action button is the main action of the screen: the Problems card while there are errors, else the Tests and Outline card.</summary>
     [ObservableProperty] private bool _isPrimaryAction;
 
     [ObservableProperty] private SuiteHomeTone _tone;

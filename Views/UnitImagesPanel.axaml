@@ -6,22 +6,43 @@
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="600"
              x:Class="Olympus_2.Views.UnitImagesPanel"
              x:DataType="vm:UnitImagesViewModel">
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
 
-        <!-- Actions -->
+    <UserControl.Resources>
+        <!-- The one Add image series menu, used by the toolbar button and the empty state's button. Labels match the
+             testing dialog's Data menu. -->
+        <MenuFlyout x:Key="AddSeriesMenu" Placement="BottomEdgeAlignedLeft">
+            <MenuItem Header="Add image series from DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files">
+                <MenuItem.Icon>
+                    <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Add image series from a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder">
+                <MenuItem.Icon>
+                    <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                </MenuItem.Icon>
+            </MenuItem>
+        </MenuFlyout>
+        <!-- PROMOTE: inset that lines the column headings up with the list rows -->
+        <Thickness x:Key="ListColumnsInset">12,0</Thickness>
+        <!-- PROMOTE: room above and below a group heading inside a list row; space between history entries -->
+        <Thickness x:Key="ListGroupLabelMargin">0,8,0,4</Thickness>
+        <Thickness x:Key="HistoryEntryGap">0,0,0,8</Thickness>
+        <!-- PROMOTE: width of a small busy indicator in a status line -->
+        <x:Double x:Key="BusyBarWidth">120</x:Double>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+
+        <!-- Actions: Add image series (the one Primary) · the selected series · Delete at the far right -->
         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                    IsVisible="{Binding UnitSelected}">
-            <Button Classes="Outline" IsVisible="{Binding CanEdit}" ToolTip.Tip="Save anonymised DICOM images to this unit">
+            <Button Name="AddSeriesButton" Classes="Primary" IsVisible="{Binding CanEdit}" ToolTip.Tip="Save anonymised DICOM images to this unit"
+                    Flyout="{StaticResource AddSeriesMenu}">
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="ImagePlus" />
                     <TextBlock Text="Add image series…" />
+                    <LucideIcon Kind="ChevronDown" />
                 </StackPanel>
-                <Button.Flyout>
-                    <MenuFlyout>
-                        <MenuItem Header="From DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files" />
-                        <MenuItem Header="From a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder" />
-                    </MenuFlyout>
-                </Button.Flyout>
             </Button>
             <Button Classes="Outline" IsEnabled="{Binding HasSelected}" Command="{Binding OpenCommand}" ToolTip.Tip="Open the series in the viewer">
                 <StackPanel Classes="ButtonContent">
@@ -65,7 +86,7 @@
         <!-- Series and baseline history -->
         <Grid Grid.Row="1" ColumnDefinitions="*,0.35*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSeries}">
             <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}">
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="12,0">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListColumnsInset}">
                 <TextBlock Grid.Column="0" Classes="GroupLabel" Text="DATE" />
                 <TextBlock Grid.Column="1" Classes="GroupLabel" Text="TITLE" />
                 <TextBlock Grid.Column="2" Classes="GroupLabel" Text="KIND" />
@@ -77,12 +98,12 @@
             <ListBox Grid.Row="1" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" DoubleTapped="OnRowDoubleTapped">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ImageSeriesRow">
-                        <StackPanel Spacing="4">
-                            <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="0,8,0,4" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="{DynamicResource ListGroupLabelMargin}" />
                             <Grid ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                                     <Border Classes="StatusBadge Warning" IsVisible="{Binding FilesMissing}">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                             <LucideIcon Kind="TriangleAlert" />
@@ -103,21 +124,21 @@
             </ListBox>
             </Grid>
 
-            <StackPanel Grid.Column="1" MinWidth="260" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Grid.Column="1" MinWidth="{DynamicResource SideColumnMinWidth}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="BASELINE HISTORY" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasBaselineHistory}"
                            Text="Select a test series to see the baselines of its scan setting." />
                 <ItemsControl ItemsSource="{Binding BaselineHistory}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ImageSeriesRow">
-                            <StackPanel Margin="0,0,0,8">
+                            <StackPanel Margin="{DynamicResource HistoryEntryGap}">
                                 <TextBlock Classes="Body" Text="{Binding DateText}" />
                                 <TextBlock Classes="Hint" Text="{Binding BaselineText}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel IsVisible="{Binding HasSelected}" Spacing="{DynamicResource SpaceXs}" Margin="0,8,0,0">
+                <StackPanel IsVisible="{Binding HasSelected}" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
                     <TextBlock Classes="GroupLabel" Text="DETAILS" />
                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.Series.Description}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Selected.Series.Notes}" />
@@ -125,14 +146,26 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding !UnitSelected}" Text="Select a unit to see its images" />
-        <TextBlock Grid.Row="1" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
-                   IsVisible="{Binding ShowEmpty}" Text="{Binding EmptyText}" />
+        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+            <LucideIcon Kind="Images" />
+            <TextBlock Text="Select a unit to see its images" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowEmpty}">
+            <LucideIcon Kind="Images" />
+            <TextBlock Text="{Binding EmptyText}" />
+            <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
+                    ToolTip.Tip="Save anonymised DICOM images to this unit" Flyout="{StaticResource AddSeriesMenu}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ImagePlus" />
+                    <TextBlock Text="Add image series…" />
+                    <LucideIcon Kind="ChevronDown" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
 
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding UnitSelected}">
             <TextBlock Classes="Hint" Text="{Binding StorageText}" />
-            <ProgressBar Grid.Column="1" Width="120" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+            <ProgressBar Grid.Column="1" Width="{DynamicResource BusyBarWidth}" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
         </Grid>
     </Grid>
 </UserControl>

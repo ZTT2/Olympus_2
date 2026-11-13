@@ -8,9 +8,17 @@
              mc:Ignorable="d"
              x:Class="Olympus_2.Views.Designer.ReleasesPane"
              x:DataType="vm:ReleasesViewModel">
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Screen header: title and lead; the one Primary (New Draft) leads the ribbon below. -->
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="PageTitle" Text="Releases" />
+                <TextBlock Classes="ScreenLead" Text="A release is one published suite version per modality plus a report template version. The practice default applies unless a user is pinned to another release." />
+            </StackPanel>
+        </Border>
+
         <!-- Page ribbon: every release action, grouped -->
-        <Border Grid.Row="0" Classes="Ribbon" Margin="{DynamicResource ScreenPadding}">
+        <Border Grid.Row="1" Classes="Ribbon" Margin="{DynamicResource ScreenPadding}">
             <ScrollViewer Classes="PageRibbonRow">
                 <StackPanel Classes="RibbonGroups">
                     <controls:RibbonGroup Header="Release">
@@ -58,7 +66,7 @@
             </ScrollViewer>
         </Border>
 
-        <ScrollViewer Grid.Row="1">
+        <ScrollViewer Grid.Row="2">
             <Grid Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
                 <!-- The releases -->
                 <Border Grid.Column="0" Classes="Panel" VerticalAlignment="Top" Width="{DynamicResource DialogWidthMd}">
