@@ -18,3 +18,6 @@ Data/*.db
 
 # Runtime SQLite databases in any project's Data folder (e.g. Olympus.SyncService/Data/rows.db)
 **/Data/*.db
+
+# Files Claude delivers into the checkout (design samples and the like)
+/Claude outputs/

@@ -241,6 +241,11 @@ only; a small task reports at build/test and commit.
   - **Style source:** ShadUI's theme and the existing pages, not a skill's defaults — no
     new colours, fonts or spacing values. **Labels:** `glossary.md` decides; `ux-writing`
     may only suggest wording for text the glossary doesn't cover.
+  - **Design tasks are the exception.** When the user says a task is a design task (a
+    redesign, restyle or visual revamp), it may add or change colours, fonts and spacing
+    values. Make those changes as tokens in `Styles/Theme.axaml` (both theme
+    dictionaries and `Themes/*.json`) and classes in `Styles/Controls.axaml`, never as
+    literals in a view. Any other task keeps the rule above.
   - Label-only or copy-only changes skip the screenshot review.
 - **Standing permission to sign in.** You may sign in to the local dev build as the dev
   Admin account (username `Admin`) to check your own changes, without asking first. The
