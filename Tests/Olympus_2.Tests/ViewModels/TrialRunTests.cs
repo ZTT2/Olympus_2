@@ -152,12 +152,16 @@ public class TrialRunTests
         window.Close();
     }
 
-    private static void ShowImagesTab(Window window)
+    /// <summary>The image-series items of the dialog's Data menu (they were buttons on the Images tab), with the menu open.</summary>
+    private static (MenuFlyout Menu, List<MenuItem> Items) ImageSeriesItems(Window window)
     {
-        var tabs = window.GetVisualDescendants().OfType<TabControl>()
-            .First(t => t.Items.OfType<TabItem>().Any(i => i.Header as string == "Images"));
-        tabs.SelectedItem = tabs.Items.OfType<TabItem>().First(i => i.Header as string == "Images");
+        var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DataMenuButton");
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        menu.ShowAt(button);
         Dispatcher.UIThread.RunJobs();
+        var items = menu.Items.OfType<MenuItem>().Where(m => (m.Header as string)?.StartsWith("Add image series", StringComparison.Ordinal) == true).ToList();
+        Assert.Equal(3, items.Count);
+        return (menu, items);
     }
 
     [AvaloniaFact]
@@ -170,9 +174,10 @@ public class TrialRunTests
         var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        ShowImagesTab(window);
+        var (menu, items) = ImageSeriesItems(window);
 
-        Assert.False(Shows(window, "Add image series…"));
+        Assert.All(items, m => Assert.False(m.IsVisible, m.Header as string));
+        menu.Hide();
         window.Close();
     }
 
@@ -186,9 +191,10 @@ public class TrialRunTests
         var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        ShowImagesTab(window);
+        var (menu, items) = ImageSeriesItems(window);
 
-        Assert.True(Shows(window, "Add image series…"));
+        Assert.All(items, m => Assert.True(m.IsVisible, m.Header as string));
+        menu.Hide();
         window.Close();
     }
 }

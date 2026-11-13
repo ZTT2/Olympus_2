@@ -35,6 +35,16 @@ public class PageCsvExportViewTests
         finally { window.Close(); }
     }
 
+    /// <summary>The Data menu's Export input pages item (it was a button), with the menu open; the caller hides the menu.</summary>
+    private static (MenuFlyout Menu, MenuItem Item) ExportInputPagesItem(TestSessionEditorView view, TestSessionEditorViewModel editor)
+    {
+        var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DataMenuButton");
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        menu.ShowAt(button);
+        Dispatcher.UIThread.RunJobs();
+        return (menu, menu.Items.OfType<MenuItem>().Single(m => ReferenceEquals(m.Command, editor.ExportInputPagesCommand)));
+    }
+
     [AvaloniaFact]
     public void The_session_has_an_Export_Input_Pages_button_only_when_it_has_pages()
     {
@@ -46,8 +56,10 @@ public class PageCsvExportViewTests
         window.Show(); Dispatcher.UIThread.RunJobs();
         try
         {
-            var button = view.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, withPages.ExportInputPagesCommand));
-            Assert.True(button.IsEffectivelyVisible);
+            var (menu, item) = ExportInputPagesItem(view, withPages);
+            Assert.True(item.IsVisible);
+            Assert.Equal("Export input pages…", item.Header);
+            menu.Hide();
         }
         finally { window.Close(); }
 
@@ -58,8 +70,9 @@ public class PageCsvExportViewTests
         emptyWindow.Show(); Dispatcher.UIThread.RunJobs();
         try
         {
-            var button = emptyView.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, empty.ExportInputPagesCommand));
-            Assert.False(button.IsEffectivelyVisible);
+            var (menu, item) = ExportInputPagesItem(emptyView, empty);
+            Assert.False(item.IsVisible);
+            menu.Hide();
         }
         finally { emptyWindow.Close(); }
     }

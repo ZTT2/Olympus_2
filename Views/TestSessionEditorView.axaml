@@ -10,7 +10,8 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
-             x:DataType="vm:TestSessionEditorViewModel">
+             x:DataType="vm:TestSessionEditorViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.Number">
@@ -22,7 +23,9 @@
     </UserControl.Styles>
 
     <!-- Keyboard-first entry: Enter moves to the next reading (handled in code-behind),
-         Ctrl+S saves a draft and Ctrl+Enter completes the test. -->
+         Ctrl+S saves a draft and Ctrl+Enter completes the test. Esc runs Close (DialogKeys.CancelCommand above), so the
+         question about unsaved changes is never skipped. Plain Enter never completes, saves or signs: the footer has no
+         PrimaryCommand (DialogKeys would run it on Enter) and Complete is a plain Primary button, as in Sign Test. -->
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
@@ -36,44 +39,20 @@
          scrolls as a whole, so the tab body could not take a fixed height. -->
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <Panel Grid.Row="0">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Spacing="4">
-                    <shadUi:CardTitle Content="{Binding Title}" />
-                    <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
-                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
-                               ToolTip.Tip="{Binding ProtocolFile}" />
-                    <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
-                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
-                                       Text="{Binding ProtocolProblem}" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <TextBlock Classes="FieldLabel" HorizontalAlignment="Right" Text="Overall result" />
-                    <Panel HorizontalAlignment="Right">
-                        <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleX" />
-                                <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
-                            <TextBlock FontSize="{DynamicResource FontSizeSubtitle}" Text="{Binding OverallResult}" />
-                        </Border>
-                    </Panel>
-                    <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding ProgressText}" />
-                </StackPanel>
-            </Grid>
-        </Panel>
+        <!-- Header: title, the unit line and the one Close button (the same Close command as the footer and Esc);
+             the protocol line and any protocol problem under it. -->
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
+                       ToolTip.Tip="{Binding ProtocolFile}" />
+            <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                               Text="{Binding ProtocolProblem}" />
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
 
@@ -88,8 +67,9 @@
                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Physicist}" />
             </Grid>
 
-            <!-- Retest / signed notices and the time-savers: copy the previous readings, import a meter file -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <!-- Retest / signed notices, and the Data menu: the time-savers (copy the previous readings, import a meter
+                 file), the input-page export and adding image series -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasStartNotice}" Text="{Binding StartNotice}" />
                     <!-- What the unit's attributes changed in the suite: worth reading, so a callout, not fine print -->
@@ -118,32 +98,68 @@
                     <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanFillFromPrevious}"
-                        ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used"
-                        Command="{Binding FillFromPreviousCommand}">
+                <!-- One menu for the dialog's data actions (not the Primary). Import meter file gets the Data button as
+                     its anchor in code-behind (the item itself is in a popup). -->
+                <Button Grid.Column="1" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                            <Binding Path="CanEdit" />
+                            <Binding Path="HasInputPages" />
+                        </MultiBinding>
+                    </Button.IsVisible>
                     <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="CopyPlus" />
-                        <TextBlock Text="Copy Previous Readings" />
+                        <LucideIcon Kind="Table" />
+                        <TextBlock Text="Data" />
+                        <LucideIcon Kind="ChevronDown" />
                     </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Copy previous readings" IsVisible="{Binding CanFillFromPrevious}"
+                                      ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used"
+                                      Command="{Binding FillFromPreviousCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="CopyPlus" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Name="ImportMeterFileItem" Header="Import meter file…" IsVisible="{Binding CanEdit}"
+                                      ToolTip.Tip="Fill readings from a CSV exported by your meter's software (columns: Name, Value, Unit)"
+                                      Command="{Binding ImportMeterFileCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Export input pages…" IsVisible="{Binding HasInputPages}"
+                                      ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
+                                      Command="{Binding ExportInputPagesCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator IsVisible="{Binding CanLinkImages}" />
+                            <MenuItem Header="Add image series from DICOM files or a ZIP…" IsVisible="{Binding CanLinkImages}"
+                                      ToolTip.Tip="Save anonymised phantom images and link them to this test"
+                                      Command="{Binding AddImageSeriesCommand}" CommandParameter="files">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="ImagePlus" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Add image series from a folder…" IsVisible="{Binding CanLinkImages}"
+                                      ToolTip.Tip="Save anonymised phantom images and link them to this test"
+                                      Command="{Binding AddImageSeriesCommand}" CommandParameter="folder">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Add image series from the unit library…" IsVisible="{Binding CanLinkImages}"
+                                      ToolTip.Tip="Link a test series already saved to this unit"
+                                      Command="{Binding AddFromUnitLibraryCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Layers" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
                 </Button>
-                <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}"
-                        ToolTip.Tip="Fill readings from a CSV exported by your meter's software (columns: Name, Value, Unit)"
-                        Command="{Binding ImportMeterFileCommand}" CommandParameter="{Binding $self}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="FileUp" />
-                        <TextBlock Text="Import Meter File" />
-                    </StackPanel>
-                </Button>
-                <Panel Grid.Column="3" IsVisible="{Binding HasInputPages}">
-                    <Button Classes="Outline"
-                            ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
-                            Command="{Binding ExportInputPagesCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="FileDown" />
-                            <TextBlock Text="Export Input Pages…" />
-                        </StackPanel>
-                    </Button>
-                </Panel>
             </Grid>
 
             <Panel Grid.Row="2">
@@ -293,35 +309,35 @@
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Passed" />
-                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding PassCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource ErrorColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Failed" />
-                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding FailCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Recorded" />
-                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding RecordedCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding RecordedCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource WarningColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Still to do" />
-                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding IncompleteCount}" />
                                     </StackPanel>
                                 </Border>
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource BorderColor}"
                                         BorderThickness="{DynamicResource CountCardAccentThickness}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="FieldLabel" Text="Not performed" />
-                                        <TextBlock Classes="PageTitle" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
+                                        <TextBlock Classes="TileValue" Foreground="{DynamicResource MutedForegroundColor}" Text="{Binding NotPerformedCount}" />
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
@@ -444,25 +460,7 @@
                     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,8,0,0">
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding CanLinkImages}">
-                            <Button Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="ImagePlus" />
-                                    <TextBlock Text="Add image series…" />
-                                </StackPanel>
-                                <Button.Flyout>
-                                    <MenuFlyout>
-                                        <MenuItem Header="From DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files" />
-                                        <MenuItem Header="From a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-                            <Button Classes="Outline" Command="{Binding AddFromUnitLibraryCommand}"
-                                    ToolTip.Tip="Link a test series already saved to this unit">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Layers" />
-                                    <TextBlock Text="Add from unit library…" />
-                                </StackPanel>
-                            </Button>
+                            <!-- Adding image series is in the Data menu (above the tabs). -->
                             <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding NeedsAmendmentReason}"
                                        Text="This test is signed: enter the reason for amendment below before adding or unlinking images." />
                         </WrapPanel>
@@ -540,36 +538,55 @@
             </Panel>
         </Grid>
 
-        <Panel Grid.Row="2">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                  RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" IsVisible="{Binding NeedsAmendmentReason}"
-                         shadUi:ControlAssist.Label="Reason for amendment *"
-                         PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
-                         Text="{Binding AmendmentReason}" />
-                <Button Grid.Row="1" Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
+        <!-- Footer, always in view below the scrolling tabs: the session's result and progress, Export PDF, the
+             message, Close (the DialogFooter's button), Save Draft, then the one Primary button. The Primary is
+             Complete (Save Amendment on a signed test) whenever the session can be edited; a read-only view or a
+             trial run has none. It is a plain button, not the footer's PrimaryCommand: Enter must never complete a
+             test (Ctrl+Enter does). -->
+        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGap}">
+            <TextBox IsVisible="{Binding NeedsAmendmentReason}"
+                     shadUi:ControlAssist.Label="Reason for amendment *"
+                     PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
+                     Text="{Binding AmendmentReason}" />
+            <Grid Name="FooterRow" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Column="0" Name="SessionResult" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Overall result" />
+                    <Panel VerticalAlignment="Center">
+                        <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="{Binding OverallResult}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleX" />
+                                <TextBlock Text="{Binding OverallResult}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
+                            <TextBlock Text="{Binding OverallResult}" />
+                        </Border>
+                    </Panel>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" VerticalAlignment="Center"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Row="1" Grid.Column="2" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Close" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Row="1" Grid.Column="3" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
+                <controls:DialogFooter Grid.Column="2" Name="Footer" Message="{Binding ValidationMessage}"
+                                       CancelText="Close" CancelCommand="{Binding CancelCommand}" />
+                <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
                         ToolTip.Tip="Save and come back to it later (Ctrl+S)" Command="{Binding SaveDraftCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Save" />
                         <TextBlock Text="Save Draft" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Row="1" Grid.Column="4" Classes="Primary" IsVisible="{Binding ShowComplete}"
+                <Button Grid.Column="4" Name="CompleteButton" Classes="Primary" IsVisible="{Binding ShowComplete}"
                         ToolTip.Tip="Save as complete: the results count towards averages and comparisons (Ctrl+Enter)"
                         Command="{Binding CompleteCommand}">
                     <StackPanel Classes="ButtonContent">
@@ -578,7 +595,7 @@
                     </StackPanel>
                 </Button>
             </Grid>
-        </Panel>
+        </StackPanel>
     </Grid>
     </Border>
     <!-- Add image series / Add from unit library open over the testing dialog. -->

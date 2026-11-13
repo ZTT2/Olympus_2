@@ -25,6 +25,18 @@ public partial class TestSessionEditorView : UserControl
         InitializeComponent();
         // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
         TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
+        AnchorDataMenu();
+    }
+
+    /// <summary>
+    /// Import meter file opens a file picker on the window of the control it is given. A menu item sits in a popup that
+    /// closes as it runs, so the item is anchored to the Data button, which stays in the dialog (as the old button was).
+    /// </summary>
+    private void AnchorDataMenu()
+    {
+        if (DataMenuButton.Flyout is not MenuFlyout menu) return;
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "ImportMeterFileItem"))
+            item.CommandParameter = DataMenuButton;
     }
 
     protected override void OnDataContextChanged(EventArgs e)
