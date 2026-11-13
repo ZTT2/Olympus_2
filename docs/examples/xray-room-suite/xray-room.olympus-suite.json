@@ -1,0 +1,3774 @@
+{
+  "format": "olympus-test-suite",
+  "schemaVersion": 4,
+  "app": "docs/examples/xray-room-suite/build-suite.mjs",
+  "suite": {
+    "modality": "X-Ray (Room)",
+    "name": "X-Ray (Room)",
+    "description": "Radiographic room survey, converted from the survey spreadsheet."
+  },
+  "version": {
+    "changeNote": "Converted from the radiographic survey spreadsheet. Replaces the sample tests."
+  },
+  "definition": {
+    "equipment": [
+      "Multi-function meter (kVp, air kerma, time, HVL)",
+      "Light meter",
+      "Beam alignment tool and collimator test plate",
+      "Survey meter with check source",
+      "Image quality phantom"
+    ],
+    "generalNotes": [
+      "Results are Pass/Fail against national limits. Local AFMPWG standards go in each test walkthrough.",
+      "Tests with a \"Check:\" note use a value from the conversion. Confirm them before you publish."
+    ],
+    "constants": [
+      {
+        "id": "hvlChartDate",
+        "value": 20060610,
+        "label": "21 CFR 1020.30 HVL chart change date (yyyymmdd)"
+      },
+      {
+        "id": "lowContrastMin",
+        "value": 3,
+        "unit": "objects",
+        "label": "Low contrast baseline (placeholder)"
+      },
+      {
+        "id": "cnrMin",
+        "value": 1,
+        "label": "CNR baseline (placeholder)"
+      }
+    ],
+    "pages": [
+      {
+        "id": "setup",
+        "name": "System setup",
+        "tables": [
+          {
+            "id": "geometry",
+            "label": "Geometry",
+            "rowLabel": "Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Value"
+              ]
+            },
+            "columns": [
+              {
+                "id": "scd",
+                "label": "Source to chamber distance",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  39.5
+                ]
+              },
+              {
+                "id": "ttird",
+                "label": "Table top to IR distance",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  3
+                ]
+              },
+              {
+                "id": "wbird",
+                "label": "Wall bucky to IR distance",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  2.5
+                ]
+              },
+              {
+                "id": "eseFactor",
+                "label": "ESE adjustment factor",
+                "kind": "reading",
+                "demo": [
+                  1
+                ]
+              },
+              {
+                "id": "focalSpot",
+                "label": "Focal spot size",
+                "kind": "choice",
+                "items": [
+                  "Small",
+                  "Large"
+                ],
+                "defaults": [
+                  "Large"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "tube",
+        "name": "Measurements conducted free in air",
+        "tables": [
+          {
+            "id": "backup",
+            "label": "Backup timer test",
+            "rowLabel": "Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Value"
+              ]
+            },
+            "columns": [
+              {
+                "id": "hasAec",
+                "label": "System has AEC?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              },
+              {
+                "id": "backupMa",
+                "label": "mA",
+                "unit": "mA",
+                "kind": "reading",
+                "demo": [
+                  200
+                ]
+              },
+              {
+                "id": "cutoffMs",
+                "label": "Cutoff time",
+                "unit": "ms",
+                "kind": "reading",
+                "demo": [
+                  2500
+                ]
+              },
+              {
+                "id": "backupMas",
+                "label": "Backup timer mAs",
+                "unit": "mAs",
+                "kind": "calculated",
+                "formula": "{backupMa} times {cutoffMs} / 1000",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "kvSweep",
+            "label": "kVp sweep",
+            "rowLabel": "Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "40 kVp",
+                "50 kVp",
+                "60 kVp",
+                "70 kVp",
+                "80 kVp",
+                "90 kVp",
+                "100 kVp",
+                "110 kVp",
+                "120 kVp",
+                "130 kVp",
+                "140 kVp"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvNom",
+                "label": "Nominal kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  40,
+                  50,
+                  60,
+                  70,
+                  80,
+                  90,
+                  100,
+                  110,
+                  120,
+                  130,
+                  140
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "Nominal mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "defaults": [
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20
+                ]
+              },
+              {
+                "id": "msNom",
+                "label": "Nominal time",
+                "unit": "ms",
+                "kind": "reading",
+                "defaults": [
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  25,
+                  50,
+                  100,
+                  250,
+                  500
+                ]
+              },
+              {
+                "id": "kvMeas",
+                "label": "Measured kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  39.5,
+                  50,
+                  60.7,
+                  69.2,
+                  80,
+                  91.1,
+                  98.8,
+                  110,
+                  121.4,
+                  128.4,
+                  140
+                ]
+              },
+              {
+                "id": "kerma",
+                "label": "Air kerma",
+                "unit": "mGy",
+                "kind": "reading",
+                "demo": [
+                  0.2218,
+                  0.3535,
+                  0.499,
+                  0.6929,
+                  0.887,
+                  1.1453,
+                  1.386,
+                  1.7109,
+                  1.9958,
+                  2.3897,
+                  2.7166
+                ]
+              },
+              {
+                "id": "msMeas",
+                "label": "Measured time",
+                "unit": "ms",
+                "kind": "reading",
+                "demo": [
+                  99.2,
+                  101,
+                  99.2,
+                  101,
+                  99.2,
+                  101,
+                  24.8,
+                  50.5,
+                  99.2,
+                  252.5,
+                  496
+                ]
+              },
+              {
+                "id": "mR",
+                "label": "Exposure",
+                "unit": "mR",
+                "kind": "calculated",
+                "formula": "{kerma} / 0.00877",
+                "decimals": 1
+              },
+              {
+                "id": "kvErr",
+                "label": "kVp error",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({kvMeas} - {kvNom}) / {kvNom} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "kvAbs",
+                "label": "kVp error (absolute)",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "abs({kvErr})",
+                "decimals": 1
+              },
+              {
+                "id": "hvl",
+                "label": "Measured HVL",
+                "unit": "mm Al",
+                "kind": "reading",
+                "demo": [
+                  1,
+                  1.1,
+                  2.1,
+                  2.4,
+                  3.5,
+                  3.8,
+                  4.2,
+                  4.5,
+                  4.9,
+                  5.3,
+                  5.6
+                ]
+              },
+              {
+                "id": "hvlOld",
+                "label": "HVL chart, before June 2006",
+                "unit": "mm Al",
+                "kind": "calculated",
+                "formula": "cases(0.4 \"if\" {kvNom} = 40, 0.5 \"if\" {kvNom} = 50, 1.3 \"if\" {kvNom} = 60, 1.5 \"if\" {kvNom} = 70, 2.3 \"if\" {kvNom} = 80, 2.5 \"if\" {kvNom} = 90, 2.7 \"if\" {kvNom} = 100, 3 \"if\" {kvNom} = 110, 3.2 \"if\" {kvNom} = 120, 3.5 \"if\" {kvNom} = 130, 3.8 \"if\" {kvNom} = 140)",
+                "decimals": 1
+              },
+              {
+                "id": "hvlNew",
+                "label": "HVL chart, after June 2006",
+                "unit": "mm Al",
+                "kind": "calculated",
+                "formula": "cases(0.4 \"if\" {kvNom} = 40, 0.5 \"if\" {kvNom} = 50, 1.5 \"if\" {kvNom} = 60, 1.8 \"if\" {kvNom} = 70, 2.9 \"if\" {kvNom} = 80, 3.2 \"if\" {kvNom} = 90, 3.6 \"if\" {kvNom} = 100, 3.9 \"if\" {kvNom} = 110, 4.3 \"if\" {kvNom} = 120, 4.7 \"if\" {kvNom} = 130, 5 \"if\" {kvNom} = 140)",
+                "decimals": 1
+              },
+              {
+                "id": "hvlMin",
+                "label": "Min HVL limit",
+                "unit": "mm Al",
+                "kind": "calculated",
+                "formula": "cases({hvlNew} \"if\" {unit.manufactureDate} >= {const.hvlChartDate}, {hvlOld} \"otherwise\")",
+                "decimals": 1
+              },
+              {
+                "id": "hvlMargin",
+                "label": "HVL margin",
+                "unit": "mm Al",
+                "kind": "calculated",
+                "formula": "{hvl} - {hvlMin}",
+                "decimals": 2
+              },
+              {
+                "id": "out40",
+                "label": "Output at 40 in",
+                "unit": "mR/mAs",
+                "kind": "calculated",
+                "formula": "{mR} / {mas} times ({data.setup.geometry.scd.1} / 40)^2",
+                "decimals": 3
+              }
+            ]
+          },
+          {
+            "id": "masSteps",
+            "label": "mAs steps at 80 kVp",
+            "rowLabel": "Step",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "2.5 mAs",
+                "10 mAs",
+                "20 mAs",
+                "32 mAs",
+                "40 mAs",
+                "80 mAs"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvNom",
+                "label": "Nominal kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "Nominal mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "defaults": [
+                  2.5,
+                  10,
+                  20,
+                  32,
+                  40,
+                  80
+                ]
+              },
+              {
+                "id": "msNom",
+                "label": "Nominal time",
+                "unit": "ms",
+                "kind": "reading",
+                "defaults": [
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100
+                ]
+              },
+              {
+                "id": "kvMeas",
+                "label": "Measured kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  79,
+                  80,
+                  81,
+                  79,
+                  80,
+                  81
+                ]
+              },
+              {
+                "id": "kerma",
+                "label": "Air kerma",
+                "unit": "mGy",
+                "kind": "reading",
+                "demo": [
+                  0.1109,
+                  0.4525,
+                  0.887,
+                  1.4479,
+                  1.7741,
+                  3.6198
+                ]
+              },
+              {
+                "id": "msMeas",
+                "label": "Measured time",
+                "unit": "ms",
+                "kind": "reading",
+                "demo": [
+                  99.2,
+                  101,
+                  99.2,
+                  101,
+                  99.2,
+                  101
+                ]
+              },
+              {
+                "id": "mR",
+                "label": "Exposure",
+                "unit": "mR",
+                "kind": "calculated",
+                "formula": "{kerma} / 0.00877",
+                "decimals": 1
+              },
+              {
+                "id": "kvErr",
+                "label": "kVp error",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({kvMeas} - {kvNom}) / {kvNom} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "kvAbs",
+                "label": "kVp error (absolute)",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "abs({kvErr})",
+                "decimals": 1
+              },
+              {
+                "id": "outMas",
+                "label": "Output",
+                "unit": "mGy/mAs",
+                "kind": "calculated",
+                "formula": "{kerma} / {mas}",
+                "decimals": 4
+              }
+            ]
+          },
+          {
+            "id": "repeats",
+            "label": "Repeat exposures (80 kVp, 20 mAs, 100 ms)",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvNom",
+                "label": "Nominal kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  80,
+                  80,
+                  80,
+                  80,
+                  80
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "Nominal mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "defaults": [
+                  20,
+                  20,
+                  20,
+                  20,
+                  20
+                ]
+              },
+              {
+                "id": "msNom",
+                "label": "Nominal time",
+                "unit": "ms",
+                "kind": "reading",
+                "defaults": [
+                  100,
+                  100,
+                  100,
+                  100,
+                  100
+                ]
+              },
+              {
+                "id": "kvMeas",
+                "label": "Measured kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  79,
+                  80,
+                  81,
+                  79,
+                  80
+                ]
+              },
+              {
+                "id": "kerma",
+                "label": "Air kerma",
+                "unit": "mGy",
+                "kind": "reading",
+                "demo": [
+                  0.887,
+                  0.905,
+                  0.887,
+                  0.905,
+                  0.887
+                ]
+              },
+              {
+                "id": "msMeas",
+                "label": "Measured time",
+                "unit": "ms",
+                "kind": "reading",
+                "demo": [
+                  99.2,
+                  101,
+                  99.2,
+                  101,
+                  99.2
+                ]
+              },
+              {
+                "id": "mR",
+                "label": "Exposure",
+                "unit": "mR",
+                "kind": "calculated",
+                "formula": "{kerma} / 0.00877",
+                "decimals": 1
+              },
+              {
+                "id": "kvErr",
+                "label": "kVp error",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({kvMeas} - {kvNom}) / {kvNom} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "kvAbs",
+                "label": "kVp error (absolute)",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "abs({kvErr})",
+                "decimals": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "collimation",
+        "name": "Collimation, lightfield and PBL",
+        "cells": [
+          {
+            "id": "fieldLux",
+            "label": "Field luminance",
+            "unit": "lux",
+            "kind": "calculated",
+            "formula": "mean({data.collimation.lux.reading}) - {data.collimation.geometry.ambient.1}",
+            "decimals": 0
+          },
+          {
+            "id": "uniformity",
+            "label": "Field uniformity",
+            "unit": "%",
+            "kind": "calculated",
+            "formula": "(max({data.collimation.lux.reading}) - min({data.collimation.lux.reading})) / mean({data.collimation.lux.reading}) times 100",
+            "decimals": 1
+          }
+        ],
+        "tables": [
+          {
+            "id": "geometry",
+            "label": "Geometry and light",
+            "rowLabel": "Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Value"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sidNom",
+                "label": "Nominal SID",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  40
+                ]
+              },
+              {
+                "id": "sidMeas",
+                "label": "Measured SID",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  40.3
+                ]
+              },
+              {
+                "id": "spd",
+                "label": "Source to plane distance (SPD)",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  40.3
+                ]
+              },
+              {
+                "id": "ambient",
+                "label": "Ambient light",
+                "unit": "lux",
+                "kind": "reading",
+                "demo": [
+                  12
+                ]
+              },
+              {
+                "id": "bb",
+                "label": "BB distance (beam alignment tool)",
+                "unit": "cm",
+                "kind": "reading",
+                "demo": [
+                  0.2
+                ]
+              },
+              {
+                "id": "xrayIrOffset",
+                "label": "X-ray to IR center offset",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  0.3
+                ]
+              },
+              {
+                "id": "hasPbl",
+                "label": "Unit has PBL?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "Yes"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "lux",
+            "label": "Luminance measurements",
+            "rowLabel": "Quadrant",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            "columns": [
+              {
+                "id": "reading",
+                "label": "Luminance",
+                "unit": "lux",
+                "kind": "reading",
+                "demo": [
+                  210,
+                  205,
+                  198,
+                  215
+                ]
+              }
+            ]
+          },
+          {
+            "id": "edges",
+            "label": "Alignment testing",
+            "rowLabel": "Edge",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Anterior",
+                "Posterior",
+                "Anode",
+                "Cathode"
+              ]
+            },
+            "columns": [
+              {
+                "id": "indicated",
+                "label": "Nominal indicated collimation",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  5,
+                  5,
+                  6,
+                  6
+                ]
+              },
+              {
+                "id": "light",
+                "label": "Nominal lightfield size",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  5,
+                  5,
+                  6,
+                  6
+                ]
+              },
+              {
+                "id": "xray",
+                "label": "Measured X-ray field size",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  5.1,
+                  4.95,
+                  6.05,
+                  5.9
+                ]
+              },
+              {
+                "id": "lightSid",
+                "label": "Light field at SID",
+                "unit": "in",
+                "kind": "calculated",
+                "formula": "{light} times {data.collimation.geometry.sidMeas.1} / {data.collimation.geometry.spd.1}",
+                "decimals": 2
+              },
+              {
+                "id": "lightErr",
+                "label": "Lightfield misalignment",
+                "unit": "in",
+                "kind": "calculated",
+                "formula": "abs({lightSid} - {xray})",
+                "decimals": 2
+              },
+              {
+                "id": "collErr",
+                "label": "X-ray field misalignment",
+                "unit": "in",
+                "kind": "calculated",
+                "formula": "abs({xray} - {indicated})",
+                "decimals": 2
+              }
+            ]
+          },
+          {
+            "id": "pbl",
+            "label": "Positive beam limitation",
+            "rowLabel": "Dimension",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Vertical",
+                "Horizontal"
+              ]
+            },
+            "columns": [
+              {
+                "id": "irSize",
+                "label": "IR detector size",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  17,
+                  14
+                ]
+              },
+              {
+                "id": "xrayOnIr",
+                "label": "X-ray field size on detector",
+                "unit": "in",
+                "kind": "reading",
+                "demo": [
+                  16.8,
+                  13.9
+                ]
+              },
+              {
+                "id": "pblErr",
+                "label": "Field size error",
+                "unit": "% SID",
+                "kind": "calculated",
+                "formula": "abs({xrayOnIr} - {irSize}) / {data.collimation.geometry.sidMeas.1} times 100",
+                "decimals": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aec",
+        "name": "AEC cell testing",
+        "cells": [
+          {
+            "id": "tMean",
+            "label": "Table: mean mAs (left, right, center)",
+            "unit": "mAs",
+            "kind": "calculated",
+            "formula": "avg({data.aec.table.mas.1}, {data.aec.table.mas.2}, {data.aec.table.mas.3})",
+            "decimals": 2
+          },
+          {
+            "id": "wMean",
+            "label": "Wall: mean mAs (left, right, center)",
+            "unit": "mAs",
+            "kind": "calculated",
+            "formula": "avg({data.aec.wall.mas.1}, {data.aec.wall.mas.2}, {data.aec.wall.mas.3})",
+            "decimals": 2
+          }
+        ],
+        "tables": [
+          {
+            "id": "settings",
+            "label": "Technique",
+            "rowLabel": "Bucky",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Table",
+                "Wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  80,
+                  120
+                ]
+              },
+              {
+                "id": "ma",
+                "label": "mA",
+                "unit": "mA",
+                "kind": "reading",
+                "defaults": [
+                  250,
+                  320
+                ]
+              },
+              {
+                "id": "sid",
+                "label": "SID",
+                "unit": "in",
+                "kind": "reading",
+                "defaults": [
+                  40,
+                  72
+                ]
+              },
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "choice",
+                "items": [
+                  "Al. Block",
+                  "Acrylic",
+                  "Water"
+                ],
+                "defaults": [
+                  "Al. Block",
+                  "Al. Block"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "table",
+            "label": "Table bucky cells",
+            "rowLabel": "Cell",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Center",
+                "All"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  12.1,
+                  11.6,
+                  12.4,
+                  12
+                ]
+              },
+              {
+                "id": "dev",
+                "label": "Deviation",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({mas} - {data.aec.tMean}) / {data.aec.tMean} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "absDev",
+                "label": "Deviation (absolute)",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "abs({dev})",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "wall",
+            "label": "Wall bucky cells",
+            "rowLabel": "Cell",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Left",
+                "Right",
+                "Center",
+                "All"
+              ]
+            },
+            "columns": [
+              {
+                "id": "mas",
+                "label": "mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  5.2,
+                  5.4,
+                  5,
+                  5.3
+                ]
+              },
+              {
+                "id": "dev",
+                "label": "Deviation",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({mas} - {data.aec.wMean}) / {data.aec.wMean} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "absDev",
+                "label": "Deviation (absolute)",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "abs({dev})",
+                "decimals": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lgm",
+        "name": "LGM matching (CR only)",
+        "test": "lgmMatching",
+        "cells": [
+          {
+            "id": "optTable",
+            "label": "Optimal density step: table",
+            "kind": "reading",
+            "demo": 0
+          },
+          {
+            "id": "optWall",
+            "label": "Optimal density step: wall",
+            "kind": "reading",
+            "demo": 0
+          }
+        ],
+        "tables": [
+          {
+            "id": "densities",
+            "label": "Density steps",
+            "rowLabel": "Density",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "-5",
+                "-4",
+                "-3",
+                "-2",
+                "-1",
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ]
+            },
+            "columns": [
+              {
+                "id": "tMas",
+                "label": "Table mAs",
+                "unit": "mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "tChange",
+                "label": "Table % change",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({tMas} - {data.lgm.densities.tMas.6}) / {data.lgm.densities.tMas.6} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "tDensity",
+                "label": "Table density result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              },
+              {
+                "id": "tEse",
+                "label": "Table ESE result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              },
+              {
+                "id": "wMas",
+                "label": "Wall mAs",
+                "unit": "mAs",
+                "kind": "reading"
+              },
+              {
+                "id": "wChange",
+                "label": "Wall % change",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({wMas} - {data.lgm.densities.wMas.6}) / {data.lgm.densities.wMas.6} times 100",
+                "decimals": 1
+              },
+              {
+                "id": "wDensity",
+                "label": "Wall density result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              },
+              {
+                "id": "wEse",
+                "label": "Wall ESE result",
+                "kind": "choice",
+                "items": [
+                  "OK",
+                  "Not OK"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "output",
+        "name": "Tube output fitting curve",
+        "cells": [
+          {
+            "id": "degree",
+            "label": "Fit degree",
+            "kind": "calculated",
+            "formula": "cases(1 \"if\" {data.output.fit.fitType.1} = \"Linear\", 2 \"if\" {data.output.fit.fitType.1} = \"Quadratic\", 3 \"if\" {data.output.fit.fitType.1} = \"Cubic\", 4 \"otherwise\")",
+            "decimals": 0
+          },
+          {
+            "id": "c0",
+            "label": "Fit coefficient: constant",
+            "unit": "mR/mAs",
+            "kind": "calculated",
+            "formula": "polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 0)",
+            "decimals": 5
+          },
+          {
+            "id": "c1",
+            "label": "Fit coefficient: kVp",
+            "unit": "mR/mAs per kV",
+            "kind": "calculated",
+            "formula": "polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 1)",
+            "decimals": 6
+          }
+        ],
+        "tables": [
+          {
+            "id": "fit",
+            "label": "Fit",
+            "rowLabel": "Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Value"
+              ]
+            },
+            "columns": [
+              {
+                "id": "fitType",
+                "label": "Fit type",
+                "kind": "choice",
+                "items": [
+                  "Linear",
+                  "Quadratic",
+                  "Cubic",
+                  "Quartic"
+                ],
+                "defaults": [
+                  "Quadratic"
+                ]
+              },
+              {
+                "id": "atKv",
+                "label": "Check the fit at",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  80
+                ]
+              },
+              {
+                "id": "fitted",
+                "label": "Fitted output",
+                "unit": "mR/mAs",
+                "kind": "calculated",
+                "formula": "polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {atKv})",
+                "decimals": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "eseAdult",
+        "name": "Adult manual technique chart",
+        "test": "eseAdult",
+        "tables": [
+          {
+            "id": "views",
+            "label": "Adult views",
+            "rowLabel": "Anatomy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Chest PA/AP",
+                "Chest Lat",
+                "Ribs Upper",
+                "Ribs Lower",
+                "Abdomen KUB",
+                "Skull AP",
+                "Skull Lat",
+                "Facial Lateral",
+                "C-Spine AP",
+                "C-Spine Lat",
+                "T-Spine AP",
+                "T-Spine Lat",
+                "L-Spine AP",
+                "L-Spine Lat",
+                "L-5/S-1 Spot",
+                "Finger",
+                "Hand PA/Obl",
+                "Hand Lat",
+                "Wrist PA/Obl",
+                "Wrist Lat",
+                "Forearm",
+                "Elbow",
+                "Humerus",
+                "Shoulder",
+                "Pelvis AP",
+                "Hip Lat",
+                "Femur AP/Lat",
+                "Knee AP/Lat",
+                "Tib-Fib AP/Lat",
+                "Ankle",
+                "Foot"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sid",
+                "label": "SID",
+                "unit": "in",
+                "kind": "reading",
+                "defaults": [
+                  72,
+                  72,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  72,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40,
+                  40
+                ]
+              },
+              {
+                "id": "bucky",
+                "label": "Bucky",
+                "kind": "choice",
+                "items": [
+                  "Table",
+                  "Wall",
+                  "Table Top"
+                ],
+                "defaults": [
+                  "Wall",
+                  "Wall",
+                  "Wall",
+                  "Wall",
+                  "Table",
+                  "Wall",
+                  "Wall",
+                  "Wall",
+                  "Wall",
+                  "Wall",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top",
+                  "Table Top"
+                ]
+              },
+              {
+                "id": "thick",
+                "label": "Thickness",
+                "unit": "cm",
+                "kind": "reading",
+                "defaults": [
+                  23,
+                  30,
+                  23,
+                  23,
+                  23,
+                  20,
+                  15,
+                  15,
+                  13,
+                  38,
+                  23,
+                  30,
+                  20,
+                  30,
+                  30,
+                  3,
+                  4,
+                  4,
+                  5,
+                  5,
+                  7,
+                  8,
+                  8,
+                  14,
+                  20,
+                  19,
+                  16,
+                  12,
+                  11,
+                  9,
+                  7
+                ]
+              },
+              {
+                "id": "sfS",
+                "label": "Size factor small",
+                "kind": "reading",
+                "defaults": [
+                  0.8,
+                  0.85,
+                  0.9,
+                  0.93,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.85,
+                  0.9,
+                  0.85,
+                  0.9,
+                  0.9,
+                  0.9,
+                  0.85,
+                  0.9,
+                  0.9,
+                  0.9
+                ]
+              },
+              {
+                "id": "sfL",
+                "label": "Size factor large",
+                "kind": "reading",
+                "defaults": [
+                  1.2,
+                  1.15,
+                  1.1,
+                  1.07,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.15,
+                  1.1,
+                  1.05,
+                  1.1,
+                  1.1,
+                  1.1,
+                  1.15,
+                  1.1,
+                  1.1,
+                  1.1
+                ]
+              },
+              {
+                "id": "kvS",
+                "label": "Small kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  110,
+                  110,
+                  70,
+                  70,
+                  75,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  85,
+                  80,
+                  85,
+                  90,
+                  50,
+                  50,
+                  55,
+                  50,
+                  55,
+                  60,
+                  60,
+                  70,
+                  70,
+                  76,
+                  80,
+                  75,
+                  70,
+                  70,
+                  65,
+                  60
+                ]
+              },
+              {
+                "id": "masS",
+                "label": "Small mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2,
+                  8,
+                  8,
+                  8,
+                  8,
+                  8,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "id": "kv",
+                "label": "Normal kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  120,
+                  120,
+                  75,
+                  75,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  85,
+                  80,
+                  85,
+                  90,
+                  50,
+                  50,
+                  55,
+                  50,
+                  55,
+                  60,
+                  60,
+                  70,
+                  70,
+                  80,
+                  80,
+                  75,
+                  70,
+                  70,
+                  65,
+                  55
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "Normal mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  2.5,
+                  2.5,
+                  2.5,
+                  2.5,
+                  2.5,
+                  2.5,
+                  2.5,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10,
+                  2.5,
+                  2.5,
+                  2.5,
+                  2.5
+                ]
+              },
+              {
+                "id": "kvL",
+                "label": "Large kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "defaults": [
+                  120,
+                  120,
+                  80,
+                  80,
+                  85,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  80,
+                  85,
+                  80,
+                  85,
+                  90,
+                  50,
+                  55,
+                  60,
+                  55,
+                  60,
+                  60,
+                  60,
+                  70,
+                  80,
+                  80,
+                  80,
+                  75,
+                  70,
+                  70,
+                  65,
+                  50
+                ]
+              },
+              {
+                "id": "masL",
+                "label": "Large mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  3.2,
+                  3.2,
+                  3.2,
+                  3.2,
+                  3.2,
+                  3.2,
+                  3.2,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  12.5,
+                  3.2,
+                  3.2,
+                  3.2,
+                  3.2
+                ]
+              },
+              {
+                "id": "eseS",
+                "label": "ESE small",
+                "unit": "mGy",
+                "kind": "calculated",
+                "formula": "0.0087 times {masS} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kvS}) times (40 / ({sid} - {thick} times {sfS} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
+                "decimals": 3
+              },
+              {
+                "id": "ese",
+                "label": "ESE normal",
+                "unit": "mGy",
+                "kind": "calculated",
+                "formula": "0.0087 times {mas} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kv}) times (40 / ({sid} - {thick} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
+                "decimals": 3
+              },
+              {
+                "id": "eseL",
+                "label": "ESE large",
+                "unit": "mGy",
+                "kind": "calculated",
+                "formula": "0.0087 times {masL} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kvL}) times (40 / ({sid} - {thick} times {sfL} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
+                "decimals": 3
+              },
+              {
+                "id": "lower",
+                "label": "Lower limit",
+                "unit": "mGy",
+                "kind": "reading"
+              },
+              {
+                "id": "upper",
+                "label": "Upper limit",
+                "unit": "mGy",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "esePeds",
+        "name": "Pediatric (about 5 years) manual technique chart",
+        "test": "esePeds",
+        "tables": [
+          {
+            "id": "views",
+            "label": "Views",
+            "rowLabel": "Anatomy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Chest w/o grid",
+                "Chest w/grid",
+                "Chest Lat",
+                "Skull AP",
+                "Skull Lat",
+                "Abdomen KUB"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sid",
+                "label": "SID",
+                "unit": "in",
+                "kind": "reading",
+                "defaults": [
+                  40,
+                  72,
+                  40,
+                  40,
+                  40,
+                  40
+                ]
+              },
+              {
+                "id": "bucky",
+                "label": "Bucky",
+                "kind": "choice",
+                "items": [
+                  "Table",
+                  "Wall",
+                  "Table Top"
+                ],
+                "defaults": [
+                  "Table Top",
+                  "Wall",
+                  "Table Top",
+                  "Table",
+                  "Table",
+                  "Table"
+                ]
+              },
+              {
+                "id": "thick",
+                "label": "Thickness",
+                "unit": "cm",
+                "kind": "reading",
+                "defaults": [
+                  15,
+                  15,
+                  15,
+                  17,
+                  17,
+                  15
+                ]
+              },
+              {
+                "id": "kv",
+                "label": "kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  70,
+                  85,
+                  75,
+                  70,
+                  70,
+                  70
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  1.6,
+                  2,
+                  2.5,
+                  5,
+                  4,
+                  5
+                ]
+              },
+              {
+                "id": "ese",
+                "label": "ESE",
+                "unit": "mGy",
+                "kind": "calculated",
+                "formula": "0.0087 times {mas} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kv}) times (40 / ({sid} - {thick} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
+                "decimals": 3
+              },
+              {
+                "id": "lower",
+                "label": "Lower limit",
+                "unit": "mGy",
+                "kind": "reading"
+              },
+              {
+                "id": "upper",
+                "label": "Upper limit",
+                "unit": "mGy",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "eseInfant",
+        "name": "Infant manual technique chart",
+        "test": "eseInfant",
+        "tables": [
+          {
+            "id": "views",
+            "label": "Views",
+            "rowLabel": "Anatomy",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Chest w/o grid",
+                "Chest w/grid",
+                "Chest Lat",
+                "Skull AP",
+                "Skull Lat",
+                "Abdomen KUB"
+              ]
+            },
+            "columns": [
+              {
+                "id": "sid",
+                "label": "SID",
+                "unit": "in",
+                "kind": "reading",
+                "defaults": [
+                  40,
+                  72,
+                  40,
+                  40,
+                  40,
+                  40
+                ]
+              },
+              {
+                "id": "bucky",
+                "label": "Bucky",
+                "kind": "choice",
+                "items": [
+                  "Table",
+                  "Wall",
+                  "Table Top"
+                ],
+                "defaults": [
+                  "Table Top",
+                  "Wall",
+                  "Table Top",
+                  "Table",
+                  "Table",
+                  "Table"
+                ]
+              },
+              {
+                "id": "thick",
+                "label": "Thickness",
+                "unit": "cm",
+                "kind": "reading",
+                "defaults": [
+                  14.45,
+                  12.75,
+                  null,
+                  null,
+                  null,
+                  null
+                ]
+              },
+              {
+                "id": "kv",
+                "label": "kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  70,
+                  85,
+                  75,
+                  70,
+                  70,
+                  70
+                ]
+              },
+              {
+                "id": "mas",
+                "label": "mAs",
+                "unit": "mAs",
+                "kind": "reading",
+                "demo": [
+                  1.6,
+                  2,
+                  2.5,
+                  5,
+                  4,
+                  5
+                ]
+              },
+              {
+                "id": "ese",
+                "label": "ESE",
+                "unit": "mGy",
+                "kind": "calculated",
+                "formula": "0.0087 times {mas} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kv}) times (40 / ({sid} - {thick} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
+                "decimals": 3
+              },
+              {
+                "id": "lower",
+                "label": "Lower limit",
+                "unit": "mGy",
+                "kind": "reading"
+              },
+              {
+                "id": "upper",
+                "label": "Upper limit",
+                "unit": "mGy",
+                "kind": "reading"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "meter",
+        "name": "Survey meter constancy check",
+        "cells": [
+          {
+            "id": "expected",
+            "label": "Expected measurement",
+            "unit": "mR/h",
+            "kind": "reading",
+            "demo": 1.2
+          },
+          {
+            "id": "lower",
+            "label": "Lower limit",
+            "unit": "mR/h",
+            "kind": "reading",
+            "demo": 1
+          },
+          {
+            "id": "upper",
+            "label": "Upper limit",
+            "unit": "mR/h",
+            "kind": "reading",
+            "demo": 1.4
+          },
+          {
+            "id": "measured",
+            "label": "Measured",
+            "unit": "mR/h",
+            "kind": "reading",
+            "demo": 1.18
+          }
+        ]
+      },
+      {
+        "id": "leakage",
+        "name": "Leakage test",
+        "test": "leakage",
+        "cells": [
+          {
+            "id": "bg",
+            "label": "Background radiation",
+            "unit": "mR/h",
+            "kind": "reading",
+            "demo": 0.01
+          },
+          {
+            "id": "kvp",
+            "label": "kVp",
+            "unit": "kV",
+            "kind": "reading",
+            "demo": 150
+          },
+          {
+            "id": "ma",
+            "label": "mA",
+            "unit": "mA",
+            "kind": "reading",
+            "demo": 50
+          },
+          {
+            "id": "time",
+            "label": "Time",
+            "unit": "s",
+            "kind": "reading",
+            "demo": 2
+          },
+          {
+            "id": "maxCont",
+            "label": "Max. continuous rated tube current",
+            "unit": "mA",
+            "kind": "reading",
+            "demo": 4
+          }
+        ],
+        "tables": [
+          {
+            "id": "positions",
+            "label": "Measurements at 1 m from the tube",
+            "rowLabel": "Position",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Front of tube",
+                "Left side of tube",
+                "Right side of tube",
+                "Behind tube",
+                "Above tube"
+              ]
+            },
+            "columns": [
+              {
+                "id": "measured",
+                "label": "Measured exposure",
+                "unit": "mR",
+                "kind": "reading",
+                "demo": [
+                  0.08,
+                  0.05,
+                  0.06,
+                  0.04,
+                  0.07
+                ]
+              },
+              {
+                "id": "rate",
+                "label": "Calculated exposure rate",
+                "unit": "mR/h",
+                "kind": "calculated",
+                "formula": "({measured} - {data.leakage.bg} times {data.leakage.time} / 3600) / ({data.leakage.ma} times {data.leakage.time}) times {data.leakage.maxCont} times 3600",
+                "decimals": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "scatter",
+        "name": "Scatter test",
+        "tables": [
+          {
+            "id": "technique",
+            "label": "Technique and workload",
+            "rowLabel": "Item",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Value"
+              ]
+            },
+            "columns": [
+              {
+                "id": "bg",
+                "label": "Background radiation",
+                "unit": "mR",
+                "kind": "reading",
+                "demo": [
+                  0.001
+                ]
+              },
+              {
+                "id": "kvp",
+                "label": "kVp",
+                "unit": "kV",
+                "kind": "reading",
+                "demo": [
+                  100
+                ]
+              },
+              {
+                "id": "ma",
+                "label": "mA",
+                "unit": "mA",
+                "kind": "reading",
+                "demo": [
+                  200
+                ]
+              },
+              {
+                "id": "time",
+                "label": "Time",
+                "unit": "s",
+                "kind": "reading",
+                "demo": [
+                  1
+                ]
+              },
+              {
+                "id": "workload",
+                "label": "Radiography workload",
+                "unit": "mAs/wk",
+                "kind": "reading",
+                "demo": [
+                  3000
+                ]
+              },
+              {
+                "id": "fluoroWorkload",
+                "label": "Fluoroscopy workload",
+                "unit": "mA min/wk",
+                "kind": "reading",
+                "demo": [
+                  0
+                ]
+              },
+              {
+                "id": "fluoroUsed",
+                "label": "Fluoroscopy used in this room?",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "No"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "locations",
+            "label": "Measurements and calculations",
+            "rowLabel": "Location",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1 Table",
+                "1 Wall",
+                "2 Table",
+                "2 Wall",
+                "3 Table",
+                "3 Wall",
+                "4 Table",
+                "4 Wall",
+                "5 Table",
+                "5 Wall",
+                "6 Table",
+                "6 Wall",
+                "7 Table",
+                "7 Wall",
+                "8 Table",
+                "8 Wall",
+                "9 Table",
+                "9 Wall",
+                "10 Table",
+                "10 Wall"
+              ]
+            },
+            "columns": [
+              {
+                "id": "where",
+                "label": "Description",
+                "kind": "text"
+              },
+              {
+                "id": "radInt",
+                "label": "Radiography integrated exposure",
+                "unit": "mR",
+                "kind": "reading",
+                "demo": [
+                  0.012,
+                  0.006,
+                  0.004,
+                  0.003,
+                  0.0024,
+                  0.002,
+                  0.0017,
+                  0.0015,
+                  0.0013,
+                  0.0012,
+                  0.0011,
+                  0.001,
+                  0.0009,
+                  0.0009,
+                  0.0008,
+                  0.0008,
+                  0.0007,
+                  0.0007,
+                  0.0006,
+                  0.0006
+                ]
+              },
+              {
+                "id": "fluoroInt",
+                "label": "Fluoroscopy integrated exposure",
+                "unit": "mR",
+                "kind": "reading"
+              },
+              {
+                "id": "occ",
+                "label": "Occupancy factor",
+                "kind": "reading",
+                "defaults": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "id": "radWk",
+                "label": "Radiography",
+                "unit": "mR/wk",
+                "kind": "calculated",
+                "formula": "({radInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.workload.1} / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}",
+                "decimals": 2
+              },
+              {
+                "id": "fluoroWk",
+                "label": "Fluoroscopy",
+                "unit": "mR/wk",
+                "kind": "calculated",
+                "formula": "({fluoroInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.fluoroWorkload.1} times 60 / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}",
+                "decimals": 2
+              },
+              {
+                "id": "totalWk",
+                "label": "Total",
+                "unit": "mR/wk",
+                "kind": "calculated",
+                "formula": "{radWk} + {fluoroWk}",
+                "decimals": 2
+              },
+              {
+                "id": "notes",
+                "label": "Notes",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "qap",
+        "name": "QAP testing",
+        "tables": [
+          {
+            "id": "uniformity",
+            "label": "Uniformity: mean pixel value per ROI",
+            "rowLabel": "Bucky",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Table bucky",
+                "Wall bucky"
+              ]
+            },
+            "statColumns": [
+              "c",
+              "ul",
+              "ur",
+              "ll",
+              "lr"
+            ],
+            "columns": [
+              {
+                "id": "c",
+                "label": "Center",
+                "kind": "reading",
+                "demo": [
+                  2010,
+                  1995
+                ]
+              },
+              {
+                "id": "ul",
+                "label": "Upper left",
+                "kind": "reading",
+                "demo": [
+                  1950,
+                  1960
+                ]
+              },
+              {
+                "id": "ur",
+                "label": "Upper right",
+                "kind": "reading",
+                "demo": [
+                  1940,
+                  1975
+                ]
+              },
+              {
+                "id": "ll",
+                "label": "Lower left",
+                "kind": "reading",
+                "demo": [
+                  1985,
+                  1940
+                ]
+              },
+              {
+                "id": "lr",
+                "label": "Lower right",
+                "kind": "reading",
+                "demo": [
+                  1990,
+                  1955
+                ]
+              },
+              {
+                "id": "uni",
+                "label": "Non-uniformity",
+                "unit": "%",
+                "kind": "calculated",
+                "formula": "({row.max} - {row.min}) / {row.mean} times 100",
+                "decimals": 1
+              }
+            ]
+          },
+          {
+            "id": "tableLin",
+            "label": "Table bucky: pixel value linearity",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kerma",
+                "label": "Detector air kerma",
+                "unit": "µGy",
+                "kind": "reading",
+                "demo": [
+                  1,
+                  2.5,
+                  5
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading",
+                "demo": [
+                  102,
+                  251,
+                  497
+                ]
+              }
+            ]
+          },
+          {
+            "id": "wallLin",
+            "label": "Wall bucky: pixel value linearity",
+            "rowLabel": "Exposure",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "1",
+                "2",
+                "3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "kerma",
+                "label": "Detector air kerma",
+                "unit": "µGy",
+                "kind": "reading",
+                "demo": [
+                  1,
+                  2.5,
+                  5
+                ]
+              },
+              {
+                "id": "ei",
+                "label": "Exposure index",
+                "kind": "reading",
+                "demo": [
+                  102,
+                  251,
+                  497
+                ]
+              }
+            ]
+          },
+          {
+            "id": "image",
+            "label": "Image quality phantom",
+            "rowLabel": "Bucky",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Table bucky",
+                "Wall bucky"
+              ]
+            },
+            "columns": [
+              {
+                "id": "hc",
+                "label": "High contrast resolution",
+                "unit": "lp/mm",
+                "kind": "reading",
+                "demo": [
+                  3.1,
+                  3.1
+                ]
+              },
+              {
+                "id": "lc",
+                "label": "Low contrast objects seen",
+                "kind": "reading",
+                "demo": [
+                  5,
+                  5
+                ]
+              },
+              {
+                "id": "cnr",
+                "label": "CNR",
+                "kind": "reading",
+                "demo": [
+                  4.2,
+                  4
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "backupTimer",
+        "name": "Backup timer",
+        "section": "X-Ray Tube Tests",
+        "formula": "{data.tube.backup.backupMas.1}",
+        "resultUnit": "mAs",
+        "limits": {
+          "max": "600"
+        },
+        "applies": "{data.tube.backup.hasAec.1} = \"Yes\"",
+        "reference": "21 CFR 1020.31(a)(3)(ii)",
+        "criteria": "At most 600 mAs",
+        "walkthrough": {
+          "purpose": "Check that the AEC backup timer ends the exposure.",
+          "steps": [
+            "Block the AEC cells with lead.",
+            "Make an AEC exposure.",
+            "Enter the backup timer mA and the cutoff time."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "beamQuality",
+        "name": "Beam quality (HVL)",
+        "section": "X-Ray Tube Tests",
+        "formula": "min({data.tube.kvSweep.hvlMargin})",
+        "resultUnit": "mm Al",
+        "limits": {
+          "min": "0"
+        },
+        "previousIds": [
+          "hvl"
+        ],
+        "reference": "21 CFR 1020.30(m), Table 1",
+        "criteria": "Every measured HVL at or above the chart minimum",
+        "walkthrough": {
+          "purpose": "Check that the half-value layer is at least the 21 CFR 1020.30 minimum at each kVp.",
+          "steps": [
+            "Enter the measured HVL for each kVp sweep step."
+          ],
+          "notes": [
+            "The result is the smallest margin above the chart minimum. Below 0 means at least one kVp fails.",
+            "The chart column follows the unit manufacture date (Edit Unit > Manufacture Date). Without a date the test is Incomplete."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "globalOutputLinearity",
+        "name": "Global output linearity",
+        "section": "X-Ray Tube Tests",
+        "previousIds": [
+          "linearity"
+        ],
+        "formula": "(max({data.tube.masSteps.outMas}) - min({data.tube.masSteps.outMas})) / (max({data.tube.masSteps.outMas}) + min({data.tube.masSteps.outMas}))",
+        "limits": {
+          "max": "0.1"
+        },
+        "reference": "21 CFR 1020.31(c)",
+        "criteria": "At most 0.10",
+        "walkthrough": {
+          "purpose": "Output per mAs over all mAs steps at 80 kVp.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "kvpAccuracy",
+        "name": "kVp accuracy",
+        "section": "X-Ray Tube Tests",
+        "resultUnit": "%",
+        "formula": "max({data.tube.kvSweep.kvAbs}, {data.tube.masSteps.kvAbs}, {data.tube.repeats.kvAbs})",
+        "limits": {
+          "max": "5"
+        },
+        "reference": "AAPM Report 74",
+        "criteria": "Worst kVp error at most 5 %",
+        "walkthrough": {
+          "purpose": "Worst absolute kVp error over all exposures.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "kvpReproducibility",
+        "name": "kVp reproducibility",
+        "section": "X-Ray Tube Tests",
+        "formula": "cov({data.tube.repeats.kvMeas})",
+        "limits": {
+          "max": "0.02"
+        },
+        "criteria": "Coefficient of variation at most 0.02",
+        "walkthrough": {
+          "purpose": "Coefficient of variation of the measured kVp over the repeat exposures.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "outputReproducibility",
+        "name": "Output reproducibility",
+        "section": "X-Ray Tube Tests",
+        "formula": "cov({data.tube.repeats.kerma})",
+        "limits": {
+          "max": "0.05"
+        },
+        "previousIds": [
+          "reproducibility"
+        ],
+        "reference": "21 CFR 1020.31(b)(1)",
+        "criteria": "Coefficient of variation at most 0.05",
+        "walkthrough": {
+          "purpose": "Coefficient of variation of the air kerma over the repeat exposures.",
+          "steps": [
+            "Make 5 exposures at 80 kVp, 20 mAs, 100 ms.",
+            "Enter each one in the repeat exposures table."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "stepOutputLinearity",
+        "name": "Step output linearity",
+        "section": "X-Ray Tube Tests",
+        "formula": "max(abs({data.tube.masSteps.outMas.1} - {data.tube.masSteps.outMas.2}) / ({data.tube.masSteps.outMas.1} + {data.tube.masSteps.outMas.2}), abs({data.tube.masSteps.outMas.2} - {data.tube.masSteps.outMas.3}) / ({data.tube.masSteps.outMas.2} + {data.tube.masSteps.outMas.3}), abs({data.tube.masSteps.outMas.3} - {data.tube.masSteps.outMas.4}) / ({data.tube.masSteps.outMas.3} + {data.tube.masSteps.outMas.4}), abs({data.tube.masSteps.outMas.4} - {data.tube.masSteps.outMas.5}) / ({data.tube.masSteps.outMas.4} + {data.tube.masSteps.outMas.5}), abs({data.tube.masSteps.outMas.5} - {data.tube.masSteps.outMas.6}) / ({data.tube.masSteps.outMas.5} + {data.tube.masSteps.outMas.6}))",
+        "limits": {
+          "max": "0.1"
+        },
+        "reference": "21 CFR 1020.31(c)",
+        "criteria": "Each adjacent pair at most 0.10",
+        "walkthrough": {
+          "purpose": "Worst adjacent pair of mAs steps.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "The spreadsheet showed a limit of 100 %. The regulation value is 0.10.",
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "timerReproducibility",
+        "name": "Timer reproducibility",
+        "section": "X-Ray Tube Tests",
+        "resultUnit": "%",
+        "formula": "cov({data.tube.repeats.msMeas}) times 100",
+        "limits": {
+          "max": "5"
+        },
+        "criteria": "At most 5 %",
+        "walkthrough": {
+          "purpose": "Coefficient of variation of the measured time over the repeat exposures.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "centralBeam",
+        "name": "Central beam alignment",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "deg",
+        "formula": "{data.collimation.geometry.bb.1} / 15.24 times 180 / {const.pi}",
+        "limits": {
+          "max": "2"
+        },
+        "criteria": "At most 2 degrees",
+        "walkthrough": {
+          "purpose": "Tilt of the central ray, from the BB offset of the beam alignment tool.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Small-angle form: the formula engine has no arctan. The error is below 0.1 degree up to 5 degrees. 15.24 cm is the height of the tool.",
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "collimationError",
+        "name": "Collimation error",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "in",
+        "previousIds": [
+          "collimation"
+        ],
+        "formula": "max({data.collimation.edges.collErr.1} + {data.collimation.edges.collErr.2}, {data.collimation.edges.collErr.3} + {data.collimation.edges.collErr.4})",
+        "limits": {
+          "max": "0.02 times {data.collimation.geometry.sidMeas.1}"
+        },
+        "reference": "21 CFR 1020.31(e)(2)",
+        "criteria": "Each axis at most 2 % of SID",
+        "walkthrough": {
+          "purpose": "Indicated field size against the X-ray field, per axis.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "fieldToDetector",
+        "name": "Field to detector alignment",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "in",
+        "formula": "{data.collimation.geometry.xrayIrOffset.1}",
+        "limits": {
+          "max": "0.02 times {data.collimation.geometry.sidMeas.1}"
+        },
+        "reference": "21 CFR 1020.31(e)(2)",
+        "criteria": "At most 2 % of SID",
+        "walkthrough": {
+          "purpose": "Offset of the X-ray field center from the detector center.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "lightfieldAlignment",
+        "name": "Lightfield alignment",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "in",
+        "formula": "max({data.collimation.edges.lightErr.1} + {data.collimation.edges.lightErr.2}, {data.collimation.edges.lightErr.3} + {data.collimation.edges.lightErr.4})",
+        "limits": {
+          "max": "0.02 times {data.collimation.geometry.sidMeas.1}"
+        },
+        "reference": "21 CFR 1020.31(d)(1)",
+        "criteria": "Each axis at most 2 % of SID",
+        "walkthrough": {
+          "purpose": "Light field against the X-ray field, per axis.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "lightfieldOutput",
+        "name": "Lightfield output",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "lux",
+        "formula": "{data.collimation.fieldLux}",
+        "limits": {
+          "min": "160"
+        },
+        "reference": "21 CFR 1020.31(d)(2)",
+        "criteria": "At least 160 lux",
+        "walkthrough": {
+          "purpose": "Mean field luminance minus the ambient light.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "lightfieldUniformity",
+        "name": "Lightfield uniformity",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "%",
+        "formula": "{data.collimation.uniformity}",
+        "limits": {
+          "max": "25"
+        },
+        "criteria": "At most 25 %",
+        "walkthrough": {
+          "purpose": "Spread of the four quadrant readings.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "pblAxial",
+        "name": "Positive beam limitation error: axial",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "% SID",
+        "formula": "max({data.collimation.pbl.pblErr})",
+        "limits": {
+          "max": "3"
+        },
+        "applies": "{data.collimation.geometry.hasPbl.1} = \"Yes\"",
+        "reference": "21 CFR 1020.31(g)(2)",
+        "criteria": "Each axis at most 3 % of SID",
+        "walkthrough": {
+          "purpose": "X-ray field size against the detector size, per axis.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "pblCombined",
+        "name": "Positive beam limitation error: combined",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "% SID",
+        "formula": "{data.collimation.pbl.pblErr.1} + {data.collimation.pbl.pblErr.2}",
+        "limits": {
+          "max": "4"
+        },
+        "applies": "{data.collimation.geometry.hasPbl.1} = \"Yes\"",
+        "reference": "21 CFR 1020.31(g)(2)",
+        "criteria": "Sum at most 4 % of SID",
+        "walkthrough": {
+          "purpose": "Sum of the two axis errors.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "sidAccuracy",
+        "name": "SID accuracy",
+        "section": "Collimation, Lightfield and PBL",
+        "resultUnit": "%",
+        "formula": "abs({data.collimation.geometry.sidMeas.1} - {data.collimation.geometry.sidNom.1}) / {data.collimation.geometry.sidNom.1} times 100",
+        "limits": {
+          "max": "2"
+        },
+        "reference": "21 CFR 1020.31(e)(1)",
+        "criteria": "At most 2 %",
+        "walkthrough": {
+          "purpose": "Measured SID against the indicated SID.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "aecTable",
+        "name": "AEC cells: table",
+        "section": "Automatic Exposure Control",
+        "resultUnit": "%",
+        "formula": "max({data.aec.table.absDev})",
+        "limits": {
+          "max": "20"
+        },
+        "when": "{unit.aecChambers} > 0",
+        "criteria": "Manufacturer tolerance (make layers)",
+        "walkthrough": {
+          "purpose": "Each AEC cell against the mean of left, right and center.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Base limit 20 % (Other/Unknown and AGFA). Make layers: Siemens 6 %, GE 10 %, Philips 10 %."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "aecWall",
+        "name": "AEC cells: wall",
+        "section": "Automatic Exposure Control",
+        "resultUnit": "%",
+        "formula": "max({data.aec.wall.absDev})",
+        "limits": {
+          "max": "20"
+        },
+        "when": "{unit.aecChambers} > 0",
+        "criteria": "Manufacturer tolerance (make layers)",
+        "walkthrough": {
+          "purpose": "Each AEC cell against the mean of left, right and center.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "lgmMatching",
+        "name": "LGM matching (CR only)",
+        "section": "Automatic Exposure Control",
+        "kind": "informational",
+        "resultUnit": "density step",
+        "formula": "{data.lgm.optTable}",
+        "when": "{unit.detectorType} = \"CR\"",
+        "walkthrough": {
+          "purpose": "Record the optimal density step for the table; the wall step shows on the page.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "How the predicted ESE column of the spreadsheet is worked out is still open."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output40",
+        "name": "Output at 40 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.1}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output50",
+        "name": "Output at 50 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.2}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output60",
+        "name": "Output at 60 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.3}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output70",
+        "name": "Output at 70 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.4}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output80",
+        "name": "Output at 80 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.5}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output90",
+        "name": "Output at 90 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.6}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output100",
+        "name": "Output at 100 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.7}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output110",
+        "name": "Output at 110 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.8}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output120",
+        "name": "Output at 120 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.9}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output130",
+        "name": "Output at 130 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.10}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "output140",
+        "name": "Output at 140 kVp",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "mR/mAs at 40 in",
+        "formula": "{data.tube.kvSweep.out40.11}",
+        "walkthrough": {
+          "purpose": "One test per kVp, so the fleet value can average it over all units of this make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 4,
+        "id": "outputFit",
+        "name": "Tube output fitting curve",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "r²",
+        "formula": "polyrsq({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree})",
+        "walkthrough": {
+          "purpose": "How well the polynomial fits the output at 40 in against kVp. The ESE charts use the same fit.",
+          "steps": [
+            "Pick the fit type on the page (Quadratic is the default)."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "tubeHealth",
+        "name": "Estimated tube health",
+        "section": "Radiation Output and Tube Health",
+        "kind": "informational",
+        "resultUnit": "% from fleet mean",
+        "formula": "max(abs({data.tube.kvSweep.out40.1} - {fleet.output40.mean}) / {fleet.output40.mean}, abs({data.tube.kvSweep.out40.2} - {fleet.output50.mean}) / {fleet.output50.mean}, abs({data.tube.kvSweep.out40.3} - {fleet.output60.mean}) / {fleet.output60.mean}, abs({data.tube.kvSweep.out40.4} - {fleet.output70.mean}) / {fleet.output70.mean}, abs({data.tube.kvSweep.out40.5} - {fleet.output80.mean}) / {fleet.output80.mean}, abs({data.tube.kvSweep.out40.6} - {fleet.output90.mean}) / {fleet.output90.mean}, abs({data.tube.kvSweep.out40.7} - {fleet.output100.mean}) / {fleet.output100.mean}, abs({data.tube.kvSweep.out40.8} - {fleet.output110.mean}) / {fleet.output110.mean}, abs({data.tube.kvSweep.out40.9} - {fleet.output120.mean}) / {fleet.output120.mean}, abs({data.tube.kvSweep.out40.10} - {fleet.output130.mean}) / {fleet.output130.mean}, abs({data.tube.kvSweep.out40.11} - {fleet.output140.mean}) / {fleet.output140.mean}) times 100",
+        "walkthrough": {
+          "purpose": "Worst deviation of this tube output from the mean of the other units of the same make and model.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Incomplete until another unit of the same make and model has a Complete test session with output results."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "eseAdult",
+        "name": "Adult technique chart",
+        "section": "Estimated Skin Exposure",
+        "kind": "informational",
+        "resultUnit": "views",
+        "formula": "count({data.eseAdult.views.ese})",
+        "walkthrough": {
+          "purpose": "Record the ESE of each view of the clinic technique chart.",
+          "steps": [
+            "Enter the mAs the clinic uses for each view."
+          ],
+          "notes": [
+            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "esePeds",
+        "name": "Pediatric technique chart",
+        "section": "Estimated Skin Exposure",
+        "kind": "informational",
+        "resultUnit": "views",
+        "formula": "count({data.esePeds.views.ese})",
+        "walkthrough": {
+          "purpose": "Record the ESE of each view of the clinic technique chart.",
+          "steps": [
+            "Enter the mAs the clinic uses for each view."
+          ],
+          "notes": [
+            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "eseInfant",
+        "name": "Infant technique chart",
+        "section": "Estimated Skin Exposure",
+        "kind": "informational",
+        "resultUnit": "views",
+        "formula": "count({data.eseInfant.views.ese})",
+        "walkthrough": {
+          "purpose": "Record the ESE of each view of the clinic technique chart.",
+          "steps": [
+            "Enter the mAs the clinic uses for each view."
+          ],
+          "notes": [
+            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "meterConstancy",
+        "name": "Survey meter constancy",
+        "section": "Shielding",
+        "resultUnit": "mR/h",
+        "formula": "{data.meter.measured}",
+        "limits": {
+          "min": "{data.meter.lower}",
+          "max": "{data.meter.upper}"
+        },
+        "criteria": "Inside the check source range",
+        "walkthrough": {
+          "purpose": "Check the survey meter with its check source before the leakage and scatter tests.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Meter make, model, serial and calibration date go on the Test Equipment tab."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "leakage",
+        "name": "Shielding: leakage radiation",
+        "section": "Shielding",
+        "resultUnit": "mR/h",
+        "formula": "max({data.leakage.positions.rate})",
+        "limits": {
+          "max": "100"
+        },
+        "reference": "21 CFR 1020.30(k)",
+        "criteria": "At most 100 mR/h at 1 m",
+        "walkthrough": {
+          "purpose": "Tube housing leakage at 1 m, scaled to the maximum continuous rated current.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": []
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "scatterRad",
+        "name": "Shielding: scattered radiation, radiography",
+        "section": "Shielding",
+        "resultUnit": "mR/wk",
+        "formula": "max({data.scatter.locations.radWk})",
+        "limits": {
+          "max": "100"
+        },
+        "criteria": "At most 100 mR/wk",
+        "walkthrough": {
+          "purpose": "Weekly exposure at each location, scaled by workload and occupancy.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "scatterFluoro",
+        "name": "Shielding: scattered radiation, fluoroscopy",
+        "section": "Shielding",
+        "resultUnit": "mR/wk",
+        "formula": "max({data.scatter.locations.fluoroWk})",
+        "limits": {
+          "max": "100"
+        },
+        "applies": "{data.scatter.technique.fluoroUsed.1} = \"Yes\"",
+        "criteria": "At most 100 mR/wk",
+        "walkthrough": {
+          "purpose": "Weekly fluoroscopy exposure at each location.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "The fluoroscopy workload unit (mA min per week) is still open.",
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "id": "mechanical",
+        "name": "Mechanical components",
+        "section": "Safety Regulation Compliance",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "standLocks",
+            "label": "Tube stand locks hold in all positions"
+          },
+          {
+            "id": "collimatorDetents",
+            "label": "Collimator rotation detents work"
+          },
+          {
+            "id": "tableLocks",
+            "label": "Table top locks and float work"
+          },
+          {
+            "id": "buckyTray",
+            "label": "Bucky tray latches and moves freely"
+          },
+          {
+            "id": "wallBucky",
+            "label": "Wall bucky locks hold"
+          },
+          {
+            "id": "indicators",
+            "label": "SID and angulation indicators readable"
+          },
+          {
+            "id": "autoDrive",
+            "label": "Auto-drive (tube tracking) works"
+          },
+          {
+            "id": "fieldCoversDetector",
+            "label": "X-ray field covers the detector"
+          }
+        ],
+        "walkthrough": {
+          "purpose": "Mechanical safety of the room.",
+          "steps": [
+            "Check each item and mark it Pass, Fail or N/A."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "id": "electrical",
+        "name": "Electrical components",
+        "section": "Safety Regulation Compliance",
+        "kind": "checklist",
+        "previousIds": [
+          "safety"
+        ],
+        "inputs": [
+          {
+            "id": "deadMan",
+            "label": "Exposure switch is dead-man type"
+          },
+          {
+            "id": "exposureIndicator",
+            "label": "Exposure indicator light and sound work"
+          },
+          {
+            "id": "displays",
+            "label": "kVp, mA and time displays work"
+          },
+          {
+            "id": "cables",
+            "label": "High-voltage cables and grounds in good condition"
+          },
+          {
+            "id": "emergencyOff",
+            "label": "Emergency off works"
+          },
+          {
+            "id": "interlocks",
+            "label": "Door interlocks work (if fitted)"
+          }
+        ],
+        "walkthrough": {
+          "purpose": "Electrical safety of the room.",
+          "steps": [
+            "Check each item and mark it Pass, Fail or N/A."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "id": "postings",
+        "name": "Postings and warning signs",
+        "section": "Safety Regulation Compliance",
+        "kind": "checklist",
+        "inputs": [
+          {
+            "id": "areaSign",
+            "label": "Radiation area sign at the room entrance"
+          },
+          {
+            "id": "pregnancyNotice",
+            "label": "Pregnancy notice posted"
+          },
+          {
+            "id": "techniqueChart",
+            "label": "Technique chart posted at the console"
+          },
+          {
+            "id": "safetyRules",
+            "label": "Operator safety rules posted"
+          },
+          {
+            "id": "safetyContact",
+            "label": "Radiation safety contact posted"
+          }
+        ],
+        "walkthrough": {
+          "purpose": "Required postings.",
+          "steps": [
+            "Check each item and mark it Pass, Fail or N/A."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "uniformityTable",
+        "name": "Table bucky: uniformity",
+        "section": "QAP Testing",
+        "resultUnit": "%",
+        "formula": "{data.qap.uniformity.uni.1}",
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "At most 10 %",
+        "walkthrough": {
+          "purpose": "Spread of the mean pixel value over five ROIs of a flat-field image.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "pixelLinearityTable",
+        "name": "Table bucky: pixel value linearity",
+        "section": "QAP Testing",
+        "resultUnit": "r²",
+        "formula": "linfit({data.qap.tableLin.kerma}, {data.qap.tableLin.ei})_3",
+        "limits": {
+          "min": "0.95"
+        },
+        "criteria": "r² at least 0.95",
+        "walkthrough": {
+          "purpose": "Exposure index against detector air kerma at three exposures.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "highContrastTable",
+        "name": "Table bucky: high contrast resolution",
+        "section": "QAP Testing",
+        "resultUnit": "lp/mm",
+        "formula": "{data.qap.image.hc.1}",
+        "limits": {
+          "min": "0.8 times 1000 / (2 times {unit.pixelPitch})"
+        },
+        "criteria": "At least 80 % of the Nyquist frequency",
+        "walkthrough": {
+          "purpose": "Line pairs resolved on the image quality phantom.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Needs the pixel pitch on the reference model.",
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "lowContrastTable",
+        "name": "Table bucky: low contrast resolution",
+        "section": "QAP Testing",
+        "resultUnit": "objects",
+        "formula": "{data.qap.image.lc.1}",
+        "limits": {
+          "min": "{const.lowContrastMin}"
+        },
+        "criteria": "At least the phantom baseline",
+        "walkthrough": {
+          "purpose": "Low contrast objects seen.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "cnrTable",
+        "name": "Table bucky: contrast to noise ratio",
+        "section": "QAP Testing",
+        "formula": "{data.qap.image.cnr.1}",
+        "limits": {
+          "min": "{const.cnrMin}"
+        },
+        "criteria": "At least the phantom baseline",
+        "walkthrough": {
+          "purpose": "Contrast to noise ratio of the phantom insert.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "uniformityWall",
+        "name": "Wall bucky: uniformity",
+        "section": "QAP Testing",
+        "resultUnit": "%",
+        "formula": "{data.qap.uniformity.uni.2}",
+        "limits": {
+          "max": "10"
+        },
+        "criteria": "At most 10 %",
+        "walkthrough": {
+          "purpose": "Spread of the mean pixel value over five ROIs of a flat-field image.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 3,
+        "id": "pixelLinearityWall",
+        "name": "Wall bucky: pixel value linearity",
+        "section": "QAP Testing",
+        "resultUnit": "r²",
+        "formula": "linfit({data.qap.wallLin.kerma}, {data.qap.wallLin.ei})_3",
+        "limits": {
+          "min": "0.95"
+        },
+        "criteria": "r² at least 0.95",
+        "walkthrough": {
+          "purpose": "Exposure index against detector air kerma at three exposures.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 1,
+        "id": "highContrastWall",
+        "name": "Wall bucky: high contrast resolution",
+        "section": "QAP Testing",
+        "resultUnit": "lp/mm",
+        "formula": "{data.qap.image.hc.2}",
+        "limits": {
+          "min": "0.8 times 1000 / (2 times {unit.pixelPitch})"
+        },
+        "criteria": "At least 80 % of the Nyquist frequency",
+        "walkthrough": {
+          "purpose": "Line pairs resolved on the image quality phantom.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Needs the pixel pitch on the reference model.",
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 0,
+        "id": "lowContrastWall",
+        "name": "Wall bucky: low contrast resolution",
+        "section": "QAP Testing",
+        "resultUnit": "objects",
+        "formula": "{data.qap.image.lc.2}",
+        "limits": {
+          "min": "{const.lowContrastMin}"
+        },
+        "criteria": "At least the phantom baseline",
+        "walkthrough": {
+          "purpose": "Low contrast objects seen.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      },
+      {
+        "inputs": [],
+        "decimals": 2,
+        "id": "cnrWall",
+        "name": "Wall bucky: contrast to noise ratio",
+        "section": "QAP Testing",
+        "formula": "{data.qap.image.cnr.2}",
+        "limits": {
+          "min": "{const.cnrMin}"
+        },
+        "criteria": "At least the phantom baseline",
+        "walkthrough": {
+          "purpose": "Contrast to noise ratio of the phantom insert.",
+          "steps": [
+            "Enter the readings on the input page of this test, then check the result."
+          ],
+          "notes": [
+            "Check: this value comes from the conversion, not from the spreadsheet. Confirm it before you publish."
+          ]
+        }
+      }
+    ],
+    "overrides": [
+      {
+        "make": "Siemens",
+        "model": null,
+        "note": "Siemens AEC tolerance 6 %",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "aecTable",
+            "set": {
+              "limits": {
+                "max": "6"
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "aecWall",
+            "set": {
+              "limits": {
+                "max": "6"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "GE",
+        "model": null,
+        "note": "GE AEC tolerance 10 %",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "aecTable",
+            "set": {
+              "limits": {
+                "max": "10"
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "aecWall",
+            "set": {
+              "limits": {
+                "max": "10"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "make": "Philips",
+        "model": null,
+        "note": "Philips AEC tolerance 10 %",
+        "ops": [
+          {
+            "op": "patch",
+            "id": "aecTable",
+            "set": {
+              "limits": {
+                "max": "10"
+              }
+            }
+          },
+          {
+            "op": "patch",
+            "id": "aecWall",
+            "set": {
+              "limits": {
+                "max": "10"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
