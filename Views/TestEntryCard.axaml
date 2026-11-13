@@ -82,11 +82,11 @@
                                     </TextBox.InnerLeftContent>
                                 </TextBox>
                                 <TextBox Grid.Column="2" Classes="Reading" Classes.Error="{Binding IsInvalid}" IsVisible="{Binding IsSingleNumeric}"
-                                         PlaceholderText="{Binding ValuePlaceholder}"
+                                         PlaceholderText="{Binding ValuePlaceholder}" AutomationProperties.Name="{Binding Label}"
                                          ToolTip.Tip="Type the reading, then Enter for the next one"
                                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
                                 <ComboBox Grid.Column="2" Classes="Reading" IsVisible="{Binding IsChecklist}" HorizontalAlignment="Stretch"
-                                          PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}"
+                                          PlaceholderText="Pass / Fail / N/A" IsEnabled="{Binding CanEdit}" AutomationProperties.Name="{Binding Label}"
                                           ToolTip.Tip="Type P, F or N to choose, then Enter for the next item"
                                           ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
@@ -132,7 +132,15 @@
                                             <TextBox Classes="Reading" Classes.Error="{Binding IsInvalid}" MinWidth="96" Margin="0,4,8,0"
                                                      PlaceholderText="{Binding Placeholder}"
                                                      ToolTip.Tip="Type the reading, then Enter for the next one"
-                                                     IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}" />
+                                                     IsReadOnly="{Binding IsReadOnly}" Text="{Binding Value}">
+                                                <!-- Every box of the input has its own name: "Tube voltage, Reading 2" -->
+                                                <AutomationProperties.Name>
+                                                    <MultiBinding StringFormat="{}{0}, {1}">
+                                                        <Binding Path="Input.Label" />
+                                                        <Binding Path="Placeholder" />
+                                                    </MultiBinding>
+                                                </AutomationProperties.Name>
+                                            </TextBox>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

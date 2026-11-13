@@ -19,6 +19,8 @@ public partial class App : Application
 {
     public override void Initialize()
     {
+        // Accessible names from tooltips, ShadUI labels and placeholders; before any XAML loads, and in headless tests too.
+        Services.AccessibleNames.Register();
         AvaloniaXamlLoader.Load(this);
     }
 
