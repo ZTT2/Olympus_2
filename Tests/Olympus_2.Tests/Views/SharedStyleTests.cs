@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -110,6 +111,42 @@ public class SharedStyleTests
             // The edge must not move the selected item's content.
             double ContentLeft(Visual owner) => owner.GetVisualDescendants().OfType<DockPanel>().First().Bounds.X;
             Assert.Equal(ContentLeft(other), ContentLeft(item));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Destructive_button_has_error_coloured_text_on_a_transparent_background()
+    {
+        var button = new Button { Classes = { "Destructive" }, Content = "Delete" };
+        var window = Show(new Border { Classes = { "Panel" }, Child = button });
+        try
+        {
+            Assert.Equal(Token(button, "DestructiveColor"), Colour(button.Foreground));
+            Assert.Equal(Colors.Transparent, Colour(button.Background));
+            // ShadUI colours the label through the template's ContentPresenter; ours must win there too.
+            var label = button.GetVisualDescendants().OfType<ContentPresenter>().Single(p => Equals(p.Content, "Delete"));
+            Assert.Equal(Token(button, "DestructiveColor"), Colour(label.Foreground));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Accent_status_badge_has_the_accent_tint_and_body_coloured_text()
+    {
+        var text = new TextBlock { Text = "Draft" };
+        var badge = new Border { Classes = { "StatusBadge", "Accent" }, Child = text };
+        var window = Show(badge);
+        try
+        {
+            Assert.Equal(Token(badge, "AccentColor20"), Colour(badge.Background));
+            Assert.Equal(Token(badge, "ForegroundColor"), Colour(text.Foreground));
         }
         finally
         {

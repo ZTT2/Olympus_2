@@ -273,8 +273,14 @@ public static class ThemeService
                 continue;
             }
 
+            // Only Olympus's own colour keys are overlaid, so a theme file cannot put a brush on a size, font or
+            // other non-colour token (e.g. "FontSizeBody": "#fff").
             if (baseColours.Count > 0 && !baseColours.ContainsKey(key))
-                LogService.Info($"Theme '{theme.Name}': '{key}' is not one of Olympus's theme colours.");
+            {
+                LogService.Warn($"Theme '{theme.Name}': '{key}' is not one of Olympus's theme colours; ignored.");
+                continue;
+            }
+
             colours[key] = colour;
         }
 

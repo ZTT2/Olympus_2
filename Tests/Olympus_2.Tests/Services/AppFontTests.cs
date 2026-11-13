@@ -24,6 +24,8 @@ public class AppFontTests
         // Regular has no typographic family (its family name is already "IBM Plex Sans"); Medium and SemiBold do.
         var family = string.IsNullOrEmpty(glyphTypeface.TypographicFamilyName) ? glyphTypeface.FamilyName : glyphTypeface.TypographicFamilyName;
         Assert.Equal("IBM Plex Sans", family);
+        // The bundled face of that weight, not a lighter face with simulated bold.
+        Assert.Equal(weight, glyphTypeface.Weight);
     }
 
     [AvaloniaFact]

@@ -43,7 +43,7 @@
         </StackPanel>
         <StackPanel Grid.Row="4" Spacing="4" IsEnabled="{Binding !HasPublished}">
             <TextBlock Classes="Hint" Text="Change note" />
-            <TextBox x:Name="ChangeNoteBox" Text="{Binding ChangeNote}" AcceptsReturn="True" MinHeight="60" />
+            <TextBox x:Name="ChangeNoteBox" AutomationProperties.Name="Change note" Text="{Binding ChangeNote}" AcceptsReturn="True" MinHeight="60" />
         </StackPanel>
         <TextBlock Grid.Row="5" x:Name="ErrorText" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
         <TextBlock Grid.Row="6" x:Name="ResultText" Text="{Binding ResultMessage}" TextWrapping="Wrap" IsVisible="{Binding HasPublished}" />

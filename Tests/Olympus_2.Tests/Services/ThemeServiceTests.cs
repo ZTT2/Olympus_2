@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -169,6 +170,36 @@ public class ThemeServiceTests
             foreach (var (key, value) in resources)
                 Assert.True(value is Color or ISolidColorBrush, $"{name}: {key} is {value?.GetType().Name ?? "null"}");
         }
+
+        // A user theme file that names a non-colour token is not allowed to overlay it.
+        var custom = new ThemeDefinition
+        {
+            Name = "Custom",
+            BaseVariant = "Dark",
+            Colors = new() { ["PrimaryColor"] = "#123456", ["FontSizeBody"] = "#FFFFFF" }
+        };
+        var built = ThemeService.Build(app, custom, ThemeVariant.Dark);
+        Assert.True(built.ContainsKey("PrimaryColor"));
+        Assert.False(built.ContainsKey("FontSizeBody"));
+    }
+
+    /// <summary>Styles/Theme.axaml: every key in the Dark set has a Light value and the other way round.</summary>
+    [AvaloniaFact]
+    public void Dark_and_light_theme_dictionaries_have_the_same_keys()
+    {
+        // Compiled XAML may load the include as a plain dictionary; Styles/Theme.axaml is the one holding the
+        // shared size tokens beside its Dark and Light sets (a theme overlay holds colours only).
+        var theme = Application.Current!.Resources.MergedDictionaries
+            .Select(p => p as IResourceDictionary ?? (p as ResourceInclude)?.Loaded as IResourceDictionary)
+            .OfType<IResourceDictionary>()
+            .Single(d => d.ContainsKey("InputMinHeight"));
+
+        static string[] Keys(IResourceDictionary dictionary, ThemeVariant variant) =>
+            ((IResourceDictionary)dictionary.ThemeDictionaries[variant]).Keys.OfType<string>().Order(StringComparer.Ordinal).ToArray();
+
+        var dark = Keys(theme, ThemeVariant.Dark);
+        var light = Keys(theme, ThemeVariant.Light);
+        Assert.Equal(dark, light);
     }
 
     [Theory]
@@ -362,6 +393,6 @@ public class ThemeServiceTests
         Assert.Equal(Color.Parse("#BF123456"), ((ISolidColorBrush)resources["PrimaryColor75"]!).Color);
         Assert.Equal(Color.Parse("#1A123456"), ((ISolidColorBrush)resources["PrimaryColor10"]!).Color);
         Assert.False(resources.ContainsKey("ForegroundColor")); // invalid → left to Styles/Theme.axaml
-        Assert.True(resources.ContainsKey("NotAKey"));         // unknown keys are still applied
+        Assert.False(resources.ContainsKey("NotAKey"));        // unknown keys are ignored
     }
 }

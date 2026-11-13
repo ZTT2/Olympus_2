@@ -91,7 +91,7 @@
                                 <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Compare" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="StackSm">
                                     <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Compare with" />
-                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">
+                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Compare with" ItemsSource="{Binding Rows}" SelectedItem="{Binding CompareWithRow}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:IVersionRow">
                                                 <TextBlock Text="{Binding Label}" />

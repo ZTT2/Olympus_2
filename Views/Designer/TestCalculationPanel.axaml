@@ -82,7 +82,7 @@
                                 <StackPanel Orientation="Horizontal" Classes="StackSm">
                                     <LucideIcon Kind="Info" VerticalAlignment="Center" />
                                     <TextBlock Classes="Body" Text="Quick set: within ± % of target" VerticalAlignment="Center" />
-                                    <TextBox x:Name="QuickFillPercentBox" Text="{Binding QuickFillPercent}" MinWidth="{DynamicResource FieldMinWidth}" />
+                                    <TextBox x:Name="QuickFillPercentBox" AutomationProperties.Name="Quick set: within ± % of target" Text="{Binding QuickFillPercent}" MinWidth="{DynamicResource FieldMinWidth}" />
                                     <ComboBox x:Name="QuickFillInputBox" ItemsSource="{Binding Inputs}" SelectedItem="{Binding QuickFillInput}" MinWidth="{DynamicResource FieldMinWidth}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:InputRowViewModel">

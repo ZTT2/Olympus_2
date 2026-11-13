@@ -52,6 +52,25 @@
         <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource InputMinHeight}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
     </Style>
+    <!-- The other inputs: ShadUI 0.2.4 draws each edge from the control's own BorderBrush (TemplateBinding into
+         ButtonSpinner, the inner TextBox, or the CheckBox's Border#Container), so the control-level setter reaches it
+         and the themes' hover/focus/checked triggers still win. -->
+    <Style Selector="NumericUpDown, CalendarDatePicker, AutoCompleteBox, CheckBox">
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+    </Style>
+    <!-- CalendarDatePicker's inner TextBox draws a Border sized by ControlAssist.MinHeight (36) inside a StackPanel,
+         so a MinHeight on the TextBox itself never stretches the visible box. -->
+    <Style Selector="CalendarDatePicker /template/ TextBox#PART_TextBox">
+        <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource InputMinHeight}" />
+    </Style>
+    <!-- Dialog headings: ShadUI's CardTitle (16) and CardDescription (14) are ContentControls whose themes set the
+         inherited FontSize; these styles outrank the theme setters. -->
+    <Style Selector="shadUi|CardTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+    </Style>
+    <Style Selector="shadUi|CardDescription">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+    </Style>
     <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
@@ -59,7 +78,7 @@
     <!-- ===== Focus ring =====
          Keyboard focus (focus-visible) on every focusable control: a 2 px FocusRingColor ring, 2 px outside the
          control. The adorner layer draws it only when focus came from the keyboard. -->
-    <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem">
+    <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem, Slider, MenuItem, TreeDataGridRow, NumericUpDown, CalendarDatePicker, AutoCompleteBox, ToggleSwitch">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderThickness="2"
@@ -317,6 +336,11 @@
         <Setter Property="BorderThickness" Value="0,0,0,2" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
+    <!-- ShadUI's TabItem theme fades the header of unselected tabs to 0.75 ([IsSelected=False] trigger on
+         ContentPresenter#ContentPresenter), which drops MutedColor below 4.5:1. Disabled tabs keep ShadUI's 0.5. -->
+    <Style Selector="TabControl.SubTabs TabItem:not(:selected):not(:disabled) /template/ ContentPresenter#ContentPresenter">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="TabControl.SubTabs TabItem:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
@@ -553,13 +577,15 @@
     <Style Selector="MenuItem">
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
     </Style>
-    <Style Selector="MenuItem /template/ Border#HoverBackground">
+    <!-- ShadUI's MenuItem template sets Border#HoverBackground's Background itself and shows it (Opacity 1) on
+         :pointerover and :open, so these setters carry the same activators to outrank the template value. -->
+    <Style Selector="MenuItem:pointerover /template/ Border#HoverBackground, MenuItem:open /template/ Border#HoverBackground">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
     <Style Selector="MenuItem.Destructive">
         <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
     </Style>
-    <Style Selector="MenuItem.Destructive /template/ Border#HoverBackground">
+    <Style Selector="MenuItem.Destructive:pointerover /template/ Border#HoverBackground, MenuItem.Destructive:open /template/ Border#HoverBackground">
         <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
 
@@ -652,8 +678,10 @@
     <Style Selector="Border.StatusBadge.Accent">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
     </Style>
+    <!-- Text in ForegroundColor: AccentColor on AccentColor20 falls below 4.5:1 in several themes; the icon keeps
+         the accent -->
     <Style Selector="Border.StatusBadge.Accent TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Accent LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
@@ -754,7 +782,10 @@
     <Style Selector="Button.Destructive /template/ ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
     </Style>
-    <Style Selector="Button.Destructive /template/ Border#HoverBackground">
+    <Style Selector="Button.Destructive /template/ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+    </Style>
+    <Style Selector="Button.Destructive:pointerover /template/ Border#HoverBackground">
         <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
     <!-- Disabled destructive (delete) buttons: faded further than the theme's usual disabled strength, which still

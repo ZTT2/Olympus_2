@@ -62,6 +62,9 @@ public class ThemeContrastTests
 
         Check("AccentColor", "CardBackgroundColor", Text);
         Check("ForegroundColor", "AccentColor20", Text);
+        // Destructive buttons and menu items: error-coloured text on the card and on their hover fill
+        Check("DestructiveColor", "CardBackgroundColor", Text);
+        Check("DestructiveColor", "ErrorBackgroundColor", Text);
 
         foreach (var edge in new[] { "InputBorderColor", "FocusRingColor" })
         {

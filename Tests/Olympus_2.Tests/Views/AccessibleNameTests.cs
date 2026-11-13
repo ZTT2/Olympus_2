@@ -17,10 +17,14 @@ namespace Olympus_2.Tests.Views;
 
 /// <summary>
 ///     Accessible names (<see cref="AccessibleNames" />): icon buttons are named by their tooltip, inputs by their ShadUI
-///     label or else their placeholder, and a name set in XAML or code is never overwritten.
+///     label, else the FieldLabel next to them, else their placeholder, and a name set in XAML or code is never
+///     overwritten.
 /// </summary>
 public class AccessibleNameTests
 {
+    // inputs with no visible label; phases 3–4 give each one a label — this number may only go down.
+    private const int UnlabelledInputsBaseline = 30;
+
     private static Button IconButton(string? tip = null)
     {
         AccessibleNames.Register();
@@ -136,6 +140,170 @@ public class AccessibleNameTests
         Assert.Equal("Reading 1", AutomationProperties.GetName(box));
     }
 
+    private static TextBlock FieldLabel(string text, int row = 0, int column = 0)
+    {
+        var label = new TextBlock { Text = text };
+        label.Classes.Add("FieldLabel");
+        Grid.SetRow(label, row);
+        Grid.SetColumn(label, column);
+        return label;
+    }
+
+    private static T At<T>(T control, int row, int column) where T : Control
+    {
+        Grid.SetRow(control, row);
+        Grid.SetColumn(control, column);
+        return control;
+    }
+
+    [AvaloniaFact]
+    public void An_input_in_a_stack_is_named_by_the_field_label_before_it_without_the_required_star()
+    {
+        AccessibleNames.Register();
+        var serial = new TextBox();
+        var second = new TextBox();
+        var panel = new StackPanel { Children = { FieldLabel("Serial number *"), serial, second } };
+        AccessibleNames.Refresh(panel);
+
+        Assert.Equal("Serial number", AutomationProperties.GetName(serial));
+        // The label belongs to the first box: another input sits between it and the second.
+        Assert.True(string.IsNullOrEmpty(AutomationProperties.GetName(second)));
+    }
+
+    [AvaloniaFact]
+    public void A_trailing_colon_or_star_is_not_part_of_the_name()
+    {
+        AccessibleNames.Register();
+        var notes = new TextBox();
+        var room = new ComboBox();
+        AccessibleNames.Refresh(new StackPanel { Children = { FieldLabel("Notes:"), notes, FieldLabel("Room*"), room } });
+
+        Assert.Equal("Notes", AutomationProperties.GetName(notes));
+        Assert.Equal("Room", AutomationProperties.GetName(room));
+    }
+
+    [AvaloniaFact]
+    public void An_input_in_a_grid_is_named_by_the_label_to_its_left_in_the_same_row()
+    {
+        AccessibleNames.Register();
+        var start = At(new CalendarDatePicker(), 1, 1);
+        var time = At(new ComboBox(), 1, 2);
+        var grid = new Grid { Children = { FieldLabel("Heading", 0, 1), FieldLabel("Starts", 1, 0), start, time } };
+        AccessibleNames.Refresh(grid);
+
+        // Same row wins over the label above; the date picker between them stops the label reaching the combo box.
+        Assert.Equal("Starts", AutomationProperties.GetName(start));
+        Assert.True(string.IsNullOrEmpty(AutomationProperties.GetName(time)));
+    }
+
+    [AvaloniaFact]
+    public void An_input_in_a_grid_with_no_label_to_its_left_is_named_by_the_label_above_it()
+    {
+        AccessibleNames.Register();
+        var distance = At(new NumericUpDown(), 1, 0);
+        var grid = new Grid { Children = { FieldLabel("Distance (m)", 0, 0), distance } };
+        AccessibleNames.Refresh(grid);
+
+        Assert.Equal("Distance (m)", AutomationProperties.GetName(distance));
+    }
+
+    [AvaloniaFact]
+    public void An_input_wrapped_on_its_own_is_named_by_the_label_before_its_wrapper()
+    {
+        AccessibleNames.Register();
+        var bordered = new TextBox();
+        var picked = new AutoCompleteBox();
+        var picker = new DockPanel { Children = { picked, new Button { Content = "Browse" } } };
+        AccessibleNames.Refresh(new StackPanel
+        {
+            Children = { FieldLabel("Comment"), new Border { Child = bordered }, FieldLabel("Meter"), picker }
+        });
+
+        Assert.Equal("Comment", AutomationProperties.GetName(bordered));
+        Assert.Equal("Meter", AutomationProperties.GetName(picked));
+    }
+
+    [AvaloniaFact]
+    public void The_field_label_beats_the_placeholder_and_the_ShadUI_label_beats_the_field_label()
+    {
+        AccessibleNames.Register();
+        var distance = new TextBox { PlaceholderText = "e.g. 12" };
+        var voltage = new TextBox { PlaceholderText = "e.g. 120" };
+        ControlAssist.SetLabel(voltage, "Tube voltage");
+        AccessibleNames.Refresh(new StackPanel { Children = { FieldLabel("Distance"), distance, FieldLabel("kV"), voltage } });
+
+        Assert.Equal("Distance", AutomationProperties.GetName(distance));
+        Assert.Equal("Tube voltage", AutomationProperties.GetName(voltage));
+    }
+
+    [AvaloniaFact]
+    public void An_explicit_name_beats_the_field_label()
+    {
+        AccessibleNames.Register();
+        var before = new TextBox();
+        AutomationProperties.SetName(before, "Reading 1");
+        var after = new TextBox();
+        var label = FieldLabel("Readings");
+        AccessibleNames.Refresh(new StackPanel { Children = { label, before, FieldLabel("Second"), after } });
+        Assert.Equal("Second", AutomationProperties.GetName(after));
+
+        AutomationProperties.SetName(after, "Reading 2");
+        label.Text = "Changed";
+        AccessibleNames.Refresh((Control)after.Parent!);
+
+        Assert.Equal("Reading 1", AutomationProperties.GetName(before));
+        Assert.Equal("Reading 2", AutomationProperties.GetName(after));
+    }
+
+    [AvaloniaFact]
+    public void The_name_follows_the_field_label_text_and_is_set_when_the_view_loads()
+    {
+        AccessibleNames.Register();
+        var label = FieldLabel("Tube voltage");
+        var box = new TextBox();
+        var window = new Window { Width = 400, Height = 300, Content = new StackPanel { Children = { label, box } } };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            // No Refresh: the Loaded class handler named it.
+            Assert.Equal("Tube voltage", AutomationProperties.GetName(box));
+
+            label.Text = "Tube current";
+            Assert.Equal("Tube current", AutomationProperties.GetName(box));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The test's own, narrower statement of the field-label rule: a FieldLabel with text directly before the input (in a
+    // Grid: the next cell to the left, or else the cell above), looking through one Border around the input.
+    private static string? AdjacentFieldLabel(Control input)
+    {
+        var target = input;
+        if (target.Parent is Decorator { Child: not null } wrapper) target = wrapper;
+        if (target.Parent is not Panel panel) return null;
+
+        Control? before;
+        if (panel is Grid)
+        {
+            int row = Grid.GetRow(target), column = Grid.GetColumn(target);
+            before = panel.Children.FirstOrDefault(c => c != target && Grid.GetRow(c) == row && Grid.GetColumn(c) == column - 1)
+                     ?? panel.Children.FirstOrDefault(c => c != target && Grid.GetColumn(c) == column && Grid.GetRow(c) == row - 1);
+        }
+        else
+        {
+            var index = panel.Children.IndexOf(target);
+            before = index > 0 ? panel.Children[index - 1] : null;
+        }
+
+        return before is TextBlock { Text: { } text } label && label.Classes.Contains("FieldLabel")
+               && text.Trim().TrimEnd('*', ':', ' ') is { Length: > 0 } clean
+            ? clean
+            : null;
+    }
+
     [AvaloniaFact]
     public void Reading_inputs_on_the_test_card_are_named_by_the_input_label()
     {
@@ -202,6 +370,8 @@ public class AccessibleNameTests
             built++;
             try
             {
+                // The view is never shown, so the Loaded handler does not run: derive the names now.
+                AccessibleNames.Refresh(view);
                 foreach (var control in view.GetLogicalDescendants().OfType<Control>())
                 {
                     var name = AutomationProperties.GetName(control);
@@ -220,7 +390,12 @@ public class AccessibleNameTests
 
                     if (control is TextBox or ComboBox or NumericUpDown or AutoCompleteBox or CalendarDatePicker
                         && string.IsNullOrWhiteSpace(name))
-                        unnamedInputs++;
+                    {
+                        if (AdjacentFieldLabel(control) is { } fieldLabel)
+                            failures.Add($"{type.Name}: {control.GetType().Name} after the field label \"{fieldLabel}\"");
+                        else
+                            unnamedInputs++;
+                    }
                 }
             }
             finally
@@ -238,5 +413,7 @@ public class AccessibleNameTests
 
         Assert.True(built > types.Count / 2, $"Only {built} of {types.Count} views could be built:\n" + string.Join("\n", notBuilt));
         Assert.True(failures.Count == 0, "Controls without an accessible name:\n" + string.Join("\n", failures));
+        Assert.True(unnamedInputs <= UnlabelledInputsBaseline,
+            $"{unnamedInputs} inputs have no label, placeholder or name (baseline {UnlabelledInputsBaseline}); give the new ones a label.");
     }
 }
