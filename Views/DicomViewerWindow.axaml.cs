@@ -29,11 +29,36 @@ public partial class DicomViewerWindow : ShadUI.Window
     {
         InitializeComponent();
         // Content is scaled like the main window's, so the minimum size grows and shrinks with it.
-        UiScaleService.FollowScale(this, ScaleHost, scale =>
+        UiScaleService.FollowScale(this, ScaleHost, ApplyMinimumSize);
+        // The screen is only known once the window is shown, so the cap is applied again then.
+        Opened += (_, _) => ApplyMinimumSize(UiScaleService.CurrentScale);
+    }
+
+    /// <summary>The minimum size at <paramref name="scale"/>, capped to the working area of the screen the window (or its owner) is on.</summary>
+    private void ApplyMinimumSize(double scale)
+    {
+        var screen = (IsVisible ? Screens.ScreenFromWindow(this) : null)
+                     ?? (Owner is Window owner ? owner.Screens.ScreenFromWindow(owner) : null);
+        var (width, height) = MinimumSize(screen?.WorkingArea.Size, screen?.Scaling ?? 1, scale);
+        MinWidth = width;
+        MinHeight = height;
+    }
+
+    /// <summary>
+    /// 720 × 480 of content times <paramref name="uiScale"/>, but never larger than the screen's working area (with the
+    /// same room for the title bar and borders as <see cref="InitialSize"/>), so a large UI scale can't push the window
+    /// off screen. Without a screen the scaled size is used as it is.
+    /// </summary>
+    internal static (double Width, double Height) MinimumSize(PixelSize? workingArea, double scaling, double uiScale)
+    {
+        var width = MinContentWidth * uiScale;
+        var height = MinContentHeight * uiScale;
+        if (workingArea is { } area && scaling > 0)
         {
-            MinWidth = MinContentWidth * scale;
-            MinHeight = MinContentHeight * scale;
-        });
+            width = Math.Min(width, area.Width / scaling * 0.95);
+            height = Math.Min(height, area.Height / scaling - 48);
+        }
+        return (width, height);
     }
 
     /// <summary>Shows <paramref name="vm"/> in a window over <paramref name="owner"/> (80 % of its size); the view model is disposed on close.</summary>

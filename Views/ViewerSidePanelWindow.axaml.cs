@@ -23,12 +23,37 @@ public partial class ViewerSidePanelWindow : ShadUI.Window
     {
         InitializeComponent();
         // Content is scaled like the main window's, so the minimum size grows and shrinks with it.
-        UiScaleService.FollowScale(this, ScaleHost, scale =>
-        {
-            MinWidth = MinContentWidth * scale;
-            MinHeight = MinContentHeight * scale;
-        });
+        UiScaleService.FollowScale(this, ScaleHost, ApplyMinimumSize);
+        // The screen is only known once the window is shown, so the cap is applied again then.
+        Opened += (_, _) => ApplyMinimumSize(UiScaleService.CurrentScale);
         ViewerFileDrop.Attach(this, () => DataContext as DicomViewerViewModel);
+    }
+
+    /// <summary>The minimum size at <paramref name="scale"/>, capped to the working area of the screen the window (or its owner) is on.</summary>
+    private void ApplyMinimumSize(double scale)
+    {
+        var screen = (IsVisible ? Screens.ScreenFromWindow(this) : null)
+                     ?? (Owner is Window owner ? owner.Screens.ScreenFromWindow(owner) : null);
+        var (width, height) = MinimumSize(screen?.WorkingArea.Size, screen?.Scaling ?? 1, scale);
+        MinWidth = width;
+        MinHeight = height;
+    }
+
+    /// <summary>
+    /// 420 × 360 of content times <paramref name="uiScale"/>, but never larger than the screen's working area (with the
+    /// same room for the title bar as the initial size the window opens at), so a large UI scale can't push the window
+    /// off screen. Without a screen the scaled size is used as it is.
+    /// </summary>
+    internal static (double Width, double Height) MinimumSize(PixelSize? workingArea, double scaling, double uiScale)
+    {
+        var width = MinContentWidth * uiScale;
+        var height = MinContentHeight * uiScale;
+        if (workingArea is { } area && scaling > 0)
+        {
+            width = Math.Min(width, area.Width / scaling);
+            height = Math.Min(height, area.Height / scaling - 48);
+        }
+        return (width, height);
     }
 
     /// <summary>The side panel shown in this window (null once it has been taken back).</summary>

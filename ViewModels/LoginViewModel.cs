@@ -25,7 +25,10 @@ public partial class LoginViewModel : PageViewModel
 
     /// <summary>
     /// True while a password is being checked: the sign-in check, or saving a new password (which checks the current
-    /// one again). Sign In and Save and Sign In are disabled meanwhile.
+    /// one again). The sign-in check runs off the UI thread, so Sign In really is disabled while it runs. Saving a new
+    /// password (<see cref="TryCompletePasswordChange"/>) runs synchronously on the UI thread, so there the flag only
+    /// blocks re-entrant calls: a second click cannot arrive while the save runs. Save and Sign In's IsEnabled binding is
+    /// there so the guard takes effect if that save is ever moved off the UI thread.
     /// </summary>
     [ObservableProperty] private bool _isCheckingPassword;
 
@@ -66,7 +69,9 @@ public partial class LoginViewModel : PageViewModel
 
     /// <summary>
     /// Saves the new password and signs the account in. Returns the signed-in account, or null with
-    /// <see cref="PasswordChangeMessage"/> saying what to fix.
+    /// <see cref="PasswordChangeMessage"/> saying what to fix. This runs synchronously on the UI thread (the window
+    /// does not respond until the save finishes), so <see cref="IsCheckingPassword"/> only blocks re-entrant calls; see
+    /// its remarks.
     /// </summary>
     public User? TryCompletePasswordChange()
     {

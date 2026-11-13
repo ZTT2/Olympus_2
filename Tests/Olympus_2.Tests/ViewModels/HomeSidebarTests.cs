@@ -172,6 +172,15 @@ public class HomeSidebarTests
         Assert.True(Page("FollowUps").IsChecked);
         Assert.Single(items, i => i.IsChecked == true);
 
+        // Every sidebar item's own command opens the page its route names.
+        Assert.Equal(12, items.Count);
+        foreach (var item in items)
+        {
+            item.Command!.Execute(null);
+            Assert.Equal(Enum.Parse<ApplicationPageNames>(item.Route), home.CurrentPageName);
+            Assert.Equal(item.Route, home.CurrentRoute);
+        }
+
         // The footer is one account button: Test Suites, Report Templates, Settings and Administration have no
         // buttons of their own there.
         var buttons = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem).ToList();
@@ -205,6 +214,97 @@ public class HomeSidebarTests
         Assert.False(Entry("Administration").IsVisible);
         menu.Hide();
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_physicist_sees_ten_pages_and_an_account_menu_without_Administration()
+    {
+        using var db = TestDatabase.Create();
+        UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
+        var (main, _, view, window) = ShowSignedIn("physicist", "physicist-pass");
+        Assert.False(main.IsAdministrator);
+
+        // Every page but the two administrator pages, in the approved order, under all four section labels.
+        var all = view.GetVisualDescendants().OfType<SidebarItem>().ToList();
+        var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
+        Assert.Equal(new[]
+        {
+            "Dashboard", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "DICOM Viewer", "Resources", "Client Report Viewer",
+        }, shown.Select(i => i.Content as string));
+        Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
+        Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);
+        Assert.Equal(SectionLabels, view.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
+
+        // The account menu has Settings but not Administration.
+        var account = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem)
+            .Single(b => ToolTip.GetTip(b) as string == "Account");
+        var menu = Assert.IsType<MenuFlyout>(account.Flyout);
+        MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
+        menu.ShowAt(account);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Entry("Administration").IsVisible);
+        Assert.True(Entry("Settings").IsVisible);
+        menu.Hide();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_collapsed_sidebar_hides_the_section_labels_and_keeps_the_account_button()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (_, _, view, window) = ShowSignedIn("Admin", "Admin");
+
+        var sidebar = view.GetVisualDescendants().OfType<ShadUI.Sidebar>().Single();
+        // ShadUI animates the width; with no animation it sets Width to MinWidth (collapsed) or the remembered expanded
+        // width at once, which is what is checked here.
+        sidebar.CollapseAnimationDuration = 0;
+        sidebar.ExpandAnimationDuration = 0;
+        var toggler = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(t => t.Name == "Toggler");
+        var labels = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("SectionLabel")).ToList();
+        var account = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem)
+            .Single(b => ToolTip.GetTip(b) as string == "Account");
+        Assert.Equal(SectionLabels.Length, labels.Count);
+
+        toggler.IsChecked = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sidebar.Expanded);
+        Assert.All(labels, l => Assert.False(l.IsEffectivelyVisible, l.Text));
+        Assert.True(account.IsEffectivelyVisible);
+        var collapsed = Token("SidebarCollapsedWidth");
+        Assert.InRange(sidebar.Width, collapsed - 1, collapsed + 1);
+
+        toggler.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sidebar.Expanded);
+        Assert.All(labels, l => Assert.True(l.IsEffectivelyVisible, l.Text));
+        Assert.True(account.IsEffectivelyVisible);
+        var expanded = Token("SidebarWidth");
+        Assert.InRange(sidebar.Width, expanded - 1, expanded + 1);
+        window.Close();
+    }
+
+    /// <summary>A size token from the app's resources.</summary>
+    private static double Token(string key)
+    {
+        var app = Avalonia.Application.Current!;
+        Assert.True(app.TryGetResource(key, app.ActualThemeVariant, out var value), $"{key} not found");
+        return Assert.IsType<double>(value);
+    }
+
+    /// <summary>Signs in through the main window's view model and shows the home view in a plain window (where popups can open).</summary>
+    private static (MainViewModel Main, HomeViewModel Home, HomeView View, Window Window) ShowSignedIn(string username, string password)
+    {
+        var main = NewMain();
+        main.LoginCommand.Execute(new[] { username, password });
+        var home = Assert.IsType<HomeViewModel>(main.CurrentPage);
+        var view = new HomeView { DataContext = home };
+        var window = new Window { Width = 1600, Height = 1000, DataContext = main, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (main, home, view, window);
     }
 
     [AvaloniaFact]

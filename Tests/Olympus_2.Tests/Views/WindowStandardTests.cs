@@ -29,22 +29,29 @@ public class WindowStandardTests
     [AvaloniaFact]
     public void The_viewer_window_follows_the_main_window_scale()
     {
-        var scale = UiScaleService.Update(null, new Size(1920, 1080));
-        using var vm = new DicomViewerViewModel(new ViewerHostOptions(ReadOnly: true, SaveAnnotations: false));
-        var window = new DicomViewerWindow { DataContext = vm, Width = 1000, Height = 700 };
-        window.Show();
+        // The UI scale is shared by every test: whatever happens, it is put back afterwards.
         try
         {
-            AssertScaled(window, scale);
-            Assert.Equal(DicomViewerWindow.MinContentWidth * scale, window.MinWidth, 6);
+            var scale = UiScaleService.Update(null, new Size(1920, 1080));
+            using var vm = new DicomViewerViewModel(new ViewerHostOptions(ReadOnly: true, SaveAnnotations: false));
+            var window = new DicomViewerWindow { DataContext = vm, Width = 1000, Height = 700 };
+            window.Show();
+            try
+            {
+                AssertScaled(window, scale);
+                Assert.Equal(DicomViewerWindow.MinContentWidth * scale, window.MinWidth, 6);
 
-            var larger = UiScaleService.Update(null, new Size(2560, 1440));   // the main window's scale changes
-            AssertScaled(window, larger);
-            Assert.Equal(DicomViewerWindow.MinContentHeight * larger, window.MinHeight, 6);
+                var larger = UiScaleService.Update(null, new Size(2560, 1440));   // the main window's scale changes
+                AssertScaled(window, larger);
+                Assert.Equal(DicomViewerWindow.MinContentHeight * larger, window.MinHeight, 6);
+            }
+            finally
+            {
+                window.Close();
+            }
         }
         finally
         {
-            window.Close();
             UiScaleService.Update(null, new Size(2560, 1440));
         }
     }
@@ -52,27 +59,63 @@ public class WindowStandardTests
     [AvaloniaFact]
     public void The_side_panel_window_follows_the_main_window_scale_and_stops_after_closing()
     {
-        var scale = UiScaleService.Update(null, new Size(1920, 1080));
-        using var vm = new DicomViewerViewModel();
-        var window = new ViewerSidePanelWindow { DataContext = vm };
-        window.Show();
+        // The UI scale is shared by every test: whatever happens, it is put back afterwards.
         try
         {
-            AssertScaled(window, scale);
-            Assert.Equal(ViewerSidePanelWindow.MinContentWidth * scale, window.MinWidth, 6);
+            var scale = UiScaleService.Update(null, new Size(1920, 1080));
+            using var vm = new DicomViewerViewModel();
+            var window = new ViewerSidePanelWindow { DataContext = vm };
+            window.Show();
+            try
+            {
+                AssertScaled(window, scale);
+                Assert.Equal(ViewerSidePanelWindow.MinContentWidth * scale, window.MinWidth, 6);
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            UiScaleService.Update(null, new Size(2560, 1440));
+            AssertScaled(window, scale);                                      // closed: no longer follows
         }
         finally
         {
-            window.Close();
+            UiScaleService.Update(null, new Size(2560, 1440));
         }
-
-        UiScaleService.Update(null, new Size(2560, 1440));
-        AssertScaled(window, scale);                                          // closed: no longer follows
     }
 
     [Fact]
     public void The_viewer_window_initial_size_floor_follows_the_UI_scale()
         => Assert.Equal((750d, 525d), DicomViewerWindow.InitialSize(new Size(800, 600), null, 1, 0.75));
+
+    [Fact]
+    public void The_minimum_window_sizes_follow_the_UI_scale_but_never_exceed_the_screen()
+    {
+        // No screen: the scaled size as it is.
+        AssertSize(1800, 1200, DicomViewerWindow.MinimumSize(null, 1, 2.5));
+        AssertSize(1050, 900, ViewerSidePanelWindow.MinimumSize(null, 1, 2.5));
+
+        // A 1920 × 1080 working area: capped to it, less the room the initial size leaves for the title bar.
+        var area = new PixelSize(1920, 1080);
+        AssertSize(1800, 1032, DicomViewerWindow.MinimumSize(area, 1, 2.5));      // width fits (cap 1824); height capped
+        AssertSize(1824, 1032, DicomViewerWindow.MinimumSize(area, 1, 3));
+        AssertSize(1050, 900, ViewerSidePanelWindow.MinimumSize(area, 1, 2.5));
+        AssertSize(1920, 1032, ViewerSidePanelWindow.MinimumSize(area, 1, 5));
+
+        // At 150 % OS scaling the same screen is 1280 × 720 DIP.
+        AssertSize(1216, 672, DicomViewerWindow.MinimumSize(new PixelSize(1920, 1080), 1.5, 2.5));
+
+        // Small enough to fit: unchanged.
+        AssertSize(540, 360, DicomViewerWindow.MinimumSize(area, 1, 0.75));
+    }
+
+    /// <summary>Width and height to 6 decimal places (the caps multiply by 0.95).</summary>
+    private static void AssertSize(double width, double height, (double Width, double Height) actual)
+    {
+        Assert.Equal(width, actual.Width, 6);
+        Assert.Equal(height, actual.Height, 6);
+    }
 
     [AvaloniaFact]
     public void The_crash_window_builds_without_app_resources_and_uses_the_standard_button_classes()

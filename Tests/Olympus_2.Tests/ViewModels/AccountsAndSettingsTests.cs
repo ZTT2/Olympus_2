@@ -790,7 +790,7 @@ public class AccountPageViewTests
     }
 
     [AvaloniaFact]
-    public void The_sidebar_shows_admin_only_to_administrators()
+    public void The_main_window_has_the_account_button_with_Settings_and_Administration_entries_for_either_role()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -809,9 +809,10 @@ public class AccountPageViewTests
 
         main.LoginCommand.Execute(new[] { "tech", "tech-pass" });
         Dispatcher.UIThread.RunJobs();
-        // Settings and Administration are entries of the account menu. Who sees Administration is decided each time
-        // the menu opens, which HomeSidebarTests checks (a popup cannot open in this headless main window); here: the
-        // account button and both entries are there for either role, and the view model refuses the page to a non-admin.
+        // Settings and Administration are entries of the account menu. This checks only that they exist in the real
+        // main window for either role (a popup cannot open in this headless main window). Per-role visibility (who
+        // sees Administration, decided each time the menu opens) is asserted in HomeSidebarTests, which opens the menu
+        // in a plain window.
         void AccountMenuIsThere()
         {
             var account = window.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Account");

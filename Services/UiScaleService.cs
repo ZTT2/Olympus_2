@@ -165,7 +165,22 @@ public static class UiScaleService
 
         var changed = Math.Abs(scale - CurrentScale) >= 0.001;
         CurrentScale = scale;
-        if (changed) ScaleChanged?.Invoke(null, scale);
+        if (changed && ScaleChanged is { } handlers)
+        {
+            // Each window follows on its own: one that throws must not stop the others, nor the main window, which
+            // applies its own transform after this returns.
+            foreach (var handler in handlers.GetInvocationList().Cast<EventHandler<double>>())
+            {
+                try
+                {
+                    handler(null, scale);
+                }
+                catch (Exception e)
+                {
+                    LogService.Error("A window could not follow the UI scale change", e);
+                }
+            }
+        }
         return scale;
     }
 
