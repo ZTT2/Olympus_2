@@ -3,31 +3,25 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="620"
              x:Class="Olympus_2.Views.SiteContactsView"
-             x:DataType="vm:SiteContactsViewModel">
+             x:DataType="vm:SiteContactsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding FooterSaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
     </UserControl.KeyBindings>
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding Title}" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Who to call at this site. The primary contact is shown on the Equipment Manager and the Client Report Viewer." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}"
+                                   Lead="Who to call at this site. The primary contact is shown on the Equipment Manager and the Client Report Viewer."
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
-                      HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceLg}" Height="380">
                 <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                     <ListBox Grid.Row="0" ItemsSource="{Binding Contacts}" SelectedItem="{Binding Selected}">
@@ -63,48 +57,46 @@
                 <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,*"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}"
                       IsVisible="{Binding HasSelected}">
-                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Name *" IsReadOnly="{Binding IsReadOnly}"
-                             Text="{Binding Name}" />
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Name *" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Name}"
+                                 Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding NameError}"
+                                   IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Role"
                              PlaceholderText="e.g. Imaging manager, RSO" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Role}" />
-                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Phone" IsReadOnly="{Binding IsReadOnly}"
-                             Text="{Binding Phone}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Email" IsReadOnly="{Binding IsReadOnly}"
-                             Text="{Binding Email}" />
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Phone" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Phone}"
+                                 Classes.Error="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding PhoneError}"
+                                   IsVisible="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Email" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Email}"
+                                 Classes.Error="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding EmailError}"
+                                   IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsEnabled="{Binding CanEdit}"
                               Content="Primary contact for this site" IsChecked="{Binding IsPrimary}" />
                     <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
                              PlaceholderText="Best times to call, who covers when they're away …" AcceptsReturn="True"
-                             TextWrapping="Wrap" MinHeight="80" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                             TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                    <Button Grid.Row="4" Grid.Column="0" Classes="Destructive" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                            IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
+                            Command="{Binding DeleteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Trash" />
+                            <TextBlock Text="Delete" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Grid>
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <Button Grid.Column="0" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDelete}"
-                        Command="{Binding DeleteCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Trash" />
-                        <TextBlock Text="Delete" />
-                    </StackPanel>
-                </Button>
-                <TextBlock Classes="ErrorText" Grid.Column="1"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="2" Classes="Outline" Command="{Binding CloseCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Close" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="3" Classes="Primary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}"
-                        ToolTip.Tip="Save (Ctrl+S)" Command="{Binding SaveCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="{Binding SaveText}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="Save" PrimaryCommand="{Binding FooterSaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

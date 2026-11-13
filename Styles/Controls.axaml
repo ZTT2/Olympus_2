@@ -305,11 +305,14 @@
     <Style Selector="TextBox.Error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
     </Style>
-    <!-- The same for an auto-complete box and a date picker (ShadUI draws their edge from the control's BorderBrush) -->
+    <!-- The same for an auto-complete box, a date picker and a drop-down (ShadUI draws their edge from the control's BorderBrush) -->
     <Style Selector="AutoCompleteBox.Error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
     </Style>
     <Style Selector="CalendarDatePicker.Error">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="ComboBox.Error">
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
     </Style>
 
@@ -382,7 +385,8 @@
                                 <TextBlock Text="{TemplateBinding CancelText}" />
                             </StackPanel>
                         </Button>
-                        <Button Name="PART_PrimaryButton" Classes="Primary" IsDefault="True" Command="{TemplateBinding PrimaryCommand}"
+                        <Button Name="PART_PrimaryButton" Classes="Primary" Command="{TemplateBinding PrimaryCommand}"
+                                IsEnabled="{TemplateBinding IsPrimaryEnabled}"
                                 IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />

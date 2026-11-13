@@ -738,21 +738,31 @@ public partial class SignTestViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
 
+    /// <summary>The message under the physicist box; set when Sign finds it empty, cleared when it changes.</summary>
+    [ObservableProperty] private string? _signedByError;
+
+    /// <summary>The message under the credentials box; set when Sign finds it empty, cleared when it changes.</summary>
+    [ObservableProperty] private string? _credentialsError;
+
+    partial void OnSignedByChanged(string? value) => SignedByError = null;
+
+    partial void OnCredentialsChanged(string? value) => CredentialsError = null;
+
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
     [RelayCommand]
     private void Sign()
     {
-        ValidationMessage = null;
+        ValidationMessage = SignedByError = CredentialsError = null;
         if (string.IsNullOrWhiteSpace(SignedBy))
         {
-            ValidationMessage = "Enter the name of the physicist signing the test.";
+            ValidationMessage = SignedByError = "Enter the name of the physicist signing the test.";
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Credentials))
         {
-            ValidationMessage = "Enter the physicist's credentials (for example DABR, MS).";
+            ValidationMessage = CredentialsError = "Enter the physicist's credentials (for example DABR, MS).";
             return;
         }
 

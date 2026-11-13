@@ -357,9 +357,24 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _nameError;
+    [ObservableProperty] private string? _calibrationDateError;
+    [ObservableProperty] private string? _calibrationDueError;
+    [ObservableProperty] private string? _activityError;
+    [ObservableProperty] private string? _activityReferenceDateError;
+    [ObservableProperty] private string? _maxReadingError;
+
+    partial void OnNameChanged(string? value) => NameError = null;
+    partial void OnCalibrationDueTextChanged(string value) => CalibrationDueError = null;
+    partial void OnActivityTextChanged(string value) => ActivityError = null;
+    partial void OnActivityReferenceDateTextChanged(string value) => ActivityReferenceDateError = null;
+    partial void OnMaxReadingTextChanged(string value) => MaxReadingError = null;
+
     /// <summary>Fills the due date one year after the calibration date (the usual cycle) when it is empty.</summary>
     partial void OnCalibrationDateTextChanged(string value)
     {
+        CalibrationDateError = null;
         if (string.IsNullOrWhiteSpace(CalibrationDueText) && ParseDate(value, out var done) && done is { } d)
             CalibrationDueText = DateText(d.AddYears(1));
     }
@@ -369,22 +384,23 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;   // a message from an earlier attempt no longer applies
+        // A message from an earlier attempt no longer applies.
+        ValidationMessage = NameError = CalibrationDateError = CalibrationDueError = ActivityError = ActivityReferenceDateError = MaxReadingError = null;
         if (string.IsNullOrWhiteSpace(Name))
         {
-            ValidationMessage = "Required: Name";
+            ValidationMessage = NameError = "Required: Name";
             return;
         }
 
         if (!ParseDate(CalibrationDateText, out var calibrated))
         {
-            ValidationMessage = "Enter the calibration date as yyyy-mm-dd (or leave it empty).";
+            ValidationMessage = CalibrationDateError = "Enter the calibration date as yyyy-mm-dd (or leave it empty).";
             return;
         }
 
         if (!ParseDate(CalibrationDueText, out var due))
         {
-            ValidationMessage = "Enter the calibration due date as yyyy-mm-dd (or leave it empty).";
+            ValidationMessage = CalibrationDueError = "Enter the calibration due date as yyyy-mm-dd (or leave it empty).";
             return;
         }
 
@@ -396,7 +412,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
             {
                 if (!TryParseNumber(ActivityText, out var a) || a is not > 0)
                 {
-                    ValidationMessage = "Enter the activity as a number greater than zero (or leave it empty).";
+                    ValidationMessage = ActivityError = "Enter the activity as a number greater than zero (or leave it empty).";
                     return;
                 }
 
@@ -405,7 +421,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
             if (!ParseDate(ActivityReferenceDateText, out activityReference))
             {
-                ValidationMessage = "Enter the activity reference date as yyyy-mm-dd (or leave it empty).";
+                ValidationMessage = ActivityReferenceDateError = "Enter the activity reference date as yyyy-mm-dd (or leave it empty).";
                 return;
             }
         }
@@ -414,7 +430,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         {
             if (!TryParseNumber(MaxReadingText, out var m) || m is not > 0)
             {
-                ValidationMessage = "Enter the maximum reading as a number greater than zero (or leave it empty).";
+                ValidationMessage = MaxReadingError = "Enter the maximum reading as a number greater than zero (or leave it empty).";
                 return;
             }
 

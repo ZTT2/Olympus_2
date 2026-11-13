@@ -146,8 +146,8 @@
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Classes="StackSm">
-                            <Button Classes="Destructive" Content="Yes" Command="{Binding ConfirmRemoveCommand}" />
-                            <Button Classes="Outline" Content="No" Command="{Binding CancelRemoveCommand}" />
+                            <Button Classes="Destructive" Content="Remove Page" Command="{Binding ConfirmRemoveCommand}" />
+                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRemoveCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

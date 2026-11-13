@@ -1,8 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.TryDraftView"
-             x:DataType="vm:TryDraftViewModel">
+             x:DataType="vm:TryDraftViewModel"
+             controls:DialogKeys.SaveCommand="{Binding StartCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <UserControl.Styles>
         <!-- Rows and the column header share one inset, so each value sits under its heading. -->
         <Style Selector="ListBox#UnitList > ListBoxItem">
@@ -12,29 +16,29 @@
             <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
         </Style>
     </UserControl.Styles>
-    <!-- The unit picker of a trial run: heading, what happens, the draft's problem count, search, the units, then
-         Cancel and Start Trial Run. Same layout as the other small dialogs (LeaveScreenView). -->
-    <Border Padding="{DynamicResource SectionBodyPadding}" MinWidth="{DynamicResource DialogWidthLg}">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackSm">
-                <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource AccentColor}" VerticalAlignment="Center" />
-                <TextBlock Classes="PanelTitle" Text="{Binding Title}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Grid.Row="1" Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthLg}" HorizontalAlignment="Left" />
-            <Border Grid.Row="2" Classes="Callout" IsVisible="{Binding HasProblemsNote}">
+    <!-- The unit picker of a trial run: what happens (the lead), the draft's problem count, search, the units, then Cancel and
+         Start Trial Run. The body is a list, so it keeps its own scrolling. "Pick a unit to start." is a hint, not an error, so it
+         stays in the body under the list instead of the footer's message line. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Description}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <Border Grid.Row="0" Classes="Callout" IsVisible="{Binding HasProblemsNote}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                     <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
                                 Foreground="{DynamicResource InfoForegroundColor}" />
                     <TextBlock Grid.Column="1" x:Name="ProblemsNoteText" Classes="Body" Text="{Binding ProblemsNote}" TextWrapping="Wrap" />
                 </Grid>
             </Border>
-            <TextBox Grid.Row="3" x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Site, make, model or serial number">
+            <TextBox Grid.Row="1" x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Site, make, model or serial number">
                 <TextBox.InnerLeftContent>
                     <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SearchIconMargin}" VerticalAlignment="Center"
                                 Foreground="{DynamicResource MutedForegroundColor}" />
                 </TextBox.InnerLeftContent>
             </TextBox>
-            <Border Grid.Row="4" Classes="Panel" MinHeight="{DynamicResource ListHeightSm}">
+            <Border Grid.Row="2" Classes="Panel" MinHeight="{DynamicResource ListHeightSm}">
                 <Grid RowDefinitions="Auto,*">
                     <Grid ColumnDefinitions="1.4*,*,1.2*,*" Classes="GridSm" Margin="{DynamicResource InsetRowHeaderMargin}">
                         <TextBlock Grid.Column="0" Classes="GroupLabel" Text="SITE" />
@@ -59,11 +63,12 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="{DynamicResource CardPadding}" />
                 </Grid>
             </Border>
-            <Grid Grid.Row="5" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" Text="Pick a unit to start." IsVisible="{Binding HasNoSelection}" />
-                <Button Grid.Column="1" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Grid.Column="2" x:Name="StartButton" Classes="Primary" Content="Start Trial Run" Command="{Binding StartCommand}" />
-            </Grid>
+            <TextBlock Grid.Row="3" Classes="Hint" Text="Pick a unit to start." IsVisible="{Binding HasNoSelection}" />
         </Grid>
-    </Border>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Start Trial Run" PrimaryIcon="FlaskConical" PrimaryCommand="{Binding StartCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

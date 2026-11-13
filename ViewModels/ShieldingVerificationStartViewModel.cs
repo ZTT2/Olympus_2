@@ -38,6 +38,11 @@ public partial class ShieldingVerificationStartViewModel : ViewModelBase
 
     [ObservableProperty] private string? _surveyor;
 
+    /// <summary>The message under the date box; set when Start finds no date, cleared when the date changes.</summary>
+    [ObservableProperty] private string? _dateError;
+
+    partial void OnDateChanged(DateTime? value) => DateError = null;
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
 
@@ -57,6 +62,7 @@ public partial class ShieldingVerificationStartViewModel : ViewModelBase
     private void Start()
     {
         ValidationMessage = Validate(Date);
+        DateError = ValidationMessage;
         if (ValidationMessage is not null) return;
         ChosenDate = Date!.Value.Date;
         ChosenSurveyor = string.IsNullOrWhiteSpace(Surveyor) ? null : Surveyor.Trim();

@@ -1,14 +1,20 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.ExistingFilesView"
-             x:DataType="vm:ExistingFilesViewModel">
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}"
-          MinWidth="{DynamicResource DialogWidthMd}">
-        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="Files already exist" />
-        <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding Prompt}" TextWrapping="Wrap" />
-        <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource ListHeightSm}">
+             x:DataType="vm:ExistingFilesViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- A confirm prompt with two real choices (Replace All, Keep Both), so it keeps its own buttons instead of a DialogFooter.
+         Esc and the header's Close run Cancel. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Files already exist" Lead="{Binding Prompt}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}">
             <ItemsControl ItemsSource="{Binding FileNames}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="sys:String">
@@ -17,10 +23,13 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-            <Button Grid.Column="0" Classes="Destructive" Content="Replace All" Command="{Binding ReplaceAllCommand}" />
-            <Button Grid.Column="2" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Grid.Column="3" Content="Keep Both" Command="{Binding KeepBothCommand}" />
-        </Grid>
-    </Grid>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Button Grid.Column="0" Classes="Destructive" Content="Replace All" Command="{Binding ReplaceAllCommand}" />
+                <Button Grid.Column="2" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="3" Content="Keep Both" Command="{Binding KeepBothCommand}" />
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

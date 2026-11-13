@@ -3,10 +3,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
              x:Class="Olympus_2.Views.DocumentViewerView"
-             x:DataType="vm:DocumentViewerViewModel">
+             x:DataType="vm:DocumentViewerViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
 
     <UserControl.Styles>
         <!-- Documents are shown as white pages in both themes -->
@@ -18,25 +20,15 @@
         </Style>
     </UserControl.Styles>
 
-    <shadUi:Card Width="1360" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <!-- The dialog frame has its own close button. -->
-            <Grid>
-                <StackPanel Spacing="4">
-                    <shadUi:CardTitle>
-                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                    </shadUi:CardTitle>
-                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding KindText}" />
-                        <Run Text=" · " />
-                        <Run Text="{Binding FileName}" />
-                    </TextBlock>
-                </StackPanel>
-            </Grid>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+        <!-- The document area scrolls itself (and the page tools stay beside it), so there is no scroll viewer around the body -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
 
             <!-- Tools, down the right of the document -->
             <Grid Grid.Column="1" Width="96" RowDefinitions="Auto,*,Auto">
@@ -117,7 +109,7 @@
                     </ScrollViewer>
 
                     <!-- Loading -->
-                    <StackPanel IsVisible="{Binding IsLoading}" Spacing="12"
+                    <StackPanel IsVisible="{Binding IsLoading}" Spacing="{DynamicResource SpaceMd}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                         <LucideIcon Kind="FileText" Size="40" HorizontalAlignment="Center"
                                     Foreground="{DynamicResource MutedColor}" />
@@ -125,7 +117,7 @@
                     </StackPanel>
 
                     <!-- Can't show it -->
-                    <StackPanel IsVisible="{Binding HasMessage}" Spacing="12" MaxWidth="560"
+                    <StackPanel IsVisible="{Binding HasMessage}" Spacing="{DynamicResource SpaceMd}" MaxWidth="560"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                         <LucideIcon Kind="TriangleAlert" Size="40" HorizontalAlignment="Center"
                                     Foreground="{DynamicResource MutedColor}" />
@@ -142,5 +134,9 @@
                 </Panel>
             </Border>
         </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

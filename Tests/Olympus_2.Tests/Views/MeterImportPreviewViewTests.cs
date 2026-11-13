@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Tests.Services;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -26,8 +27,9 @@ public class MeterImportPreviewViewTests
         {
             Assert.Single(view.GetVisualDescendants().OfType<ComboBox>());
             Assert.Equal(stored, view.FindControl<ListBox>("ChangesList")!.IsEffectivelyVisible);
-            Assert.Same(vm.ApplyCommand, view.FindControl<Button>("ApplyButton")!.Command);
-            Assert.Same(vm.CancelCommand, view.FindControl<Button>("CancelButton")!.Command);
+            var footer = Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>());
+            Assert.Same(vm.ApplyCommand, footer.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton").Command);
+            Assert.Same(vm.CancelCommand, footer.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_CancelButton").Command);
             if (stored) Assert.Single(view.GetVisualDescendants().OfType<CheckBox>());
         }
         finally { window.Close(); }

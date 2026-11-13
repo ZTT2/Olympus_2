@@ -370,6 +370,15 @@ public partial class DoseReportEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _patientMrnError;
+    [ObservableProperty] private string? _patientDobError;
+    [ObservableProperty] private string? _examDateError;
+
+    partial void OnPatientMrnChanged(string? value) => PatientMrnError = null;
+    partial void OnPatientDobTextChanged(string? value) => PatientDobError = null;
+    partial void OnExamDateTextChanged(string? value) => ExamDateError = null;
+
     public int? SavedId { get; private set; }
 
     /// <summary>The last calculation (kept up to date as values change).</summary>
@@ -404,16 +413,16 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = null;
+        ValidationMessage = PatientMrnError = PatientDobError = ExamDateError = null;
         if (!InstrumentEditorViewModel.ParseDate(ExamDateText, out var examDate) || examDate is null)
         {
-            ValidationMessage = "Enter the exam date as yyyy-mm-dd.";
+            ValidationMessage = ExamDateError = "Enter the exam date as yyyy-mm-dd.";
             return;
         }
 
         if (!InstrumentEditorViewModel.ParseDate(PatientDobText, out var dob))
         {
-            ValidationMessage = "Enter the date of birth as yyyy-mm-dd (or leave it empty).";
+            ValidationMessage = PatientDobError = "Enter the date of birth as yyyy-mm-dd (or leave it empty).";
             return;
         }
 
@@ -435,6 +444,17 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         if (DoseReports.Problem(report) is { } problem)
         {
             ValidationMessage = problem;
+            // The field the problem is about, in DoseReports.Problem's order (site, MRN, exam type, exam date, date of birth).
+            if (report.SiteId > 0)
+            {
+                if (string.IsNullOrWhiteSpace(report.PatientMrn) || report.PatientMrn.Trim().Length > 32) PatientMrnError = problem;
+                else if (DoseReport.ExamTypes.Contains(report.ExamType))
+                {
+                    if (report.ExamDate > DateTime.Today.AddDays(1)) ExamDateError = problem;
+                    else if (report.PatientDob is { } born && born > report.ExamDate) PatientDobError = problem;
+                }
+            }
+
             return;
         }
 

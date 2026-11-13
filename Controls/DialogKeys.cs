@@ -18,8 +18,8 @@ namespace Olympus_2.Controls;
 ///     text box (or its default button), so the keys work at once.
 ///     Esc is left to an open drop-down (combo box, auto-complete box, date picker) inside the dialog, which closes.
 ///     Esc runs the same command as Cancel, so an unsaved-changes check in that command is never skipped.
-///     Enter is not handled here: the footer's Primary button is the default button (<c>IsDefault</c>), and Avalonia
-///     leaves Enter to a text box with <c>AcceptsReturn</c> (the text box marks the key handled first).
+///     Enter runs the footer's Primary button of the innermost dialog (see <c>OnKeyDown</c>); a text box with
+///     <c>AcceptsReturn</c> keeps Enter for itself (it marks the key handled first).
 /// </summary>
 public sealed class DialogKeys : AvaloniaObject
 {
@@ -71,6 +71,7 @@ public sealed class DialogKeys : AvaloniaObject
         if (owner.GetValue(IsHookedProperty)) return;
         owner.SetValue(IsHookedProperty, true);
         owner.Loaded += OnLoaded;
+        owner.AddHandler(InputElement.KeyDownEvent, OnKeyDown);
     }
 
     private static void OnLoaded(object? sender, RoutedEventArgs e)
@@ -78,15 +79,44 @@ public sealed class DialogKeys : AvaloniaObject
         if (sender is Control owner) FocusFirst(owner);
     }
 
-    /// <summary>Moves the focus into the dialog: its first text box, else its default button. Nothing if the focus is already inside.</summary>
+    /// <summary>
+    ///     Enter runs the footer's Primary button. It is handled here, as the key bubbles up from the focused control,
+    ///     and not with <c>IsDefault</c>: when one dialog opens over another (the black-out editor over Save Series),
+    ///     both would have a default button in the same window and the outer one would win. Here the innermost dialog
+    ///     sees the key first and marks it handled. A control that uses Enter itself (a multi-line text box, a focused
+    ///     button, an open drop-down) has already marked it handled by then. A footer without a Primary command (a
+    ///     viewer, Sign Test) leaves Enter alone.
+    /// </summary>
+    private static void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || e.Key is not (Key.Enter or Key.Return) || e.KeyModifiers != KeyModifiers.None) return;
+        if (sender is not Control owner || HasOpenDropDown(owner)) return;
+        // The key belongs to the innermost dialog: it is handled either way, so an outer dialog never acts on it.
+        e.Handled = true;
+        var primary = PrimaryButton(owner);
+        if (primary is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true, Command: { } command } && command.CanExecute(primary.CommandParameter))
+            command.Execute(primary.CommandParameter);
+    }
+
+    /// <summary>The Primary button of this dialog's own footer (not of a dialog opened inside it).</summary>
+    internal static Button? PrimaryButton(Control owner) =>
+        owner.GetVisualDescendants().OfType<DialogFooter>()
+            .Where(f => f.PrimaryCommand is not null && ReferenceEquals(DialogRoot(f), owner))
+            .SelectMany(f => f.GetVisualDescendants().OfType<Button>())
+            .FirstOrDefault(b => b.Name == "PART_PrimaryButton");
+
+    /// <summary>The nearest ancestor that carries dialog keys: the dialog a control belongs to.</summary>
+    private static Control? DialogRoot(Visual visual) =>
+        visual.GetVisualAncestors().OfType<Control>().FirstOrDefault(c => c.GetValue(IsHookedProperty));
+
+    /// <summary>Moves the focus into the dialog: its first text box, else its Primary button. Nothing if the focus is already inside.</summary>
     internal static void FocusFirst(Control owner)
     {
         if (owner.IsKeyboardFocusWithin) return;
         var descendants = owner.GetVisualDescendants().ToList();
         InputElement? target = descendants.OfType<TextBox>()
                                    .FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled && !t.IsReadOnly)
-                               ?? (InputElement?)descendants.OfType<Button>()
-                                   .FirstOrDefault(b => b.IsDefault && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+                               ?? (PrimaryButton(owner) is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } primary ? (InputElement)primary : null);
         target?.Focus();
     }
 

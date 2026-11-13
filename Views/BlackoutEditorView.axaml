@@ -7,23 +7,19 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="760"
              x:Class="Olympus_2.Views.BlackoutEditorView"
-             x:DataType="vm:BlackoutEditorViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-    </UserControl.KeyBindings>
-    <shadUi:Card Width="1100" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="vm:BlackoutEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ApplyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle Content="{Binding Title}" />
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Drag rectangles over burned-in names, IDs, dates of birth and institution text. Pixels under them are set to black in the saved copy only. Scroll to see every image." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}"
+                                   Lead="Drag rectangles over burned-in names, IDs, dates of birth and institution text. Pixels under them are set to black in the saved copy only. Scroll to see every image."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <Grid ColumnDefinitions="*,320" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+        <!-- The body is an image canvas next to a scrolling list: each scrolls itself, so no outer ScrollViewer. -->
+        <Grid ColumnDefinitions="*,320" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border Grid.Column="0" Height="560" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}" ClipToBounds="True">
                 <controls:DicomImageCanvas Pane="{Binding Pane}" Tool="{Binding Tool}" ShowImageText="False" />
             </Border>
@@ -69,22 +65,8 @@
         </Grid>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding ApplyCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Check" />
-                        <TextBlock Text="Done" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Done" PrimaryIcon="Check" PrimaryCommand="{Binding ApplyCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

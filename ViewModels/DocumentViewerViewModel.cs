@@ -48,6 +48,9 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     public DocumentKind Kind { get; }
     public string KindText => DocumentTypes.Describe(Kind);
 
+    /// <summary>The line under the title: what kind of document it is and its file name.</summary>
+    public string Subtitle => $"{KindText} · {FileName}";
+
     public bool IsPdf => Kind == DocumentKind.Pdf;
     public bool IsWord => Kind == DocumentKind.Word;
     public bool IsImage => Kind == DocumentKind.Image;

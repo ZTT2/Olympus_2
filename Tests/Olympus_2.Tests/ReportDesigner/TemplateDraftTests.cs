@@ -751,7 +751,7 @@ public sealed class TemplateDraftTests : IDisposable
             Assert.Equal("1 added, 1 changed", vm.Diff.Summary);
             Assert.Contains("1 added, 1 changed", texts);
             Assert.Contains("Block added", texts);
-            var publish = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PublishButton");
+            var publish = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton");
             Assert.False(publish.IsEnabled);   // an error blocks publishing, note or not
 
             // Fix the error: the dialog is built again for the corrected draft and publishes.

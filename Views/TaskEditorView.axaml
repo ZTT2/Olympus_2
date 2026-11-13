@@ -3,11 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
              mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TaskEditorView"
-             x:DataType="viewmodel:TaskEditorViewModel">
+             x:DataType="viewmodel:TaskEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <UserControl.Styles>
         <Style Selector="CalendarDatePicker">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -16,24 +19,23 @@
         </Style>
     </UserControl.Styles>
 
-    <shadUi:Card Width="640" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding Title}" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="640" Margin="0,16,0,0" Padding="0,0,4,0">
-            <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
-                <TextBox PlaceholderText="e.g. Annual survey – CT room 2"
-                         Text="{Binding Name}"
-                         shadUi:ControlAssist.Label="Task *" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox PlaceholderText="e.g. Annual survey – CT room 2"
+                             Text="{Binding Name}"
+                             shadUi:ControlAssist.Label="Task *"
+                             Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding NameError}"
+                               IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
 
                 <TextBox PlaceholderText="What needs to be done?"
                          Text="{Binding Description}"
@@ -45,7 +47,7 @@
                         BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource PanelHeaderPadding}">
                     <Grid ColumnDefinitions="64,*,150" RowDefinitions="Auto,Auto,Auto"
                           ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
-                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="CalendarClock" Size="16" VerticalAlignment="Center"
                                         Foreground="{DynamicResource ForegroundColor}" />
                             <TextBlock Classes="PanelTitle" Text="When" VerticalAlignment="Center" />
@@ -67,19 +69,22 @@
                     </Grid>
                 </Border>
 
-                <StackPanel Spacing="4">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
                     <ComboBox ItemsSource="{Binding Users}"
                               SelectedItem="{Binding AssignedUser}"
                               IsEnabled="{Binding CanChangeAssignee}"
                               HorizontalAlignment="Stretch"
                               PlaceholderText="Choose a person"
-                              shadUi:ControlAssist.Label="Assigned to *">
+                              shadUi:ControlAssist.Label="Assigned to *"
+                              Classes.Error="{Binding AssignedUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="models:User">
                                 <TextBlock Text="{Binding DisplayName}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock Classes="ErrorText" Text="{Binding AssignedUserError}"
+                               IsVisible="{Binding AssignedUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="Hint" Text="{Binding AssigneeHint}" IsVisible="{Binding !CanChangeAssignee}" />
                 </StackPanel>
 
@@ -89,7 +94,7 @@
                          shadUi:ControlAssist.Label="Notes" />
 
                 <!-- Images -->
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Classes="PanelTitle" Text="Images" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Classes="Outline"
@@ -113,7 +118,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:TaskAttachment">
-                                <StackPanel Spacing="4" Width="128">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Width="128">
                                     <Grid>
                                         <Border CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True"
                                                 Background="{DynamicResource SurfaceInsetColor}"
@@ -138,24 +143,8 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center"
-                           IsVisible="{Binding HasErrorMessage}"
-                           Text="{Binding ErrorMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}" IsDefault="True">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Plus" IsVisible="{Binding IsNew}" />
-                        <LucideIcon Kind="Save" IsVisible="{Binding !IsNew}" />
-                        <TextBlock Text="{Binding SaveText}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="{Binding SaveIcon}" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

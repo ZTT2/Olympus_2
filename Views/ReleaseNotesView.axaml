@@ -1,26 +1,24 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.ReleaseNotesView"
-             x:DataType="vm:ReleaseNotesViewModel">
+             x:DataType="vm:ReleaseNotesViewModel"
+             controls:DialogKeys.CancelCommand="{Binding GotItCommand}">
     <!-- What changed in the user's tests since the release they last saw; shown once after sign-in. -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding Title}" />
-                </shadUi:CardTitle>
-                <TextBlock Classes="Secondary" Text="{Binding Intro}" TextWrapping="Wrap" />
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Intro}"
+                                   CloseCommand="{Binding GotItCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReleaseNoteRow">
                         <StackPanel Margin="0,0,0,12" Spacing="2">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="ItemTitle" Text="{Binding Modality}" />
                                 <TextBlock Classes="Secondary" Text="{Binding VersionChange}" />
                             </StackPanel>
@@ -39,14 +37,8 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                <Button x:Name="GotItButton" Classes="Primary" Command="{Binding GotItCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Check" />
-                        <TextBlock Text="Got It" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            <!-- Narrower than DialogWidthLg: the key hints would crowd the button -->
+            <controls:DialogFooter CancelText="Got It" CancelCommand="{Binding GotItCommand}" ShowKeyHints="False" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

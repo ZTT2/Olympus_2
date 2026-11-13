@@ -80,7 +80,8 @@ public class ExistingFilesViewModelTests
             var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
             foreach (var name in Names) Assert.Contains(name, texts);
 
-            var buttons = view.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).ToList();
+            // The header's icon-only Close button has no text; the three choices are the buttons with text.
+            var buttons = view.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).Where(c => c is not null).ToList();
             Assert.Equal(3, buttons.Count);
             Assert.Contains("Replace All", buttons);
             Assert.Contains("Keep Both", buttons);

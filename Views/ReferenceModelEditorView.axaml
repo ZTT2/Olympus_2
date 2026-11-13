@@ -3,38 +3,47 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="900"
              x:Class="Olympus_2.Views.ReferenceModelEditorView"
-             x:DataType="vm:ReferenceModelEditorViewModel">
-    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="vm:ReferenceModelEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle Content="{Binding Title}" />
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
         <!-- Basic Details is edited; Performance Averages is tabulated and read-only;
              Default Manufacturer Protocols is CT only. -->
-        <TabControl Margin="0,12,0,0" SelectedIndex="{Binding SelectedTabIndex}">
+        <TabControl SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Basic Details">
-                    <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
+                    <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
 
                             <!-- Identity -->
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="GroupLabel" Text="UNIT" />
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                                    <TextBox Grid.Column="0" PlaceholderText="e.g. Siemens"
-                                             shadUi:ControlAssist.Label="Make *" Text="{Binding Make}" />
-                                    <TextBox Grid.Column="1" PlaceholderText="e.g. Ysio Max"
-                                             shadUi:ControlAssist.Label="Model *" Text="{Binding Model}" />
-                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch"
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox PlaceholderText="e.g. Siemens"
+                                                 shadUi:ControlAssist.Label="Make *" Text="{Binding Make}"
+                                                 Classes.Error="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="ErrorText" Text="{Binding MakeError}"
+                                                   IsVisible="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox PlaceholderText="e.g. Ysio Max"
+                                                 shadUi:ControlAssist.Label="Model *" Text="{Binding Model}"
+                                                 Classes.Error="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="ErrorText" Text="{Binding ModelError}"
+                                                   IsVisible="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Top"
                                               shadUi:ControlAssist.Label="Unit type"
                                               IsEnabled="{Binding HasUnitTypeChoice}"
                                               ItemsSource="{Binding UnitTypeOptions}"
@@ -90,36 +99,21 @@
             </TabItem>
 
             <TabItem Header="Performance Averages">
-                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
-                    <views:PerformanceAveragesView Margin="0,0,12,0" DataContext="{Binding Performance}" />
+                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                    <views:PerformanceAveragesView Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Performance}" />
                 </ScrollViewer>
             </TabItem>
 
             <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
-                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,16,0,0">
-                    <views:CtProtocolsView Margin="0,0,12,0" DataContext="{Binding Protocols}" />
+                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                    <views:CtProtocolsView Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Protocols}" />
                 </ScrollViewer>
             </TabItem>
         </TabControl>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}"
-                           Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

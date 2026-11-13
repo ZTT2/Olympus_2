@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -125,6 +126,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     public string SiteDisplayName => $"Site: {_site.Name ?? "Selected site"}";
     public string SaveText => IsNew ? "Add Unit" : "Save Changes";
+    public LucideIconKind SaveIcon => IsNew ? LucideIconKind.Plus : LucideIconKind.Save;
 
     public string[] ModalityOptions => Modalities.All;
 
@@ -145,6 +147,16 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
+
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _modalityError;
+    [ObservableProperty] private string? _makeError;
+    [ObservableProperty] private string? _modelError;
+    [ObservableProperty] private string? _serialNumberError;
+    [ObservableProperty] private string? _customIntervalError;
+
+    partial void OnSerialNumberChanged(string? value) => SerialNumberError = null;
+    partial void OnCustomIntervalMonthsChanged(string? value) => CustomIntervalError = null;
 
     public bool HasPhoto => Photo != null;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
@@ -206,6 +218,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     partial void OnModalityChanged(string? value)
     {
+        ModalityError = null;
         RefreshIntervalChoices(SelectedInterval?.Months);
         RefreshMakes();
         if (Make is not null && !MakeOptions.Contains(Make, StringComparer.OrdinalIgnoreCase)) Make = null;
@@ -215,6 +228,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     partial void OnMakeChanged(string? value)
     {
+        MakeError = null;
         // Keep the option's own spelling so the combo box shows it selected.
         var match = MakeOptions.FirstOrDefault(m => SameText(m, value));
         if (match is not null && match != value)
@@ -230,6 +244,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     partial void OnModelChanged(string? value)
     {
+        ModelError = null;
         var match = ModelOptions.FirstOrDefault(m => SameText(m, value));
         if (match is not null && match != value) Model = match;
         Hints();
@@ -246,6 +261,7 @@ public partial class UnitEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
+        ModalityError = MakeError = ModelError = SerialNumberError = CustomIntervalError = null;
         if (!_referenceModelsLoaded)
         {
             // Without the reference models an older unit would be saved unlinked from its model.
@@ -256,13 +272,17 @@ public partial class UnitEditorViewModel : ViewModelBase
         if (UnitValidation.MissingFields(Modality, Make, Model, SerialNumber) is { } missing)
         {
             ValidationMessage = missing;
+            if (string.IsNullOrWhiteSpace(Modality)) ModalityError = "Required: Modality";
+            if (string.IsNullOrWhiteSpace(Make)) MakeError = "Required: Manufacturer";
+            if (string.IsNullOrWhiteSpace(Model)) ModelError = "Required: Model";
+            if (string.IsNullOrWhiteSpace(SerialNumber)) SerialNumberError = "Required: Serial Number";
             return;
         }
 
         var reference = FindReference(Modality, Make, Model);
         if (reference is null && !IsUnlinkedLegacy)
         {
-            ValidationMessage = "Choose a make and model from the Resources reference models.";
+            ValidationMessage = ModelError = "Choose a make and model from the Resources reference models.";
             return;
         }
 
@@ -271,7 +291,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         {
             if (!TestSchedule.TryParseCustom(CustomIntervalMonths, out var custom))
             {
-                ValidationMessage = "Test interval: " + TestSchedule.CustomProblem;
+                ValidationMessage = CustomIntervalError = "Test interval: " + TestSchedule.CustomProblem;
                 return;
             }
 
@@ -307,7 +327,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
         if (duplicate)
         {
-            ValidationMessage = $"A unit with serial number {unit.SerialNumber} already exists.";
+            ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
             return;
         }
 

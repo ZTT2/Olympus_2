@@ -15,7 +15,7 @@ namespace Olympus_2.Controls;
 /// <item>Header: <c>controls:DialogHeader</c> with <c>Title</c>, a one-line <c>Lead</c>, <c>CloseCommand</c> = the Cancel/Close command, <c>ShowRequiredLegend</c> when fields are marked *.</item>
 /// <item>Body: a <c>ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}"</c>; rows spaced with <c>Space*</c> tokens, no literal margins.</item>
 /// <item>Footer: <c>controls:DialogFooter</c> with <c>Message</c>, <c>CancelCommand</c>, <c>PrimaryText</c> (the action, e.g. "Save"), <c>PrimaryIcon</c>, <c>PrimaryCommand</c>. Viewers: <c>CancelText="Close"</c> and no <c>PrimaryCommand</c>.</item>
-/// <item>Keys: <c>controls:DialogKeys.SaveCommand</c> (Ctrl+S) and <c>controls:DialogKeys.CancelCommand</c> (Esc) on the view's root; Enter is the Primary button (<c>IsDefault</c>), never in a multi-line box.</item>
+/// <item>Keys: <c>controls:DialogKeys.SaveCommand</c> (Ctrl+S) and <c>controls:DialogKeys.CancelCommand</c> (Esc) on the view's root; Enter runs the Primary button (handled by <c>DialogKeys</c>, so the innermost dialog wins), never in a multi-line box.</item>
 /// <item>Esc and Close run the same command as Cancel, so an unsaved-changes check in it is never skipped.</item>
 /// <item>Validation: the footer message plus, per field, <c>Classes.Error</c> on the box and an <c>ErrorText</c> line under it, from <c>&lt;Field&gt;Error</c> properties in the view model.</item>
 /// <item><c>ShowKeyHints="False"</c> on dialogs narrower than <c>DialogWidthLg</c>, where the hints crowd the buttons.</item>
@@ -40,6 +40,9 @@ public class DialogFooter : TemplatedControl
 
     public static readonly StyledProperty<ICommand?> PrimaryCommandProperty =
         AvaloniaProperty.Register<DialogFooter, ICommand?>(nameof(PrimaryCommand));
+
+    public static readonly StyledProperty<bool> IsPrimaryEnabledProperty =
+        AvaloniaProperty.Register<DialogFooter, bool>(nameof(IsPrimaryEnabled), true);
 
     public static readonly StyledProperty<bool> ShowKeyHintsProperty =
         AvaloniaProperty.Register<DialogFooter, bool>(nameof(ShowKeyHints), true);
@@ -83,6 +86,16 @@ public class DialogFooter : TemplatedControl
     {
         get => GetValue(PrimaryCommandProperty);
         set => SetValue(PrimaryCommandProperty, value);
+    }
+
+    /// <summary>
+    /// False greys out the Primary button (and Enter, its default key) while the action is not possible yet, for a
+    /// dialog whose command has no CanExecute of its own (e.g. Publish until the errors are fixed). True by default.
+    /// </summary>
+    public bool IsPrimaryEnabled
+    {
+        get => GetValue(IsPrimaryEnabledProperty);
+        set => SetValue(IsPrimaryEnabledProperty, value);
     }
 
     /// <summary>Shows the "Ctrl+S" and "Esc" key hints before the buttons (true by default).</summary>

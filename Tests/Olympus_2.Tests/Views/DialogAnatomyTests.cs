@@ -112,8 +112,9 @@ public partial class DialogAnatomyTests
             }
 
             var primary = Assert.Single(buttons, b => b.Classes.Contains("Primary"));
-            Assert.True(primary.IsDefault);
-            Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
+            // Enter is the Primary button through DialogKeys (the innermost dialog wins), never through IsDefault.
+            Assert.Same(primary, DialogKeys.PrimaryButton(view));
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
             Assert.True(buttons.IndexOf(cancel) < buttons.IndexOf(primary));
             Assert.True(cancel.Bounds.X < primary.Bounds.X);
             Assert.Same(footer.PrimaryCommand, primary.Command);

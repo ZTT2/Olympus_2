@@ -3,30 +3,23 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="700"
              x:Class="Olympus_2.Views.UnitEditorView"
-             x:DataType="viewmodel:UnitEditorViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-    </UserControl.KeyBindings>
+             x:DataType="viewmodel:UnitEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding DialogTitle}" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                </shadUi:CardDescription>
-                <TextBlock Classes="Hint" Text="{Binding SiteDisplayName}" />
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Description}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0"
-                      HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+            <TextBlock Classes="Hint" Text="{Binding SiteDisplayName}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
                 <!-- Fields -->
                 <Grid Grid.Column="0"
@@ -34,30 +27,46 @@
                       RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}"
                       RowSpacing="{DynamicResource SpaceLg}">
-                    <ComboBox Grid.Row="0" Grid.Column="0"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Select a modality"
-                              shadUi:ControlAssist.Label="Modality *"
-                              ItemsSource="{Binding ModalityOptions}"
-                              SelectedItem="{Binding Modality}" />
-                    <ComboBox Grid.Row="0" Grid.Column="1"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Select a manufacturer"
-                              shadUi:ControlAssist.Label="Manufacturer *"
-                              IsEnabled="{Binding HasMakes}"
-                              ItemsSource="{Binding MakeOptions}"
-                              SelectedItem="{Binding Make}" />
-                    <ComboBox Grid.Row="1" Grid.Column="0"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Select a model"
-                              shadUi:ControlAssist.Label="Model *"
-                              IsEnabled="{Binding HasMakes}"
-                              ItemsSource="{Binding ModelOptions}"
-                              SelectedItem="{Binding Model}" />
-                    <TextBox Grid.Row="1" Grid.Column="1"
-                             PlaceholderText="Serial Number"
-                             shadUi:ControlAssist.Label="Serial Number *"
-                             Text="{Binding SerialNumber}" />
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="Select a modality"
+                                  shadUi:ControlAssist.Label="Modality *"
+                                  ItemsSource="{Binding ModalityOptions}"
+                                  SelectedItem="{Binding Modality}"
+                                  Classes.Error="{Binding ModalityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding ModalityError}"
+                                   IsVisible="{Binding ModalityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="Select a manufacturer"
+                                  shadUi:ControlAssist.Label="Manufacturer *"
+                                  IsEnabled="{Binding HasMakes}"
+                                  ItemsSource="{Binding MakeOptions}"
+                                  SelectedItem="{Binding Make}"
+                                  Classes.Error="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding MakeError}"
+                                   IsVisible="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="Select a model"
+                                  shadUi:ControlAssist.Label="Model *"
+                                  IsEnabled="{Binding HasMakes}"
+                                  ItemsSource="{Binding ModelOptions}"
+                                  SelectedItem="{Binding Model}"
+                                  Classes.Error="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding ModelError}"
+                                   IsVisible="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox PlaceholderText="Serial Number"
+                                 shadUi:ControlAssist.Label="Serial Number *"
+                                 Text="{Binding SerialNumber}"
+                                 Classes.Error="{Binding SerialNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding SerialNumberError}"
+                                   IsVisible="{Binding SerialNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <LucideIcon Grid.Column="0" Kind="Info" Size="16" VerticalAlignment="Top" Margin="0,4,0,0"
@@ -91,12 +100,16 @@
                                   ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
                                   ItemsSource="{Binding IntervalOptions}"
                                   SelectedItem="{Binding SelectedInterval}" />
-                        <TextBox IsVisible="{Binding IsCustomInterval}"
-                                 PlaceholderText="Months, for example 14"
-                                 shadUi:ControlAssist.Label="Custom interval (months)"
-                                 Text="{Binding CustomIntervalMonths}" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsCustomInterval}">
+                            <TextBox PlaceholderText="Months, for example 14"
+                                     shadUi:ControlAssist.Label="Custom interval (months)"
+                                     Text="{Binding CustomIntervalMonths}"
+                                     Classes.Error="{Binding CustomIntervalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding CustomIntervalError}"
+                                       IsVisible="{Binding CustomIntervalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Row="6" Grid.Column="0" Spacing="4">
+                    <StackPanel Grid.Row="6" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="FieldLabel" Text="Manufacture Date" />
                         <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding ManufactureDate}"
                                             ToolTip.Tip="The date the unit was made. Some tests use it, for example the HVL limit chart of 21 CFR 1020.30." />
@@ -124,7 +137,7 @@
                                 <Image Source="{Binding Photo}"
                                        Stretch="UniformToFill"
                                        IsVisible="{Binding HasPhoto}" />
-                                <StackPanel Spacing="8"
+                                <StackPanel Spacing="{DynamicResource SpaceSm}"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             IsVisible="{Binding !HasPhoto}">
@@ -141,27 +154,12 @@
                                Text="Click the photo to replace it" />
                 </StackPanel>
             </Grid>
+            </StackPanel>
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}"
-                           Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" IsDefault="True" Command="{Binding SaveCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Plus" IsVisible="{Binding IsNew}" />
-                        <LucideIcon Kind="Save" IsVisible="{Binding !IsNew}" />
-                        <TextBlock Text="{Binding SaveText}" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="{Binding SaveIcon}" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

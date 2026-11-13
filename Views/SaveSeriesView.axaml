@@ -5,22 +5,23 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="800"
              x:Class="Olympus_2.Views.SaveSeriesView"
-             x:DataType="vm:SaveSeriesViewModel">
+             x:DataType="vm:SaveSeriesViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <Panel>
-    <shadUi:Card Width="980" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle Content="{Binding DialogTitle}" />
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap" Text="{Binding Subtitle}" />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="620" Margin="0,16,0,0">
+        <!-- The save progress bar sits under the scrolling body so it stays in view while the series are saved. -->
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}">
 
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
@@ -64,8 +65,13 @@
                     </StackPanel>
                     <CheckBox IsVisible="{Binding IsTestSeries}" IsChecked="{Binding IsPhantomConfirmed}"
                               Content="This is a phantom / QA acquisition" />
-                    <TextBox IsVisible="{Binding IsArtifactRecord}" shadUi:ControlAssist.Label="Description *"
-                             PlaceholderText="e.g. Ring artifact at the isocentre" Text="{Binding Description}" />
+                    <StackPanel IsVisible="{Binding IsArtifactRecord}" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Description *"
+                                 PlaceholderText="e.g. Ring artifact at the isocentre" Text="{Binding Description}"
+                                 Classes.Error="{Binding DescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding DescriptionError}"
+                                   IsVisible="{Binding DescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
                              Text="{Binding Notes}" />
                 </StackPanel>
@@ -129,8 +135,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBox IsVisible="{Binding ShowAmendmentReason}" shadUi:ControlAssist.Label="Amendment reason *"
-                                 PlaceholderText="This test is signed: say why its images change" Text="{Binding AmendmentReason}" />
+                        <StackPanel IsVisible="{Binding ShowAmendmentReason}" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Amendment reason *"
+                                     PlaceholderText="This test is signed: say why its images change" Text="{Binding AmendmentReason}"
+                                     Classes.Error="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding AmendmentReasonError}"
+                                       IsVisible="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
                     </StackPanel>
                     <ComboBox IsVisible="{Binding IsArtifactRecord}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Follow-up"
                               ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue}">
@@ -148,26 +159,13 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
+        <ProgressBar IsVisible="{Binding IsSaving}" Maximum="{Binding ProgressMaximum}" Value="{Binding Progress}" />
+        </StackPanel>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <ProgressBar Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,8" IsVisible="{Binding IsSaving}"
-                             Maximum="{Binding ProgressMaximum}" Value="{Binding Progress}" />
-                <TextBlock Classes="ErrorText" Grid.Row="1" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Row="1" Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Row="1" Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}"
+                                   IsPrimaryEnabled="{Binding CanSave}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
     <!-- The black-out editor opens over this dialog. -->

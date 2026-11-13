@@ -9,35 +9,32 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="720"
              x:Class="Olympus_2.Views.SuiteViewerView"
-             x:DataType="vm:SuiteViewerViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
-    </UserControl.KeyBindings>
+             x:DataType="vm:SuiteViewerViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
 
     <!-- The suite a unit gets for the signed-in user, read-only: sections, tests, typeset formulas, limits and walkthroughs. -->
     <Panel>
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding Title}" />
-                </shadUi:CardTitle>
-                <TextBlock Classes="Secondary" Text="{Binding SubtitleText}" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssignmentText}" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}" Text="{Binding NoticeText}" />
-                <TextBlock Classes="Hint" Text="{Binding CountText}" />
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding SubtitleText}"
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
 
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssignmentText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}" Text="{Binding NoticeText}" />
+                    <TextBlock Classes="Hint" Text="{Binding CountText}" />
+                </StackPanel>
+
                 <!-- What the whole suite needs. -->
-                <StackPanel Spacing="4" IsVisible="{Binding HasEquipment}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasEquipment}">
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding EquipmentLine}" />
                 </StackPanel>
                 <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasConstants}" Text="{Binding ConstantsLine}" />
-                <StackPanel Spacing="4" IsVisible="{Binding HasGeneralNotes}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasGeneralNotes}">
                     <TextBlock Classes="GroupLabel" Text="NOTES" />
                     <ItemsControl ItemsSource="{Binding GeneralNotes}">
                         <ItemsControl.ItemTemplate>
@@ -91,7 +88,7 @@
                                                     </ItemsControl>
 
                                                     <!-- Calculation: only a test with a formula has this block. -->
-                                                    <StackPanel Spacing="4" IsVisible="{Binding HasFormula}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasFormula}">
                                                         <TextBlock Classes="GroupLabel" Text="CALCULATION" />
                                                         <controls:MathBlock Formula="{Binding Formula}" Symbols="{Binding FormulaSymbols}" />
                                                         <TextBlock Classes="Hint" IsVisible="{Binding HasResultUnit}" Text="{Binding ResultUnitText}" />
@@ -160,14 +157,7 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                <Button Classes="Outline" Command="{Binding CloseCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Close" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
     <!-- A step picture opens full size in the document viewer on this inner dialog layer, over this dialog. -->

@@ -165,22 +165,30 @@ public partial class UserEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _passwordError;
+    [ObservableProperty] private string? _confirmPasswordError;
+
+    partial void OnPasswordChanged(string? value) => PasswordError = null;
+    partial void OnConfirmPasswordChanged(string? value) => ConfirmPasswordError = null;
+
     public User? Result { get; private set; }
 
     [RelayCommand]
     private void Save()
     {
+        PasswordError = ConfirmPasswordError = null;
         if (IsNew)
         {
             if (UserManager.PasswordProblem(Password) is { } problem)
             {
-                ValidationMessage = problem;
+                ValidationMessage = PasswordError = problem;
                 return;
             }
 
             if (Password != ConfirmPassword)
             {
-                ValidationMessage = "The passwords don't match.";
+                ValidationMessage = ConfirmPasswordError = "The passwords don't match.";
                 return;
             }
         }

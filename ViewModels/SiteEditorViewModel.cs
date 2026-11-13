@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
@@ -53,6 +54,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         : "Update the site details below. Fields marked * are required.";
 
     public string SaveText => IsNew ? "Add Site" : "Save Changes";
+    public LucideIconKind SaveIcon => IsNew ? LucideIconKind.Plus : LucideIconKind.Save;
 
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _al1;
@@ -72,6 +74,23 @@ public partial class SiteEditorViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _facilityNameError;
+    [ObservableProperty] private string? _nameError;
+    [ObservableProperty] private string? _al1Error;
+    [ObservableProperty] private string? _cityError;
+    [ObservableProperty] private string? _stateError;
+    [ObservableProperty] private string? _zipError;
+    [ObservableProperty] private string? _shortcodeError;
+
+    partial void OnFacilityNameChanged(string? value) => FacilityNameError = null;
+    partial void OnNameChanged(string? value) => NameError = null;
+    partial void OnAl1Changed(string? value) => Al1Error = null;
+    partial void OnCityChanged(string? value) => CityError = null;
+    partial void OnStateChanged(string? value) => StateError = null;
+    partial void OnZipChanged(string? value) => ZipError = null;
+    partial void OnShortcodeChanged(string? value) => ShortcodeError = null;
+
     public string[] StateOptions => UsStates.All;
 
     public bool isPhoto => Photo != null;
@@ -80,10 +99,18 @@ public partial class SiteEditorViewModel : ViewModelBase
     [RelayCommand]
     public void Save()
     {
+        FacilityNameError = NameError = Al1Error = CityError = StateError = ZipError = ShortcodeError = null;
         var missing = SiteValidation.MissingFields(FacilityName, Name, Al1, City, State, Zip, Shortcode);
         if (missing is not null)
         {
             ValidationMessage = missing;
+            if (string.IsNullOrWhiteSpace(FacilityName)) FacilityNameError = "Required: Parent Facility";
+            if (string.IsNullOrWhiteSpace(Name)) NameError = "Required: Site Name";
+            if (string.IsNullOrWhiteSpace(Al1)) Al1Error = "Required: Address Line 1";
+            if (string.IsNullOrWhiteSpace(City)) CityError = "Required: City";
+            if (string.IsNullOrWhiteSpace(State)) StateError = "Required: State";
+            if (string.IsNullOrWhiteSpace(Zip)) ZipError = "Required: ZIP";
+            if (string.IsNullOrWhiteSpace(Shortcode)) ShortcodeError = "Required: Shortcode";
             return;
         }
 

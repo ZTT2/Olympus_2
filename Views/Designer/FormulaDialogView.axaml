@@ -1,56 +1,67 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:formulas="clr-namespace:Olympus_2.Models.Testing.Suites.Formulas"
              x:Class="Olympus_2.Views.FormulaDialogView"
              x:DataType="vm:FormulaDialogViewModel"
-             MinWidth="{DynamicResource DialogWidthXl}" MinHeight="{DynamicResource DialogMinHeight}"
-             HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-    <Grid RowDefinitions="*,Auto" ColumnDefinitions="2*,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
-        <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="Auto,*,Auto,Auto" Classes="GridSm">
-            <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding Title}" />
-            <controls:FormulaEditor x:Name="FormulaBox" Grid.Row="1" Text="{Binding Text}"
-                                    Context="{Binding Context}" MinHeight="{DynamicResource FormEditorMinHeight}"
-                                    VerticalAlignment="Stretch" />
-            <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Problems" />
-            <ScrollViewer Grid.Row="3" MaxHeight="{DynamicResource ListHeightSm}">
-                <ItemsControl ItemsSource="{Binding Errors}">
+             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+             controls:DialogKeys.SaveCommand="{Binding ApplyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Sized by the window (stretches, with a minimum), not by a DialogWidth token. Enter in the formula box is the box's own
+         (new line, or accept a completion: its inner text box has AcceptsReturn and marks the key handled), so it never reaches the
+         footer's default Apply button. Esc is also handled in the code-behind, after the editor's own Esc (completion list, error tip). -->
+    <shadUi:Card HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                 MinWidth="{DynamicResource DialogWidthXl}" MinHeight="{DynamicResource DialogMinHeight}">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid ColumnDefinitions="2*,Auto,*">
+            <Grid Grid.Column="0" RowDefinitions="*,Auto,Auto" Classes="GridSm">
+                <controls:FormulaEditor x:Name="FormulaBox" Grid.Row="0" Text="{Binding Text}"
+                                        Context="{Binding Context}" MinHeight="{DynamicResource FormEditorMinHeight}"
+                                        VerticalAlignment="Stretch" />
+                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Problems" />
+                <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource ListHeightSm}">
+                    <ItemsControl ItemsSource="{Binding Errors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="formulas:FormulaError">
+                                <StackPanel Orientation="Horizontal" Classes="StackSm GapBottomXs">
+                                    <TextBlock Classes="ErrorText" Text="{Binding Code}" />
+                                    <TextBlock Classes="Body" Text="{Binding Message}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+            <GridSplitter Grid.Column="1" Classes="Side" />
+            <ScrollViewer Grid.Column="2">
+                <ItemsControl ItemsSource="{Binding GuideSections}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="formulas:FormulaError">
-                            <StackPanel Orientation="Horizontal" Classes="StackSm GapBottomXs">
-                                <TextBlock Classes="ErrorText" Text="{Binding Code}" />
-                                <TextBlock Classes="Body" Text="{Binding Message}" TextWrapping="Wrap" />
+                        <DataTemplate x:DataType="formulas:GuideSection">
+                            <StackPanel Classes="StackXs GapBottomSm">
+                                <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="sys:String">
+                                            <SelectableTextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
         </Grid>
-        <GridSplitter Grid.Row="0" Grid.Column="1" Classes="Side" />
-        <ScrollViewer Grid.Row="0" Grid.Column="2">
-            <ItemsControl ItemsSource="{Binding GuideSections}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="formulas:GuideSection">
-                        <StackPanel Classes="StackXs GapBottomSm">
-                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Lines}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="sys:String">
-                                        <SelectableTextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
-        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal"
-                    HorizontalAlignment="Right" Classes="StackSm">
-            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Apply" Command="{Binding ApplyCommand}" />
-        </StackPanel>
-    </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Apply" PrimaryIcon="Check" PrimaryCommand="{Binding ApplyCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

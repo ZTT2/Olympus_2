@@ -271,7 +271,7 @@ public sealed class ReleaseNotesTests : IDisposable
         Assert.Contains("Version 2: CT render note", texts);
         Assert.Contains(vm.Rows[0].Summary, texts);
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
-        var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "GotItButton");
+        var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_CancelButton");   // the footer's dismiss button, labelled Got It
         Assert.True(button.Bounds.Width > 0 && button.Bounds.Height > 0, $"button bounds {button.Bounds}");
         Assert.Contains("Got It", button.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.Same(vm.GotItCommand, button.Command);

@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Window = Avalonia.Controls.Window;
@@ -54,6 +55,61 @@ public class DialogKeysTests
         }
 
         public void Dispose() => Window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Enter_in_a_dialog_opened_over_another_runs_only_the_inner_primary_button()
+    {
+        // The black-out editor opens inside Save Series: both dialogs are in one window, each with a Primary button.
+        int outerSaved = 0, innerSaved = 0;
+        var outerSave = new RelayCommand(() => outerSaved++);
+        var innerSave = new RelayCommand(() => innerSaved++);
+        var close = new RelayCommand(() => { });
+        var innerBox = new TextBox();
+        var inner = new UserControl
+        {
+            Content = new StackPanel
+            {
+                Children = { innerBox, new DialogFooter { PrimaryText = "Done", PrimaryCommand = innerSave, CancelCommand = close } }
+            }
+        };
+        DialogKeys.SetSaveCommand(inner, innerSave);
+        DialogKeys.SetCancelCommand(inner, close);
+        var outerBox = new TextBox();
+        var outer = new UserControl
+        {
+            Content = new StackPanel
+            {
+                Children = { outerBox, new DialogFooter { PrimaryText = "Save", PrimaryCommand = outerSave, CancelCommand = close }, inner }
+            }
+        };
+        DialogKeys.SetSaveCommand(outer, outerSave);
+        DialogKeys.SetCancelCommand(outer, close);
+        var window = new Window { Width = 900, Height = 600, Content = outer };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            void Enter(Control focus)
+            {
+                focus.Focus();
+                Dispatcher.UIThread.RunJobs();
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Enter(innerBox);
+            Assert.Equal((0, 1), (outerSaved, innerSaved));
+
+            Enter(outerBox);
+            Assert.Equal((1, 1), (outerSaved, innerSaved));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

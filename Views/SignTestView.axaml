@@ -4,50 +4,51 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="{DynamicResource DialogWidthMd}" d:DesignHeight="380"
              x:Class="Olympus_2.Views.SignTestView"
-             x:DataType="viewmodel:SignTestViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SignCommand}" />
-        <KeyBinding Gesture="Enter" Command="{Binding SignCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-    </UserControl.KeyBindings>
+             x:DataType="viewmodel:SignTestViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SignCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Signing locks a regulated record: there is deliberately no default button and no plain-Enter binding here.
+         Sign and Lock is a plain Primary button; the keyboard way is Ctrl+S (DialogKeys.SaveCommand). -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding Title}" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Once signed, the record is locked and the report prints the signature. Later changes need a reason and are saved as a new version." />
-                </shadUi:CardDescription>
-                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}" />
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding Title}"
+                                   Lead="Once signed, the record is locked and the report prints the signature. Later changes need a reason and are saved as a new version."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}">
-            <TextBox shadUi:ControlAssist.Label="Physicist *" Text="{Binding SignedBy}" />
-            <TextBox shadUi:ControlAssist.Label="Credentials *" PlaceholderText="e.g. MS, DABR" Text="{Binding Credentials}" />
-        </StackPanel>
-        </ScrollViewer>
-        <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
+            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Physicist *" Text="{Binding SignedBy}"
+                                 Classes.Error="{Binding SignedByError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding SignedByError}"
+                                   IsVisible="{Binding SignedByError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding SignCommand}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Credentials *" PlaceholderText="e.g. MS, DABR" Text="{Binding Credentials}"
+                                 Classes.Error="{Binding CredentialsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding CredentialsError}"
+                                   IsVisible="{Binding CredentialsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <!-- Not a default button: Enter must never sign. -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Classes="Primary" Command="{Binding SignCommand}" ToolTip.Tip="Ctrl+S">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Signature" />
                         <TextBlock Text="Sign and Lock" />
                     </StackPanel>
                 </Button>
-            </Grid>
+            </StackPanel>
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   ShowKeyHints="False" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

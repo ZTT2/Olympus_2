@@ -107,8 +107,17 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         if (value == PerformanceTab) RefreshPerformance();
     }
 
-    partial void OnMakeChanged(string? value) => PerformanceInputsChanged();
-    partial void OnModelChanged(string? value) => PerformanceInputsChanged();
+    partial void OnMakeChanged(string? value)
+    {
+        MakeError = null;
+        PerformanceInputsChanged();
+    }
+
+    partial void OnModelChanged(string? value)
+    {
+        ModelError = null;
+        PerformanceInputsChanged();
+    }
 
     private void PerformanceInputsChanged()
     {
@@ -139,15 +148,22 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _makeError;
+    [ObservableProperty] private string? _modelError;
+
     /// <summary>The saved model (set when Save succeeds).</summary>
     public ReferenceModel? Result { get; private set; }
 
     /// <summary>Builds the model from the form; returns null and sets <see cref="ValidationMessage"/> when invalid.</summary>
     public ReferenceModel? BuildModel()
     {
+        MakeError = ModelError = null;
         if (string.IsNullOrWhiteSpace(Make) || string.IsNullOrWhiteSpace(Model))
         {
             ValidationMessage = "Enter the make and model.";
+            if (string.IsNullOrWhiteSpace(Make)) MakeError = ValidationMessage;
+            if (string.IsNullOrWhiteSpace(Model)) ModelError = ValidationMessage;
             SelectedTabIndex = BasicDetailsTab;
             return null;
         }
@@ -255,6 +271,14 @@ public partial class ResourceEditorViewModel : ViewModelBase
     private string? _validationMessage;
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _titleError;
+    [ObservableProperty] private string? _urlError;
+
+    partial void OnTitleChanged(string? value) => TitleError = null;
+    partial void OnUrlChanged(string? value) => UrlError = null;
+
     public bool HasFile => NewFile is not null || !string.IsNullOrWhiteSpace(StoredPath);
     public bool HasNewFile => NewFile is not null;
     public string FileDisplay => NewFile ?? StoredPath ?? "No file chosen";
@@ -301,9 +325,10 @@ public partial class ResourceEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
+        TitleError = UrlError = null;
         if (string.IsNullOrWhiteSpace(Title))
         {
-            ValidationMessage = "Enter a title.";
+            ValidationMessage = TitleError = "Enter a title.";
             return;
         }
 
@@ -315,7 +340,7 @@ public partial class ResourceEditorViewModel : ViewModelBase
 
         if (!string.IsNullOrWhiteSpace(Url) && !Services.LauncherService.TryMakeWebUri(Url, out _))
         {
-            ValidationMessage = "The web address doesn't look right (e.g. https://www.acr.org/…).";
+            ValidationMessage = UrlError = "The web address doesn't look right (e.g. https://www.acr.org/…).";
             return;
         }
 

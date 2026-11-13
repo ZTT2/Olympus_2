@@ -4,26 +4,20 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
              x:Class="Olympus_2.Views.ShieldingVerificationStartView"
-             x:DataType="viewmodel:ShieldingVerificationStartViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Enter" Command="{Binding StartCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-    </UserControl.KeyBindings>
-    <shadUi:Card Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="viewmodel:ShieldingVerificationStartViewModel"
+             controls:DialogKeys.SaveCommand="{Binding StartCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                <shadUi:CardTitle>
-                    <TextBlock Text="New shielding verification" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Survey the installed barriers against this design. Nothing is saved until you save in the editor." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="New shielding verification"
+                                   Lead="Survey the installed barriers against this design. Nothing is saved until you save in the editor."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
-        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="0,16,0,0">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Site" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding SiteName}" ToolTip.Tip="{Binding SiteName}" />
@@ -35,31 +29,22 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" Text="{Binding BarrierSummary}" ToolTip.Tip="{Binding BarrierSummary}" />
             </Grid>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                <StackPanel Grid.Column="0" Spacing="0">
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                     <TextBlock Classes="FieldLabel Stacked" Text="Survey date *" />
-                    <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding Date}" />
+                    <CalendarDatePicker HorizontalAlignment="Stretch" SelectedDate="{Binding Date}"
+                                        Classes.Error="{Binding DateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding DateError}"
+                               IsVisible="{Binding DateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
                 <TextBox Grid.Column="1" VerticalAlignment="Bottom" shadUi:ControlAssist.Label="Surveyor"
                          PlaceholderText="Who is surveying" Text="{Binding Surveyor}" />
             </Grid>
         </StackPanel>
+        </ScrollViewer>
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" Command="{Binding StartCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ClipboardCheck" />
-                        <TextBlock Text="Start verification" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Start verification" PrimaryIcon="ClipboardCheck" PrimaryCommand="{Binding StartCommand}"
+                                   ShowKeyHints="False" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

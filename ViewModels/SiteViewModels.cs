@@ -48,12 +48,16 @@ public partial class SiteContactsViewModel : ViewModelBase
     public bool Changed { get; private set; }
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelected), nameof(CanDelete), nameof(SaveText))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private SiteContact? _selected;
 
     public bool HasSelected => Selected is not null;
     public bool CanDelete => CanEdit && Selected?.Id is not null;
     public string SaveText => Selected?.Id is null ? "Add Contact" : "Save Contact";
     public bool HasNoContacts => Contacts.Count == 0;
+
+    /// <summary>What the footer's Save button and Ctrl+S run: <see cref="SaveCommand" /> for a physicist, none (no Save button) for a read-only client.</summary>
+    public IRelayCommand? FooterSaveCommand => CanEdit ? SaveCommand : null;
 
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _role;
@@ -67,9 +71,19 @@ public partial class SiteContactsViewModel : ViewModelBase
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _nameError;
+    [ObservableProperty] private string? _phoneError;
+    [ObservableProperty] private string? _emailError;
+
+    partial void OnNameChanged(string? value) => NameError = null;
+    partial void OnPhoneChanged(string? value) => PhoneError = null;
+    partial void OnEmailChanged(string? value) => EmailError = null;
+
     partial void OnSelectedChanged(SiteContact? value)
     {
         ValidationMessage = null;
+        NameError = PhoneError = EmailError = null;
         Name = value?.Name;
         Role = value?.Role;
         Phone = value?.Phone;
@@ -98,10 +112,11 @@ public partial class SiteContactsViewModel : ViewModelBase
         Selected = new SiteContact { SiteId = Site.SiteID ?? 0, IsPrimary = Contacts.Count == 0 };
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSelected))]
     private void Save()
     {
         if (!CanEdit || Selected is null) return;
+        NameError = PhoneError = EmailError = null;
         var contact = new SiteContact
         {
             Id = Selected.Id, SiteId = Site.SiteID ?? 0, Name = Name?.Trim() ?? string.Empty, Role = Role, Phone = Phone, Email = Email?.Trim(),
@@ -110,6 +125,10 @@ public partial class SiteContactsViewModel : ViewModelBase
         if (SiteContacts.Problem(contact) is { } problem)
         {
             ValidationMessage = problem;
+            // The field the problem is about, in SiteContacts.Problem's order (name, email, phone).
+            if (SiteContacts.Problem(new SiteContact { Name = contact.Name }) is not null) NameError = problem;
+            else if (SiteContacts.Problem(new SiteContact { Name = contact.Name, Email = contact.Email }) is not null) EmailError = problem;
+            else PhoneError = problem;
             return;
         }
 

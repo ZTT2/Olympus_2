@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Reporting;
@@ -101,8 +102,16 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPublish))]
     [NotifyPropertyChangedFor(nameof(ResultMessage))]
+    [NotifyPropertyChangedFor(nameof(PrimaryCommand))]
+    [NotifyPropertyChangedFor(nameof(CancelText))]
     [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
     private bool _hasPublished;
+
+    /// <summary>What the footer's main button and Ctrl+S run: Publish, and nothing once the draft is published (the footer then offers Close only).</summary>
+    public ICommand? PrimaryCommand => HasPublished ? null : PublishCommand;
+
+    /// <summary>The footer's dismiss label: Cancel before the publish, Close after it.</summary>
+    public string CancelText => HasPublished ? "Close" : "Cancel";
 
     /// <summary>What the publish did, such as "Published Standard 2 as version 2."; empty before it happens.</summary>
     public string ResultMessage => HasPublished ? $"Published {TemplateName} as version {PublishedVersionNumber}." : string.Empty;

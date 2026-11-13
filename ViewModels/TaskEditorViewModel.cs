@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using ShadUI;
@@ -54,6 +55,13 @@ public partial class TaskEditorViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(HasErrorMessage))]
     private string? _errorMessage;
 
+    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
+    [ObservableProperty] private string? _nameError;
+    [ObservableProperty] private string? _assignedUserError;
+
+    partial void OnNameChanged(string value) => NameError = null;
+    partial void OnAssignedUserChanged(User? value) => AssignedUserError = null;
+
     /// <summary>Start of the saved task, so the dashboard can jump to its day after saving.</summary>
     public DateTime? SavedStartAt { get; private set; }
 
@@ -64,6 +72,7 @@ public partial class TaskEditorViewModel : PageViewModel
     public string Title => IsNew ? "New task" : "Edit task";
     public string Subtitle => IsNew ? "Schedule work for yourself or the team." : "Change the details, time or assignee.";
     public string SaveText => IsNew ? "Add task" : "Save changes";
+    public LucideIconKind SaveIcon => IsNew ? LucideIconKind.Plus : LucideIconKind.Save;
     public bool ShowTimes => !IsAllDay;
     public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasAttachments => Attachments.Count > 0;
@@ -237,17 +246,17 @@ public partial class TaskEditorViewModel : PageViewModel
     [RelayCommand]
     private void Save()
     {
-        ErrorMessage = null;
+        ErrorMessage = NameError = AssignedUserError = null;
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            ErrorMessage = "Give the task a name.";
+            ErrorMessage = NameError = "Give the task a name.";
             return;
         }
 
         if (AssignedUser?.UserId is null)
         {
-            ErrorMessage = "Choose who this task is assigned to.";
+            ErrorMessage = AssignedUserError = "Choose who this task is assigned to.";
             return;
         }
 

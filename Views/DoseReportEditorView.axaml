@@ -3,48 +3,54 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
              x:Class="Olympus_2.Views.DoseReportEditorView"
-             x:DataType="vm:DoseReportEditorViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
-    </UserControl.KeyBindings>
-    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="vm:DoseReportEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="{Binding DialogTitle}" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="The dose is worked out as you type, and the working is saved with the report. Fields marked * are required." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="{Binding DialogTitle}"
+                                   Lead="The dose is worked out as you type, and the working is saved with the report."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer Height="560" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                     <TextBlock Classes="GroupLabel" Text="PATIENT" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"
                           RowSpacing="{DynamicResource SpaceLg}">
-                        <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="MRN *" Text="{Binding PatientMrn}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Date of birth" PlaceholderText="yyyy-mm-dd"
-                                 Text="{Binding PatientDobText}" />
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="MRN *" Text="{Binding PatientMrn}"
+                                     Classes.Error="{Binding PatientMrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding PatientMrnError}"
+                                       IsVisible="{Binding PatientMrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Date of birth" PlaceholderText="yyyy-mm-dd" Text="{Binding PatientDobText}"
+                                     Classes.Error="{Binding PatientDobError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding PatientDobError}"
+                                       IsVisible="{Binding PatientDobError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
                         <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Name"
                                  Text="{Binding PatientName}" />
                     </Grid>
                     <TextBlock Classes="GroupLabel" Text="EXAM" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto,Auto"
                           RowSpacing="{DynamicResource SpaceLg}">
-                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Exam type *"
+                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Exam type *"
                                   ItemsSource="{Binding ExamTypes}" SelectedItem="{Binding ExamType}" />
-                        <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Exam date *" PlaceholderText="yyyy-mm-dd"
-                                 Text="{Binding ExamDateText}" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Exam date *" PlaceholderText="yyyy-mm-dd" Text="{Binding ExamDateText}"
+                                     Classes.Error="{Binding ExamDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding ExamDateError}"
+                                       IsVisible="{Binding ExamDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
                         <ComboBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"
                                   shadUi:ControlAssist.Label="Method *" ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" />
                         <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Physicist"
@@ -64,7 +70,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"
+                    <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="Clinical question, assumptions, recommendations" Text="{Binding Notes}" />
                 </StackPanel>
 
@@ -109,22 +115,8 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0">
-                <TextBlock Classes="ErrorText" Grid.Column="0"
-                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CancelCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Cancel" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Save (Ctrl+S)" Command="{Binding SaveCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save Report" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Report" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

@@ -175,6 +175,19 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
     [ObservableProperty] private IssueOption? _selectedIssue = NoIssue;
     [ObservableProperty] private string? _amendmentReason;
+
+    /// <summary>The message under the description box; set when Save finds it empty, cleared when it changes.</summary>
+    [ObservableProperty] private string? _descriptionError;
+
+    /// <summary>The message under the amendment reason box; set when Save finds it empty, cleared when it changes.</summary>
+    [ObservableProperty] private string? _amendmentReasonError;
+
+    partial void OnDescriptionChanged(string? value) => DescriptionError = null;
+
+    partial void OnAmendmentReasonChanged(string? value) => AmendmentReasonError = null;
+
+    private const string DescriptionMessage = "Describe the artifact or image quality problem.";
+    private const string AmendmentReasonMessage = "Enter an amendment reason: this test is signed.";
     [ObservableProperty] private string _previewText = string.Empty;
 
     [ObservableProperty]
@@ -367,22 +380,24 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
         if (SelectedUnit?.id is null) return "Choose a unit.";
         if (included.Count == 0) return "Tick at least one series to save.";
         if (IsTestSeries && !IsPhantomConfirmed) return "Tick “This is a phantom / QA acquisition” to save a test series.";
-        if (IsArtifactRecord && string.IsNullOrWhiteSpace(Description)) return "Describe the artifact or image quality problem.";
+        if (IsArtifactRecord && string.IsNullOrWhiteSpace(Description)) return DescriptionMessage;
         if (included.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.ScanSetting)) is { } blank) return $"Enter a scan setting for {blank.Title}.";
         if (included.FirstOrDefault(r => r.NeedsBlackout && r.Blackout is null) is { } burned) return $"Black out burned-in text first: {burned.Title}.";
-        if (ShowAmendmentReason && string.IsNullOrWhiteSpace(AmendmentReason)) return "Enter an amendment reason: this test is signed.";
+        if (ShowAmendmentReason && string.IsNullOrWhiteSpace(AmendmentReason)) return AmendmentReasonMessage;
         return null;
     }
 
     [RelayCommand]
     private async Task Save()
     {
-        ValidationMessage = null;
+        ValidationMessage = DescriptionError = AmendmentReasonError = null;
         if (IsSaving) return;
         var included = Rows.Where(r => r.Include).ToList();
         if (Problem(included) is { } problem)
         {
             ValidationMessage = problem;
+            if (problem == DescriptionMessage) DescriptionError = problem;
+            if (problem == AmendmentReasonMessage) AmendmentReasonError = problem;
             return;
         }
 

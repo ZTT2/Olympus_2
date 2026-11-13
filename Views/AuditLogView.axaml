@@ -3,27 +3,21 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:a="clr-namespace:Olympus_2.Models.Audit"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
              x:Class="Olympus_2.Views.AuditLogView"
-             x:DataType="vm:AuditLogViewModel">
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
-    </UserControl.KeyBindings>
-    <shadUi:Card Width="1180" HorizontalAlignment="Center" VerticalAlignment="Center">
+             x:DataType="vm:AuditLogViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <StackPanel Spacing="4">
-                <shadUi:CardTitle>
-                    <TextBlock Text="Audit Trail" />
-                </shadUi:CardTitle>
-                <shadUi:CardDescription>
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Who changed what and when, with the old and new values. Entries are written with each change and can't be edited. Patient names and MRNs are never recorded here." />
-                </shadUi:CardDescription>
-            </StackPanel>
+            <controls:DialogHeader Title="Audit Trail"
+                                   Lead="Who changed what and when, with the old and new values. Entries are written with each change and can't be edited. Patient names and MRNs are never recorded here."
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
-        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="0,16,0,0" MaxHeight="500">
+        <!-- The list scrolls itself, so there is no scroll viewer around the body -->
+        <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" MaxHeight="500">
             <TextBox Grid.Row="0" PlaceholderText="Filter by user, record, field or value" Text="{Binding FilterText}">
                 <TextBox.InnerRightContent>
                     <PathIcon Data="{x:Static shadUi:Icons.Search}"
@@ -65,15 +59,7 @@
             </StackPanel>
         </Grid>
         <shadUi:Card.Footer>
-            <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" Text="{Binding Message}" />
-                <Button Grid.Column="1" Classes="Outline" Command="{Binding CloseCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="X" />
-                        <TextBlock Text="Close" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

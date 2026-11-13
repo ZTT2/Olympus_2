@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -297,8 +298,10 @@ public class NewTestPatternTests
         Assert.False(Find<TextBox>(view, "LimitBox").IsEffectivelyVisible);
         Assert.False(Find<TextBox>(view, "SecondInputBox").IsEffectivelyVisible);
 
-        var create = view.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Create Test");
-        Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Cancel");
+        var footer = view.GetVisualDescendants().OfType<DialogFooter>().Single();
+        Assert.Equal("Create Test", footer.PrimaryText);
+        var create = footer.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton");
+        Assert.Contains(footer.GetVisualDescendants().OfType<Button>(), b => b.Name == "PART_CancelButton");
         Assert.False(create.IsEffectivelyEnabled);
 
         // Typing a name enables Create Test and shows the preview.

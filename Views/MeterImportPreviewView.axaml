@@ -1,14 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:sys="using:System"
              x:Class="Olympus_2.Views.MeterImportPreviewView"
-             x:DataType="vm:MeterImportPreviewViewModel">
-    <Grid RowDefinitions="Auto,*,Auto" Classes="GridSm" MinWidth="{DynamicResource DialogWidthXl}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
-        <TextBlock Classes="PanelTitle" Text="Import Meter File" />
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+             x:DataType="vm:MeterImportPreviewViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ApplyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import Meter File"
+                                   Lead="Map each file column. Tick the entered values to replace. Unticked cells stay unchanged."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
             <StackPanel Classes="StackSm">
-                <TextBlock Classes="Secondary" Text="Map each file column. Tick the entered values to replace. Unticked cells stay unchanged." TextWrapping="Wrap" />
                 <ItemsControl Name="MappingList" ItemsSource="{Binding Mappings}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:MeterImportMappingRow">
@@ -54,9 +62,10 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Classes="StackSm">
-            <Button Name="CancelButton" Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Name="ApplyButton" Classes="Primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" />
-        </StackPanel>
-    </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding ApplyText}" PrimaryIcon="Check" PrimaryCommand="{Binding ApplyCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
 </UserControl>

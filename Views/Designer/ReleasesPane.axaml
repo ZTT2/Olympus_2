@@ -194,8 +194,8 @@
                         <StackPanel Classes="StackSm">
                             <TextBlock Text="{Binding ConfirmationText}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Classes="StackSm">
-                                <Button Classes="Destructive" Content="Yes" Command="{Binding ConfirmCommand}" />
-                                <Button Classes="Outline" Content="No" Command="{Binding CancelConfirmationCommand}" />
+                                <Button Classes="Destructive" Content="Continue Anyway" Command="{Binding ConfirmCommand}" />
+                                <Button Classes="Outline" Content="Cancel" Command="{Binding CancelConfirmationCommand}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
