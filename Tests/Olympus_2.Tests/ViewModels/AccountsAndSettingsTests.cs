@@ -46,6 +46,15 @@ public class UserModelTests
         Assert.Equal("Never", new User().LastLoginDisplay);
     }
 
+    [Fact]
+    public void Initials_come_from_the_display_name()
+    {
+        Assert.Equal("JD", new User { FirstName = "jane", LastName = "Doe", Username = "jdoe" }.Initials);
+        Assert.Equal("JS", new User { FirstName = "Jane Mary", LastName = "Smith" }.Initials);
+        Assert.Equal("J", new User { Username = "jdoe" }.Initials);
+        Assert.Equal("?", new User().Initials);
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
@@ -396,43 +405,41 @@ public class ClientAccessTests
         SidebarItem? Item(string name) => window.GetVisualDescendants().OfType<SidebarItem>()
             .FirstOrDefault(i => i.Content as string == name);
         bool Shown(string name) => Item(name) is { } item && item.IsEffectivelyVisible;
-        // Page group headers show a label and a chevron, so find them by their tooltip.
-        bool HeaderShown(string title) => window.GetVisualDescendants().OfType<SidebarItem>()
-            .Any(i => ToolTip.GetTip(i) as string == title && i.Content is not string && i.IsEffectivelyVisible);
+        // Section labels (PHYSICS TESTING…) are plain text over the pages; they open and close nothing.
+        bool LabelShown(string text) => window.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.Text == text && t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible);
+        // Footer and toolbar buttons only: a SidebarItem is a button too, and its tooltip is its page name.
+        List<Button> Buttons() => window.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem).ToList();
 
         main.LoginCommand.Execute(new[] { "client", "client-pass" });
         Dispatcher.UIThread.RunJobs();
         Assert.True(Shown("Client Report Viewer"));
+        Assert.True(LabelShown("CLIENT APPLICATIONS"));
         Assert.False(Shown("Dashboard"));
         Assert.False(Shown("Equipment Manager"));
         Assert.False(Shown("Shielding"));
         Assert.False(Shown("Resources"));
-        Assert.False(HeaderShown("Physics Testing"));
-        Assert.False(HeaderShown("Radiation Safety"));
-        Assert.False(HeaderShown("Physics Tools"));
-        Button? Footer(string tip) => window.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => ToolTip.GetTip(b) as string == tip);
-        Assert.True(Footer("Settings")?.IsEffectivelyVisible);
-        Assert.False(Footer("Administration")?.IsEffectivelyVisible ?? false);
+        Assert.False(LabelShown("PHYSICS TESTING"));
+        Assert.False(LabelShown("RADIATION SAFETY"));
+        Assert.False(LabelShown("PHYSICS TOOLS"));
+        // One account button replaces the footer buttons; Settings and Administration are in its menu.
+        Assert.True(Buttons().Single(b => ToolTip.GetTip(b) as string == "Account").IsEffectivelyVisible);
+        Assert.DoesNotContain(Buttons(), b => ToolTip.GetTip(b) is "Settings" or "Administration");
 
         main.LogoutCommand.Execute(null);
         main.LoginCommand.Execute(new[] { "Admin", "Admin" });
         Dispatcher.UIThread.RunJobs();
-        Assert.True(Shown("Dashboard"));
-        Assert.True(HeaderShown("Physics Testing"));
-        Assert.True(HeaderShown("Radiation Safety"));
-        Assert.True(HeaderShown("Physics Tools"));
-        Assert.False(Shown("Resources"));                 // inside the closed Physics Tools group
-        var home = Assert.IsType<HomeViewModel>(main.CurrentPage);
-        home.PhysicsTools.ToggleCommand.Execute(null);
-        Dispatcher.UIThread.RunJobs();
-        Assert.True(Shown("Resources"));
-        Assert.True(Shown("Client Report Viewer"));
-
-        // The footer buttons are the larger sidebar size.
-        var settings = Footer("Settings")!;
-        Assert.Equal(54, settings.Bounds.Width, 1);
-        Assert.Equal(54, settings.Bounds.Height, 1);
+        // Every page is listed at once: there is no group to open first.
+        foreach (var page in new[]
+                 {
+                     "Dashboard", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+                     "DICOM Viewer", "Resources", "Test Suites", "Report Templates", "Client Report Viewer"
+                 })
+            Assert.True(Shown(page), page + " is not shown");
+        foreach (var label in new[] { "PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "CLIENT APPLICATIONS" })
+            Assert.True(LabelShown(label), label + " is not shown");
+        // Test Suites and Report Templates have one entry point each: the sidebar item, no footer button.
+        Assert.DoesNotContain(Buttons(), b => ToolTip.GetTip(b) is "Test Suites" or "Report Templates");
         window.Close();
     }
 }
@@ -726,6 +733,24 @@ public class AccountPageViewTests
         }
     }
 
+    [AvaloniaFact]
+    public void Save_and_Sign_In_is_disabled_while_the_password_is_checked()
+    {
+        var login = ChangingPassword();
+        var window = Show(new LoginView { DataContext = login });
+        Button SaveAndSignIn() => window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Save and Sign In"));
+
+        Assert.True(SaveAndSignIn().IsEnabled);
+        login.IsCheckingPassword = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(SaveAndSignIn().IsEnabled);
+        login.IsCheckingPassword = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(SaveAndSignIn().IsEnabled);
+        window.Close();
+    }
+
     private static LoginViewModel ChangingPassword()
     {
         var vm = new LoginViewModel { UsernameText = "jdoe" };
@@ -784,15 +809,24 @@ public class AccountPageViewTests
 
         main.LoginCommand.Execute(new[] { "tech", "tech-pass" });
         Dispatcher.UIThread.RunJobs();
-        Button? AdminButton() => window.GetVisualDescendants().OfType<Button>()
-            .FirstOrDefault(b => ToolTip.GetTip(b) as string == "Administration");
-        Assert.False(AdminButton()?.IsVisible ?? false);
-        Assert.NotNull(window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => ToolTip.GetTip(b) as string == "Settings"));
+        // Settings and Administration are entries of the account menu. Who sees Administration is decided each time
+        // the menu opens, which HomeSidebarTests checks (a popup cannot open in this headless main window); here: the
+        // account button and both entries are there for either role, and the view model refuses the page to a non-admin.
+        void AccountMenuIsThere()
+        {
+            var account = window.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Account");
+            var menu = Assert.IsType<MenuFlyout>(account.Flyout);
+            Assert.Contains(menu.Items.OfType<MenuItem>(), m => m.Header as string == "Settings");
+            Assert.Contains(menu.Items.OfType<MenuItem>(), m => m.Header as string == "Administration");
+        }
+        AccountMenuIsThere();
+        Assert.False(main.IsAdministrator);
 
         main.LogoutCommand.Execute(null);
         main.LoginCommand.Execute(new[] { "Admin", "Admin" });
         Dispatcher.UIThread.RunJobs();
-        Assert.True(AdminButton()?.IsVisible);
+        AccountMenuIsThere();
+        Assert.True(main.IsAdministrator);
         window.Close();
     }
 }

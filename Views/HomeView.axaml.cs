@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -13,16 +15,27 @@ public partial class HomeView : UserControl
         InitializeComponent();
         // Ctrl+K (Cmd+K on macOS) jumps to the search box from anywhere on the page.
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        if (AccountButton.Flyout is MenuFlyout accountMenu) accountMenu.Opening += OnAccountMenuOpening;
     }
 
     private HomeViewModel? ViewModel => DataContext as HomeViewModel;
 
-    // The exit menu lives in a popup, outside the window's visual tree, so its items reach the
+    // The account menu lives in a popup, outside the window's visual tree, so its items reach the
     // window's view model from here rather than through bindings.
     private MainViewModel? Main => this.FindAncestorOfType<Window>()?.DataContext as MainViewModel;
 
+    /// <summary>Administration is listed for administrators only; decided each time the account menu opens.</summary>
+    private void OnAccountMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout menu) return;
+        var isAdministrator = Main?.IsAdministrator == true;
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "AdministrationMenuItem"))
+            item.IsVisible = isAdministrator;
+    }
+
     private void OnLogoutClick(object? sender, RoutedEventArgs e) => Main?.LogoutCommand.Execute(null);
 
+    /// <summary>Exit Olympus…: asks first (<see cref="MainViewModel.ExitCommand"/>).</summary>
     private void OnExitClick(object? sender, RoutedEventArgs e) => Main?.ExitCommand.Execute(null);
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)

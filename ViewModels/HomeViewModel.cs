@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
@@ -26,25 +24,8 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
-        PageGroups = new[] { PhysicsTesting, RadiationSafety, PhysicsTools };
         ShowStartPage();
     }
-
-    // ------------------------------------------------------------------ sidebar page groups
-
-    public SidebarPageGroup PhysicsTesting { get; } = new("Physics Testing", LucideIconKind.FlaskConical,
-        ApplicationPageNames.EquipmentManager, ApplicationPageNames.QualityControl,
-        ApplicationPageNames.FollowUps, ApplicationPageNames.TestEquipment);
-
-    public SidebarPageGroup RadiationSafety { get; } = new("Radiation Safety", LucideIconKind.Radiation,
-        ApplicationPageNames.Shielding, ApplicationPageNames.Dosimetry);
-
-    public SidebarPageGroup PhysicsTools { get; } = new("Physics Tools", LucideIconKind.Toolbox,
-        ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource,
-        ApplicationPageNames.TestSuites, ApplicationPageNames.ReportTemplates);
-
-    /// <summary>The page groups in sidebar order.</summary>
-    public IReadOnlyList<SidebarPageGroup> PageGroups { get; }
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
     [ObservableProperty]
@@ -57,19 +38,18 @@ public partial class HomeViewModel : PageViewModel
     /// </summary>
     public string CurrentRoute => CurrentPageName?.ToString() ?? string.Empty;
 
-    /// <summary>Shows a page and opens the page group that holds it. Callers check access first.</summary>
+    /// <summary>Shows a page and makes it the current page (highlighted in the sidebar). Callers check access first.</summary>
     private void Open(ApplicationPageNames page, string title)
     {
         ViewTitleName = title;
         using (Services.LogService.Time($"Open page {page}"))
             CurrentView = _pageFactory.GetPageViewModel(page);
         CurrentPageName = page;
-        foreach (var group in PageGroups) group.ShowCurrentPage(page);
     }
 
     /// <summary>
-    /// Physicist applications (Dashboard and the pages in the Physics Testing, Radiation Safety and Physics Tools
-    /// groups) are for administrators and physicists. The sidebar hides them from clients, and each command checks
+    /// Physicist applications (Dashboard and the pages in the Physics testing, Radiation safety and Physics tools
+    /// sidebar sections) are for administrators and physicists. The sidebar hides them from clients, and each command checks
     /// again so they can't be opened any other way.
     /// </summary>
     public static bool CanOpenPhysicistApplications =>
@@ -226,7 +206,7 @@ public partial class HomeViewModel : PageViewModel
     }
 
     /// <summary>
-    /// The Admin page is only for access level 0. The sidebar hides its button for everyone else,
+    /// The Admin page is only for access level 0. The account menu hides Administration for everyone else,
     /// and this check stops it opening any other way.
     /// </summary>
     public static bool CanOpenAdmin => GlobalConfig.currentUser?.IsAdministrator == true;

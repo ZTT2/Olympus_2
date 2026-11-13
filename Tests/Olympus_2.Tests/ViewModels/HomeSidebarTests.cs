@@ -1,9 +1,13 @@
 using System.Linq;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
@@ -16,9 +20,26 @@ using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>Sidebar page groups (Physics Testing, Radiation Safety, Physics Tools) and the current-page highlight.</summary>
+/// <summary>
+/// The flat sidebar (every page always listed under its section label), the current-page highlight, the account menu
+/// and the Exit Olympus confirmation.
+/// </summary>
 public class HomeSidebarTests
 {
+    /// <summary>The sidebar's pages in the approved order: route and label.</summary>
+    private static readonly (string Route, string Label)[] SidebarPages =
+    [
+        ("Dashboard", "Dashboard"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
+        ("TestEquipment", "Test Equipment"),
+        ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
+        ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
+        ("ReportTemplates", "Report Templates"),
+        ("ClientReportViewer", "Client Report Viewer"),
+    ];
+
+    private static readonly string[] SectionLabels = ["PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "CLIENT APPLICATIONS"];
+
     /// <summary>A home page whose pages are empty stand-ins, signed in at <paramref name="level"/>.</summary>
     private static HomeViewModel NewHome(int level)
     {
@@ -29,168 +50,225 @@ public class HomeSidebarTests
         return new HomeViewModel(new PageFactory(name => new PageViewModel { PageName = name }));
     }
 
-    [Fact]
-    public void Groups_hold_the_agreed_pages_in_order()
+    /// <summary>The main window's view model, signed out, with empty stand-in pages under one shared home page.</summary>
+    private static MainViewModel NewMain()
     {
-        using var db = TestDatabase.Create();
-        var home = NewHome(AccessLevels.Physicist);
-
-        Assert.Equal(new[] { "Physics Testing", "Radiation Safety", "Physics Tools" }, home.PageGroups.Select(g => g.Title));
-        Assert.Equal(new[]
+        HomeViewModel? home = null;
+        PageFactory? factory = null;
+        factory = new PageFactory(name => name switch
         {
-            ApplicationPageNames.EquipmentManager, ApplicationPageNames.QualityControl,
-            ApplicationPageNames.FollowUps, ApplicationPageNames.TestEquipment
-        }, home.PhysicsTesting.Pages);
-        Assert.Equal(new[] { ApplicationPageNames.Shielding, ApplicationPageNames.Dosimetry }, home.RadiationSafety.Pages);
-        Assert.Equal(new[]
-        {
-            ApplicationPageNames.DicomViewer, ApplicationPageNames.Resource,
-            ApplicationPageNames.TestSuites, ApplicationPageNames.ReportTemplates
-        }, home.PhysicsTools.Pages);
+            ApplicationPageNames.Login => new LoginViewModel(),
+            ApplicationPageNames.Home => home ??= new HomeViewModel(factory!),
+            _ => new PageViewModel { PageName = name }
+        });
+        return new MainViewModel(factory);
     }
 
     [Fact]
-    public void Administrators_open_Test_Suites_and_Report_Templates_from_Physics_Tools()
+    public void Every_sidebar_and_account_menu_command_still_opens_its_page_for_an_administrator()
     {
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Administrator);
+        var commands = new (IRelayCommand Command, ApplicationPageNames Page, string Title)[]
+        {
+            (home.GoToDashboardCommand, ApplicationPageNames.Dashboard, "Dashboard"),
+            (home.GoToEquipmentManagerCommand, ApplicationPageNames.EquipmentManager, "Equipment Manager"),
+            (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
+            (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
+            (home.GoToTestEquipmentCommand, ApplicationPageNames.TestEquipment, "Test Equipment"),
+            (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
+            (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),
+            (home.GoToDicomViewerCommand, ApplicationPageNames.DicomViewer, "DICOM Viewer"),
+            (home.GoToResourcesCommand, ApplicationPageNames.Resource, "Resources"),
+            (home.GoToTestSuitesCommand, ApplicationPageNames.TestSuites, "Test Suites"),
+            (home.GoToReportTemplatesCommand, ApplicationPageNames.ReportTemplates, "Report Templates"),
+            (home.GoToClientReportViewerCommand, ApplicationPageNames.ClientReportViewer, "Client Report Viewer"),
+            (home.GoToSettingsCommand, ApplicationPageNames.Settings, "Settings"),
+            (home.GoToAdminCommand, ApplicationPageNames.Admin, "Administration"),
+        };
+
+        foreach (var (command, page, title) in commands)
+        {
+            command.Execute(null);
+            Assert.Equal(page, home.CurrentPageName);
+            Assert.Equal(page.ToString(), home.CurrentRoute);
+            Assert.Equal(title, home.ViewTitleName);
+        }
+
+        // The sidebar's routes are exactly the page names its commands open.
+        Assert.All(SidebarPages, p => Assert.True(Enum.TryParse<ApplicationPageNames>(p.Route, out _), p.Route));
+    }
+
+    [Fact]
+    public void A_physicist_cannot_open_the_administrator_pages()
+    {
+        using var db = TestDatabase.Create();
+        var home = NewHome(AccessLevels.Physicist);
 
         home.GoToTestSuitesCommand.Execute(null);
-        Assert.True(home.PhysicsTools.IsExpanded);
-        Assert.True(home.PhysicsTools.ContainsCurrentPage);
-        Assert.Equal("TestSuites", home.CurrentRoute);
-
         home.GoToReportTemplatesCommand.Execute(null);
-        Assert.True(home.PhysicsTools.ContainsCurrentPage);
-        Assert.Equal("ReportTemplates", home.CurrentRoute);
-    }
-
-    [Fact]
-    public void Groups_start_closed_on_the_dashboard_and_the_header_opens_and_closes_them()
-    {
-        using var db = TestDatabase.Create();
-        var home = NewHome(AccessLevels.Physicist);
-
+        home.GoToAdminCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.Dashboard, home.CurrentPageName);
-        Assert.Equal("Dashboard", home.CurrentRoute);
-        Assert.All(home.PageGroups, g => Assert.False(g.IsExpanded));
-
-        home.RadiationSafety.ToggleCommand.Execute(null);
-        Assert.True(home.RadiationSafety.IsExpanded);
-        Assert.False(home.PhysicsTesting.IsExpanded);                 // groups open independently
-        Assert.Equal(ApplicationPageNames.Dashboard, home.CurrentPageName);   // a header opens no page
-
-        home.RadiationSafety.ToggleCommand.Execute(null);
-        Assert.False(home.RadiationSafety.IsExpanded);
     }
 
     [Fact]
-    public void Opening_a_page_opens_its_group_and_sets_the_route_and_title()
-    {
-        using var db = TestDatabase.Create();
-        var home = NewHome(AccessLevels.Physicist);
-
-        home.GoToTestEquipmentCommand.Execute(null);
-        Assert.True(home.PhysicsTesting.IsExpanded);
-        Assert.True(home.PhysicsTesting.ContainsCurrentPage);
-        Assert.Equal("TestEquipment", home.CurrentRoute);
-
-        home.GoToDosimetryCommand.Execute(null);
-        Assert.True(home.RadiationSafety.IsExpanded);
-        Assert.True(home.PhysicsTesting.IsExpanded);                  // leaving a group doesn't close it
-        Assert.False(home.PhysicsTesting.ContainsCurrentPage);
-
-        home.GoToResourcesCommand.Execute(null);
-        Assert.True(home.PhysicsTools.IsExpanded);
-        Assert.Equal("Resource", home.CurrentRoute);
-
-        home.GoToQualityControlCommand.Execute(null);
-        Assert.Equal("QC", home.ViewTitleName);
-    }
-
-    [Fact]
-    public void A_closed_group_holding_the_current_page_highlights_its_header()
-    {
-        using var db = TestDatabase.Create();
-        var home = NewHome(AccessLevels.Physicist);
-
-        home.GoToShieldingCommand.Execute(null);
-        Assert.False(home.RadiationSafety.IsHighlighted);             // open: the page is highlighted instead
-
-        home.RadiationSafety.ToggleCommand.Execute(null);
-        Assert.True(home.RadiationSafety.IsHighlighted);
-        Assert.False(home.PhysicsTesting.IsHighlighted);
-
-        home.GoToDashboardCommand.Execute(null);
-        Assert.False(home.RadiationSafety.IsHighlighted);
-        Assert.False(home.RadiationSafety.IsExpanded);                // stays as the user left it
-    }
-
-    [Fact]
-    public void Search_results_open_physics_testing_and_settings_clear_the_sidebar_highlight()
+    public void Search_results_open_the_equipment_manager_and_settings_clear_the_sidebar_highlight()
     {
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Physicist);
 
         home.OpenSearchHit(new SearchHit(SearchHit.Site, "Site", "", 1, SiteId: 1));
         Assert.Equal(ApplicationPageNames.EquipmentManager, home.CurrentPageName);
-        Assert.True(home.PhysicsTesting.IsExpanded);
+        Assert.Equal("EquipmentManager", home.CurrentRoute);
 
         home.GoToSettingsCommand.Execute(null);
         Assert.Equal("Settings", home.CurrentRoute);
-        Assert.All(home.PageGroups, g => Assert.False(g.ContainsCurrentPage));
+        Assert.DoesNotContain(SidebarPages, p => p.Route == home.CurrentRoute);   // no sidebar item is highlighted
     }
 
     [Fact]
-    public void Clients_start_on_the_client_report_viewer_and_cannot_open_grouped_pages()
+    public void Clients_start_on_the_client_report_viewer_and_cannot_open_physicist_pages()
     {
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Client);
 
-        // The Client Report Viewer inherits the Equipment Manager's view model; it must not open Physics Testing.
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
-        Assert.All(home.PageGroups, g => Assert.False(g.IsExpanded));
-
         home.GoToEquipmentManagerCommand.Execute(null);
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
-        Assert.All(home.PageGroups, g => Assert.False(g.ContainsCurrentPage));
     }
 
     [AvaloniaFact]
-    public void The_sidebar_highlights_the_current_page_and_header_clicks_keep_it()
+    public void An_administrator_sees_every_page_once_under_its_section_and_one_account_menu()
     {
         using var db = TestDatabase.Create();
-        var home = NewHome(AccessLevels.Administrator);
+        db.SkipAdminPasswordChange();
+        UserManager.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
+        var main = NewMain();
+        main.LoginCommand.Execute(new[] { "Admin", "Admin" });
+        var home = Assert.IsType<HomeViewModel>(main.CurrentPage);
         var view = new HomeView { DataContext = home };
-        var window = new Window { Width = 1600, Height = 1000, Content = view };
+        var window = new Window { Width = 1600, Height = 1000, DataContext = main, Content = view };
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        var items = view.GetVisualDescendants().OfType<SidebarItem>().ToList();
+        // One item per page, in the approved order, all at one level; no page group headers.
+        var items = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).ToList();
+        Assert.Equal(SidebarPages.Select(p => p.Label), items.Select(i => i.Content as string));
+        Assert.Equal(SidebarPages.Select(p => p.Route), items.Select(i => i.Route));
+        Assert.Equal(SectionLabels, view.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
+
+        // QC and Test Suites no longer share an icon (review finding 32).
         SidebarItem Page(string route) => items.Single(i => i.Route == route);
-        SidebarItem Header(string group) => items.Single(i => i.GroupName == "PageGroupHeader." + group);
+        LucideIconKind? Icon(string route) => Page(route).GetVisualDescendants().OfType<LucideIcon>().Single().Kind;
+        Assert.NotEqual(Icon("QualityControl"), Icon("TestSuites"));
 
+        // The highlight follows the current page, however it was opened.
         Assert.True(Page("Dashboard").IsChecked);
-
         home.GoToFollowUpsCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
         Assert.True(Page("FollowUps").IsChecked);
-        Assert.False(Page("Dashboard").IsChecked);
-        Assert.False(Header("PhysicsTesting").IsChecked);
+        Assert.Single(items, i => i.IsChecked == true);
 
-        // Clicking another group's header opens it without moving the highlight off the current page.
-        Header("PhysicsTools").SetCurrentValue(ToggleButton.IsCheckedProperty, true);   // what a click does to a radio-style item
-        home.PhysicsTools.ToggleCommand.Execute(null);
-        Dispatcher.UIThread.RunJobs();
-        Assert.False(Header("PhysicsTools").IsChecked);
-        Assert.True(Page("FollowUps").IsChecked);
+        // The footer is one account button: Test Suites, Report Templates, Settings and Administration have no
+        // buttons of their own there.
+        var buttons = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem).ToList();
+        Assert.DoesNotContain(buttons, b => ToolTip.GetTip(b) is "Settings" or "Administration" or "Test Suites" or "Report Templates");
+        var account = buttons.Single(b => ToolTip.GetTip(b) as string == "Account");
+        Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
-        // Closing the current page's group highlights its header instead.
-        home.PhysicsTesting.ToggleCommand.Execute(null);
+        var menu = Assert.IsType<MenuFlyout>(account.Flyout);
+        Assert.Equal(new[] { "Settings", "Administration", "-", "Sign out", "Exit Olympus…" },
+            menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
+        MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
+        Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
+        Assert.All(menu.Items.OfType<MenuItem>(), m => Assert.NotNull(m.Icon));
+
+        menu.ShowAt(account);
         Dispatcher.UIThread.RunJobs();
-        Assert.True(Header("PhysicsTesting").IsChecked);
+        Assert.True(Entry("Administration").IsVisible);
+        Entry("Settings").Command!.Execute(null);
+        Assert.Equal(ApplicationPageNames.Settings, home.CurrentPageName);
+        Entry("Administration").Command!.Execute(null);
+        Assert.Equal(ApplicationPageNames.Admin, home.CurrentPageName);
+        menu.Hide();
+        Dispatcher.UIThread.RunJobs();
+
+        // A client's account menu has no Administration.
+        main.LogoutCommand.Execute(null);
+        main.LoginCommand.Execute(new[] { "client", "client-pass" });
+        Dispatcher.UIThread.RunJobs();
+        menu.ShowAt(account);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Entry("Administration").IsVisible);
+        menu.Hide();
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Exit_Olympus_asks_first_and_only_the_Exit_Olympus_button_closes_the_app()
+    {
+        using var db = TestDatabase.Create();
+        var main = NewMain();
+        var closed = 0;
+        main.CloseApplication = () => closed++;
+        var (window, host) = DialogProbe.Show(main.Dialog);
+
+        main.ExitCommand.Execute(null);
+        Assert.True(IsAsking(host));
+        Assert.Contains(host.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Exit Olympus?");
+        Assert.Equal(0, closed);
+
+        Press(host, "Cancel");
+        Assert.False(IsAsking(host));
+        Assert.Equal(0, closed);
+
+        main.ExitCommand.Execute(null);
+        Assert.True(IsAsking(host));
+        Press(host, "Exit Olympus");
+        Assert.Equal(1, closed);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Escape_cancels_Exit_Olympus()
+    {
+        using var db = TestDatabase.Create();
+        var main = NewMain();
+        var closed = 0;
+        main.CloseApplication = () => closed++;
+        var (window, host) = DialogProbe.Show(main.Dialog);
+
+        main.ExitCommand.Execute(null);
+        Assert.True(IsAsking(host));
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(IsAsking(host));
+        Assert.Equal(0, closed);
+        window.Close();
+    }
+
+    /// <summary>
+    /// True while the host shows a dialog. A closed dialog stays in the tree while it fades out, but ShadUI's
+    /// DialogHost makes its dialog surface (Border#DialogContent) stop taking clicks as soon as it closes.
+    /// </summary>
+    private static bool IsAsking(DialogHost host)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return host.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DialogContent").IsHitTestVisible;
+    }
+
+    /// <summary>Clicks the open dialog's button with this text.</summary>
+    private static void Press(DialogHost host, string text)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var button = host.GetVisualDescendants().OfType<Button>()
+            .First(b => (b.Content as string)?.Trim() == text && b.IsEffectivelyVisible);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
     }
 }

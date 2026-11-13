@@ -23,7 +23,10 @@ public partial class LoginViewModel : PageViewModel
 
     public string[] LoginParameters => new[] { UsernameText, PasswordText };
 
-    /// <summary>True while the sign-in password check runs (Sign In is disabled meanwhile).</summary>
+    /// <summary>
+    /// True while a password is being checked: the sign-in check, or saving a new password (which checks the current
+    /// one again). Sign In and Save and Sign In are disabled meanwhile.
+    /// </summary>
     [ObservableProperty] private bool _isCheckingPassword;
 
     // ------------------------------------------------------------- password change step
@@ -67,7 +70,7 @@ public partial class LoginViewModel : PageViewModel
     /// </summary>
     public User? TryCompletePasswordChange()
     {
-        if (PendingAccount is not { } account) return null;
+        if (PendingAccount is not { } account || IsCheckingPassword) return null;
         PasswordChangeMessage = null;
 
         if (UserManager.PasswordProblem(NewPassword) is { } problem)
@@ -82,6 +85,7 @@ public partial class LoginViewModel : PageViewModel
             return null;
         }
 
+        IsCheckingPassword = true;
         try
         {
             // The password typed at sign-in is checked again, so the change can't be made for another account.
@@ -97,6 +101,10 @@ public partial class LoginViewModel : PageViewModel
         {
             Services.LogService.Error("The new password could not be saved", e);
             PasswordChangeMessage = "The new password could not be saved. Please try again.";
+        }
+        finally
+        {
+            IsCheckingPassword = false;
         }
 
         return null;

@@ -151,7 +151,7 @@ flowchart TB
 
 * `MainViewModel.CurrentPage` is either the `LoginViewModel` or the `HomeViewModel`.
 * `HomeViewModel.CurrentView` is the page shown inside the sidebar layout; `CurrentPageName` names it and `CurrentRoute` (its name as text) is bound to `Sidebar.CurrentRoute`, so ShadUI highlights the `SidebarItem` whose `Route` matches (a `SidebarItem` is a `RadioButton`). The `GoTo…` commands (one per sidebar page, e.g. `GoToDashboard`, `GoToEquipmentManager`, `GoToQualityControl`, `GoToDicomViewer`; physicist pages return early unless `CanOpenPhysicistApplications`) ask `PageFactory.GetPageViewModel(ApplicationPageNames)` for the page through one `Open(page, title)` helper.
-* **Page groups** (`SidebarPageGroup`): Physics Testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation Safety (Shielding, Dosimetry), Physics Tools (DICOM Viewer, Resources). A header toggles `IsExpanded` and opens no page; `Open` opens the group holding the new page (sidebar, Ctrl+K search, start page). Open state lasts for the sign-in. A closed group holding the current page highlights its header (`IsHighlighted`, bound one-way to the header's `IsChecked`; headers have their own `GroupName` so a click never unchecks the current page). Dashboard and the Client Report Viewer stay top-level. Work out the group from the page *name*, never the view model type: `ClientReportViewerViewModel` inherits `EquipmentManagerViewModel`.
+* **Flat sidebar**: every page the account may open is always listed, under the section labels PHYSICS TESTING (Equipment Manager, QC, Follow-ups, Test Equipment), RADIATION SAFETY (Shielding, Dosimetry), PHYSICS TOOLS (DICOM Viewer, Resources, Test Suites, Report Templates) and CLIENT APPLICATIONS (Client Report Viewer); Dashboard sits above them with no label. Labels are plain text (`SectionLabel`), hidden when the sidebar is collapsed; nothing opens or closes. The highlight is `CurrentRoute` alone. The sidebar's foot is one account button (`HomeView`: initials, name, role) whose menu holds Settings, Administration (administrators only, set when the menu opens), Sign out and Exit Olympus… (`MainViewModel.ExitCommand`, which asks first).
 * `ViewLocator` turns a view model into its view by replacing "ViewModel" with "View" in the type name (`Olympus_2.ViewModels.ShieldingViewModel` → `Olympus_2.Views.ShieldingView`).
 * `HomeViewModel.ShowStartPage()` starts physicists and administrators on the Dashboard and clients on the Client Report Viewer.
 
@@ -1040,7 +1040,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 |---|---|---|
 | `MainViewModel` | `MainWindow` | `CurrentPage` (login or home), `CurrentUser`, `IsAdministrator`, `CanUsePhysicistApplications`, `Login`, `Logout`, `Exit`, `RefreshCurrentUser`. |
 | `LoginViewModel` | `LoginView` | Two steps: sign in, then (when flagged) choose a new password (`BeginPasswordChange`, `TryCompletePasswordChange`, `CancelPasswordChange`). |
-| `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CurrentPageName`, `CurrentRoute`; page groups `PhysicsTesting`, `RadiationSafety`, `PhysicsTools` (`SidebarPageGroup`, §2.3); `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
+| `HomeViewModel` | `HomeView` | Sidebar and `CurrentView`; `GoTo…` commands; `CurrentPageName`, `CurrentRoute` (flat sidebar, §2.3); `CanOpenPhysicistApplications`, `CanOpenAdmin`. |
 | `PageViewModel` / `ViewModelBase` | — | Base classes (`ObservableObject`). `ViewModelBase` (every page, dialog and child view model) has `Loading` (`LoadState`), `NotifyUser`, `Attempt` / `Try` / `AttemptAsync` / `TryAsync` (§14.1). |
 
 ### 11.2 Pages
@@ -1062,7 +1062,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | Test Suites | `TestSuitesViewModel` (+ `Designer/*`) | §8.20. |
 | Report Templates | `ReportTemplatesViewModel` (+ `Reporting/*`) | §8.22. |
 
-Sidebar order and visibility (`Views/HomeView.axaml`): PHYSICIST APPLICATIONS (Administrator, Physicist) — Dashboard, Equipment Manager, Shielding, Daily QC, Follow-ups, Dosimetry, DICOM Viewer, Test Equipment, Resources; CLIENT APPLICATIONS (everyone) — Client Report Viewer; then the footer buttons Settings (everyone) and, for administrators only, Admin, Test Suites and Report Templates. End-user guides per page: [docs/user-guide/](docs/user-guide/README.md).
+Sidebar order and visibility (`Views/HomeView.axaml`): Dashboard; PHYSICS TESTING — Equipment Manager, QC, Follow-ups, Test Equipment; RADIATION SAFETY — Shielding, Dosimetry; PHYSICS TOOLS — DICOM Viewer, Resources, and for administrators only Test Suites and Report Templates (all of these for Administrator and Physicist accounts); CLIENT APPLICATIONS (everyone) — Client Report Viewer. At the foot, the account button's menu: Settings (everyone), Administration (administrators only), Sign out, Exit Olympus…. End-user guides per page: [docs/user-guide/](docs/user-guide/README.md).
 
 ### 11.3 Equipment Manager in detail
 

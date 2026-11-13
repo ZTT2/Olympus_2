@@ -116,10 +116,23 @@ public partial class MainViewModel : PageViewModel
         GoToLogin();
     }
 
-    /// <summary>Closes Olympus completely (from the sidebar menu, which is already a deliberate choice).</summary>
+    /// <summary>
+    /// Exit Olympus… in the account menu: always asks first. Only Exit Olympus closes the app; Cancel, Esc or a
+    /// click outside the dialog leaves it open.
+    /// </summary>
     [RelayCommand]
-    private void Exit() => ExitApplication();
-    
+    private void Exit()
+    {
+        Dialog.CreateDialog("Exit Olympus?", "Olympus closes on this computer. Everything you have saved stays in the database.")
+            .WithPrimaryButton("Exit Olympus", () => CloseApplication())
+            .WithCancelButton("Cancel")
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>What confirming Exit Olympus does. Tests replace it so they can see it run without closing the test host.</summary>
+    internal Action CloseApplication { get; set; } = ExitApplication;
+
     [RelayCommand]
     private void ExitApplicationDialog()
     {

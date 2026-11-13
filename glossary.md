@@ -414,11 +414,10 @@ use the **canonical term**.
 | Visible sites | The sites the signed-in account can see: all for administrators and physicists, assigned sites for clients. | | `ClientAccess.VisibleSiteIds` |
 | Sign in / sign out | Starting and ending a session in the app. *Avoid:* log in, log out, login. | Sign In; Sign out (see drift for the code names) | `UserAuthentication.SignIn`, `Logout`; `LoginViewModel` |
 | Password change required | The flag that makes an account choose a new password before sign-in completes. *Avoid:* password reset (for the flag). | Choose a new password | `Users.PasswordResetFlag`; `User.PasswordResetRequired` |
-| Physicist applications / client applications | The two sidebar groups of pages, by access level. *Avoid:* page group (for these). | PHYSICIST APPLICATIONS, CLIENT APPLICATIONS | `CanUsePhysicistApplications` |
-| Page group | A sidebar header that opens and closes to show the pages under it; not a page. Opens by itself when one of its pages becomes the current page; when closed, its header is highlighted if it holds the current page. *Avoid:* sidebar group, section, menu. | the headers below | `SidebarPageGroup`; `HomeViewModel.PageGroups` |
-| Physics Testing | Page group: Equipment Manager, QC, Follow-ups, Test Equipment. | Physics Testing | `HomeViewModel.PhysicsTesting` |
-| Radiation Safety | Page group: Shielding, Dosimetry. | Radiation Safety | `HomeViewModel.RadiationSafety` |
-| Physics Tools | Page group: DICOM Viewer, Resources. | Physics Tools | `HomeViewModel.PhysicsTools` |
+| Physicist applications / client applications | The pages by access level: physicist applications (Dashboard and the Physics testing, Radiation safety and Physics tools sections) for administrators and physicists, client applications for everyone. *Avoid:* page group (for these). | CLIENT APPLICATIONS (section label); physicist applications have no label of their own | `CanUsePhysicistApplications` |
+| Sidebar section | A labelled run of pages in the flat sidebar: Physics testing (Equipment Manager, QC, Follow-ups, Test Equipment), Radiation safety (Shielding, Dosimetry), Physics tools (DICOM Viewer, Resources, Test Suites, Report Templates), Client applications (Client Report Viewer); Dashboard sits above them unlabelled. The label is plain text, hidden when the sidebar is collapsed; nothing opens or closes. Replaced the page groups. *Avoid:* page group, sidebar group, menu, bare "section". | PHYSICS TESTING, RADIATION SAFETY, PHYSICS TOOLS, CLIENT APPLICATIONS | `HomeView.axaml` (`TextBlock.SectionLabel`) |
+| Account button · account menu | The button at the foot of the sidebar showing the signed-in account's initials, name and role (initials only when the sidebar is collapsed), and the menu it opens: Settings, Administration (administrators only), Sign out, Exit Olympus…. *Avoid:* user menu, profile menu, footer buttons. | Account (tooltip) | `HomeView` (`AccountButton`, `OnAccountMenuOpening`), `User.Initials` |
+| Exit Olympus | Closing the app from the account menu. Always asks first ("Exit Olympus?"; Exit Olympus / Cancel; Esc cancels). The login screen's Exit button and the window's close button are separate paths. *Avoid:* quit, close app. | Exit Olympus… (menu), Exit Olympus? (dialog) | `MainViewModel.ExitCommand`, `CloseApplication` |
 | Current page | The page shown in the home layout, highlighted in the sidebar. | | `HomeViewModel.CurrentPageName`, `CurrentRoute` (= `Sidebar.CurrentRoute`; each `SidebarItem.Route` is its page name) |
 
 ## App structure
@@ -432,7 +431,7 @@ use the **canonical term**.
 | Unit tab view model | The child view model of one tab of the selected unit, with its own load state and banner. The Reports and Shielding Designs tabs, and the Performance and Reference Comparisons tabs inside Testing, read when first shown for the unit; the Test Results and Images tabs read when the unit is selected. | Test Results, Performance, Reference Comparisons, Images, Reports, Shielding Designs tabs | `UnitTestingViewModel`, `UnitImagesViewModel`, `UnitReportsViewModel`, `UnitDesignsViewModel` |
 | Selected unit details | The values the Unit Details panel shows for the selected unit, as one record; null when no unit is selected. | Unit Details | `SelectedUnitDetails`, `EquipmentManagerViewModel.SelectedUnit` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
-| Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (tooltip) | `AdminViewModel`; `ApplicationPageNames.Admin` |
+| Admin page | Accounts, backups, test intervals, audit trail and demonstration data. | Administration (account menu) | `AdminViewModel`; `ApplicationPageNames.Admin` |
 | Unit tab | A tab of the selected unit: Details, Test Results, Performance, Reference Comparisons, Reports, Images (plus Shielding Designs in the Client Report Viewer). | Test Results (both views) | `SelectedUnitTabIndex` |
 | Unit editor | Dialog to add or edit a unit. | | `UnitEditorViewModel` |
 | Dialog | A modal window opened from a page through its `DialogManager`. | | ShadUI `DialogManager` |
@@ -500,7 +499,8 @@ Words that mean several things. Always qualify them.
 | session | test session; time signed in is a "sign-in" |
 | window | window/level (image grey scale) · the app window · viewer window or side panel window (see those rows); a viewer image area is a "pane" |
 | series | imported series (DICOM Viewer, not saved) · image series (saved to a unit: test series or artifact record); never a test session |
-| group | sidebar group (PHYSICIST / CLIENT APPLICATIONS headings) · page group (Physics Testing, Radiation Safety, Physics Tools) · modality group · suite group (a suite test's Group in the Outline; code `SuiteTest.Section`) |
+| group | modality group · suite group (a suite test's Group in the Outline; code `SuiteTest.Section`); the sidebar has sections, not groups (see Sidebar section) |
+| section | test protocol Section (`TestDefinition.Section`) · barrier section · formula guide section · header summary section · sidebar section (PHYSICS TESTING…); always qualify |
 | reference | formula reference (a `{path}` variable in a formula) · reference model (baseline specification of a make and model) · reference field · regulatory reference (a cited rule, `DataSource`); never bare "reference" |
 | condition | static condition (`when`) · applies condition (`applies`) |
 | export | CSV export (Export CSV… for one table · Export Input Pages… for every table of a session; both write page values) · Export PDF (a test report) · Export (a template file on the Report Templates page) |
@@ -543,7 +543,7 @@ code and on screen when the area is next touched (it needs a build and tests), t
 | `TestProtocol` / "Protocol:" label | The legacy name of a test suite; `TestSessions.ProtocolName` / `ProtocolVersion` hold the suite name and version number. The reports and the testing screens use suites; `TestProtocol`, `TestProtocolService` and `TestEvaluator` remain as the legacy reader and mapper. | Test suite; remove the legacy reader and mapper once no protocol file is read. |
 | `Annotation.Label` | In code "label" is the name the user gives a measurement; on screen and in docs "measurement label" is the block drawn beside the shape. | Keep the code name; say "name" for what the user gives a measurement, and "measurement label" only for the block on the image. |
 | `Release.ReportTemplate`, `TestSessions.ReportTemplate` | The text column (a layout name, always `standard`) is still written from the release but is no longer read; the template version is `TemplateVersionID` on release items and test sessions. | Keep the column (additive schema); remove this row when the column is dropped. |
-| Admin page | Tooltip says "Administration"; page and code say Admin. | Minor; leave. |
+| Admin page | The account menu says "Administration"; page and code say Admin. | Minor; leave. |
 | Serial No. / Model No. | Short forms of Serial Number / Model Number in grids. | Acceptable abbreviations. |
 | Test Suites page path | The spec (section 10) names `ViewModels/TestSuitesViewModel.cs`; the code is `ViewModels/Designer/TestSuitesViewModel.cs`. | Keep the code path; fix the spec when it is next edited. |
 | `SuiteTest.Section` and "section" in code | The code and JSON call a suite test's group a section (`SuiteTest.Section`, `OutlineSectionViewModel`, `TestPatterns`' `Section`); the screen says Group. | Keep the code and JSON names; say "group" in the UI and docs. |

@@ -366,8 +366,8 @@
     <Thickness x:Key="SidebarHeaderMargin">4,8</Thickness>
     <Thickness x:Key="SidebarHeaderTextMargin">8,0,4,0</Thickness>
     <Thickness x:Key="SidebarSeparatorGap">0,0,0,8</Thickness>
-    <Thickness x:Key="SidebarSectionGap">0,0,0,12</Thickness>
-    <Thickness x:Key="SidebarGroupLabelMargin">12,4</Thickness>
+    <!-- Sidebar section label (PHYSICS TESTING…): SpaceMd above it, SpaceXs below -->
+    <Thickness x:Key="SidebarGroupLabelMargin">12,12,12,4</Thickness>
     <Thickness x:Key="SidebarFooterMargin">8,12</Thickness>
     <x:Double x:Key="SearchBoxWidth">480</x:Double>
     <!-- Top inset of every tab of the selected unit (Equipment Manager, Client Report Viewer) -->
@@ -379,17 +379,19 @@
     <x:Double x:Key="IconSizeSm">16</x:Double>
     <x:Double x:Key="IconSizeMd">20</x:Double>
     <x:Double x:Key="IconButtonSize">36</x:Double>
-    <!-- Width of the sidebar when collapsed: a strip of page and page group icons (names in tooltips) -->
-    <x:Double x:Key="SidebarCollapsedWidth">56</x:Double>
+    <!-- Width of the sidebar when collapsed: a strip of page icons and the account avatar (names in tooltips) -->
+    <x:Double x:Key="SidebarCollapsedWidth">96</x:Double>
     <!-- Width of the expanded sidebar -->
     <x:Double x:Key="SidebarWidth">360</x:Double>
     <!-- Height of a list or grid row -->
     <x:Double x:Key="RowHeight">58</x:Double>
     <!-- Height of a two-line list or grid row -->
     <x:Double x:Key="RowHeightTall">78</x:Double>
-    <!-- Sidebar footer (exit, settings, admin): 1.5× the usual icon buttons -->
-    <x:Double x:Key="SidebarFooterButtonSize">54</x:Double>
-    <x:Double x:Key="SidebarFooterIconSize">24</x:Double>
+    <!-- Account button at the foot of the sidebar: its avatar (Border.Avatar.Large) and the longest name or role
+         line before it is trimmed (SidebarWidth less the margins, padding and avatar) -->
+    <x:Double x:Key="AvatarSizeLg">32</x:Double>
+    <CornerRadius x:Key="AvatarCornerRadiusLg">16</CornerRadius>
+    <x:Double x:Key="SidebarAccountTextMaxWidth">260</x:Double>
     <x:Double x:Key="FormFieldWidth">300</x:Double>
     <x:Double x:Key="PhotoSize">280</x:Double>
     <!-- Photo / placeholder in a page's summary header (Shielding, Resources) -->

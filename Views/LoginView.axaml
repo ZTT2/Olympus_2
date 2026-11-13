@@ -105,6 +105,7 @@
                     <Button Grid.Column="2"
                             Classes="Primary"
                             IsVisible="{Binding IsPasswordChangeRequired}"
+                            IsEnabled="{Binding !IsCheckingPassword}"
                             Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
                             CommandParameter="{Binding LoginParameters}">
                         <StackPanel Classes="ButtonContent">

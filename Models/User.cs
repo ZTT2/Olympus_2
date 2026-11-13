@@ -48,6 +48,21 @@ public class User
 
     public string AccessLevelName => AccessLevels.Name(AccessLevel);
 
+    /// <summary>Up to two capital letters from <see cref="DisplayName"/> ("Jane Smith" → "JS"), for the account button.</summary>
+    public string Initials
+    {
+        get
+        {
+            var parts = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length switch
+            {
+                0 => "?",
+                1 => parts[0][..1].ToUpperInvariant(),
+                _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant(),
+            };
+        }
+    }
+
     public string LastLoginDisplay =>
         LastLogin?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture) ?? "Never";
 

@@ -175,9 +175,9 @@ writes an `Open page <page>` line for each page it opens (§6.5).
 ### 4.3 Navigation
 
 `MainViewModel.CurrentPage` is the login page or `HomeViewModel`; `HomeViewModel.CurrentView` is the
-page inside the sidebar layout, chosen by `GoTo…` commands through `PageFactory`. Sidebar pages sit at the top level
-(Dashboard, Client Report Viewer) or in page groups (`SidebarPageGroup`: Physics Testing, Radiation Safety,
-Physics Tools), which `HomeViewModel` opens for the current page; the highlight follows `CurrentRoute`. `ViewLocator` maps
+page inside the sidebar layout, chosen by `GoTo…` commands through `PageFactory`. The sidebar is flat: every page
+the account may open is always listed under a section label (Physics testing, Radiation safety, Physics tools,
+Client applications; Dashboard above them); the highlight follows `CurrentRoute`. `ViewLocator` maps
 `XViewModel` → `XView` by name. Physicists and administrators start on the Dashboard, client
 accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 `EquipmentManagerViewModel` and switches it to read-only, so both share one implementation.

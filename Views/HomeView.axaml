@@ -14,11 +14,13 @@
     <Grid ColumnDefinitions="Auto,*" Background="{DynamicResource WindowBackgroundColor}">
 
         <!-- ============ Sidebar ============ -->
+        <!-- Flat: every page the account may open is always listed, under its section label. -->
         <shadUi:Sidebar Grid.Column="0"
                         Background="{DynamicResource SidebarBackgroundColor}"
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="0,0,1,0"
                         CurrentRoute="{Binding CurrentRoute}"
+                        Width="{DynamicResource SidebarWidth}"
                         MinWidth="{DynamicResource SidebarCollapsedWidth}"
                         Expanded="{Binding #Toggler.IsChecked}">
 
@@ -28,18 +30,11 @@
                                    Background="Transparent"
                                    Source="../Assets/Icons/Olympus Icon.png"
                                    Margin="{DynamicResource SidebarLogoMargin}" />
-                    <StackPanel Grid.Column="1"
-                                IsVisible="{Binding #Toggler.IsChecked}"
-                                VerticalAlignment="Center"
-                                Margin="{DynamicResource SidebarHeaderTextMargin}"
-                                Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="PanelTitle"
-                                   TextTrimming="CharacterEllipsis"
-                                   Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
-                        <TextBlock Classes="Hint"
-                                   TextTrimming="CharacterEllipsis"
-                                   Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Role}" />
-                    </StackPanel>
+                    <TextBlock Grid.Column="1"
+                               Classes="PanelTitle"
+                               IsVisible="{Binding #Toggler.IsChecked}"
+                               Margin="{DynamicResource SidebarHeaderTextMargin}"
+                               Text="OLYMPUS" />
                 </Grid>
             </shadUi:Sidebar.Header>
 
@@ -48,13 +43,7 @@
 
                 <!-- Administrators and physicists only; clients see just the client applications -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"
-                            Margin="{DynamicResource SidebarSectionGap}"
                             IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}">
-                    <TextBlock Classes="GroupLabel"
-                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="PHYSICIST APPLICATIONS" />
-
                     <shadUi:SidebarItem Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
                                         ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -64,167 +53,109 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
-                    <!-- Physics Testing page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
-                         their own so clicking one never clears the current page's highlight. -->
-                    <shadUi:SidebarItem GroupName="PageGroupHeader.PhysicsTesting"
-                                        HorizontalContentAlignment="Stretch"
-                                        Command="{Binding PhysicsTesting.ToggleCommand}"
-                                        IsChecked="{Binding PhysicsTesting.IsHighlighted, Mode=OneWay}"
-                                        ToolTip.Tip="Physics Testing" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="PHYSICS TESTING" />
+                    <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                                        ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="FlaskConical" />
+                                <LucideIcon Kind="Factory" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="Physics Testing" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding PhysicsTesting.ChevronIcon}" />
-                        </Grid>
                     </shadUi:SidebarItem>
-                    <Border Classes="SidebarSubItems"
-                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
-                            IsVisible="{Binding PhysicsTesting.IsExpanded}">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
-                                                ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="Factory" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="QC" Route="QualityControl" Command="{Binding GoToQualityControlCommand}"
-                                                ToolTip.Tip="QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="ListChecks" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
-                                                ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="Wrench" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
-                                                ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="Gauge" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                        </StackPanel>
-                    </Border>
+                    <shadUi:SidebarItem Content="QC" Route="QualityControl" Command="{Binding GoToQualityControlCommand}"
+                                        ToolTip.Tip="QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ClipboardCheck" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
+                                        ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Wrench" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
+                                        ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Gauge" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
 
-                    <!-- Radiation Safety page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
-                         their own so clicking one never clears the current page's highlight. -->
-                    <shadUi:SidebarItem GroupName="PageGroupHeader.RadiationSafety"
-                                        HorizontalContentAlignment="Stretch"
-                                        Command="{Binding RadiationSafety.ToggleCommand}"
-                                        IsChecked="{Binding RadiationSafety.IsHighlighted, Mode=OneWay}"
-                                        ToolTip.Tip="Radiation Safety" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="RADIATION SAFETY" />
+                    <shadUi:SidebarItem Content="Shielding" Route="Shielding" Command="{Binding GoToShieldingCommand}"
+                                        ToolTip.Tip="Shielding" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="Radiation" />
+                                <LucideIcon Kind="ShieldCheck" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="Radiation Safety" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding RadiationSafety.ChevronIcon}" />
-                        </Grid>
                     </shadUi:SidebarItem>
-                    <Border Classes="SidebarSubItems"
-                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
-                            IsVisible="{Binding RadiationSafety.IsExpanded}">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <shadUi:SidebarItem Content="Shielding" Route="Shielding" Command="{Binding GoToShieldingCommand}"
-                                                ToolTip.Tip="Shielding" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="ShieldCheck" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="Dosimetry" Route="Dosimetry" Command="{Binding GoToDosimetryCommand}"
-                                                ToolTip.Tip="Dosimetry" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="Activity" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                        </StackPanel>
-                    </Border>
+                    <shadUi:SidebarItem Content="Dosimetry" Route="Dosimetry" Command="{Binding GoToDosimetryCommand}"
+                                        ToolTip.Tip="Dosimetry" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Activity" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
 
-                    <!-- Physics Tools page group: the header opens and closes it (SidebarPageGroup). Headers have a radio group of
-                         their own so clicking one never clears the current page's highlight. -->
-                    <shadUi:SidebarItem GroupName="PageGroupHeader.PhysicsTools"
-                                        HorizontalContentAlignment="Stretch"
-                                        Command="{Binding PhysicsTools.ToggleCommand}"
-                                        IsChecked="{Binding PhysicsTools.IsHighlighted, Mode=OneWay}"
-                                        ToolTip.Tip="Physics Tools" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="PHYSICS TOOLS" />
+                    <shadUi:SidebarItem Content="DICOM Viewer" Route="DicomViewer" Command="{Binding GoToDicomViewerCommand}"
+                                        ToolTip.Tip="DICOM Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
-                                <LucideIcon Kind="Toolbox" />
+                                <LucideIcon Kind="ScanLine" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="Physics Tools" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <LucideIcon Grid.Column="1" Classes="SidebarGroupChevron" Kind="{Binding PhysicsTools.ChevronIcon}" />
-                        </Grid>
                     </shadUi:SidebarItem>
-                    <Border Classes="SidebarSubItems"
-                            Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
-                            IsVisible="{Binding PhysicsTools.IsExpanded}">
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <shadUi:SidebarItem Content="DICOM Viewer" Route="DicomViewer" Command="{Binding GoToDicomViewerCommand}"
-                                                ToolTip.Tip="DICOM Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="ScanLine" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="Resources" Route="Resource" Command="{Binding GoToResourcesCommand}"
-                                                ToolTip.Tip="Resources" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="Book" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <!-- Administrators only, like the footer shortcuts -->
-                            <shadUi:SidebarItem Content="Test Suites" Route="TestSuites" Command="{Binding GoToTestSuitesCommand}"
-                                                IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
-                                                ToolTip.Tip="Test Suites" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="ListChecks" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                            <shadUi:SidebarItem Content="Report Templates" Route="ReportTemplates" Command="{Binding GoToReportTemplatesCommand}"
-                                                IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
-                                                ToolTip.Tip="Report Templates" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                                <shadUi:SidebarItem.Icon>
-                                    <Viewbox>
-                                        <LucideIcon Kind="FileText" />
-                                    </Viewbox>
-                                </shadUi:SidebarItem.Icon>
-                            </shadUi:SidebarItem>
-                        </StackPanel>
-                    </Border>
+                    <shadUi:SidebarItem Content="Resources" Route="Resource" Command="{Binding GoToResourcesCommand}"
+                                        ToolTip.Tip="Resources" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Book" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <!-- Administrators only -->
+                    <shadUi:SidebarItem Content="Test Suites" Route="TestSuites" Command="{Binding GoToTestSuitesCommand}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                                        ToolTip.Tip="Test Suites" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ListChecks" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Report Templates" Route="ReportTemplates" Command="{Binding GoToReportTemplatesCommand}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
+                                        ToolTip.Tip="Report Templates" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="FileText" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                 </StackPanel>
 
-                <TextBlock Classes="GroupLabel"
+                <TextBlock Classes="SectionLabel"
                            IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                            Margin="{DynamicResource SidebarGroupLabelMargin}"
                            Text="CLIENT APPLICATIONS" />
-
                 <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
                                     ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                     <shadUi:SidebarItem.Icon>
@@ -236,52 +167,56 @@
             </StackPanel>
 
             <shadUi:Sidebar.Footer>
-                <!-- Icon-only buttons; they wrap into a column when the sidebar is collapsed -->
-                <WrapPanel Margin="{DynamicResource SidebarFooterMargin}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
-                    <Button Name="ExitMenuButton"
-                            Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Sign out or exit Olympus">
-                        <LucideIcon Kind="LogOut" />
-                        <Button.Flyout>
-                            <MenuFlyout Placement="TopEdgeAlignedLeft">
-                                <MenuItem Header="Sign out" Click="OnLogoutClick">
-                                    <MenuItem.Icon>
-                                        <LucideIcon Kind="UserX" Size="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Header="Exit Olympus" Click="OnExitClick">
-                                    <MenuItem.Icon>
-                                        <LucideIcon Kind="Power" Size="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <Button Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Settings"
-                            Command="{Binding GoToSettingsCommand}">
-                        <LucideIcon Kind="Settings" />
-                    </Button>
-                    <!-- Administrators only (access level 0) -->
-                    <Button Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Administration"
-                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
-                            Command="{Binding GoToAdminCommand}">
-                        <LucideIcon Kind="UserCog" />
-                    </Button>
-                    <Button Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Test Suites"
-                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
-                            Command="{Binding GoToTestSuitesCommand}">
-                        <LucideIcon Kind="ListChecks" />
-                    </Button>
-                    <Button Classes="Ghost IconButton SidebarFooterButton"
-                            ToolTip.Tip="Report Templates"
-                            IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsAdministrator}"
-                            Command="{Binding GoToReportTemplatesCommand}">
-                        <LucideIcon Kind="FileText" />
-                    </Button>
-                </WrapPanel>
+                <!-- Account menu: who is signed in; Settings, Administration, Sign out and Exit Olympus… -->
+                <Button Name="AccountButton"
+                        Classes="Ghost SidebarAccountButton"
+                        Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
+                        Margin="{DynamicResource SidebarFooterMargin}"
+                        ToolTip.Tip="Account">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Border Grid.Column="0" Classes="Avatar Large">
+                            <TextBlock Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Initials}" />
+                        </Border>
+                        <StackPanel Grid.Column="1"
+                                    IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                                    VerticalAlignment="Center"
+                                    Margin="{DynamicResource SidebarHeaderTextMargin}"
+                                    Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="FieldValue"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
+                            <TextBlock Classes="Hint"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Role}" />
+                        </StackPanel>
+                    </Grid>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="TopEdgeAlignedLeft">
+                            <MenuItem Header="Settings" Command="{Binding GoToSettingsCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Settings" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <!-- Administrators only: shown or hidden each time the menu opens -->
+                            <MenuItem Name="AdministrationMenuItem" Header="Administration" Command="{Binding GoToAdminCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="UserCog" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Sign out" Click="OnLogoutClick">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Exit Olympus…" Classes="Destructive" Click="OnExitClick">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Power" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
             </shadUi:Sidebar.Footer>
         </shadUi:Sidebar>
 

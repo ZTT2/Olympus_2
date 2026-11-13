@@ -366,6 +366,48 @@ public class LoadStateTests
         Assert.Equal("Admin", GlobalConfig.currentUser?.Username);
     }
 
+    [AvaloniaFact]
+    public void Save_and_Sign_In_sets_IsCheckingPassword_and_a_second_save_meanwhile_does_nothing()
+    {
+        using var db = TestDatabase.Create();                           // the default Admin must choose a new password
+        var login = new LoginViewModel();
+        HomeViewModel? home = null;
+        PageFactory? factory = null;
+        factory = new PageFactory(name => name switch
+        {
+            ApplicationPageNames.Login => login,
+            ApplicationPageNames.Home => home ??= new HomeViewModel(factory!),
+            _ => new DashboardViewModel()
+        });
+        var main = new MainViewModel(factory);
+        login.UsernameText = "Admin";
+        login.PasswordText = "Admin";                                   // typed at sign-in; the save checks it again
+        main.LoginCommand.Execute(login.LoginParameters);
+        Assert.True(login.IsPasswordChangeRequired);
+        login.NewPassword = login.ConfirmNewPassword = "brand-new";
+
+        var changes = new List<bool>();
+        User? secondSave = null;
+        var secondTried = false;
+        login.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(LoginViewModel.IsCheckingPassword)) return;
+            changes.Add(login.IsCheckingPassword);
+            if (!login.IsCheckingPassword || secondTried) return;
+            secondTried = true;
+            secondSave = login.TryCompletePasswordChange();         // a second click while the first save runs
+        };
+
+        main.LoginCommand.Execute(login.LoginParameters);
+
+        Assert.Equal(new[] { true, false }, changes);
+        Assert.True(secondTried);
+        Assert.Null(secondSave);
+        Assert.False(login.IsCheckingPassword);
+        Assert.IsType<HomeViewModel>(main.CurrentPage);
+        Assert.Equal("Admin", GlobalConfig.currentUser?.Username);
+    }
+
     [Fact]
     public void CheckPassword_does_not_sign_anyone_in()
     {
