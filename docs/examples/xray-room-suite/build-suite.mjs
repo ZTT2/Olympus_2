@@ -58,14 +58,16 @@ const ese = (kv, mas, thick) =>
   `0.0087 times ${mas} times ${fitAt(kv)} times (40 / ({sid} - ${thick} / 2.54 - ${irDistance}))^2 times {data.setup.geometry.eseFactor.1}`;
 
 // ---------------------------------------------------------------- input pages
-const exposureColumns = (kvNom, mas, msNom) => [
+// The app calculates only the columns a test formula reads (PageEvaluator); a calculated column nobody reads would show
+// blank. So the mR column goes only in the kVp sweep, where the output at 40 in reads it.
+const exposureColumns = (kvNom, mas, msNom, withMr = false) => [
   reading('kvNom', 'Nominal kVp', 'kV', { defaults: kvNom }),
   reading('mas', 'Nominal mAs', 'mAs', { defaults: mas }),
   reading('msNom', 'Nominal time', 'ms', { defaults: msNom }),
   reading('kvMeas', 'Measured kVp', 'kV', { demo: kvNom.map((k, i) => round(k * (1 + (i % 3 - 1) * 0.012), 1)) }),
   reading('kerma', 'Air kerma', 'mGy', { demo: kvNom.map((k, i) => round(mas[i] * demoOut(k) * (1 + (i % 2 ? 0.01 : -0.01)), 4)) }),
   reading('msMeas', 'Measured time', 'ms', { demo: msNom.map((m, i) => round(m * (1 + (i % 2 ? 0.01 : -0.008)), 1)) }),
-  calc('mR', 'Exposure', 'mR', '{kerma} / 0.00877', 1),
+  ...(withMr ? [calc('mR', 'Exposure', 'mR', '{kerma} / 0.00877', 1)] : []),
   calc('kvErr', 'kVp error', '%', '({kvMeas} - {kvNom}) / {kvNom} times 100', 1),
   calc('kvAbs', 'kVp error (absolute)', '%', 'abs({kvErr})', 1),
 ];
@@ -93,7 +95,7 @@ const pages = [
       {
         id: 'kvSweep', label: 'kVp sweep', rowLabel: 'Step', rows: fixed(KV.map(k => `${k} kVp`)),
         columns: [
-          ...exposureColumns(KV, KV.map(() => 20), [100, 100, 100, 100, 100, 100, 25, 50, 100, 250, 500]),
+          ...exposureColumns(KV, KV.map(() => 20), [100, 100, 100, 100, 100, 100, 25, 50, 100, 250, 500], true),
           reading('hvl', 'Measured HVL', 'mm Al', { demo: KV.map(k => round(HVL_NEW[k] + 0.6, 2)) }),
           calc('hvlOld', 'HVL chart, before June 2006', 'mm Al', chartCases(HVL_OLD), 1),
           calc('hvlNew', 'HVL chart, after June 2006', 'mm Al', chartCases(HVL_NEW), 1),
@@ -177,27 +179,17 @@ const pages = [
       id: 'densities', label: 'Density steps', rowLabel: 'Density', rows: fixed(['-5', '-4', '-3', '-2', '-1', '0', '1', '2', '3', '4', '5']),
       columns: [
         reading('tMas', 'Table mAs', 'mAs'),
-        calc('tChange', 'Table % change', '%', '({tMas} - {data.lgm.densities.tMas.6}) / {data.lgm.densities.tMas.6} times 100', 1),
         choice('tDensity', 'Table density result', ['OK', 'Not OK']), choice('tEse', 'Table ESE result', ['OK', 'Not OK']),
         reading('wMas', 'Wall mAs', 'mAs'),
-        calc('wChange', 'Wall % change', '%', '({wMas} - {data.lgm.densities.wMas.6}) / {data.lgm.densities.wMas.6} times 100', 1),
         choice('wDensity', 'Wall density result', ['OK', 'Not OK']), choice('wEse', 'Wall ESE result', ['OK', 'Not OK']),
       ],
     }],
   },
   {
     id: 'output', name: 'Tube output fitting curve',
-    cells: [
-      calcCell('degree', 'Fit degree', '',
-        'cases(1 "if" {data.output.fit.fitType.1} = "Linear", 2 "if" {data.output.fit.fitType.1} = "Quadratic", 3 "if" {data.output.fit.fitType.1} = "Cubic", 4 "otherwise")', 0),
-      calcCell('c0', 'Fit coefficient: constant', 'mR/mAs', 'polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 0)', 5),
-      calcCell('c1', 'Fit coefficient: kVp', 'mR/mAs per kV', 'polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 1)', 6),
-    ],
-    tables: [oneRow('fit', 'Fit', [
-      choice('fitType', 'Fit type', ['Linear', 'Quadratic', 'Cubic', 'Quartic'], ['Quadratic']),
-      reading('atKv', 'Check the fit at', 'kV', { demo: [80] }),
-      calc('fitted', 'Fitted output', 'mR/mAs', fitAt('{atKv}'), 3),
-    ])],
+    // The degree is a number the physicist enters (1 linear, 2 quadratic, 3 cubic, 4 quartic): a choice would need a
+    // one-row table, and that table would need a reading column with nothing to read.
+    cells: [cell('degree', 'Fit degree (1 linear, 2 quadratic, 3 cubic, 4 quartic)', '', 2)],
   },
   {
     id: 'eseAdult', name: 'Adult manual technique chart', test: 'eseAdult',
@@ -277,7 +269,6 @@ const pages = [
           reading('occ', 'Occupancy factor', '', { defaults: Array(20).fill(1) }),
           calc('radWk', 'Radiography', 'mR/wk', '({radInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.workload.1} / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}', 2),
           calc('fluoroWk', 'Fluoroscopy', 'mR/wk', '({fluoroInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.fluoroWorkload.1} times 60 / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}', 2),
-          calc('totalWk', 'Total', 'mR/wk', '{radWk} + {fluoroWk}', 2),
           text('notes', 'Notes'),
         ],
       },
@@ -391,7 +382,7 @@ const tests = [
     formula: `{data.tube.kvSweep.out40.${i + 1}}`, ...wt('One test per kVp, so the fleet value can average it over all units of this make and model.') })),
   t({ id: 'outputFit', name: 'Tube output fitting curve', section: outS, kind: 'informational', decimals: 4, resultUnit: 'r²',
     formula: 'polyrsq({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree})',
-    ...wt('How well the polynomial fits the output at 40 in against kVp. The ESE charts use the same fit.', ['Pick the fit type on the page (Quadratic is the default).']) }),
+    ...wt('How well the polynomial fits the output at 40 in against kVp. The ESE charts use the same fit.', ['Enter the fit degree on the page: 2 (quadratic) is the spreadsheet default.']) }),
   t({ id: 'tubeHealth', name: 'Estimated tube health', section: outS, kind: 'informational', decimals: 1, resultUnit: '% from fleet mean',
     formula: `max(${healthTerms}) times 100`,
     ...wt('Worst deviation of this tube output from the mean of the other units of the same make and model.', [],
@@ -399,9 +390,12 @@ const tests = [
 
   // Estimated skin exposure
   ...[['eseAdult', 'Adult technique chart'], ['esePeds', 'Pediatric technique chart'], ['eseInfant', 'Infant technique chart']].map(([id, name]) =>
-    t({ id, name, section: eseS, kind: 'informational', decimals: 0, resultUnit: 'views', formula: `count({data.${id}.views.ese})`,
-      ...wt('Record the ESE of each view of the clinic technique chart.', ['Enter the mAs the clinic uses for each view.'],
-        ['The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values.']) })),
+    t({ id, name, section: eseS, kind: 'informational', decimals: 3, resultUnit: 'mGy (highest ESE)',
+      formula: id === 'eseAdult' ? 'max({data.eseAdult.views.eseS}, {data.eseAdult.views.ese}, {data.eseAdult.views.eseL})' : `max({data.${id}.views.ese})`,
+      ...wt('Record the ESE of each view of the clinic technique chart.',
+        [id === 'eseAdult' ? 'Enter the small, normal and large mAs the clinic uses for each view.' : 'Enter the kVp and mAs the clinic uses for each view.'],
+        ['The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.',
+          'Pass/fail against the lower and upper limits needs the limit values.']) })),
 
   // Shielding
   t({ id: 'meterConstancy', name: 'Survey meter constancy', section: shield, resultUnit: 'mR/h', formula: '{data.meter.measured}',

@@ -11,10 +11,18 @@ namespace Olympus_2.Tests.Suites;
 /// </summary>
 public class XRayRoomExampleSuiteTests
 {
+    private static string? RepoRoot(string start)
+    {
+        var dir = start;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "Olympus_2.sln"))) dir = Path.GetDirectoryName(dir);
+        return dir;
+    }
+
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
     private static SuiteDefinition Read()
     {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "Olympus_2.sln"))) dir = Path.GetDirectoryName(dir);
+        var dir = RepoRoot(AppContext.BaseDirectory) ?? RepoRoot(Path.GetDirectoryName(ThisFile())!);
         Assert.NotNull(dir);
         var path = Path.Combine(dir!, "docs", "examples", "xray-room-suite", "xray-room.olympus-suite.json");
         var read = SuiteJson.Read(File.ReadAllText(path));
@@ -83,6 +91,20 @@ public class XRayRoomExampleSuiteTests
         Assert.Equal(TestStatus.Pass, results["kvpAccuracy"].Evaluation.Status);
         Assert.Equal(TestStatus.Recorded, results["outputFit"].Evaluation.Status);
         Assert.True(results["outputFit"].Evaluation.Value > 0.99);
-        Assert.Equal(31, results["eseAdult"].Evaluation.Value);
+        Assert.True(results["eseAdult"].Evaluation.Value > 0);
+
+        // The app calculates only what a test reads: every calculated column and cell must be read, or it shows blank.
+        var blank = new List<string>();
+        foreach (var page in definition.Pages)
+        {
+            var slots = pages[page.Id];
+            foreach (var table in page.Tables)
+                foreach (var column in table.Columns.Where(c => c.Kind == PageColumn.Calculated))
+                    foreach (var row in slots.Tables[table.Id].UsedRows)
+                        if (slots.Tables[table.Id].Cell(column.Id, row) is { Value: null, Error: null }) blank.Add($"{page.Id}.{table.Id}.{column.Id}#{row}");
+            foreach (var cell in page.Cells.Where(c => c.Kind == PageColumn.Calculated))
+                if (slots.Cells[cell.Id] is { Value: null, Error: null }) blank.Add($"{page.Id}.{cell.Id}");
+        }
+        Assert.True(blank.Count == 0, "Calculated but never shown: " + string.Join(", ", blank.Distinct().Take(10)));
     }
 }

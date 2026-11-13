@@ -483,14 +483,6 @@
                 ]
               },
               {
-                "id": "mR",
-                "label": "Exposure",
-                "unit": "mR",
-                "kind": "calculated",
-                "formula": "{kerma} / 0.00877",
-                "decimals": 1
-              },
-              {
                 "id": "kvErr",
                 "label": "kVp error",
                 "unit": "%",
@@ -608,14 +600,6 @@
                   101,
                   99.2
                 ]
-              },
-              {
-                "id": "mR",
-                "label": "Exposure",
-                "unit": "mR",
-                "kind": "calculated",
-                "formula": "{kerma} / 0.00877",
-                "decimals": 1
               },
               {
                 "id": "kvErr",
@@ -1103,14 +1087,6 @@
                 "kind": "reading"
               },
               {
-                "id": "tChange",
-                "label": "Table % change",
-                "unit": "%",
-                "kind": "calculated",
-                "formula": "({tMas} - {data.lgm.densities.tMas.6}) / {data.lgm.densities.tMas.6} times 100",
-                "decimals": 1
-              },
-              {
                 "id": "tDensity",
                 "label": "Table density result",
                 "kind": "choice",
@@ -1133,14 +1109,6 @@
                 "label": "Wall mAs",
                 "unit": "mAs",
                 "kind": "reading"
-              },
-              {
-                "id": "wChange",
-                "label": "Wall % change",
-                "unit": "%",
-                "kind": "calculated",
-                "formula": "({wMas} - {data.lgm.densities.wMas.6}) / {data.lgm.densities.wMas.6} times 100",
-                "decimals": 1
               },
               {
                 "id": "wDensity",
@@ -1170,72 +1138,9 @@
         "cells": [
           {
             "id": "degree",
-            "label": "Fit degree",
-            "kind": "calculated",
-            "formula": "cases(1 \"if\" {data.output.fit.fitType.1} = \"Linear\", 2 \"if\" {data.output.fit.fitType.1} = \"Quadratic\", 3 \"if\" {data.output.fit.fitType.1} = \"Cubic\", 4 \"otherwise\")",
-            "decimals": 0
-          },
-          {
-            "id": "c0",
-            "label": "Fit coefficient: constant",
-            "unit": "mR/mAs",
-            "kind": "calculated",
-            "formula": "polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 0)",
-            "decimals": 5
-          },
-          {
-            "id": "c1",
-            "label": "Fit coefficient: kVp",
-            "unit": "mR/mAs per kV",
-            "kind": "calculated",
-            "formula": "polycoef({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, 1)",
-            "decimals": 6
-          }
-        ],
-        "tables": [
-          {
-            "id": "fit",
-            "label": "Fit",
-            "rowLabel": "Item",
-            "rows": {
-              "mode": "fixed",
-              "labels": [
-                "Value"
-              ]
-            },
-            "columns": [
-              {
-                "id": "fitType",
-                "label": "Fit type",
-                "kind": "choice",
-                "items": [
-                  "Linear",
-                  "Quadratic",
-                  "Cubic",
-                  "Quartic"
-                ],
-                "defaults": [
-                  "Quadratic"
-                ]
-              },
-              {
-                "id": "atKv",
-                "label": "Check the fit at",
-                "unit": "kV",
-                "kind": "reading",
-                "demo": [
-                  80
-                ]
-              },
-              {
-                "id": "fitted",
-                "label": "Fitted output",
-                "unit": "mR/mAs",
-                "kind": "calculated",
-                "formula": "polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {atKv})",
-                "decimals": 3
-              }
-            ]
+            "label": "Fit degree (1 linear, 2 quadratic, 3 cubic, 4 quartic)",
+            "kind": "reading",
+            "demo": 2
           }
         ]
       },
@@ -2306,14 +2211,6 @@
                 "decimals": 2
               },
               {
-                "id": "totalWk",
-                "label": "Total",
-                "unit": "mR/wk",
-                "kind": "calculated",
-                "formula": "{radWk} + {fluoroWk}",
-                "decimals": 2
-              },
-              {
                 "id": "notes",
                 "label": "Notes",
                 "kind": "text"
@@ -3171,7 +3068,7 @@
         "walkthrough": {
           "purpose": "How well the polynomial fits the output at 40 in against kVp. The ESE charts use the same fit.",
           "steps": [
-            "Pick the fit type on the page (Quadratic is the default)."
+            "Enter the fit degree on the page: 2 (quadratic) is the spreadsheet default."
           ],
           "notes": []
         }
@@ -3197,58 +3094,61 @@
       },
       {
         "inputs": [],
-        "decimals": 0,
+        "decimals": 3,
         "id": "eseAdult",
         "name": "Adult technique chart",
         "section": "Estimated Skin Exposure",
         "kind": "informational",
-        "resultUnit": "views",
-        "formula": "count({data.eseAdult.views.ese})",
+        "resultUnit": "mGy (highest ESE)",
+        "formula": "max({data.eseAdult.views.eseS}, {data.eseAdult.views.ese}, {data.eseAdult.views.eseL})",
         "walkthrough": {
           "purpose": "Record the ESE of each view of the clinic technique chart.",
           "steps": [
-            "Enter the mAs the clinic uses for each view."
+            "Enter the small, normal and large mAs the clinic uses for each view."
           ],
           "notes": [
-            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+            "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
+            "Pass/fail against the lower and upper limits needs the limit values."
           ]
         }
       },
       {
         "inputs": [],
-        "decimals": 0,
+        "decimals": 3,
         "id": "esePeds",
         "name": "Pediatric technique chart",
         "section": "Estimated Skin Exposure",
         "kind": "informational",
-        "resultUnit": "views",
-        "formula": "count({data.esePeds.views.ese})",
+        "resultUnit": "mGy (highest ESE)",
+        "formula": "max({data.esePeds.views.ese})",
         "walkthrough": {
           "purpose": "Record the ESE of each view of the clinic technique chart.",
           "steps": [
-            "Enter the mAs the clinic uses for each view."
+            "Enter the kVp and mAs the clinic uses for each view."
           ],
           "notes": [
-            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+            "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
+            "Pass/fail against the lower and upper limits needs the limit values."
           ]
         }
       },
       {
         "inputs": [],
-        "decimals": 0,
+        "decimals": 3,
         "id": "eseInfant",
         "name": "Infant technique chart",
         "section": "Estimated Skin Exposure",
         "kind": "informational",
-        "resultUnit": "views",
-        "formula": "count({data.eseInfant.views.ese})",
+        "resultUnit": "mGy (highest ESE)",
+        "formula": "max({data.eseInfant.views.ese})",
         "walkthrough": {
           "purpose": "Record the ESE of each view of the clinic technique chart.",
           "steps": [
-            "Enter the mAs the clinic uses for each view."
+            "Enter the kVp and mAs the clinic uses for each view."
           ],
           "notes": [
-            "The result counts the views with an ESE. Pass/fail against the lower and upper limits needs the limit values."
+            "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
+            "Pass/fail against the lower and upper limits needs the limit values."
           ]
         }
       },
