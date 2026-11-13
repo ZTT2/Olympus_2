@@ -105,10 +105,12 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditable), nameof(IsReadOnly), nameof(CanSaveDraft), nameof(CanComplete), nameof(CanSign),
-        nameof(CanAmend), nameof(Title), nameof(StatusText))]
+        nameof(CanAmend), nameof(Title), nameof(StatusText), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
+        nameof(IsSignPrimary))]
     private bool _isAmending;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSign))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSign), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
+        nameof(IsSignPrimary))]
     private bool _isDirty;
 
     [ObservableProperty] private string? _amendmentReason;
@@ -131,6 +133,24 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     public bool CanComplete => IsEditable && !IsSigned;
     public bool CanSign => CanEditAccess && !IsSigned && _v.Id is not null && _v.Status == VerificationStatuses.Complete && !IsDirty;
     public bool CanAmend => CanEditAccess && IsSigned && !IsAmending;
+
+    /// <summary>
+    /// The one Primary action of the footer: the next step for the survey as it stands. Not saved yet: Save Draft;
+    /// a saved draft (or a completed one with unsaved changes): Complete; completed, saved and unchanged: Sign.
+    /// While amending, Save Amendment (beside the reason) is the Primary; signed or read-only: none. The other
+    /// available actions stay visible as Outline buttons. This only picks the emphasis: when an action is allowed
+    /// is still <see cref="CanSaveDraft" />, <see cref="CanComplete" /> and <see cref="CanSign" />.
+    /// </summary>
+    public VerificationPrimaryStage PrimaryStage =>
+        IsAmending ? VerificationPrimaryStage.SaveAmendment
+        : CanSign ? VerificationPrimaryStage.Sign
+        : !CanComplete ? VerificationPrimaryStage.None
+        : _v.Id is null ? VerificationPrimaryStage.SaveDraft
+        : VerificationPrimaryStage.Complete;
+
+    public bool IsSaveDraftPrimary => PrimaryStage == VerificationPrimaryStage.SaveDraft;
+    public bool IsCompletePrimary => PrimaryStage == VerificationPrimaryStage.Complete;
+    public bool IsSignPrimary => PrimaryStage == VerificationPrimaryStage.Sign;
 
     public string Title => IsAmending ? "Amend Signed Shielding Verification"
         : IsNew ? "New Shielding Verification" : "Shielding Verification";
@@ -342,10 +362,21 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
                  {
                      nameof(IsSigned), nameof(IsEditable), nameof(IsReadOnly), nameof(CanSaveDraft), nameof(CanComplete), nameof(CanSign),
                      nameof(CanAmend), nameof(CanAddPoint), nameof(CanRemovePoint), nameof(CanEditCheckSource), nameof(Title), nameof(StatusText),
-                     nameof(IsNew), nameof(CanAddVoid)
+                     nameof(IsNew), nameof(CanAddVoid), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
+                     nameof(IsSignPrimary)
                  })
             OnPropertyChanged(name);
         foreach (var barrier in Barriers) barrier.RefreshAccess();
         VerificationPhotos?.RefreshAccess();
     }
+}
+
+/// <summary>Which footer action of the verification editor is the Primary (see <see cref="ShieldingVerificationEditorViewModel.PrimaryStage" />).</summary>
+public enum VerificationPrimaryStage
+{
+    None,
+    SaveDraft,
+    Complete,
+    Sign,
+    SaveAmendment
 }

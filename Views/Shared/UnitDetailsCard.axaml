@@ -33,7 +33,8 @@
             </Border>
 
             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
-                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <!-- Hidden (ShowTitle false) under a header that already names the unit -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding $parent[views:UnitDetailsCard].ShowTitle}">
                     <TextBlock Classes="PanelTitle" TextWrapping="Wrap">
                         <Run Text="{Binding $parent[views:UnitDetailsCard].Details.Make}" /><Run Text=" " /><Run Text="{Binding $parent[views:UnitDetailsCard].Details.Model}" />
                     </TextBlock>
@@ -41,7 +42,7 @@
                                Text="{Binding $parent[views:UnitDetailsCard].Details.Modality}" />
                 </StackPanel>
 
-                <Rectangle Classes="HDivider" />
+                <Rectangle Classes="HDivider" IsVisible="{Binding $parent[views:UnitDetailsCard].ShowTitle}" />
 
                 <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Classes="DetailField">

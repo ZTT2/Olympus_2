@@ -47,6 +47,9 @@ public sealed partial class AttentionTile : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasItems))]
+    [NotifyPropertyChangedFor(nameof(IsUrgent))]
+    [NotifyPropertyChangedFor(nameof(IsWarning))]
+    [NotifyPropertyChangedFor(nameof(StateWord))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     private int _count;
 
@@ -56,6 +59,18 @@ public sealed partial class AttentionTile : ObservableObject
     private bool _isActive;
 
     public bool HasItems => Count > 0;
+
+    /// <summary>Overdue units and expired calibrations need action now; the two "due" tiles can be planned.</summary>
+    public bool IsSevere => Kind is AttentionKind.Overdue or AttentionKind.CalibrationExpired;
+
+    /// <summary>A severe tile with items: error colour and "Urgent".</summary>
+    public bool IsUrgent => HasItems && IsSevere;
+
+    /// <summary>A "due" tile with items: warning colour and "Due soon".</summary>
+    public bool IsWarning => HasItems && !IsSevere;
+
+    /// <summary>The word beside the tile's state icon, so the state is never shown by colour alone.</summary>
+    public string StateWord => !HasItems ? "All clear" : IsSevere ? "Urgent" : "Due soon";
 
     /// <summary>Tooltip and screen-reader name, e.g. "Overdue: 3. Click to show only these."</summary>
     public string AccessibleName => $"{Label}: {Count}. " + (IsActive ? "Click to show everything again." : "Click to show only these.");

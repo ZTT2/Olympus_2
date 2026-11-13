@@ -44,7 +44,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReadOnly), nameof(IsEditable), nameof(IsViewMode),
-        nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CanRemoveFloorplanImage))]
+        nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CancelButtonText), nameof(CanRemoveFloorplanImage))]
     private ShieldingEditorMode _mode;
 
     [ObservableProperty] private string? _name;

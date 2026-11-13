@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Controls;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -10,17 +12,36 @@ public partial class ShieldingDesignEditorView : UserControl
     public ShieldingDesignEditorView()
     {
         InitializeComponent();
+
+        // Esc anywhere in the editor (a text box, the tool bar, a panel, the canvas) first leaves Insert and the other
+        // temporary floorplan tools for Select. Key bindings are seen before the key event and from the focused control
+        // up, so this binding on the card wins over the dialog's Esc (DialogKeys.CancelCommand on the root). With Select
+        // already active it declines, and Esc runs Cancel as in every dialog. An open drop-down keeps Esc for itself.
+        EditorCard.KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.Escape),
+            Command = new RelayCommand(LeaveTool, CanLeaveTool)
+        });
+
+        // Enter in the Real distance box applies the scale. DialogKeys takes plain Enter at the root (and does nothing
+        // here: the footer has no PrimaryCommand), so the box handles it first.
+        ScaleDistanceBox.AddHandler(KeyDownEvent, OnScaleDistanceKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
-    /// <summary>
-    /// Escape anywhere in the editor (a text box, the tool bar, a panel) cancels Insert and the other temporary
-    /// floorplan tools back to Select; the canvas handles it first when it has the focus.
-    /// </summary>
-    protected override void OnKeyDown(KeyEventArgs e)
+    private bool CanLeaveTool() =>
+        DataContext is ShieldingDesignEditorViewModel { Tool: not FloorplanTool.Select } && !DialogKeys.HasOpenDropDown(this);
+
+    private void LeaveTool()
     {
-        base.OnKeyDown(e);
-        if (!e.Handled && e.Key == Key.Escape && DataContext is ShieldingDesignEditorViewModel vm && vm.CancelTool())
-            e.Handled = true;
+        if (DataContext is ShieldingDesignEditorViewModel vm) vm.CancelTool();
+    }
+
+    private void OnScaleDistanceKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return) || e.KeyModifiers != KeyModifiers.None) return;
+        e.Handled = true;
+        if (DataContext is ShieldingDesignEditorViewModel vm && vm.DrawingImport.ApplyScaleCommand.CanExecute(null))
+            vm.DrawingImport.ApplyScaleCommand.Execute(null);
     }
 
     private void OnZoomToFit(object? sender, RoutedEventArgs e) => FloorplanEditor.ZoomToFit();

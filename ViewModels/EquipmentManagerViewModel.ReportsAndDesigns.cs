@@ -123,6 +123,7 @@ public partial class EquipmentManagerViewModel
         _ = Loading.Run("the units", () => EquipmentManager.GetUnits(), units =>
         {
             UnitList.ReplaceAll(units.Where(u => IsVisible(u.SiteID)));
+            RebuildSiteGroups();   // the site picker's unit counts
             UpdateSelectedSite();
         });
     }

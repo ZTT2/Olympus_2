@@ -18,6 +18,10 @@ public partial class UnitDetailsCard : UserControl
     public static readonly StyledProperty<IImage?> PhotoProperty =
         AvaloniaProperty.Register<UnitDetailsCard, IImage?>(nameof(Photo));
 
+    /// <summary>Shows the make, model and modality above the facts (default); false under a header that names the unit.</summary>
+    public static readonly StyledProperty<bool> ShowTitleProperty =
+        AvaloniaProperty.Register<UnitDetailsCard, bool>(nameof(ShowTitle), defaultValue: true);
+
     public UnitDetailsCard()
     {
         InitializeComponent();
@@ -28,4 +32,7 @@ public partial class UnitDetailsCard : UserControl
 
     /// <summary>The unit photo; null shows a placeholder icon.</summary>
     public IImage? Photo { get => GetValue(PhotoProperty); set => SetValue(PhotoProperty, value); }
+
+    /// <summary>Whether the make, model and modality are shown above the facts.</summary>
+    public bool ShowTitle { get => GetValue(ShowTitleProperty); set => SetValue(ShowTitleProperty, value); }
 }

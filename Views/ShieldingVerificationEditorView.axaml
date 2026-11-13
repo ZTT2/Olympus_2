@@ -8,12 +8,37 @@
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              mc:Ignorable="d" d:DesignWidth="1640" d:DesignHeight="1050"
              x:Class="Olympus_2.Views.ShieldingVerificationEditorView"
-             x:DataType="vm:ShieldingVerificationEditorViewModel">
+             x:DataType="vm:ShieldingVerificationEditorViewModel"
+             ctl:DialogKeys.SaveCommand="{Binding SaveShortcutCommand}"
+             ctl:DialogKeys.CancelCommand="{Binding CloseCommand}">
 
-    <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
-        <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
-    </UserControl.KeyBindings>
+    <!-- Keys: Ctrl+S saves a draft (or the amendment while amending) through DialogKeys.SaveCommand, which first takes a
+         date still being typed. Esc runs Close (DialogKeys.CancelCommand), the same command as the header's X and the
+         footer's Close, so the question about unsaved changes is never skipped. A signed record is made here, so plain
+         Enter never saves, completes or signs: the footer has no PrimaryCommand (DialogKeys would run it on Enter) and
+         Save Draft, Complete and Sign are plain buttons, as in Sign Test and the testing dialog. -->
+
+    <UserControl.Resources>
+        <!-- PROMOTE: sizes of this editor; move to Styles/Theme.axaml (several are shared with the design editor). -->
+        <x:Double x:Key="PhotoThumbWidth">104</x:Double>
+        <x:Double x:Key="PhotoThumbHeight">78</x:Double>
+        <x:Double x:Key="PhotoRemoveIconSize">12</x:Double>
+        <x:Double x:Key="StatusDotSize">10</x:Double>
+        <x:Double x:Key="StatusDotSizeLg">12</x:Double>
+        <x:Double x:Key="PointBadgeSize">22</x:Double>
+        <x:Double x:Key="VerificationNotesMinHeight">70</x:Double>
+        <x:Double x:Key="VerificationNotesMinHeightLg">140</x:Double>
+        <x:Double x:Key="CanvasHintMaxWidth">420</x:Double>
+        <x:Double x:Key="SpecificationLineMaxWidth">1200</x:Double>
+        <Thickness x:Key="PhotoTileMargin">0,0,8,8</Thickness>
+        <Thickness x:Key="PhotoRemoveMargin">4</Thickness>
+        <Thickness x:Key="RowGapXs">0,0,0,4</Thickness>
+        <Thickness x:Key="RowGapSm">0,0,0,8</Thickness>
+        <Thickness x:Key="TableHeaderInset">8,0,8,0</Thickness>
+        <Thickness x:Key="IndentMd">16,0,0,0</Thickness>
+        <Thickness x:Key="RowsItemPadding">6,4</Thickness>
+        <Thickness x:Key="SummaryPanelPadding">16</Thickness>
+    </UserControl.Resources>
 
     <UserControl.Styles>
         <Style Selector="Grid.TableHeader > TextBlock">
@@ -31,14 +56,14 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style Selector="ListBox.Rows > ListBoxItem">
-            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Padding" Value="{DynamicResource RowsItemPadding}" />
         </Style>
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
         <!-- Photos of a verification, point, inspection item or void: thumbnails (click to open), captions, Add Photos. -->
         <DataTemplate DataType="vm:PhotoListViewModel">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasPhotos}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -47,12 +72,12 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:PhotoItemViewModel">
-                            <StackPanel Width="104" Spacing="{DynamicResource SpaceXs}" Margin="0,0,8,8">
+                            <StackPanel Width="{DynamicResource PhotoThumbWidth}" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource PhotoTileMargin}">
                                 <Panel>
                                     <Button Classes="Ghost" Height="NaN" Padding="0" ToolTip.Tip="{Binding ToolTipText}"
                                             Command="{Binding $parent[ItemsControl].((vm:PhotoListViewModel)DataContext).OpenCommand}"
                                             CommandParameter="{Binding}">
-                                        <Border Classes="PhotoFrame" Width="104" Height="78" ClipToBounds="True">
+                                        <Border Classes="PhotoFrame" Width="{DynamicResource PhotoThumbWidth}" Height="{DynamicResource PhotoThumbHeight}" ClipToBounds="True">
                                             <Panel>
                                                 <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                                                 <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -60,11 +85,11 @@
                                             </Panel>
                                         </Border>
                                     </Button>
-                                    <Button Classes="Destructive IconButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
+                                    <Button Classes="Destructive IconButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource PhotoRemoveMargin}"
                                             IsVisible="{Binding !IsReadOnly}" ToolTip.Tip="Remove this photo"
                                             Command="{Binding $parent[ItemsControl].((vm:PhotoListViewModel)DataContext).RemoveCommand}"
                                             CommandParameter="{Binding}">
-                                        <LucideIcon Kind="X" Size="12" />
+                                        <LucideIcon Kind="Trash" Size="{DynamicResource PhotoRemoveIconSize}" />
                                     </Button>
                                 </Panel>
                                 <TextBox FontSize="{DynamicResource FontSizeCaption}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Caption"
@@ -73,7 +98,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                     <Button Classes="Outline" IsVisible="{Binding CanAdd}" Command="{Binding AddPhotosCommand}"
                             CommandParameter="{Binding $self}" ToolTip.Tip="Add photos (JPEG, PNG…); they are copied into the data folder and backed up">
                         <StackPanel Classes="ButtonContent">
@@ -94,36 +119,41 @@
         <shadUi:Card Grid.Row="1" Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
             <shadUi:Card.Header>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <Border Grid.Column="0" Classes="PhotoFrame" Width="56" Height="56" VerticalAlignment="Top">
-                        <LucideIcon Kind="ShieldCheck" Size="28" Foreground="{DynamicResource ForegroundLeadColor}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Spacing="4">
-                        <shadUi:CardTitle Content="{Binding Title}" />
-                        <shadUi:CardDescription Content="{Binding Description}" />
-                        <TextBlock Classes="Hint">
-                            <Run Text="{Binding UnitDisplay}" />
-                            <Run Text=" · " />
-                            <Run Text="{Binding DesignDisplay}" />
-                        </TextBlock>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
-                        <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="{DynamicResource BadgePaddingLg}"
-                                Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
-                            <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
-                                       Text="{Binding OverallResult, TargetNullValue='—'}" />
-                        </Border>
-                        <TextBlock Classes="Secondary" HorizontalAlignment="Right" Text="{Binding StatusText}" />
-                    </StackPanel>
-                </Grid>
+                <!-- Title, lead and the one Close (X) button (the same Close command as the footer and Esc); then the unit
+                     and design, the last status message (Draft saved, Completed…), the overall result and the record's status. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <ctl:DialogHeader Title="{Binding Title}" Lead="{Binding Description}" CloseCommand="{Binding CloseCommand}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding UnitDisplay}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding DesignDisplay}" />
+                            </TextBlock>
+                            <!-- The status message (was the footer's second message slot): the footer keeps one slot, for
+                                 the validation message; this one stays visible beside it. -->
+                            <SelectableTextBlock Name="InfoMessageText" TextWrapping="Wrap"
+                                                 IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                 Text="{Binding InfoMessage}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                            <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="{DynamicResource BadgePaddingLg}"
+                                    Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
+                                <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
+                                           Text="{Binding OverallResult, TargetNullValue='—'}" />
+                            </Border>
+                            <TextBlock Classes="Secondary" HorizontalAlignment="Right" Text="{Binding StatusText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
             </shadUi:Card.Header>
 
-            <TabControl Margin="0,12,0,0" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabControl Margin="{DynamicResource UnitTabInset}" SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ================================ SETUP ================================ -->
                 <TabItem Header="Setup">
-                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
+                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}">
 
                                 <!-- Survey and readings -->
@@ -138,7 +168,7 @@
                                                   ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding Method}" />
                                     </Grid>
 
-                                    <TextBlock Classes="GroupLabel" Text="READINGS" Margin="0,8,0,0" />
+                                    <TextBlock Classes="GroupLabel" Text="READINGS" Margin="{DynamicResource StackGapSm}" />
                                     <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
                                           RowSpacing="{DynamicResource SpaceLg}">
                                         <ComboBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Reading unit" IsEnabled="{Binding IsEditable}"
@@ -204,7 +234,7 @@
                                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TubeOutputDisplay}" />
                                     </StackPanel>
 
-                                    <TextBlock Classes="GroupLabel" Text="METER" Margin="0,8,0,0" />
+                                    <TextBlock Classes="GroupLabel" Text="METER" Margin="{DynamicResource StackGapSm}" />
                                     <ComboBox PlaceholderText="Choose a meter from Test Equipment" IsEnabled="{Binding IsEditable}"
                                               ItemsSource="{Binding Meters}" SelectedItem="{Binding SelectedMeter}">
                                         <ComboBox.ItemTemplate>
@@ -252,7 +282,7 @@
                                 <ItemsControl ItemsSource="{Binding PlannerRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:PlannerRow">
-                                            <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,4">
+                                            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapXs}">
                                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                     <Grid Classes="TableRow" ColumnDefinitions="160,110,110,110,110,110,140,120,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                         <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Barrier}" />
@@ -275,7 +305,7 @@
 
                             <StackPanel Spacing="{DynamicResource SpaceMd}">
                                 <TextBlock Classes="GroupLabel" Text="NOTES" />
-                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" IsReadOnly="{Binding IsReadOnly}"
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource VerificationNotesMinHeight}" IsReadOnly="{Binding IsReadOnly}"
                                          PlaceholderText="Stage of construction, access, anything the report should mention"
                                          Text="{Binding Notes}" />
                             </StackPanel>
@@ -292,7 +322,7 @@
 
                 <!-- ============================= MEASUREMENTS ============================= -->
                 <TabItem Header="Measurements">
-                    <Grid Height="{DynamicResource VerificationTabBodyHeight}" Margin="0,12,0,0" RowDefinitions="380,*" ColumnDefinitions="*,440"
+                    <Grid Height="{DynamicResource VerificationTabBodyHeight}" Margin="{DynamicResource UnitTabInset}" RowDefinitions="380,*" ColumnDefinitions="*,440"
                           RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}">
 
                         <!-- Floorplan with point markers -->
@@ -308,7 +338,7 @@
                                 <ToggleButton Grid.Column="1" IsChecked="{Binding IsPlacingVoids}" IsEnabled="{Binding IsEditable}"
                                               ToolTip.Tip="Click walls on the floorplan where you found a void (gap in the shielding)">
                                     <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="X" />
+                                        <LucideIcon Kind="Crosshair" />
                                         <TextBlock Text="Place Voids" />
                                     </StackPanel>
                                 </ToggleButton>
@@ -327,7 +357,7 @@
                                                          Markers="{Binding Markers}"
                                                          SelectedMarkerTag="{Binding SelectedMarkerTag}"
                                                          PickCommand="{Binding PickCommand}" />
-                                    <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                                    <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="{DynamicResource CanvasHintMaxWidth}"
                                                IsVisible="{Binding !HasFloorplan}"
                                                Text="This design has no floorplan. Add points to each barrier from the list on the right." />
                                 </Panel>
@@ -341,7 +371,7 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:VerificationBarrierViewModel">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <Ellipse Grid.Column="0" Width="10" Height="10" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
+                                            <Ellipse Grid.Column="0" Width="{DynamicResource StatusDotSize}" Height="{DynamicResource StatusDotSize}" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
                                                 <TextBlock Classes="Hint">
@@ -360,11 +390,11 @@
                         </Grid>
 
                         <!-- Selected barrier: Thickness (points), Inspection, Void Test and Notes -->
-                        <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="PhotoFrame" Padding="12">
+                        <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="PhotoFrame" Padding="{DynamicResource CardPadding}">
                             <Panel>
                                 <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            IsVisible="{Binding !HasSelectedBarrier}" Text="Select a barrier to enter its points, inspection and void test." />
-                                <Grid RowDefinitions="Auto,*" RowSpacing="4" IsVisible="{Binding HasSelectedBarrier}">
+                                <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSelectedBarrier}">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
@@ -376,11 +406,11 @@
                                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                        IsVisible="{Binding SelectedBarrier.HasPlan, FallbackValue=False}"
                                                        Text="{Binding SelectedBarrier.PlanText, FallbackValue=''}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <Ellipse Width="{DynamicResource StatusDotSize}" Height="{DynamicResource StatusDotSize}" VerticalAlignment="Center"
                                                          Fill="{Binding SelectedBarrier.ResultBrush, FallbackValue={x:Null}}" />
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding SelectedBarrier.Result, FallbackValue='', TargetNullValue='—'}" />
-                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxWidth="1200"
+                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxWidth="{DynamicResource SpecificationLineMaxWidth}"
                                                            Text="{Binding SelectedBarrier.ResultReason, FallbackValue=''}" />
                                             </StackPanel>
                                         </StackPanel>
@@ -392,7 +422,7 @@
 
                                         <!-- Thickness -->
                                         <TabItem Header="Thickness">
-                                            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" Margin="0,8,0,0">
+                                            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
                                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                     <Button Classes="Outline" IsEnabled="{Binding CanAddPoint}" Command="{Binding AddPointCommand}"
                                                             ToolTip.Tip="Add a point to this barrier (floors, ceilings: no position)">
@@ -409,7 +439,7 @@
                                                     </Button>
                                                 </StackPanel>
 
-                                                <Grid Grid.Row="1" Classes="TableHeader" Margin="8,0,8,0"
+                                                <Grid Grid.Row="1" Classes="TableHeader" Margin="{DynamicResource TableHeaderInset}"
                                                       ColumnDefinitions="28,150,96,96,96,96,96,96,96,120,96,170,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <TextBlock Grid.Column="0" Text="#" />
                                                     <TextBlock Grid.Column="1" Text="Point" />
@@ -430,9 +460,9 @@
                                                          SelectedItem="{Binding SelectedPoint}">
                                                     <ListBox.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:VerificationPointViewModel">
-                                                            <StackPanel Spacing="4">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                                 <Grid Classes="TableRow" ColumnDefinitions="28,150,96,96,96,96,96,96,96,120,96,170,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                                    <Border Grid.Column="0" Width="22" Height="22" CornerRadius="11" Background="{Binding ResultBrush}"
+                                                                    <Border Grid.Column="0" Width="{DynamicResource PointBadgeSize}" Height="{DynamicResource PointBadgeSize}" CornerRadius="{DynamicResource FullCornerRadius}" Background="{Binding ResultBrush}"
                                                                             VerticalAlignment="Center" ToolTip.Tip="{Binding PositionText}">
                                                                         <TextBlock Text="{Binding Number}" Foreground="{Binding ResultForegroundBrush}"
                                                                                    FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
@@ -468,7 +498,7 @@
                                                     </ListBox.ItemTemplate>
                                                 </ListBox>
 
-                                                <StackPanel Grid.Row="3" Spacing="4"
+                                                <StackPanel Grid.Row="3" Spacing="{DynamicResource SpaceXs}"
                                                             IsVisible="{Binding SelectedPoint, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                     <TextBlock Classes="GroupLabel">
                                                         <Run Text="PHOTOS · " />
@@ -482,8 +512,8 @@
                                         <!-- Inspection -->
                                         <TabItem Header="Inspection">
                                             <Panel DataContext="{Binding SelectedBarrier.Inspection, FallbackValue={x:Null}}">
-                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0" x:DataType="vm:BarrierInspectionViewModel">
-                                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,12,0">
+                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGapSm}" x:DataType="vm:BarrierInspectionViewModel">
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
                                                         <Grid ColumnDefinitions="220,Auto,120,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                                 <TextBlock Classes="FieldLabel" Text="Stage" />
@@ -507,10 +537,10 @@
                                                         <ItemsControl ItemsSource="{Binding Items}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:InspectionItemViewModel">
-                                                                    <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,8">
-                                                                        <StackPanel Spacing="4">
+                                                                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                                             <Grid ColumnDefinitions="Auto,300,120,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                                                <Ellipse Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center"
+                                                                                <Ellipse Grid.Column="0" Width="{DynamicResource StatusDotSize}" Height="{DynamicResource StatusDotSize}" VerticalAlignment="Center"
                                                                                          Fill="{Binding ResultBrush}" />
                                                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                                     <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
@@ -522,7 +552,7 @@
                                                                                 <TextBox Grid.Column="3" VerticalAlignment="Center" IsReadOnly="{Binding IsReadOnly}"
                                                                                          PlaceholderText="Notes (what was seen, where)" Text="{Binding Notes}" />
                                                                             </Grid>
-                                                                            <ContentControl Margin="16,0,0,0" Content="{Binding Photos}" />
+                                                                            <ContentControl Margin="{DynamicResource IndentMd}" Content="{Binding Photos}" />
                                                                         </StackPanel>
                                                                     </Border>
                                                                 </DataTemplate>
@@ -535,11 +565,11 @@
 
                                         <!-- Void test -->
                                         <TabItem Header="Void Test">
-                                            <Grid ColumnDefinitions="400,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,8,0,0">
+                                            <Grid ColumnDefinitions="400,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGapSm}">
                                                 <Panel Grid.Column="0" DataContext="{Binding SelectedBarrier.VoidTest, FallbackValue={x:Null}}">
                                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:DataType="vm:BarrierVoidTestViewModel">
-                                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,12,0">
-                                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
+                                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
                                                                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                                                     <TextBlock Classes="FieldLabel" Text="Void test" />
                                                                     <ComboBox ItemsSource="{x:Static vm:BarrierVoidTestViewModel.ResultOptions}"
@@ -578,18 +608,18 @@
                                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Result, TargetNullValue='—'}" />
                                                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ResultReason}" />
                                                             </StackPanel>
-                                                            <StackPanel Spacing="4" IsVisible="{Binding HasSuggestions}">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSuggestions}">
                                                                 <TextBlock Classes="GroupLabel" Text="SUGGESTED VOIDS" />
                                                                 <ItemsControl ItemsSource="{Binding Suggestions}">
                                                                     <ItemsControl.ItemTemplate>
                                                                         <DataTemplate x:DataType="vm:SuggestedVoidViewModel">
-                                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,4">
+                                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapXs}">
                                                                                 <TextBlock Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center"
                                                                                            Foreground="{DynamicResource ForegroundColor}" Text="{Binding Text}" />
                                                                                 <Button Grid.Column="1" Classes="Outline" Command="{Binding Record}"
                                                                                         ToolTip.Tip="Record this point as a void">
                                                                                     <StackPanel Classes="ButtonContent">
-                                                                                        <LucideIcon Kind="X" />
+                                                                                        <LucideIcon Kind="Crosshair" />
                                                                                         <TextBlock Text="Record as Void" />
                                                                                     </StackPanel>
                                                                                 </Button>
@@ -621,7 +651,7 @@
                                                         <TextBlock Classes="Hint" VerticalAlignment="Center"
                                                                    Text="Every void fails the barrier and opens a follow-up when the verification is completed." />
                                                     </StackPanel>
-                                                    <Grid Grid.Row="1" Classes="TableHeader" Margin="8,0,8,0"
+                                                    <Grid Grid.Row="1" Classes="TableHeader" Margin="{DynamicResource TableHeaderInset}"
                                                           ColumnDefinitions="40,110,96,100,130,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                         <TextBlock Grid.Column="0" Text="Void" />
                                                         <TextBlock Grid.Column="1" Text="Label" />
@@ -635,7 +665,7 @@
                                                                  SelectedItem="{Binding SelectedVoid}">
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:VoidViewModel">
-                                                                    <StackPanel Spacing="4">
+                                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                                         <Grid Classes="TableRow" ColumnDefinitions="40,110,96,100,130,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                             <TextBlock Grid.Column="0" FontWeight="SemiBold" ToolTip.Tip="{Binding PositionText}"
                                                                                        Foreground="{DynamicResource ErrorColor}" Text="{Binding DisplayName}" />
@@ -647,8 +677,8 @@
                                                                             <TextBox Grid.Column="5" IsReadOnly="{Binding IsReadOnly}"
                                                                                      PlaceholderText="What and where (seam, outlet box, screw…)" Text="{Binding Description}" />
                                                                         </Grid>
-                                                                        <Grid ColumnDefinitions="40,*" ColumnSpacing="8">
-                                                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                                        <Grid ColumnDefinitions="40,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                                                 <TextBox IsReadOnly="{Binding IsReadOnly}" PlaceholderText="Notes" Text="{Binding Notes}" />
                                                                                 <ContentControl Content="{Binding Photos}" />
                                                                             </StackPanel>
@@ -664,10 +694,10 @@
 
                                         <!-- Notes -->
                                         <TabItem Header="Notes">
-                                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,8,0,0">
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
                                                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                            Text="Anything about this barrier the report should mention: construction, access, what was and wasn't checked." />
-                                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" IsReadOnly="{Binding IsReadOnly}"
+                                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource VerificationNotesMinHeightLg}" IsReadOnly="{Binding IsReadOnly}"
                                                          Text="{Binding SelectedBarrier.Notes, FallbackValue=''}" />
                                             </StackPanel>
                                         </TabItem>
@@ -680,9 +710,9 @@
 
                 <!-- ================================ RESULTS ================================ -->
                 <TabItem Header="Results">
-                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
-                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="0,0,12,0">
-                            <Border Classes="PhotoFrame" Padding="16">
+                    <ScrollViewer Height="{DynamicResource VerificationTabBodyHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
+                        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
+                            <Border Classes="PhotoFrame" Padding="{DynamicResource SummaryPanelPadding}">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Border Classes="StatusBadge" HorizontalAlignment="Left" Padding="{DynamicResource BadgePaddingLg}"
                                             Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
@@ -699,9 +729,9 @@
                                 <ItemsControl ItemsSource="{Binding Barriers}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:VerificationBarrierViewModel">
-                                            <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,8">
-                                                <Grid ColumnDefinitions="Auto,220,*,120" ColumnSpacing="12">
-                                                    <Ellipse Grid.Column="0" Width="12" Height="12" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
+                                            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                                <Grid ColumnDefinitions="Auto,220,*,120" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <Ellipse Grid.Column="0" Width="{DynamicResource StatusDotSizeLg}" Height="{DynamicResource StatusDotSizeLg}" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
                                                         <TextBlock Classes="Hint" Text="{Binding PointCountText}" />
@@ -725,7 +755,7 @@
             </TabControl>
 
             <shadUi:Card.Footer>
-                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="0,16,0,0">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGap}">
                     <!-- Amendment reason (signed verifications) -->
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsAmending}">
                         <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Reason for the amendment *"
@@ -744,7 +774,11 @@
                         </Button>
                     </Grid>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <!-- Amend, the one message slot (validation) and Close (the DialogFooter's), then Save Draft, Complete
+                         and Sign. Exactly one of them is Primary: the next step for the survey (PrimaryStage in the view
+                         model): Save Draft until it is first saved, then Complete, then Sign; the others are Outline.
+                         While amending, Save Amendment above is the Primary. -->
+                    <Grid Name="FooterRow" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <Button Grid.Column="0" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
                                 ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
                             <StackPanel Classes="ButtonContent">
@@ -752,31 +786,27 @@
                                 <TextBlock Text="Amend" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Classes="ErrorText" Grid.Column="1"
-                                   IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                        <SelectableTextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
-                                             IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
-                        <Button Grid.Column="2" Classes="Outline" Command="{Binding CloseCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="X" />
-                                <TextBlock Text="Close" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanSaveDraft}" Command="{Binding SaveDraftCommand}"
-                                ToolTip.Tip="Save without completing (Ctrl+S)">
+                        <ctl:DialogFooter Grid.Column="1" Name="Footer" Message="{Binding ValidationMessage}"
+                                          CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+                        <Button Grid.Column="2" Name="SaveDraftButton" Classes.Primary="{Binding IsSaveDraftPrimary}"
+                                Classes.Outline="{Binding !IsSaveDraftPrimary}" IsVisible="{Binding CanSaveDraft}"
+                                Command="{Binding SaveDraftCommand}" ToolTip.Tip="Save without completing (Ctrl+S)">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Save" />
                                 <TextBlock Text="Save Draft" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="4" Classes="Primary" IsVisible="{Binding CanComplete}" Command="{Binding CompleteCommand}"
-                                ToolTip.Tip="Save as complete; failed barriers are added to Follow-ups">
+                        <Button Grid.Column="3" Name="CompleteButton" Classes.Primary="{Binding IsCompletePrimary}"
+                                Classes.Outline="{Binding !IsCompletePrimary}" IsVisible="{Binding CanComplete}"
+                                Command="{Binding CompleteCommand}" ToolTip.Tip="Save as complete; failed barriers are added to Follow-ups">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="CircleCheck" />
                                 <TextBlock Text="Complete" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="5" Classes="Primary" IsVisible="{Binding CanSign}" Command="{Binding SignCommand}">
+                        <Button Grid.Column="4" Name="SignButton" Classes.Primary="{Binding IsSignPrimary}"
+                                Classes.Outline="{Binding !IsSignPrimary}" IsVisible="{Binding CanSign}"
+                                Command="{Binding SignCommand}" ToolTip.Tip="Sign and lock the completed verification">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Signature" />
                                 <TextBlock Text="Sign" />

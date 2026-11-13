@@ -47,6 +47,19 @@ public partial class ShieldingVerificationEditorViewModel
     [RelayCommand]
     private void Complete() => Save(VerificationStatuses.Complete);
 
+    /// <summary>
+    /// Ctrl+S (the view's <c>DialogKeys.SaveCommand</c>): saves the amendment while amending, else a draft when a
+    /// draft may be saved. Never completes or signs.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSaveShortcut))]
+    private void SaveShortcut()
+    {
+        if (IsAmending) SaveAmendment();
+        else if (CanSaveDraft) Save(VerificationStatuses.Draft);
+    }
+
+    private bool CanSaveShortcut() => IsAmending || CanSaveDraft;
+
     [RelayCommand]
     private void SaveAmendment()
     {

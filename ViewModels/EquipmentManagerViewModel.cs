@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Models.TreeDataGrid;
+using Avalonia.Controls.Templates;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -396,10 +398,14 @@ public partial class EquipmentManagerViewModel : PageViewModel
             OnPropertyChanged(nameof(NoSitesMatch));
         };
 
-        Source = GridColumns.Grouped(SiteGroups, "State / facility / site")
-            .WithItemText<Sites, string>("Shortcode", s => s.Shortcode);
+        // The name columns take the width left over, so the site picker fills the page and the units' serial and
+        // room sit at the right edge of their pane.
+        Source = StretchedGrouped(SiteGroups, "State / facility / site", TrimmedGridColumns.Share(2))
+            .WithItemText<Sites, string>("Shortcode", s => s.Shortcode)
+            .WithItemTrimmedText<Sites>("Address", SiteAddressLine, TrimmedGridColumns.Share(2))
+            .WithItemText<Sites, string>("Units", s => UnitList.Count(u => u.SiteID == s.SiteID).ToString(CultureInfo.CurrentCulture));
 
-        SourceUnit = GridColumns.Grouped(UnitGroups, "Modality / unit")
+        SourceUnit = StretchedGrouped(UnitGroups, "Modality / unit", TrimmedGridColumns.Share())
             .WithItemText<Units, string>("Serial Number", u => u.SerialNumber)
             .WithItemText<Units, string>("Room", u => u.Room);
 
@@ -419,6 +425,32 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnPropertyChanged(nameof(HasNoSites));
         OnPropertyChanged(nameof(NoSitesMatch));
         OnLoaded();
+    }
+
+    /// <summary>The site's street and city on one line, for the site picker.</summary>
+    private static string SiteAddressLine(Sites s) =>
+        string.Join(", ", new[] { s.AddressLine1, s.City }.Where(l => !string.IsNullOrWhiteSpace(l)));
+
+    /// <summary>
+    /// A grouped grid like <see cref="GridColumns.Grouped{T}"/>, but its first column (group headers, then each item's
+    /// own text) takes <paramref name="width"/> instead of sizing to its content.
+    /// </summary>
+    private static HierarchicalTreeDataGridSource<GroupRow<T>> StretchedGrouped<T>(IEnumerable<GroupRow<T>> rows, string header,
+        GridLength width) where T : class
+    {
+        var first = new TemplateColumn<GroupRow<T>>(header,
+            new FuncDataTemplate<GroupRow<T>>((row, _) => Olympus_2.Controls.GroupHeaderCell.Create(row?.Label, row?.IsHeader == true)), null!, width,
+            new TemplateColumnOptions<GroupRow<T>>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.Label, right?.Label, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.Label, left?.Label, StringComparison.CurrentCultureIgnoreCase)
+            });
+        return new HierarchicalTreeDataGridSource<GroupRow<T>>(rows)
+        {
+            Columns = { new HierarchicalExpanderColumn<GroupRow<T>>(first, row => row.Children) }
+        };
     }
 
     /// <summary>Called whenever freshly read sites have been shown (first load, reload, Retry).</summary>

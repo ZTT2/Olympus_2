@@ -286,10 +286,14 @@ public partial class ShieldingDesignEditorViewModel
     public string Description => Mode switch
     {
         ShieldingEditorMode.View => "Read-only view. Select Edit to make changes.",
-        _ => "Describe the room's workload and each barrier to be shielded. Fields marked * are required."
+        // The header's "* required" legend says which fields are required (shown while editing).
+        _ => "Describe the room's workload and each barrier to be shielded."
     };
 
     public string PrimaryButtonText => Mode == ShieldingEditorMode.Create ? "Create Design" : "Save Changes";
+
+    /// <summary>The footer's Cancel button: "Close" in View mode, where there is nothing to cancel.</summary>
+    public string CancelButtonText => IsViewMode ? "Close" : "Cancel";
 
     /// <summary>Total weekly workload, recalculated as the inputs change.</summary>
     public string TotalWorkloadDisplay

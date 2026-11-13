@@ -349,6 +349,7 @@ public class ClientReportViewerTests
             var window = new Window { Width = 2200, Height = 1300, Content = new ClientReportViewerView { DataContext = viewer } };
             window.Show();
             viewer.SelectSite(GroupedRows.Items(viewer.SiteGroups).First().SiteID);
+            viewer.OpenSelectedSiteCommand.Execute(null);   // leave the site picker for the site band and unit tabs
             viewer.SelectUnit(GroupedRows.Items(viewer.UnitGroups).First().id);
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(window.CaptureRenderedFrame());

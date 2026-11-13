@@ -163,55 +163,15 @@ public partial class ShieldingViewModel : PageViewModel
     /// <summary>A unit is selected but has no designs yet: show the "create" empty state.</summary>
     public bool ShowEmptyDesigns => UnitSelected && UnitDesignCount == 0;
 
-    /// <summary>The site filter matches no site: show the empty state over the sites list.</summary>
-    [ObservableProperty] private bool _noSitesMatch;
-
-    /// <summary>There are no sites at all (and no filter is hiding any): show the "no sites yet" empty state.</summary>
-    public bool HasNoSites => SiteList.Count == 0 && !NoSitesMatch;
-
-    partial void OnNoSitesMatchChanged(bool value) => OnPropertyChanged(nameof(HasNoSites));
-
-    /// <summary>Clears the site filter text.</summary>
-    [RelayCommand]
-    private void ClearSiteFilter() => SiteFilterString = string.Empty;
-
     /// <summary>A site is selected but no unit passes the unit filter: show the empty state over the units list.</summary>
     [ObservableProperty] private bool _showEmptyUnits;
 
     /// <summary>Text of the units empty state; mentions the Shielded modalities filter when it is on.</summary>
     [ObservableProperty] private string _emptyUnitsText = "No units at this site";
 
-    public string SiteFilterString
-    {
-        get => _siteFilterString;
-        set
-        {
-            _siteFilterString = value ?? string.Empty;
-            IsFiltering = !string.IsNullOrWhiteSpace(value);
-
-            RebuildSites();
-            NoSitesMatch = IsFiltering && !SiteList.Any(x => SiteMatchesFilter(x, value!));
-            OnPropertyChanged();
-        }
-    }
-
     private Sites? SelectedSite => Source?.RowSelection?.SelectedItem?.Item;
     private Units? SelectedUnit => SourceUnit?.RowSelection?.SelectedItem?.Item;
 
-    private static bool SiteMatchesFilter(Sites x, string filter) =>
-        Matches(x.Name, filter) || Matches(x.Shortcode, filter) || Matches(x.FacilityName, filter) || Matches(x.State, filter);
-
-    /// <summary>Rebuilds the sites grid from <see cref="SiteList"/> and the site filter, keeping the selected site when it is still listed.</summary>
-    private void RebuildSites()
-    {
-        if (Source is null) return;
-        var keep = SelectedSite?.SiteID;
-        var filter = _siteFilterString;
-        var sites = string.IsNullOrWhiteSpace(filter) ? SiteList.ToList() : SiteList.Where(x => SiteMatchesFilter(x, filter)).ToList();
-        SiteGroups.ReplaceAll(GroupedRows.Build(sites, s => s.Name, s => s.State, s => s.FacilityName));
-        Source.ExpandAll();
-        if (keep is not null) GroupedRows.Select(Source, SiteGroups, s => s.SiteID == keep);
-    }
     private ShieldingDesign? SelectedDesign => SourceDesign?.RowSelection?.SelectedItem?.Design;
 
     partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value)
@@ -327,6 +287,12 @@ public partial class ShieldingViewModel : PageViewModel
     {
         var site = SelectedSite;
         FacilitySelected = site != null;
+        OnPropertyChanged(nameof(SwitcherSite));
+        if (site is null && !_rebuildingSites) IsSitePickerOpen = true;   // nothing to show in the site band
+        ParentFacility = site?.FacilityName;
+        Shortcode = site?.Shortcode;
+        TestStatus = site?.CurrentTestStatus;
+        SiteOwner = site?.Owner;
         SitePhoto = ImageService.TryLoad(site?.PhotoPath);
         SiteName = site?.Name ?? "No site selected";
         SiteAddress = site is null

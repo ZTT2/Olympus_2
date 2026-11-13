@@ -11,6 +11,12 @@
              x:Class="Olympus_2.Views.EquipmentManagerView"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
 
+    <UserControl.Resources>
+        <!-- PROMOTE: narrowest the units pane may get: a long make and model ("Hologic Selenia Dimensions"), serial
+             and room still fit at the larger text sizes -->
+        <x:Double x:Key="UnitsPaneMinWidth">600</x:Double>
+    </UserControl.Resources>
+
     <!-- Two levels: the site picker (the sites list taking the page) until a site is opened; then the site band with
          its switcher on top, and two panes: the site's units (left) and the selected unit's tabs (right). -->
     <Grid RowDefinitions="Auto,*">
@@ -152,11 +158,12 @@
                         <!-- Units at site: the total, with the breakdown by modality one click away -->
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="GroupLabel" Text="UNITS AT SITE" />
-                            <Button Classes="Ghost" ToolTip.Tip="Show the units at this site by modality">
-                                <StackPanel Classes="ButtonContent">
-                                    <TextBlock Classes="TileValue" Text="{Binding TotalUnitCount}" />
-                                    <LucideIcon Kind="ChevronDown" />
-                                </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <!-- The number sits outside the button: a button's fixed height would clip the tile-sized digits -->
+                            <TextBlock Classes="TileValue" VerticalAlignment="Center" Text="{Binding TotalUnitCount}" />
+                            <Button Classes="Ghost IconButton" VerticalAlignment="Center"
+                                    ToolTip.Tip="Show the units at this site by modality">
+                                <LucideIcon Kind="ChevronDown" />
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
                                         <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Space2Xl}"
@@ -236,6 +243,7 @@
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
+                            </StackPanel>
                         </StackPanel>
 
                         <Rectangle Classes="VDivider" />
@@ -303,7 +311,12 @@
                 </views:SiteBand.Actions>
             </views:SiteBand>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <!-- Units about 30 %, the unit workspace the rest -->
+            <Grid Grid.Row="1" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" MinWidth="{StaticResource UnitsPaneMinWidth}" />
+                    <ColumnDefinition Width="7*" />
+                </Grid.ColumnDefinitions>
 
                 <!-- ================= Units ================= -->
                 <Border Grid.Column="0" Classes="Panel"
@@ -437,7 +450,7 @@
                                     SelectedIndex="{Binding SelectedUnitTabIndex}">
                             <TabItem Header="Details">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                    <views:UnitDetailsCard Margin="{DynamicResource UnitTabInset}"
+                                    <views:UnitDetailsCard Margin="{DynamicResource UnitTabInset}" ShowTitle="False"
                                                            Details="{Binding SelectedUnit}"
                                                            Photo="{Binding UnitPhoto}" />
                                 </ScrollViewer>

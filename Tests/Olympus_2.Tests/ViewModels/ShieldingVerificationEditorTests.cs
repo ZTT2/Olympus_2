@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
@@ -397,5 +398,203 @@ public class ShieldingVerificationEditorTests
         var page = new ShieldingViewModel();
         Assert.False(page.HasVerifications);
         Assert.False(page.VerificationSelected);
+    }
+
+    // ------------------------------------------------------------------ footer: one stage-based Primary, keys (UI redesign 4.7c)
+
+    [AvaloniaFact]
+    public void The_Primary_action_follows_the_survey_state()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        // Not saved yet: Save Draft.
+        Assert.Equal(VerificationPrimaryStage.SaveDraft, vm.PrimaryStage);
+        Assert.True(vm.IsSaveDraftPrimary);
+
+        // A saved draft: Complete.
+        Assert.True(vm.Save(VerificationStatuses.Draft));
+        Assert.Equal(VerificationPrimaryStage.Complete, vm.PrimaryStage);
+        Assert.True(vm.IsCompletePrimary);
+        Assert.Contains(nameof(vm.PrimaryStage), changed);
+
+        // Completed, saved and unchanged: Sign.
+        Assert.True(vm.Save(VerificationStatuses.Complete));
+        Assert.Equal(VerificationPrimaryStage.Sign, vm.PrimaryStage);
+        Assert.True(vm.IsSignPrimary);
+
+        // Completed with unsaved changes: Complete again (Sign needs the changes saved).
+        changed.Clear();
+        vm.Surveyor = "Someone else";
+        Assert.Equal(VerificationPrimaryStage.Complete, vm.PrimaryStage);
+        Assert.Contains(nameof(vm.IsSignPrimary), changed);
+        Assert.True(vm.Save(VerificationStatuses.Complete));
+
+        // Signed: no Primary (Amend is Outline).
+        ShieldingVerificationManager.Sign(vm.Verification.Id!.Value, "T. Physicist", "MS", DateTime.UtcNow);
+        vm.Signed();
+        Assert.Equal(VerificationPrimaryStage.None, vm.PrimaryStage);
+        Assert.False(vm.IsSaveDraftPrimary || vm.IsCompletePrimary || vm.IsSignPrimary);
+
+        // Amending: Save Amendment.
+        vm.AmendCommand.Execute(null);
+        Assert.Equal(VerificationPrimaryStage.SaveAmendment, vm.PrimaryStage);
+        Assert.False(vm.IsSaveDraftPrimary || vm.IsCompletePrimary || vm.IsSignPrimary);
+        vm.CancelAmendmentCommand.Execute(null);
+        Assert.Equal(VerificationPrimaryStage.None, vm.PrimaryStage);
+    }
+
+    [AvaloniaFact]
+    public void A_user_who_cannot_edit_has_no_Primary_action()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        Assert.True(vm.Save(VerificationStatuses.Complete));
+
+        GlobalConfig.currentUser = new User { Username = "client", AccessLevel = AccessLevels.Client };
+        var readOnly = f.Editor(ShieldingVerificationManager.Get(vm.Verification.Id!.Value));
+        Assert.Equal(VerificationPrimaryStage.None, readOnly.PrimaryStage);
+        Assert.False(readOnly.SaveShortcutCommand.CanExecute(null));
+    }
+
+    private static (ShieldingVerificationEditorView View, Window Window) ShowEditor(ShieldingVerificationEditorViewModel vm)
+    {
+        var view = new ShieldingVerificationEditorView { DataContext = vm };
+        var window = new Window { Width = 1800, Height = 1200, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (view, window);
+    }
+
+    /// <summary>The visible buttons with the Primary class anywhere in the editor (footer and amendment row).</summary>
+    private static List<Button> VisiblePrimaries(ShieldingVerificationEditorView view)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible).ToList();
+    }
+
+    private static TextBox EditableTextBox(ShieldingVerificationEditorView view) =>
+        view.GetVisualDescendants().OfType<TextBox>()
+            .First(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled && !t.IsReadOnly && !t.AcceptsReturn);
+
+    private static void Press(Window window, Control focus, PhysicalKey key)
+    {
+        focus.Focus();
+        Dispatcher.UIThread.RunJobs();
+        window.KeyPressQwerty(key, RawInputModifiers.None);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>How many visuals the editor's own dialog host holds: more after a dialog (confirm, Sign) opens in it.</summary>
+    private static int DialogHostParts(ShieldingVerificationEditorView view)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return view.GetVisualDescendants().OfType<DialogHost>().Single().GetVisualDescendants().Count();
+    }
+
+    [AvaloniaFact]
+    public void The_editor_shows_at_most_one_Primary_button_in_every_state()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        var (view, window) = ShowEditor(vm);
+        try
+        {
+            // The footer never has a PrimaryCommand: DialogKeys would run it on plain Enter.
+            Assert.Null(Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>()).PrimaryCommand);
+
+            Assert.Equal("SaveDraftButton", Assert.Single(VisiblePrimaries(view)).Name);
+
+            Assert.True(vm.Save(VerificationStatuses.Draft));
+            Assert.Equal("CompleteButton", Assert.Single(VisiblePrimaries(view)).Name);
+
+            Assert.True(vm.Save(VerificationStatuses.Complete));
+            Assert.Equal("SignButton", Assert.Single(VisiblePrimaries(view)).Name);
+
+            vm.Surveyor = "Someone else";
+            Assert.Equal("CompleteButton", Assert.Single(VisiblePrimaries(view)).Name);
+            Assert.True(vm.Save(VerificationStatuses.Complete));
+
+            ShieldingVerificationManager.Sign(vm.Verification.Id!.Value, "T. Physicist", "MS", DateTime.UtcNow);
+            vm.Signed();
+            Assert.Empty(VisiblePrimaries(view));
+
+            vm.AmendCommand.Execute(null);
+            var amendment = Assert.Single(VisiblePrimaries(view));
+            Assert.Same(vm.SaveAmendmentCommand, amendment.Command);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Enter_in_a_text_box_never_completes_or_signs()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        Assert.True(vm.Save(VerificationStatuses.Draft));
+        var (view, window) = ShowEditor(vm);
+        try
+        {
+            // A saved draft with changes: Enter neither saves nor completes it.
+            vm.Surveyor = "Someone else";
+            Press(window, EditableTextBox(view), PhysicalKey.Enter);
+            Assert.True(vm.IsDirty);
+            Assert.Equal(VerificationStatuses.Draft, ShieldingVerificationManager.Get(vm.Verification.Id!.Value)!.Status);
+
+            // Completed and ready to sign: Enter does not open Sign.
+            Assert.True(vm.Save(VerificationStatuses.Complete));
+            Assert.True(vm.CanSign);
+            var before = DialogHostParts(view);
+            Press(window, EditableTextBox(view), PhysicalKey.Enter);
+            Assert.Equal(before, DialogHostParts(view));
+            Assert.False(vm.IsSigned);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Esc_and_both_Close_buttons_run_Close_which_asks_before_discarding_changes()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        var (view, window) = ShowEditor(vm);
+        try
+        {
+            Assert.Same(vm.CloseCommand, DialogKeys.GetCancelCommand(view));
+            Assert.Same(vm.CloseCommand, Assert.Single(view.GetVisualDescendants().OfType<DialogHeader>()).CloseCommand);
+            Assert.Same(vm.CloseCommand, Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>()).CancelCommand);
+            Assert.Same(vm.SaveShortcutCommand, DialogKeys.GetSaveCommand(view));
+
+            Assert.True(vm.IsDirty);
+            var before = DialogHostParts(view);
+            Press(window, EditableTextBox(view), PhysicalKey.Escape);
+            Assert.True(DialogHostParts(view) > before); // "Discard unsaved changes?" opened in the editor
+            Assert.True(vm.IsDirty);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_S_saves_a_draft_or_the_amendment_but_never_completes()
+    {
+        using var f = Create();
+        var (vm, _) = Measured(f);
+        Assert.True(vm.SaveShortcutCommand.CanExecute(null));
+        vm.SaveShortcutCommand.Execute(null);
+        Assert.Equal(VerificationStatuses.Draft, ShieldingVerificationManager.Get(vm.Verification.Id!.Value)!.Status);
+
+        Assert.True(vm.Save(VerificationStatuses.Complete));
+        ShieldingVerificationManager.Sign(vm.Verification.Id!.Value, "T. Physicist", "MS", DateTime.UtcNow);
+        vm.Signed();
+        Assert.False(vm.SaveShortcutCommand.CanExecute(null));
+
+        vm.AmendCommand.Execute(null);
+        Assert.True(vm.SaveShortcutCommand.CanExecute(null));
+        vm.SaveShortcutCommand.Execute(null);
+        Assert.Contains("reason", vm.ValidationMessage); // the amendment's own check, not a draft save
+        Assert.True(vm.IsAmending);
     }
 }

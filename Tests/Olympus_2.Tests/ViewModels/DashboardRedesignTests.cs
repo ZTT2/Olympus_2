@@ -307,7 +307,12 @@ public class DashboardRedesignTests
                 .Select(b => b.Content as string).ToList();
             Assert.Equal(new[] { "Day", "Week", "Month" }, segments);
 
-            // Every other chart stays reachable through the chooser; no small position dots are left.
+            // Every other chart stays reachable through the chooser in the Charts panel, which starts collapsed; no small
+            // position dots are left.
+            var charts = window.GetVisualDescendants().OfType<Expander>().Single();
+            Assert.False(charts.IsExpanded);
+            charts.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
             Assert.Single(window.GetVisualDescendants().OfType<ComboBox>(), c => c.PlaceholderText == "Go to chart");
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("ChartDot"));
 

@@ -273,6 +273,8 @@ public class WorkStateAndChartsTests
         try
         {
             Dispatcher.UIThread.RunJobs();
+            window.GetVisualDescendants().OfType<Expander>().Single().IsExpanded = true;                // the Charts panel starts collapsed
+            Dispatcher.UIThread.RunJobs();
             var dropdown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
             Assert.Equal(dashboard.Charts.Count, dropdown.ItemCount);
             Assert.Equal(-1, dropdown.SelectedIndex);
