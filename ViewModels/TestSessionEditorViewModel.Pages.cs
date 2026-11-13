@@ -57,6 +57,7 @@ public partial class TestSessionEditorViewModel
                 PageConflicts.Add(conflict);
             }
         }
+        RefreshPageHomes();
         foreach (var entry in Tests) entry.RefreshPageVisibility();
         foreach (var page in InputPages)
             foreach (var table in page.Tables) { table.ExportTestId = ExportTestId(page); table.ExportPageId = page.Definition.Id; }
@@ -73,6 +74,34 @@ public partial class TestSessionEditorViewModel
         RefreshPageLocks();
     }
     public bool HasInputPages => InputPages.Count > 0;
+
+    /// <summary>
+    /// The card each shared page is drawn on (its page home): the first reader in suite order that is not marked Not performed,
+    /// else the first reader. The other readers show a link to it. Drawing a shared page once keeps a suite whose page many
+    /// tests read (the X-ray room kVp sweep has about 25 readers) quick to open; the PDF report and the CSV export already
+    /// place a shared page under its first reader.
+    /// </summary>
+    private readonly Dictionary<string, TestEntryViewModel> _pageHomes = new(StringComparer.Ordinal);
+
+    internal TestEntryViewModel? HomeOf(InputPageViewModel page) => _pageHomes.GetValueOrDefault(page.Definition.Id);
+
+    private void RefreshPageHomes()
+    {
+        _pageHomes.Clear();
+        foreach (var page in InputPages.Where(p => p.IsShared))
+        {
+            var readers = Tests.Where(t => t.Pages.Contains(page)).ToList();
+            if ((readers.FirstOrDefault(t => !t.NotPerformed) ?? readers.FirstOrDefault()) is { } home) _pageHomes[page.Definition.Id] = home;
+        }
+    }
+
+    /// <summary>A test was marked or unmarked Not performed: a shared page may move to another card.</summary>
+    internal void RefreshAllPageVisibility()
+    {
+        RefreshPageHomes();
+        foreach (var entry in Tests) entry.RaisePageVisibility();
+        RefreshPageLocks();
+    }
     /// <summary>Picks the export folder (full path, or null to cancel). Set by the view.</summary>
     public Func<Task<string?>>? FolderPicker { get; set; }
     /// <summary>Asks once what to do with CSV files that already exist (argument = their names). Set by the view; null counts as Cancel.</summary>
@@ -292,9 +321,15 @@ public partial class TestEntryViewModel
 {
     public ObservableCollection<InputPageViewModel> Pages { get; } = new();
     internal Dictionary<string, string?> StoredPageKeys { get; } = new(StringComparer.Ordinal);
-    public IEnumerable<InputPageViewModel> VisiblePages => Pages.Where(p => !NotPerformed);
-    public IEnumerable<InputPageViewModel> MarkedSharedPages => Pages.Where(p => p.IsShared && NotPerformed);
+    /// <summary>True when this card draws the page: an owned page always, a shared page only on its page home.</summary>
+    private bool Draws(InputPageViewModel page) => !page.IsShared || ReferenceEquals(_owner.HomeOf(page), this);
+    public IEnumerable<InputPageViewModel> VisiblePages => Pages.Where(p => !NotPerformed && Draws(p));
+    public IEnumerable<InputPageViewModel> MarkedSharedPages => Pages.Where(p => p.IsShared && NotPerformed && Draws(p));
     public bool ShowMarkedSharedPages => MarkedSharedPages.Any();
+    /// <summary>The shared pages this test reads that are drawn on another card, with a link there.</summary>
+    public IReadOnlyList<SharedPageLink> SharedPagesElsewhere => Pages.Where(p => p.IsShared && !Draws(p) && _owner.HomeOf(p) is not null)
+        .Select(p => new SharedPageLink(p.Name, _owner.HomeOf(p)!)).ToList();
+    public bool HasSharedPagesElsewhere => SharedPagesElsewhere.Count > 0;
     public string RecordedPageText => string.Join("\n", RecordedPageData.Select(p => ReadablePageKey(p.Key) + " = " + p.Value));
 
     /// <summary>A stored page key in plain words: "@page.table.value#1" becomes "page › table › value (row 1)".</summary>
@@ -318,7 +353,32 @@ public partial class TestEntryViewModel
     internal void RefreshPageVisibility()
     {
         _owner.RefreshPageLocks();
+        RaisePageVisibility();
+    }
+
+    internal void RaisePageVisibility()
+    {
         OnPropertyChanged(nameof(VisiblePages)); OnPropertyChanged(nameof(RecordedPageData)); OnPropertyChanged(nameof(HasRecordedPageData));
         OnPropertyChanged(nameof(MarkedSharedPages)); OnPropertyChanged(nameof(ShowMarkedSharedPages)); OnPropertyChanged(nameof(RecordedPageText));
+        OnPropertyChanged(nameof(SharedPagesElsewhere)); OnPropertyChanged(nameof(HasSharedPagesElsewhere));
     }
+
+    /// <summary>Go To on a shared-page link: scrolls the Tests tab to the page home.</summary>
+    internal void ShowTestCard() => _owner.ShowTest(Index);
+}
+
+/// <summary>One line on a test card: a shared page this test reads, drawn on another test's card.</summary>
+public sealed class SharedPageLink
+{
+    public SharedPageLink(string pageName, TestEntryViewModel home)
+    {
+        PageName = pageName;
+        HomeName = home.Name;
+        GoToCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(home.ShowTestCard);
+    }
+
+    public string PageName { get; }
+    public string HomeName { get; }
+    public string Text => $"Readings on \"{PageName}\" are entered under \"{HomeName}\".";
+    public CommunityToolkit.Mvvm.Input.IRelayCommand GoToCommand { get; }
 }

@@ -2,26 +2,50 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:suite="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.InputPageEntryView"
              x:Name="EntryRoot"
              x:DataType="vm:InputPageViewModel">
     <UserControl.Resources>
-        <DataTemplate x:Key="PageCellTemplate" x:DataType="vm:PageCellViewModel">
-            <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
-                <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
-                         Classes.Ambiguous="{Binding Ambiguous}" IsVisible="{Binding IsReading}"
-                         Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
-                <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
-                          IsEnabled="{Binding CanEdit}" Focusable="{Binding CanEdit}" HorizontalAlignment="Stretch" />
-                <TextBlock Classes="ErrorText" IsVisible="{Binding HasDraft}" Text="{Binding Draft}" />
-                <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding Text}" />
-                <TextBlock Classes="Hint" Text="{Binding ChoiceNotice}" />
-                <TextBlock Classes="Hint" IsVisible="{Binding IsReadOnly}" Text="{Binding ChoiceItems}" TextWrapping="Wrap" />
-                <TextBox IsVisible="{Binding IsText}" Text="{Binding Text, Mode=TwoWay}" TextWrapping="Wrap"
-                         AcceptsReturn="False" MaxLines="4" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
-                <TextBlock Classes="PageCalculated" IsVisible="{Binding IsCalculated}" Text="{Binding Text}" />
-            </StackPanel>
-        </DataTemplate>
+        <!-- One template per cell kind: only the controls a cell's kind needs are built (PageCellTemplateSelector). -->
+        <views:PageCellTemplateSelector x:Key="PageCellTemplate">
+            <views:PageCellTemplateSelector.Reading>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                        <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
+                                 Classes.Ambiguous="{Binding Ambiguous}"
+                                 Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
+                        <TextBlock Classes="ErrorText" IsVisible="{Binding HasDraft}" Text="{Binding Draft}" />
+                    </StackPanel>
+                </DataTemplate>
+            </views:PageCellTemplateSelector.Reading>
+            <views:PageCellTemplateSelector.Choice>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                        <ComboBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanEdit}" Focusable="{Binding CanEdit}" HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding NotInList}" Text="{Binding Text}" />
+                        <TextBlock Classes="Hint" Text="{Binding ChoiceNotice}" />
+                        <TextBlock Classes="Hint" IsVisible="{Binding IsReadOnly}" Text="{Binding ChoiceItems}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DataTemplate>
+            </views:PageCellTemplateSelector.Choice>
+            <views:PageCellTemplateSelector.Text>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                        <TextBox Text="{Binding Text, Mode=TwoWay}" TextWrapping="Wrap"
+                                 AcceptsReturn="False" MaxLines="4" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
+                    </StackPanel>
+                </DataTemplate>
+            </views:PageCellTemplateSelector.Text>
+            <views:PageCellTemplateSelector.Calculated>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{DynamicResource PageCellMinWidth}">
+                        <TextBlock Classes="PageCalculated" Text="{Binding Text}" />
+                    </StackPanel>
+                </DataTemplate>
+            </views:PageCellTemplateSelector.Calculated>
+        </views:PageCellTemplateSelector>
     </UserControl.Resources>
     <StackPanel Classes="StackSm">
         <TextBlock Classes="GroupLabel" Text="{Binding Name}" />

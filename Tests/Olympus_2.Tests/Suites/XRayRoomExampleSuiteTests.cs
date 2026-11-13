@@ -82,8 +82,10 @@ public class XRayRoomExampleSuiteTests
         // Checklists have no answers in demo data, and fluoroscopy scatter is Not performed (the demo room has no
         // fluoroscopy); every other test must give a value.
         Assert.Equal(TestStatus.NotPerformed, results["scatterFluoro"].Evaluation.Status);
+        // The infant chart is Incomplete on purpose: the spreadsheet gives no thickness for 4 of its 6 views (an open point).
+        Assert.Equal("E317", results["eseInfant"].Error?.Code);
         var withoutValue = results.Values.Where(r => r.Evaluation.Value is null && definition.Find(r.TestId)!.Kind != SuiteTest.Checklist
-                                                     && r.TestId != "scatterFluoro")
+                                                     && r.TestId is not ("scatterFluoro" or "eseInfant"))
             .Select(r => $"{r.TestId}: {r.Error?.Code} {r.Error?.Message}").ToList();
         Assert.True(withoutValue.Count == 0, string.Join("\n", withoutValue));
 

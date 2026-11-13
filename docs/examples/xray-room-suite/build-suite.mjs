@@ -51,6 +51,11 @@ const KIDS = [['Chest w/o grid', 40, 'Table Top'], ['Chest w/grid', 72, 'Wall'],
 const PEDS_THICK = [15, 15, 15, 17, 17, 15];
 const INFANT_THICK = [14.45, 12.75, null, null, null, null];
 
+// Reference data of a chart (thickness, size factors) as a calculated column that looks the value up by row position:
+// read-only text instead of an editable box per row, which keeps a 31-row chart quick to open. A missing value (null)
+// leaves that row's lookup without a branch, so the row shows an error until the value is added here.
+const rowLookup = values => 'cases(' + values.map((v, i) => v === null ? null : `${v} "if" {row.n} = ${i + 1}`).filter(Boolean).join(', ') + ')';
+
 // The ESE formula of the spreadsheet: 0.0087 × mAs × fit(kVp) × (40 / (SID − thickness/2.54 − IR distance))², in mGy.
 const irDistance = '(cases({data.setup.geometry.ttird.1} "if" {bucky} = "Table", {data.setup.geometry.wbird.1} "if" {bucky} = "Wall", 0 "otherwise"))';
 const fitAt = kv => `polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, ${kv})`;
@@ -198,9 +203,9 @@ const pages = [
       columns: [
         reading('sid', 'SID', 'in', { defaults: ADULT.map(r => r[1]) }),
         choice('bucky', 'Bucky', ['Table', 'Wall', 'Table Top'], ADULT.map(r => r[2])),
-        reading('thick', 'Thickness', 'cm', { defaults: ADULT.map(r => r[6]) }),
-        reading('sfS', 'Size factor small', '', { defaults: ADULT.map(r => r[7]) }),
-        reading('sfL', 'Size factor large', '', { defaults: ADULT.map(r => r[8]) }),
+        calc('thick', 'Thickness', 'cm', rowLookup(ADULT.map(r => r[6])), 1),
+        calc('sfS', 'Size factor small', '', rowLookup(ADULT.map(r => r[7])), 2),
+        calc('sfL', 'Size factor large', '', rowLookup(ADULT.map(r => r[8])), 2),
         reading('kvS', 'Small kVp', 'kV', { defaults: ADULT.map(r => r[3]) }),
         reading('masS', 'Small mAs', 'mAs', { demo: ADULT.map(r => (r[2] === 'Table Top' ? 2 : 8)) }),
         reading('kv', 'Normal kVp', 'kV', { defaults: ADULT.map(r => r[4]) }),
@@ -210,7 +215,6 @@ const pages = [
         calc('eseS', 'ESE small', 'mGy', ese('{kvS}', '{masS}', '{thick} times {sfS}'), 3),
         calc('ese', 'ESE normal', 'mGy', ese('{kv}', '{mas}', '{thick}'), 3),
         calc('eseL', 'ESE large', 'mGy', ese('{kvL}', '{masL}', '{thick} times {sfL}'), 3),
-        reading('lower', 'Lower limit', 'mGy'), reading('upper', 'Upper limit', 'mGy'),
       ],
     }],
   },
@@ -222,11 +226,10 @@ const pages = [
         columns: [
           reading('sid', 'SID', 'in', { defaults: KIDS.map(r => r[1]) }),
           choice('bucky', 'Bucky', ['Table', 'Wall', 'Table Top'], KIDS.map(r => r[2])),
-          reading('thick', 'Thickness', 'cm', { defaults: thick }),
+          calc('thick', 'Thickness', 'cm', rowLookup(thick), 2),
           reading('kv', 'kVp', 'kV', { demo: [70, 85, 75, 70, 70, 70] }),
           reading('mas', 'mAs', 'mAs', { demo: [1.6, 2, 2.5, 5, 4, 5] }),
           calc('ese', 'ESE', 'mGy', ese('{kv}', '{mas}', '{thick}'), 3),
-          reading('lower', 'Lower limit', 'mGy'), reading('upper', 'Upper limit', 'mGy'),
         ],
       }],
     })),
@@ -260,13 +263,17 @@ const pages = [
         choice('fluoroUsed', 'Fluoroscopy used in this room?', ['Yes', 'No'], ['No']),
       ]),
       {
-        id: 'locations', label: 'Measurements and calculations', rowLabel: 'Location',
-        rows: fixed([...Array(10)].flatMap((_, i) => [`${i + 1} Table`, `${i + 1} Wall`])),
+        // An open table: rows appear as the physicist fills them (up to 20, the spreadsheet's 10 locations × table and
+        // wall), instead of 20 fixed rows of empty boxes.
+        // An open table has numbered rows and no row label or column defaults.
+        id: 'locations', label: 'Measurements and calculations',
+        rows: { mode: 'open', start: 2, maxRows: 20 },
         columns: [
-          text('where', 'Description'),
-          reading('radInt', 'Radiography integrated exposure', 'mR', { demo: [...Array(20)].map((_, i) => round(0.012 / (1 + i), 4)) }),
+          text('where', 'Location'),
+          choice('tube', 'Tube orientation', ['Table', 'Wall']),
+          reading('radInt', 'Radiography integrated exposure', 'mR', { demo: [0.012, 0.006] }),
           reading('fluoroInt', 'Fluoroscopy integrated exposure', 'mR'),
-          reading('occ', 'Occupancy factor', '', { defaults: Array(20).fill(1) }),
+          reading('occ', 'Occupancy factor', '', { demo: [1, 1] }),
           calc('radWk', 'Radiography', 'mR/wk', '({radInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.workload.1} / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}', 2),
           calc('fluoroWk', 'Fluoroscopy', 'mR/wk', '({fluoroInt} - {data.scatter.technique.bg.1}) times {data.scatter.technique.fluoroWorkload.1} times 60 / ({data.scatter.technique.ma.1} times {data.scatter.technique.time.1}) times {occ}', 2),
           text('notes', 'Notes'),
@@ -395,7 +402,7 @@ const tests = [
       ...wt('Record the ESE of each view of the clinic technique chart.',
         [id === 'eseAdult' ? 'Enter the small, normal and large mAs the clinic uses for each view.' : 'Enter the kVp and mAs the clinic uses for each view.'],
         ['The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.',
-          'Pass/fail against the lower and upper limits needs the limit values.']) })),
+          'Pass/fail needs a lower and upper ESE limit per view; the spreadsheet has none yet, so the columns are left out.']) })),
 
   // Shielding
   t({ id: 'meterConstancy', name: 'Survey meter constancy', section: shield, resultUnit: 'mR/h', formula: '{data.meter.measured}',

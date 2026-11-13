@@ -62,7 +62,7 @@ This part owns how readings are stored (`TestResults.InputData` keys, `#n` and `
 
 * An informational test (Stage B §4) may own or read a page: Recorded when it has a value.
 * **What is shown and stored for each cause of Not performed**, for the test's owned input pages
-  (a shared page is the session's, not the test's: it is shown in every listed reader (in a marked reader's card only in the expanded view) and its copies are written as §6.1 says):
+  (a shared page is the session's, not the test's: it is drawn once, on its **page home**, the first reader in suite order that is not marked Not performed, else the first reader (on a marked page home only in the expanded view); every other reader shows a link line, "Readings on “page” are entered under “test”", with Go To; its copies are written as §6.1 says. Changed 2026-11-13 (X-ray room suite, about 25 readers of one page froze the dialog); the PDF report and the CSV export already place a shared page under its first reader):
 
   | Cause | Owned pages shown | Stored |
   |---|---|---|

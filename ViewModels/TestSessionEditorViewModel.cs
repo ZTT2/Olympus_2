@@ -1208,7 +1208,7 @@ public partial class TestEntryViewModel : ObservableObject
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private bool _notPerformed;
 
-    partial void OnNotPerformedChanged(bool value) { RefreshPageVisibility(); Evaluate(); }
+    partial void OnNotPerformedChanged(bool value) { _owner.RefreshAllPageVisibility(); Evaluate(); }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),

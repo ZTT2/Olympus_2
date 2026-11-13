@@ -134,6 +134,17 @@ Rules the validator enforced, and how this suite follows them:
      and repeat tables were left out.
 
    The check test fails when a calculated item stays blank, so this can't come back unseen.
+7. **Keep the number of entry boxes down.** Each entry box costs time when the testing
+   dialog opens. A first version of this suite froze the dialog for over 30 s (see step 10).
+   So:
+   - reference data that the physicist does not change (thickness and size factors of the
+     ESE charts) is a calculated column that looks the value up by row,
+     `cases(23 "if" {row.n} = 1, 30 "if" {row.n} = 2, …)`, not an entry column with defaults;
+   - the scatter table is an **open** table (rows appear as you fill them, up to 20) with a
+     *Tube orientation* choice, not 20 fixed rows. An open table takes no row label and no
+     defaults;
+   - columns with no values and no reader (the ESE lower and upper limits) are left out
+     until there is something to put in them.
 
 The 20-row exposure table of the spreadsheet became **three tables**, so each test reads
 exactly the rows it needs:
@@ -315,11 +326,11 @@ AGFA and every other make use the base limit of 20 %, so they need no layer.
      scatter test, which does not apply) gives a result, beam quality and kVp accuracy
      pass, and no calculated column or cell stays blank.
 
-Warnings are expected. In the app this suite shows **0 errors and 22 warnings**:
+Warnings are expected. In the app this suite shows **0 errors and 16 warnings**:
 
 | Code | Count | What it means here |
 |---|---|---|
-| W510 | 21 | A reading kept only for the record: nominal and measured time, nominal mAs, AEC technique (kVp, mA, SID), LGM mAs and optimal wall step, ESE lower and upper limits, meter expected value, leakage and scatter kVp. |
+| W510 | 15 | A reading kept only for the record: nominal and measured time, nominal mAs, AEC technique (kVp, mA, SID), LGM mAs and optimal wall step, meter expected value, leakage and scatter kVp. |
 | W511 | 1 | Page `meter` is read by one test only. It stays shared so a second meter check can read it later. |
 
 Acknowledge them on the Publish screen.
@@ -338,7 +349,12 @@ Acknowledge them on the Publish screen.
    the draft, not the suite name.
 
 Expected on the suite home after the import: **53** tests in 8 groups, **13** input pages,
-**3** override layers, **0 errors, 22 warnings**.
+**3** override layers, **0 errors, 16 warnings**.
+
+**Use a build that has this branch's features.** An older build (2.2.0 or earlier) does not
+know `polyval`, `polyrsq`, `{fleet.…}` or `{unit.manufactureDate}`. It shows about 30 errors
+("is not supported in this version", "Unknown variable", F215) for the same file. The fix is
+the build, not the suite.
 
 The import changes only the draft. Units keep using the published version until you
 publish and add the new version to a release (step 11).
@@ -347,7 +363,7 @@ publish and add the new version to a release (step 11).
 
 1. Click the X-Ray (Room) row to select it, then click its **Open**. The suite home opens.
    (Open on another row with a different row selected can open the selected suite.)
-2. **Problems** card: expect 0 errors and 22 warnings (step 8).
+2. **Problems** card: expect 0 errors and 16 warnings (step 8).
 3. **Input Pages** card: open each page and compare it with the spreadsheet tab.
 4. **Tests and Outline**: expect 8 groups and 53 tests.
 5. **Scope**: pick Siemens and check that the AEC tests show max 6.
@@ -355,6 +371,18 @@ publish and add the new version to a release (step 11).
    the Edit Unit dialog, set **Manufacture Date**. Without it, beam quality is Incomplete.
 7. Back on the suite, use **Try This Draft On Unit…** and pick that unit. The testing dialog
    opens as "Trial run: nothing is saved". Type a few readings and check the results.
+
+What the testing dialog does with a suite of this size (changed in 2.3.0, after the first
+version of this suite froze the dialog for over 30 s and then crashed it):
+
+- **A shared page is drawn once**, on its *page home*: the first test that reads it, or the
+  next one if that test is marked Not performed. The other tests that read it show one line,
+  "Readings on "…" are entered under "…"", with **Go To**. The kVp sweep page has about 25
+  readers; before, every one of them drew it.
+- **Input pages fill in after the dialog opens.** The test cards show first, then each page
+  is built; a page shows "Loading…" for a moment.
+- **An input cell builds only the controls of its kind** (entry box, drop-down, text or
+  calculated value), not all of them.
 
 ## Step 11. Publish
 
@@ -369,8 +397,8 @@ publish and add the new version to a release (step 11).
 |---|---|
 | Every "Check:" value and CFR citation | Walkthrough notes of the tests |
 | LGM matching: how the predicted ESE and the density and ESE results are worked out | `lgm` page, `lgmMatching` |
-| ESE lower and upper limit per view, and whether the anatomic fractions change the formula | ESE pages |
-| Infant chart: 4 views have no thickness in the spreadsheet | `eseInfant` |
+| ESE lower and upper limit per view (the columns are left out until there are values), and whether the anatomic fractions change the formula | ESE pages |
+| Infant chart: 4 views have no thickness in the spreadsheet, so those rows show "No case applies" and the infant chart test is Incomplete | `eseInfant`, `INFANT_THICK` in the script |
 | Fluoroscopy scatter workload unit and formula | `scatter` page |
 | QAP inputs and limits, safety checklist items | QAP and safety tests |
 | Summary page and corrective action layout | Test report template (report designer) |

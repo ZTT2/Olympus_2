@@ -152,6 +152,7 @@ use the **canonical term**.
 | Choice column / text column | A page column that holds a choice item or text. | | `PageColumn.Choice`, `PageColumn.Text`; `Items`, `Defaults`, `Demo` |
 | Page cell | A reading or calculated cell outside a page table. | | `PageCell` |
 | Shared page | An input page with no owning test. | | `SuitePage.Test = null` |
+| Page home | The one test card of the testing dialog that draws a shared page: its first reader in suite order that is not marked Not performed, else its first reader. Every other reader shows a link line with Go To. *Avoid:* home card (a card on the suite home), owner card (a shared page has no owner). | Readings on "…" are entered under "…"; Go To | `TestSessionEditorViewModel.HomeOf`, `TestEntryViewModel.SharedPagesElsewhere`, `SharedPageLink` |
 | Owning test | The suite test an input page belongs to. Avoid: owner (primary physicist). | | `SuitePage.Test` |
 | Page op | An override layer change to an input page: add, patch or remove. | | `OverrideOp.AddPage/PatchPage/RemovePage`; `OverrideOp.Page` |
 | Table mapping | File header names per page column, row header, skipped lines and decimal rule. | | `PageImport`; `PageTable.Import` |

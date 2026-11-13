@@ -1276,116 +1276,23 @@
                 "id": "thick",
                 "label": "Thickness",
                 "unit": "cm",
-                "kind": "reading",
-                "defaults": [
-                  23,
-                  30,
-                  23,
-                  23,
-                  23,
-                  20,
-                  15,
-                  15,
-                  13,
-                  38,
-                  23,
-                  30,
-                  20,
-                  30,
-                  30,
-                  3,
-                  4,
-                  4,
-                  5,
-                  5,
-                  7,
-                  8,
-                  8,
-                  14,
-                  20,
-                  19,
-                  16,
-                  12,
-                  11,
-                  9,
-                  7
-                ]
+                "kind": "calculated",
+                "formula": "cases(23 \"if\" {row.n} = 1, 30 \"if\" {row.n} = 2, 23 \"if\" {row.n} = 3, 23 \"if\" {row.n} = 4, 23 \"if\" {row.n} = 5, 20 \"if\" {row.n} = 6, 15 \"if\" {row.n} = 7, 15 \"if\" {row.n} = 8, 13 \"if\" {row.n} = 9, 38 \"if\" {row.n} = 10, 23 \"if\" {row.n} = 11, 30 \"if\" {row.n} = 12, 20 \"if\" {row.n} = 13, 30 \"if\" {row.n} = 14, 30 \"if\" {row.n} = 15, 3 \"if\" {row.n} = 16, 4 \"if\" {row.n} = 17, 4 \"if\" {row.n} = 18, 5 \"if\" {row.n} = 19, 5 \"if\" {row.n} = 20, 7 \"if\" {row.n} = 21, 8 \"if\" {row.n} = 22, 8 \"if\" {row.n} = 23, 14 \"if\" {row.n} = 24, 20 \"if\" {row.n} = 25, 19 \"if\" {row.n} = 26, 16 \"if\" {row.n} = 27, 12 \"if\" {row.n} = 28, 11 \"if\" {row.n} = 29, 9 \"if\" {row.n} = 30, 7 \"if\" {row.n} = 31)",
+                "decimals": 1
               },
               {
                 "id": "sfS",
                 "label": "Size factor small",
-                "kind": "reading",
-                "defaults": [
-                  0.8,
-                  0.85,
-                  0.9,
-                  0.93,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.85,
-                  0.9,
-                  0.85,
-                  0.9,
-                  0.9,
-                  0.9,
-                  0.85,
-                  0.9,
-                  0.9,
-                  0.9
-                ]
+                "kind": "calculated",
+                "formula": "cases(0.8 \"if\" {row.n} = 1, 0.85 \"if\" {row.n} = 2, 0.9 \"if\" {row.n} = 3, 0.93 \"if\" {row.n} = 4, 0.9 \"if\" {row.n} = 5, 0.9 \"if\" {row.n} = 6, 0.9 \"if\" {row.n} = 7, 0.9 \"if\" {row.n} = 8, 0.9 \"if\" {row.n} = 9, 0.9 \"if\" {row.n} = 10, 0.9 \"if\" {row.n} = 11, 0.9 \"if\" {row.n} = 12, 0.9 \"if\" {row.n} = 13, 0.9 \"if\" {row.n} = 14, 0.9 \"if\" {row.n} = 15, 0.9 \"if\" {row.n} = 16, 0.9 \"if\" {row.n} = 17, 0.9 \"if\" {row.n} = 18, 0.9 \"if\" {row.n} = 19, 0.9 \"if\" {row.n} = 20, 0.9 \"if\" {row.n} = 21, 0.85 \"if\" {row.n} = 22, 0.9 \"if\" {row.n} = 23, 0.85 \"if\" {row.n} = 24, 0.9 \"if\" {row.n} = 25, 0.9 \"if\" {row.n} = 26, 0.9 \"if\" {row.n} = 27, 0.85 \"if\" {row.n} = 28, 0.9 \"if\" {row.n} = 29, 0.9 \"if\" {row.n} = 30, 0.9 \"if\" {row.n} = 31)",
+                "decimals": 2
               },
               {
                 "id": "sfL",
                 "label": "Size factor large",
-                "kind": "reading",
-                "defaults": [
-                  1.2,
-                  1.15,
-                  1.1,
-                  1.07,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.15,
-                  1.1,
-                  1.05,
-                  1.1,
-                  1.1,
-                  1.1,
-                  1.15,
-                  1.1,
-                  1.1,
-                  1.1
-                ]
+                "kind": "calculated",
+                "formula": "cases(1.2 \"if\" {row.n} = 1, 1.15 \"if\" {row.n} = 2, 1.1 \"if\" {row.n} = 3, 1.07 \"if\" {row.n} = 4, 1.1 \"if\" {row.n} = 5, 1.1 \"if\" {row.n} = 6, 1.1 \"if\" {row.n} = 7, 1.1 \"if\" {row.n} = 8, 1.1 \"if\" {row.n} = 9, 1.1 \"if\" {row.n} = 10, 1.1 \"if\" {row.n} = 11, 1.1 \"if\" {row.n} = 12, 1.1 \"if\" {row.n} = 13, 1.1 \"if\" {row.n} = 14, 1.1 \"if\" {row.n} = 15, 1.1 \"if\" {row.n} = 16, 1.1 \"if\" {row.n} = 17, 1.1 \"if\" {row.n} = 18, 1.1 \"if\" {row.n} = 19, 1.1 \"if\" {row.n} = 20, 1.1 \"if\" {row.n} = 21, 1.15 \"if\" {row.n} = 22, 1.1 \"if\" {row.n} = 23, 1.05 \"if\" {row.n} = 24, 1.1 \"if\" {row.n} = 25, 1.1 \"if\" {row.n} = 26, 1.1 \"if\" {row.n} = 27, 1.15 \"if\" {row.n} = 28, 1.1 \"if\" {row.n} = 29, 1.1 \"if\" {row.n} = 30, 1.1 \"if\" {row.n} = 31)",
+                "decimals": 2
               },
               {
                 "id": "kvS",
@@ -1644,18 +1551,6 @@
                 "kind": "calculated",
                 "formula": "0.0087 times {masL} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kvL}) times (40 / ({sid} - {thick} times {sfL} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
                 "decimals": 3
-              },
-              {
-                "id": "lower",
-                "label": "Lower limit",
-                "unit": "mGy",
-                "kind": "reading"
-              },
-              {
-                "id": "upper",
-                "label": "Upper limit",
-                "unit": "mGy",
-                "kind": "reading"
               }
             ]
           }
@@ -1718,15 +1613,9 @@
                 "id": "thick",
                 "label": "Thickness",
                 "unit": "cm",
-                "kind": "reading",
-                "defaults": [
-                  15,
-                  15,
-                  15,
-                  17,
-                  17,
-                  15
-                ]
+                "kind": "calculated",
+                "formula": "cases(15 \"if\" {row.n} = 1, 15 \"if\" {row.n} = 2, 15 \"if\" {row.n} = 3, 17 \"if\" {row.n} = 4, 17 \"if\" {row.n} = 5, 15 \"if\" {row.n} = 6)",
+                "decimals": 2
               },
               {
                 "id": "kv",
@@ -1763,18 +1652,6 @@
                 "kind": "calculated",
                 "formula": "0.0087 times {mas} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kv}) times (40 / ({sid} - {thick} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
                 "decimals": 3
-              },
-              {
-                "id": "lower",
-                "label": "Lower limit",
-                "unit": "mGy",
-                "kind": "reading"
-              },
-              {
-                "id": "upper",
-                "label": "Upper limit",
-                "unit": "mGy",
-                "kind": "reading"
               }
             ]
           }
@@ -1837,15 +1714,9 @@
                 "id": "thick",
                 "label": "Thickness",
                 "unit": "cm",
-                "kind": "reading",
-                "defaults": [
-                  14.45,
-                  12.75,
-                  null,
-                  null,
-                  null,
-                  null
-                ]
+                "kind": "calculated",
+                "formula": "cases(14.45 \"if\" {row.n} = 1, 12.75 \"if\" {row.n} = 2)",
+                "decimals": 2
               },
               {
                 "id": "kv",
@@ -1882,18 +1753,6 @@
                 "kind": "calculated",
                 "formula": "0.0087 times {mas} times polyval({data.tube.kvSweep.kvNom}, {data.tube.kvSweep.out40}, {data.output.degree}, {kv}) times (40 / ({sid} - {thick} / 2.54 - (cases({data.setup.geometry.ttird.1} \"if\" {bucky} = \"Table\", {data.setup.geometry.wbird.1} \"if\" {bucky} = \"Wall\", 0 \"otherwise\"))))^2 times {data.setup.geometry.eseFactor.1}",
                 "decimals": 3
-              },
-              {
-                "id": "lower",
-                "label": "Lower limit",
-                "unit": "mGy",
-                "kind": "reading"
-              },
-              {
-                "id": "upper",
-                "label": "Upper limit",
-                "unit": "mGy",
-                "kind": "reading"
               }
             ]
           }
@@ -2101,37 +1960,25 @@
           {
             "id": "locations",
             "label": "Measurements and calculations",
-            "rowLabel": "Location",
             "rows": {
-              "mode": "fixed",
-              "labels": [
-                "1 Table",
-                "1 Wall",
-                "2 Table",
-                "2 Wall",
-                "3 Table",
-                "3 Wall",
-                "4 Table",
-                "4 Wall",
-                "5 Table",
-                "5 Wall",
-                "6 Table",
-                "6 Wall",
-                "7 Table",
-                "7 Wall",
-                "8 Table",
-                "8 Wall",
-                "9 Table",
-                "9 Wall",
-                "10 Table",
-                "10 Wall"
-              ]
+              "mode": "open",
+              "start": 2,
+              "maxRows": 20
             },
             "columns": [
               {
                 "id": "where",
-                "label": "Description",
+                "label": "Location",
                 "kind": "text"
+              },
+              {
+                "id": "tube",
+                "label": "Tube orientation",
+                "kind": "choice",
+                "items": [
+                  "Table",
+                  "Wall"
+                ]
               },
               {
                 "id": "radInt",
@@ -2140,25 +1987,7 @@
                 "kind": "reading",
                 "demo": [
                   0.012,
-                  0.006,
-                  0.004,
-                  0.003,
-                  0.0024,
-                  0.002,
-                  0.0017,
-                  0.0015,
-                  0.0013,
-                  0.0012,
-                  0.0011,
-                  0.001,
-                  0.0009,
-                  0.0009,
-                  0.0008,
-                  0.0008,
-                  0.0007,
-                  0.0007,
-                  0.0006,
-                  0.0006
+                  0.006
                 ]
               },
               {
@@ -2171,25 +2000,7 @@
                 "id": "occ",
                 "label": "Occupancy factor",
                 "kind": "reading",
-                "defaults": [
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
-                  1,
+                "demo": [
                   1,
                   1
                 ]
@@ -3108,7 +2919,7 @@
           ],
           "notes": [
             "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
-            "Pass/fail against the lower and upper limits needs the limit values."
+            "Pass/fail needs a lower and upper ESE limit per view; the spreadsheet has none yet, so the columns are left out."
           ]
         }
       },
@@ -3128,7 +2939,7 @@
           ],
           "notes": [
             "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
-            "Pass/fail against the lower and upper limits needs the limit values."
+            "Pass/fail needs a lower and upper ESE limit per view; the spreadsheet has none yet, so the columns are left out."
           ]
         }
       },
@@ -3148,7 +2959,7 @@
           ],
           "notes": [
             "The result is the highest ESE of the chart. Reading the ESE columns is also what makes the app calculate them.",
-            "Pass/fail against the lower and upper limits needs the limit values."
+            "Pass/fail needs a lower and upper ESE limit per view; the spreadsheet has none yet, so the columns are left out."
           ]
         }
       },

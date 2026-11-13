@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:Class="Olympus_2.Views.TestEntryCard"
              x:DataType="vm:TestEntryViewModel">
 
@@ -140,10 +141,35 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <!-- Pages are built after the dialog is drawn (DeferredContentControl), so a suite with large pages opens at once. -->
                 <ItemsControl ItemsSource="{Binding VisiblePages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:InputPageViewModel">
-                            <views:InputPageEntryView />
+                            <controls:DeferredContentControl Item="{Binding}">
+                                <controls:DeferredContentControl.DataTemplates>
+                                    <DataTemplate x:DataType="vm:InputPageViewModel">
+                                        <views:InputPageEntryView />
+                                    </DataTemplate>
+                                </controls:DeferredContentControl.DataTemplates>
+                            </controls:DeferredContentControl>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding SharedPagesElsewhere}" IsVisible="{Binding HasSharedPagesElsewhere}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SharedPageLink">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,4,0,0">
+                                <LucideIcon Grid.Column="0" Kind="FileText" Size="14" VerticalAlignment="Center"
+                                            Foreground="{DynamicResource MutedForegroundColor}" />
+                                <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                <Button Grid.Column="2" Classes="Ghost" Command="{Binding GoToCommand}"
+                                        ToolTip.Tip="Scroll to the test card where this page is entered">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ArrowRight" />
+                                        <TextBlock Text="Go To" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
