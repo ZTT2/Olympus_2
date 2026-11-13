@@ -328,6 +328,9 @@
     <x:Double x:Key="FontSizeTitle">32</x:Double>
     <x:Double x:Key="FontSizeHeadline">44</x:Double>
     <x:Double x:Key="FontSizeDisplay">60</x:Double>
+    <!-- Line height of Body text in inputs (1.45 x FontSizeBody) and the least height of a text box or drop-down -->
+    <x:Double x:Key="LineHeightBody">32</x:Double>
+    <x:Double x:Key="InputMinHeight">48</x:Double>
 
     <!-- ================= Spacing ================= -->
     <x:Double x:Key="SpaceXs">4</x:Double>

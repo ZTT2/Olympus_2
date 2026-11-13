@@ -40,8 +40,17 @@
     <Style Selector=":is(Button)">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
+    <!-- Inputs: ShadUI fixes a 20 px line and a 36 px minimum height, which clip Body-size text; the edge is
+         InputBorderColor (3:1 against the card), not the decorative BorderColor. -->
     <Style Selector=":is(TextBox)">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="LineHeight" Value="{DynamicResource LineHeightBody}" />
+        <Setter Property="MinHeight" Value="{DynamicResource InputMinHeight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource InputMinHeight}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
     </Style>
     <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
