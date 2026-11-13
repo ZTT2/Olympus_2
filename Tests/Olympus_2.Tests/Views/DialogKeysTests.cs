@@ -167,4 +167,132 @@ public class DialogKeysTests
         f.Press(f.DropDown, PhysicalKey.Escape);
         Assert.Equal(0, f.Cancelled);
     }
+
+    private static void Key(Window window, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        window.KeyPressQwerty(key, modifiers);
+        window.KeyReleaseQwerty(key, modifiers);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // A viewer has nothing to type in and no Primary button: the focus still has to land inside, or Esc is never seen.
+    [AvaloniaFact]
+    public void A_dialog_with_nothing_to_type_in_still_closes_on_Escape()
+    {
+        var cancelled = 0;
+        var cancel = new RelayCommand(() => cancelled++);
+        var dialog = new UserControl
+        {
+            Content = new StackPanel { Children = { new TextBlock { Text = "Read me" }, new DialogFooter { CancelText = "Close", CancelCommand = cancel } } }
+        };
+        DialogKeys.SetCancelCommand(dialog, cancel);
+        var window = new Window { Width = 900, Height = 600, Content = dialog };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.True(dialog.IsKeyboardFocusWithin);
+            Key(window, PhysicalKey.Escape);
+            Assert.Equal(1, cancelled);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void A_dialog_with_no_footer_takes_the_focus_itself()
+    {
+        var cancelled = 0;
+        var dialog = new UserControl { Content = new TextBlock { Text = "Read me" } };
+        DialogKeys.SetCancelCommand(dialog, new RelayCommand(() => cancelled++));
+        var window = new Window { Width = 900, Height = 600, Content = dialog };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.True(dialog.IsKeyboardFocusWithin);
+            Key(window, PhysicalKey.Escape);
+            Assert.Equal(1, cancelled);
+        }
+        finally { window.Close(); }
+    }
+
+    // Ctrl+S that the inner dialog cannot run now must not fall through to the dialog (or page) behind it.
+    [AvaloniaFact]
+    public void Ctrl_S_that_is_not_allowed_never_reaches_the_dialog_behind()
+    {
+        int innerSaved = 0, outerSaved = 0;
+        var box = new TextBox();
+        var inner = new UserControl { Content = box };
+        DialogKeys.SetSaveCommand(inner, new RelayCommand(() => innerSaved++, () => false));
+        var outer = new UserControl { Content = inner };
+        DialogKeys.SetSaveCommand(outer, new RelayCommand(() => outerSaved++));
+        var window = new Window { Width = 900, Height = 600, Content = outer };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            box.Focus();
+            Dispatcher.UIThread.RunJobs();
+            Key(window, PhysicalKey.S, RawInputModifiers.Control);
+            Assert.Equal(0, innerSaved);
+            Assert.Equal(0, outerSaved);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_S_does_not_save_while_the_primary_button_is_disabled()
+    {
+        var saved = 0;
+        var save = new RelayCommand(() => saved++);
+        var box = new TextBox();
+        var dialog = new UserControl
+        {
+            Content = new StackPanel { Children = { box, new DialogFooter { PrimaryText = "Save", PrimaryCommand = save, IsPrimaryEnabled = false } } }
+        };
+        DialogKeys.SetSaveCommand(dialog, save);
+        var window = new Window { Width = 900, Height = 600, Content = dialog };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            box.Focus();
+            Dispatcher.UIThread.RunJobs();
+            Key(window, PhysicalKey.S, RawInputModifiers.Control);
+            Assert.Equal(0, saved);
+        }
+        finally { window.Close(); }
+    }
+
+    // The focus stays in the date box on Ctrl+S, so the picker has not read the text yet: the save takes it first.
+    [AvaloniaFact]
+    public void Ctrl_S_takes_the_date_still_being_typed_and_refuses_text_that_is_not_a_date()
+    {
+        var saved = 0;
+        var field = new DateField { SelectedDate = new DateTime(2026, 11, 13) };
+        var dialog = new UserControl { Content = field };
+        DialogKeys.SetSaveCommand(dialog, new RelayCommand(() => saved++));
+        var window = new Window { Width = 900, Height = 600, Content = dialog };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var box = field.GetVisualDescendants().OfType<TextBox>().First();
+            box.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            box.Text = "not a date";
+            Dispatcher.UIThread.RunJobs();
+            Key(window, PhysicalKey.S, RawInputModifiers.Control);
+            Assert.Equal(0, saved);
+            Assert.Equal(DateField.NotADateMessage, field.ShownError);
+
+            box.Text = "";
+            Dispatcher.UIThread.RunJobs();
+            Key(window, PhysicalKey.S, RawInputModifiers.Control);
+            Assert.Equal(1, saved);
+            Assert.Null(field.SelectedDate);
+        }
+        finally { window.Close(); }
+    }
 }

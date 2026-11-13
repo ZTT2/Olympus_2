@@ -15,7 +15,7 @@
                                    CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
             <StackPanel Classes="StackSm">
                 <ItemsControl Name="MappingList" ItemsSource="{Binding Mappings}">
                     <ItemsControl.ItemTemplate>

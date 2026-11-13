@@ -21,7 +21,7 @@
 
         <!-- The save progress bar sits under the scrolling body so it stays in view while the series are saved. -->
         <StackPanel Spacing="{DynamicResource SpaceLg}">
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}">
 
                 <StackPanel Spacing="{DynamicResource SpaceSm}">

@@ -213,17 +213,17 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         else designer.Draft.Apply(edit);
     }
 
-    /// <summary>Asks a yes/no question in a dialog; true when the user chose Yes.</summary>
-    private Task<bool> ConfirmAsync(string text)
+    /// <summary>Asks a confirmation question in a dialog; the confirm button is labelled with the action; true when the user confirmed.</summary>
+    private Task<bool> ConfirmAsync(string text, string confirmLabel)
     {
         var done = new TaskCompletionSource<bool>();
         Dialog.CreateDialog("Report Templates", text)
-            .WithPrimaryButton("Yes", () =>
+            .WithPrimaryButton(confirmLabel, () =>
             {
                 Dialog.Close(true);
                 done.TrySetResult(true);
             })
-            .WithCancelButton("No", () =>
+            .WithCancelButton("Cancel", () =>
             {
                 Dialog.Close(false);
                 done.TrySetResult(false);

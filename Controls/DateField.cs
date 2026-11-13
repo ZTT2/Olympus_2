@@ -1,11 +1,13 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace Olympus_2.Controls;
 
@@ -161,6 +163,42 @@ public partial class DateField : TemplatedControl
         if (e.Property != TextBox.TextProperty || _picker is null || IsReadOnly) return;
         if (ParseTyped(e.NewValue as string) is { } date && date != _picker.SelectedDate?.Date)
             _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
+    }
+
+    /// <summary>
+    ///     Takes the text still being typed in the box as the date, as leaving the box would: empty text clears the
+    ///     date. False (and the "not a date" message under the box) when the text is not a date. Ctrl+S calls this
+    ///     before it saves, because the focus stays in the box.
+    /// </summary>
+    internal bool CommitPending()
+    {
+        if (_picker is null || _textBox is null || IsReadOnly) return true;
+        var text = _textBox.Text?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            if (_picker.SelectedDate is not null) _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, null);
+            return true;
+        }
+
+        var date = ParseTyped(text)
+                   ?? (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var parsed) ? parsed.Date : (DateTime?)null);
+        if (date is null)
+        {
+            _typedError = NotADateMessage;
+            UpdateShownError();
+            return false;
+        }
+
+        if (date != _picker.SelectedDate?.Date) _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
+        return true;
+    }
+
+    /// <summary>Runs <see cref="CommitPending()" /> on every date field in <paramref name="owner" />; false if any holds text that is not a date.</summary>
+    internal static bool CommitPending(Control owner)
+    {
+        var ok = true;
+        foreach (var field in owner.GetVisualDescendants().OfType<DateField>()) ok &= field.CommitPending();
+        return ok;
     }
 
     private void OnDateValidationError(object? sender, CalendarDatePickerDateValidationErrorEventArgs e)

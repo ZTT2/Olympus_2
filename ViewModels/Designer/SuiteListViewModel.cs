@@ -407,7 +407,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         var replace = false;
         if (suite is not null && SuiteManager.GetDraft(suite.Id) is not null)
         {
-            if (!await AskAsync("This test suite already has a draft. Replace it with the imported file?")) return;
+            if (!await AskAsync("This test suite already has a draft. Replace it with the imported file?", "Replace Draft")) return;
             replace = true;
         }
         // Pictures are stored before the draft that names them is saved, so a saved draft never names a file that was not written.

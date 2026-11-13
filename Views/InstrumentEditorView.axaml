@@ -18,7 +18,7 @@
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="When it is recalibrated, edit it and enter the new dates. For a check source, record the nuclide and the certificate's activity and reference date; its calibration due date is the next certificate or leak-test date." />

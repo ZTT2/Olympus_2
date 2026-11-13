@@ -36,7 +36,7 @@
             <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,80"
                        IsVisible="{Binding HasNoUnits}" Text="This site has no units yet." />
 
-            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" IsVisible="{Binding HasUnits}" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                     <ItemsControl ItemsSource="{Binding Tiles}">
                         <ItemsControl.ItemsPanel>

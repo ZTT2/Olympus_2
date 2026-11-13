@@ -113,8 +113,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
     /// <summary>Asks for a file to import; null when cancelled. Set by the view.</summary>
     public Func<Task<string?>>? PickOpenPath { get; set; }
 
-    /// <summary>Asks a yes/no question (the text is the argument); false when declined or not set. Set by the view.</summary>
-    public Func<string, Task<bool>>? Confirm { get; set; }
+    /// <summary>Asks a confirmation question (arguments: the text, then the label of the confirm button, which names the action); false when declined or not set. Set by the view.</summary>
+    public Func<string, string, Task<bool>>? Confirm { get; set; }
 
     /// <summary>True when the selected version is a draft.</summary>
     public bool CanDeleteDraft => SelectedRow?.State == SuiteStates.Draft;
@@ -186,7 +186,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     }
 
     /// <summary>Asks <see cref="Confirm"/>; false when declined or not set.</summary>
-    protected async Task<bool> AskAsync(string text) => Confirm is not null && await Confirm(text);
+    protected async Task<bool> AskAsync(string text, string confirmLabel) => Confirm is not null && await Confirm(text, confirmLabel);
 
     /// <summary>New Draft From...: copies the selected published or retired version into the draft (asks before replacing an existing draft).</summary>
     [RelayCommand]
@@ -195,7 +195,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
         if (!HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
         if (OwnerHasDraft())
         {
-            if (!await AskAsync(ReplaceDraftQuestion(row))) return;
+            if (!await AskAsync(ReplaceDraftQuestion(row), "Replace Draft")) return;
             if (!Try(ActionTitle, DeleteOwnerDraft)) return;
         }
         if (Try(ActionTitle, () => CreateDraftFrom(row)))
@@ -210,7 +210,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     public async Task DeleteDraftAsync()
     {
         if (SelectedRow is not { } row || row.State != SuiteStates.Draft) return;
-        if (!await AskAsync("Delete this draft? It cannot be recovered.")) return;
+        if (!await AskAsync("Delete this draft? It cannot be recovered.", "Delete Draft")) return;
         if (Try(ActionTitle, () => DeleteDraftVersion(row)))
         {
             Message = "Draft deleted.";
@@ -223,7 +223,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     public async Task RetireAsync()
     {
         if (SelectedRow is not { } row || row.State != SuiteStates.Published) return;
-        if (!await AskAsync(RetireQuestion(row))) return;
+        if (!await AskAsync(RetireQuestion(row), "Retire")) return;
         if (Try(ActionTitle, () => RetireVersion(row)))
         {
             Message = $"{row.Label} retired.";

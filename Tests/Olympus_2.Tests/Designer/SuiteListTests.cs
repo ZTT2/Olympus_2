@@ -26,7 +26,7 @@ public sealed class SuiteListTests : IDisposable
 
     private SuiteListViewModel Create(bool confirm = true)
     {
-        var vm = new SuiteListViewModel() { Confirm = _ => Task.FromResult(confirm) };
+        var vm = new SuiteListViewModel() { Confirm = (_, _) => Task.FromResult(confirm) };
         vm.SelectedSuite = vm.Suites.First(s => s.Modality == "CT");
         return vm;
     }
@@ -53,7 +53,7 @@ public sealed class SuiteListTests : IDisposable
         var draftId = SuiteManager.GetDraft(suiteId)!.Id;
         Assert.Equal(published.Id, SuiteManager.GetDraft(suiteId)!.BasedOnVersionId);
 
-        vm.Confirm = _ => Task.FromResult(false);
+        vm.Confirm = (_, _) => Task.FromResult(false);
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         await vm.NewDraftFromCommand.ExecuteAsync(null);
         Assert.Equal(draftId, SuiteManager.GetDraft(suiteId)!.Id);
@@ -84,7 +84,7 @@ public sealed class SuiteListTests : IDisposable
         vm.SelectedVersion = vm.Versions.First(v => v.Version.Id == published.Id);
         await vm.RetireCommand.ExecuteAsync(null);
         Assert.Equal(SuiteStates.Published, SuiteManager.GetVersion(published.Id)!.State);
-        vm.Confirm = _ => Task.FromResult(true);
+        vm.Confirm = (_, _) => Task.FromResult(true);
         await vm.RetireCommand.ExecuteAsync(null);
         Assert.Equal(SuiteStates.Retired, SuiteManager.GetVersion(published.Id)!.State);
     }

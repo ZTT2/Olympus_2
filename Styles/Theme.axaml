@@ -344,6 +344,7 @@
     <Thickness x:Key="StackGap">0,16,0,0</Thickness>
     <!-- Smaller vertical gap, between a label and its field or between tightly related lines -->
     <Thickness x:Key="StackGapSm">0,8,0,0</Thickness>
+    <Thickness x:Key="ScrollbarGutter">0,0,14,0</Thickness>
     <!-- Gap between panels side by side or stacked on a page -->
     <x:Double x:Key="PanelGap">24</x:Double>
 

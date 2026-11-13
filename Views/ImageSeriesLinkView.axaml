@@ -18,7 +18,7 @@
                                    CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}">
                 <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding HasNoCandidates}">
                     <LucideIcon Kind="Layers" />

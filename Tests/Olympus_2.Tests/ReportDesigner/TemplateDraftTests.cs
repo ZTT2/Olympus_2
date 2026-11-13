@@ -74,7 +74,7 @@ public sealed class TemplateDraftTests : IDisposable
     }
 
     private TemplateListViewModel NewList(bool confirm = true) =>
-        new() { Confirm = _ => Task.FromResult(confirm) };
+        new() { Confirm = (_, _) => Task.FromResult(confirm) };
 
     private static PublishTemplateViewModel NewPublishDialog(int draftId) =>
         new(new DialogManager(), draftId);
@@ -162,7 +162,7 @@ public sealed class TemplateDraftTests : IDisposable
         Assert.Contains(vm.Versions, v => v.State == SuiteStates.Draft);
 
         // A second New Draft From... asks; declining keeps the draft that exists.
-        vm.Confirm = _ => Task.FromResult(false);
+        vm.Confirm = (_, _) => Task.FromResult(false);
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == version1.Id);
         await vm.NewDraftFromCommand.ExecuteAsync(null);
         Assert.Equal(draft.Id, Assert.Single(ReportTemplateManager.GetVersions(standard.Id), v => v.State == SuiteStates.Draft).Id);
@@ -199,7 +199,7 @@ public sealed class TemplateDraftTests : IDisposable
         await vm.RetireCommand.ExecuteAsync(null);
         Assert.Equal(SuiteStates.Published, ReportTemplateManager.GetVersion(versionId)!.State);
 
-        vm.Confirm = _ => Task.FromResult(true);
+        vm.Confirm = (_, _) => Task.FromResult(true);
         vm.SelectedVersion = vm.Versions.Single(v => v.VersionId == versionId);
         await vm.RetireCommand.ExecuteAsync(null);
 

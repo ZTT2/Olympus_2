@@ -391,7 +391,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         var replace = false;
         if (ReportTemplateManager.GetTemplateByName(read.Name) is { } existing && ReportTemplateManager.GetVersions(existing.Id).Any(v => v.State == SuiteStates.Draft))
         {
-            if (!await AskAsync("This template already has a draft. Replace it with the imported file?")) return;
+            if (!await AskAsync("This template already has a draft. Replace it with the imported file?", "Replace Draft")) return;
             replace = true;
         }
         // Pictures are stored before the draft that names them is saved, so a saved draft never names a file that was not written.
@@ -420,7 +420,7 @@ public partial class TemplateListViewModel : VersionListViewModel
     public async Task DeleteTemplateAsync()
     {
         if (SelectedTemplate is not { } template) return;
-        if (!await AskAsync($"Delete the template {template.Name}? Its draft is lost and this cannot be undone.")) return;
+        if (!await AskAsync($"Delete the template {template.Name}? Its draft is lost and this cannot be undone.", "Delete Template")) return;
         var deleted = false;
         if (!Try(ActionTitle, () => deleted = ReportTemplateManager.DeleteTemplate(template.Id))) return;
         if (deleted)

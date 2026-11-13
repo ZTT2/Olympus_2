@@ -22,7 +22,7 @@
              Default Manufacturer Protocols is CT only. -->
         <TabControl SelectedIndex="{Binding SelectedTabIndex}">
             <TabItem Header="Basic Details">
-                    <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                    <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
                         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
 
                             <!-- Identity -->
@@ -99,13 +99,13 @@
             </TabItem>
 
             <TabItem Header="Performance Averages">
-                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
                     <views:PerformanceAveragesView Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Performance}" />
                 </ScrollViewer>
             </TabItem>
 
             <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
-                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
+                <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGap}">
                     <views:CtProtocolsView Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Protocols}" />
                 </ScrollViewer>
             </TabItem>

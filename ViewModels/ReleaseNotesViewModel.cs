@@ -44,7 +44,7 @@ public sealed class ReleaseNoteRow
 /// <summary>
 /// The release notes panel, "What changed in your tests": shown after sign-in when the user's effective release (release pin,
 /// else the practice default release) is not the one they last saw. Lists, per modality the user has units for, the suite
-/// version change with the diff summary and the change notes of the versions in between. Read-only; Got It (or closing the
+/// version change with the diff summary and the change notes of the versions in between. Read-only; Close (or closing the
 /// dialog) stores the release as seen. <see cref="CreateFor"/> makes the decision, so it is testable without the main window.
 /// </summary>
 public sealed partial class ReleaseNotesViewModel : ViewModelBase
@@ -102,7 +102,7 @@ public sealed partial class ReleaseNotesViewModel : ViewModelBase
         catch (IOException e) { LogService.Warn("Could not record that the release notes were seen", e); }
     }
 
-    /// <summary>Got It: stores the release as seen and closes the dialog.</summary>
+    /// <summary>Close: stores the release as seen and closes the dialog.</summary>
     [RelayCommand]
     private void GotIt()
     {

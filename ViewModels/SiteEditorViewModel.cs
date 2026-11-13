@@ -50,8 +50,8 @@ public partial class SiteEditorViewModel : ViewModelBase
     public string DialogTitle => IsNew ? "Add Site" : "Edit Site";
 
     public string DialogDescription => IsNew
-        ? "Enter the site details below. Fields marked * are required."
-        : "Update the site details below. Fields marked * are required.";
+        ? "Enter the site details below."
+        : "Update the site details below.";
 
     public string SaveText => IsNew ? "Add Site" : "Save Changes";
     public LucideIconKind SaveIcon => IsNew ? LucideIconKind.Plus : LucideIconKind.Save;

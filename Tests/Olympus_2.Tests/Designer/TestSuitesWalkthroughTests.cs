@@ -115,7 +115,7 @@ public sealed class TestSuitesWalkthroughTests : IDisposable
         {
             list.PickSavePath = _ => Task.FromResult<string?>(path);
             list.PickOpenPath = () => Task.FromResult<string?>(path);
-            list.Confirm = _ => Task.FromResult(true);
+            list.Confirm = (_, _) => Task.FromResult(true);
             await list.ExportCommand.ExecuteAsync(null);
             Assert.True(File.Exists(path));
             await list.ImportCommand.ExecuteAsync(null);

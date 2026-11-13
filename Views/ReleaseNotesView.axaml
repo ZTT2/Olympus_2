@@ -13,7 +13,7 @@
                                    CloseCommand="{Binding GotItCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReleaseNoteRow">
@@ -38,7 +38,7 @@
 
         <shadUi:Card.Footer>
             <!-- Narrower than DialogWidthLg: the key hints would crowd the button -->
-            <controls:DialogFooter CancelText="Got It" CancelCommand="{Binding GotItCommand}" ShowKeyHints="False" />
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding GotItCommand}" ShowKeyHints="False" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

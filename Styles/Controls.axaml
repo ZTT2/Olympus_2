@@ -51,6 +51,12 @@
     <Style Selector="ComboBox">
         <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource InputMinHeight}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+        <!-- Same line height as a text box, so the label above a ComboBox sits level with the one above a TextBox beside it. -->
+        <Setter Property="TextBlock.LineHeight" Value="{DynamicResource LineHeightBody}" />
+    </Style>
+    <!-- The scrolling body of a dialog: keeps the content clear of the scrollbar drawn over its right edge. -->
+    <Style Selector="ScrollViewer.DialogBody /template/ ScrollContentPresenter#PART_ContentPresenter">
+        <Setter Property="Margin" Value="{DynamicResource ScrollbarGutter}" />
     </Style>
     <!-- The other inputs: ShadUI 0.2.4 draws each edge from the control's own BorderBrush (TemplateBinding into
          ButtonSpinner, the inner TextBox, or the CheckBox's Border#Container), so the control-level setter reaches it

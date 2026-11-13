@@ -76,7 +76,7 @@ On the **Testing Walkthrough** tab of the testing dialog, each step for a test n
 ## What changed in your tests
 When your tests change, Olympus shows a window titled **What changed in your tests** after you sign in. Your tests change when the practice default release changes, or when your release is changed for you. The window lists each modality you have units for, with its version change (for example version 3 to version 5), a summary of what changed, and the notes the changes came with.
 
-- Click **Got It** to close the window. Olympus will not show it again for that release.
+- Click **Close** to close the window. Olympus will not show it again for that release.
 - The first time you sign in after an update, Olympus records the current release and shows nothing.
 - Sessions you started before the change keep the release they started on.
 

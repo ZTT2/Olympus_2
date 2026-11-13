@@ -615,11 +615,15 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The test date as typed (yyyy-mm-dd, or any date the current culture understands).</summary>
     [ObservableProperty] private string? _testDateText;
 
-    public DateTime? TestDate =>
-        DateTime.TryParseExact(TestDateText?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ||
-        DateTime.TryParse(TestDateText?.Trim(), CultureInfo.CurrentCulture, DateTimeStyles.None, out d)
+    /// <summary>The test date: what the date field shows and sets. It reads and writes <see cref="TestDateText" />.</summary>
+    public DateTime? TestDate
+    {
+        get => DateTime.TryParseExact(TestDateText?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ||
+               DateTime.TryParse(TestDateText?.Trim(), CultureInfo.CurrentCulture, DateTimeStyles.None, out d)
             ? d.Date
             : null;
+        set => TestDateText = value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
     [ObservableProperty] private string _testType;
     [ObservableProperty] private string? _physicist;
     [ObservableProperty] private string? _sessionNotes;
@@ -676,6 +680,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     partial void OnTestDateTextChanged(string? value)
     {
+        OnPropertyChanged(nameof(TestDate));
         var day = TestDate ?? DateTime.Today;
         foreach (var instrument in Instruments) instrument.Evaluate(day);
     }

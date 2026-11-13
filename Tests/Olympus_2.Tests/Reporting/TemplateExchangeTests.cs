@@ -392,7 +392,7 @@ public sealed class TemplateExchangeTests : IDisposable
     private string TempFile(string name) => Path.Combine(Path.GetDirectoryName(_db.Path)!, Guid.NewGuid().ToString("N") + "-" + name);
 
     private TemplateListViewModel NewList(bool confirm = true) =>
-        new() { Confirm = _ => Task.FromResult(confirm) };
+        new() { Confirm = (_, _) => Task.FromResult(confirm) };
 
     [Fact]
     public async Task Export_writes_the_selected_version_to_the_chosen_file()
@@ -458,7 +458,7 @@ public sealed class TemplateExchangeTests : IDisposable
         var path = TempFile("replace.olympus-template.json");
         await File.WriteAllBytesAsync(path, ExportBytes(PlainLayout("Theirs"), null, "Has Draft"), TestContext.Current.CancellationToken);
         string? asked = null;
-        var vm = new TemplateListViewModel() { Confirm = q => { asked = q; return Task.FromResult(false); } };
+        var vm = new TemplateListViewModel() { Confirm = (q, _) => { asked = q; return Task.FromResult(false); } };
         vm.PickOpenPath = () => Task.FromResult<string?>(path);
 
         await vm.ImportCommand.ExecuteAsync(null);
@@ -466,7 +466,7 @@ public sealed class TemplateExchangeTests : IDisposable
         Assert.Contains("already has a draft", asked);
         Assert.Contains("Mine", ReportTemplateManager.GetVersion(draft.Id)!.Layout);
 
-        vm.Confirm = _ => Task.FromResult(true);
+        vm.Confirm = (_, _) => Task.FromResult(true);
         await vm.ImportCommand.ExecuteAsync(null);
 
         Assert.Null(ReportTemplateManager.GetVersion(draft.Id));

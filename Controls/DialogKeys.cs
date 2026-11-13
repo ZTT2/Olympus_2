@@ -13,9 +13,9 @@ namespace Olympus_2.Controls;
 /// <summary>
 ///     Dialog keys: the keys every dialog shares. Attach the commands to the dialog view's root:
 ///     Ctrl+S (or Cmd+S) runs <c>SaveCommand</c>, Esc runs <c>CancelCommand</c>, each only if its <c>CanExecute</c>
-///     allows it. They are key bindings on the root, so they win over the bindings of the page behind the dialog
+///     allows it (Ctrl+S is taken by the dialog even then, so it never reaches the page behind). They are key bindings on the root, so they win over the bindings of the page behind the dialog
 ///     (a page's own Ctrl+S) while the focus is in the dialog; when the dialog opens, the focus moves to its first
-///     text box (or its default button), so the keys work at once.
+///     text box (or a footer button), so the keys work at once.
 ///     Esc is left to an open drop-down (combo box, auto-complete box, date picker) inside the dialog, which closes.
 ///     Esc runs the same command as Cancel, so an unsaved-changes check in that command is never skipped.
 ///     Enter runs the footer's Primary button of the innermost dialog (see <c>OnKeyDown</c>); a text box with
@@ -58,8 +58,9 @@ public sealed class DialogKeys : AvaloniaObject
         var added = new List<KeyBinding>();
         if (GetSaveCommand(owner) is { } save)
         {
-            added.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, KeyModifiers.Control), Command = save });
-            added.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, KeyModifiers.Meta), Command = save });
+            var saveKey = new SaveKeyCommand(owner, save);
+            added.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, KeyModifiers.Control), Command = saveKey });
+            added.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, KeyModifiers.Meta), Command = saveKey });
         }
 
         if (GetCancelCommand(owner) is { } cancel)
@@ -105,26 +106,74 @@ public sealed class DialogKeys : AvaloniaObject
             .SelectMany(f => f.GetVisualDescendants().OfType<Button>())
             .FirstOrDefault(b => b.Name == "PART_PrimaryButton");
 
+    /// <summary>The Cancel (or Close) button of this dialog's own footer.</summary>
+    private static Button? CancelButton(Control owner) =>
+        owner.GetVisualDescendants().OfType<DialogFooter>()
+            .Where(f => ReferenceEquals(DialogRoot(f), owner))
+            .SelectMany(f => f.GetVisualDescendants().OfType<Button>())
+            .FirstOrDefault(b => b.Name == "PART_CancelButton");
+
     /// <summary>The nearest ancestor that carries dialog keys: the dialog a control belongs to.</summary>
     private static Control? DialogRoot(Visual visual) =>
         visual.GetVisualAncestors().OfType<Control>().FirstOrDefault(c => c.GetValue(IsHookedProperty));
 
-    /// <summary>Moves the focus into the dialog: its first text box, else its Primary button. Nothing if the focus is already inside.</summary>
+    /// <summary>
+    ///     Moves the focus into the dialog: its first text box, else its Primary button, else its Cancel (Close) button,
+    ///     else the dialog itself. The focus must always land inside: the keys above are only seen from a focused
+    ///     control in the dialog, so a viewer with nothing to type in would otherwise not close on Esc.
+    ///     Nothing if the focus is already inside.
+    /// </summary>
     internal static void FocusFirst(Control owner)
     {
         if (owner.IsKeyboardFocusWithin) return;
         var descendants = owner.GetVisualDescendants().ToList();
         InputElement? target = descendants.OfType<TextBox>()
                                    .FirstOrDefault(t => t.IsEffectivelyVisible && t.IsEffectivelyEnabled && !t.IsReadOnly)
-                               ?? (PrimaryButton(owner) is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } primary ? (InputElement)primary : null);
-        target?.Focus();
+                               ?? (PrimaryButton(owner) is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } primary ? (InputElement)primary : null)
+                               ?? (CancelButton(owner) is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } close ? (InputElement)close : null);
+        if (target is null)
+        {
+            owner.Focusable = true;
+            target = owner;
+        }
+
+        target.Focus();
     }
 
-    /// <summary>True when a drop-down inside <paramref name="owner" /> is open (Esc then belongs to it).</summary>
+    /// <summary>
+    ///     True when a drop-down inside <paramref name="owner" /> is open (Esc then belongs to it): a combo box,
+    ///     auto-complete box or date picker, or any other open popup of a control in the dialog (the formula editor's
+    ///     completion list and error tip).
+    /// </summary>
     internal static bool HasOpenDropDown(Control owner) =>
         owner.GetVisualDescendants().Any(v => v is ComboBox { IsDropDownOpen: true }
             or AutoCompleteBox { IsDropDownOpen: true }
-            or CalendarDatePicker { IsDropDownOpen: true });
+            or CalendarDatePicker { IsDropDownOpen: true }
+            or Avalonia.Controls.Primitives.Popup { IsOpen: true });
+
+    /// <summary>
+    ///     The save command for Ctrl+S. It always takes the key, so a save that is not allowed right now never falls
+    ///     through to the dialog or page behind (their own Ctrl+S). It saves only if the footer's Primary button, when
+    ///     there is one, is enabled, and first takes a date still being typed (see <see cref="DateField.CommitPending(Control)" />):
+    ///     text that is not a date stops the save and shows the field's message.
+    /// </summary>
+    private sealed class SaveKeyCommand(Control owner, ICommand save) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter)
+        {
+            if (PrimaryButton(owner) is { IsEffectivelyEnabled: false }) return;
+            if (!DateField.CommitPending(owner)) return;
+            if (save.CanExecute(parameter)) save.Execute(parameter);
+        }
+    }
 
     /// <summary>The cancel command for Esc: declines while a drop-down in the dialog is open.</summary>
     private sealed class EscapeCommand(Control owner, ICommand cancel) : ICommand

@@ -268,7 +268,8 @@ public class TestingDialogTests
                 Assert.True(Bound(editor.AddFromUnitLibraryCommand), "Add from unit library…");
 
                 // The shortcuts are unchanged: Ctrl+S saves a draft, Ctrl+Enter completes, and Esc closes.
-                Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.S, KeyModifiers.Control).Equals(k.Gesture) && ReferenceEquals(k.Command, editor.SaveDraftCommand));
+                Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.S, KeyModifiers.Control).Equals(k.Gesture)); // through DialogKeys.SaveCommand
+                Assert.Same(editor.SaveDraftCommand, DialogKeys.GetSaveCommand(view));
                 Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.Enter, KeyModifiers.Control).Equals(k.Gesture) && ReferenceEquals(k.Command, editor.CompleteCommand));
                 Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.Escape).Equals(k.Gesture));
                 menu.Hide();

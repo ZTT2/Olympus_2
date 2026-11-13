@@ -20,7 +20,7 @@
                                    CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
 
                 <StackPanel Spacing="{DynamicResource SpaceXs}">

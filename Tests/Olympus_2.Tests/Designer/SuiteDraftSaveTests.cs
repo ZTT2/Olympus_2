@@ -216,7 +216,7 @@ public sealed class SuiteDraftSaveTests : IDisposable
         var page = OpenPage(version);
         AddAndRename(page.Draft!, "Never saved");
         Assert.True(page.Draft!.IsDirty);
-        page.List.Confirm = _ => Task.FromResult(true);
+        page.List.Confirm = (_, _) => Task.FromResult(true);
 
         await page.List.DeleteDraftAsync();
 

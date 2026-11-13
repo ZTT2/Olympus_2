@@ -121,8 +121,8 @@ public partial class UnitEditorViewModel : ViewModelBase
     public string DialogTitle => IsNew ? "Add New Unit" : "Edit Unit";
 
     public string Description => IsNew
-        ? "Choose the modality, then the make and model from the Resources reference models. Fields marked * are required."
-        : "Update the unit details below. Fields marked * are required.";
+        ? "Choose the modality, then the make and model from the Resources reference models."
+        : "Update the unit details below.";
 
     public string SiteDisplayName => $"Site: {_site.Name ?? "Selected site"}";
     public string SaveText => IsNew ? "Add Unit" : "Save Changes";

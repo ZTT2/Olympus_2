@@ -11,6 +11,7 @@
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
              x:DataType="vm:TestSessionEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveDraftCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
 
     <UserControl.Styles>
@@ -23,11 +24,11 @@
     </UserControl.Styles>
 
     <!-- Keyboard-first entry: Enter moves to the next reading (handled in code-behind),
-         Ctrl+S saves a draft and Ctrl+Enter completes the test. Esc runs Close (DialogKeys.CancelCommand above), so the
+         Ctrl+S saves a draft (DialogKeys.SaveCommand above, which first takes a date still being typed) and Ctrl+Enter
+         completes the test. Esc runs Close (DialogKeys.CancelCommand above), so the
          question about unsaved changes is never skipped. Plain Enter never completes, saves or signs: the footer has no
          PrimaryCommand (DialogKeys would run it on Enter) and Complete is a plain Primary button, as in Sign Test. -->
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveDraftCommand}" />
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
     </UserControl.KeyBindings>
 
@@ -58,8 +59,8 @@
 
             <!-- Session details -->
             <Grid Grid.Row="0" ColumnDefinitions="1*,1.4*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
-                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Test date *" PlaceholderText="yyyy-mm-dd"
-                         IsReadOnly="{Binding IsReadOnly}" Text="{Binding TestDateText}" />
+                <controls:DateField Grid.Column="0" Label="Test date *"
+                                    IsReadOnly="{Binding IsReadOnly}" SelectedDate="{Binding TestDate}" />
                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test type"
                           IsEnabled="{Binding CanEdit}"
                           ItemsSource="{Binding TestTypes}" SelectedItem="{Binding TestType}" />

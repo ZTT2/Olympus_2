@@ -19,7 +19,7 @@
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
         <StackPanel Spacing="{DynamicResource SpaceLg}">
-            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceLg}">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
