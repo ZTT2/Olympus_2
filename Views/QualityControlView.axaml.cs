@@ -22,8 +22,26 @@ public partial class QualityControlView : UserControl
     public QualityControlView()
     {
         InitializeComponent();
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         ApplyLayout(single: false);
+    }
+
+    private TopLevel? _top;
+
+    // Escape is heard on the window, not on the page: after Open This Unit (whose button the single-unit view replaces) or a
+    // click on a row, the keyboard focus can be anywhere, the sidebar included, and the key would never pass through the page.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _top = TopLevel.GetTopLevel(this);
+        // Handled events too: the shell marks Escape handled on its way up even when nothing used it.
+        _top?.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _top?.RemoveHandler(KeyDownEvent, OnKeyDown);
+        _top = null;
+        base.OnDetachedFromVisualTree(e);
     }
 
     /// <summary>The layout shown: true for the single-unit view.</summary>
@@ -70,10 +88,14 @@ public partial class QualityControlView : UserControl
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
-        if (_page is not { IsSingleUnit: true } page) return;
-        if (e.Source is ComboBox { IsDropDownOpen: true }) return;
-        if (IsDialogOpen() || (e.Source as Visual)?.FindAncestorOfType<ShadUI.DialogHost>(includeSelf: true) is not null) return;
+        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
+        if (!IsEffectivelyVisible || _page is not { IsSingleUnit: true } page) return;
+        // Escape belongs first to whatever is using it: an open drop-down, a text box (the search box closes its list with
+        // it), or a dialog, which always holds the focus while it is open.
+        var source = e.Source as Visual;
+        if (source is ComboBox { IsDropDownOpen: true } || source?.FindAncestorOfType<ComboBox>() is { IsDropDownOpen: true }) return;
+        if (source is TextBox || source?.FindAncestorOfType<TextBox>() is not null) return;
+        if (source?.FindAncestorOfType<ShadUI.DialogHost>(includeSelf: true) is not null) return;
         page.ShowAllUnitsCommand.Execute(null);
         e.Handled = true;
     }
