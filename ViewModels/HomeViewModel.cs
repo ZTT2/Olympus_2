@@ -110,6 +110,24 @@ public partial class HomeViewModel : PageViewModel
     {
         if (!CanOpenPhysicistApplications) return;
         Open(ApplicationPageNames.Dashboard, "Dashboard");
+        if (CurrentView is DashboardViewModel dashboard) dashboard.OpenBoards = GoToBoards;   // the Schedule's Open Boards
+    }
+
+    /// <summary>
+    /// Boards: task boards, My tasks, the unit pipeline and the archive. A unit card of the pipeline opens its unit in
+    /// Equipment Manager; the page asks for that through a delegate, because it has no reference to the shell.
+    /// </summary>
+    [RelayCommand]
+    private void GoToBoards()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open(ApplicationPageNames.Boards, "Boards");
+        if (CurrentView is Boards.BoardsViewModel boards)
+            boards.OpenUnit = unit =>
+            {
+                GoToEquipmentManager();
+                if (CurrentView is EquipmentManagerViewModel page) page.Reveal(unit.SiteID, unit.id);
+            };
     }
 
     [RelayCommand]

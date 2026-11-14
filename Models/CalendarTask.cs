@@ -80,6 +80,11 @@ public partial class CalendarTask : ObservableObject
 
     public bool HasLink => LinkText.Length > 0;
 
+    /// <summary>Where the card sits, as the Schedule shows it ("Practice · In progress"); empty before the task is saved.</summary>
+    public string BoardColumnText => string.IsNullOrWhiteSpace(ColumnName) ? string.Empty : $"{BoardName} · {ColumnName}";
+
+    public bool HasBoardColumn => BoardColumnText.Length > 0;
+
     /// <summary>Completed and approved: finished, off the calendar, in a Done column until it is archived.</summary>
     public bool IsFinished => IsCompleted && IsApproved;
 

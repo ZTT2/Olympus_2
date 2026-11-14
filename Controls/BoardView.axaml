@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             mc:Ignorable="d" d:DesignWidth="1800" d:DesignHeight="900"
+             x:DataType="boards:BoardViewModel"
+             x:Class="Olympus_2.Controls.BoardView">
+    <!-- A board: columns side by side, each a list of cards. The control knows only BoardViewModel, so the same view
+         shows task boards, My tasks, the unit pipeline and a unit's tasks. Cards are dragged between and within
+         columns; Ctrl+Left and Ctrl+Right move the selected card one column; Enter or a click opens it. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="boards:BoardColumnViewModel">
+                    <Border Classes="BoardColumn" Classes.DropTarget="{Binding IsDropTarget}" DragDrop.AllowDrop="True"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Name}" />
+                                <Panel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Classes="Hint" Text="{Binding CountText}" IsVisible="{Binding !LimitReached}" />
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding LimitReached}"
+                                            ToolTip.Tip="This column has reached its task limit">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TriangleAlert" />
+                                            <TextBlock Text="{Binding CountText}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Panel>
+                                <Border Grid.Column="3" Classes="StatusBadge Neutral" IsVisible="{Binding HasKind}">
+                                    <TextBlock Text="{Binding Kind}" />
+                                </Border>
+                            </Grid>
+
+                            <ListBox Grid.Row="1" Classes="BoardCards" ItemsSource="{Binding Cards}" SelectionMode="Single"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="boards:BoardCardViewModel">
+                                        <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                                                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding HasChip}">
+                                                            <TextBlock Text="{Binding Chip}" />
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding FlagIsFail}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleAlert" />
+                                                                <TextBlock Text="{Binding Flag}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Warning" IsVisible="{Binding FlagIsWarning}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="Clock" />
+                                                                <TextBlock Text="{Binding Flag}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding FlagIsPass}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleCheck" />
+                                                                <TextBlock Text="{Binding Flag}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding FlagIsNeutral}">
+                                                            <TextBlock Text="{Binding Flag}" />
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <Border Grid.Column="1" Classes="Avatar" VerticalAlignment="Top" IsVisible="{Binding HasPerson}"
+                                                            ToolTip.Tip="{Binding PersonName}">
+                                                        <TextBlock Text="{Binding Initials}" />
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Footnote}" IsVisible="{Binding HasFootnote}" />
+                                                <Button Classes="Outline" HorizontalAlignment="Stretch" IsVisible="{Binding HasAction}"
+                                                        Command="{Binding ActionCommand}" CommandParameter="{Binding}" Content="{Binding ActionText}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Button Grid.Row="2" Classes="Ghost" HorizontalAlignment="Stretch" IsVisible="{Binding HasAdd}"
+                                    Command="{Binding AddCommand}" CommandParameter="{Binding}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="{Binding AddText}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

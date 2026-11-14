@@ -105,9 +105,9 @@ public static partial class CalendarTaskRepository
 
     /// <summary>
     /// Tasks whose time span overlaps the given day. Admins see every user's tasks;
-    /// other users see only the tasks assigned to them.
+    /// other users see only the tasks assigned to them. With <paramref name="boardId"/>, only that board's tasks.
     /// </summary>
-    public static List<CalendarTask> GetTasksForDay(DateTime day, User viewer)
+    public static List<CalendarTask> GetTasksForDay(DateTime day, User viewer, int? boardId = null)
     {
         var dayStart = day.Date;
         var dayEnd = dayStart.AddDays(1);
@@ -121,8 +121,10 @@ public static partial class CalendarTaskRepository
               AND t.EndAt > $dayStart
               AND {OnCalendarSql}
               AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)
+              AND ($boardId IS NULL OR t.BoardID = $boardId)
             ORDER BY t.StartAt
             """;
+        command.Parameters.AddWithValue("$boardId", (object?)boardId ?? DBNull.Value);
         command.Parameters.AddWithValue("$dayStart", dayStart.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$dayEnd", dayEnd.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$viewerId", ViewerFilter(viewer));
@@ -146,7 +148,7 @@ public static partial class CalendarTaskRepository
     /// Number of tasks visible to the viewer on each day in [firstDay, lastDay] (days without tasks are absent).
     /// A multi-day task counts on every day it overlaps. Used by the dashboard's month grid.
     /// </summary>
-    public static Dictionary<DateTime, int> GetTaskCountsByDay(DateTime firstDay, DateTime lastDay, User viewer)
+    public static Dictionary<DateTime, int> GetTaskCountsByDay(DateTime firstDay, DateTime lastDay, User viewer, int? boardId = null)
     {
         var rangeStart = firstDay.Date;
         var rangeEnd = lastDay.Date.AddDays(1);
@@ -161,7 +163,9 @@ public static partial class CalendarTaskRepository
               AND t.EndAt > $rangeStart
               AND {OnCalendarSql}
               AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)
+              AND ($boardId IS NULL OR t.BoardID = $boardId)
             """;
+        command.Parameters.AddWithValue("$boardId", (object?)boardId ?? DBNull.Value);
         command.Parameters.AddWithValue("$rangeStart", rangeStart.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$rangeEnd", rangeEnd.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$viewerId", ViewerFilter(viewer));

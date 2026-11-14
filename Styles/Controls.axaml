@@ -1590,4 +1590,73 @@
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
+
+    <!-- ===== Boards (the Boards page, a unit's tasks) =====
+         BoardColumn: one column of a board, an inset surface that holds cards. DropTarget marks the column a dragged
+         card is over. BoardCard: one card, the Panel look at card size. A column's cards are a ListBox.BoardCards, so a
+         card takes the keyboard focus; the list item draws nothing itself. BoardDay: a day of the week strip that a
+         card can be dropped on. Colours and sizes are tokens; no board view sets its own. -->
+    <Style Selector="Border.BoardColumn">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+        <Setter Property="Width" Value="{DynamicResource BoardColumnWidth}" />
+    </Style>
+    <Style Selector="Border.BoardColumn.DropTarget">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+    </Style>
+    <Style Selector="Border.BoardCard">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
+    <Style Selector="ListBox.BoardCards">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.BoardCards > ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="{DynamicResource StackGapSm}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="Transparent"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.BoardCards > ListBoxItem:pointerover Border.BoardCard">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="ListBox.BoardCards > ListBoxItem:selected Border.BoardCard">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="ListBox.BoardCards > ListBoxItem:focus-visible Border.BoardCard">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.BoardDay">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
+        <Setter Property="MinHeight" Value="{DynamicResource BoardDayMinHeight}" />
+    </Style>
+    <Style Selector="Border.BoardDay.Today">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Border.BoardDay.DropTarget">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
 </Styles>

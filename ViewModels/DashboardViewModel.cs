@@ -387,6 +387,7 @@ public partial class DashboardViewModel : PageViewModel
         Dialog.Register<TaskEditorView, TaskEditorViewModel>();
         Refresh();
         RefreshSchedule();
+        LoadBoardFilters();
         _ = new WeakThemeSubscription<DashboardViewModel>(this, vm => vm.RedrawChartsForTheme());
     }
 
@@ -484,7 +485,8 @@ public partial class DashboardViewModel : PageViewModel
         var gridEnd = gridStart.AddDays(41);
         var user = CurrentUser;
 
-        _ = Loading.Run("the calendar", () => CalendarTaskRepository.GetTaskCountsByDay(gridStart, gridEnd, user), counts =>
+        var board = BoardFilterId;
+        _ = Loading.Run("the calendar", () => CalendarTaskRepository.GetTaskCountsByDay(gridStart, gridEnd, user, board), counts =>
         {
             CalendarDays.ReplaceAll(Enumerable.Range(0, 42).Select(i =>
             {
@@ -515,7 +517,8 @@ public partial class DashboardViewModel : PageViewModel
         }
 
         var user = CurrentUser;
-        _ = Loading.Run("the day's tasks", () => CalendarTaskRepository.GetTasksForDay(day, user), tasks =>
+        var board = BoardFilterId;
+        _ = Loading.Run("the day's tasks", () => CalendarTaskRepository.GetTasksForDay(day, user, board), tasks =>
         {
             var previouslySelectedId = _taskToKeep ?? SelectedTask?.Id;
             _taskToKeep = null;
@@ -539,6 +542,7 @@ public partial class DashboardViewModel : PageViewModel
         BuildMonth();
         BuildWeek();
         RefreshTasks();
+        LoadBoardFilters();
     }
 
     private void LoadSelectedTaskAttachments()

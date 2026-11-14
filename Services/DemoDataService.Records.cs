@@ -445,30 +445,50 @@ public static partial class DemoDataService
 
     // ------------------------------------------------------------------ calendar
 
-    /// <summary>A few tasks for the signed-in account on the dashboard calendar (once; none when nobody is signed in).</summary>
+    /// <summary>A few tasks for the signed-in account, on the default board and the dashboard calendar (once; none when nobody is signed in).</summary>
     private static int AddCalendarTasks(DateTime today)
     {
         if (GlobalConfig.currentUser is not { UserId: { } userId } user) return 0;
         if (DemoCalendarTaskIds().Count > 0) return 0;
 
-        var tasks = new (string Name, DateTime Start, DateTime End, string Description)[]
+        var board = Models.Boards.TaskBoardManager.GetDefaultBoard();
+        int Column(Models.Boards.BoardColumnType type) => board?.FirstOf(type)?.Id ?? 0;
+        int? Unit(string? serial) => serial is null
+            ? null
+            : Db.Query("SELECT ID FROM Units WHERE SerialNumber = $s", r => r.Int(0), ("$s", serial)).FirstOrDefault();
+
+        // Cards in every kind of column of the default board: dated and not, linked to a unit and not, one finished
+        // and waiting for approval.
+        var toDo = Models.Boards.BoardColumnType.ToDo;
+        var tasks = new (string Name, DateTime Start, DateTime End, string Description, Models.Boards.BoardColumnType Column, bool Dated, string? UnitSerial)[]
         {
             ("Annual survey: CT 2 (DEMO-CT-402)", NextWeekday(today.AddDays(7)).AddHours(8), NextWeekday(today.AddDays(7)).AddHours(12),
-                "Annual physics survey at Prov Test, room 121. Bring the electrometer, pencil chamber and ACR CT phantom."),
+                "Annual physics survey at Prov Test, room 121. Bring the electrometer, pencil chamber and ACR CT phantom.", toDo, true, "DEMO-CT-402"),
             ("Shielding follow-up: Room 101 west wall", NextWeekday(today.AddDays(3)).AddHours(13), NextWeekday(today.AddDays(3)).AddHours(14),
-                "Re-survey the west wall after the contractor adds lead behind the cabinet penetration."),
+                "Re-survey the west wall after the contractor adds lead behind the cabinet penetration.", Models.Boards.BoardColumnType.InProgress, true, null),
             ("Send the survey meter for calibration", today.AddDays(14), today.AddDays(15),
-                "The Ludlum 9DP is due for calibration this month."),
+                "The Ludlum 9DP is due for calibration this month.", toDo, true, null),
             ("Review MR 1 weekly QC", NextWeekday(today.AddDays(-5)).AddHours(10), NextWeekday(today.AddDays(-5)).AddHours(11),
-                "Weekly QC was missed last week; check with the MR lead technologist.")
+                "Weekly QC was missed last week; check with the MR lead technologist.", toDo, true, "DEMO-MR-501"),
+            ("Order a replacement ACR phantom insert", today, today.AddDays(1),
+                "The low-contrast insert is scratched. No date yet: order when the quote arrives.", toDo, false, null),
+            ("Draft the annual QC summary for clients", today, today.AddDays(1),
+                "One page per site: tests done, follow-ups open and closed.", toDo, false, null),
+            ("Check last month's dosimetry report", NextWeekday(today.AddDays(-2)).AddHours(9), NextWeekday(today.AddDays(-2)).AddHours(10),
+                "Finished: waiting for an administrator's approval.", Models.Boards.BoardColumnType.Done, true, null)
         };
         foreach (var t in tasks)
         {
-            CalendarTaskRepository.SaveTask(new CalendarTask
+            var id = CalendarTaskRepository.SaveTask(new CalendarTask
             {
                 Name = t.Name, StartAt = t.Start, EndAt = t.End, Description = $"{t.Description} {Marker}",
-                AssignedUserId = userId, AssignedUserName = user.DisplayName
+                AssignedUserId = userId, AssignedUserName = user.DisplayName,
+                IsScheduled = t.Dated, UnitId = Unit(t.UnitSerial),
+                ColumnId = t.Column == Models.Boards.BoardColumnType.Done ? 0 : Column(t.Column)
             }, Array.Empty<TaskAttachment>(), Array.Empty<int>(), user);
+            // A new task never starts in a Done column: the finished example is moved there, which completes it.
+            if (t.Column == Models.Boards.BoardColumnType.Done && Column(t.Column) is var done and not 0)
+                CalendarTaskRepository.MoveTask(id, done, 0, user);
         }
         return tasks.Length;
     }

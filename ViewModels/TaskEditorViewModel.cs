@@ -12,6 +12,10 @@ using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
+using Olympus_2.Models.Boards;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -23,7 +27,20 @@ public sealed record TimeOption(TimeSpan Value)
     public override string ToString() => Label;
 }
 
-/// <summary>Create/edit form for a calendar task.</summary>
+/// <summary>A board column the task can sit in, named with its board ("Practice · To do").</summary>
+public sealed record BoardColumnChoice(int Id, int BoardId, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>Something a task can be linked to (a site, a unit, a follow-up); a null <see cref="Id"/> is "None".</summary>
+public sealed record LinkChoice(int? Id, string Label)
+{
+    public static LinkChoice None { get; } = new(null, "None");
+    public override string ToString() => Label;
+}
+
+/// <summary>Create/edit form for a calendar task: its text, when (or no date yet), who, its board column and its links.</summary>
 public partial class TaskEditorViewModel : PageViewModel
 {
     private const long MaxAttachmentBytes = 10 * 1024 * 1024;
@@ -44,6 +61,18 @@ public partial class TaskEditorViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowTimes))]
     private bool _isAllDay;
+
+    /// <summary>False for a task with no date yet: it sits on its board only, and the When fields are hidden.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowTimes))]
+    private bool _hasDate = true;
+
+    /// <summary>The board column the task sits in. Changing it on an existing task moves its card when the task is saved.</summary>
+    [ObservableProperty] private BoardColumnChoice? _selectedColumn;
+
+    [ObservableProperty] private LinkChoice _selectedSite = LinkChoice.None;
+    [ObservableProperty] private LinkChoice _selectedUnit = LinkChoice.None;
+    [ObservableProperty] private LinkChoice _selectedFollowUp = LinkChoice.None;
 
     [ObservableProperty] private DateTime? _startDate;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(StartTimeOption))] private TimeSpan? _startTime;
@@ -82,7 +111,27 @@ public partial class TaskEditorViewModel : PageViewModel
     public string Subtitle => IsNew ? "Schedule work for yourself or the team." : "Change the details, time or assignee.";
     public string SaveText => IsNew ? "Add task" : "Save changes";
     public LucideIconKind SaveIcon => IsNew ? LucideIconKind.Plus : LucideIconKind.Save;
-    public bool ShowTimes => !IsAllDay;
+    public bool ShowTimes => HasDate && !IsAllDay;
+
+    /// <summary>
+    /// False when the signed-in account may not change this task (a physicist looking at someone else's card on a
+    /// shared board): the form is shown but not saved.
+    /// </summary>
+    public bool CanSave { get; }
+    public string ReadOnlyHint => "Only the assignee or an administrator can change this task.";
+
+    public List<BoardColumnChoice> ColumnChoices { get; } = new();
+    public bool HasColumnChoices => ColumnChoices.Count > 0;
+    public BulkObservableCollection<LinkChoice> SiteChoices { get; } = new();
+    public BulkObservableCollection<LinkChoice> UnitChoices { get; } = new();
+    public BulkObservableCollection<LinkChoice> FollowUpChoices { get; } = new();
+
+    /// <summary>What happened to an existing task, newest first, from the audit trail.</summary>
+    public List<string> History { get; } = new();
+    public bool HasHistory => History.Count > 0;
+
+    private List<Units> _units = new();
+    private bool _loadingLinks;
     public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasAttachments => Attachments.Count > 0;
 
@@ -114,6 +163,16 @@ public partial class TaskEditorViewModel : PageViewModel
     /// until Add task.
     /// </summary>
     public TaskEditorViewModel(CalendarTask? task, DateTime defaultDay, DialogManager dialogManager, CalendarTask? draft = null)
+        : this(task, defaultDay, dialogManager, draft, 0, false)
+    {
+    }
+
+    /// <summary>
+    /// As the shorter constructor, for the Boards page: a new task starts in <paramref name="newTaskColumnId"/> (0 = the
+    /// default board's first To do column) and, with <paramref name="startUndated"/>, with no date.
+    /// </summary>
+    public TaskEditorViewModel(CalendarTask? task, DateTime defaultDay, DialogManager dialogManager, CalendarTask? draft,
+        int newTaskColumnId, bool startUndated)
     {
         _dialogManager = dialogManager;
         IsNew = task is null;
@@ -129,6 +188,13 @@ public partial class TaskEditorViewModel : PageViewModel
             EndAt = baseDay.AddHours(10),
             AssignedUserId = currentUser.UserId ?? 0,
         };
+        if (!_task.IsScheduled)
+        {
+            // A task with no date holds no dates worth showing: the When fields start at the default hour, ready
+            // for "On the Schedule" to be ticked.
+            _task.StartAt = baseDay.AddHours(9);
+            _task.EndAt = baseDay.AddHours(10);
+        }
 
         var users = CanChangeAssignee ? CalendarTaskRepository.GetUsers() : new List<User> { currentUser };
         if (users.All(u => u.UserId != _task.AssignedUserId) && !IsNew)
@@ -161,6 +227,84 @@ public partial class TaskEditorViewModel : PageViewModel
         _adjustingEnd = false;
 
         AssignedUser = Users.FirstOrDefault(u => u.UserId == _task.AssignedUserId);
+
+        CanSave = IsNew || BoardRules.CanChange(currentUser, _task.AssignedUserId);
+        HasDate = IsNew && draft is null ? !startUndated : _task.IsScheduled;
+        LoadBoardsAndLinks(newTaskColumnId);
+    }
+
+    /// <summary>Fills the column and link choices and, for an existing task, its history. A failed read leaves them empty.</summary>
+    private void LoadBoardsAndLinks(int newTaskColumnId)
+    {
+        _loadingLinks = true;
+        Attempt(() =>
+        {
+            foreach (var board in TaskBoardManager.GetBoards())
+            foreach (var column in board.Columns)
+                // A new task never starts in a Done column; an existing one may be moved there (that completes it).
+                if (!IsNew || column.Type != BoardColumnType.Done)
+                    ColumnChoices.Add(new BoardColumnChoice(column.Id, board.Id, $"{board.Name} · {column.Name}"));
+            var wanted = IsNew ? (_task.ColumnId != 0 ? _task.ColumnId : newTaskColumnId) : _task.ColumnId;
+            SelectedColumn = ColumnChoices.FirstOrDefault(c => c.Id == wanted) ?? (IsNew ? ColumnChoices.FirstOrDefault() : null);
+
+            var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            _units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToList();
+            SiteChoices.ReplaceAll(new[] { LinkChoice.None }.Concat(sites.Select(s => new LinkChoice(s.SiteID, s.Name ?? "Site"))));
+            var unit = _units.FirstOrDefault(u => u.id == _task.UnitId);
+            SelectedSite = SiteChoices.FirstOrDefault(c => c.Id == (_task.SiteId ?? unit?.SiteID)) ?? LinkChoice.None;
+            FillUnits();
+            SelectedUnit = UnitChoices.FirstOrDefault(c => c.Id == _task.UnitId) ?? LinkChoice.None;
+            FillFollowUps();
+            SelectedFollowUp = FollowUpChoices.FirstOrDefault(c => c.Id == _task.FollowUpId) ?? LinkChoice.None;
+
+            if (!IsNew)
+                History.AddRange(AuditTrail.For(CalendarTaskRepository.Entity, _task.Id.ToString(CultureInfo.InvariantCulture)).Take(25)
+                    .Select(e => $"{e.At.ToLocalTime():d MMM yyyy} · {e.UserName} · {e.Summary}"));
+        }, "Could not read the boards and links.");
+        _loadingLinks = false;
+    }
+
+    /// <summary>The units of the chosen site (every unit when no site is chosen), each as "make model · S/N".</summary>
+    private void FillUnits()
+    {
+        var units = _units.Where(u => SelectedSite.Id is null || u.SiteID == SelectedSite.Id)
+            .OrderBy(u => ExportService.UnitLabel(u), StringComparer.CurrentCultureIgnoreCase).ThenBy(u => u.SerialNumber)
+            .Select(u => new LinkChoice(u.id, string.IsNullOrWhiteSpace(u.SerialNumber)
+                ? ExportService.UnitLabel(u)
+                : $"{ExportService.UnitLabel(u)} · S/N {u.SerialNumber}"));
+        UnitChoices.ReplaceAll(new[] { LinkChoice.None }.Concat(units));
+    }
+
+    /// <summary>The chosen unit's open follow-ups (plus the task's own follow-up, even when it is resolved).</summary>
+    private void FillFollowUps()
+    {
+        var choices = new List<LinkChoice> { LinkChoice.None };
+        if (SelectedUnit.Id is { } unitId)
+            choices.AddRange(TestIssues.Get(unitId, includeResolved: true)
+                .Where(i => i.IsOpen || i.Id == _task.FollowUpId)
+                .Select(i => new LinkChoice(i.Id, $"{i.TestName} · {i.Severity}")));
+        FollowUpChoices.ReplaceAll(choices);
+    }
+
+    partial void OnSelectedSiteChanged(LinkChoice value)
+    {
+        if (_loadingLinks || value is null) return;
+        var keep = SelectedUnit?.Id;
+        _loadingLinks = true;
+        Attempt(FillUnits);
+        SelectedUnit = UnitChoices.FirstOrDefault(c => c.Id == keep && keep is not null) ?? LinkChoice.None;
+        Attempt(FillFollowUps);
+        SelectedFollowUp = LinkChoice.None;
+        _loadingLinks = false;
+    }
+
+    partial void OnSelectedUnitChanged(LinkChoice value)
+    {
+        if (_loadingLinks || value is null) return;
+        _loadingLinks = true;
+        Attempt(FillFollowUps);
+        SelectedFollowUp = LinkChoice.None;
+        _loadingLinks = false;
     }
 
     private void AddTimeOption(TimeSpan time)
@@ -275,17 +419,27 @@ public partial class TaskEditorViewModel : PageViewModel
             return;
         }
 
-        if (StartDate is null || EndDate is null || (!IsAllDay && (StartTime is null || EndTime is null)))
+        if (!CanSave)
+        {
+            ErrorMessage = ReadOnlyHint;
+            return;
+        }
+
+        if (HasDate && (StartDate is null || EndDate is null || (!IsAllDay && (StartTime is null || EndTime is null))))
         {
             ErrorMessage = IsAllDay ? "Choose the first and last day." : "Enter both a start and an end date and time.";
             return;
         }
 
         DateTime start, end;
-        if (IsAllDay)
+        if (!HasDate)
         {
-            start = StartDate.Value.Date;
-            end = EndDate.Value.Date.AddDays(1);
+            start = end = DateTime.Now;   // not read: a task with no date is on no calendar
+        }
+        else if (IsAllDay)
+        {
+            start = StartDate!.Value.Date;
+            end = EndDate!.Value.Date.AddDays(1);
             if (end <= start)
             {
                 ErrorMessage = "The last day can't be before the first day.";
@@ -294,8 +448,8 @@ public partial class TaskEditorViewModel : PageViewModel
         }
         else
         {
-            start = StartDate.Value.Date + StartTime!.Value;
-            end = EndDate.Value.Date + EndTime!.Value;
+            start = StartDate!.Value.Date + StartTime!.Value;
+            end = EndDate!.Value.Date + EndTime!.Value;
             if (end <= start)
             {
                 ErrorMessage = "The end must be after the start.";
@@ -309,6 +463,13 @@ public partial class TaskEditorViewModel : PageViewModel
         _task.StartAt = start;
         _task.EndAt = end;
         _task.AssignedUserId = AssignedUser.UserId.Value;
+        _task.IsScheduled = HasDate;
+        _task.UnitId = SelectedUnit?.Id;
+        // A unit already says which site it is at; the site link is for a task about a site and no one unit.
+        _task.SiteId = _task.UnitId is null ? SelectedSite?.Id : null;
+        _task.FollowUpId = _task.UnitId is null ? null : SelectedFollowUp?.Id;
+        var columnBefore = _task.ColumnId;
+        if (IsNew && SelectedColumn is { } startColumn) _task.ColumnId = startColumn.Id;
 
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
         ErrorMessage = Attempt(
@@ -316,7 +477,16 @@ public partial class TaskEditorViewModel : PageViewModel
             "Could not save the task.");
         if (ErrorMessage is not null) return;
 
-        SavedStartAt = start;
+        if (!IsNew && SelectedColumn is { } column && column.Id != columnBefore)
+        {
+            CalendarTaskRepository.MoveResult? moved = null;
+            ErrorMessage = Attempt(() => moved = CalendarTaskRepository.MoveTask(_task.Id, column.Id, -1, CurrentUser),
+                "The task was saved, but its card could not be moved.");
+            if (ErrorMessage is null && moved is { Moved: false }) ErrorMessage = $"The task was saved, but its card was not moved. {moved.Refusal}";
+            if (ErrorMessage is not null) return;
+        }
+
+        SavedStartAt = HasDate ? start : null;
         _dialogManager.Close(this, new CloseDialogOptions { Success = true });
     }
 

@@ -36,27 +36,44 @@
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
                          shadUi:ControlAssist.Label="Description" />
 
+                <TextBlock x:Name="ReadOnlyHint" Classes="Hint" Text="{Binding ReadOnlyHint}" TextWrapping="Wrap"
+                           IsVisible="{Binding !CanSave}" />
+
+                <!-- Board column: where the card sits. Changing it moves the card when the task is saved. -->
+                <ComboBox x:Name="ColumnBox" ItemsSource="{Binding ColumnChoices}" SelectedItem="{Binding SelectedColumn}"
+                          IsVisible="{Binding HasColumnChoices}" HorizontalAlignment="Stretch" MaxDropDownHeight="280"
+                          shadUi:ControlAssist.Label="Board and column" />
+
                 <!-- When -->
                 <Border Background="{DynamicResource SurfaceInsetColor}" BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource PanelHeaderPadding}">
-                    <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,Auto,Auto"
+                    <Grid ColumnDefinitions="*,Auto,150" RowDefinitions="Auto,Auto,Auto,Auto"
                           ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
                         <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="CalendarClock" Size="16" VerticalAlignment="Center"
                                         Foreground="{DynamicResource ForegroundColor}" />
                             <TextBlock Classes="PanelTitle" Text="When" VerticalAlignment="Center" />
                         </StackPanel>
-                        <CheckBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right"
+                        <CheckBox x:Name="HasDateBox" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right"
+                                  Content="On the Schedule" IsChecked="{Binding HasDate}"
+                                  ToolTip.Tip="Clear this for a task with no date yet. It stays on its board and is not on the Schedule." />
+                        <CheckBox Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right" IsVisible="{Binding HasDate}"
                                   Content="All day" IsChecked="{Binding IsAllDay}" />
 
+                        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Classes="Hint" TextWrapping="Wrap"
+                                   IsVisible="{Binding !HasDate}"
+                                   Text="No date yet. The task is on its board only, until it is given a date here or dropped on a day." />
+
                         <!-- The time boxes sit level with the date box under the date's label. -->
-                        <controls:DateField Grid.Row="1" Grid.Column="0" Label="Starts" SelectedDate="{Binding StartDate}" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                        <controls:DateField Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Label="Starts" SelectedDate="{Binding StartDate}"
+                                            IsVisible="{Binding HasDate}" />
+                        <ComboBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
                                   ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}" />
 
-                        <controls:DateField Grid.Row="2" Grid.Column="0" Label="Ends" SelectedDate="{Binding EndDate}" />
-                        <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                        <controls:DateField Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Label="Ends" SelectedDate="{Binding EndDate}"
+                                            IsVisible="{Binding HasDate}" />
+                        <ComboBox Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                   IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
                                   ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding EndTimeOption}" />
                     </Grid>
@@ -79,6 +96,20 @@
                     <TextBlock Classes="ErrorText" Text="{Binding AssignedUserError}"
                                IsVisible="{Binding AssignedUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="Hint" Text="{Binding AssigneeHint}" IsVisible="{Binding !CanChangeAssignee}" />
+                </StackPanel>
+
+                <!-- Linked to: the site and unit the task is about, and a follow-up of that unit -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="Linked to" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <ComboBox x:Name="SiteBox" Grid.Column="0" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}"
+                                  HorizontalAlignment="Stretch" MaxDropDownHeight="280" shadUi:ControlAssist.Label="Site" />
+                        <ComboBox x:Name="UnitBox" Grid.Column="1" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnit}"
+                                  HorizontalAlignment="Stretch" MaxDropDownHeight="280" shadUi:ControlAssist.Label="Unit" />
+                    </Grid>
+                    <ComboBox x:Name="FollowUpBox" ItemsSource="{Binding FollowUpChoices}" SelectedItem="{Binding SelectedFollowUp}"
+                              HorizontalAlignment="Stretch" MaxDropDownHeight="280" shadUi:ControlAssist.Label="Follow-up of that unit"
+                              IsEnabled="{Binding SelectedUnit.Id, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
 
                 <TextBox PlaceholderText="Access instructions, contacts, equipment to bring…"
@@ -132,12 +163,25 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <!-- History: what happened to the task, from the audit trail -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasHistory}">
+                    <TextBlock Classes="PanelTitle" Text="History" />
+                    <ItemsControl x:Name="HistoryList" ItemsSource="{Binding History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
         <shadUi:Card.Footer>
             <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="{Binding SaveText}" PrimaryIcon="{Binding SaveIcon}" PrimaryCommand="{Binding SaveCommand}" />
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="{Binding SaveIcon}" PrimaryCommand="{Binding SaveCommand}"
+                                   IsPrimaryEnabled="{Binding CanSave}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

@@ -53,6 +53,15 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
+                    <shadUi:SidebarItem Content="Boards" Route="Boards" Command="{Binding GoToBoardsCommand}"
+                                        ToolTip.Tip="Boards" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="SquareKanban" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"

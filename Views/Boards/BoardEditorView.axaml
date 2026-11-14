@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.Boards.BoardEditorView"
+             x:DataType="boards:BoardEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- New board / Edit columns (administrators): the board's name and archive period, then its columns in order. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox x:Name="BoardNameBox" Grid.Column="0" Text="{Binding Name}" PlaceholderText="e.g. CT replacement project"
+                             shadUi:ControlAssist.Label="Board name *" />
+                    <TextBox x:Name="ArchiveDaysBox" Grid.Column="1" Width="{DynamicResource FilterBoxMinWidth}" Text="{Binding ArchiveDaysText}"
+                             shadUi:ControlAssist.Label="Archive approved tasks after (days)"
+                             ToolTip.Tip="How long an approved task stays in a Done column before it moves to the Archive" />
+                </Grid>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="Columns" />
+                    <ItemsControl x:Name="ColumnRows" ItemsSource="{Binding Columns}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:BoardColumnRow">
+                                <Grid ColumnDefinitions="*,200,120,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox Grid.Column="0" Text="{Binding Name}" PlaceholderText="Column name"
+                                             AutomationProperties.Name="Column name" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Type}"
+                                              ItemsSource="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).Types}"
+                                              AutomationProperties.Name="Column type" ToolTip.Tip="What the column does to the tasks in it" />
+                                    <TextBox Grid.Column="2" Text="{Binding LimitText}" PlaceholderText="No limit"
+                                             AutomationProperties.Name="Task limit"
+                                             ToolTip.Tip="Task limit: the column's count turns into a warning from this many tasks on. It never blocks a move." />
+                                    <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Move up (left on the board)"
+                                            Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).MoveColumnUpCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="ArrowUp" />
+                                    </Button>
+                                    <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Move down (right on the board)"
+                                            Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).MoveColumnDownCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="ArrowDown" />
+                                    </Button>
+                                    <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Remove column"
+                                            Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).RemoveColumnCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AddColumnCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add column" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The list runs top to bottom as the board runs left to right. A board needs at least one To do and one Done column." />
+                </StackPanel>
+
+                <Border Classes="Callout">
+                    <ItemsControl ItemsSource="{Binding TypeHelp}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="{Binding SaveIcon}" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

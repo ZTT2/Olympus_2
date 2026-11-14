@@ -451,6 +451,7 @@
                                                             <ColumnDefinition Width="Auto" SharedSizeGroup="AgendaTime" />
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
                                                         <Border Grid.Column="0" Classes="Stripe"
                                                                 Classes.overdue="{Binding IsOverdue}"
@@ -466,8 +467,13 @@
                                                             <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                        Text="{Binding AssignedUserName}" />
                                                         </StackPanel>
+                                                        <!-- Where the task's card sits on its board -->
+                                                        <Border Grid.Column="3" Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                                                IsVisible="{Binding HasBoardColumn}" ToolTip.Tip="The task's board and column">
+                                                            <TextBlock Text="{Binding BoardColumnText}" />
+                                                        </Border>
                                                         <!-- An open task needs no chip; overdue, awaiting approval and approved say so -->
-                                                        <Border Grid.Column="3" Classes="StatusBadge" VerticalAlignment="Center"
+                                                        <Border Grid.Column="4" Classes="StatusBadge" VerticalAlignment="Center"
                                                                 IsVisible="{Binding !IsOpen}"
                                                                 Classes.Fail="{Binding IsOverdue}"
                                                                 Classes.Accent="{Binding IsAwaitingApproval}">
@@ -492,6 +498,24 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
+
+                                <!-- Boards: show one board's tasks, the tasks with no date yet, and the way to the Boards page -->
+                                <Grid x:Name="ScheduleBoardsLine" Margin="{DynamicResource SectionPadding}" ColumnDefinitions="Auto,*,Auto"
+                                      ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <ComboBox x:Name="BoardFilterBox" Grid.Column="0" VerticalAlignment="Center"
+                                              MinWidth="{DynamicResource FilterBoxMinWidth}" IsVisible="{Binding HasBoardFilters}"
+                                              ItemsSource="{Binding BoardFilters}" SelectedItem="{Binding SelectedBoardFilter}"
+                                              AutomationProperties.Name="Board" ToolTip.Tip="Show the tasks of one board" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Text="{Binding UnscheduledText}" />
+                                    <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" Command="{Binding OpenBoardsPageCommand}"
+                                            ToolTip.Tip="Open the Boards page: every task by stage, with or without a date">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="SquareKanban" />
+                                            <TextBlock Text="Open Boards" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
 
                     <!-- Selected task details -->
                     <Border IsVisible="{Binding HasSelectedTask}"

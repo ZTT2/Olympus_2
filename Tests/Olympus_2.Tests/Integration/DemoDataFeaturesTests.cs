@@ -123,7 +123,15 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
 
             // Contacts and calendar.
             Assert.Equal(4, extras.Contacts);
-            Assert.Equal(4, extras.CalendarTasks);
+            Assert.Equal(7, extras.CalendarTasks);
+            // The tasks are cards on the default board: in every column, two with no date, two linked to a unit, one awaiting approval.
+            var board = Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!;
+            var cards = CalendarTaskRepository.GetBoardTasks(board.Id, DateTime.Now);
+            Assert.Equal(7, cards.Count);
+            Assert.All(board.Columns, column => Assert.Contains(cards, c => c.ColumnId == column.Id));
+            Assert.Equal(2, cards.Count(c => !c.IsScheduled));
+            Assert.Equal(2, cards.Count(c => c.UnitId is not null));
+            Assert.Single(cards, c => c.IsAwaitingApproval);
 
             // Added only once.
             var again = DemoDataService.Add(Today, includeImages: false);

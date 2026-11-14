@@ -127,7 +127,8 @@ public partial class DashboardViewModel
 
         var end = start.AddDays(6);
         var user = CurrentUser;
-        _ = Loading.Run("the week", () => CalendarTaskRepository.GetTaskCountsByDay(start, end, user), counts =>
+        var board = BoardFilterId;
+        _ = Loading.Run("the week", () => CalendarTaskRepository.GetTaskCountsByDay(start, end, user, board), counts =>
         {
             WeekDays.ReplaceAll(Enumerable.Range(0, 7).Select(i =>
             {

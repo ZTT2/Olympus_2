@@ -1,0 +1,470 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Boards;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.ViewModels.Boards;
+using Olympus_2.Views.Boards;
+using ShadUI;
+
+namespace Olympus_2.Tests.ViewModels;
+
+/// <summary>The Boards page: tabs, cards, moves, the week strip, the unit pipeline, the archive and the two dialogs.</summary>
+public class BoardsPageTests
+{
+    private static User AddAccount(string username, int level)
+    {
+        var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
+        return UserManager.GetUser(id)!;
+    }
+
+    private static int AddTask(User assignee, User actor, string name, bool dated = true, BoardColumnType column = BoardColumnType.ToDo)
+    {
+        var board = TaskBoardManager.GetDefaultBoard()!;
+        return CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = name, StartAt = DateTime.Today.AddHours(9), EndAt = DateTime.Today.AddHours(11), IsScheduled = dated,
+            AssignedUserId = assignee.UserId!.Value, ColumnId = board.FirstOf(column)!.Id
+        }, [], [], actor);
+    }
+
+    private static BoardColumnViewModel Column(BoardsViewModel page, string name) => page.Board.Columns.Single(c => c.Name == name);
+
+    private static BoardCardViewModel Card(BoardsViewModel page, string title) =>
+        page.Board.Columns.SelectMany(c => c.Cards).Single(c => c.Title == title);
+
+    private static void Select(BoardsViewModel page, BoardTabKind kind) => page.SelectedTab = page.Tabs.First(t => t.Kind == kind);
+
+    [AvaloniaFact]
+    public void The_page_opens_on_the_default_board_with_its_columns_and_cards()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "Annual survey");
+        AddTask(admin, admin, "Order phantom insert", dated: false);
+
+        var page = new BoardsViewModel();
+
+        Assert.Equal(new[] { "Practice", "My tasks", "Unit pipeline", "Archive" }, page.Tabs.Select(t => t.Title));
+        Assert.True(page.IsTaskBoard);
+        Assert.Equal(new[] { "To do", "In progress", "Done" }, page.Board.Columns.Select(c => c.Name));
+        Assert.Equal(new[] { "Annual survey", "Order phantom insert" }, Column(page, "To do").Cards.Select(c => c.Title));
+        Assert.Equal("2", Column(page, "To do").CountText);
+        Assert.Equal("Not scheduled", Card(page, "Order phantom insert").Chip);
+        Assert.Equal("Today", Card(page, "Annual survey").Chip);
+        Assert.Equal("2 open", page.Summary);
+        Assert.Equal(1, page.UnscheduledCount);
+        Assert.Equal(7, page.WeekDays.Count);
+        Assert.Equal("1", page.WeekDays.Single(d => d.IsToday).CountText);
+        Assert.True(Column(page, "To do").HasAdd);
+        Assert.False(Column(page, "Done").HasAdd);
+    }
+
+    [AvaloniaFact]
+    public void Dropping_a_card_in_done_completes_the_task_and_an_administrator_approves_it_on_the_card()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var id = AddTask(admin, admin, "Send report");
+        var page = new BoardsViewModel();
+
+        Assert.True(page.Board.Drop(Card(page, "Send report"), Column(page, "Done"), 0));
+
+        var card = Card(page, "Send report");
+        Assert.Contains(card, Column(page, "Done").Cards);
+        Assert.Equal("Awaiting approval", card.Flag);
+        Assert.True(card.FlagIsWarning);
+        Assert.True(card.HasAction);
+        Assert.True(CalendarTaskRepository.GetTask(id)!.IsCompleted);
+
+        card.ActionCommand!.Execute(card);
+
+        card = Card(page, "Send report");
+        Assert.Equal("Approved", card.Flag);
+        Assert.False(card.HasAction);
+        Assert.StartsWith("Archives ", card.Chip);
+        Assert.True(CalendarTaskRepository.GetTask(id)!.IsFinished);
+    }
+
+    [AvaloniaFact]
+    public void A_physicist_sees_every_card_and_moves_only_their_own()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("bp-phys", AccessLevels.Physicist);
+        AddTask(physicist, admin, "Mine");
+        var theirs = AddTask(admin, admin, "Theirs");
+        GlobalConfig.currentUser = physicist;
+        var page = new BoardsViewModel();
+
+        Assert.False(page.IsAdmin);
+        Assert.True(Card(page, "Mine").CanMove);
+        Assert.False(Card(page, "Theirs").CanMove);
+        Assert.False(page.Board.Drop(Card(page, "Theirs"), Column(page, "In progress"), 0));
+        Assert.Equal(BoardColumnType.ToDo, CalendarTaskRepository.GetTask(theirs)!.ColumnType);
+        Assert.True(page.Board.MoveSideways(Card(page, "Mine"), 1));
+        Assert.Contains(Card(page, "Mine"), Column(page, "In progress").Cards);
+
+        // In Done the physicist's own card waits for an administrator: no Approve on the card.
+        page.Board.Drop(Card(page, "Mine"), Column(page, "Done"), 0);
+        Assert.Equal("Awaiting approval", Card(page, "Mine").Flag);
+        Assert.False(Card(page, "Mine").HasAction);
+    }
+
+    [AvaloniaFact]
+    public void My_tasks_shows_the_signed_in_accounts_cards_by_type_and_moves_them_on_their_own_board()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("bp-phys", AccessLevels.Physicist);
+        var projectId = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
+        var project = TaskBoardManager.GetBoard(projectId)!;
+        var onProject = CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Project task", StartAt = DateTime.Today.AddHours(9), EndAt = DateTime.Today.AddHours(10),
+            AssignedUserId = physicist.UserId!.Value, ColumnId = project.FirstOf(BoardColumnType.ToDo)!.Id
+        }, [], [], admin);
+        AddTask(physicist, admin, "Practice task");
+        AddTask(admin, admin, "Not mine");
+        GlobalConfig.currentUser = physicist;
+        var page = new BoardsViewModel();
+
+        Assert.Equal(new[] { "Practice", "Project", "My tasks", "Unit pipeline", "Archive" }, page.Tabs.Select(t => t.Title));
+        Select(page, BoardTabKind.MyTasks);
+
+        Assert.True(page.IsMyTasks);
+        Assert.Equal(new[] { "To do", "In progress", "Review", "Done" }, page.Board.Columns.Select(c => c.Name));
+        Assert.Equal(2, Column(page, "To do").Cards.Count);
+        Assert.DoesNotContain(page.Board.Columns.SelectMany(c => c.Cards), c => c.Title == "Not mine");
+        Assert.StartsWith("Project: To do", Card(page, "Project task").Detail);
+
+        Assert.True(page.Board.Drop(Card(page, "Project task"), Column(page, "In progress"), 0));
+        var moved = CalendarTaskRepository.GetTask(onProject)!;
+        Assert.Equal(projectId, moved.BoardId);
+        Assert.Equal(BoardColumnType.InProgress, moved.ColumnType);
+
+        // The starter boards have no Review column: the move is refused and nothing changes.
+        Assert.False(page.Board.Drop(Card(page, "Project task"), Column(page, "Review"), 0));
+        Assert.Equal(BoardColumnType.InProgress, CalendarTaskRepository.GetTask(onProject)!.ColumnType);
+    }
+
+    [AvaloniaFact]
+    public void Dropping_a_card_on_a_day_schedules_the_task_and_keeps_its_length()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var dated = AddTask(admin, admin, "Two hours");
+        var undated = AddTask(admin, admin, "No date", dated: false);
+        var page = new BoardsViewModel();
+        page.NextWeekCommand.Execute(null);
+        var day = page.WeekDays[2];
+
+        Assert.True(page.DropOnDay(Card(page, "Two hours"), day));
+        Assert.True(page.DropOnDay(Card(page, "No date"), day));
+
+        var two = CalendarTaskRepository.GetTask(dated)!;
+        Assert.Equal(day.Date.AddHours(9), two.StartAt);
+        Assert.Equal(day.Date.AddHours(11), two.EndAt);
+        var all = CalendarTaskRepository.GetTask(undated)!;
+        Assert.True(all.IsScheduled);
+        Assert.Equal(day.Date, all.StartAt);
+        Assert.Equal(day.Date.AddDays(1), all.EndAt);
+        Assert.Equal("2", page.WeekDays[2].CountText);
+        Assert.Equal(0, page.UnscheduledCount);
+        Assert.Equal(page.WeekStart, page.WeekDays[0].Date);
+        Assert.Equal(DayOfWeek.Monday, page.WeekStart.DayOfWeek);
+    }
+
+    [AvaloniaFact]
+    public void A_completed_card_and_another_accounts_card_are_not_dropped_on_a_day()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("bp-phys", AccessLevels.Physicist);
+        AddTask(admin, admin, "Theirs");
+        var done = AddTask(physicist, admin, "Done already");
+        CalendarTaskRepository.MarkComplete(done, physicist.UserId!.Value);
+        GlobalConfig.currentUser = physicist;
+        var page = new BoardsViewModel();
+
+        Assert.False(BoardsViewModel.CanDropOnDay(Card(page, "Theirs")));
+        Assert.False(BoardsViewModel.CanDropOnDay(Card(page, "Done already")));
+        Assert.False(page.DropOnDay(Card(page, "Theirs"), page.WeekDays[0]));
+    }
+
+    [AvaloniaFact]
+    public void The_filter_hides_cards_and_the_task_limit_still_counts_every_card()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("bp-phys", AccessLevels.Physicist);
+        GlobalConfig.currentUser = admin;
+        var board = TaskBoardManager.GetDefaultBoard()!;
+        board.FirstOf(BoardColumnType.InProgress)!.TaskLimit = 2;
+        TaskBoardManager.SaveBoard(board, admin);
+        AddTask(admin, admin, "Calibrate ion chamber", column: BoardColumnType.InProgress);
+        AddTask(physicist, admin, "Retest MRI", column: BoardColumnType.InProgress);
+        var page = new BoardsViewModel();
+
+        var inProgress = Column(page, "In progress");
+        Assert.Equal("2 of 2", inProgress.CountText);
+        Assert.True(inProgress.LimitReached);
+
+        page.FilterText = "mri";
+        Assert.Equal("Retest MRI", Assert.Single(Column(page, "In progress").Cards).Title);
+        Assert.Equal("2 of 2", Column(page, "In progress").CountText);
+        Assert.True(page.IsFiltering);
+
+        page.ClearFilterCommand.Execute(null);
+        page.SelectedAssignee = page.Assignees.Single(a => a.UserId == admin.UserId);
+        Assert.Equal("Calibrate ion chamber", Assert.Single(Column(page, "In progress").Cards).Title);
+    }
+
+    [AvaloniaFact]
+    public void The_unit_pipeline_is_read_only_and_schedules_a_task_for_a_unit_that_is_due()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var (_, unit) = db.AddSiteAndUnit("Providence Imaging Center", "DEMO-XR-102");   // never tested: overdue
+        var page = new BoardsViewModel();
+        Units? opened = null;
+        page.OpenUnit = u => opened = u;
+
+        Select(page, BoardTabKind.UnitPipeline);
+
+        Assert.True(page.Board.IsReadOnly);
+        Assert.Equal(UnitPipeline.States.Select(Olympus_2.Models.Testing.UnitWork.Text), page.Board.Columns.Select(c => c.Name));
+        var card = Assert.Single(Column(page, "Overdue").Cards);
+        Assert.Contains("DEMO-XR-102", card.Title);
+        Assert.Contains("Providence Imaging Center", card.Detail);
+        Assert.True(card.FlagIsFail);
+        Assert.Equal("Schedule Task…", card.ActionText);
+        Assert.False(page.Board.Drop(card, Column(page, "Being tested"), 0));
+
+        card.OpenCommand!.Execute(card);
+        Assert.Equal(unit.id, opened?.id);
+
+        // Once a task is linked to the unit it is Scheduled and names its task.
+        CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Annual survey", StartAt = DateTime.Today, EndAt = DateTime.Today.AddDays(1), AssignedUserId = admin.UserId!.Value, UnitId = unit.id
+        }, [], [], admin);
+        page.ReloadCommand.Execute(null);
+
+        Assert.Empty(Column(page, "Overdue").Cards);
+        var scheduled = Assert.Single(Column(page, "Scheduled").Cards);
+        Assert.StartsWith("Task: Annual survey", scheduled.Footnote);
+        Assert.False(scheduled.HasAction);
+    }
+
+    [AvaloniaFact]
+    public void The_archive_lists_tasks_past_their_boards_period_and_an_administrator_reopens_one()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var board = TaskBoardManager.GetDefaultBoard()!;
+        board.ArchiveAfterDays = 0;
+        TaskBoardManager.SaveBoard(board, admin);
+        var id = AddTask(admin, admin, "Renew certificate");
+        CalendarTaskRepository.MarkComplete(id, admin.UserId!.Value);
+        CalendarTaskRepository.Approve(id, admin.UserId.Value);
+        var page = new BoardsViewModel();
+
+        Assert.Empty(page.Board.Columns.SelectMany(c => c.Cards));   // archived: no longer on the board
+        Select(page, BoardTabKind.Archive);
+        Assert.True(page.IsArchive);
+        Assert.False(page.ShowsBoard);
+        Assert.Equal("Renew certificate", Assert.Single(page.ArchivedTasks).Name);
+
+        page.ArchiveSearch = "nothing";
+        Assert.Empty(page.ArchivedTasks);
+        page.ArchiveSearch = string.Empty;
+        page.ReopenArchivedTaskCommand.Execute(page.ArchivedTasks.Single());
+
+        Assert.Empty(page.ArchivedTasks);
+        var task = CalendarTaskRepository.GetTask(id)!;
+        Assert.False(task.IsCompleted);
+        Assert.False(task.IsApproved);
+        Assert.Equal(BoardColumnType.ToDo, task.ColumnType);
+    }
+
+    [AvaloniaFact]
+    public void The_task_dialog_adds_an_undated_task_in_the_column_and_moves_a_card_when_the_column_changes()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var (site, unit) = db.AddSiteAndUnit("Providence Imaging Center", "DEMO-CT-401");
+        var board = TaskBoardManager.GetDefaultBoard()!;
+        var inProgress = board.FirstOf(BoardColumnType.InProgress)!;
+
+        var editor = new TaskEditorViewModel(null, DateTime.Today, new DialogManager(), null, inProgress.Id, startUndated: true) { Name = "Check shielding" };
+        Assert.False(editor.HasDate);
+        Assert.Equal("Practice · In progress", editor.SelectedColumn?.Label);
+        Assert.DoesNotContain(editor.ColumnChoices, c => c.Label.EndsWith("· Done", StringComparison.Ordinal));   // a new task never starts in Done
+        editor.SelectedSite = editor.SiteChoices.Single(c => c.Id == site.SiteID);
+        editor.SelectedUnit = editor.UnitChoices.Single(c => c.Id == unit.id);
+        editor.SaveCommand.Execute(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var saved = CalendarTaskRepository.GetTask(editor.SavedTaskId!.Value)!;
+        Assert.False(saved.IsScheduled);
+        Assert.Equal(inProgress.Id, saved.ColumnId);
+        Assert.Equal(unit.id, saved.UnitId);
+        Assert.Null(saved.SiteId);   // the unit already says which site
+        Assert.Equal("DEMO-CT-401 · Providence Imaging Center", saved.LinkText);
+
+        var again = new TaskEditorViewModel(saved, DateTime.Today, new DialogManager());
+        Assert.True(again.HasHistory);
+        Assert.Equal(unit.id, again.SelectedUnit.Id);
+        again.HasDate = true;
+        again.SelectedColumn = again.ColumnChoices.Single(c => c.Label == "Practice · Done");
+        again.SaveCommand.Execute(null);
+
+        Assert.Null(again.ErrorMessage);
+        saved = CalendarTaskRepository.GetTask(saved.Id)!;
+        Assert.True(saved.IsScheduled);
+        Assert.True(saved.IsCompleted);                 // moved to Done by the dialog
+        Assert.Equal(BoardColumnType.Done, saved.ColumnType);
+    }
+
+    [AvaloniaFact]
+    public void The_task_dialog_shows_someone_elses_task_to_a_physicist_without_saving_it()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("bp-phys", AccessLevels.Physicist);
+        var id = AddTask(admin, admin, "Theirs");
+        GlobalConfig.currentUser = physicist;
+
+        var editor = new TaskEditorViewModel(CalendarTaskRepository.GetTask(id), DateTime.Today, new DialogManager()) { Name = "Renamed" };
+        Assert.False(editor.CanSave);
+        editor.SaveCommand.Execute(null);
+
+        Assert.Equal(editor.ReadOnlyHint, editor.ErrorMessage);
+        Assert.Equal("Theirs", CalendarTaskRepository.GetTask(id)!.Name);
+    }
+
+    [AvaloniaFact]
+    public void The_board_dialog_adds_a_board_and_shows_what_is_wrong_with_its_columns()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+
+        var editor = new BoardEditorViewModel(new TaskBoard { Columns = BoardRules.StarterColumns() }, new DialogManager()) { Name = "CT project" };
+        Assert.True(editor.IsNew);
+        editor.RemoveColumnCommand.Execute(editor.Columns.Last());
+        editor.SaveCommand.Execute(null);
+        Assert.Contains("at least one To do and one Done", editor.ErrorMessage);
+
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns.Last().Name = "Finished";
+        editor.Columns.Last().Type = editor.Types.Single(t => t.Type == BoardColumnType.Done);
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns.Last().Name = "Report check";
+        editor.Columns.Last().Type = editor.Types.Single(t => t.Type == BoardColumnType.Review);
+        editor.Columns.Last().LimitText = "2";
+        editor.MoveColumnUpCommand.Execute(editor.Columns.Last());
+        editor.ArchiveDaysText = "30";
+        editor.SaveCommand.Execute(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var board = TaskBoardManager.GetBoard(editor.SavedBoardId!.Value)!;
+        Assert.Equal("CT project", board.Name);
+        Assert.Equal(30, board.ArchiveAfterDays);
+        Assert.Equal(new[] { "To do", "In progress", "Report check", "Finished" }, board.Columns.Select(c => c.Name));
+        Assert.Equal(2, board.Columns[2].TaskLimit);
+
+        // A column that holds a task is not removed: the manager's sentence is shown.
+        var task = CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Busy", StartAt = DateTime.Today, EndAt = DateTime.Today.AddDays(1), AssignedUserId = admin.UserId!.Value, ColumnId = board.Columns[1].Id
+        }, [], [], admin);
+        var edit = new BoardEditorViewModel(TaskBoardManager.GetBoard(board.Id)!, new DialogManager());
+        edit.RemoveColumnCommand.Execute(edit.Columns[1]);
+        edit.SaveCommand.Execute(null);
+        Assert.Contains("still holds 1 task", edit.ErrorMessage);
+        Assert.NotNull(CalendarTaskRepository.GetTask(task));
+    }
+
+    [AvaloniaFact]
+    public void The_board_view_draws_a_column_per_column_and_a_card_per_card()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "Annual survey");
+        AddTask(admin, admin, "Retest", column: BoardColumnType.InProgress);
+        var page = new BoardsViewModel();
+        var window = new Avalonia.Controls.Window { Width = 2200, Height = 1300, Content = new BoardsView { DataContext = page } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var board = window.GetVisualDescendants().OfType<BoardView>().Single();
+        Assert.Equal(3, board.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardColumn")));
+        Assert.Equal(2, board.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardCard")));
+        Assert.Equal(7, window.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardDay")));
+        // Every card and column says what it is to a screen reader.
+        Assert.All(board.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("BoardCard") || b.Classes.Contains("BoardColumn")),
+            b => Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(b))));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_dashboard_schedule_names_each_tasks_column_filters_by_board_and_counts_undated_tasks()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var projectId = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
+        var project = TaskBoardManager.GetBoard(projectId)!;
+        AddTask(admin, admin, "On Practice", column: BoardColumnType.InProgress);
+        CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "On Project", StartAt = DateTime.Today.AddHours(13), EndAt = DateTime.Today.AddHours(14),
+            AssignedUserId = admin.UserId!.Value, ColumnId = project.FirstOf(BoardColumnType.ToDo)!.Id
+        }, [], [], admin);
+        AddTask(admin, admin, "No date", dated: false);
+
+        var dashboard = new DashboardViewModel();
+        var opened = false;
+        dashboard.OpenBoards = () => opened = true;
+
+        Assert.Equal(new[] { "On Practice", "On Project" }, dashboard.TasksForSelectedDate.Select(t => t.Name));
+        Assert.Equal("Practice · In progress", dashboard.TasksForSelectedDate[0].BoardColumnText);
+        Assert.Equal(new[] { "All boards", "Practice", "Project" }, dashboard.BoardFilters.Select(f => f.Label));
+        Assert.True(dashboard.HasBoardFilters);
+        Assert.Equal(1, dashboard.UnscheduledCount);
+        Assert.StartsWith("1 task has no date yet", dashboard.UnscheduledText);
+
+        dashboard.SelectedBoardFilter = dashboard.BoardFilters.Single(f => f.BoardId == projectId);
+        Assert.Equal("On Project", Assert.Single(dashboard.TasksForSelectedDate).Name);
+        dashboard.SelectedBoardFilter = dashboard.BoardFilters[0];
+        Assert.Equal(2, dashboard.TasksForSelectedDate.Count);
+
+        dashboard.OpenBoardsPageCommand.Execute(null);
+        Assert.True(opened);
+    }
+
+    [Fact]
+    public void Moving_a_task_to_a_day_keeps_its_time_and_length_and_gives_an_undated_task_the_whole_day()
+    {
+        var day = new DateTime(2026, 11, 20);
+        Assert.Equal((day.AddHours(9), day.AddHours(11)),
+            BoardRules.MoveToDay(true, new DateTime(2026, 11, 13, 9, 0, 0), new DateTime(2026, 11, 13, 11, 0, 0), day));
+        Assert.Equal((day.AddHours(22), day.AddDays(2).AddHours(1)),
+            BoardRules.MoveToDay(true, new DateTime(2026, 11, 13, 22, 0, 0), new DateTime(2026, 11, 15, 1, 0, 0), day));
+        Assert.Equal((day, day.AddDays(1)), BoardRules.MoveToDay(false, DateTime.Now, DateTime.Now, day.AddHours(14)));
+    }
+}

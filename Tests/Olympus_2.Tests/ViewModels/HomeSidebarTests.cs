@@ -29,7 +29,7 @@ public class HomeSidebarTests
     /// <summary>The sidebar's pages in the approved order: route and label.</summary>
     private static readonly (string Route, string Label)[] SidebarPages =
     [
-        ("Dashboard", "Dashboard"),
+        ("Dashboard", "Dashboard"), ("Boards", "Boards"),
         ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
@@ -72,6 +72,7 @@ public class HomeSidebarTests
         var commands = new (IRelayCommand Command, ApplicationPageNames Page, string Title)[]
         {
             (home.GoToDashboardCommand, ApplicationPageNames.Dashboard, "Dashboard"),
+            (home.GoToBoardsCommand, ApplicationPageNames.Boards, "Boards"),
             (home.GoToEquipmentManagerCommand, ApplicationPageNames.EquipmentManager, "Equipment Manager"),
             (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
             (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
@@ -173,7 +174,7 @@ public class HomeSidebarTests
         Assert.Single(items, i => i.IsChecked == true);
 
         // Every sidebar item's own command opens the page its route names.
-        Assert.Equal(12, items.Count);
+        Assert.Equal(13, items.Count);
         foreach (var item in items)
         {
             item.Command!.Execute(null);
@@ -246,7 +247,7 @@ public class HomeSidebarTests
     }
 
     [AvaloniaFact]
-    public void A_physicist_sees_ten_pages_and_an_account_menu_without_Administration()
+    public void A_physicist_sees_eleven_pages_and_an_account_menu_without_Administration()
     {
         using var db = TestDatabase.Create();
         UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
@@ -258,7 +259,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

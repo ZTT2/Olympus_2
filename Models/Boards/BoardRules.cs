@@ -134,6 +134,17 @@ public static class BoardRules
         return null;
     }
 
+    /// <summary>
+    /// The dates of a task moved to <paramref name="day"/>: a dated task keeps its time of day and its length; a task
+    /// with no date becomes an all-day task on that day.
+    /// </summary>
+    public static (DateTime Start, DateTime End) MoveToDay(bool isScheduled, DateTime startAt, DateTime endAt, DateTime day)
+    {
+        if (!isScheduled || endAt <= startAt) return (day.Date, day.Date.AddDays(1));
+        var start = day.Date + startAt.TimeOfDay;
+        return (start, start + (endAt - startAt));
+    }
+
     /// <summary>The columns a new board starts with.</summary>
     public static List<TaskBoardColumn> StarterColumns() => new()
     {

@@ -17,5 +17,6 @@ public enum ApplicationPageNames
     Dosimetry,
     FollowUps,
     DicomViewer,
-    ReportTemplates
+    ReportTemplates,
+    Boards
 }
