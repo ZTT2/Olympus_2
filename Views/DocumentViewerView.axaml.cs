@@ -19,11 +19,21 @@ namespace Olympus_2.Views;
 public partial class DocumentViewerView : UserControl
 {
     private const double SmallestDocumentAreaHeight = 480;
+    // What the dialog keeps clear of the window: its own header, footer and padding plus a margin above and below, and a margin at each side.
+    private const double DialogChromeHeight = 280;
+    private const double WindowSideMargins = 96;
+    private const double SmallestDialogWidth = 720;
+    // A PDF page is 880 wide at 100 %; it opens at the largest of these that fits the document area.
+    private const double PdfPageWidth = 880;
+    private const double PageSideMargins = 64;
+    private const double LargestOpeningZoom = 150;
     // One flick of the wheel sends many events: without a pause it would run through several pages.
     private const long PageTurnPauseMilliseconds = 300;
 
     private DocumentViewerViewModel? _viewModel;
     private ScrollViewer? _dialogScroll;
+    private TopLevel? _top;
+    private bool _openingZoomSet;
     private long _nextPageTurnAt;
 
     public DocumentViewerView()
@@ -38,6 +48,11 @@ public partial class DocumentViewerView : UserControl
     private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)
     {
         if (_viewModel is not { } viewer) return;
+        if (ZoomByWheel(e.Delta.Y, e.KeyModifiers))
+        {
+            e.Handled = true;
+            return;
+        }
         var step = viewer.PageStepForWheel(e.Delta.Y, DocumentScroll.Offset.Y, DocumentScroll.Extent.Height, DocumentScroll.Viewport.Height);
         if (step == 0) return;
         e.Handled = true;
@@ -56,7 +71,45 @@ public partial class DocumentViewerView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _dialogScroll = DocumentArea.FindAncestorOfType<ScrollViewer>();
+        _top = TopLevel.GetTopLevel(this);
+        if (_top is not null) _top.SizeChanged += OnWindowSizeChanged;
+        FitToWindow();
         LayoutUpdated += ShrinkDocumentAreaToFitDialog;
+        LayoutUpdated += SetOpeningZoom;
+    }
+
+    private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e) => FitToWindow();
+
+    /// <summary>Gives the document area the height the window allows and keeps the dialog inside the window's width.</summary>
+    private void FitToWindow()
+    {
+        if (_top is null) return;
+        var window = _top.ClientSize;
+        Frame.MaxWidth = Math.Max(SmallestDialogWidth, window.Width - WindowSideMargins);
+        var height = Math.Max(SmallestDocumentAreaHeight, window.Height - DialogChromeHeight);
+        DocumentArea.Height = height;
+        DocumentArea.MaxHeight = height;
+    }
+
+    /// <summary>Once, when a PDF first shows: the largest zoom step up to 150 % at which the page still fits the width of the document area.</summary>
+    private void SetOpeningZoom(object? sender, EventArgs e)
+    {
+        if (_openingZoomSet || _viewModel is not { IsPdf: true, ShowContent: true } viewer || DocumentScroll.Bounds.Width <= 0) return;
+        _openingZoomSet = true;
+        if (viewer.Zoom != 100) return;   // already chosen, by the reader or by whoever opened the viewer
+        var fits = (DocumentScroll.Bounds.Width - PageSideMargins) / PdfPageWidth * 100;
+        viewer.Zoom = Math.Clamp(Math.Floor(fits / 25) * 25, 100, LargestOpeningZoom);
+    }
+
+    /// <summary>
+    /// Zooms one step for a mouse wheel movement made with Ctrl (or Cmd) held: in when the wheel turns away from the user, out
+    /// when it turns towards them. False (and no change) without the key, so the wheel scrolls and turns pages as usual.
+    /// </summary>
+    internal bool ZoomByWheel(double wheelDelta, KeyModifiers modifiers)
+    {
+        if ((modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 || wheelDelta == 0 || _viewModel is not { } viewer) return false;
+        (wheelDelta > 0 ? viewer.ZoomInCommand : viewer.ZoomOutCommand).Execute(null);
+        return true;
     }
 
     private void ShrinkDocumentAreaToFitDialog(object? sender, EventArgs e)
@@ -81,6 +134,9 @@ public partial class DocumentViewerView : UserControl
     {
         base.OnDetachedFromVisualTree(e);
         LayoutUpdated -= ShrinkDocumentAreaToFitDialog;
+        LayoutUpdated -= SetOpeningZoom;
+        if (_top is not null) _top.SizeChanged -= OnWindowSizeChanged;
+        _top = null;
         _viewModel?.Dispose();
     }
 

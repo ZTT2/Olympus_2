@@ -13,6 +13,7 @@ using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
+using Avalonia.Input;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
@@ -576,6 +577,19 @@ public class DocumentViewerTests
             window.UpdateLayout();
 
             window.MouseWheel(centre, new Vector(0, -1));
+            Assert.Equal(2, viewer.PageNumber);
+
+            // The viewer takes the room the window has, and Ctrl with the wheel zooms instead of turning the page.
+            var view = window.GetVisualDescendants().OfType<DocumentViewerView>().Single();
+            Assert.True(document.Bounds.Height >= 900, $"document area height {document.Bounds.Height} in a 1400 high window");
+            Assert.True(view.Bounds.Width <= window.ClientSize.Width);
+            var zoom = viewer.Zoom;
+            Assert.True(zoom is >= 100 and <= 150, $"opening zoom {zoom}");
+            Assert.False(view.ZoomByWheel(-1, KeyModifiers.None));
+            Assert.True(view.ZoomByWheel(1, KeyModifiers.Control));
+            Assert.Equal(zoom + 25, viewer.Zoom);
+            Assert.True(view.ZoomByWheel(-1, KeyModifiers.Control));
+            Assert.Equal(zoom, viewer.Zoom);
             Assert.Equal(2, viewer.PageNumber);
         }
         finally

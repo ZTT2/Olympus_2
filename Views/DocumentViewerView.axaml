@@ -20,7 +20,9 @@
         </Style>
     </UserControl.Styles>
 
-    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- A document wants room: the widest dialog, held inside the window by the code-behind, which also gives the document
+         area the height the window allows -->
+    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}"
@@ -49,7 +51,7 @@
 
                     <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center"
                                 IsVisible="{Binding ShowContent}">
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom in"
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
                                 Command="{Binding ZoomInCommand}">
                             <LucideIcon Kind="ZoomIn" />
                         </Button>
@@ -57,7 +59,7 @@
                                 Command="{Binding ResetZoomCommand}">
                             <TextBlock Text="{Binding ZoomText}" />
                         </Button>
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom out"
+                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
                                 Command="{Binding ZoomOutCommand}">
                             <LucideIcon Kind="ZoomOut" />
                         </Button>
@@ -71,8 +73,8 @@
                 </Button>
             </Grid>
 
-            <!-- Document: tall enough for a whole US Letter page at 100 % (880 × 11 / 8.5, plus its margins) -->
-            <Border x:Name="DocumentArea" Grid.Column="0" MaxHeight="1165" Background="{DynamicResource SurfaceInsetColor}"
+            <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. -->
+            <Border x:Name="DocumentArea" Grid.Column="0" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
                     <ScrollViewer x:Name="DocumentScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
