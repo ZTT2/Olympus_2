@@ -164,16 +164,24 @@ public class CalendarTests
         Assert.Equal("Mine", Assert.Single(CalendarTaskRepository.GetTasksForDay(day, physicist)).Name);
         Assert.Equal(2, CalendarTaskRepository.GetTasksForDay(day, admin).Count);
 
-        // Assigning to someone else, or editing an existing task, is admin-only.
+        // Assigning to someone else, or editing someone else's task, is admin-only. A physicist edits their own.
         Assert.Throws<UnauthorizedAccessException>(() =>
             CalendarTaskRepository.SaveTask(NewTask(other, day.AddHours(13), day.AddHours(14)), [], [], physicist));
-        var existing = CalendarTaskRepository.GetTasksForDay(day, physicist).Single();
+        var theirs = CalendarTaskRepository.GetTasksForDay(day, admin).Single(t => t.Name == "Theirs");
         Assert.Throws<UnauthorizedAccessException>(() =>
-            CalendarTaskRepository.SaveTask(existing, [], [], physicist));
+            CalendarTaskRepository.SaveTask(theirs, [], [], physicist));
+        theirs.AssignedUserId = physicist.UserId!.Value;   // nor may a physicist take over someone else's task
+        Assert.Throws<UnauthorizedAccessException>(() =>
+            CalendarTaskRepository.SaveTask(theirs, [], [], physicist));
+
+        var mine = CalendarTaskRepository.GetTasksForDay(day, physicist).Single();
+        mine.Name = "Mine, renamed";
+        CalendarTaskRepository.SaveTask(mine, [], [], physicist);
+        Assert.Equal("Mine, renamed", CalendarTaskRepository.GetTask(mine.Id)!.Name);
     }
 
     [Fact]
-    public void A_task_is_removed_once_it_is_completed_and_approved_in_either_order()
+    public void A_finished_task_leaves_the_calendar_and_stays_on_its_board()
     {
         using var db = NewDatabase();
         var admin = AddAccount("cal-admin7", AccessLevels.Administrator);
@@ -183,14 +191,21 @@ public class CalendarTests
         var a = CalendarTaskRepository.SaveTask(NewTask(physicist, day.AddHours(9), day.AddHours(10), "A"), [], [], admin);
         Assert.False(CalendarTaskRepository.MarkComplete(a, physicist.UserId!.Value));
         Assert.True(CalendarTaskRepository.Approve(a, admin.UserId!.Value));
-        Assert.Null(CalendarTaskRepository.GetTask(a));
+        var finished = CalendarTaskRepository.GetTask(a);
+        Assert.NotNull(finished);                                            // kept: no task is deleted for being finished
+        Assert.True(finished.IsFinished);
+        Assert.Equal(Olympus_2.Models.Boards.BoardColumnType.Done, finished.ColumnType);
+        Assert.DoesNotContain(CalendarTaskRepository.GetTasksForDay(day, admin), t => t.Id == a);
+        Assert.Contains(CalendarTaskRepository.GetBoardTasks(finished.BoardId, DateTime.Now), t => t.Id == a);
 
         var b = CalendarTaskRepository.SaveTask(NewTask(physicist, day.AddHours(11), day.AddHours(12), "B"), [], [], admin);
         Assert.False(CalendarTaskRepository.Approve(b, admin.UserId!.Value));   // not completed yet: no effect
         Assert.NotNull(CalendarTaskRepository.GetTask(b));
         Assert.False(CalendarTaskRepository.MarkComplete(b, physicist.UserId!.Value));
         Assert.True(CalendarTaskRepository.Approve(b, admin.UserId!.Value));
-        Assert.Null(CalendarTaskRepository.GetTask(b));
+        Assert.True(CalendarTaskRepository.GetTask(b)!.IsFinished);
+        Assert.Empty(CalendarTaskRepository.GetTasksForDay(day, admin));
+        Assert.Empty(CalendarTaskRepository.GetTaskCountsByDay(day, day, admin));
     }
 
     [Fact]

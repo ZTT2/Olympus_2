@@ -57,11 +57,12 @@ public class SyncSchemaTests
     [Fact]
     public void The_catalogue_has_the_shape_of_the_design()
     {
-        // plus WindowLevelPresets (DICOM Viewer custom presets) in each count but the children
-        Assert.Equal(47, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010)
+        // plus WindowLevelPresets (DICOM Viewer custom presets) in each count but the children,
+        // and TaskBoards and TaskBoardColumns (task boards) in each count but the children
+        Assert.Equal(49, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010)
         Assert.Equal(16, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices is one
-        Assert.Equal(31, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries
-        Assert.Equal(29, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries; ImageSeries and ImageAnnotations have one
+        Assert.Equal(33, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries
+        Assert.Equal(31, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations");
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }

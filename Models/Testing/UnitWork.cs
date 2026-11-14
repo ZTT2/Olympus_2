@@ -102,13 +102,14 @@ public static class UnitWork
     {
         var sessions = SessionProgressByUnit();
         var tasks = OpenTaskNames();
+        var linked = CalendarTaskRepository.OpenTaskUnitIds();
         var service = ServiceCalls.OpenUnitIds();
         var result = new Dictionary<int, WorkState>();
         foreach (var item in schedule)
         {
             if (item.Unit.id is not { } id) continue;
             sessions.TryGetValue(id, out var progress);
-            result[id] = Of(item.State, progress, tasks.Contains(item.TaskName), service.Contains(id));
+            result[id] = Of(item.State, progress, linked.Contains(id) || tasks.Contains(item.TaskName), service.Contains(id));
         }
         return result;
     }

@@ -130,6 +130,7 @@ public static class EquipmentManager
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
+        CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
         if (name is not null) AuditTrail.Record(transaction, SiteEntity, Text(id), AuditTrail.Deleted, "SiteName", name, null);
         transaction.Commit();
     }
@@ -273,6 +274,7 @@ public static class EquipmentManager
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
+        CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";
         AuditTrail.Record(transaction, UnitEntity, Text(id), AuditTrail.Deleted, "Unit", name, null);
         transaction.Commit();

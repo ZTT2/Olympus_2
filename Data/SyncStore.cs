@@ -159,6 +159,18 @@ public static class SyncStore
                     ("$uid", Seeded("Releases", SuiteSeeder.ImportedReleaseName)), ("$n", SuiteSeeder.ImportedReleaseName),
                     ("$sys", SuiteSeeder.SystemUser));
                 break;
+            case "TaskBoards":
+                Db.Execute(t, "UPDATE TaskBoards SET Uid = $uid WHERE Uid IS NULL AND ID = (SELECT MIN(ID) FROM TaskBoards WHERE IsDefault = 1)",
+                    ("$uid", Models.Boards.TaskBoardManager.DefaultBoardUid()));
+                break;
+            case "TaskBoardColumns":
+                foreach (var (id, seedKey) in Db.Query(t, """
+                             SELECT c.ID, c.SeedKey FROM TaskBoardColumns c JOIN TaskBoards b ON b.ID = c.BoardID
+                             WHERE c.Uid IS NULL AND c.SeedKey IS NOT NULL AND b.IsDefault = 1
+                             """, r => (r.GetInt64(0), r.GetString(1))))
+                    Db.Execute(t, "UPDATE TaskBoardColumns SET Uid = $uid WHERE ID = $id AND NOT EXISTS (SELECT 1 FROM TaskBoardColumns WHERE Uid = $uid)",
+                        ("$uid", Models.Boards.TaskBoardManager.SeededColumnUid(seedKey)), ("$id", id));
+                break;
             case "TestIssues":
                 foreach (var (id, sessionId, testId) in Db.Query(t, "SELECT ID, SessionID, TestID FROM TestIssues WHERE Uid IS NULL ORDER BY ID",
                              r => (r.GetInt64(0), r.GetInt32(1), r.GetString(2))))

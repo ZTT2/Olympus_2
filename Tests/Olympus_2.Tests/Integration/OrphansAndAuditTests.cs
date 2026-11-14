@@ -45,6 +45,12 @@ internal static class DeleteChecks
         "SELECT COUNT(*) FROM ImageAnnotations WHERE ImageSeriesID NOT IN (SELECT ID FROM ImageSeries)",
         "SELECT COUNT(*) FROM CalendarTaskAttachments WHERE TaskID NOT IN (SELECT ID FROM CalendarTasks)",
         "SELECT COUNT(*) FROM CalendarTasks WHERE AssignedUserID NOT IN (SELECT ID FROM Users)",
+        "SELECT COUNT(*) FROM CalendarTasks WHERE ColumnID IS NULL OR ColumnID NOT IN (SELECT ID FROM TaskBoardColumns)",
+        "SELECT COUNT(*) FROM CalendarTasks WHERE BoardID IS NULL OR BoardID NOT IN (SELECT ID FROM TaskBoards)",
+        "SELECT COUNT(*) FROM CalendarTasks WHERE UnitID IS NOT NULL AND UnitID NOT IN (SELECT ID FROM Units)",
+        "SELECT COUNT(*) FROM CalendarTasks WHERE SiteID IS NOT NULL AND SiteID NOT IN (SELECT ID FROM Sites)",
+        "SELECT COUNT(*) FROM CalendarTasks WHERE FollowUpID IS NOT NULL AND FollowUpID NOT IN (SELECT ID FROM TestIssues)",
+        "SELECT COUNT(*) FROM TaskBoardColumns WHERE BoardID NOT IN (SELECT ID FROM TaskBoards)",
     ];
 
     public static long Count(TestDatabase db, string sql)
@@ -230,7 +236,7 @@ public class OrphanAndAtomicDeleteTests
     }
 
     [Fact]
-    public void An_account_with_calendar_tasks_is_not_deleted_until_they_are_gone()
+    public void An_account_with_tasks_is_not_deleted_until_they_are_archived()
     {
         using var db = NewDatabase();
         var admin = AddAccount("cal-admin", AccessLevels.Administrator);
@@ -243,13 +249,22 @@ public class OrphanAndAtomicDeleteTests
 
         var error = Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(physicist.UserId, admin.UserId));
         Assert.Contains("cal-phys", error.Message);
-        Assert.Contains("1 calendar task", error.Message);
+        Assert.Contains("1 task that is not archived yet", error.Message);
         Assert.NotNull(UserManager.GetUser(physicist.UserId));
 
         CalendarTaskRepository.MarkComplete(taskId, physicist.UserId.Value);
-        Assert.True(CalendarTaskRepository.Approve(taskId, admin.UserId!.Value));    // finished tasks delete themselves
+        Assert.True(CalendarTaskRepository.Approve(taskId, admin.UserId!.Value));
+        // Finished, but still in its Done column: it blocks the delete until the board's archive period has passed.
+        Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(physicist.UserId, admin.UserId));
+        var board = Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!;
+        board.ArchiveAfterDays = 0;
+        Olympus_2.Models.Boards.TaskBoardManager.SaveBoard(board, admin);
+
         UserManager.DeleteUser(physicist.UserId, admin.UserId);
         Assert.Null(UserManager.GetUser(physicist.UserId));
+        var kept = CalendarTaskRepository.GetTask(taskId)!;                  // the archived task stays, with the name as text
+        Assert.Equal(admin.UserId, kept.AssignedUserId);                     // it passes to the administrator who deleted the account
+        Assert.StartsWith("cal-phys", kept.AssignedUserName);       // the name as it was, kept as text
         DeleteChecks.AssertNoOrphans(db);
     }
 
@@ -464,7 +479,7 @@ public class AuditCoverageTests
         Assert.True(CalendarTaskRepository.Approve(id, admin.UserId.Value));
         audit = AuditTrail.For(CalendarTaskRepository.Entity, key);
         Assert.Contains(audit, e => e.Field == "Approved" && e.NewValue == "Yes");
-        Assert.Contains(audit, e => e.Action == AuditTrail.Deleted);
+        Assert.DoesNotContain(audit, e => e.Action == AuditTrail.Deleted);   // a finished task is kept, not deleted
 
         var second = CalendarTaskRepository.SaveTask(new CalendarTask { Name = "Second", StartAt = day.AddHours(11), EndAt = day.AddHours(12), AssignedUserId = worker.UserId.Value }, [], [], admin);
         CalendarTaskRepository.DeleteTask(second, admin);

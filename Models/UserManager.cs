@@ -258,8 +258,10 @@ public static class UserManager
         var tasks = CalendarTaskCount(transaction, userId);
         if (tasks > 0)
             throw new InvalidOperationException(
-                $"\"{stored.FirstOrDefault().Username}\" has {tasks} calendar {(tasks == 1 ? "task" : "tasks")} (assigned to, created by or approved by this account). " +
+                $"\"{stored.FirstOrDefault().Username}\" has {tasks} {(tasks == 1 ? "task" : "tasks")} that {(tasks == 1 ? "is" : "are")} not archived yet (assigned to, created by or approved by this account). " +
                 "Delete or reassign those tasks first, then delete the account.");
+        // Archived tasks keep the assignee's name as text and pass to the administrator who deletes the account.
+        CalendarTaskRepository.ForgetUser(transaction, userId.Value, signedInUserId);
         // The account's custom window/level presets go first: WindowLevelPresets.UserID references Users(ID).
         Olympus_2.Models.Imaging.WindowPresetManager.ForgetUser(transaction, userId.Value);
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
@@ -273,15 +275,12 @@ public static class UserManager
         transaction.Commit();
     }
 
-    /// <summary>Calendar tasks that refer to the account. A database without calendar tables has none.</summary>
+    /// <summary>Tasks that refer to the account and are not archived yet. A database without calendar tables has none.</summary>
     private static long CalendarTaskCount(SqliteTransaction transaction, int? userId)
     {
         try
         {
-            return Olympus_2.Data.Db.ScalarLong(transaction, """
-                                              SELECT COUNT(*) FROM CalendarTasks
-                                              WHERE AssignedUserID = $id OR CreatedByUserID = $id OR ApprovedByUserID = $id
-                                              """, ("$id", userId));
+            return CalendarTaskRepository.CountTasksBlockingUserDeletion(transaction, userId ?? 0);
         }
         catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
         {

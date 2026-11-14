@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 2;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets)
+    public const int Version = 3;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -151,7 +151,7 @@ public static class SyncSchema
         ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
-        ["CalendarTask"] = "CalendarTasks", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
+        ["CalendarTask"] = "CalendarTasks", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions"
     }.ToFrozenDictionary();
 
@@ -262,7 +262,15 @@ public static class SyncSchema
                 "CreatedBy CreatedAt", site: "ImageSeriesID>ImageSeries.UnitID>Units.SiteID", localOnlyRows: "ImageSeriesID IN (SELECT ID FROM ImageSeries WHERE Kind = 'Artifact')"),
             Root("CalendarTasks", B,
                 "ID# Name Description StartAt EndAt Notes AssignedUserID>?Users CreatedByUserID>?Users CreatedAt IsCompleted CompletedAt " +
-                "IsApproved ApprovedByUserID>?Users ApprovedAt"),
+                "IsApproved ApprovedByUserID>?Users ApprovedAt BoardID>?TaskBoards ColumnID>?TaskBoardColumns CardOrder IsScheduled " +
+                "UnitID>?Units SiteID>?Sites FollowUpID>?TestIssues AssignedUserName",
+                note: "Boards: a task sits in one column of one board. AssignedUserName is set only for an archived task whose account " +
+                      "was deleted (it then shows instead of the account's name). A finished task is never deleted; archived is derived from its dates."),
+            Root("TaskBoards", B, "ID# Name SortOrder ArchiveAfterDays IsClosed IsDefault CreatedByUserID>?Users CreatedAt",
+                note: "Task boards (Boards page). The default board's Uid is deterministic by table."),
+            Root("TaskBoardColumns", B, "ID# BoardID>TaskBoards Name ColumnType SortOrder TaskLimit SeedKey",
+                note: "A record of its own, not a child, because CalendarTasks.ColumnID links to it. The default board's seeded columns " +
+                      "(SeedKey set) have a deterministic Uid by seed key."),
             Child("CalendarTaskAttachments", "CalendarTasks", "TaskID",
                 "ID# TaskID>CalendarTasks FileName ContentType Data AddedAt", sortKey: "ID",
                 note: "BLOB column: Stage 4 sets the size limit."),

@@ -442,6 +442,7 @@ public static class TestManager
         Db.Execute(transaction, "UPDATE TestSessions SET RetestOfSessionID = NULL WHERE RetestOfSessionID = $id", ("$id", sessionId));
         Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
+        CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         if (existing is not null)
             AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 null, $"Unit {unitLabel}, {existing.TestType}, {existing.TestDateDisplay}", null);
