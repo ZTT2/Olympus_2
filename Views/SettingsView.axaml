@@ -9,22 +9,14 @@
              x:DataType="vm:SettingsViewModel"
              x:Class="Olympus_2.Views.SettingsView">
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-        <Border Grid.Row="1" Classes="ScreenHeader Large">
-            <StackPanel Classes="StackSm">
-                <TextBlock Classes="PageTitle" Text="Settings" />
-                <TextBlock Classes="ScreenLead" Text="How Olympus looks on this computer, and your own profile and password." />
-            </StackPanel>
-        </Border>
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
-                <!-- ================= Left: this computer ================= -->
-                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
 
-                    <!-- Appearance: Mode, Colours and Text size, each its own labelled group -->
-                    <Border Classes="Panel">
+                    <!-- Appearance: Mode (segments), Colours (swatch cards) and one Text size slider -->
+                    <Border Grid.Row="0" Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="Appearance" />
@@ -33,75 +25,83 @@
 
                                 <!-- Mode -->
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="SectionLabel" Text="MODE" />
-                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
-                                              shadUi:ControlAssist.Label="Mode"
-                                              ItemsSource="{Binding ModeOptions}"
-                                              SelectedItem="{Binding Mode}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Dark, Light, or System to follow your operating system. Applied at once and saved on this computer." />
+                                    <TextBlock Classes="FieldLabel" Text="Mode" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsModeDark}" Content="Dark"
+                                                ToolTip.Tip="Dark colours" Command="{Binding SetModeCommand}" CommandParameter="Dark" />
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsModeLight}" Content="Light"
+                                                ToolTip.Tip="Light colours" Command="{Binding SetModeCommand}" CommandParameter="Light" />
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsModeSystem}" Content="System"
+                                                ToolTip.Tip="Follow your operating system's light or dark setting"
+                                                Command="{Binding SetModeCommand}" CommandParameter="System" />
+                                    </StackPanel>
                                 </StackPanel>
-
-                                <Rectangle Classes="HDivider" />
 
                                 <!-- Colours -->
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="SectionLabel" Text="COLOURS" />
-                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
-                                              shadUi:ControlAssist.Label="Colours"
-                                              ItemsSource="{Binding ColourOptions}"
-                                              SelectedItem="{Binding Colours}" />
+                                    <TextBlock Classes="FieldLabel" Text="Colours" />
+                                    <ItemsControl ItemsSource="{Binding Swatches}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
+                                                           LineSpacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ColourSwatch">
+                                                <Button Classes="Outline Segment" Classes.Active="{Binding IsSelected}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SelectColoursCommand}"
+                                                        CommandParameter="{Binding Name}"
+                                                        ToolTip.Tip="{Binding Name}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <Border Width="{DynamicResource IconSizeMd}" Height="{DynamicResource IconSizeMd}"
+                                                                    CornerRadius="{DynamicResource SmCornerRadius}"
+                                                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                                                                    Background="{Binding Background}" />
+                                                            <Border Width="{DynamicResource IconSizeMd}" Height="{DynamicResource IconSizeMd}"
+                                                                    CornerRadius="{DynamicResource SmCornerRadius}"
+                                                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                                                                    Background="{Binding Surface}" />
+                                                            <Border Width="{DynamicResource IconSizeMd}" Height="{DynamicResource IconSizeMd}"
+                                                                    CornerRadius="{DynamicResource SmCornerRadius}"
+                                                                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                                                                    Background="{Binding Accent}" />
+                                                        </StackPanel>
+                                                        <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
                                 </StackPanel>
 
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- Text size: the existing UI scale and size adjustment; they wait for Apply -->
+                                <!-- Text size: one slider; it waits for Apply so the page doesn't resize under it while you drag -->
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Classes="SectionLabel" Text="TEXT SIZE" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
-                                                   Text="{Binding CurrentScaleText}" />
+                                        <TextBlock Classes="FieldLabel" Text="Text size" />
+                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding TextSizeText}" />
                                     </Grid>
-                                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
-                                              shadUi:ControlAssist.Label="UI scale"
-                                              ItemsSource="{Binding ScaleModes}"
-                                              SelectedItem="{Binding ScaleMode}" />
-
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsAutomaticScale}">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="FieldLabel" Text="Size adjustment" />
-                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding SizeAdjustmentText}" />
-                                        </Grid>
-                                        <Slider Minimum="70" Maximum="150" SmallChange="5" LargeChange="10"
-                                                TickFrequency="5" IsSnapToTickEnabled="True"
-                                                Value="{Binding SizeAdjustment}" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Olympus fits itself to the screen; this makes everything larger or smaller than that." />
-                                    </StackPanel>
-
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFixedScale}">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="FieldLabel" Text="Scale" />
-                                            <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding FixedScaleText}" />
-                                        </Grid>
-                                        <Slider Minimum="50" Maximum="200" SmallChange="5" LargeChange="10"
-                                                TickFrequency="5" IsSnapToTickEnabled="True"
-                                                Value="{Binding FixedScale}" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="The same size on every screen; 100 % is the size Olympus was designed at." />
-                                    </StackPanel>
+                                    <Slider Minimum="{Binding TextSizeMinimum}" Maximum="{Binding TextSizeMaximum}"
+                                            SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
+                                            Value="{Binding TextSize}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CurrentScaleText}" />
                                 </StackPanel>
 
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- Window -->
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="SectionLabel" Text="WINDOW" />
-                                    <CheckBox Content="Full screen (no window frame)" IsChecked="{Binding StartFullScreen}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Text size and Full screen change when you press Apply." />
-                                </StackPanel>
+                                <!-- Advanced: the scale mode and Full screen -->
+                                <Expander Header="Advanced" IsExpanded="False" HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch" AutomationProperties.Name="Advanced">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                                                  shadUi:ControlAssist.Label="UI scale"
+                                                  ItemsSource="{Binding ScaleModes}"
+                                                  SelectedItem="{Binding ScaleMode}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="Automatic fits Olympus to the screen and the Text size slider makes everything larger or smaller than that. Fixed size is the same on every screen; 100 % is the size Olympus was designed at." />
+                                        <CheckBox Content="Full screen (no window frame)" IsChecked="{Binding StartFullScreen}" />
+                                    </StackPanel>
+                                </Expander>
 
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <Button Classes="Primary" IsEnabled="{Binding HasDisplayChanges}"
@@ -118,12 +118,14 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Text size and Full screen change when you press Apply." />
                             </StackPanel>
                         </Grid>
                     </Border>
 
                     <!-- About -->
-                    <Border Classes="Panel">
+                    <Border Grid.Row="1" Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="About Olympus" />
@@ -150,42 +152,38 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                </StackPanel>
-
-                <!-- ================= Right: your account ================= -->
-                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
 
                     <!-- Profile -->
-                    <Border Classes="Panel">
+                    <Border Grid.Row="0" Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="PanelTitle" Text="Your Profile" VerticalAlignment="Center" />
+                                    <TextBlock Classes="PanelTitle" Text="Your profile" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
                                                Text="{Binding AccessLevelName}" />
                                 </Grid>
                             </Border>
                             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}"
                                         IsEnabled="{Binding HasAccount}">
-                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                                    <TextBox Grid.Row="0" Grid.Column="0" IsReadOnly="True"
+                                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="First name"
+                                             Text="{Binding FirstName}" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Last name"
+                                             Text="{Binding LastName}" />
+                                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Email"
+                                             Text="{Binding Email}" />
+                                    <TextBox Grid.Row="2" Grid.Column="0" IsReadOnly="True"
                                              shadUi:ControlAssist.Label="Username"
                                              ToolTip.Tip="An administrator can change usernames on the Admin page"
                                              Text="{Binding Username}" />
-                                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Title"
+                                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Title"
                                              PlaceholderText="e.g. MS, DABR" Text="{Binding UserTitle}" />
-                                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="First name"
-                                             Text="{Binding FirstName}" />
-                                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Last name"
-                                             Text="{Binding LastName}" />
-                                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Role"
+                                    <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Role"
                                              PlaceholderText="e.g. Medical Physicist" Text="{Binding Role}" />
-                                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Email"
-                                             Text="{Binding Email}" />
-                                    <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Phone"
+                                    <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="Phone"
                                              Text="{Binding Phone}" />
-                                    <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="Office"
+                                    <TextBox Grid.Row="4" Grid.Column="0" shadUi:ControlAssist.Label="Office"
                                              Text="{Binding Office}" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -204,7 +202,7 @@
                     </Border>
 
                     <!-- Password -->
-                    <Border Classes="Panel">
+                    <Border Grid.Row="1" Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <TextBlock Classes="PanelTitle" Text="Password" />
@@ -242,10 +240,9 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                </StackPanel>
             </Grid>
         </ScrollViewer>
 
-        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

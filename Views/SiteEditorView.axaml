@@ -26,20 +26,20 @@
                       ColumnSpacing="{DynamicResource SpaceLg}"
                       RowSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox PlaceholderText="Parent Facility"
-                                 shadUi:ControlAssist.Label="Parent Facility *"
-                                 Text="{Binding FacilityName}"
-                                 Classes.Error="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding FacilityNameError}"
-                                   IsVisible="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                         <TextBox PlaceholderText="Site Name"
                                  shadUi:ControlAssist.Label="Site Name *"
                                  Text="{Binding Name}"
                                  Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <TextBlock Classes="ErrorText" Text="{Binding NameError}"
                                    IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox PlaceholderText="Parent Facility"
+                                 shadUi:ControlAssist.Label="Parent Facility *"
+                                 Text="{Binding FacilityName}"
+                                 Classes.Error="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding FacilityNameError}"
+                                   IsVisible="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                         <TextBox PlaceholderText="Address Line 1"

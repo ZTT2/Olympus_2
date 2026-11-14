@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -35,6 +38,7 @@ public partial class SettingsViewModel : PageViewModel
         _sizeAdjustment = Math.Round(settings.UserScaleMultiplier * 100);
         _fixedScale = Math.Round((settings.ScaleOverride ?? UiScaleService.CurrentScale) * 100);
         _startFullScreen = settings.StartFullScreen;
+        RebuildSwatches();
         LoadProfile();
     }
 
@@ -45,14 +49,51 @@ public partial class SettingsViewModel : PageViewModel
     public IReadOnlyList<string> ColourOptions => ThemeService.ColourOptions;
 
     /// <summary>Dark, Light or System. Applied and saved as soon as it changes.</summary>
-    [ObservableProperty] private string _mode;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModeDark), nameof(IsModeLight), nameof(IsModeSystem))]
+    private string _mode;
+
+    public bool IsModeDark => Mode == ThemeService.Dark;
+    public bool IsModeLight => Mode == ThemeService.Light;
+    public bool IsModeSystem => Mode == ThemeService.System;
+
+    /// <summary>The Mode segments (Dark / Light / System) set the mode with their own name.</summary>
+    [RelayCommand]
+    private void SetMode(string? mode) => Mode = ThemeService.NormalizeMode(mode);
+
+    /// <summary>One card per colour family, each with a small swatch of the family's background, surface and accent.</summary>
+    public ObservableCollection<ColourSwatch> Swatches { get; } = new();
+
+    /// <summary>A swatch card sets the colour family, exactly as the old Colours drop-down did.</summary>
+    [RelayCommand]
+    private void SelectColours(string? colours)
+    {
+        if (!string.IsNullOrWhiteSpace(colours)) Colours = ThemeService.NormalizeColours(colours);
+    }
+
+    private void RebuildSwatches()
+    {
+        // The swatch shows the family in the variant being displayed (System shows the dark one).
+        var light = ThemeService.NormalizeMode(Mode) == ThemeService.Light;
+        Swatches.Clear();
+        foreach (var family in ThemeService.ColourOptions)
+            Swatches.Add(ColourSwatch.For(family, ThemeService.ThemeFor(ThemeService.Themes, family, light), family == Colours));
+    }
 
     /// <summary>The colour family (Olympus, Nord, …). Applied and saved as soon as it changes.</summary>
     [ObservableProperty] private string _colours;
 
-    partial void OnModeChanged(string value) => ApplyAppearance();
+    partial void OnModeChanged(string value)
+    {
+        RebuildSwatches();
+        ApplyAppearance();
+    }
 
-    partial void OnColoursChanged(string value) => ApplyAppearance();
+    partial void OnColoursChanged(string value)
+    {
+        foreach (var swatch in Swatches) swatch.IsSelected = swatch.Name == value;
+        ApplyAppearance();
+    }
 
     private void ApplyAppearance()
     {
@@ -74,7 +115,8 @@ public partial class SettingsViewModel : PageViewModel
     public IReadOnlyList<string> ScaleModes { get; } = new[] { AutomaticScaleMode, FixedScaleMode };
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAutomaticScale), nameof(IsFixedScale), nameof(HasDisplayChanges))]
+    [NotifyPropertyChangedFor(nameof(IsAutomaticScale), nameof(IsFixedScale), nameof(HasDisplayChanges),
+        nameof(TextSize), nameof(TextSizeMinimum), nameof(TextSizeMaximum), nameof(TextSizeText))]
     private string _scaleMode;
 
     public bool IsAutomaticScale => ScaleMode != FixedScaleMode;
@@ -82,17 +124,36 @@ public partial class SettingsViewModel : PageViewModel
 
     /// <summary>Automatic mode: percentage applied on top of the fitted scale (70–150 %).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SizeAdjustmentText), nameof(HasDisplayChanges))]
+    [NotifyPropertyChangedFor(nameof(SizeAdjustmentText), nameof(HasDisplayChanges), nameof(TextSize), nameof(TextSizeText))]
     private double _sizeAdjustment;
 
     /// <summary>Fixed mode: the scale itself (50–200 %).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FixedScaleText), nameof(HasDisplayChanges))]
+    [NotifyPropertyChangedFor(nameof(FixedScaleText), nameof(HasDisplayChanges), nameof(TextSize), nameof(TextSizeText))]
     private double _fixedScale;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDisplayChanges))]
     private bool _startFullScreen;
+
+    /// <summary>
+    ///     The one Text size slider: the size adjustment (70–150 %) while the scale is automatic, the fixed scale
+    ///     (50–200 %) once Advanced › UI scale is Fixed size. It waits for Apply (a live change would resize the
+    ///     page under the slider while it is dragged, and write the settings file on every step).
+    /// </summary>
+    public double TextSize
+    {
+        get => IsFixedScale ? FixedScale : SizeAdjustment;
+        set
+        {
+            if (IsFixedScale) FixedScale = value;
+            else SizeAdjustment = value;
+        }
+    }
+
+    public double TextSizeMinimum => IsFixedScale ? 50 : 70;
+    public double TextSizeMaximum => IsFixedScale ? 200 : 150;
+    public string TextSizeText => IsFixedScale ? FixedScaleText : SizeAdjustmentText;
 
     public string SizeAdjustmentText => $"{SizeAdjustment:0} %";
     public string FixedScaleText => $"{FixedScale:0} %";
@@ -269,4 +330,38 @@ public partial class SettingsViewModel : PageViewModel
     private void Notify(string message, bool success = true) => NotifyUser("Settings", message, success);
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+}
+
+/// <summary>A colour family's card on Settings › Appearance: its name and a small swatch of its colours.</summary>
+public partial class ColourSwatch : ObservableObject
+{
+    public ColourSwatch(string name, IBrush background, IBrush surface, IBrush accent, bool selected)
+    {
+        Name = name;
+        Background = background;
+        Surface = surface;
+        Accent = accent;
+        _isSelected = selected;
+    }
+
+    public string Name { get; }
+    public IBrush Background { get; }
+    public IBrush Surface { get; }
+    public IBrush Accent { get; }
+
+    /// <summary>The family in use; its card is outlined with the accent.</summary>
+    [ObservableProperty] private bool _isSelected;
+
+    /// <summary>The swatch of <paramref name="family"/> from its theme file's colours; transparent where the theme lacks one.</summary>
+    internal static ColourSwatch For(string family, ThemeDefinition? theme, bool selected) =>
+        new(family, Pick(theme, "WindowBackgroundColor"), Pick(theme, "SurfaceRaisedColor"),
+            Pick(theme, "AccentColor", "PrimaryColor"), selected);
+
+    private static IBrush Pick(ThemeDefinition? theme, params string[] keys)
+    {
+        foreach (var key in keys)
+            if (theme?.Colors.TryGetValue(key, out var text) == true && Color.TryParse(text, out var colour))
+                return new ImmutableSolidColorBrush(colour);
+        return Brushes.Transparent;
+    }
 }

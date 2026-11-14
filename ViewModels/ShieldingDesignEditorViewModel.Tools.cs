@@ -285,6 +285,7 @@ public partial class ShieldingDesignEditorViewModel
                 : $"{problems} of {Barriers.Count} barrier(s) not calculated — {firstProblem}.";
             OnPropertyChanged(nameof(SelectedWallRequiredDisplay));
             OnPropertyChanged(nameof(SelectedWallAdditionalDisplay));
+            NotifyResultCard();
         }
         finally
         {
@@ -342,7 +343,8 @@ public partial class ShieldingDesignEditorViewModel
 
     partial void OnSelectedTabIndexChanged(int value)
     {
-        if (value == 0)
+        // The Details tab shows the floorplan preview: redraw it from the drawing.
+        if (value == DetailsTab)
             RefreshPreview();
     }
 }

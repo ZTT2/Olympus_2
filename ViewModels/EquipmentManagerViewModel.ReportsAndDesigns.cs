@@ -113,6 +113,7 @@ public partial class EquipmentManagerViewModel
         _ = Loading.Run("the sites", () => EquipmentManager.GetSites(), sites =>
         {
             SiteList.ReplaceAll(sites.Where(s => IsVisible(s.SiteID)));
+            RebuildSiteGroups();   // the site picker's cards show the edited name, address and photo
             UpdateSelectedSite();
         });
     }

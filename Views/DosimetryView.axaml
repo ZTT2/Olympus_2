@@ -4,30 +4,29 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
-             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:DosimetryViewModel"
              x:Class="Olympus_2.Views.DosimetryView">
+    <UserControl.Resources>
+        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources) -->
+        <x:Double x:Key="DetailPaneMinWidth">480</x:Double>
+    </UserControl.Resources>
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+N" Command="{Binding NewCommand}" />
     </UserControl.KeyBindings>
-    <Grid RowDefinitions="Auto,Auto,*">
+    <!-- List page (sample "listPage"): the reports on the left (about 2/3), the selected report on the right (about 1/3).
+         No page title block: the shell's top bar already names the page. -->
+    <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- Page header: title, one-line lead, counts -->
-        <Border Grid.Row="1" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Dosimetry" />
-                    <TextBlock Classes="ScreenLead" Text="Patient dose reports, filed by site. Choose a site to list its reports." />
-                </StackPanel>
-                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-            </Grid>
-        </Border>
-
-        <Grid Grid.Row="2" Classes="ScreenBody Sections" ColumnDefinitions="3*,2*">
+        <Grid Grid.Row="1" Classes="ScreenBody Sections">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" MinWidth="{DynamicResource DetailPaneMinWidth}" />
+            </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.AddCommand="{Binding NewCommand}"
                     controls:ListShortcuts.EditCommand="{Binding EditCommand}"
@@ -36,16 +35,21 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #DosimetryFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Toolbar: site and filter on the left; create, selection actions, divider, destructive, reload on the right -->
+                    <!-- Panel header: title, help, count, site, filter, Add Report; destructive and reload at the far right -->
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <ComboBox MinWidth="{DynamicResource FilterBoxWidthWide}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Dosimetry" />
+                                    <Border Classes="HelpTip" ToolTip.Tip="Patient dose reports, filed by site. Choose a site to list its reports."><LucideIcon Kind="Info" /></Border>
+                                </StackPanel>
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ShownText}" />
+                                <ComboBox MinWidth="{DynamicResource ComboMinWidth}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
                                           ToolTip.Tip="Reports are filed by site"
                                           ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="m:Sites">
-                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
@@ -56,20 +60,15 @@
                                         <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
                                     </TextBox.InnerRightContent>
                                 </TextBox>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dose report (Ctrl+N)"
                                         Command="{Binding NewCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="Add" />
+                                        <TextBlock Text="Add Report" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="Outline IconButton" ToolTip.Tip="Edit the selected report (F2)"
-                                        IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
-                                    <LucideIcon Kind="Pencil" />
-                                </Button>
-                                <Rectangle Classes="VDivider Toolbar" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report (Delete)"
                                         IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
                                     <LucideIcon Kind="Trash" />
@@ -102,7 +101,7 @@
                                 Command="{Binding NewCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Plus" />
-                                <TextBlock Text="Add" />
+                                <TextBlock Text="Add Report" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -127,33 +126,108 @@
                 </Grid>
             </Border>
 
+            <!-- Detail pane: the selected report. Header = patient; body = labelled values, then the working; footer = actions -->
             <Border Grid.Column="1" Classes="Panel">
-                <Grid RowDefinitions="Auto,*">
+                <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="PanelTitle" Text="Report" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding HasSelected}"
-                                    Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="FileDown" />
-                                    <TextBlock Text="Export PDF" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
+                        <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding SelectedHeading}"
+                                   ToolTip.Tip="{Binding SelectedHeading}" />
                     </Border>
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
                         <LucideIcon Kind="FileText" />
                         <TextBlock Text="Select a report to see it" />
                     </StackPanel>
-                    <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
-                    <Panel Grid.Row="1" IsVisible="{Binding HasSelected}">
-                        <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding Selected}" />
-                    </Panel>
+                    <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Patient" />
+                                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                                     Text="{Binding Selected.Report.PatientName, TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="MRN" />
+                                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding Selected.Report.PatientMrn}" />
+                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Date of birth" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
+                                           Text="{Binding Selected.Report.PatientDob, StringFormat='{}{0:yyyy-MM-dd}', TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Exam date" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" Text="{Binding Selected.ExamDateText}" />
+                                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Result" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Selected.ResultSummary}" />
+                                <TextBlock Grid.Row="5" Classes="FieldLabel" Text="Exam type" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Classes="FieldValue" Text="{Binding Selected.Report.ExamType}" />
+                                <TextBlock Grid.Row="6" Classes="FieldLabel" Text="Method" />
+                                <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Selected.MethodText}" />
+                                <TextBlock Grid.Row="7" Classes="FieldLabel" Text="Site" />
+                                <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                           Text="{Binding Selected.SiteName, TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="8" Classes="FieldLabel" VerticalAlignment="Top" Text="Units" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Selected.UnitsText}" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="Physicist" />
+                                <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Selected.PhysicistText}" />
+                            </Grid>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="RESULTS" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Selected.Results}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="sys:String">
+                                            <TextBlock Classes="FieldValue" Margin="{DynamicResource ListRowMargin}" TextWrapping="Wrap" Text="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="VALUES USED" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Selected.Inputs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="sys:String">
+                                            <TextBlock Classes="Body" Margin="{DynamicResource ListRowMargin}" TextWrapping="Wrap" Text="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="CALCULATION" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Selected.Steps}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="sys:String">
+                                            <TextBlock Classes="Hint" Margin="{DynamicResource ListRowMargin}" TextWrapping="Wrap" Text="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasNotes, FallbackValue=False}">
+                                <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                <Rectangle Classes="HDivider" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.Report.Notes}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <!-- Footer: Edit, then the main action -->
+                    <Border Grid.Row="2" Classes="SectionFooter" IsVisible="{Binding HasSelected}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" ToolTip.Tip="Edit the selected report (F2)"
+                                    IsEnabled="{Binding CanEdit}" Command="{Binding EditCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Pencil" />
+                                    <TextBlock Text="Edit" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Primary" Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileDown" />
+                                    <TextBlock Text="Export PDF…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

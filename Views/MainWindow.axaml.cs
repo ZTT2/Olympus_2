@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Olympus_2.Services;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
@@ -27,6 +28,23 @@ public partial class MainWindow : ShadUI.Window
         // Settings page changes (UI scale, full screen) apply straight away.
         UiScaleService.SettingsChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => UiScaleService.SettingsChanged -= OnDisplaySettingsChanged;
+    }
+
+    /// <summary>
+    ///     Closing the window by its X button or Alt+F4 asks the same "Exit Olympus?" question as Exit Olympus… in
+    ///     the account menu: the window stays open and the exit command runs, which closes the app only when the
+    ///     user confirms. A close the app itself asked for (the confirmed exit, the operating system shutting down)
+    ///     goes through.
+    /// </summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing && DataContext is MainViewModel main)
+        {
+            e.Cancel = true;
+            main.ExitCommand.Execute(null);
+        }
+
+        base.OnClosing(e);
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)

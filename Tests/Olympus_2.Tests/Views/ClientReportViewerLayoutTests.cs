@@ -68,12 +68,17 @@ public class ClientReportViewerLayoutTests
             {
                 var mine = new HashSet<int> { north.SiteID!.Value, south.SiteID!.Value };
 
-                // The picker lists only the client's sites.
+                // The picker shows a card for each of the client's sites, and no Add card.
                 Assert.True(page.IsSitePickerOpen);
-                var picker = view.GetVisualDescendants().OfType<TreeDataGrid>().Single(g => g.Name == "SiteDataGrid");
+                var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();
                 Assert.True(picker.IsEffectivelyVisible);
+                Assert.Null(picker.AddCommand);
                 Assert.Equal(mine, page.SiteList.Select(s => s.SiteID!.Value).ToHashSet());
                 Assert.Equal(mine, GroupedRows.Items(page.SiteGroups).Select(s => s.SiteID!.Value).ToHashSet());
+                Assert.Equal(mine, page.SiteCards.Select(c => c.Id).ToHashSet());
+                var cardButtons = picker.GetVisualDescendants().OfType<Button>().Where(b => b.CommandParameter is SiteCard).ToList();
+                Assert.Equal(mine, cardButtons.Select(b => ((SiteCard)b.CommandParameter!).Id).ToHashSet());
+                Assert.DoesNotContain(picker.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("AddCard"));
                 Assert.DoesNotContain(page.UnitList, u => u.SiteID == east.SiteID);
 
                 // Opening a site: the band's switcher offers only the client's sites too.
@@ -149,8 +154,8 @@ public class ClientReportViewerLayoutTests
                 Assert.True(Bound(page.ReloadCommand), "Reload");
                 Assert.True(Bound(page.DesignsTab.ViewDesignReportCommand), "View Design Report");
                 Assert.True(Bound(page.ReportsTab.ViewReportCommand), "View Report");
-                // And the two levels' own navigation.
-                Assert.True(Bound(page.OpenSelectedSiteCommand), "Open Site");
+                // And the two levels' own navigation (a site card opens its site).
+                Assert.True(Bound(page.OpenSiteCommand), "Site card");
                 Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
 
                 // Still read-only: none of the Equipment Manager's editing actions appear.
@@ -167,12 +172,11 @@ public class ClientReportViewerLayoutTests
                 var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
                 Assert.Contains(buttons, b => ReferenceEquals(b.Command, page.ReportsTab.ViewReportCommand) && b.Classes.Contains("Outline"));
                 var texts = view.GetVisualDescendants().OfType<TextBlock>().ToList();
-                Assert.Contains(texts, t => t.Text == "Manage");
+                Assert.Contains(texts, t => t.Text == "Contacts");
                 Assert.DoesNotContain(texts, t => t.Text == "All Contacts");
 
-                // Counts use the tile style; the page itself no longer uses the page title style (the dose report panel,
-                // a document of its own, keeps its title).
-                Assert.Contains(texts, t => t.Classes.Contains("TileValue") && t.Text == page.TotalUnitCount.ToString());
+                // The page itself no longer uses the page title style (the dose report panel, a document of its own,
+                // keeps its title).
                 Assert.DoesNotContain(texts, t => t.Classes.Contains("PageTitle") && t.FindAncestorOfType<DoseReportPanel>() is null);
             }
             finally

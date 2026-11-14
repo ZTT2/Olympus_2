@@ -38,9 +38,29 @@ public partial class HomeViewModel : PageViewModel
     /// </summary>
     public string CurrentRoute => CurrentPageName?.ToString() ?? string.Empty;
 
+    /// <summary>True while a page change the user confirmed is being carried out (the page is not asked again).</summary>
+    private bool _leaveConfirmed;
+
+    /// <summary>
+    /// Asks the current page whether it can be left (see <see cref="IPageLeaveGuard"/>): a page with unsaved work
+    /// asks the user first. False means "not now": the page keeps <paramref name="retry"/> and runs it if the user
+    /// chooses to save or discard, so the navigation they asked for still happens.
+    /// </summary>
+    private bool MayLeaveCurrentPage(Action retry)
+    {
+        if (_leaveConfirmed || CurrentView is not IPageLeaveGuard guard) return true;
+        return guard.TryLeave(() =>
+        {
+            _leaveConfirmed = true;
+            try { retry(); }
+            finally { _leaveConfirmed = false; }
+        });
+    }
+
     /// <summary>Shows a page and makes it the current page (highlighted in the sidebar). Callers check access first.</summary>
     private void Open(ApplicationPageNames page, string title)
     {
+        if (!MayLeaveCurrentPage(() => Open(page, title))) return;
         ViewTitleName = title;
         using (Services.LogService.Time($"Open page {page}"))
             CurrentView = _pageFactory.GetPageViewModel(page);
@@ -185,6 +205,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null) return;
+        if (!MayLeaveCurrentPage(() => OpenSearchHit(hit))) return;
         if (CanOpenPhysicistApplications) GoToEquipmentManager();
         else GoToClientReportViewer();
         if (CurrentView is EquipmentManagerViewModel page)

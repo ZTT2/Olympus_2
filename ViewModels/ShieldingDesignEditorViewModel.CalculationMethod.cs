@@ -105,7 +105,8 @@ public partial class ShieldingDesignEditorViewModel
             s.Nuclide = DefaultNuclide;
     }
 
-    [ObservableProperty] private string? _status;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsStatusApproved))]
+    private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _workloadDistribution;
 

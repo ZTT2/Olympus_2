@@ -7,9 +7,10 @@ namespace Olympus_2.Views;
 
 /// <summary>
 /// The compact band at the top of a page with one site open: a back button to the site list, the site photo, a
-/// switcher slot, the address and key facts, then slots for the page's summary and actions. It binds only to its own
-/// properties, so the Equipment Manager and the Client Report Viewer can both use it; content put in the slots keeps
-/// the page's DataContext.
+/// switcher slot, a label/value block (Address, Contact, Facility, Phone), slots for the page's summary and actions,
+/// and a Site details button (shortcode, site test status, primary physicist and the page's <see cref="Details"/>).
+/// It binds only to its own properties, so several pages can use it; content put in the slots keeps the page's
+/// DataContext.
 /// </summary>
 public partial class SiteBand : UserControl
 {
@@ -18,6 +19,22 @@ public partial class SiteBand : UserControl
 
     public static readonly StyledProperty<string?> AddressProperty =
         AvaloniaProperty.Register<SiteBand, string?>(nameof(Address));
+
+    /// <summary>The site's primary contact (name, and how many others).</summary>
+    public static readonly StyledProperty<string?> ContactProperty =
+        AvaloniaProperty.Register<SiteBand, string?>(nameof(Contact));
+
+    /// <summary>The contact's tooltip (role, email).</summary>
+    public static readonly StyledProperty<string?> ContactTipProperty =
+        AvaloniaProperty.Register<SiteBand, string?>(nameof(ContactTip));
+
+    /// <summary>The primary contact's phone.</summary>
+    public static readonly StyledProperty<string?> PhoneProperty =
+        AvaloniaProperty.Register<SiteBand, string?>(nameof(Phone));
+
+    /// <summary>The page's own details, shown in the Site details flyout under the site's facts.</summary>
+    public static readonly StyledProperty<object?> DetailsProperty =
+        AvaloniaProperty.Register<SiteBand, object?>(nameof(Details));
 
     public static readonly StyledProperty<string?> ParentFacilityProperty =
         AvaloniaProperty.Register<SiteBand, string?>(nameof(ParentFacility));
@@ -50,10 +67,33 @@ public partial class SiteBand : UserControl
     public SiteBand()
     {
         InitializeComponent();
+        // The Site details flyout opens in a popup, where $parent cannot reach this band: its facts bind to the band
+        // itself, and the page's Details content keeps the page's DataContext.
+        DetailsPanel.DataContext = this;
+        DetailsHost.DataContext = DataContext;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (DetailsHost is null) return;   // before InitializeComponent
+        if (change.Property == DataContextProperty)
+        {
+            DetailsHost.DataContext = DataContext;
+        }
+        else if (change.Property == DetailsProperty)
+        {
+            DetailsHost.Content = Details;
+            DetailsHost.IsVisible = Details is not null;
+        }
     }
 
     public IImage? Photo { get => GetValue(PhotoProperty); set => SetValue(PhotoProperty, value); }
     public string? Address { get => GetValue(AddressProperty); set => SetValue(AddressProperty, value); }
+    public string? Contact { get => GetValue(ContactProperty); set => SetValue(ContactProperty, value); }
+    public string? ContactTip { get => GetValue(ContactTipProperty); set => SetValue(ContactTipProperty, value); }
+    public string? Phone { get => GetValue(PhoneProperty); set => SetValue(PhoneProperty, value); }
+    public object? Details { get => GetValue(DetailsProperty); set => SetValue(DetailsProperty, value); }
     public string? ParentFacility { get => GetValue(ParentFacilityProperty); set => SetValue(ParentFacilityProperty, value); }
     public string? Shortcode { get => GetValue(ShortcodeProperty); set => SetValue(ShortcodeProperty, value); }
     public string? TestStatus { get => GetValue(TestStatusProperty); set => SetValue(TestStatusProperty, value); }

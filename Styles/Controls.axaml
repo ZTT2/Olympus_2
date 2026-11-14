@@ -934,6 +934,12 @@
     </Style>
     <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
+    <!-- A group header row ("MRI (6)"): one bar across every column. Declared before hover and selection so they win. -->
+    <Style Selector="TreeDataGridRow.GroupHeaderRow /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,1,0,1" />
+    </Style>
     <Style Selector="TreeDataGridRow:pointerover /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
@@ -970,10 +976,9 @@
     </Style>
 
     <!-- GroupHeader: the first-column cell of a group header row in a grouped list (Controls/GroupHeaderCell). -->
+    <!-- The band itself only pads the text: the bar is drawn by the whole row (TreeDataGridRow.GroupHeaderRow
+         below), so it runs the full width of the table. -->
     <Style Selector="Border.GroupHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-        <Setter Property="BorderThickness" Value="0,1,0,1" />
         <Setter Property="Padding" Value="8,5" />
     </Style>
     <Style Selector="Border.GroupHeader TextBlock">

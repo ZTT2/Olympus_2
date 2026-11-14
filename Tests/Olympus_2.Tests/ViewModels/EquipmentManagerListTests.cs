@@ -166,8 +166,8 @@ public class EquipmentManagerListTests
             page.UnitGroups.Select(g => g.Label));
         Assert.Equal(new[] { "Acme X1", "Acme X2" }, page.UnitGroups[0].Children.Select(c => c.Label));
         Assert.Equal(3, GroupedRows.Items(page.UnitGroups).Count());
-        Assert.Equal("Modality / unit", page.SourceUnit.Columns[0].Header?.ToString());
-        Assert.Equal(new[] { "Serial Number", "Room" }, Enumerable.Range(1, page.SourceUnit.Columns.Count - 1).Select(i => page.SourceUnit.Columns[i].Header?.ToString()));
+        Assert.Equal("Unit", page.SourceUnit.Columns[0].Header?.ToString());
+        Assert.Equal(new[] { "Serial", "Room", "Status" }, Enumerable.Range(1, page.SourceUnit.Columns.Count - 1).Select(i => page.SourceUnit.Columns[i].Header?.ToString()));
     }
 
     [AvaloniaFact]

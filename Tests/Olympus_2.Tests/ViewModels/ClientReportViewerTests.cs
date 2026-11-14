@@ -183,6 +183,7 @@ public class ClientReportViewerTests
         Assert.DoesNotContain(vm.UnitList, u => u.SiteID == east);
         Assert.Equal(3, vm.UnitList.Count);
         Assert.Equal(2, GroupedRows.Items(vm.SiteGroups).Count());   // the grouped rows hold only the visible sites
+        Assert.Equal(new[] { north, south }.OrderBy(i => i), vm.SiteCards.Select(c => c.Id).OrderBy(i => i));   // and the cards
         Assert.Equal("Showing the 2 sites assigned to your account.", vm.ScopeText);
 
         // Selecting a site shows its units and counts, as on the Equipment Manager page.

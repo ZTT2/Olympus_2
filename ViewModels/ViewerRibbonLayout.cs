@@ -16,10 +16,11 @@ public sealed record RibbonTabInfo(string Name, IReadOnlyList<RibbonGroupInfo> G
 /// is a real member of the view model. The Tools group shows <see cref="DicomViewerViewModel.ToolOptions"/>, the list the
 /// viewer context menu's "Choose tool" submenu is built from too.
 /// <list type="bullet">
-/// <item>Home: the everyday tools (Series: import and the series picker; Tools; View: reset, cine).</item>
-/// <item>Layout: panes, synchronisation, the side panel.</item>
-/// <item>Image: window/level and colour, display (invert, image text), the saved image actions, export.</item>
+/// <item>Home: Tools; Window (preset, colour, window and level); View (reset, cine); Series (the series picker).</item>
+/// <item>Layout: panes, linking (scrolling, window/level, zoom), the side panel.</item>
+/// <item>Image: display (invert, image text), this image (key image, baseline, save series, compare), export.</item>
 /// </list>
+/// Import is not on the ribbon: it is in the side panel's Series tab (<see cref="SeriesTabCommandNames"/>).
 /// </summary>
 public static class ViewerRibbonLayout
 {
@@ -27,29 +28,41 @@ public static class ViewerRibbonLayout
     public const string LayoutTab = "Layout";
     public const string ImageTab = "Image";
 
-    /// <summary>The ribbon's tabs; a hosted viewer (viewer window for saved series) has no Series group and no Save to unit….</summary>
+    /// <summary>
+    /// The commands of the side panel's Series tab (Import… and its menu). A hosted viewer (viewer window for saved
+    /// series) has no Series tab.
+    /// </summary>
+    public static IReadOnlyList<string> SeriesTabCommandNames { get; } = new[]
+    {
+        nameof(DicomViewerViewModel.ImportFilesCommand), nameof(DicomViewerViewModel.ImportFolderCommand),
+    };
+
+    /// <summary>The ribbon's tabs; a hosted viewer (viewer window for saved series) has no Series group and no Save series….</summary>
     public static IReadOnlyList<RibbonTabInfo> TabsFor(bool isHosted)
     {
-        var home = new List<RibbonGroupInfo>();
+        var home = new List<RibbonGroupInfo>
+        {
+            new("Tools", new[] { nameof(DicomViewerViewModel.SelectedToolOption) }),
+            new("Window", new[]
+            {
+                nameof(DicomViewerViewModel.ApplyPresetCommand), nameof(DicomViewerViewModel.SavePresetCommand),
+                nameof(DicomViewerViewModel.DeletePresetCommand), nameof(DicomViewerViewModel.SelectedLut),
+                nameof(DicomViewerViewModel.NudgeWindowCommand),
+            }),
+            new("View", new[] { nameof(DicomViewerViewModel.ResetViewCommand), nameof(DicomViewerViewModel.ToggleCineCommand) }),
+        };
         if (!isHosted)
             home.Add(new RibbonGroupInfo("Series", new[]
             {
-                nameof(DicomViewerViewModel.ImportFilesCommand), nameof(DicomViewerViewModel.ImportFolderCommand),
                 nameof(DicomViewerViewModel.ToggleSeriesExpandedCommand), nameof(DicomViewerViewModel.OpenSliceCommand),
             }));
-        home.Add(new RibbonGroupInfo("Tools", new[] { nameof(DicomViewerViewModel.SelectedToolOption) }));
-        home.Add(new RibbonGroupInfo("View", new[]
-        {
-            nameof(DicomViewerViewModel.ResetViewCommand), nameof(DicomViewerViewModel.ToggleCineCommand),
-        }));
 
-        var saved = new List<string>();
-        if (!isHosted) saved.Add(nameof(DicomViewerViewModel.SaveToUnitCommand));
-        saved.AddRange(new[]
+        var thisImage = new List<string>
         {
-            nameof(DicomViewerViewModel.CompareWithBaselineCommand), nameof(DicomViewerViewModel.MarkAsKeyImageCommand),
-            nameof(DicomViewerViewModel.MarkAsBaselineCommand),
-        });
+            nameof(DicomViewerViewModel.MarkAsKeyImageCommand), nameof(DicomViewerViewModel.MarkAsBaselineCommand),
+            nameof(DicomViewerViewModel.CompareWithBaselineCommand),
+        };
+        if (!isHosted) thisImage.Add(nameof(DicomViewerViewModel.SaveToUnitCommand));
 
         return new List<RibbonTabInfo>
         {
@@ -57,7 +70,7 @@ public static class ViewerRibbonLayout
             new(LayoutTab, new[]
             {
                 new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand) }),
-                new RibbonGroupInfo("Sync", new[]
+                new RibbonGroupInfo("Link", new[]
                 {
                     nameof(DicomViewerViewModel.SyncSlices), nameof(DicomViewerViewModel.SyncWindow),
                     nameof(DicomViewerViewModel.SyncZoom),
@@ -70,17 +83,11 @@ public static class ViewerRibbonLayout
             }),
             new(ImageTab, new[]
             {
-                new RibbonGroupInfo("Window", new[]
-                {
-                    nameof(DicomViewerViewModel.ApplyPresetCommand), nameof(DicomViewerViewModel.SavePresetCommand),
-                    nameof(DicomViewerViewModel.DeletePresetCommand), nameof(DicomViewerViewModel.SelectedLut),
-                    nameof(DicomViewerViewModel.NudgeWindowCommand),
-                }),
                 new RibbonGroupInfo("Display", new[]
                 {
                     nameof(DicomViewerViewModel.ToggleInvertCommand), nameof(DicomViewerViewModel.ToggleImageTextCommand),
                 }),
-                new RibbonGroupInfo("Saved image", saved),
+                new RibbonGroupInfo("This image", thisImage),
                 new RibbonGroupInfo("Export", new[] { nameof(DicomViewerViewModel.ExportPngCommand) }),
             }),
         };

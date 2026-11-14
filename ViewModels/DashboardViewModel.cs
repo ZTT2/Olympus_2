@@ -216,8 +216,20 @@ public partial class DashboardViewModel : PageViewModel
             OnPropertyChanged(name);
     }
 
-    [ObservableProperty] private int _siteCount;
-    [ObservableProperty] private int _unitCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnitsAndSitesText))]
+    private int _siteCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnitsAndSitesText))]
+    private int _unitCount;
+
+    /// <summary>The Units by modality header: "18 units · 2 sites".</summary>
+    public string UnitsAndSitesText =>
+        (UnitCount == 1 ? "1 unit" : $"{UnitCount} units") + " · " + (SiteCount == 1 ? "1 site" : $"{SiteCount} sites");
+
+    /// <summary>Tooltip of <see cref="UnitsAndSitesText"/>: the units whose test is up to date.</summary>
+    public string UpToDateText => $"{UpToDateCount} up to date · sites include archived ones";
     [ObservableProperty] private string _lastUpdated = string.Empty;
 
     /* ===== Schedule: month grid + the selected day's tasks ===== */
@@ -229,6 +241,7 @@ public partial class DashboardViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedDateTitle))]
     [NotifyPropertyChangedFor(nameof(SelectedDateIsToday))]
+    [NotifyPropertyChangedFor(nameof(ScheduleTitle))]
     [NotifyPropertyChangedFor(nameof(WeekStart))]
     [NotifyPropertyChangedFor(nameof(PeriodTitle))]
     private DateTime _selectedDate = DateTime.Today;
@@ -279,7 +292,9 @@ public partial class DashboardViewModel : PageViewModel
     [ObservableProperty] private int _overdueCount;
 
     [ObservableProperty] private int _dueSoonCount;
-    [ObservableProperty] private int _upToDateCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpToDateText))]
+    private int _upToDateCount;
 
     public BulkObservableCollection<DueItem> DueUnits { get; } = new();
     public bool HasDueUnits => DueUnits.Count > 0;
@@ -343,19 +358,32 @@ public partial class DashboardViewModel : PageViewModel
                 RebuildWorklist();
             });
 
-    /// <summary>QC and open follow-ups, one line under the due list.</summary>
+    /// <summary>QC and open follow-ups, one quiet line at the foot of the worklist.</summary>
     [ObservableProperty] private string? _qcSummary;
 
+    /// <summary>
+    /// QC summary and the open follow-ups (the Follow-ups page's query): the follow-ups tile, its "not yet reported" hint
+    /// and the worklist's Follow-ups group.
+    /// </summary>
     private void LoadQcAndFollowUps() =>
         _ = Loading.Run("the QC and follow-up summary", () =>
         {
             var (due, missed, failed) = Olympus_2.Models.Qc.QualityControl.Summary(DateTime.Today);
-            var issues = Olympus_2.Models.Testing.TestIssues.Get();
-            var critical = issues.Count(i => i.Severity == Olympus_2.Models.Testing.TestIssues.Critical);
-            return (due, missed, failed, open: issues.Count, critical);
+            var issues = TestIssues.Get();
+            var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
+            var critical = issues.Count(i => i.Severity == TestIssues.Critical);
+            var untold = issues.Count(i => i.IsOpen && i.NotifiedDate is null);
+            var rows = issues.Select(i => WorkItem.For(i, units.GetValueOrDefault(i.UnitId), DateTime.Today)).ToList();
+            return (due, missed, failed, open: issues.Count, critical, untold, rows);
         }, summary =>
+        {
             QcSummary = $"QC: {summary.due} due · {summary.missed} missed · {summary.failed} out of limit this week   |   Follow-ups: {summary.open} open" +
-                        (summary.critical > 0 ? $" ({summary.critical} critical)" : ""));
+                        (summary.critical > 0 ? $" ({summary.critical} critical)" : "");
+            OpenFollowUpCount = summary.open;
+            UnreportedFollowUpCount = summary.untold;
+            _followUpItems = summary.rows;
+            RebuildWorklist();
+        });
 
     public DashboardViewModel()
     {
@@ -378,6 +406,9 @@ public partial class DashboardViewModel : PageViewModel
     public bool IsAdmin => CurrentUser.IsAdministrator;
     public string MonthTitle => DisplayMonth.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
     public string SelectedDateTitle => SelectedDate.ToString("dddd, MMMM d", CultureInfo.CurrentCulture);
+
+    /// <summary>The Today panel's title: "Today", or "Schedule" while another day is picked (the date is beside it).</summary>
+    public string ScheduleTitle => SelectedDateIsToday ? "Today" : "Schedule";
     public bool SelectedDateIsToday => SelectedDate.Date == DateTime.Today;
     public bool HasTasksForSelectedDate => TasksForSelectedDate.Count > 0;
     public string ScheduleScopeText => IsAdmin ? "All team tasks" : "Tasks assigned to you";

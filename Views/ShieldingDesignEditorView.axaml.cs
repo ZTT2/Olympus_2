@@ -15,16 +15,17 @@ public partial class ShieldingDesignEditorView : UserControl
 
         // Esc anywhere in the editor (a text box, the tool bar, a panel, the canvas) first leaves Insert and the other
         // temporary floorplan tools for Select. Key bindings are seen before the key event and from the focused control
-        // up, so this binding on the card wins over the dialog's Esc (DialogKeys.CancelCommand on the root). With Select
-        // already active it declines, and Esc runs Cancel as in every dialog. An open drop-down keeps Esc for itself.
-        EditorCard.KeyBindings.Add(new KeyBinding
+        // up, so this binding on the page wins over the root's Esc (DialogKeys.CancelCommand). With Select already
+        // active it declines, and Esc runs Cancel (Back To Designs, which asks first when there are unsaved changes).
+        // An open drop-down keeps Esc for itself.
+        EditorPage.KeyBindings.Add(new KeyBinding
         {
             Gesture = new KeyGesture(Key.Escape),
             Command = new RelayCommand(LeaveTool, CanLeaveTool)
         });
 
         // Enter in the Real distance box applies the scale. DialogKeys takes plain Enter at the root (and does nothing
-        // here: the footer has no PrimaryCommand), so the box handles it first.
+        // here: there is no DialogFooter PrimaryCommand), so the box handles it first.
         ScaleDistanceBox.AddHandler(KeyDownEvent, OnScaleDistanceKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 

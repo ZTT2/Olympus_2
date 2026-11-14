@@ -26,12 +26,13 @@ public enum ShieldingEditorMode
 }
 
 /// <summary>
-/// Dialog used for creating, viewing and editing a shielding design. View mode shows the same
-/// layout read-only, with an "Edit" button that switches the dialog into edit mode in place.
+/// The shielding design editor: a full page inside the Shielding page (it replaces the site band and the three panes
+/// while a design is open), for creating, viewing and editing a design. View mode shows the same layout read-only,
+/// with an "Edit" button that switches the editor into edit mode in place.
 ///
-/// Tab 1 ("Design") holds the design data, the floorplan image and the barrier table.
-/// Tab 2 ("Floorplan") is a 2D CAD editor; every wall drawn there becomes a linked barrier row
-/// whose distance, adjacent area, occupancy and design goal are calculated from the drawing.
+/// Tab 1 ("Floorplan", where the editor opens) is a 2D CAD editor; every wall drawn there becomes a linked barrier
+/// row whose distance, adjacent area, occupancy and design goal are calculated from the drawing.
+/// Tab 2 ("Details") holds the design data, the floorplan image and the barrier table.
 /// </summary>
 public partial class ShieldingDesignEditorViewModel : PageViewModel
 {
@@ -44,20 +45,29 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReadOnly), nameof(IsEditable), nameof(IsViewMode),
-        nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CancelButtonText), nameof(CanRemoveFloorplanImage))]
+        nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CancelButtonText), nameof(CanRemoveFloorplanImage),
+        nameof(HeaderTitle), nameof(DeleteItemText))]
     private ShieldingEditorMode _mode;
 
-    [ObservableProperty] private string? _name;
-    [ObservableProperty] private string? _revisionText;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HeaderTitle))]
+    private string? _name;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HeaderLine))]
+    private string? _revisionText;
     [ObservableProperty] private string? _designType;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod), nameof(IsNmMethod),
         nameof(DesignGoalHeader), nameof(IsOutsideMethod), nameof(MethodColumnHeader), nameof(RequiredColumnHeader),
-        nameof(BarrierMethodNote))]
+        nameof(BarrierMethodNote), nameof(HeaderLine))]
     private string? _calculationMethod;
 
     // ----- Tabs / floorplan image
-    [ObservableProperty] private int _selectedTabIndex;
+    /// <summary>The tab the editor opens on: the floor plan, its toolbar and the properties pane.</summary>
+    public const int FloorplanTab = 0;
+
+    /// <summary>The long form: design data, workload, barriers table and notes.</summary>
+    public const int DetailsTab = 1;
+
+    [ObservableProperty] private int _selectedTabIndex = FloorplanTab;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFloorplanPreview))]
     private Bitmap? _floorplanPreview;
@@ -100,6 +110,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     private void SwitchToEdit()
     {
         Mode = ShieldingEditorMode.Edit;
+        MarkSaved();   // nothing could change in View mode: the comparison starts from here
     }
 
     /// <summary>
@@ -236,7 +247,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [RelayCommand]
     private void OpenFloorplanTab()
     {
-        SelectedTabIndex = 1;
+        SelectedTabIndex = FloorplanTab;
     }
 
     // -------------------------------------------------------------- helpers

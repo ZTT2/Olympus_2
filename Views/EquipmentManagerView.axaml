@@ -17,123 +17,34 @@
         <x:Double x:Key="UnitsPaneMinWidth">600</x:Double>
     </UserControl.Resources>
 
-    <!-- Two levels: the site picker (the sites list taking the page) until a site is opened; then the site band with
-         its switcher on top, and two panes: the site's units (left) and the selected unit's tabs (right). -->
+    <!-- Two levels, as the approved sample: the site picker (site cards) until a site is opened; then the site band with
+         its switcher on top, and two panes: the site's units (left) and the selected unit's workspace (right). -->
     <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- ================= Site picker ================= -->
-        <Border Grid.Row="1" Classes="Panel" IsVisible="{Binding IsSitePickerOpen}"
-                controls:ListShortcuts.AddCommand="{Binding AddNewSiteCommand}"
-                controls:ListShortcuts.EditCommand="{Binding EditSelectedSiteCommand}"
-                controls:ListShortcuts.DeleteCommand="{Binding DeleteSelectedSiteCommand}"
-                controls:ListShortcuts.ReloadCommand="{Binding LoadSourceCommand}"
-                controls:ListShortcuts.OpenCommand="{Binding OpenSelectedSiteCommand}"
-                controls:ListShortcuts.FilterBox="{Binding #SiteFilter}">
-            <Grid RowDefinitions="Auto,*">
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="Sites" />
-                            <TextBlock Classes="Hint" Text="Choose a site to see its units." />
-                        </StackPanel>
-                        <TextBox Grid.Column="1" x:Name="SiteFilter"
-                                 MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                 MaxWidth="{DynamicResource SearchBoxWidth}"
-                                 HorizontalAlignment="Left"
-                                 VerticalContentAlignment="Center"
-                                 Text="{Binding SiteFilterString, Mode=TwoWay}"
-                                 PlaceholderText="Filter by name, shortcode, facility or state">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                            </TextBox.InnerRightContent>
-                        </TextBox>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <Button Classes="Primary" ToolTip.Tip="Add a new site (Ctrl+N)"
-                                    Command="{Binding AddNewSiteCommand}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Plus" />
-                                    <TextBlock Text="Add Site" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="Outline" ToolTip.Tip="Open the selected site: its units and their tests (Enter)"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    Command="{Binding OpenSelectedSiteCommand}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="ArrowRight" />
-                                    <TextBlock Text="Open Site" />
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="Outline IconButton" ToolTip.Tip="Edit selected site (F2)"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    Command="{Binding EditSelectedSiteCommand}">
-                                <LucideIcon Kind="Pencil" />
-                            </Button>
-                            <Button Classes="Outline IconButton"
-                                    ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    Command="{Binding PlanSiteVisitCommand}">
-                                <LucideIcon Kind="CalendarCheck" />
-                            </Button>
-                            <Rectangle Classes="VDivider Toolbar" />
-                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete selected site (Delete)"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    Command="{Binding DeleteSelectedSiteCommand}">
-                                <LucideIcon Kind="Trash" />
-                            </Button>
-                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
-                                    Command="{Binding LoadSourceCommand}">
-                                <LucideIcon Kind="RefreshCw" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-                <TreeDataGrid Grid.Row="1"
-                              Name="SiteDataGrid"
-                              Source="{Binding Source}"
-                              SelectionMode="Row" />
-                <StackPanel Grid.Row="1" Classes="EmptyState">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="HasNoSites" />
-                            <Binding Path="!Loading.HasError" />
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <LucideIcon Kind="Hospital" />
-                    <TextBlock Text="No sites yet" />
-                    <TextBlock Classes="Hint" Text="Add the first site to start recording its units." />
-                    <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding AddNewSiteCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Plus" />
-                            <TextBlock Text="Add Site" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                <StackPanel Grid.Row="1" Classes="EmptyState">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="NoSitesMatch" />
-                            <Binding Path="!Loading.HasError" />
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <LucideIcon Kind="Search" />
-                    <TextBlock Text="No sites match the filter" />
-                    <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearSiteFilterCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="X" />
-                            <TextBlock Text="Clear Filter" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
+        <!-- ================= Site picker: site cards, then the Add Site card ================= -->
+        <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
+                          Cards="{Binding SiteCards}"
+                          OpenCommand="{Binding OpenSiteCommand}"
+                          AddCommand="{Binding AddNewSiteCommand}"
+                          ReloadCommand="{Binding LoadSourceCommand}"
+                          FilterText="{Binding SiteFilterString, Mode=TwoWay}"
+                          States="{Binding SiteStates}"
+                          SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
+                          SummaryText="{Binding SiteSummaryText}"
+                          ClearFilterCommand="{Binding ClearSiteFilterCommand}"
+                          EmptyHint="Add the first site to start recording its units."
+                          ShowEmptyStates="{Binding !Loading.HasError}" />
 
         <!-- ================= Open site: band, units, unit workspace ================= -->
         <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSiteOpen}">
 
             <views:SiteBand Grid.Row="0"
                             Photo="{Binding SitePhoto}"
-                            Address="{Binding SiteAddress}"
+                            Address="{Binding BandAddress}"
+                            Contact="{Binding BandContact}"
+                            ContactTip="{Binding BandContactTip}"
+                            Phone="{Binding BandPhone}"
                             ParentFacility="{Binding ParentFacility}"
                             Shortcode="{Binding Shortcode}"
                             TestStatus="{Binding TestStatus}"
@@ -153,144 +64,92 @@
                     </ComboBox>
                 </views:SiteBand.Switcher>
 
-                <views:SiteBand.Summary>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXl}">
-                        <!-- Units at site: the total, with the breakdown by modality one click away -->
-                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="GroupLabel" Text="UNITS AT SITE" />
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <!-- The number sits outside the button: a button's fixed height would clip the tile-sized digits -->
-                            <TextBlock Classes="TileValue" VerticalAlignment="Center" Text="{Binding TotalUnitCount}" />
-                            <Button Classes="Ghost IconButton" VerticalAlignment="Center"
-                                    ToolTip.Tip="Show the units at this site by modality">
-                                <LucideIcon Kind="ChevronDown" />
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
-                                        <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Space2Xl}"
-                                              Margin="{DynamicResource CardPadding}">
-                                            <StackPanel Grid.Column="0">
-                                                <TextBlock Classes="GroupLabel" Text="X-RAY" />
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Rooms" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayRoomCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Portables" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayPortableCount}" />
-                                                </Grid>
-
-                                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="FLUOROSCOPY" />
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="R/F Rooms" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroRoomCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="C-Arms" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCArmCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Mini C-Arms" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroMiniCArmCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Cath Labs" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCathLabCount}" />
-                                                </Grid>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Classes="GroupLabel" Text="CT · MRI · ULTRASOUND" />
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="CT" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding CTCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="MRI" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MRICount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Ultrasound" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding UltrasoundCount}" />
-                                                </Grid>
-
-                                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="MAMMOGRAPHY" />
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Rooms" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoRoomCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Stereotactic" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoStereotacticCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Monitors" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoMonitorCount}" />
-                                                </Grid>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Column="2">
-                                                <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE" />
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="Gamma Cameras" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMGammaCameraCount}" />
-                                                </Grid>
-                                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                                    <TextBlock Text="PET Scanners" />
-                                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMPETCount}" />
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
+                <!-- In the Site details flyout: the units at the site, the total and the breakdown by modality -->
+                <views:SiteBand.Details>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="UNITS AT SITE" />
+                            <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding TotalUnitCount}" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Classes="GroupLabel" Text="X-RAY" />
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Rooms" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayRoomCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Portables" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayPortableCount}" />
+                                </Grid>
+    
+                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="FLUOROSCOPY" />
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="R/F Rooms" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroRoomCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="C-Arms" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCArmCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Mini C-Arms" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroMiniCArmCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Cath Labs" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCathLabCount}" />
+                                </Grid>
                             </StackPanel>
-                        </StackPanel>
-
-                        <Rectangle Classes="VDivider" />
-
-                        <!-- Point of contact: the site's primary contact (all contacts in the dialog) -->
-                        <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideColumnMinWidth}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="POINT OF CONTACT" />
-                                <Button Grid.Column="1" Classes="Ghost" IsEnabled="{Binding FacilitySelected}"
-                                        ToolTip.Tip="Add, edit or delete the site's contacts" Command="{Binding ManageContactsCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Contact" />
-                                        <TextBlock Text="Manage" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoContact}"
-                                       Text="No contact recorded for this site." />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding HasContact}"
-                                  ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Grid.Row="0" Grid.Column="0" Kind="User" Size="{DynamicResource IconSizeSm}"
-                                            Foreground="{DynamicResource MutedColor}" />
-                                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding PrimaryContact.Name}" />
-                                    <TextBlock Classes="Hint" Text="{Binding PrimaryContact.Role}" />
-                                </StackPanel>
-                                <LucideIcon Grid.Row="1" Grid.Column="0" Kind="Mail" Size="{DynamicResource IconSizeSm}"
-                                            Foreground="{DynamicResource MutedColor}" />
-                                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="Secondary"
-                                                     TextTrimming="CharacterEllipsis"
-                                                     ToolTip.Tip="{Binding PrimaryContact.Email}"
-                                                     Text="{Binding PrimaryContact.Email, TargetNullValue='—'}" />
-                                <LucideIcon Grid.Row="2" Grid.Column="0" Kind="Phone" Size="{DynamicResource IconSizeSm}"
-                                            Foreground="{DynamicResource MutedColor}" />
-                                <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="Secondary"
-                                                     TextTrimming="CharacterEllipsis"
-                                                     ToolTip.Tip="{Binding PrimaryContact.Phone}"
-                                                     Text="{Binding PrimaryContact.Phone, TargetNullValue='—'}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" Text="{Binding OtherContactsText}" />
-                            </Grid>
-                        </StackPanel>
+    
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="GroupLabel" Text="CT · MRI · ULTRASOUND" />
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="CT" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding CTCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="MRI" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MRICount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Ultrasound" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding UltrasoundCount}" />
+                                </Grid>
+    
+                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="MAMMOGRAPHY" />
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Rooms" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoRoomCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Stereotactic" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoStereotacticCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Monitors" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoMonitorCount}" />
+                                </Grid>
+                            </StackPanel>
+    
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE" />
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="Gamma Cameras" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMGammaCameraCount}" />
+                                </Grid>
+                                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="PET Scanners" />
+                                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMPETCount}" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
-                </views:SiteBand.Summary>
+                </views:SiteBand.Details>
 
                 <views:SiteBand.Actions>
-                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                        <Button Classes="Outline" HorizontalAlignment="Stretch" ToolTip.Tip="Edit this site (F2 in the site list)"
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" ToolTip.Tip="Edit this site"
                                 IsEnabled="{Binding FacilitySelected}"
                                 Command="{Binding EditSelectedSiteCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -298,7 +157,7 @@
                                 <TextBlock Text="Edit Site" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="Outline" HorizontalAlignment="Stretch"
+                        <Button Classes="Outline"
                                 ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
                                 IsEnabled="{Binding FacilitySelected}"
                                 Command="{Binding PlanSiteVisitCommand}">
@@ -306,6 +165,28 @@
                                 <LucideIcon Kind="CalendarCheck" />
                                 <TextBlock Text="Plan Visit" />
                             </StackPanel>
+                        </Button>
+                        <!-- More site actions: contacts, then Delete (destructive, last, after a separator) -->
+                        <Button x:Name="SiteMoreButton" Classes="Outline IconButton" ToolTip.Tip="More site actions"
+                                IsEnabled="{Binding FacilitySelected}">
+                            <LucideIcon Kind="Ellipsis" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Manage contacts…" Command="{Binding ManageContactsCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Contact" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Delete site…" Classes="Destructive"
+                                              IsEnabled="{Binding FacilitySelected}"
+                                              Command="{Binding DeleteSelectedSiteCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Trash" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
                         </Button>
                     </StackPanel>
                 </views:SiteBand.Actions>
@@ -329,7 +210,12 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
                                   ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
-                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Units" />
+                                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Units" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center">
+                                        <Run Text="{Binding TotalUnitCount}" /><Run Text=" at this site" />
+                                    </TextBlock>
+                                </StackPanel>
                                 <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                     <Button Classes="Primary" ToolTip.Tip="Add a unit to this site (Ctrl+N)"
                                             IsEnabled="{Binding FacilitySelected}"
@@ -338,11 +224,6 @@
                                             <LucideIcon Kind="Plus" />
                                             <TextBlock Text="Add Unit" />
                                         </StackPanel>
-                                    </Button>
-                                    <Button Classes="Outline IconButton" ToolTip.Tip="Edit selected unit (F2)"
-                                            IsEnabled="{Binding UnitSelected}"
-                                            Command="{Binding EditSelectedUnitCommand}">
-                                        <LucideIcon Kind="Pencil" />
                                     </Button>
                                     <Button Classes="Outline IconButton" ToolTip.Tip="Export to a spreadsheet (CSV)"
                                             IsEnabled="{Binding FacilitySelected}">
@@ -379,7 +260,7 @@
                                         <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
                                     </TextBox.InnerRightContent>
                                 </TextBox>
-                            </Grid>
+                              </Grid>
                         </Border>
                         <TreeDataGrid Grid.Row="1"
                                       Source="{Binding SourceUnit}"
@@ -422,15 +303,52 @@
                 <!-- ================= Unit workspace: the selected unit's tabs ================= -->
                 <Border Grid.Column="1" Classes="Panel">
                     <Grid RowDefinitions="Auto,*">
+                        <!-- As the approved sample: the unit's name and "modality · site", its status chip, then Edit Unit -->
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="PanelTitle" Text="Unit Details" IsVisible="{Binding !UnitSelected}" />
-                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}">
-                                    <Run Text="{Binding SelectedUnit.Make}" /><Run Text=" " /><Run Text="{Binding SelectedUnit.Model}" />
-                                </TextBlock>
-                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}"
-                                           Text="{Binding SelectedUnit.Modality}" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Unit Details" IsVisible="{Binding !UnitSelected}" />
+                                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}">
+                                        <Run Text="{Binding SelectedUnit.Make}" /><Run Text=" " /><Run Text="{Binding SelectedUnit.Model}" />
+                                    </TextBlock>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}"
+                                               Text="{Binding SelectedUnitContext}" />
+                                </StackPanel>
+                                <Panel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding UnitSelected}">
+                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding IsSelectedUnitPass}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleCheck" />
+                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsSelectedUnitWarning}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TriangleAlert" />
+                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding IsSelectedUnitFail}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="CircleX" />
+                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsSelectedUnitNeutral}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Panel>
+                                <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
+                                        ToolTip.Tip="Edit the selected unit (F2 in the units list)"
+                                        IsEnabled="{Binding UnitSelected}"
+                                        Command="{Binding EditSelectedUnitCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Pencil" />
+                                        <TextBlock Text="Edit Unit" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </Border>
 
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">

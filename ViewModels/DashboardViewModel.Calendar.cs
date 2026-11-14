@@ -13,7 +13,7 @@ public partial class DashboardViewModel
 {
     /* ===== Calendar zoom: Day, Week or Month (the month grid) ===== */
 
-    /// <summary>How much of the calendar the Schedule shows. Month is the six-week grid.</summary>
+    /// <summary>How much of the calendar the Today panel shows: Week (the strip) by default; Month is the six-week grid.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDayZoom))]
     [NotifyPropertyChangedFor(nameof(IsWeekZoom))]
@@ -22,7 +22,7 @@ public partial class DashboardViewModel
     [NotifyPropertyChangedFor(nameof(PeriodSummary))]
     [NotifyPropertyChangedFor(nameof(PreviousPeriodTip))]
     [NotifyPropertyChangedFor(nameof(NextPeriodTip))]
-    private CalendarZoom _zoom = CalendarZoom.Month;
+    private CalendarZoom _zoom = CalendarZoom.Week;
 
     partial void OnZoomChanged(CalendarZoom value)
     {

@@ -60,6 +60,7 @@ public partial class EquipmentManagerViewModel
                     LastTestDate = SelectedUnitDetails.LastTestDateText(unit), CurrentTestStatus = unit.CurrentStatus
                 };
             UpdateSelectedUnitDue(unit);
+            UpdateSelectedUnitStatus(unit);
         });
     }
 
@@ -119,6 +120,7 @@ public partial class EquipmentManagerViewModel
             ? null
             : SelectedUnitDetails.For(unit) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
         UpdateSelectedUnitDue(unit);
+        UpdateSelectedUnitStatus(unit);
         _ = ShowUnitPhotoAsync(unit?.PhotoPath);
         var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
         ShowReportsAndDesigns(shown);

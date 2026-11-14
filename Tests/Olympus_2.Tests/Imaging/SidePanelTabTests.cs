@@ -24,6 +24,34 @@ public class SidePanelTabTests
         return vm;
     }
 
+    [AvaloniaTheory]
+    [InlineData(SidePanelTab.Series, 0)]
+    [InlineData(SidePanelTab.Measurements, 1)]
+    [InlineData(SidePanelTab.Header, 2)]
+    [InlineData(SidePanelTab.Profile, 3)]
+    public void The_tab_index_and_the_tab_round_trip_in_both_directions(SidePanelTab tab, int index)
+    {
+        using var vm = new DicomViewerViewModel();
+        vm.SelectedSideTabIndex = index;
+        Assert.Equal(tab, vm.SelectedSideTab);
+        Assert.Equal(index, vm.SelectedSideTabIndex);
+
+        vm.SelectedSideTab = tab == SidePanelTab.Series ? SidePanelTab.Profile : SidePanelTab.Series;
+        vm.SelectedSideTab = tab;
+        Assert.Equal(index, vm.SelectedSideTabIndex);
+        Assert.Equal(index, DicomViewerViewModel.SideTabOrder.ToList().IndexOf(tab));
+    }
+
+    [AvaloniaFact]
+    public void Out_of_range_tab_indexes_are_ignored()
+    {
+        using var vm = new DicomViewerViewModel();
+        vm.SelectedSideTab = SidePanelTab.Header;
+        vm.SelectedSideTabIndex = -1;
+        vm.SelectedSideTabIndex = 4;
+        Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
+    }
+
     [AvaloniaFact]
     public void The_page_opens_on_the_series_tab()
     {

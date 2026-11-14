@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Lucide.Avalonia;
 using Olympus_2.ViewModels;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
@@ -26,6 +27,25 @@ public partial class TestSessionEditorView : UserControl
         // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
         TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
         AnchorDataMenu();
+        _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)DataMenuButton.Flyout!));
+        _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)AddImageSeriesButton.Flyout!));
+        BindImageSeriesItems();
+    }
+
+    /// <summary>The Add image series items of the Data menu and of the Images tab's button (built by <see cref="ImageSeriesMenu" />).</summary>
+    private readonly List<MenuItem> _imageSeriesItems = new();
+
+    /// <summary>Points the Add image series items at the session's commands and shows them only where images can be linked.</summary>
+    private void BindImageSeriesItems()
+    {
+        foreach (var item in _imageSeriesItems) ImageSeriesMenu.Bind(item, _viewModel);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or nameof(TestSessionEditorViewModel.CanLinkImages) or nameof(TestSessionEditorViewModel.CanEdit)
+            or nameof(TestSessionEditorViewModel.IsReadOnly) or nameof(TestSessionEditorViewModel.IsTrial))
+            BindImageSeriesItems();
     }
 
     /// <summary>
@@ -42,11 +62,17 @@ public partial class TestSessionEditorView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_viewModel is not null) _viewModel.ScrollRequested -= OnScrollRequested;
+        if (_viewModel is not null)
+        {
+            _viewModel.ScrollRequested -= OnScrollRequested;
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
         _viewModel = DataContext as TestSessionEditorViewModel;
+        BindImageSeriesItems();
         if (_viewModel is not null)
         {
             _viewModel.ScrollRequested += OnScrollRequested;
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
         }
@@ -179,7 +205,10 @@ public partial class TestSessionEditorView : UserControl
         return null;
     }
 
-    /// <summary>Focuses the visible field of a reading (its box, the one box of a single-reading input, or the drop-down of a checklist item).</summary>
+    /// <summary>
+    /// Focuses the visible field of a reading (its box, the one box of a single-reading input, or the drop-down of a checklist
+    /// item). A card draws an input either in its row or as a line under it, so only the shown one counts.
+    /// </summary>
     private void Focus(ReadingViewModel reading)
     {
         // The next reading may be in another group: show that group's tab first, then focus once its cards are laid out.
@@ -190,7 +219,7 @@ public partial class TestSessionEditorView : UserControl
         }
         var input = reading.Input;
         var target = TestsList.GetVisualDescendants().OfType<Control>()
-            .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsVisible &&
+            .FirstOrDefault(c => c.Classes.Contains("Reading") && c.IsEffectivelyVisible &&
                                  (ReferenceEquals(c.DataContext, reading) || !input.IsMultiReading && ReferenceEquals(c.DataContext, input)));
         if (target is null) return;
         target.Focus(NavigationMethod.Tab);
@@ -216,5 +245,44 @@ public partial class TestSessionEditorView : UserControl
         if (list.ContainerFromIndex(index) is not { } container || viewer.Content is not Visual content) return;
         if (container.TranslatePoint(new Point(0, 0), content) is not { } point) return;
         viewer.Offset = new Vector(viewer.Offset.X, Math.Max(0, point.Y - 4));
+    }
+}
+
+/// <summary>
+/// The three Add image series items, defined once and used in two menus: the Data menu (band under the Tests tab) and the
+/// Images tab's Add image series button. A MenuItem belongs to one menu, so each menu gets its own items from this one list.
+/// </summary>
+internal static class ImageSeriesMenu
+{
+    private const string Tip = "Save anonymised phantom images and link them to this test";
+
+    /// <summary>Label, icon, which command, its parameter and the tooltip of each item, in menu order.</summary>
+    private static readonly (string Header, LucideIconKind Icon, bool FromLibrary, string? Parameter, string Tip)[] Entries =
+    [
+        ("Add image series from DICOM files or a ZIP…", LucideIconKind.ImagePlus, false, "files", Tip),
+        ("Add image series from a folder…", LucideIconKind.FolderOpen, false, "folder", Tip),
+        ("Add image series from the unit library…", LucideIconKind.Layers, true, null, "Link a test series already saved to this unit"),
+    ];
+
+    /// <summary>Appends the three items to a menu and returns them.</summary>
+    public static List<MenuItem> AddTo(MenuFlyout menu)
+    {
+        var items = Entries.Select(e =>
+        {
+            var icon = new LucideIcon { Kind = e.Icon };
+            icon.Bind(LucideIcon.SizeProperty, icon.GetResourceObservable("IconSizeSm"));
+            var item = new MenuItem { Header = e.Header, Icon = icon, CommandParameter = e.Parameter, Tag = e.FromLibrary, IsVisible = false };
+            Avalonia.Controls.ToolTip.SetTip(item, e.Tip);
+            return item;
+        }).ToList();
+        foreach (var item in items) menu.Items.Add(item);
+        return items;
+    }
+
+    /// <summary>The same command and visibility as the old XAML items: shown when images can be linked (CanLinkImages).</summary>
+    public static void Bind(MenuItem item, TestSessionEditorViewModel? vm)
+    {
+        item.Command = vm is null ? null : item.Tag is true ? vm.AddFromUnitLibraryCommand : vm.AddImageSeriesCommand;
+        item.IsVisible = vm?.CanLinkImages == true;
     }
 }

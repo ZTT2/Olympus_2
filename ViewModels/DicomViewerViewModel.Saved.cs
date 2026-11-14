@@ -18,8 +18,8 @@ using Olympus_2.Services.Dicom;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// How a viewer hosted outside the DICOM Viewer page behaves: <paramref name="ReadOnly"/> hides import, *Save to unit…*,
-/// *Mark as key image* and *Mark as baseline* (clients); <paramref name="SaveAnnotations"/> saves measurements drawn on a
+/// How a viewer hosted outside the DICOM Viewer page behaves: <paramref name="ReadOnly"/> hides import, *Save series…*,
+/// *Key image* and *Set as baseline* (clients); <paramref name="SaveAnnotations"/> saves measurements drawn on a
 /// saved image series.
 /// </summary>
 public sealed record ViewerHostOptions(bool ReadOnly, bool SaveAnnotations)

@@ -82,8 +82,7 @@ public sealed class SuiteListScreensTests : IDisposable
         Assert.Equal(LucideIconKind.List, home.Cards.Single(c => c.Title == "Tests and Outline").IconKind);
         Assert.Equal(LucideIconKind.FileInput, home.Cards.Single(c => c.Title == "Input Pages").IconKind);
         Assert.Equal(LucideIconKind.Layers, home.Cards.Single(c => c.Title == "Scope").IconKind);
-        Assert.Equal(LucideIconKind.Play, home.Cards.Single(c => c.Title == "Preview and Try").IconKind);
-        Assert.Equal(LucideIconKind.TriangleAlert, home.Cards.Single(c => c.Title == "Problems").IconKind);
+        Assert.Equal(LucideIconKind.Play, home.Cards.Single(c => c.Title == "Preview").IconKind);
         Assert.Equal(LucideIconKind.Send, home.Cards.Single(c => c.Title == "Publish").IconKind);
     }
 
@@ -103,20 +102,20 @@ public sealed class SuiteListScreensTests : IDisposable
     }
 
     [Fact]
-    public void Home_cards_show_counts_and_only_Problems_with_errors_has_a_primary_Open()
+    public void Home_cards_show_counts_and_only_Tests_and_Outline_has_a_primary_action()
     {
         var home = new SuiteHomeViewModel();
 
         home.Update(9, 3, 0, 2, 1, 1);
 
         Assert.Equal("9", home.Cards.Single(c => c.Title == "Tests and Outline").Count);
-        Assert.Equal("3", home.Cards.Single(c => c.Title == "Problems").Count);
-        Assert.True(home.Cards.Single(c => c.Title == "Problems").IsPrimaryAction);
+        Assert.Equal(3, home.ProblemCount);
+        Assert.True(home.Cards.Single(c => c.Title == "Tests and Outline").IsPrimaryAction);
         Assert.False(home.Cards.Single(c => c.Title == "Publish").IsPrimaryAction);
-        Assert.False(home.Cards.Single(c => c.Title == "Preview and Try").HasCount);
+        Assert.False(home.Cards.Single(c => c.Title == "Preview").HasCount);
 
         home.Update(9, 3, 0, 0, 0, 1);
 
-        Assert.False(home.Cards.Single(c => c.Title == "Problems").IsPrimaryAction);
+        Assert.True(home.Cards.Single(c => c.Title == "Tests and Outline").IsPrimaryAction);
     }
 }

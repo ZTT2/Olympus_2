@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Templates;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -34,7 +36,8 @@ public partial class ShieldingViewModel : PageViewModel
     // Built by BuildSources() in the constructor.
     [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Sites>> _source = null!;
     [ObservableProperty] private HierarchicalTreeDataGridSource<GroupRow<Units>> _sourceUnit = null!;
-    [ObservableProperty] private HierarchicalTreeDataGridSource<ShieldingDocumentRow> _sourceDesign = null!;
+    /// <summary>The designs table: one flat row per design (its verifications are listed in the design summary).</summary>
+    [ObservableProperty] private FlatTreeDataGridSource<ShieldingDocumentRow> _sourceDesign = null!;
 
     // Selection state
     [ObservableProperty] private bool _facilitySelected;
@@ -61,14 +64,28 @@ public partial class ShieldingViewModel : PageViewModel
     public bool SiteImageExists => SitePhoto is not null;
     public bool UnitImageExists => UnitPhoto is not null;
 
-    [ObservableProperty] private int _siteUnitCount;
-    [ObservableProperty] private int _siteDesignCount;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SiteUnitCountText))]
+    private int _siteUnitCount;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SiteDesignCountText))]
+    private int _siteDesignCount;
+
+    /// <summary>The Units panel header's muted count ("4 shielded units").</summary>
+    public string SiteUnitCountText => $"{Plural(SiteUnitCount, "shielded unit", "shielded units")}";
+
+    /// <summary>The Designs panel header's muted count ("3 designs at this site").</summary>
+    public string SiteDesignCountText => $"{Plural(SiteDesignCount, "design", "designs")} at this site";
+
+    private static string Plural(int n, string one, string many) =>
+        $"{n.ToString(CultureInfo.CurrentCulture)} {(n == 1 ? one : many)}";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowEmptyDesigns))]
     private int _unitDesignCount;
 
     // Selected design preview
     [ObservableProperty] private string? _designName;
     [ObservableProperty] private string? _designRevision;
+
+    /// <summary>The design summary's revision line ("Revision 3").</summary>
+    [ObservableProperty] private string? _designRevisionText;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignIsApproved))]
     private string? _designStatus;
 
@@ -90,7 +107,21 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private IReadOnlyList<ShieldingBarrier> _designBarriers = Array.Empty<ShieldingBarrier>();
 
     /// <summary>The design-goals panel, following the selected design's calculation method (NCRP 147 when none).</summary>
-    [ObservableProperty] private DesignGoalSummary _designGoals = DesignGoalSummary.For(null);
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignGoalsTitle), nameof(DesignGoalsLine))]
+    private DesignGoalSummary _designGoals = DesignGoalSummary.For(null);
+
+    /// <summary>The site band's design-goals box title, sentence case ("Design goals (NCRP 147)").</summary>
+    public string DesignGoalsTitle => DesignGoals.Title.StartsWith("DESIGN GOALS", StringComparison.Ordinal)
+        ? "Design goals" + DesignGoals.Title["DESIGN GOALS".Length..]
+        : DesignGoals.Title;
+
+    /// <summary>The design-goals box's one line ("Controlled 0.1 mGy/wk · Uncontrolled 0.02 mGy/wk"); the note when there are no values.</summary>
+    public string DesignGoalsLine => DesignGoals.ShowValues
+        ? $"Controlled {GoalValue(DesignGoals.Controlled)} · Uncontrolled {GoalValue(DesignGoals.Uncontrolled)}"
+        : DesignGoals.Hint;
+
+    private static string? GoalValue(string? value) =>
+        value is not null && value.StartsWith("P = ", StringComparison.Ordinal) ? value[4..] : value;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasDesignFloorplan))]
     private Avalonia.Media.Imaging.Bitmap? _designFloorplan;
@@ -102,6 +133,21 @@ public partial class ShieldingViewModel : PageViewModel
 
     private string _siteFilterString = string.Empty;
     private Dictionary<int, int> _designCounts = new();
+
+    /// <summary>The modalities' standard test intervals (the units' Status column); null until read.</summary>
+    private IReadOnlyDictionary<string, int>? _dueIntervals;
+
+    /// <summary>The design to select once the designs list has reloaded (after the editor saved it).</summary>
+    private int? _selectDesignAfterLoad;
+
+    /// <summary>
+    /// The design editor while a design is open: it fills the page in place of the site band and the three panes.
+    /// Null shows the panes, with the same site, unit and design selected as when the editor opened.
+    /// </summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsDesignEditorOpen))]
+    private ShieldingDesignEditorViewModel? _designEditor;
+
+    public bool IsDesignEditorOpen => DesignEditor is not null;
 
     // What the lists below were last loaded for, so a failed load never leaves another parent's rows on screen.
     private int? _designsUnitId;
@@ -117,7 +163,6 @@ public partial class ShieldingViewModel : PageViewModel
             foreach (var row in page.VerificationList) row.RefreshThemeBrushes();
         });
         Dialog = new DialogManager();
-        Dialog.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
@@ -138,9 +183,6 @@ public partial class ShieldingViewModel : PageViewModel
 
     /// <summary>The rows of the designs grid: each design of <see cref="DesignList"/>, its verifications under it.</summary>
     public BulkObservableCollection<ShieldingDocumentRow> DesignRows { get; } = new();
-
-    /// <summary>True while the rows under a design are replaced, so the selection moving is not taken for the user choosing.</summary>
-    private bool _syncingDesignRows;
 
     /// <summary>The selected design's shielding verifications, newest first.</summary>
     public BulkObservableCollection<VerificationListRow> VerificationList { get; } = new();
@@ -198,13 +240,14 @@ public partial class ShieldingViewModel : PageViewModel
     {
         _ = Loading.Run("the shielding data",
             () => (Sites: EquipmentManager.GetSites(), Units: EquipmentManager.GetUnits(),
-                   Counts: ShieldingManager.GetDesignCountsByUnit()),
+                   Counts: ShieldingManager.GetDesignCountsByUnit(), Intervals: Olympus_2.Models.Testing.TestSchedule.GetIntervals()),
             data =>
             {
                 var keepUnit = SelectedUnit?.id;
                 SiteList.ReplaceAll(data.Sites);
                 UnitList.ReplaceAll(data.Units);
                 _designCounts = data.Counts;
+                _dueIntervals = data.Intervals;
 
                 OnPropertyChanged(nameof(HasNoSites));
 
@@ -224,25 +267,36 @@ public partial class ShieldingViewModel : PageViewModel
         Source = GridColumns.Grouped(SiteGroups, "State / facility / site")
             .WithItemText<Sites, string>("Shortcode", s => s.Shortcode);
 
-        SourceUnit = GridColumns.Grouped(UnitGroups, "Modality / unit")
-            .WithItemTemplate<Units>("Model", unit => ModelCell(unit), unit => unit.Model)
-            .WithItemText<Units, string>("Room", u => u.Room);
-
-        // Each shielding design with its shielding verifications under it.
-        var documentColumn = new TemplateColumn<ShieldingDocumentRow>("Design / verification",
-            new FuncDataTemplate<ShieldingDocumentRow>((row, _) => GroupHeaderCell.Create(row?.Label, isHeader: false)), null!, null,
-            new TemplateColumnOptions<ShieldingDocumentRow>
+        // Units: the unit's name (make and model) takes the width left over, so nothing is clipped or scrolled sideways.
+        var unitColumn = new TemplateColumn<GroupRow<Units>>("Unit",
+            new FuncDataTemplate<GroupRow<Units>>((row, _) => UnitNameCell(row)), null!, TrimmedGridColumns.Share(),
+            new TemplateColumnOptions<GroupRow<Units>>
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
                 CompareAscending = (left, right) => string.Compare(left?.Label, right?.Label, StringComparison.CurrentCultureIgnoreCase),
                 CompareDescending = (left, right) => string.Compare(right?.Label, left?.Label, StringComparison.CurrentCultureIgnoreCase)
             });
-        var designs = new HierarchicalTreeDataGridSource<ShieldingDocumentRow>(DesignRows)
+        SourceUnit = new HierarchicalTreeDataGridSource<GroupRow<Units>>(UnitGroups)
         {
-            Columns = { new HierarchicalExpanderColumn<ShieldingDocumentRow>(documentColumn, row => row.Children) }
+            Columns = { new HierarchicalExpanderColumn<GroupRow<Units>>(unitColumn, row => row.Children) }
         }
-            .WithReadOnlyText("Revision", d => d.Revision);
+            .WithItemText<Units, string>("Serial", u => u.SerialNumber)
+            .WithItemText<Units, string>("Room", u => u.Room)
+            .WithItemTemplate<Units>("Status", UnitStatusCell, UnitStatusText);
+
+        // Designs: Design / Rev / Status / Verification / Modified, one row per design.
+        var designs = new FlatTreeDataGridSource<ShieldingDocumentRow>(DesignRows);
+        designs.Columns.Add(new TemplateColumn<ShieldingDocumentRow>("Design",
+            new FuncDataTemplate<ShieldingDocumentRow>((row, _) => BoldCell(row?.Label)), null!, TrimmedGridColumns.Share(),
+            new TemplateColumnOptions<ShieldingDocumentRow>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(left?.Label, right?.Label, StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(right?.Label, left?.Label, StringComparison.CurrentCultureIgnoreCase)
+            }));
+        designs.WithReadOnlyText("Rev", d => d.Design.Revision);
         designs.Columns.Add(new TemplateColumn<ShieldingDocumentRow>("Status",
             new FuncDataTemplate<ShieldingDocumentRow>((row, _) => StatusBadgeCell.Create(row?.Status, row?.StatusBadgeClass)), null!, null,
             new TemplateColumnOptions<ShieldingDocumentRow>
@@ -252,18 +306,22 @@ public partial class ShieldingViewModel : PageViewModel
                 CompareAscending = (left, right) => string.Compare(left?.Status, right?.Status, StringComparison.CurrentCultureIgnoreCase),
                 CompareDescending = (left, right) => string.Compare(right?.Status, left?.Status, StringComparison.CurrentCultureIgnoreCase)
             }));
-        SourceDesign = designs
-            .WithReadOnlyText("Result", d => d.Result)
-            .WithReadOnlyText("Modified / surveyed", d => d.DateText);
+        designs.Columns.Add(new TemplateColumn<ShieldingDocumentRow>("Verification",
+            new FuncDataTemplate<ShieldingDocumentRow>((row, _) => VerificationCell(row)), null!, null,
+            new TemplateColumnOptions<ShieldingDocumentRow>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                CompareAscending = (left, right) => string.Compare(VerificationSortText(left), VerificationSortText(right), StringComparison.CurrentCultureIgnoreCase),
+                CompareDescending = (left, right) => string.Compare(VerificationSortText(right), VerificationSortText(left), StringComparison.CurrentCultureIgnoreCase)
+            }));
+        SourceDesign = designs.WithReadOnlyText("Modified", d => d.DateText);
 
         UpdateSelectedSite();
 
         Source.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedSite();
         SourceUnit.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedUnit();
-        SourceDesign.RowSelection!.SelectionChanged += (_, _) =>
-        {
-            if (!_syncingDesignRows) UpdateSelectedDesign();
-        };
+        SourceDesign.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedDesign();
     }
 
     private void ApplyUnitFilter()
@@ -272,14 +330,14 @@ public partial class ShieldingViewModel : PageViewModel
         var shown = siteId is null
             ? new List<Units>()
             : UnitList.Where(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality))).ToList();
-        UnitGroups.ReplaceAll(GroupedRows.Build(shown, u => u.Make, u => Modalities.Normalize(u.Modality), order: Modalities.All));
+        UnitGroups.ReplaceAll(GroupedRows.Build(shown, UnitName, u => Modalities.Normalize(u.Modality), order: Modalities.All));
         SourceUnit.ExpandAll();
 
         var visible = siteId is null ? 0
             : UnitList.Count(u => u.SiteID == siteId && (!ShieldedModalitiesOnly || ShieldingOptions.IsShielded(u.Modality)));
         ShowEmptyUnits = siteId is not null && visible == 0;
         EmptyUnitsText = ShieldedModalitiesOnly
-            ? "No shielded units at this site. Untick Shielded modalities to see all."
+            ? "No shielded units at this site. Untick Shielded modalities only to see all."
             : "No units at this site";
     }
 
@@ -294,6 +352,7 @@ public partial class ShieldingViewModel : PageViewModel
         TestStatus = site?.CurrentTestStatus;
         SiteOwner = site?.Owner;
         SitePhoto = ImageService.TryLoad(site?.PhotoPath);
+        LoadContact(site);
         SiteName = site?.Name ?? "No site selected";
         SiteAddress = site is null
             ? "Select a site, then a unit, to work with its shielding designs."
@@ -353,8 +412,11 @@ public partial class ShieldingViewModel : PageViewModel
             DesignList.ReplaceAll(loaded.Designs);
             DesignRows.ReplaceAll(loaded.Designs.Select(d => new ShieldingDocumentRow(d,
                 d.DesignID is { } id && loaded.Verifications.TryGetValue(id, out var verifications) ? verifications : null)));
-            SourceDesign.ExpandAll();
             UnitDesignCount = DesignList.Count;
+            // Back from the editor after a save: the design it saved stays selected.
+            if (_selectDesignAfterLoad is { } keep && DesignRows.FirstOrDefault(r => r.Design.DesignID == keep) is { } kept)
+                SourceDesign.RowSelection!.SelectedIndex = new IndexPath(DesignRows.IndexOf(kept));
+            _selectDesignAfterLoad = null;
             UpdateSelectedDesign();
         });
     }
@@ -363,37 +425,18 @@ public partial class ShieldingViewModel : PageViewModel
     {
         DesignSelected = SelectedDesign != null;
         LoadDesignDetail();
-        // A verification row selected in the grid is also the one selected in the details pane.
-        RefreshVerifications(SelectedDesign?.DesignID, SourceDesign?.RowSelection?.SelectedItem?.Verification?.Id);
+        RefreshVerifications(SelectedDesign?.DesignID);
     }
 
     /// <summary>
-    /// Puts <paramref name="verifications"/> under their design in the grid (after a load, a save, a signature or
-    /// a delete) and keeps the grid's selection on the same design or verification.
+    /// Keeps <paramref name="verifications"/> on their design's row (after a load, a save, a signature or a delete), so
+    /// the designs table's Verification column follows them. The rows themselves stay, and so does the selection.
     /// </summary>
     private void ShowVerificationRows(int designId, IReadOnlyList<ShieldingVerification> verifications)
     {
-        var index = DesignRows.ToList().FindIndex(r => r.Design.DesignID == designId);
-        if (index < 0) return;
-        var row = DesignRows[index];
-        if (row.Children.Select(c => c.Key).SequenceEqual(verifications.Select(ShieldingDocumentRow.KeyOf))) return;
-
-        var selected = SourceDesign.RowSelection?.SelectedItem;
-        var inThisDesign = selected is not null && ReferenceEquals(selected.Design, row.Design);
-        var keep = inThisDesign ? selected!.Verification?.Id : null;
-        _syncingDesignRows = true;
-        try
-        {
-            row.ReplaceChildren(verifications);
-            SourceDesign.Expand(new IndexPath(index));
-            if (!inThisDesign) return;
-            var child = keep is null ? -1 : row.Children.ToList().FindIndex(c => c.Verification?.Id == keep);
-            SourceDesign.RowSelection!.SelectedIndex = child < 0 ? new IndexPath(index) : new IndexPath(new[] { index, child });
-        }
-        finally
-        {
-            _syncingDesignRows = false;
-        }
+        var row = DesignRows.FirstOrDefault(r => r.Design.DesignID == designId);
+        if (row is null || row.Children.Select(c => c.Key).SequenceEqual(verifications.Select(ShieldingDocumentRow.KeyOf))) return;
+        row.ReplaceChildren(verifications);
     }
 
     /// <summary>Loads the selected design's full record for the details pane.</summary>
@@ -419,6 +462,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         DesignName = design?.Name;
         DesignRevision = design?.RevisionDisplay;
+        DesignRevisionText = design?.Revision is { } revision ? $"Revision {revision.ToString(CultureInfo.CurrentCulture)}" : null;
         DesignStatus = design?.Status;
         DesignType = design?.DesignType;
         DesignDesigner = design?.Designer;
@@ -550,175 +594,91 @@ public partial class ShieldingViewModel : PageViewModel
         }, failure: "Could not create the report.");
     }
 
-    // ------------------------------------------------------------- verifications
+    /// <summary>A unit's name in the units table: make and model ("Siemens Ysio Max").</summary>
+    private static string UnitName(Units unit) => $"{unit.Make} {unit.Model}".Trim();
 
-    [RelayCommand(CanExecute = nameof(DesignSelected))]
-    private Task ViewDesignReport() => ShowReportPreview(CreateDesignReportPreviewAsync);
-
-    [RelayCommand(CanExecute = nameof(VerificationSelected))]
-    private Task ViewVerificationReport() => ShowReportPreview(CreateVerificationReportPreviewAsync);
-
-    internal Task<DocumentViewerViewModel?> CreateDesignReportPreviewAsync()
+    /// <summary>First cell of the units table: the group bar for a modality, the unit's name in bold otherwise.</summary>
+    private static Control UnitNameCell(GroupRow<Units>? row)
     {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } id)
-            return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = ShieldingManager.GetDesign(id)
-            ?? throw new InvalidOperationException("The selected design no longer exists.");
-        if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
-        var data = ShieldingReportService.CreateData(site, unit, design);
-        return CreateReportPreviewAsync($"{design.Name} ({design.RevisionDisplay})", () => ShieldingReportService.GeneratePdf(data));
+        var cell = GroupHeaderCell.Create(row?.Label, row?.IsHeader == true);
+        if (cell is TextBlock name) Embolden(name, row?.Label);
+        return cell;
     }
 
-    internal Task<DocumentViewerViewModel?> CreateVerificationReportPreviewAsync()
+    /// <summary>A bold, trimmed text cell with the full text in a tooltip (the design's name).</summary>
+    private static Control BoldCell(string? text)
     {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit || SelectedDesign?.DesignID is not { } designId
-            || SelectedVerification?.Verification.Id is not { } id) return Task.FromResult<DocumentViewerViewModel?>(null);
-        var design = ShieldingManager.GetDesign(designId)
-            ?? throw new InvalidOperationException("The selected design no longer exists.");
-        if (design.UnitID != unit.id) throw new InvalidOperationException("Select a design belonging to the current unit.");
-        var verification = ShieldingVerificationManager.Get(id)
-            ?? throw new InvalidOperationException("The selected verification no longer exists.");
-        if (verification.DesignId != design.DesignID || verification.UnitId != unit.id)
-            throw new InvalidOperationException("Select a verification belonging to the current design and unit.");
-        var data = ShieldingVerificationReportService.CreateData(site, unit, design, verification);
-        return CreateReportPreviewAsync($"Shielding verification · {verification.Date:d} · v{verification.Version}",
-            () => ShieldingVerificationReportService.GeneratePdf(data));
+        var cell = new TextBlock { Text = text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
+        Embolden(cell, text);
+        return cell;
     }
 
-    private async Task<DocumentViewerViewModel?> CreateReportPreviewAsync(string title, Func<byte[]> generate)
+    private static void Embolden(TextBlock cell, string? text)
     {
-        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", $"shielding-preview-{Guid.NewGuid():N}.pdf");
-        try
+        cell.Classes.Add("RowTitle");
+        cell.TextTrimming = TextTrimming.CharacterEllipsis;
+        if (!string.IsNullOrWhiteSpace(text)) ToolTip.SetTip(cell, text);
+    }
+
+    /// <summary>The designs table's Verification chip; it follows the design's verifications as they are saved or deleted.</summary>
+    private static Control VerificationCell(ShieldingDocumentRow? row)
+    {
+        var host = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
+        if (row is null) return host;
+
+        void Show()
         {
-            var pdf = await Task.Run(generate);
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllBytesAsync(file, pdf);
-            return new DocumentViewerViewModel(Dialog, title, file, ownsTemporaryFile: true);
-        }
-        catch
-        {
-            try { File.Delete(file); }
-            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
-            {
-                LogService.Warn($"ShieldingViewModel: could not remove temporary report {file}", cleanupError);
-            }
-            throw;
-        }
-    }
-
-    private async Task ShowReportPreview(Func<Task<DocumentViewerViewModel?>> create)
-    {
-        DocumentViewerViewModel? viewer = null;
-        if (!await TryAsync("Shielding report", async () =>
-            {
-                viewer = await create();
-                if (viewer is null) return;
-                Dialog.CreateDialog(viewer).Dismissible().Show();
-                await viewer.LoadAsync();
-            }, failure: "Could not open the report."))
-            viewer?.Dispose();
-    }
-
-    [RelayCommand(CanExecute = nameof(VerificationSelected))]
-    private async Task GenerateVerificationReport(Control? anchor)
-    {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
-            || SelectedVerification?.Verification.Id is not { } id) return;
-        await TryAsync("Shielding verification report", async () =>
-        {
-            var verification = ShieldingVerificationManager.Get(id)
-                ?? throw new InvalidOperationException("The selected verification no longer exists.");
-            if (verification.DesignId != design.DesignID || verification.UnitId != unit.id)
-                throw new InvalidOperationException("Select a verification belonging to the current design and unit.");
-            var data = ShieldingVerificationReportService.CreateData(site, unit, design, verification);
-            var path = await ExportService.SaveAsync(anchor, "Save Shielding Verification Report",
-                ExportService.DefaultFileName(site, unit, $"Shielding Verification {verification.Date.ToIsoDay()} ID {id}", verification.Version, ".pdf"),
-                ExportService.PdfFile, () => Task.Run(() => ShieldingVerificationReportService.GeneratePdf(data)));
-            if (path is not null)
-                NotifyUser("Shielding verification report", $"Saved to {path}");
-        }, failure: "Could not create the report.");
-    }
-
-    [RelayCommand]
-    private void NewVerification()
-    {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design) return;
-        if (design.Barriers.Count == 0)
-        {
-            NotifyUser("Shielding verification", "The design has no barriers to verify. Add barriers to the design first.", false);
-            return;
+            var summary = VerificationSummary(row.Children.Select(c => c.Verification!).ToList());
+            host.Content = StatusBadgeCell.Create(summary.Text, summary.BadgeClass, summary.ToolTip);
         }
 
-        // Ask for the date and surveyor first; the full-page editor opens only after Start, and nothing is saved yet.
-        var start = new ShieldingVerificationStartViewModel(Dialog, site.Name ?? "Unnamed site",
-            SelectedUnitTitle ?? unit.Model ?? "Unit", design.Name ?? "Untitled design", design.Barriers.Count);
-        Dialog.CreateDialog(start)
-            .WithSuccessCallback(_ => OpenVerificationEditor(site, unit, design, null, editor =>
-            {
-                editor.Date = start.ChosenDate;
-                editor.Surveyor = start.ChosenSurveyor;
-            }))
-            .Dismissible()
-            .Show();
-    }
-
-    [RelayCommand(CanExecute = nameof(VerificationSelected))]
-    private void OpenVerification()
-    {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit || LoadSelectedDesign() is not { } design
-            || SelectedVerification?.Verification.Id is not { } id) return;
-        if (ShieldingVerificationManager.Get(id) is { } verification)
-            OpenVerificationEditor(site, unit, design, verification);
-    }
-
-    [RelayCommand(CanExecute = nameof(VerificationSelected))]
-    private void DeleteVerification()
-    {
-        if (SelectedVerification is not { } row || row.Verification.Id is not { } id) return;
-        if (row.Verification.IsSigned)
+        void Changed(object? sender, NotifyCollectionChangedEventArgs e) => Show();
+        host.AttachedToVisualTree += (_, _) =>
         {
-            NotifyUser("Shielding verification", "A signed verification can't be deleted; amend it instead.", false);
-            return;
-        }
-
-        Dialog.CreateDialog($"Delete the verification of {row.DateText}?",
-                "Its points and results will be permanently removed. This can't be undone.")
-            .WithPrimaryButton("Delete", () =>
-                {
-                    Try("Shielding verification", () => ShieldingVerificationManager.Delete(id),
-                        "Verification deleted", "Could not delete the verification.");
-
-                    Dialog.Close(true);
-                    RefreshVerifications(SelectedDesign?.DesignID);
-                },
-                DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () => Dialog.Close(false))
-            .Dismissible()
-            .Show();
-    }
-
-    private void OpenVerificationEditor(Sites site, Units unit, ShieldingDesign design, ShieldingVerification? verification,
-        Action<ShieldingVerificationEditorViewModel>? prepare = null)
-    {
-        var editor = new ShieldingVerificationEditorViewModel(Dialog, site, unit, design, verification);
-        prepare?.Invoke(editor);
-        Dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ => RefreshVerifications(design.DesignID, editor.Verification.Id))
-            .Show();
-    }
-
-    /// <summary>Model name cell: full text in a tooltip, trimmed with an ellipsis when the column is narrow.</summary>
-    private static Control ModelCell(Units? unit)
-    {
-        var text = new TextBlock
-        {
-            Text = unit?.Model,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center
+            row.Children.CollectionChanged -= Changed;
+            row.Children.CollectionChanged += Changed;
+            Show();
         };
-        ToolTip.SetTip(text, unit?.Model);
-        return text;
+        host.DetachedFromVisualTree += (_, _) => row.Children.CollectionChanged -= Changed;
+        Show();
+        return host;
     }
+
+    private static string? VerificationSortText(ShieldingDocumentRow? row) =>
+        row is null ? null : VerificationSummary(row.Children.Select(c => c.Verification!).ToList()).Text;
+
+    /// <summary>
+    /// A design's verification state from its verifications (newest first), as the designs table shows it: the latest
+    /// verification decides ("Verified 9/28/2026", "Verification failed", ...); none, or none with a result yet, is
+    /// "Not verified".
+    /// </summary>
+    public static (string Text, string BadgeClass, string? ToolTip) VerificationSummary(IReadOnlyList<ShieldingVerification> newestFirst)
+    {
+        if (newestFirst.Count == 0) return ("Not verified", StatusBadgeCell.Warning, "No shielding verification yet");
+        var latest = newestFirst[0];
+        return latest.Result switch
+        {
+            VerificationResults.Pass => ($"Verified {latest.DateDisplay}", StatusBadgeCell.Pass, latest.ResultReason),
+            VerificationResults.Fail => ("Verification failed", StatusBadgeCell.Fail, latest.ResultReason ?? $"Verification of {latest.DateDisplay}"),
+            VerificationResults.Inconclusive => ("Verification inconclusive", StatusBadgeCell.Warning, latest.ResultReason),
+            VerificationResults.Incomplete => ("Verification incomplete", StatusBadgeCell.Warning, latest.ResultReason),
+            _ => ("Not verified", StatusBadgeCell.Warning, $"The latest verification ({latest.DateDisplay}) has no result yet")
+        };
+    }
+
+    /// <summary>Chip class of a verification result: Pass, Fail, Warning (inconclusive, incomplete), Pending (none yet).</summary>
+    public static string ResultBadgeClass(string? result) => result switch
+    {
+        VerificationResults.Pass => StatusBadgeCell.Pass,
+        VerificationResults.Fail => StatusBadgeCell.Fail,
+        VerificationResults.Inconclusive or VerificationResults.Incomplete => StatusBadgeCell.Warning,
+        _ => StatusBadgeCell.Pending
+    };
+
+    /// <summary>The result chip of a verification row in the design summary.</summary>
+    public static readonly IValueConverter VerificationResultChip = new FuncValueConverter<VerificationListRow?, Control?>(row =>
+        row is null ? null : StatusBadgeCell.Create(row.Verification.Result ?? "No result yet",
+            ResultBadgeClass(row.Verification.Result), row.ResultReason));
 
     private ShieldingDesign? LoadSelectedDesign()
     {
@@ -729,16 +689,43 @@ public partial class ShieldingViewModel : PageViewModel
             : null;
     }
 
+    /// <summary>
+    /// Opens the design editor as the page's content (no dialog). Closing it shows the panes again with the same site,
+    /// unit and design selected; after a save the designs and counts reload and the saved design is selected.
+    /// </summary>
     private void OpenEditor(ShieldingEditorMode mode, Sites site, Units unit, ShieldingDesign? design, string successMessage)
     {
         var editor = new ShieldingDesignEditorViewModel(mode, site, unit, design, Dialog);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                RefreshCountsAndDesigns();
-                NotifyUser("Shielding", successMessage);
-            })
-            .Show();
+        editor.Closed = saved =>
+        {
+            if (ReferenceEquals(DesignEditor, editor)) DesignEditor = null;
+            if (!saved) return;
+            _selectDesignAfterLoad = editor.DesignId;
+            RefreshCountsAndDesigns();
+            NotifyUser("Shielding", successMessage);
+        };
+        DesignEditor = editor;
     }
+
+    // ------------------------------------------------------------- units' due state (Status column)
+
+    /// <summary>The unit's status chip in the units list (as in the Equipment Manager): up to date, N days overdue, due in N days.</summary>
+    private Control UnitStatusCell(Units unit)
+    {
+        if (_dueIntervals is not { } intervals) return new TextBlock();
+        var due = Olympus_2.Models.Testing.TestSchedule.Evaluate(unit, intervals, DateTime.Today);
+        return StatusBadgeCell.Create(due.StateText, UnitStatusClass(due.State));
+    }
+
+    private string? UnitStatusText(Units unit) =>
+        _dueIntervals is { } intervals ? Olympus_2.Models.Testing.TestSchedule.Evaluate(unit, intervals, DateTime.Today).StateText : null;
+
+    /// <summary>The chip class of a due state, as on the Equipment Manager's units and the Dashboard.</summary>
+    internal static string UnitStatusClass(Olympus_2.Models.Testing.DueState state) => state switch
+    {
+        Olympus_2.Models.Testing.DueState.Overdue or Olympus_2.Models.Testing.DueState.NeverTested => StatusBadgeCell.Fail,
+        Olympus_2.Models.Testing.DueState.DueSoon => StatusBadgeCell.Warning,
+        Olympus_2.Models.Testing.DueState.UpToDate => StatusBadgeCell.Pass,
+        _ => StatusBadgeCell.Neutral
+    };
 }

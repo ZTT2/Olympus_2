@@ -18,7 +18,7 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>The signed-in account; null on the login screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsersName), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(IsSignedIn))]
+    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(IsSignedIn))]
     private User? _currentUser;
 
 
@@ -50,6 +50,12 @@ public partial class MainViewModel : PageViewModel
         : string.IsNullOrWhiteSpace(CurrentUser.Title)
             ? CurrentUser.DisplayName
             : string.Concat(CurrentUser.DisplayName, ", ", CurrentUser.Title);
+
+    /// <summary>The signed-in account's access level (Administrator, Physicist, Client): second line of the account button.</summary>
+    public string AccessLevelName => CurrentUser?.AccessLevelName ?? string.Empty;
+
+    /// <summary>Account button tooltip: "Account", plus the job role when the account has one.</summary>
+    public string AccountTooltip => string.IsNullOrWhiteSpace(CurrentUser?.Role) ? "Account" : $"Account: {CurrentUser.Role}";
 
     public bool IsSignedIn => CurrentUser is not null;
 

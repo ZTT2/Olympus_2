@@ -7,6 +7,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -15,8 +17,10 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-/// The four list pages (Follow-ups, Test Equipment, Dosimetry, Resources) share one page pattern: a screen header, a
-/// toolbar panel, the table and its empty states. Whatever the page could do before is still bound to a button or key.
+/// The four list pages (Follow-ups, Test Equipment, Dosimetry, Resources) follow the sample's list-page pattern: no page
+/// title block (the shell's top bar names the page), a list panel whose header carries the panel title, and a detail
+/// panel beside it for the selected row with its actions in a footer. Whatever the page could do before is still bound
+/// to a button or key.
 /// </summary>
 public class ListPageBindingTests
 {
@@ -44,25 +48,54 @@ public class ListPageBindingTests
             Assert.True(bound.Any(b => ReferenceEquals(b, command)), $"{name} is no longer bound to a button or key");
     }
 
-    private static void AssertHasHeader(Control view, string title) =>
-        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == title && t.Classes.Contains("PageTitle"));
+    /// <summary>
+    /// No page title block; the list panel's header names the page; a second panel (the detail pane) sits beside the
+    /// list; the detail pane has a footer for the row's actions.
+    /// </summary>
+    private static void AssertListPagePattern(Control view, string title)
+    {
+        var texts = view.GetVisualDescendants().OfType<TextBlock>().ToList();
+        Assert.DoesNotContain(texts, t => t.Classes.Contains("PageTitle") && t.IsEffectivelyVisible);
+        Assert.Contains(texts, t => t.Text == title && t.Classes.Contains("PanelTitle"));
+        Assert.True(view.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("Panel")) >= 2,
+            "the list and its detail pane are two panels side by side");
+        Assert.Contains(view.GetLogicalDescendants().OfType<Border>(), b => b.Classes.Contains("SectionFooter"));
+    }
+
+    /// <summary>The detail pane's footer is shown and holds a button with this label.</summary>
+    private static void AssertFooterButton(Control view, string label)
+    {
+        var footer = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("SectionFooter") && b.IsEffectivelyVisible);
+        Assert.Contains(footer.GetVisualDescendants().OfType<Button>(),
+            b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == label));
+    }
 
     [AvaloniaFact]
-    public void Test_Equipment_has_the_page_header_and_every_action_is_still_bound()
+    public void Test_Equipment_follows_the_list_page_pattern_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
         try
         {
+            InstrumentManager.Save(new TestInstrument { Name = "Farmer chamber", Category = "Ion chamber", Make = "PTW", Model = "30013", SerialNumber = "ZZ-9" });
             var page = new TestEquipmentViewModel();
             var view = new TestEquipmentView { DataContext = page };
             var window = Host(view);
             try
             {
-                AssertHasHeader(view, "Test Equipment");
+                AssertListPagePattern(view, "Test Equipment");
                 AssertBound(BoundCommands(view),
-                    ("Add", page.AddCommand), ("Edit", page.EditCommand), ("Retire / Return to Use", page.ToggleRetiredCommand),
+                    ("Add Instrument", page.AddCommand), ("Edit", page.EditCommand), ("Retire / Return to Use", page.ToggleRetiredCommand),
                     ("Delete", page.DeleteCommand), ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand));
+
+                GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Farmer chamber");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Farmer chamber", page.SelectedHeading);
+                Assert.NotNull(page.SelectedStatusChip);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
+                    t => t.Classes.Contains("PanelTitle") && t.Text == "Farmer chamber" && t.IsEffectivelyVisible);
+                AssertFooterButton(view, "Edit");
+                AssertFooterButton(view, "Retire");
             }
             finally { window.Close(); }
         }
@@ -70,7 +103,7 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Follow_ups_has_the_page_header_and_every_action_is_still_bound()
+    public void Follow_ups_follows_the_list_page_pattern_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
@@ -81,7 +114,7 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertHasHeader(view, "Follow-ups");
+                AssertListPagePattern(view, "Follow-ups");
                 AssertBound(BoundCommands(view),
                     ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand),
                     ("Today", page.NotifiedTodayCommand), ("Save Details", page.SaveDetailsCommand),
@@ -93,22 +126,19 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Dosimetry_has_the_page_header_and_every_action_is_still_bound()
+    public void Follow_ups_detail_pane_is_wider_than_a_quarter_of_the_page()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
         try
         {
-            var page = new DosimetryViewModel();
-            var view = new DosimetryView { DataContext = page };
+            var view = new FollowUpsView { DataContext = new FollowUpsViewModel() };
             var window = Host(view);
             try
             {
-                AssertHasHeader(view, "Dosimetry");
-                AssertBound(BoundCommands(view),
-                    ("Add", page.NewCommand), ("Edit", page.EditCommand), ("Delete", page.DeleteCommand),
-                    ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand), ("Export PDF", page.ExportPdfCommand));
-                Assert.Contains(view.KeyBindings, k => ReferenceEquals(k.Command, page.NewCommand)); // Ctrl+N
+                var panels = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("Panel")).Take(2).ToList();
+                var share = panels[1].Bounds.Width / (panels[0].Bounds.Width + panels[1].Bounds.Width);
+                Assert.InRange(share, 0.34, 0.45);
             }
             finally { window.Close(); }
         }
@@ -116,7 +146,42 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Resources_has_the_page_header_and_every_action_is_still_bound()
+    public void Dosimetry_follows_the_list_page_pattern_and_every_action_is_still_bound()
+    {
+        using var db = TestDatabase.Create();
+        SignInPhysicist();
+        try
+        {
+            var (site, _) = db.AddSiteAndUnit();
+            DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN-7", PatientName = "Demo Patient, Devon", ExamType = DoseReport.Ct, Notes = "Checked twice." });
+            var page = new DosimetryViewModel();
+            var view = new DosimetryView { DataContext = page };
+            var window = Host(view);
+            try
+            {
+                AssertListPagePattern(view, "Dosimetry");
+                AssertBound(BoundCommands(view),
+                    ("Add Report", page.NewCommand), ("Edit", page.EditCommand), ("Delete", page.DeleteCommand),
+                    ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand), ("Export PDF…", page.ExportPdfCommand));
+                Assert.Contains(view.KeyBindings, k => ReferenceEquals(k.Command, page.NewCommand)); // Ctrl+N
+                Assert.Equal("1 shown", page.ShownText);
+
+                GroupedRows.Select(page.Source, page.Groups, r => r.Report.PatientMrn == "MRN-7");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Demo Patient, Devon", page.SelectedHeading);
+                var shown = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+                Assert.Contains("Exam type", shown);   // the additional details beyond the sample's four values
+                Assert.Contains("Checked twice.", shown);
+                AssertFooterButton(view, "Edit");
+                AssertFooterButton(view, "Export PDF…");
+            }
+            finally { window.Close(); }
+        }
+        finally { GlobalConfig.currentUser = null; }
+    }
+
+    [AvaloniaFact]
+    public void Resources_follows_the_list_page_pattern_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
@@ -127,7 +192,7 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertHasHeader(view, "Resources");
+                AssertListPagePattern(view, "Resources");
                 var tab = page.SelectedTab!;
                 AssertBound(BoundCommands(view),
                     ("Add", tab.CreateCommand), ("Edit", tab.EditCommand), ("Delete", tab.DeleteCommand),

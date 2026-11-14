@@ -55,7 +55,8 @@ public partial class ShieldingDesignEditorViewModel
         nameof(SelectedWallAreaDisplay), nameof(SelectedZoneGoalDisplay), nameof(SelectedSourceWorkloadDisplay),
         nameof(SelectedWallRequiredDisplay), nameof(SelectedWallAdditionalDisplay),
         nameof(SelectedElement), nameof(IsElementSelected), nameof(IsSymbolSelected), nameof(IsTextSelected),
-        nameof(IsImageSelected), nameof(SelectedElementTitle))]
+        nameof(IsImageSelected), nameof(SelectedElementTitle), nameof(DeleteItemText),
+        nameof(SelectedWallVerdict), nameof(HasSelectedWallVerdict), nameof(IsSelectedWallSufficient), nameof(IsSelectedWallNotEnough))]
     private object? _selectedFloorplanItem;
 
     [ObservableProperty] private bool _snapToGrid = true;
@@ -176,6 +177,7 @@ public partial class ShieldingDesignEditorViewModel
         UpdateRowLocks();
         Recalculate();
         RefreshPreview();
+        MarkSaved();
     }
 
     public string UnitDisplay { get; }
@@ -290,7 +292,7 @@ public partial class ShieldingDesignEditorViewModel
         _ => "Describe the room's workload and each barrier to be shielded."
     };
 
-    public string PrimaryButtonText => Mode == ShieldingEditorMode.Create ? "Create Design" : "Save Changes";
+    public string PrimaryButtonText => Mode == ShieldingEditorMode.Create ? "Create Design" : "Save";
 
     /// <summary>The footer's Cancel button: "Close" in View mode, where there is nothing to cancel.</summary>
     public string CancelButtonText => IsViewMode ? "Close" : "Cancel";

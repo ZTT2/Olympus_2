@@ -19,9 +19,11 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-///     The shielding design editor as a dialog (step 4.7b): the shared dialog anatomy (header, footer, Ctrl+S and Esc;
-///     Enter never saves, as in the testing dialog), the floorplan toolbar in three labelled groups, Delete in the
-///     properties panel, and every command the editor bound before the redesign still bound.
+///     The shielding design editor as a full page of the Shielding page (rework G4, sample shieldEditor): the page header
+///     (Back To Designs, the design with its revision line and status chip, Export PDF, Cancel and one Primary), no dialog
+///     header or footer, Ctrl+S and Esc (Enter never saves), the editor opening on the floor plan, the result card and
+///     the Delete button named for the item, the unsaved-changes question, the floorplan toolbar in three labelled
+///     groups, and every command the editor bound before the redesign still bound.
 /// </summary>
 public class ShieldingDesignEditorDialogTests
 {
@@ -53,37 +55,52 @@ public class ShieldingDesignEditorDialogTests
     private static TextBox DesignNameBox(Control view) =>
         view.GetVisualDescendants().OfType<TextBox>().First(b => b.IsEffectivelyVisible && !b.IsReadOnly);
 
+    private static string ButtonText(Button button) =>
+        string.Join(" ", button.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrEmpty(t)));
+
     [AvaloniaFact]
-    public void The_editor_has_the_dialog_header_footer_and_keys_and_one_primary_button()
+    public void The_editor_is_a_page_with_the_sample_header_keys_and_one_primary_button()
     {
         var vm = NewEditor(new DialogManager());
         var (window, view) = Show(vm);
         try
         {
-            var header = Assert.Single(view.GetVisualDescendants().OfType<DialogHeader>());
-            var footer = Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>());
-            Assert.Equal(vm.Title, header.Title);
-            Assert.True(header.ShowRequiredLegend);
-            Assert.DoesNotContain("required", header.Lead ?? "", StringComparison.OrdinalIgnoreCase); // the legend says it once
+            // Not a dialog any more: no dialog header or footer, no card of a fixed width.
+            Assert.Empty(view.GetVisualDescendants().OfType<DialogHeader>());
+            Assert.Empty(view.GetVisualDescendants().OfType<DialogFooter>());
+            Assert.Empty(view.GetVisualDescendants().OfType<Card>());
 
-            // Close, Cancel and Esc run the same command, so a check in Cancel is never skipped.
-            Assert.Same(vm.CancelCommand, header.CloseCommand);
-            Assert.Same(vm.CancelCommand, footer.CancelCommand);
+            var header = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorHeader");
+            var buttons = header.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+
+            // Back To Designs first (Outline, back arrow), then Export PDF, Cancel and the one Primary: Create Design / Save.
+            var back = buttons.First();
+            Assert.Equal("Back To Designs", ButtonText(back));
+            Assert.Contains("Outline", back.Classes);
+            Assert.Same(vm.CancelCommand, back.Command);
+            Assert.Equal(new[] { "Back To Designs", "Export PDF", "Cancel", "Create Design" }, buttons.Select(ButtonText));
+            Assert.Same(vm.GenerateReportCommand, buttons[1].Command);
+            Assert.Same(vm.CancelCommand, buttons[2].Command);
+            var save = Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Classes.Contains("Primary"));
+            Assert.Same(vm.SaveCommand, save.Command);
+            Assert.Same(buttons[^1], save);
+
+            // The title, the revision line and the status chip.
+            Assert.Equal("New Shielding Design", view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "EditorTitle").Text);
+            vm.Name = "Room 5 CT suite";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Room 5 CT suite", view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "EditorTitle").Text);
+            Assert.StartsWith("Revision 1 · ", vm.HeaderLine);
+            Assert.DoesNotContain("saved", vm.HeaderLine);   // never saved yet
+            var chip = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorStatusChip");
+            Assert.Contains("StatusBadge", chip.Classes);
+            Assert.Equal("Draft", chip.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+
+            // Ctrl+S saves and Esc runs Cancel (Back), the same command as the buttons, so the unsaved check is never skipped.
             Assert.Same(vm.CancelCommand, DialogKeys.GetCancelCommand(view));
             Assert.Same(vm.SaveCommand, DialogKeys.GetSaveCommand(view));
-            Assert.Equal("Cancel", footer.CancelText);
-
-            // Enter must never save while the user types or draws: no footer PrimaryCommand, no default button.
-            Assert.Null(footer.PrimaryCommand);
+            // Enter must never save while the user types or draws: no default button.
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
-
-            // Cancel (Outline, in the footer) left of the one visible Primary button: Save.
-            var cancel = footer.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_CancelButton");
-            var primaries = view.GetVisualDescendants().OfType<Button>()
-                .Where(b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).ToList();
-            var save = Assert.Single(primaries);
-            Assert.Same(vm.SaveCommand, save.Command);
-            Assert.True(cancel.TranslatePoint(default, window)!.Value.X < save.TranslatePoint(default, window)!.Value.X);
         }
         finally
         {
@@ -92,18 +109,218 @@ public class ShieldingDesignEditorDialogTests
     }
 
     [AvaloniaFact]
-    public void In_View_mode_the_footer_says_Close_and_Edit_is_the_one_primary_button()
+    public void The_editor_opens_on_the_floor_plan_and_the_long_form_is_the_second_tab()
+    {
+        var vm = NewEditor(new DialogManager());
+        var (window, view) = Show(vm);
+        try
+        {
+            Assert.Equal(ShieldingDesignEditorViewModel.FloorplanTab, vm.SelectedTabIndex);
+            var tabs = view.GetVisualDescendants().OfType<TabControl>().Single(t => t.Name == "EditorTabs");
+            Assert.Equal(new[] { "Floorplan", "Details" }, tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
+            Assert.True(view.GetVisualDescendants().OfType<FloorplanCanvas>().Single().IsEffectivelyVisible);
+            Assert.True(view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar").IsEffectivelyVisible);
+            Assert.True(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FloorplanProperties").IsEffectivelyVisible);
+
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.DetailsTab;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBox>(), b => b.IsEffectivelyVisible && !b.IsReadOnly);
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<FloorplanCanvas>(), c => c.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void In_View_mode_Cancel_says_Close_and_Edit_is_the_one_primary_button()
     {
         var vm = NewEditor(new DialogManager(), ShieldingEditorMode.View);
         var (window, view) = Show(vm);
         try
         {
-            var footer = Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>());
-            Assert.Equal("Close", footer.CancelText);
-            Assert.False(Assert.Single(view.GetVisualDescendants().OfType<DialogHeader>()).ShowRequiredLegend);
+            var cancel = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CancelButton");
+            Assert.Equal("Close", ButtonText(cancel));
             var primary = Assert.Single(view.GetVisualDescendants().OfType<Button>(),
                 b => b.IsEffectivelyVisible && b.Classes.Contains("Primary"));
             Assert.Same(vm.SwitchToEditCommand, primary.Command);
+
+            primary.Command!.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(vm.SaveCommand, Assert.Single(view.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).Command);
+            Assert.False(vm.HasUnsavedChanges);   // switching to Edit is not a change
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // ------------------------------------------------------------------ unsaved changes
+
+    [AvaloniaFact]
+    public void Back_without_changes_leaves_at_once()
+    {
+        var vm = NewEditor(new DialogManager());
+        bool? closed = null;
+        vm.Closed = saved => closed = saved;
+
+        vm.CancelCommand.Execute(null);
+
+        Assert.False(vm.IsConfirmingClose);
+        Assert.True(vm.IsClosed);
+        Assert.False(closed);
+    }
+
+    [AvaloniaFact]
+    public void Back_with_changes_asks_and_Cancel_stays_with_everything_entered()
+    {
+        var vm = NewEditor(new DialogManager());
+        bool? closed = null;
+        vm.Closed = saved => closed = saved;
+        vm.Name = "Room 5";
+        Assert.True(vm.HasUnsavedChanges);
+
+        vm.CancelCommand.Execute(null);
+        Assert.True(vm.IsConfirmingClose);
+        Assert.False(vm.IsClosed);
+        Assert.Null(closed);
+
+        vm.KeepEditing();
+        Assert.False(vm.IsConfirmingClose);
+        Assert.False(vm.IsClosed);
+        Assert.Equal("Room 5", vm.Name);
+        Assert.Null(closed);
+    }
+
+    [AvaloniaFact]
+    public void A_drawn_barrier_is_an_unsaved_change_and_Discard_leaves_without_saving()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var vm = ShieldingEditorTestHelper.NewEditor(site, unit);
+        bool? closed = null;
+        vm.Closed = saved => closed = saved;
+        vm.Floorplan.Walls.Add(new FloorplanWall { X1 = 0, Y1 = 0, X2 = 3, Y2 = 0 });
+        Assert.True(vm.HasUnsavedChanges);
+
+        vm.CancelCommand.Execute(null);
+        Assert.True(vm.IsConfirmingClose);
+        vm.DiscardAndClose();
+
+        Assert.True(vm.IsClosed);
+        Assert.False(closed);
+        Assert.Empty(ShieldingManager.GetDesignsForUnit(unit.id));
+    }
+
+    [AvaloniaFact]
+    public void Save_in_the_question_saves_and_leaves_and_a_missing_name_keeps_the_editor_open()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var vm = ShieldingEditorTestHelper.NewEditor(site, unit);
+        bool? closed = null;
+        vm.Closed = saved => closed = saved;
+        vm.Notes = "Some notes";
+
+        vm.CancelCommand.Execute(null);
+        Assert.Equal("Create Design", vm.CloseSaveText);
+        vm.SaveAndClose();
+        Assert.False(vm.IsClosed);                                   // no name: not saved, the message shows
+        Assert.False(string.IsNullOrWhiteSpace(vm.ValidationMessage));
+        Assert.Null(closed);
+
+        vm.Name = "Room 5";
+        vm.CancelCommand.Execute(null);
+        vm.SaveAndClose();
+        Assert.True(vm.IsClosed);
+        Assert.True(closed);
+        Assert.Equal("Room 5", Assert.Single(ShieldingManager.GetDesignsForUnit(unit.id)).Name);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    // ------------------------------------------------------------------ properties pane
+
+    [AvaloniaFact]
+    public void The_Delete_button_is_named_for_the_selected_item()
+    {
+        var vm = NewEditor(new DialogManager());
+        var wall = new FloorplanWall { X1 = 0, Y1 = 0, X2 = 3, Y2 = 0 };
+        var door = new FloorplanWall { X1 = 0, Y1 = 1, X2 = 1, Y2 = 1, Kind = WallKinds.Door };
+        var window_ = new FloorplanWall { X1 = 0, Y1 = 2, X2 = 1, Y2 = 2, Kind = WallKinds.Window };
+        var zone = new FloorplanZone { X = 0, Y = 0, Width = 2, Height = 2 };
+        var desk = new FloorplanItem { Kind = FloorplanSymbols.Desk, X = 1, Y = 2, Width = 1.5, Height = 0.75 };
+        vm.Floorplan.Walls.Add(wall);
+        vm.Floorplan.Walls.Add(door);
+        vm.Floorplan.Walls.Add(window_);
+        vm.Floorplan.Zones.Add(zone);
+        vm.Floorplan.Items.Add(desk);
+        var (window, view) = Show(vm);
+        try
+        {
+            var delete = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DeleteItemButton");
+            foreach (var (item, label) in new (object Item, string Label)[]
+                     {
+                         (wall, "Delete Barrier"), (door, "Delete Door"), (window_, "Delete Window"), (zone, "Delete Area"),
+                         (desk, "Delete Symbol")
+                     })
+            {
+                vm.SelectedFloorplanItem = item;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(label, vm.DeleteItemText);
+                Assert.Equal(label, ButtonText(delete));
+                Assert.Same(vm.DeleteSelectedItemCommand, delete.Command);
+                Assert.True(delete.IsEffectivelyEnabled);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_result_card_shows_the_required_thickness_and_whether_the_specified_one_is_enough()
+    {
+        // A CT room (as in ShieldingEditorStructureTests): a corridor beyond the north wall, the isocentre in the room.
+        TestEnvironment.UseInvariantNumbers();
+        var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, new Sites { Name = "S" },
+            new Units { id = 2, Modality = Modalities.CT }, null, new DialogManager());
+        vm.Floorplan.Zones.Add(new FloorplanZone { X = 0, Y = -3, Width = 6, Height = 3, Name = "Corridor", Occupancy = 0.2 });
+        vm.Floorplan.Sources.Add(new FloorplanSource { X = 3, Y = 2.7, Label = "Isocentre", Kind = FloorplanSourceKinds.CtIsocentre });
+        var wall = new FloorplanWall { X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" };
+        vm.Floorplan.Walls.Add(wall);
+        vm.MethodInputs.HeadProceduresText = "100";
+        vm.MethodInputs.BodyProceduresText = "150";
+        var (window, view) = Show(vm);
+        try
+        {
+            vm.SelectedFloorplanItem = wall;
+            Dispatcher.UIThread.RunJobs();
+            var card = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "BarrierResultCard");
+            Assert.True(card.IsEffectivelyVisible);
+            Assert.Equal(vm.SelectedWallRequiredDisplay,
+                card.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "RequiredThicknessText").Text);
+            var notEnough = card.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "NotEnoughChip");
+            var sufficient = card.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SufficientChip");
+
+            wall.Thickness = "0.01 mm Pb";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsSelectedWallNotEnough, vm.SelectedWallAdditionalDisplay);
+            Assert.Equal("Specified 0.01 mm Pb: not enough", vm.SelectedWallVerdict);
+            Assert.True(notEnough.IsEffectivelyVisible);
+            Assert.False(sufficient.IsEffectivelyVisible);
+            Assert.Contains("Fail", notEnough.Classes);
+
+            wall.Thickness = "50 mm Pb";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsSelectedWallSufficient, vm.SelectedWallAdditionalDisplay);
+            Assert.Equal("Specified 50 mm Pb: sufficient", vm.SelectedWallVerdict);
+            Assert.True(sufficient.IsEffectivelyVisible);
+            Assert.False(notEnough.IsEffectivelyVisible);
+            Assert.Contains("Pass", sufficient.Classes);
         }
         finally
         {
@@ -119,12 +336,15 @@ public class ShieldingDesignEditorDialogTests
         try
         {
             // The design has no name, so a save attempt shows the validation message.
+
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.DetailsTab; // the form: Enter in a text box does not save
+            Dispatcher.UIThread.RunJobs();
             DesignNameBox(view).Focus();
             Dispatcher.UIThread.RunJobs();
             Press(window, PhysicalKey.Enter);
             Assert.Null(vm.ValidationMessage);
 
-            vm.SelectedTabIndex = 1; // the floorplan: Enter on the canvas does not save either
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab; // the floorplan: Enter on the canvas does not save either
             Dispatcher.UIThread.RunJobs();
             view.GetVisualDescendants().OfType<FloorplanCanvas>().Single().Focus();
             Dispatcher.UIThread.RunJobs();
@@ -147,7 +367,7 @@ public class ShieldingDesignEditorDialogTests
         var (window, view) = Show(vm);
         try
         {
-            vm.SelectedTabIndex = 1;
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             vm.SetToolCommand.Execute("SetScale");
             vm.DrawingImport.MeasuredScaleLength = 2;
             vm.DrawingImport.ScaleRealDistanceText = "4 m";
@@ -168,29 +388,24 @@ public class ShieldingDesignEditorDialogTests
     }
 
     [AvaloniaFact]
-    public void Esc_leaves_a_floorplan_tool_first_then_runs_Cancel()
+    public void Esc_leaves_a_floorplan_tool_first_then_runs_Cancel_which_is_Back()
     {
-        var dialogs = new DialogManager();
-        dialogs.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
-        var vm = NewEditor(dialogs);
-        var (window, host) = DialogProbe.Show(dialogs);
+        var vm = NewEditor(new DialogManager());
         var cancelled = 0;
+        vm.Closed = _ => cancelled++;
+        var (window, view) = Show(vm);
         try
         {
-            dialogs.CreateDialog(vm).WithCancelCallback(() => cancelled++).Show();
-            Dispatcher.UIThread.RunJobs();
-            var view = window.GetVisualDescendants().OfType<ShieldingDesignEditorView>().Single();
             Assert.Same(vm.CancelCommand, DialogKeys.GetCancelCommand(view));
 
             vm.SetToolCommand.Execute("Wall");
-            DesignNameBox(view).Focus();
+            view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "BackButton").Focus();
             Dispatcher.UIThread.RunJobs();
             Press(window, PhysicalKey.Escape);
             Assert.Equal(FloorplanTool.Select, vm.Tool); // the first Esc only leaves the tool
             Assert.Equal(0, cancelled);
-            Assert.True(DialogProbe.IsOpen(host));
 
-            Press(window, PhysicalKey.Escape);              // with Select active, Esc is Cancel
+            Press(window, PhysicalKey.Escape);              // with Select active, Esc is Cancel (Back To Designs)
             Assert.Equal(1, cancelled);
         }
         finally
@@ -206,7 +421,7 @@ public class ShieldingDesignEditorDialogTests
         var (window, view) = Show(vm);
         try
         {
-            vm.SelectedTabIndex = 1;
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             Dispatcher.UIThread.RunJobs();
             var toolbar = view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar");
             var labels = toolbar.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("SectionLabel"))
@@ -249,7 +464,7 @@ public class ShieldingDesignEditorDialogTests
         var (window, view) = Show(vm);
         try
         {
-            vm.SelectedTabIndex = 1;
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             vm.SelectedFloorplanItem = item;
             Dispatcher.UIThread.RunJobs();
             var delete = view.GetVisualDescendants().OfType<Button>()

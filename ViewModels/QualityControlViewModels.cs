@@ -37,6 +37,8 @@ public sealed class QcUnitRow
         _ => string.Join(" · ", new[] { Due > 0 ? $"{Due} due" : null, Missed > 0 ? $"{Missed} missed" : null, Failed > 0 ? $"{Failed} out of limit" : null }.Where(x => x is not null))
     };
     public bool NeedsAttention => Missed > 0 || Failed > 0;
+    public bool IsUpToDate => Due == 0 && !NeedsAttention;
+    public bool IsDueOnly => Due > 0 && !NeedsAttention;
 }
 
 /// <summary>One check on the selected unit's checklist. The page's detail pane shows the selected one, with the box to record today's value.</summary>

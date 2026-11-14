@@ -152,7 +152,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         set
         {
             _siteFilterString = value ?? string.Empty;
-            IsFiltering = !string.IsNullOrWhiteSpace(value);
+            IsFiltering = HasSiteFilter;
             RebuildSiteGroups();
             OnPropertyChanged(nameof(NoSitesMatch));
             OnPropertyChanged();
@@ -168,9 +168,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
         Matches(x.LocalID, filter) || Matches(x.Room, filter);
 
-    /// <summary>A site filter is active, sites exist, and none match it (the "no match" state; never with HasNoSites).</summary>
-    public bool NoSitesMatch => IsFiltering && SiteList.Count > 0 &&
-                                !SiteList.Any(s => SiteMatchesFilter(s, _siteFilterString));
+    /// <summary>A site filter or state is set, sites exist, and none match (the "no match" state; never with HasNoSites).</summary>
+    public bool NoSitesMatch => IsFiltering && SiteList.Count > 0 && !SiteList.Any(SiteIsShown);
 
     /// <summary>A unit filter is active, the selected site has units, and none match it.</summary>
     public bool NoUnitsMatch => IsUnitFiltering && SelectedSiteId is { } siteId &&
@@ -200,13 +199,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     private static string UnitLabel(Units u) => $"{u.Make} {u.Model}".Trim();
 
-    /// <summary>Rebuilds the sites grid from <see cref="SiteList"/> and the site filter, keeping the selected site if it is still shown.</summary>
+    /// <summary>
+    /// Rebuilds the site picker's cards and the site selection model (the grouped rows behind them) from
+    /// <see cref="SiteList"/>, the filter text and the state, keeping the selected site if it is still shown.
+    /// </summary>
     private void RebuildSiteGroups()
     {
         var keep = SelectedSiteId;
-        var shown = string.IsNullOrWhiteSpace(_siteFilterString)
-            ? SiteList.ToList()
-            : SiteList.Where(s => SiteMatchesFilter(s, _siteFilterString)).ToList();
+        var shown = SiteList.Where(SiteIsShown).ToList();
+        RebuildSiteCards(shown);
         _rebuilding = true;
         try
         {
@@ -287,14 +288,13 @@ public partial class EquipmentManagerViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void ClearFilter()
-    {
-        SiteFilterString = "";
-    }
+    private void ClearFilter() => ClearSiteFilter();
 
+    /// <summary>Clears the site picker's filter text and state.</summary>
     [RelayCommand]
     private void ClearSiteFilter()
     {
+        SelectedSiteState = null;
         SiteFilterString = "";
     }
 
@@ -376,7 +376,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
             return (Visible: visible,
                 Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).ToList(),
                 Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList());
-        }, loaded => ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units));
+        }, loaded =>
+        {
+            ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units);
+            LoadDueIntervals();
+        });
     }
 
     /// <summary>Shows freshly read sites and units: new grids over new lists, nothing selected, filters re-applied.</summary>
@@ -405,15 +409,17 @@ public partial class EquipmentManagerViewModel : PageViewModel
             .WithItemTrimmedText<Sites>("Address", SiteAddressLine, TrimmedGridColumns.Share(2))
             .WithItemText<Sites, string>("Units", s => UnitList.Count(u => u.SiteID == s.SiteID).ToString(CultureInfo.CurrentCulture));
 
-        SourceUnit = StretchedGrouped(UnitGroups, "Modality / unit", TrimmedGridColumns.Share())
-            .WithItemText<Units, string>("Serial Number", u => u.SerialNumber)
-            .WithItemText<Units, string>("Room", u => u.Room);
+        // The units list as in the approved sample: Unit, Serial, Room, Status, grouped by modality.
+        SourceUnit = StretchedGrouped(UnitGroups, "Unit", TrimmedGridColumns.Share())
+            .WithItemText<Units, string>("Serial", u => u.SerialNumber)
+            .WithItemText<Units, string>("Room", u => u.Room)
+            .WithItemTemplate<Units>("Status", UnitStatusCell, UnitStatusText);
 
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
         _unitFilterString = string.Empty;
         OnPropertyChanged(nameof(UnitFilterString));
-        IsFiltering = !string.IsNullOrWhiteSpace(_siteFilterString);
+        IsFiltering = HasSiteFilter;
         RebuildSiteGroups();
 
         UpdateSelectedSite();
@@ -468,6 +474,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         SiteName = site?.Name ?? "No site selected";
         ParentFacility = site?.FacilityName;
         SiteOwner = site?.Owner;
+        BandAddress = site is null ? null : FullAddress(site);
         SiteAddress = site is null
             ? "Select a site from the list below to see its details."
             : string.Join(Environment.NewLine, new[]
@@ -530,6 +537,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     public void Reveal(int? siteId, int? unitId = null, int? unitTab = null)
     {
         if (siteId is null) return;
+        if (_selectedSiteState is not null) SelectedSiteState = null;
         if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
         SelectSite(siteId);
         if (SelectedSiteId == siteId) IsSitePickerOpen = false;

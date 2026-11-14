@@ -107,7 +107,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(ListTitle), nameof(CreateTip),
         nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
-        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary))]
+        nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary), nameof(DetailTitle))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
     public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView;
@@ -254,13 +254,16 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     // ------------------------------------------------------------- selection and details
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedModel), nameof(CanEdit), nameof(ShowNoSelection))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedModel), nameof(CanEdit), nameof(ShowNoSelection), nameof(DetailTitle))]
     private ReferenceModel? _selectedModel;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedResource), nameof(CanEdit), nameof(ShowNoSelection),
-        nameof(CanOpenFile), nameof(CanView), nameof(CanOpenUrl), nameof(FileStatus))]
+        nameof(CanOpenFile), nameof(CanView), nameof(CanOpenUrl), nameof(FileStatus), nameof(DetailTitle))]
     private ResourceItem? _selectedResource;
+
+    /// <summary>The detail pane's title: the selected reference model or resource, or "Details" while nothing is selected.</summary>
+    public string DetailTitle => (IsModelsView ? SelectedModel?.DisplayName : SelectedResource?.Title) is { Length: > 0 } name ? name : "Details";
 
     [ObservableProperty] private IReadOnlyList<DetailSection> _modelSections = Array.Empty<DetailSection>();
 

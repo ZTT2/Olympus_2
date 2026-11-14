@@ -14,6 +14,8 @@
         <!-- PROMOTE: body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
         <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
         <Thickness x:Key="DetailRowMargin">0,3</Thickness>
+        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources) -->
+        <x:Double x:Key="DetailPaneMinWidth">480</x:Double>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -23,22 +25,12 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <!-- List page (sample "listPage"): modality tabs, then the list on the left (about 2/3) and the selected entry on the
+         right (about 1/3). No page title block: the shell's top bar already names the page. -->
+    <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- Page header: title, one-line lead, count of the list on the selected tab -->
-        <Border Grid.Row="1" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Resources" />
-                    <TextBlock Classes="ScreenLead" Text="Reference models and documents for each modality." />
-                </StackPanel>
-                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding SelectedTab.Summary}" />
-            </Grid>
-        </Border>
-
-        <Grid Grid.Row="2" Classes="ScreenBody">
+        <Grid Grid.Row="1" Classes="ScreenBody">
         <TabControl Name="ModalityTabs"
                     ItemsSource="{Binding Tabs}"
                     SelectedItem="{Binding SelectedTab}">
@@ -50,7 +42,11 @@
 
             <TabControl.ContentTemplate>
                 <DataTemplate x:DataType="vm:ModalityResourcesViewModel">
-                    <Grid ColumnDefinitions="5*,7*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
+                    <Grid ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" MinWidth="{DynamicResource DetailPaneMinWidth}" />
+                        </Grid.ColumnDefinitions>
 
                         <!-- ================= Selector ================= -->
                         <Border Grid.Column="0" Classes="Panel"
@@ -60,22 +56,26 @@
                                 controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
                                 controls:ListShortcuts.FilterBox="{Binding #ResourceFilter}">
                             <Grid RowDefinitions="Auto,*">
+                                <!-- Panel header: title, help, count, Add (labelled), selection actions, destructive, reload;
+                                     then the view choice, the filter and the resource type -->
                                 <Border Grid.Row="0" Classes="PanelHeader">
                                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto"
                                           RowSpacing="{DynamicResource SpaceSm}" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
-                                                  ToolTip.Tip="Show reference models or resources"
-                                                  ItemsSource="{Binding ViewOptions}"
-                                                  IsEnabled="{Binding HasViewChoice}"
-                                                  SelectedItem="{Binding SelectedView}" />
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
-                                                    Spacing="{DynamicResource SpaceXs}">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <TextBlock Classes="PanelTitle" Text="Resources" />
+                                                <Border Classes="HelpTip" ToolTip.Tip="Reference models and documents for each modality."><LucideIcon Kind="Info" /></Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
                                             <Button Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}">
                                                 <StackPanel Classes="ButtonContent">
                                                     <LucideIcon Kind="Plus" />
-                                                    <TextBlock Text="Add" />
+                                                    <TextBlock Text="{Binding CreateText}" />
                                                 </StackPanel>
                                             </Button>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
+                                                    Spacing="{DynamicResource SpaceXs}">
                                             <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
                                                     IsEnabled="{Binding CanEdit}"
                                                     Command="{Binding EditCommand}">
@@ -93,16 +93,21 @@
                                             </Button>
                                         </StackPanel>
 
-                                        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto"
+                                        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <TextBox Grid.Column="0" x:Name="ResourceFilter" VerticalContentAlignment="Center"
+                                            <ComboBox Grid.Column="0" MinWidth="{DynamicResource ComboMinWidth}"
+                                                      ToolTip.Tip="Show reference models or resources"
+                                                      ItemsSource="{Binding ViewOptions}"
+                                                      IsEnabled="{Binding HasViewChoice}"
+                                                      SelectedItem="{Binding SelectedView}" />
+                                            <TextBox Grid.Column="1" x:Name="ResourceFilter" VerticalContentAlignment="Center"
                                                      PlaceholderText="{Binding FilterPlaceholder}"
                                                      Text="{Binding FilterText, Mode=TwoWay}">
                                                 <TextBox.InnerRightContent>
                                                     <LucideIcon Classes="FilterIcon" Kind="Search" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
-                                            <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}"
+                                            <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}"
                                                       IsVisible="{Binding IsResourcesView}"
                                                       ToolTip.Tip="Show one type of resource"
                                                       ItemsSource="{Binding SubTypeFilterOptions}"
@@ -159,45 +164,12 @@
                         </Border>
 
                         <!-- ================= Details ================= -->
+                        <!-- Detail pane: header = the selected entry; body = its details; footer = the resource's actions -->
                         <Border Grid.Column="1" Classes="Panel">
-                            <Grid RowDefinitions="Auto,*">
+                            <Grid RowDefinitions="Auto,*,Auto">
                                 <Border Grid.Row="0" Classes="PanelHeader">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Details" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                                    Spacing="{DynamicResource SpaceXs}"
-                                                    IsVisible="{Binding IsResourcesView}">
-                                            <Button Classes="Primary" IsEnabled="{Binding CanView}"
-                                                    ToolTip.Tip="View the document here (PDF, Word, images and text)"
-                                                    Command="{Binding ViewCommand}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="Eye" />
-                                                    <TextBlock Text="View" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Classes="Outline" IsEnabled="{Binding CanOpenFile}"
-                                                    ToolTip.Tip="Open the file in its default application"
-                                                    Command="{Binding OpenFileCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="FileText" />
-                                                    <TextBlock Text="Open" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenFile}"
-                                                    ToolTip.Tip="Show the file in its folder"
-                                                    Command="{Binding OpenFolderCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="FolderOpen" />
-                                            </Button>
-                                            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenUrl}"
-                                                    ToolTip.Tip="Open the web address"
-                                                    Command="{Binding OpenUrlCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="ExternalLink" />
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
+                                    <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding DetailTitle}"
+                                               ToolTip.Tip="{Binding DetailTitle}" />
                                 </Border>
 
                                 <!-- Reference model details: Basic Details, Performance Averages (read-only)
@@ -206,7 +178,6 @@
                                       IsVisible="{Binding IsModelsView}">
                                     <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSelectedModel}">
                                         <TextBlock Classes="GroupLabel" Text="{Binding ModelHeader}" />
-                                        <TextBlock Classes="PageTitle" Text="{Binding SelectedModel.DisplayName}" />
                                         <TextBlock Classes="Secondary"
                                                    Text="{Binding SelectedModel.UnitType, TargetNullValue='Unit type not set'}" />
                                     </StackPanel>
@@ -282,7 +253,6 @@
                                                 IsVisible="{Binding HasSelectedResource}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="GroupLabel" Text="{Binding ResourceHeader}" />
-                                            <TextBlock Classes="PageTitle" TextWrapping="Wrap" Text="{Binding SelectedResource.Title}" />
                                             <TextBlock Classes="Secondary" Text="{Binding SelectedResource.SourceLine}" />
                                         </StackPanel>
 
@@ -331,6 +301,49 @@
                                     <LucideIcon Kind="ClipboardList" />
                                     <TextBlock Text="{Binding NoSelectionText}" />
                                 </StackPanel>
+
+                                <!-- Footer: View (main action), Open, Show in folder, Open web address -->
+                                <Border Grid.Row="2" Classes="SectionFooter">
+                                    <Border.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsResourcesView" />
+                                            <Binding Path="HasSelectedResource" />
+                                        </MultiBinding>
+                                    </Border.IsVisible>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Spacing="{DynamicResource SpaceXs}"
+                                                    IsVisible="{Binding IsResourcesView}">
+                                            <Button Classes="Primary" IsEnabled="{Binding CanView}"
+                                                    ToolTip.Tip="View the document here (PDF, Word, images and text)"
+                                                    Command="{Binding ViewCommand}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Eye" />
+                                                    <TextBlock Text="View" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="Outline" IsEnabled="{Binding CanOpenFile}"
+                                                    ToolTip.Tip="Open the file in its default application"
+                                                    Command="{Binding OpenFileCommand}"
+                                                    CommandParameter="{Binding $self}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="FileText" />
+                                                    <TextBlock Text="Open" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenFile}"
+                                                    ToolTip.Tip="Show the file in its folder"
+                                                    Command="{Binding OpenFolderCommand}"
+                                                    CommandParameter="{Binding $self}">
+                                                <LucideIcon Kind="FolderOpen" />
+                                            </Button>
+                                            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenUrl}"
+                                                    ToolTip.Tip="Open the web address"
+                                                    Command="{Binding OpenUrlCommand}"
+                                                    CommandParameter="{Binding $self}">
+                                                <LucideIcon Kind="ExternalLink" />
+                                            </Button>
+                                        </StackPanel>
+                                </Border>
                             </Grid>
                         </Border>
                     </Grid>
@@ -339,7 +352,7 @@
         </TabControl>
         </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

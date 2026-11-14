@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
 
 namespace Olympus_2.ViewModels;
@@ -10,15 +11,14 @@ namespace Olympus_2.ViewModels;
 public sealed partial class SuiteHomeViewModel : ObservableObject
 {
     private readonly SuiteHomeCardViewModel _inputPages;
-    private readonly SuiteHomeCardViewModel _problems;
     private readonly SuiteHomeCardViewModel _publish;
     private readonly SuiteHomeCardViewModel _outline;
     private readonly SuiteHomeCardViewModel _scope;
 
-    /// <summary>The cards in order: Tests and Outline, Input Pages, Scope, Preview and Try, Problems, Publish.</summary>
+    /// <summary>The cards in order: Tests and Outline, Input Pages, Scope, Preview, Publish. The problem count is a chip in the header (<see cref="ProblemsCommand"/>), not a card.</summary>
     public ObservableCollection<SuiteHomeCardViewModel> Cards { get; } = new();
 
-    /// <summary>Creates the home with its six cards.</summary>
+    /// <summary>Creates the home with its five cards.</summary>
     public SuiteHomeViewModel()
     {
         _outline = Card("Tests and Outline", SuiteScreen.Outline, "list", "Edit Tests", LucideIconKind.Pencil);
@@ -29,12 +29,10 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         _inputPages.UnavailableText = "Coming with input pages";
         _scope = Card("Scope", SuiteScreen.Scope, "layers", "Edit Scope", LucideIconKind.Pencil);
         _scope.Description = "Which units get which tests.";
-        var preview = Card("Preview and Try", SuiteScreen.Preview, "play", "Open Preview", LucideIconKind.Eye);
+        var preview = Card("Preview", SuiteScreen.Preview, "play", "Open Preview", LucideIconKind.Eye);
         preview.Description = "Check a test and try the draft on a unit.";
         preview.Summary = "Preview a test and try the draft on a unit";
-        _problems = Card("Problems", SuiteScreen.Problems, "triangle-alert", "View Problems", LucideIconKind.ListChecks);
-        _problems.Description = "Errors block publishing. Warnings must be acknowledged.";
-        _publish = Card("Publish", SuiteScreen.Publish, "upload", "Review And Publish", LucideIconKind.Send);
+        _publish = Card("Publish", SuiteScreen.Publish, "upload", "Review", LucideIconKind.Send);
         _publish.Description = "Make this draft the next version of the suite.";
         Update(0, 0, 0, 0, 0);
     }
@@ -51,9 +49,28 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     {
         set
         {
+            _navigate = value;
             foreach (var card in Cards) card.Navigate = value;
         }
     }
+
+    private Func<SuiteScreen, Task>? _navigate;
+
+    /// <summary>The number of problems (errors plus warnings) in the draft; the header chip shows it.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblems), nameof(ProblemsText))] private int _problemCount;
+
+    /// <summary>True when any error blocks publishing (the chip is then an error chip, else a warning chip).</summary>
+    [ObservableProperty] private bool _hasErrors;
+
+    /// <summary>True when the draft has problems: the header chip shows only then.</summary>
+    public bool HasProblems => ProblemCount > 0;
+
+    /// <summary>The chip text: "1 problem", "2 problems".</summary>
+    public string ProblemsText => $"{ProblemCount} {(ProblemCount == 1 ? "problem" : "problems")}";
+
+    /// <summary>Opens the Problems screen (through the page's leave check); the header chip runs it.</summary>
+    [RelayCommand]
+    private Task OpenProblems() => _navigate is { } go ? go(SuiteScreen.Problems) : Task.CompletedTask;
 
     /// <summary>True by default, so the Input Pages card is enabled and shows its page count. Set false to show the card disabled.</summary>
     [ObservableProperty] private bool _inputPagesAvailable = true;
@@ -94,17 +111,15 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         _inputPages.Count = InputPagesAvailable ? pageCount.ToString() : string.Empty;
         _outline.Count = testCount.ToString();
         _scope.Count = layerCount.ToString();
-        _problems.Count = (errorCount + warningCount).ToString();
-        // One Primary on the screen: fixing errors comes first, otherwise editing the tests.
-        _problems.IsPrimaryAction = errorCount > 0;
-        _outline.IsPrimaryAction = errorCount == 0;
+        ProblemCount = errorCount + warningCount;
+        HasErrors = errorCount > 0;
+        // The one Primary on the screen is Edit Tests, with or without problems.
+        _outline.IsPrimaryAction = true;
         _pageCount = pageCount;
         _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
-        _problems.Summary = errorCount + warningCount == 0
-            ? "No problems"
-            : $"{errorCount} {(errorCount == 1 ? "error" : "errors")}, {warningCount} {(warningCount == 1 ? "warning" : "warnings")}";
-        _problems.Tone = errorCount > 0 ? SuiteHomeTone.Blocked : warningCount > 0 ? SuiteHomeTone.Attention : SuiteHomeTone.None;
-        _publish.Summary = errorCount > 0 ? "Blocked until the errors are fixed" : "Check and publish this draft";
+        _publish.Summary = errorCount > 0
+            ? $"{errorCount} {(errorCount == 1 ? "problem" : "problems")} to fix first"
+            : "Check and publish this draft";
         _publish.Tone = errorCount > 0 ? SuiteHomeTone.Blocked : warningCount > 0 ? SuiteHomeTone.Attention : SuiteHomeTone.None;
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -136,9 +137,10 @@ public class EquipmentManagerLayoutTests
             try
             {
                 Dispatcher.UIThread.RunJobs();
-                var picker = view.GetVisualDescendants().OfType<TreeDataGrid>().Single(g => g.Name == "SiteDataGrid");
+                var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();
                 Assert.True(picker.IsEffectivelyVisible);
                 Assert.False(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
+                var pickerButtons = picker.GetVisualDescendants().OfType<Button>().ToList();
 
                 page.Reveal(site.SiteID, unit.id);
                 Dispatcher.UIThread.RunJobs();
@@ -146,13 +148,33 @@ public class EquipmentManagerLayoutTests
                 Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
 
                 var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
-                var export = buttons.Single(b => b.Flyout is MenuFlyout && Equals(ToolTip.GetTip(b), "Export to a spreadsheet (CSV)"));
-                var menu = (MenuFlyout)export.Flyout!;
-                menu.ShowAt(export);
-                Dispatcher.UIThread.RunJobs();
-                var commands = buttons.Select(b => b.Command).Concat(menu.Items.OfType<MenuItem>().Select(m => m.Command)).ToList();
-                menu.Hide();
-                Dispatcher.UIThread.RunJobs();
+                // A menu is read while it is open: its items take the page's DataContext (and so their commands) only then.
+                List<object?> OpenMenu(Button button, System.Action<IReadOnlyList<object>>? check = null)
+                {
+                    var flyout = (MenuFlyout)button.Flyout!;
+                    flyout.ShowAt(button);
+                    Dispatcher.UIThread.RunJobs();
+                    var entries = flyout.Items.Cast<object>().ToList();
+                    var menuCommands = entries.OfType<MenuItem>().Select(m => (object?)m.Command).ToList();
+                    check?.Invoke(entries);
+                    flyout.Hide();
+                    Dispatcher.UIThread.RunJobs();
+                    return menuCommands;
+                }
+
+                var exportCommands = OpenMenu(buttons.Single(b => b.Flyout is MenuFlyout && Equals(ToolTip.GetTip(b), "Export to a spreadsheet (CSV)")));
+                var more = buttons.Single(b => b.Flyout is MenuFlyout && Equals(ToolTip.GetTip(b), "More site actions"));
+                // The band's "More site actions" menu: Delete last, after a separator, destructive, with an icon on every item.
+                var moreCommands = OpenMenu(more, entries =>
+                {
+                    var delete = Assert.IsType<MenuItem>(entries[^1]);
+                    Assert.Same(page.DeleteSelectedSiteCommand, delete.Command);
+                    Assert.Contains("Destructive", delete.Classes);
+                    Assert.IsType<Separator>(entries[^2]);
+                    Assert.All(entries.OfType<MenuItem>(), m => Assert.NotNull(m.Icon));
+                });
+                var commands = buttons.Concat(pickerButtons).Select(b => (object?)b.Command)
+                    .Concat(exportCommands).Concat(moreCommands).ToList();
                 bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
 
                 // The site tools (picker and band), the units tools and the band's contact and switcher actions.
@@ -162,7 +184,7 @@ public class EquipmentManagerLayoutTests
                 Assert.True(Bound(page.PlanSiteVisitCommand), "Plan Visit");
                 Assert.True(Bound(page.LoadSourceCommand), "Reload");
                 Assert.True(Bound(page.ClearSiteFilterCommand), "Clear site filter");
-                Assert.True(Bound(page.OpenSelectedSiteCommand), "Open Site");
+                Assert.True(Bound(page.OpenSiteCommand), "Site card");
                 Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
                 Assert.True(Bound(page.ManageContactsCommand), "Manage contacts");
                 Assert.True(Bound(page.AddNewUnitCommand), "Add Unit");
@@ -177,9 +199,9 @@ public class EquipmentManagerLayoutTests
                 Assert.DoesNotContain(buttons, b => b.Content is LucideIcon && ReferenceEquals(b.Command, page.AddNewUnitCommand));
                 Assert.DoesNotContain(buttons, b => b.Content is LucideIcon && ReferenceEquals(b.Command, page.AddNewSiteCommand));
 
-                // The unit count uses the tile style, not the page title.
-                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
-                    t => t.Classes.Contains("TileValue") && t.Text == page.TotalUnitCount.ToString());
+                // Edit Unit is a labelled button in the unit workspace's header, as in the approved sample.
+                Assert.Contains(buttons, b => ReferenceEquals(b.Command, page.EditSelectedUnitCommand) && b.Classes.Contains("Outline")
+                                              && b.Content is StackPanel);
             }
             finally
             {
@@ -193,7 +215,7 @@ public class EquipmentManagerLayoutTests
     }
 
     [AvaloniaFact]
-    public void Every_action_the_Test_Results_toolbar_had_is_still_bound_to_a_button_or_the_Report_Delivery_menu()
+    public void Every_action_the_Test_Results_toolbar_had_is_still_bound_to_a_button_or_the_more_menu()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -210,18 +232,24 @@ public class EquipmentManagerLayoutTests
             {
                 Dispatcher.UIThread.RunJobs();
                 var buttons = panel.GetVisualDescendants().OfType<Button>().ToList();
-                var delivery = buttons.Single(b => b.Name == "DeliveryMenuButton");
-                Assert.True(delivery.IsEffectivelyVisible);
-                var menu = Assert.IsType<MenuFlyout>(delivery.Flyout);
-                menu.ShowAt(delivery);
+                var more = buttons.Single(b => b.Name == "TestMoreButton");
+                Assert.True(more.IsEffectivelyVisible);
+                var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+                menu.ShowAt(more);
                 Dispatcher.UIThread.RunJobs();
                 var items = menu.Items.OfType<MenuItem>().ToList();
 
-                // Verb-first, sentence case, each with an icon; enabled by the same rules as the old buttons.
-                Assert.Equal(new[] { "Mark sent", "Mark acknowledged" }, items.Select(m => m.Header as string));
+                // Verb-first, sentence case, an icon on every item, the destructive one last after a separator.
+                Assert.Equal(new[]
+                {
+                    "Retest failed tests", "Mark report sent", "Mark acknowledged", "View report", "Export PDF…", "View suite", "Delete test…"
+                }, items.Select(m => m.Header as string));
                 Assert.All(items, m => Assert.NotNull(m.Icon));
-                Assert.Equal(vm.CanMarkSent, items[0].IsEnabled);
-                Assert.Equal(vm.CanMarkAcknowledged, items[1].IsEnabled);
+                Assert.IsType<Separator>(menu.Items[^2]);
+                Assert.Equal(vm.CanRetest, items[0].IsEnabled);
+                Assert.Equal(vm.CanMarkSent, items[1].IsEnabled);
+                Assert.Equal(vm.CanMarkAcknowledged, items[2].IsEnabled);
+                Assert.Equal(vm.CanDeleteSession, items[6].IsEnabled);
 
                 var commands = buttons.Select(b => b.Command).Concat(items.Select(m => m.Command)).ToList();
                 menu.Hide();
@@ -229,24 +257,24 @@ public class EquipmentManagerLayoutTests
                 bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
 
                 Assert.True(Bound(vm.NewTestCommand), "New Test");
-                Assert.True(Bound(vm.StartFromLastCommand), "Start from Last Test");
-                Assert.True(Bound(vm.ViewSuiteCommand), "View Suite");
+                Assert.True(Bound(vm.StartFromLastCommand), "Start from Last");
                 Assert.True(Bound(vm.OpenTestCommand), "Open");
                 Assert.True(Bound(vm.SignCommand), "Sign");
-                Assert.True(Bound(vm.RetestCommand), "Retest Failed");
-                Assert.True(Bound(vm.MarkSentCommand), "Mark Sent");
-                Assert.True(Bound(vm.MarkAcknowledgedCommand), "Mark Acknowledged");
-                Assert.True(Bound(vm.ViewReportCommand), "View Report");
+                Assert.True(Bound(vm.RetestCommand), "Retest failed tests");
+                Assert.True(Bound(vm.MarkSentCommand), "Mark report sent");
+                Assert.True(Bound(vm.MarkAcknowledgedCommand), "Mark acknowledged");
+                Assert.True(Bound(vm.ViewReportCommand), "View report");
                 Assert.True(Bound(vm.ExportReportCommand), "Export PDF");
-                Assert.True(Bound(vm.DeleteSessionCommand), "Delete");
+                Assert.True(Bound(vm.ViewSuiteCommand), "View suite");
+                Assert.True(Bound(vm.DeleteSessionCommand), "Delete test");
                 Assert.Contains(panel.GetVisualDescendants().OfType<CheckBox>(),
                     c => Equals(c.Content, "Internal Copy") && c.IsEffectivelyVisible);
 
-                // One Primary action in the toolbar (New Test), and Delete alone at the far right.
+                // Five controls in the row (New Test, Start from Last, Open, Sign, the menu), New Test the one Primary.
+                var toolbar = panel.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "TestToolbar");
+                var visible = toolbar.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b is not Avalonia.Controls.Primitives.ToggleButton).ToList(); // the Internal Copy check box is a ToggleButton
+                Assert.True(visible.Count == 5, string.Join(", ", visible.Select(b => b.Name ?? b.Command?.GetType().Name ?? "?")));
                 Assert.Single(buttons, b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible);
-                var delete = buttons.Single(b => ReferenceEquals(b.Command, vm.DeleteSessionCommand));
-                Assert.Equal(1, Grid.GetColumn(delete));
-                Assert.IsNotType<WrapPanel>(delete.GetVisualParent());
             }
             finally
             {
@@ -257,5 +285,33 @@ public class EquipmentManagerLayoutTests
         {
             GlobalConfig.currentUser = null;
         }
+    }
+
+    [AvaloniaFact]
+    public void The_Result_and_Signed_cells_are_chips_and_a_draft_shows_a_Draft_chip()
+    {
+        static string? ChipClass(Control c) => c is Border b && b.Classes.Contains("StatusBadge")
+            ? new[] { "Pass", "Fail", "Warning", "Neutral" }.FirstOrDefault(k => b.Classes.Contains(k)) : null;
+        static string? ChipText(Control c) => (c as Border)?.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text
+            ?? ((c as Border)?.Child as TextBlock)?.Text
+            ?? (((c as Border)?.Child as StackPanel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text);
+
+        var pass = new Olympus_2.Models.Testing.TestSession { Status = "Complete", OverallResult = "Pass" };
+        var fail = new Olympus_2.Models.Testing.TestSession { Status = "Complete", OverallResult = "Fail" };
+        var other = new Olympus_2.Models.Testing.TestSession { Status = "Complete", OverallResult = "Incomplete" };
+        var draft = new Olympus_2.Models.Testing.TestSession { Status = "Draft", OverallResult = "Pass" };
+        Assert.Equal("Pass", ChipClass(UnitTestingViewModel.ResultChip(pass)));
+        Assert.Equal("Fail", ChipClass(UnitTestingViewModel.ResultChip(fail)));
+        Assert.Equal("Neutral", ChipClass(UnitTestingViewModel.ResultChip(other)));
+        Assert.Equal("Neutral", ChipClass(UnitTestingViewModel.ResultChip(draft)));
+        Assert.Equal("Draft", ChipText(UnitTestingViewModel.ResultChip(draft)));
+
+        var unsigned = UnitTestingViewModel.SignedCell(pass);
+        Assert.Equal("Warning", ChipClass(unsigned));
+        Assert.Equal("Not signed", ChipText(unsigned));
+        pass.SignedDate = new System.DateTime(2026, 1, 2);
+        pass.SignedBy = "Dr Example";
+        var signed = Assert.IsType<TextBlock>(UnitTestingViewModel.SignedCell(pass));
+        Assert.Equal("Dr Example", signed.Text);
     }
 }

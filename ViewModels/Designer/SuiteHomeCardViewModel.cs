@@ -27,7 +27,7 @@ public sealed partial class SuiteHomeCardViewModel : ObservableObject
     /// <summary>The screen the card's Open button shows.</summary>
     [ObservableProperty] private SuiteScreen _screen;
 
-    /// <summary>The card's icon by its Lucide name ("list", "file-input", "layers", "play", "triangle-alert", "upload").</summary>
+    /// <summary>The card's icon by its Lucide name ("list", "file-input", "layers", "play", "upload").</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IconKind))] private string _iconName = string.Empty;
 
     /// <summary>The card's icon as a Lucide icon kind (the view draws this one). An unknown name gives the list icon.</summary>
@@ -57,7 +57,7 @@ public sealed partial class SuiteHomeCardViewModel : ObservableObject
     /// <summary>The icon of the card's action button.</summary>
     [ObservableProperty] private LucideIconKind _actionIcon = LucideIconKind.FolderOpen;
 
-    /// <summary>True when the action button is the main action of the screen: the Problems card while there are errors, else the Tests and Outline card.</summary>
+    /// <summary>True when the action button is the main action of the screen: the Tests and Outline card (the only Primary).</summary>
     [ObservableProperty] private bool _isPrimaryAction;
 
     [ObservableProperty] private SuiteHomeTone _tone;

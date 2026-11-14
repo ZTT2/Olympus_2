@@ -52,7 +52,7 @@ public class ViewerSidePanelViewTests
         try
         {
             var headers = SideTabs(view).Items.OfType<TabItem>().Select(i => i.Header?.ToString()).ToArray();
-            Assert.Equal(new[] { "Series", "Measurements", "Profile", "Header" }, headers);
+            Assert.Equal(new[] { "Series", "Measurements", "Header", "Profile" }, headers);
 
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "SeriesList");
             Assert.NotNull(list.FindAncestorOfType<ViewerSeriesTab>());
@@ -92,11 +92,11 @@ public class ViewerSidePanelViewTests
             var strip = tabs.GetVisualDescendants().OfType<ScrollViewer>().First(sv => sv.GetVisualDescendants().OfType<TabItem>().Any());
             Assert.True(strip.Extent.Width <= strip.Viewport.Width + 0.5, $"extent {strip.Extent.Width} > viewport {strip.Viewport.Width}");
 
-            var header = tabs.Items.OfType<TabItem>().Single(i => i.Header?.ToString() == "Header");
+            var header = tabs.Items.OfType<TabItem>().Last();               // the right-most tab (Profile)
             var expand = panel.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Expand the panel");
             var headerRight = header.TranslatePoint(new Point(header.Bounds.Width, 0), panel)!.Value.X;
             var expandLeft = expand.TranslatePoint(new Point(0, 0), panel)!.Value.X;
-            Assert.True(headerRight <= expandLeft + 0.5, $"Header tab ends at {headerRight}, Expand starts at {expandLeft}");
+            Assert.True(headerRight <= expandLeft + 0.5, $"Last tab ends at {headerRight}, Expand starts at {expandLeft}");
         }
         finally { window.Close(); }
     }

@@ -98,10 +98,17 @@ public partial class DosimetryViewModel : PageViewModel
 
     partial void OnFilterTextChanged(string? value) => ApplyFilter();
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelected))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedHeading))]
     private DoseReportDisplay? _selected;
 
     public bool HasSelected => Selected is not null;
+
+    /// <summary>The detail pane's title: the selected report's patient (or MRN when the name is blank).</summary>
+    public string SelectedHeading => Selected?.Report is not { } r ? "Report"
+        : string.IsNullOrWhiteSpace(r.PatientName) ? $"MRN {r.PatientMrn}" : r.PatientName;
+
+    /// <summary>How many reports the list shows after the filter ("4 shown"); empty until a site's reports load.</summary>
+    [ObservableProperty] private string _shownText = string.Empty;
 
     [ObservableProperty] private string _summary = string.Empty;
 
@@ -118,6 +125,7 @@ public partial class DosimetryViewModel : PageViewModel
             Items.Clear();
             Groups.Clear();
             Summary = string.Empty;
+            ShownText = string.Empty;
             Selected = null;
         }
 
@@ -170,6 +178,7 @@ public partial class DosimetryViewModel : PageViewModel
         var keep = Selected?.Report.Id;
         var shown = string.IsNullOrEmpty(f) ? Items.ToList() : Items.Where(r => Matches(r, f)).ToList();
         Groups.ReplaceAll(GroupedRows.Build(shown, r => r.ExamDateText, r => r.Report.ExamType, order: DoseReport.ExamTypes));
+        ShownText = HasSite && _reportsLoaded ? $"{shown.Count} shown" : string.Empty;
         Source.ExpandAll();
         Selected = null;
         if (keep is not null) GroupedRows.Select(Source, Groups, r => r.Report.Id == keep);

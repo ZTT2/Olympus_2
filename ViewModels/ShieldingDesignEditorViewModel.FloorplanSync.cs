@@ -44,6 +44,8 @@ public partial class ShieldingDesignEditorViewModel
             OnPropertyChanged(nameof(ShowWallSourceChoices));
             OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
             OnPropertyChanged(nameof(HasSeveralSources));
+            OnPropertyChanged(nameof(DeleteItemText));
+            NotifyResultCard();
             NotifyLinkState();
         }
         finally

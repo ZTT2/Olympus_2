@@ -196,12 +196,15 @@ public partial class ShieldingDesignEditorViewModel
         }, "Could not save the design.");
         if (ValidationMessage is not null) return;
 
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        OnPropertyChanged(nameof(HeaderLine));   // "saved <time>"
+        MarkSaved();
+        Close(saved: true);
     }
 
+    /// <summary>
+    /// Back To Designs, Cancel and Esc (with Select active): leaves the editor. With unsaved changes it asks first
+    /// (Save, Discard or Cancel); see <see cref="RequestClose"/>.
+    /// </summary>
     [RelayCommand]
-    private void Cancel()
-    {
-        _dialog.Close(this);
-    }
+    private void Cancel() => RequestClose();
 }

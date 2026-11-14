@@ -237,7 +237,7 @@ public class SuiteViewerTests
     }
 
     [AvaloniaFact]
-    public void The_Testing_tab_shows_a_View_Suite_button_to_staff_and_hides_it_from_clients()
+    public void The_Testing_tab_menu_has_a_View_suite_item_for_staff_and_hides_it_from_clients()
     {
         var (db, site) = Setup();
         using (db)
@@ -250,14 +250,20 @@ public class SuiteViewerTests
                 window.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var button = window.GetVisualDescendants().OfType<Button>()
-                    .SingleOrDefault(b => b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "View Suite"));
-                // A hidden button may be left out of the visual tree altogether.
-                Assert.Equal(!readOnly, button is { IsEffectivelyVisible: true });
+                // View suite lives in the "..." menu of the toolbar (staff only).
+                var more = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TestMoreButton");
+                var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+                menu.ShowAt(more);
+                Dispatcher.UIThread.RunJobs();
+                var item = menu.Items.OfType<MenuItem>().Single(m => Equals(m.Header, "View suite"));
+                // Read while the menu is open: its items are bound only while the flyout is attached.
+                var (visible, enabled, command) = (item.IsVisible, item.IsEnabled, item.Command);
+                menu.Hide();
+                Assert.Equal(!readOnly, visible);
                 if (!readOnly)
                 {
-                    Assert.True(button!.IsEnabled);
-                    Assert.Same(testing.ViewSuiteCommand, button.Command);
+                    Assert.True(enabled);
+                    Assert.Same(testing.ViewSuiteCommand, command);
                 }
                 window.Close();
             }

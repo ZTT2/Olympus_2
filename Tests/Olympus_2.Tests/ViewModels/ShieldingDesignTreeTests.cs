@@ -8,7 +8,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The Shielding page's designs grid: each shielding design with its shielding verifications under it.</summary>
+/// <summary>The Shielding page's designs table: one row per shielding design, which keeps its verifications (for the Verification column and the summary).</summary>
 public class ShieldingDesignTreeTests
 {
     /// <summary>One unit with "Design one" (two verifications) and "Design two" (none), selected on a new page.</summary>
@@ -56,21 +56,24 @@ public class ShieldingDesignTreeTests
     }
 
     [AvaloniaFact]
-    public void Selecting_a_verification_row_selects_its_design_and_that_verification_in_the_pane()
+    public void Selecting_a_design_lists_its_verifications_in_the_summary_and_the_table_shows_one_row_per_design()
     {
         using var db = TestDatabase.Create();
         var (page, _, _, _) = Open(db);
-        var index = page.DesignRows.IndexOf(Row(page, "Design one"));
-        var first = Row(page, "Design one").Children.Single(c => c.Verification!.Notes == "First");
+        Assert.Equal(new[] { "Design", "Rev", "Status", "Verification", "Modified" }, Enumerable.Range(0, page.SourceDesign.Columns.Count).Select(i => page.SourceDesign.Columns[i].Header?.ToString()));
+        Assert.Equal(2, page.SourceDesign.Rows.Count);   // verifications are not rows of the designs table
 
-        page.SourceDesign.RowSelection!.SelectedIndex = new IndexPath(new[] { index, Row(page, "Design one").Children.IndexOf(first) });
-
+        page.SourceDesign.RowSelection!.SelectedIndex = new IndexPath(page.DesignRows.IndexOf(Row(page, "Design one")));
         Assert.True(page.DesignSelected);
         Assert.Equal("Design one", page.DesignName);
         Assert.Equal(2, page.VerificationList.Count);
-        Assert.Equal(first.Verification!.Id, page.SelectedVerification?.Verification.Id);
+        Assert.Null(page.SelectedVerification);
 
-        // The design row itself selects the design and leaves the pane's choice of verification alone.
+        // Choosing a verification in the summary leaves the design selected.
+        var first = page.VerificationList.Single(v => v.Verification.Notes == "First");
+        page.SelectedVerification = first;
+        Assert.Same(Row(page, "Design one"), page.SourceDesign.RowSelection.SelectedItem);
+
         page.SourceDesign.RowSelection.SelectedIndex = new IndexPath(page.DesignRows.IndexOf(Row(page, "Design two")));
         Assert.Equal("Design two", page.DesignName);
         Assert.Empty(page.VerificationList);
@@ -91,22 +94,21 @@ public class ShieldingDesignTreeTests
         var added = saved.Id!.Value;
         page.RefreshVerifications(one, added);
 
-        Assert.Equal(3, Row(page, "Design one").Children.Count);
+        Assert.Equal(3, Row(page, "Design one").Children.Count);                        // the Verification column follows
         Assert.Equal(3, page.VerificationList.Count);
         Assert.Equal("Design one", page.DesignName);                                     // still on the design
         Assert.Same(Row(page, "Design one"), page.SourceDesign.RowSelection.SelectedItem);
         Assert.Equal(added, page.SelectedVerification?.Verification.Id);
 
-        // Select the new verification's row, then delete another one: the row selection stays on it.
-        var third = Row(page, "Design one").Children.Single(c => c.Verification!.Id == added);
-        page.SourceDesign.RowSelection.SelectedIndex = new IndexPath(new[] { index, Row(page, "Design one").Children.IndexOf(third) });
+        // Delete another verification: the summary's selection stays on the new one.
         var firstId = page.VerificationList.Single(v => v.Verification.Notes == "First").Verification.Id!.Value;
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         ShieldingVerificationManager.Delete(firstId);
         page.RefreshVerifications(one);
 
         Assert.Equal(new[] { "Third", "Second" }, Row(page, "Design one").Children.Select(c => c.Verification!.Notes));
-        Assert.Equal(added, page.SourceDesign.RowSelection.SelectedItem?.Verification?.Id);
+        Assert.Equal(added, page.SelectedVerification?.Verification.Id);
+        Assert.Same(Row(page, "Design one"), page.SourceDesign.RowSelection.SelectedItem);
         Assert.Equal("Design one", page.DesignName);
         Assert.Empty(Row(page, "Design two").Children);
         Assert.Equal(2, page.DesignRows.Count);

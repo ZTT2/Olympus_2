@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
@@ -145,6 +146,9 @@ public partial class SuiteListViewModel : VersionListViewModel
 
     /// <summary>The row selected in the suite list; selecting it selects its test suite.</summary>
     [ObservableProperty] private SuiteListRow? _selectedSuiteRow;
+
+    /// <summary>Opens the selected suite (double-click or Enter on a row): the page's Open Suite command, set by the page; null does nothing.</summary>
+    [ObservableProperty] private ICommand? _openCommand;
 
     private List<SuiteListRow> _allRows = new();
 

@@ -257,7 +257,7 @@ public class QcDetailPaneTests
                 Assert.Same(page.EditCheckCommand, ListShortcuts.GetOpenCommand(checklist));
                 Assert.Same(page.LoadUnitsCommand, ListShortcuts.GetReloadCommand(checklist));
 
-                // The page's one Primary action is in the screen header.
+                // The page's one Primary action is in the checklist panel header.
                 Assert.Same(page.AddCheckCommand, Named<Button>(view, "AddCheckButton").Command);
             }
             finally

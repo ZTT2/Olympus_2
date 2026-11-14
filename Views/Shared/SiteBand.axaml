@@ -3,17 +3,27 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Olympus_2.Views"
-             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="200"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="140"
              x:Class="Olympus_2.Views.SiteBand"
              x:DataType="views:SiteBand">
 
-    <!-- The open site, compact: back to the site list, photo, switcher and address, the site's key facts, then the
-         page's own summary (units, contact) and actions. Shared by the Equipment Manager and the Client Report Viewer:
-         it binds only to its own properties, and the slots keep the page's DataContext. -->
-    <Border Classes="Panel Padded">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+    <UserControl.Resources>
+        <!-- PROMOTE: BandPhotoWidth / BandPhotoHeight (the site band's photo thumbnail: no taller than the band's two
+             text rows), BandValueMaxWidth (an address or contact longer than this is trimmed, in full in a tooltip) -->
+        <x:Double x:Key="BandPhotoWidth">104</x:Double>
+        <x:Double x:Key="BandPhotoHeight">78</x:Double>
+        <x:Double x:Key="BandValueMaxWidth">560</x:Double>
+    </UserControl.Resources>
 
-            <Button Grid.Column="0" Classes="Ghost" VerticalAlignment="Top"
+    <!-- The open site, compact, as the approved sample's site band: All Sites, the photo, the SITE switcher, then a
+         two-column label/value block (Address, Contact / Facility, Phone), then the page's summary and actions and the
+         Site details button (shortcode, site test status, primary physicist and the page's own details). Shared by the
+         Equipment Manager, the Client Report Viewer and Shielding: it binds only to its own properties, and the slots
+         keep the page's DataContext. -->
+    <Border Classes="Panel Padded">
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+
+            <Button Grid.Column="0" Classes="Ghost" VerticalAlignment="Center"
                     IsVisible="{Binding $parent[views:SiteBand].BackCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                     ToolTip.Tip="Back to the list of sites"
                     Command="{Binding $parent[views:SiteBand].BackCommand}">
@@ -23,42 +33,75 @@
                 </StackPanel>
             </Button>
 
-            <Border Grid.Column="1" Classes="PhotoFrame" VerticalAlignment="Top"
-                    Width="{DynamicResource PhotoSizeSmall}" Height="{DynamicResource PhotoSizeSmall}">
+            <Border Grid.Column="1" Classes="PhotoFrame" VerticalAlignment="Center"
+                    Width="{DynamicResource BandPhotoWidth}" Height="{DynamicResource BandPhotoHeight}">
                 <Grid>
                     <Image Source="{Binding $parent[views:SiteBand].Photo}" Stretch="UniformToFill"
                            IsVisible="{Binding $parent[views:SiteBand].Photo, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeLg}"
+                    <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeMd}"
                                 Foreground="{DynamicResource MutedColor}"
                                 IsVisible="{Binding $parent[views:SiteBand].Photo, Converter={x:Static ObjectConverters.IsNull}}" />
                 </Grid>
             </Border>
 
-            <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+            <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                 <TextBlock Classes="GroupLabel" Text="SITE" />
                 <ContentControl Content="{Binding $parent[views:SiteBand].Switcher}" />
-                <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                           Text="{Binding $parent[views:SiteBand].Address}" />
             </StackPanel>
 
-            <Grid Grid.Column="3" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" VerticalAlignment="Top"
+            <Grid Grid.Column="3" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" VerticalAlignment="Center"
                   ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Parent facility" />
-                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Address" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           MaxWidth="{DynamicResource BandValueMaxWidth}" HorizontalAlignment="Left"
+                           ToolTip.Tip="{Binding $parent[views:SiteBand].Address}"
+                           Text="{Binding $parent[views:SiteBand].Address, TargetNullValue='—'}" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Classes="FieldLabel" Text="Contact" />
+                <TextBlock Grid.Row="0" Grid.Column="3" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                           MaxWidth="{DynamicResource BandValueMaxWidth}" HorizontalAlignment="Left"
+                           ToolTip.Tip="{Binding $parent[views:SiteBand].ContactTip}"
+                           Text="{Binding $parent[views:SiteBand].Contact, TargetNullValue='—'}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Facility" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                           MaxWidth="{DynamicResource BandValueMaxWidth}" HorizontalAlignment="Left"
+                           ToolTip.Tip="{Binding $parent[views:SiteBand].ParentFacility}"
                            Text="{Binding $parent[views:SiteBand].ParentFacility, TargetNullValue='—'}" />
-                <TextBlock Grid.Row="0" Grid.Column="2" Classes="FieldLabel" Text="Shortcode" />
-                <TextBlock Grid.Row="0" Grid.Column="3" Classes="FieldValue" TextWrapping="Wrap"
-                           Text="{Binding $parent[views:SiteBand].Shortcode, TargetNullValue='—'}" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Site test status" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
-                           Text="{Binding $parent[views:SiteBand].TestStatus, TargetNullValue='—'}" />
-                <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Primary physicist" />
-                <TextBlock Grid.Row="1" Grid.Column="3" Classes="FieldValue" TextWrapping="Wrap"
-                           Text="{Binding $parent[views:SiteBand].PrimaryPhysicist, TargetNullValue='—'}" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Phone" />
+                <SelectableTextBlock Grid.Row="1" Grid.Column="3" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                     MaxWidth="{DynamicResource BandValueMaxWidth}" HorizontalAlignment="Left"
+                                     Text="{Binding $parent[views:SiteBand].Phone, TargetNullValue='—'}" />
             </Grid>
 
-            <ContentControl Grid.Column="4" VerticalAlignment="Top" Content="{Binding $parent[views:SiteBand].Summary}" />
-            <ContentControl Grid.Column="5" VerticalAlignment="Top" Content="{Binding $parent[views:SiteBand].Actions}" />
+            <ContentControl Grid.Column="4" VerticalAlignment="Center" Content="{Binding $parent[views:SiteBand].Summary}" />
+            <ContentControl Grid.Column="5" VerticalAlignment="Center" Content="{Binding $parent[views:SiteBand].Actions}" />
+
+            <!-- Site details: the site's other facts, and the page's own details (the units at the site by modality) -->
+            <Button Grid.Column="6" x:Name="DetailsButton" Classes="Outline IconButton" VerticalAlignment="Center"
+                    ToolTip.Tip="Site details: shortcode, test status, primary physicist">
+                <LucideIcon Kind="Info" />
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                        <!-- A flyout is a popup, outside this band's visual tree: its DataContext is set to the band in
+                             code (plain bindings below), and the page's Details keep the page's DataContext. -->
+                        <StackPanel x:Name="DetailsPanel" Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardPadding}">
+                            <TextBlock Classes="GroupLabel" Text="SITE DETAILS" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                  ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Shortcode" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                           Text="{Binding Shortcode, TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Site test status" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                           Text="{Binding TestStatus, TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Primary physicist" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
+                                           Text="{Binding PrimaryPhysicist, TargetNullValue='—'}" />
+                            </Grid>
+                            <ContentControl x:Name="DetailsHost" IsVisible="False" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
         </Grid>
     </Border>
 </UserControl>

@@ -55,7 +55,7 @@ public partial class TestSuitesViewModel
             return;
         }
         var tests = draft.Definition.Tests;
-        var groups = tests.Select(t => string.IsNullOrWhiteSpace(t.Section) ? "General" : t.Section).Distinct(StringComparer.Ordinal).Count();
+        var groups = OutlineGroups(tests).Count;
         home.Update(tests.Count, groups, draft.Definition.Overrides.Count, draft.ErrorCount, draft.Problems.Count(p => p.Severity == ProblemSeverity.Warning), draft.Definition.Pages.Count);
         var version = SuiteManager.GetVersion(draft.VersionId);
         var basedOn = version?.BasedOnVersionId is { } baseId ? SuiteManager.GetVersion(baseId)?.VersionNumber : null;

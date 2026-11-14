@@ -21,7 +21,21 @@
             <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <!-- The footer's thin accent progress bar: tests done of the session's tests -->
+        <Style Selector="ProgressBar.SessionProgress">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="MinHeight" Value="{DynamicResource SessionProgressHeight}" />
+            <Setter Property="Height" Value="{DynamicResource SessionProgressHeight}" />
+            <Setter Property="Width" Value="{DynamicResource ComboMinWidth}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        </Style>
     </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- PROMOTE: SessionProgressHeight (a thin progress bar's height) to Styles/Theme.axaml -->
+        <x:Double x:Key="SessionProgressHeight">6</x:Double>
+    </UserControl.Resources>
 
     <!-- Keyboard-first entry: Enter moves to the next reading (handled in code-behind),
          Ctrl+S saves a draft (DialogKeys.SaveCommand above, which first takes a date still being typed) and Ctrl+Enter
@@ -55,23 +69,22 @@
             </Border>
         </StackPanel>
 
-        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,12,0,0">
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
 
-            <!-- Session details -->
-            <Grid Grid.Row="0" ColumnDefinitions="1*,1.4*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
-                <controls:DateField Grid.Column="0" Label="Test date *"
+            <!-- Session details: one compact row of three fields (the protocol line is in the header) -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <controls:DateField Grid.Column="0" Label="Test date *" Width="{DynamicResource ComboMinWidth}"
                                     IsReadOnly="{Binding IsReadOnly}" SelectedDate="{Binding TestDate}" />
-                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test type"
+                <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Test type"
                           IsEnabled="{Binding CanEdit}"
                           ItemsSource="{Binding TestTypes}" SelectedItem="{Binding TestType}" />
                 <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Physicist" PlaceholderText="Who performed the tests"
                          IsReadOnly="{Binding IsReadOnly}" Text="{Binding Physicist}" />
             </Grid>
 
-            <!-- Retest / signed notices, and the Data menu: the time-savers (copy the previous readings, import a meter
-                 file), the input-page export and adding image series -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+            <!-- Retest / signed notices (the Data menu is in the band under the Tests tab, as in the sample) -->
+            <Grid Grid.Row="1">
+                <StackPanel Classes="StackXs" VerticalAlignment="Center">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasStartNotice}" Text="{Binding StartNotice}" />
                     <!-- What the unit's attributes changed in the suite: worth reading, so a callout, not fine print -->
                     <Border Classes="Callout" IsVisible="{Binding HasSuiteNotices}">
@@ -99,94 +112,17 @@
                     <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
                 </StackPanel>
-                <!-- One menu for the dialog's data actions (not the Primary). Import meter file gets the Data button as
-                     its anchor in code-behind (the item itself is in a popup). -->
-                <Button Grid.Column="1" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
-                    <Button.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                            <Binding Path="CanEdit" />
-                            <Binding Path="HasInputPages" />
-                        </MultiBinding>
-                    </Button.IsVisible>
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Table" />
-                        <TextBlock Text="Data" />
-                        <LucideIcon Kind="ChevronDown" />
-                    </StackPanel>
-                    <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Copy previous readings" IsVisible="{Binding CanFillFromPrevious}"
-                                      ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used"
-                                      Command="{Binding FillFromPreviousCommand}">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="CopyPlus" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Name="ImportMeterFileItem" Header="Import meter file…" IsVisible="{Binding CanEdit}"
-                                      ToolTip.Tip="Fill readings from a CSV exported by your meter's software (columns: Name, Value, Unit)"
-                                      Command="{Binding ImportMeterFileCommand}">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Export input pages…" IsVisible="{Binding HasInputPages}"
-                                      ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
-                                      Command="{Binding ExportInputPagesCommand}">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator IsVisible="{Binding CanLinkImages}" />
-                            <MenuItem Header="Add image series from DICOM files or a ZIP…" IsVisible="{Binding CanLinkImages}"
-                                      ToolTip.Tip="Save anonymised phantom images and link them to this test"
-                                      Command="{Binding AddImageSeriesCommand}" CommandParameter="files">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="ImagePlus" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Add image series from a folder…" IsVisible="{Binding CanLinkImages}"
-                                      ToolTip.Tip="Save anonymised phantom images and link them to this test"
-                                      Command="{Binding AddImageSeriesCommand}" CommandParameter="folder">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Add image series from the unit library…" IsVisible="{Binding CanLinkImages}"
-                                      ToolTip.Tip="Link a test series already saved to this unit"
-                                      Command="{Binding AddFromUnitLibraryCommand}">
-                                <MenuItem.Icon>
-                                    <LucideIcon Kind="Layers" Size="{DynamicResource IconSizeSm}" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
             </Grid>
 
             <Panel Grid.Row="2">
-            <!-- Keyboard shortcuts, beside the tab headers -->
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Right"
-                        VerticalAlignment="Top" IsVisible="{Binding CanEdit}">
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <Border Classes="KeyChip"><TextBlock Text="Enter" /></Border>
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="next reading" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <Border Classes="KeyChip"><TextBlock Text="Ctrl+S" /></Border>
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="save draft" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <Border Classes="KeyChip"><TextBlock Text="Ctrl+Enter" /></Border>
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="complete" />
-                </StackPanel>
-            </StackPanel>
             <TabControl SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ================= Tests ================= -->
                 <TabItem Header="Tests">
-                  <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,8,0,0">
-                    <!-- One tab per group of tests, and a drop-down to jump to a test of the group shown -->
-                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                  <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
+                    <!-- The band under the tabs: one chip per group of tests with its count at the left; at the right the
+                         drop-down to jump to a test of the group shown, then the Data menu -->
+                    <Grid Grid.Row="0" Name="GroupBand" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <Panel Grid.Column="0" IsVisible="{Binding HasGroupTabs}">
                             <ItemsControl Name="GroupTabs" ItemsSource="{Binding TestGroups}">
                                 <ItemsControl.ItemsPanel>
@@ -230,6 +166,49 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <!-- One menu for the dialog's data actions (not the Primary): the time-savers (copy the previous readings, import a meter file), the input-page export and adding image series. Import meter file gets the Data button as
+                             its anchor in code-behind (the item itself is in a popup). -->
+                        <Button Grid.Column="2" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="CanEdit" />
+                                    <Binding Path="HasInputPages" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Table" />
+                                <TextBlock Text="Data" />
+                                <LucideIcon Kind="ChevronDown" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Copy previous readings" IsVisible="{Binding CanFillFromPrevious}"
+                                              ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used"
+                                              Command="{Binding FillFromPreviousCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="CopyPlus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Name="ImportMeterFileItem" Header="Import meter file…" IsVisible="{Binding CanEdit}"
+                                              ToolTip.Tip="Fill readings from a CSV exported by your meter's software (columns: Name, Value, Unit)"
+                                              Command="{Binding ImportMeterFileCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Export input pages…" IsVisible="{Binding HasInputPages}"
+                                              ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
+                                              Command="{Binding ExportInputPagesCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <!-- The three Add image series items are added after this separator in code-behind (ImageSeriesMenu):
+                                         one definition, shared with the Images tab's Add image series button. -->
+                                    <Separator Name="ImageSeriesSeparator" IsVisible="{Binding CanLinkImages}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </Grid>
                     <ScrollViewer Grid.Row="1" Name="TestsScroll" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Classes="StackMd">
@@ -238,7 +217,8 @@
                                 <DataTemplate x:DataType="vm:PageConflictViewModel"><views:PageConflictView /></DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl Name="TestsList" ItemsSource="{Binding VisibleTests}" Margin="{DynamicResource ScrollGutterMargin}">
+                        <ItemsControl Name="TestsList" ItemsSource="{Binding VisibleTests}" Margin="{DynamicResource ScrollGutterMargin}"
+                                      Grid.IsSharedSizeScope="True">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
                                     <views:TestEntryCard />
@@ -263,15 +243,15 @@
                   </Grid>
                 </TabItem>
 
-                <!-- ================= Testing Walkthrough ================= -->
-                <TabItem Header="Testing Walkthrough">
-                    <ScrollViewer Name="WalkthroughScroll" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                <!-- ================= Walkthrough ================= -->
+                <TabItem Header="Walkthrough">
+                    <ScrollViewer Name="WalkthroughScroll" HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGapSm}">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Panel Padded">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="PanelTitle" Text="Before you start" />
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProtocolDescription}" />
-                                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasEquipment}" Text="EQUIPMENT" />
+                                    <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasEquipment}" Text="EQUIPMENT" />
                                     <ItemsControl ItemsSource="{Binding Equipment}" IsVisible="{Binding HasEquipment}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="sys:String">
@@ -279,7 +259,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasGeneralNotes}" Text="NOTES" />
+                                    <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasGeneralNotes}" Text="NOTES" />
                                     <ItemsControl ItemsSource="{Binding GeneralNotes}" IsVisible="{Binding HasGeneralNotes}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="sys:String">
@@ -303,7 +283,7 @@
 
                 <!-- ================= Summary ================= -->
                 <TabItem Header="Summary">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGapSm}">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                             <UniformGrid Columns="5" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <Border Classes="Panel Padded" BorderBrush="{DynamicResource SuccessColor}"
@@ -360,7 +340,7 @@
                                                 <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
                                                     <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
                                                     <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
-                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                         <LucideIcon Kind="TriangleAlert" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
                                                                     IsVisible="{Binding IsSharpChange}" ToolTip.Tip="{Binding ChangeText}" />
                                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
@@ -394,7 +374,7 @@
                                 </ItemsControl>
                             </StackPanel>
 
-                            <TextBox shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                            <TextBox shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="Findings, recommendations or anything the client should know"
                                      IsReadOnly="{Binding IsReadOnly}" Text="{Binding SessionNotes}" />
                         </StackPanel>
@@ -402,8 +382,8 @@
                 </TabItem>
 
                 <!-- ================= Test equipment ================= -->
-                <TabItem Header="Test Equipment">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                <TabItem Header="Test equipment">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource StackGapSm}">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="Callout">
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
@@ -458,10 +438,20 @@
 
                 <!-- ================= Images ================= -->
                 <TabItem Header="Images">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="0,8,0,0">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding CanLinkImages}">
-                            <!-- Adding image series is in the Data menu (above the tabs). -->
+                            <!-- The tab's header: the same three Add image series items as the Data menu (ImageSeriesMenu in code-behind) -->
+                            <Button Name="AddImageSeriesButton" Classes="Outline" ToolTip.Tip="Save anonymised phantom images and link them to this test">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add image series" />
+                                    <LucideIcon Kind="ChevronDown" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft" />
+                                </Button.Flyout>
+                            </Button>
                             <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding NeedsAmendmentReason}"
                                        Text="This test is signed: enter the reason for amendment below before adding or unlinking images." />
                         </WrapPanel>
@@ -509,7 +499,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,8,0,0" IsVisible="{Binding HasKeyImages}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasKeyImages}">
                                     <TextBlock Classes="FieldLabel" Text="Key images" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                Text="Ticked key images are printed in the test report's Images section. Mark key images in the viewer." />
@@ -539,7 +529,7 @@
             </Panel>
         </Grid>
 
-        <!-- Footer, always in view below the scrolling tabs: the session's result and progress, Export PDF, the
+        <!-- Footer, always in view below the scrolling tabs: the session's result and progress, the keys, Export PDF, the
              message, Close (the DialogFooter's button), Save Draft, then the one Primary button. The Primary is
              Complete (Save Amendment on a signed test) whenever the session can be edited; a read-only view or a
              trial run has none. It is a plain button, not the footer's PrimaryCommand: Enter must never complete a
@@ -549,45 +539,71 @@
                      shadUi:ControlAssist.Label="Reason for amendment *"
                      PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
                      Text="{Binding AmendmentReason}" />
-            <Grid Name="FooterRow" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <StackPanel Grid.Column="0" Name="SessionResult" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Overall result" />
-                    <Panel VerticalAlignment="Center">
-                        <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleCheck" />
+            <!-- As in the sample: Overall result and "N of M tests done", the progress bar, the keys, then (Export PDF,)
+                 Close, Save Draft and the Primary Complete. -->
+            <Grid Name="FooterRow" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Name="SessionResult" Classes="StackXxs" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Overall result" />
+                        <Panel VerticalAlignment="Center">
+                            <Border Classes="StatusBadge Pass" IsVisible="{Binding OverallIsPass}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="CircleCheck" />
+                                    <TextBlock Text="{Binding OverallResult}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="CircleX" />
+                                    <TextBlock Text="{Binding OverallResult}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
                                 <TextBlock Text="{Binding OverallResult}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Classes="StatusBadge Fail" IsVisible="{Binding OverallIsFail}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleX" />
-                                <TextBlock Text="{Binding OverallResult}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Classes="StatusBadge Pending" IsVisible="{Binding OverallIsIncomplete}">
-                            <TextBlock Text="{Binding OverallResult}" />
-                        </Border>
-                    </Panel>
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                            </Border>
+                        </Panel>
+                    </StackPanel>
+                    <TextBlock Classes="Hint" Text="{Binding ProgressText}" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
+                <ProgressBar Grid.Column="1" Name="SessionProgress" Classes="SessionProgress"
+                             Maximum="{Binding TotalCount}" Value="{Binding DoneCount}"
+                             ToolTip.Tip="{Binding ProgressText}" AutomationProperties.Name="{Binding ProgressText}" />
+                <!-- Keyboard shortcuts (were beside the tab headers) -->
+                <StackPanel Grid.Column="2" Name="KeyHints" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">
+                        <Border Classes="KeyChip"><TextBlock Text="Enter" /></Border>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="next reading" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">
+                        <Border Classes="KeyChip"><TextBlock Text="Ctrl+S" /></Border>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="save draft" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanEdit}">
+                        <Border Classes="KeyChip"><TextBlock Text="Ctrl+Enter" /></Border>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="complete" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Border Classes="KeyChip"><TextBlock Text="Esc" /></Border>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="close" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
-                <controls:DialogFooter Grid.Column="2" Name="Footer" Message="{Binding ValidationMessage}"
+                <controls:DialogFooter Grid.Column="4" Name="Footer" Message="{Binding ValidationMessage}"
                                        CancelText="Close" CancelCommand="{Binding CancelCommand}" />
-                <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
+                <Button Grid.Column="5" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
                         ToolTip.Tip="Save and come back to it later (Ctrl+S)" Command="{Binding SaveDraftCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Save" />
                         <TextBlock Text="Save Draft" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="4" Name="CompleteButton" Classes="Primary" IsVisible="{Binding ShowComplete}"
+                <Button Grid.Column="6" Name="CompleteButton" Classes="Primary" IsVisible="{Binding ShowComplete}"
                         ToolTip.Tip="Save as complete: the results count towards averages and comparisons (Ctrl+Enter)"
                         Command="{Binding CompleteCommand}">
                     <StackPanel Classes="ButtonContent">

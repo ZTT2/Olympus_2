@@ -1,9 +1,11 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -13,7 +15,7 @@ namespace Olympus_2.Tests.Views;
 
 /// <summary>
 ///     Administration as four tabs (UI redesign step 4.6): Accounts, Backups, Practice and Data hold what the six stacked
-///     panels held, nothing was dropped, and Settings shows Mode, Colours and Text size as three labelled groups.
+///     panels held, nothing was dropped, and Settings shows Mode as segments, Colours as swatch cards and one Text size slider.
 /// </summary>
 public class AdminTabsTests
 {
@@ -109,7 +111,7 @@ public class AdminTabsTests
                 Assert.True(In("Accounts", admin.AddUserCommand));
                 Assert.True(In("Accounts", admin.DeleteUserCommand));
                 Assert.True(In("Backups", admin.BackupNowCommand));
-                Assert.True(In("Backups", admin.BackupDatabaseCommand)); // labelled "Save a Copy…"
+                Assert.True(In("Backups", admin.BackupDatabaseCommand)); // labelled "Export Database Copy…"
                 Assert.True(In("Backups", admin.RestoreFromFileCommand));
                 Assert.True(In("Backups", admin.BackUpAssetsNowCommand));
                 Assert.True(In("Practice", admin.SavePracticeBrandCommand));
@@ -128,7 +130,7 @@ public class AdminTabsTests
     }
 
     [AvaloniaFact]
-    public void The_two_database_backup_buttons_say_what_they_do()
+    public void The_backup_bands_say_what_they_do()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -143,11 +145,16 @@ public class AdminTabsTests
                 Dispatcher.UIThread.RunJobs();
                 var labels = Labels(window).ToList();
                 Assert.Contains("Back Up Now", labels);
-                Assert.Contains("Save a Copy…", labels);
+                Assert.Contains("Export Database Copy…", labels);
+                Assert.Contains("Restore From File…", labels);
+                Assert.Contains("Restore Selected", labels);
+                Assert.DoesNotContain("Save a Copy…", labels);
                 Assert.DoesNotContain("Back Up Database", labels);
-                Assert.Contains("AUTOMATIC BACKUPS", labels);
-                Assert.Contains("BACKUPS IN THE BACKUPS FOLDER", labels);
-                Assert.Contains("COPY TO A FILE", labels);
+                Assert.Contains("Automatic backups", labels);
+                Assert.Contains("Export a copy", labels);
+                Assert.Contains("Restore", labels);
+                Assert.Contains("Backups in the Backups folder", labels);
+                Assert.Contains("Asset Backup", labels);
             }
             finally { window.Close(); }
         }
@@ -168,7 +175,31 @@ public class AdminTabsTests
     }
 
     [AvaloniaFact]
-    public void Settings_shows_Mode_Colours_and_Text_size_as_three_labelled_groups()
+    public void Administration_has_no_title_block_and_the_accounts_toolbar_is_labelled()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        try
+        {
+            var admin = new AdminViewModel();
+            var (window, tabs) = Show(admin);
+            try
+            {
+                var labels = Labels(window).ToList();
+                Assert.DoesNotContain("Administration", labels);
+                Assert.DoesNotContain(window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("ScreenHeader"));
+                foreach (var label in new[] { "Add Account", "Edit", "Reset Password", "Delete" })
+                    Assert.Contains(label, labels);
+                Assert.Contains(window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("HelpTip"));
+            }
+            finally { window.Close(); }
+        }
+        finally { GlobalConfig.currentUser = null; }
+    }
+
+    [AvaloniaFact]
+    public void Settings_shows_Mode_segments_Colour_swatches_and_one_Text_size_slider()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -182,21 +213,74 @@ public class AdminTabsTests
             try
             {
                 var labels = Labels(window).ToList();
-                Assert.Contains("MODE", labels);
-                Assert.Contains("COLOURS", labels);
-                Assert.Contains("TEXT SIZE", labels);
-                var combos = window.GetVisualDescendants().OfType<ComboBox>().ToList();
-                Assert.Contains(combos, c => ReferenceEquals(c.ItemsSource, settings.ModeOptions));
-                Assert.Contains(combos, c => ReferenceEquals(c.ItemsSource, settings.ColourOptions));
-                Assert.Contains(combos, c => ReferenceEquals(c.ItemsSource, settings.ScaleModes));
-                var buttons = window.GetVisualDescendants().OfType<Button>().Select(b => (object?)b.Command).ToList();
-                Assert.Contains(settings.ApplyDisplayCommand, buttons);
-                Assert.Contains(settings.ResetDisplayCommand, buttons);
-                Assert.Contains(settings.SaveProfileCommand, buttons);
-                Assert.Contains(settings.ChangePasswordCommand, buttons);
+                Assert.DoesNotContain("Settings", labels);
+                foreach (var label in new[] { "Mode", "Colours", "Text size", "Appearance", "Your profile", "Password", "About Olympus" })
+                    Assert.Contains(label, labels);
+                var buttons = window.GetVisualDescendants().OfType<Button>().ToList();
+                foreach (var segment in new[] { "Dark", "Light", "System" })
+                    Assert.Contains(buttons, b => b.Classes.Contains("Segment") && Equals(b.Content, segment));
+                Assert.Equal(settings.Swatches.Count, buttons.Count(b => b.CommandParameter is string name && settings.ColourOptions.Contains(name)));
+                Assert.Single(window.GetVisualDescendants().OfType<Slider>());
+
+                var commands = buttons.Select(b => (object?)b.Command).ToList();
+                Assert.Contains(settings.ApplyDisplayCommand, commands);
+                Assert.Contains(settings.ResetDisplayCommand, commands);
+                Assert.Contains(settings.SaveProfileCommand, commands);
+                Assert.Contains(settings.ChangePasswordCommand, commands);
+
+                // Advanced holds the scale mode and Full screen.
+                var advanced = window.GetVisualDescendants().OfType<Expander>().Single(e => e.Header as string == "Advanced");
+                Assert.False(advanced.IsExpanded);
+                advanced.IsExpanded = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => ReferenceEquals(c.ItemsSource, settings.ScaleModes));
             }
             finally { window.Close(); }
         }
         finally { GlobalConfig.currentUser = null; }
+    }
+
+    [AvaloniaFact]
+    public void Choosing_a_segment_sets_the_mode_and_choosing_a_swatch_sets_the_colours()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        var saved = (UiScaleService.Settings.Theme, UiScaleService.Settings.Colours);
+        try
+        {
+            var settings = new SettingsViewModel();
+            var window = new Window { Width = 2200, Height = 1300, Content = new SettingsView { DataContext = settings } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            try
+            {
+                Button Find(Func<Button, bool> match) => window.GetVisualDescendants().OfType<Button>().First(match);
+
+                var light = Find(b => b.Classes.Contains("Segment") && Equals(b.Content, "Light"));
+                light.Command!.Execute(light.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(ThemeService.Light, settings.Mode);
+                Assert.Equal(ThemeService.Light, UiScaleService.Settings.Theme);
+                Assert.Contains(Find(b => b.Classes.Contains("Segment") && Equals(b.Content, "Light")).Classes, c => c == "Active");
+
+                var nord = Find(b => Equals(b.CommandParameter, "Nord"));
+                nord.Command!.Execute(nord.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Nord", settings.Colours);
+                Assert.Equal("Nord", UiScaleService.Settings.Colours);
+                Assert.True(settings.Swatches.Single(x => x.Name == "Nord").IsSelected);
+                Assert.False(settings.Swatches.Single(x => x.Name == "Olympus").IsSelected);
+            }
+            finally { window.Close(); }
+        }
+        finally
+        {
+            UiScaleService.Settings.Theme = saved.Theme;
+            UiScaleService.Settings.Colours = saved.Colours;
+            UiScaleService.Save();
+            ThemeService.Apply(saved.Theme, saved.Colours);
+            GlobalConfig.currentUser = null;
+        }
     }
 }

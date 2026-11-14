@@ -11,9 +11,9 @@ namespace Olympus_2.Tests.ViewModels;
 public class ViewerRibbonTests
 {
     [Fact]
-    public void Ribbon_hosts_every_former_toolbar_command_exactly_once()
+    public void Ribbon_and_series_tab_host_every_former_toolbar_command_exactly_once()
     {
-        var names = ViewerRibbonLayout.AllCommandNames();
+        var names = ViewerRibbonLayout.AllCommandNames().Concat(ViewerRibbonLayout.SeriesTabCommandNames).ToList();
         Assert.Equal(names.Count, names.Distinct().Count());
         foreach (var expected in new[] { "ApplyPresetCommand", "ToggleInvertCommand", "ResetViewCommand", "ToggleCineCommand",
                      "SetLayoutCommand", "SaveToUnitCommand", "CompareWithBaselineCommand", "MarkAsKeyImageCommand",
@@ -24,8 +24,95 @@ public class ViewerRibbonTests
     [Fact]
     public void Every_ribbon_command_name_is_a_real_command_on_the_view_model()
     {
-        foreach (var name in ViewerRibbonLayout.AllCommandNames())
+        foreach (var name in ViewerRibbonLayout.AllCommandNames().Concat(ViewerRibbonLayout.SeriesTabCommandNames))
             Assert.NotNull(typeof(DicomViewerViewModel).GetProperty(name));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Home_has_tools_then_window_presets_and_colour_and_no_import(bool hosted)
+    {
+        var tabs = ViewerRibbonLayout.TabsFor(hosted);
+        var home = tabs.Single(t => t.Name == ViewerRibbonLayout.HomeTab);
+        Assert.Equal(new[] { "Tools", "Window", "View" }, home.Groups.Take(3).Select(g => g.Title));
+        var window = home.Groups[1];
+        Assert.Contains(nameof(DicomViewerViewModel.ApplyPresetCommand), window.CommandNames);
+        Assert.Contains(nameof(DicomViewerViewModel.SelectedLut), window.CommandNames);
+        Assert.Contains(nameof(DicomViewerViewModel.NudgeWindowCommand), window.CommandNames);
+        Assert.DoesNotContain(tabs.Single(t => t.Name == ViewerRibbonLayout.ImageTab).Groups, g => g.Title == "Window");
+        var names = tabs.SelectMany(t => t.Groups).SelectMany(g => g.CommandNames).ToList();
+        Assert.DoesNotContain(nameof(DicomViewerViewModel.ImportFilesCommand), names);
+        Assert.DoesNotContain(nameof(DicomViewerViewModel.ImportFolderCommand), names);
+    }
+
+    [AvaloniaFact]
+    public void Import_is_one_primary_button_in_the_series_tab_with_a_menu_and_not_on_the_ribbon()
+    {
+        using var vm = new DicomViewerViewModel();
+        var view = new DicomViewerView { DataContext = vm };
+        var window = new Window { Width = 1600, Height = 900, Content = view };
+        window.Show();
+        try
+        {
+            var ribbon = view.FindControl<TabControl>("Ribbon")!;
+            // The ribbon holds no import on any tab (its logical tree has every tab's row, shown or not).
+            Assert.Empty(ribbon.GetLogicalDescendants().OfType<Olympus_2.Controls.ViewerImportButtons>());
+            // What is on screen: exactly one import control, in the side panel's Series tab. (The visual tree is used
+            // because a selected tab's content is a logical child of both its TabItem and the TabControl's presenter,
+            // so a logical walk meets the one control twice.)
+            var import = Assert.Single(view.GetVisualDescendants().OfType<Olympus_2.Controls.ViewerImportButtons>(), c => c.IsEffectivelyVisible);
+            Assert.NotNull(import.FindAncestorOfType<ViewerSeriesTab>());
+            Assert.NotSame(ribbon, import.FindAncestorOfType<TabControl>());
+
+            var primary = Assert.Single(import.GetLogicalDescendants().OfType<Button>(), b => b.Classes.Contains("Primary"));
+            Assert.Same(vm.ImportFilesCommand, primary.Command);
+            Assert.Equal("Import…", primary.GetLogicalDescendants().OfType<TextBlock>().Single().Text);
+
+            var more = import.FindControl<Button>("ImportMoreButton")!;
+            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
+            menu.ShowAt(more);   // the items bind while the menu is open
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var items = menu.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(new[] { "Import files or a ZIP…", "Import a folder…" }, items.Select(i => i.Header as string));
+            Assert.Same(vm.ImportFilesCommand, items[0].Command);
+            Assert.Same(vm.ImportFolderCommand, items[1].Command);
+            menu.Hide();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1, new[] { "1 × 1", "1 × 2", "2 × 2", "Link scrolling", "Link window/level", "Link zoom" })]
+    [InlineData(2, new[] { "Key image", "Set as baseline", "Save series…", "Invert", "Image text", "Compare with baseline", "Export PNG" })]
+    public void Layout_and_image_tabs_use_the_sample_labels(int tab, string[] labels)
+    {
+        using var vm = new DicomViewerViewModel { SelectedRibbonTab = tab };
+        var view = new DicomViewerView { DataContext = vm };
+        var window = new Window { Width = 1600, Height = 900, Content = view };
+        window.Show();
+        try
+        {
+            var ribbon = view.FindControl<TabControl>("Ribbon")!;
+            var row = ribbon.Items.OfType<TabItem>().ElementAt(tab).Content as Control;
+            Assert.NotNull(row);
+            var texts = row!.GetLogicalDescendants().Select(c => c switch
+            {
+                TextBlock t => t.Text,
+                ContentControl { Content: string str } => str,
+                _ => null,
+            }).Where(t => t is not null).ToList();
+            foreach (var label in labels) Assert.Contains(label, texts);
+            foreach (var old in new[] { "Sync slices", "Mark as key image", "Mark as baseline", "Save to unit…", "Import files…" })
+                Assert.DoesNotContain(old, texts);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Fact]
@@ -93,7 +180,7 @@ public class ViewerRibbonTests
     public void Window_and_level_boxes_are_named_by_their_labels()
     {
         Olympus_2.Services.AccessibleNames.Register();
-        using var vm = new DicomViewerViewModel { SelectedRibbonTab = 2 };
+        using var vm = new DicomViewerViewModel { SelectedRibbonTab = 0 };   // Home: the Window group
         var view = new DicomViewerView { DataContext = vm };
         var window = new Window { Width = 1600, Height = 900, Content = view };
         window.Show();

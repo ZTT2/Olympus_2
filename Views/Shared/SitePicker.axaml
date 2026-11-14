@@ -1,0 +1,232 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.SitePicker"
+             x:DataType="views:SitePicker">
+
+    <UserControl.Resources>
+        <!-- PROMOTE: SiteCardWidth (a site card's width in the wrapping grid), SiteCardPhotoHeight (its photo strip),
+             SiteCardMinHeight (so the Add Site card matches a card with no photo), SiteCardDashRadius (the Add Site
+             card's dashed outline corner, equal to PanelCornerRadius) -->
+        <x:Double x:Key="SiteCardWidth">400</x:Double>
+        <x:Double x:Key="SiteCardPhotoHeight">140</x:Double>
+        <x:Double x:Key="SiteCardMinHeight">280</x:Double>
+        <x:Double x:Key="SiteCardDashRadius">8</x:Double>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- PROMOTE: Button.SiteCard + Border.SiteCardFace (a card that opens something, as the Dashboard's attention
+             tiles: the button is transparent and its face is sized to it) -->
+        <Style Selector="Button.Ghost.SiteCard">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.Ghost.SiteCard:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.SiteCardFace">
+            <Setter Property="MinHeight" Value="{DynamicResource SiteCardMinHeight}" />
+            <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
+        </Style>
+        <Style Selector="Button.SiteCard:pointerover Border.SiteCardFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        </Style>
+        <Style Selector="Button.SiteCard:focus-visible Border.SiteCardFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+        </Style>
+        <!-- The Add Site card: no fill, a dashed outline, muted text -->
+        <Style Selector="Border.SiteCardFace.Add">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BoxShadow" Value="none" />
+        </Style>
+        <Style Selector="Rectangle.SiteCardDash">
+            <Setter Property="Stroke" Value="{DynamicResource BorderColor}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="RadiusX" Value="{DynamicResource SiteCardDashRadius}" />
+            <Setter Property="RadiusY" Value="{DynamicResource SiteCardDashRadius}" />
+        </Style>
+        <Style Selector="Button.SiteCard:pointerover Rectangle.SiteCardDash">
+            <Setter Property="Stroke" Value="{DynamicResource AccentColor}" />
+        </Style>
+        <Style Selector="Button.SiteCard:focus-visible Rectangle.SiteCardDash">
+            <Setter Property="Stroke" Value="{DynamicResource FocusRingColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The site picker shared by the Equipment Manager, the Client Report Viewer and Shielding: a filter box, a states
+         drop-down and a summary on top, then a wrapping grid of site cards (and an Add Site card when the page can add).
+         It only shows what the page gives it: the page filters the cards (its own filter and access rules). -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}"
+          controls:ListShortcuts.AddCommand="{Binding $parent[views:SitePicker].AddCommand}"
+          controls:ListShortcuts.ReloadCommand="{Binding $parent[views:SitePicker].ReloadCommand}"
+          controls:ListShortcuts.FilterBox="{Binding #FilterBox}">
+
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <TextBox Grid.Column="0" x:Name="FilterBox"
+                     MinWidth="{DynamicResource FilterBoxMinWidth}"
+                     Width="{DynamicResource SearchBoxWidth}"
+                     VerticalContentAlignment="Center"
+                     Text="{Binding $parent[views:SitePicker].FilterText, Mode=TwoWay}"
+                     PlaceholderText="Filter sites by name, shortcode or state"
+                     AutomationProperties.Name="Filter sites">
+                <TextBox.InnerRightContent>
+                    <LucideIcon Kind="Search" Classes="FilterIcon" />
+                </TextBox.InnerRightContent>
+            </TextBox>
+            <ComboBox Grid.Column="1" x:Name="StateBox"
+                      MinWidth="{DynamicResource ComboMinWidth}"
+                      VerticalAlignment="Center"
+                      ToolTip.Tip="Show the sites of one state"
+                      AutomationProperties.Name="State" />
+            <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding $parent[views:SitePicker].SummaryText}"
+                       ToolTip.Tip="{Binding $parent[views:SitePicker].SummaryText}" />
+            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
+                    IsVisible="{Binding $parent[views:SitePicker].ReloadCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Command="{Binding $parent[views:SitePicker].ReloadCommand}">
+                <LucideIcon Kind="RefreshCw" />
+            </Button>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap"
+                   IsVisible="{Binding $parent[views:SitePicker].Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   Text="{Binding $parent[views:SitePicker].Note}" />
+
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding $parent[views:SitePicker].HasItems}">
+            <ItemsControl x:Name="CardsHost">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" ItemWidth="{DynamicResource SiteCardWidth}"
+                                   ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceLg}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.DataTemplates>
+                    <DataTemplate x:DataType="vm:SiteCard">
+                        <Button Classes="Ghost SiteCard"
+                                AutomationProperties.Name="{Binding Name}"
+                                Command="{Binding $parent[views:SitePicker].OpenCommand}"
+                                CommandParameter="{Binding}">
+                            <Border Classes="SiteCardFace">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Border Classes="PhotoFrame" Height="{DynamicResource SiteCardPhotoHeight}">
+                                        <Grid>
+                                            <Image Source="{Binding Photo}" Stretch="UniformToFill" IsVisible="{Binding HasPhoto}" />
+                                            <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeLg}"
+                                                        Foreground="{DynamicResource MutedColor}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        IsVisible="{Binding HasNoPhoto}" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis"
+                                               Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding HasAddress}" Text="{Binding Address}" />
+                                    <!-- The facility, when the cards span more than one -->
+                                    <Panel IsVisible="{Binding $parent[views:SitePicker].ShowsFacility}">
+                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding Facility, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   Text="{Binding Facility}" ToolTip.Tip="{Binding Facility}" />
+                                    </Panel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding CountText}" />
+                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleCheck" />
+                                                <TextBlock Text="{Binding ChipText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Warning" IsVisible="{Binding IsWarning}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="Clock" />
+                                                <TextBlock Text="{Binding ChipText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding IsError}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="TriangleAlert" />
+                                                <TextBlock Text="{Binding ChipText}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                    <DataTemplate x:DataType="views:SitePickerAddCard">
+                        <Button Classes="Ghost SiteCard AddCard"
+                                AutomationProperties.Name="{Binding Text}"
+                                Command="{Binding $parent[views:SitePicker].AddCommand}">
+                            <Grid>
+                                <Rectangle Classes="SiteCardDash" StrokeDashArray="4,4" />
+                                <Border Classes="SiteCardFace Add">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <LucideIcon Kind="Plus" HorizontalAlignment="Center" Foreground="{DynamicResource MutedColor}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Text}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- No sites at all -->
+        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoSites}">
+            <LucideIcon Kind="Hospital" />
+            <TextBlock Text="No sites yet" />
+            <TextBlock Classes="Hint" Text="{Binding $parent[views:SitePicker].EmptyHint}"
+                       IsVisible="{Binding $parent[views:SitePicker].EmptyHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Classes="Outline" HorizontalAlignment="Center"
+                    IsVisible="{Binding $parent[views:SitePicker].AddCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Command="{Binding $parent[views:SitePicker].AddCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plus" />
+                    <TextBlock Text="{Binding $parent[views:SitePicker].AddText}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" HorizontalAlignment="Center" ToolTip.Tip="Reload (F5)"
+                    IsVisible="{Binding $parent[views:SitePicker].ShowsEmptyReload}"
+                    Command="{Binding $parent[views:SitePicker].ReloadCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="RefreshCw" />
+                    <TextBlock Text="Reload" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- Sites exist, none match the filter or state -->
+        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoMatch}">
+            <LucideIcon Kind="Search" />
+            <TextBlock Text="No sites match the filter" />
+            <Button Classes="Outline" HorizontalAlignment="Center"
+                    Command="{Binding $parent[views:SitePicker].ClearFilterCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="X" />
+                    <TextBlock Text="Clear Filter" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

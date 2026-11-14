@@ -64,6 +64,7 @@ public partial class EquipmentManagerViewModel
         PrimaryContact = Contacts.FirstOrDefault(c => c.IsPrimary) ?? Contacts.FirstOrDefault();
         OtherContactsText = Contacts.Count > 1 ? $"+{Contacts.Count - 1} more" : null;
         OnPropertyChanged(nameof(HasNoContact));
+        UpdateBandContact();
     }
 
     /// <summary>Shows the site's contacts (editable on the Equipment Manager, read-only for clients).</summary>

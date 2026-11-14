@@ -13,8 +13,9 @@ using Olympus_2.Views;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// The to-do-first Dashboard: four attention tiles that count what the Due State and the calibration list count and
-/// filter one worklist, and the Schedule's Day / Week / Month zoom.
+/// The to-do-first Dashboard (approved sample B): four attention tiles (overdue, due soon, open follow-ups, calibration
+/// expired) that filter one worklist with one labelled action per row, and the Today panel's Day / Week / Month zoom
+/// (Week by default).
 /// </summary>
 public class DashboardRedesignTests
 {
@@ -34,7 +35,7 @@ public class DashboardRedesignTests
 
     /// <summary>
     /// Two overdue units (one never tested), one due soon, one up to date; one expired calibration, two due (one soon,
-    /// one not recorded) and one current.
+    /// one not recorded) and one current; two open follow-ups on the up-to-date unit, one of them reported to the site.
     /// </summary>
     private static void Seed()
     {
@@ -46,7 +47,12 @@ public class DashboardRedesignTests
         var fine = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-FINE", null);
         TestingTestData.CompleteSession(late, today.AddMonths(-14));
         TestingTestData.CompleteSession(soon, today.AddMonths(-12).AddDays(5));
-        TestingTestData.CompleteSession(fine, today.AddDays(-3));
+        var session = TestingTestData.CompleteSession(fine, today.AddDays(-3));
+        session.Results[0].Status = TestStatus.Fail;
+        session.Results[1].Status = TestStatus.Fail;
+        TestIssues.OpenForFailures(session, DateTime.UtcNow);
+        var told = TestIssues.Get().First();
+        TestIssues.Update(told.Id, told.Severity, told.Responsible, today);
 
         AddInstrument("Expired meter", today.AddDays(-3), "C-1");
         AddInstrument("Soon meter", today.AddDays(10), "C-2");
@@ -75,12 +81,28 @@ public class DashboardRedesignTests
             Assert.Equal(2, dashboard.CalibrationDueTile.Count);
             Assert.Equal(1, dashboard.UpToDateCount);
 
-            // Unfiltered, the worklist holds every unit due and every calibration due, once each.
+            // The page shows four tiles, in the sample's order; Calibration due is no longer one of them.
+            Assert.Equal(new[] { dashboard.OverdueTile, dashboard.DueSoonTile, dashboard.FollowUpsTile, dashboard.CalibrationExpiredTile },
+                dashboard.Tiles);
+            Assert.DoesNotContain(dashboard.CalibrationDueTile, dashboard.Tiles);
+
+            // Unfiltered, the worklist holds every unit due, every calibration due and every open follow-up, once each.
             Assert.Null(dashboard.ActiveFilter);
-            Assert.Equal(dashboard.DueUnits.Count + dashboard.DueCalibrations.Count, dashboard.WorklistItems.Count());
-            Assert.Equal(dashboard.Tiles.Sum(t => t.Count), dashboard.WorklistItems.Count());
-            Assert.Equal(dashboard.Tiles.Select(t => t.Kind), dashboard.WorklistGroups.Select(g => g.Kind));
+            Assert.Equal(dashboard.DueUnits.Count + dashboard.DueCalibrations.Count + dashboard.OpenFollowUpCount,
+                dashboard.WorklistItems.Count());
+            Assert.Equal(dashboard.Tiles.Sum(t => t.Count) + dashboard.CalibrationDueTile.Count, dashboard.WorklistItems.Count());
+            Assert.Equal(new[] { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp },
+                dashboard.WorklistGroups.Select(g => g.Kind));
+            Assert.Equal(new[] { "Overdue for testing (2)", "Due soon (1)", "Test equipment calibration (3)", "Follow-ups (2)" },
+                dashboard.WorklistGroups.Select(g => g.Header));
             Assert.Equal("Needs attention", dashboard.WorklistTitle);
+            Assert.Equal("Units, calibrations and follow-ups in one list", dashboard.WorklistHint);
+
+            // Calibrations due soon or not recorded stay in the calibration group, under the expired one.
+            var calibrations = dashboard.WorklistGroups.Single(g => g.Kind == AttentionKind.CalibrationExpired).Items;
+            Assert.Equal(dashboard.DueCalibrations.Count, calibrations.Count);
+            Assert.Equal(AttentionKind.CalibrationExpired, calibrations[0].Kind);
+            Assert.Equal(2, calibrations.Count(i => i.Kind == AttentionKind.CalibrationDue));
         }
         finally
         {
@@ -116,7 +138,14 @@ public class DashboardRedesignTests
             Assert.Equal(dashboard.DueCalibrations.Where(c => c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
             Assert.All(dashboard.WorklistItems, i => Assert.False(i.CanSchedule));
 
-            dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);
+            Assert.Equal("Test equipment calibration", dashboard.WorklistTitle);
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.FollowUpsTile);
+            Assert.Equal(AttentionKind.FollowUp, Assert.Single(dashboard.WorklistGroups).Kind);
+            Assert.Equal(dashboard.FollowUpsTile.Count, dashboard.WorklistItems.Count());
+            Assert.All(dashboard.WorklistItems, i => Assert.NotNull(i.FollowUp));
+
+            dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);           // kept off the page, still filters
             Assert.Equal(dashboard.DueCalibrations.Where(c => !c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
 
             dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);           // the same tile again: everything
@@ -283,7 +312,115 @@ public class DashboardRedesignTests
     }
 
     [AvaloniaFact]
-    public void The_page_shows_four_tiles_the_zoom_switch_and_last_updated_once()
+    public void The_follow_ups_tile_counts_what_the_follow_ups_page_counts()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+            var followUps = new FollowUpsViewModel();
+
+            Assert.Equal(2, dashboard.FollowUpsTile.Count);
+            Assert.Equal(TestIssues.Get().Count, dashboard.FollowUpsTile.Count);
+            Assert.StartsWith($"{dashboard.FollowUpsTile.Count} open", followUps.Summary);
+            Assert.Equal("1 not yet reported to the site", dashboard.FollowUpsTile.Hint);
+            Assert.EndsWith(dashboard.FollowUpsTile.Hint, followUps.Summary);
+            Assert.True(dashboard.FollowUpsTile.IsWarning);                                // warning colour, not error
+            Assert.True(dashboard.OverdueTile.IsUrgent);
+            Assert.True(dashboard.CalibrationExpiredTile.IsUrgent);
+            Assert.True(dashboard.DueSoonTile.IsWarning);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Each_kind_of_row_has_its_one_labelled_action()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            Seed();
+            var dashboard = new DashboardViewModel();
+            var opened = new List<DashboardDestination>();
+            dashboard.OpenRequested += opened.Add;
+            WorkItem Row(AttentionKind kind) => dashboard.WorklistItems.First(i => i.Kind == kind);
+
+            // Overdue: Start test opens the unit on the Equipment Manager's Test Results tab (no test is started here).
+            var overdue = Row(AttentionKind.Overdue);
+            Assert.Equal(WorkAction.StartTest, overdue.Action);
+            Assert.Equal("Start test", overdue.ActionLabel);
+            Assert.True(overdue.HasScheduleShortcut);
+            dashboard.RunWorkActionCommand.Execute(overdue);
+            var unitDestination = Assert.Single(opened);
+            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, overdue.Unit!.Unit.SiteID, overdue.Unit.Unit.id,
+                DashboardDestination.TestResultsTab), unitDestination);
+            Assert.False(TestSchedule.HasOpenTask(overdue.Unit.TaskName));
+
+            // Due soon: Schedule adds the test to the schedule and stays on the Dashboard.
+            var soon = Row(AttentionKind.DueSoon);
+            Assert.Equal("Schedule", soon.ActionLabel);
+            Assert.False(soon.HasScheduleShortcut);
+            dashboard.RunWorkActionCommand.Execute(soon);
+            Assert.True(TestSchedule.HasOpenTask(soon.Unit!.TaskName));
+            Assert.Single(opened);
+
+            // Calibrations (expired or due) open Test Equipment; follow-ups open Follow-ups.
+            foreach (var (kind, page) in new[]
+                     {
+                         (AttentionKind.CalibrationExpired, ApplicationPageNames.TestEquipment),
+                         (AttentionKind.CalibrationDue, ApplicationPageNames.TestEquipment),
+                         (AttentionKind.FollowUp, ApplicationPageNames.FollowUps)
+                     })
+            {
+                var row = Row(kind);
+                Assert.Equal("Open", row.ActionLabel);
+                Assert.False(row.CanSchedule);
+                opened.Clear();
+                dashboard.RunWorkActionCommand.Execute(row);
+                Assert.Equal(new DashboardDestination(page), Assert.Single(opened));
+            }
+
+            var followUp = Row(AttentionKind.FollowUp);
+            Assert.Equal("Follow-up open", followUp.StateText);
+            Assert.StartsWith("Siemens Ysio · ", followUp.Detail);                         // the unit, then how long it has been open
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_today_panel_opens_on_the_week_strip()
+    {
+        using var db = TestDatabase.Create();
+        SignInAdmin(db);
+        try
+        {
+            var dashboard = new DashboardViewModel();
+            Assert.Equal(CalendarZoom.Week, dashboard.Zoom);
+            Assert.True(dashboard.IsWeekZoom);
+            Assert.Equal(7, dashboard.WeekDays.Count);
+            Assert.True(Assert.Single(dashboard.WeekDays, c => c.IsSelected).IsToday);
+            Assert.Equal("Today", dashboard.ScheduleTitle);
+
+            dashboard.SelectDayCommand.Execute(dashboard.WeekDays.First(c => !c.IsToday));
+            Assert.Equal("Schedule", dashboard.ScheduleTitle);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_page_shows_four_tiles_the_zoom_switch_the_charts_button_and_last_updated_once()
     {
         using var db = TestDatabase.Create();
         SignInAdmin(db);
@@ -302,21 +439,32 @@ public class DashboardRedesignTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(AttentionKind.Overdue, dashboard.ActiveFilter);
             Assert.Contains("Active", tiles[0].Classes);
+            dashboard.ClearFilterCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            // One labelled action per row.
+            var actions = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("WorkAction"))
+                .Select(b => b.Content as string).ToList();
+            Assert.Equal(dashboard.WorklistItems.Select(i => i.ActionLabel), actions);
 
             var segments = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Segment"))
                 .Select(b => b.Content as string).ToList();
             Assert.Equal(new[] { "Day", "Week", "Month" }, segments);
 
-            // Every other chart stays reachable through the chooser in the Charts panel, which starts collapsed; no small
-            // position dots are left.
-            var charts = window.GetVisualDescendants().OfType<Expander>().Single();
-            Assert.False(charts.IsExpanded);
-            charts.IsExpanded = true;
+            // No pie chart and no Charts panel on the page: every chart is reachable through the Charts button's flyout.
+            Assert.Empty(window.GetVisualDescendants().OfType<LiveChartsCore.SkiaSharpView.Avalonia.PieChart>());
+            Assert.Empty(window.GetVisualDescendants().OfType<Expander>());
+            var chartsButton = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Charts");
+            chartsButton.Flyout!.ShowAt(chartsButton);
             Dispatcher.UIThread.RunJobs();
-            Assert.Single(window.GetVisualDescendants().OfType<ComboBox>(), c => c.PlaceholderText == "Go to chart");
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("ChartDot"));
+            var flyout = (Control)((Flyout)chartsButton.Flyout).Content!;
+            Assert.Single(flyout.GetVisualDescendants().OfType<ComboBox>(), c => c.PlaceholderText == "Go to chart");
+            Assert.Contains(flyout.GetVisualDescendants().OfType<Button>(), b => Avalonia.Automation.AutomationProperties.GetName(b) == "Next chart");
+            chartsButton.Flyout.Hide();
 
             Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dashboard.LastUpdated);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dashboard.UnitsAndSitesText);
         }
         finally
         {

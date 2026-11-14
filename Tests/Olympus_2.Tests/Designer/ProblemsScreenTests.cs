@@ -44,13 +44,13 @@ public sealed class ProblemsScreenTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_Problems_card_opens_the_Problems_screen_not_Publish()
+    public async Task The_header_problem_chip_opens_the_Problems_screen_not_Publish()
     {
         var page = await OpenDraftWithBrokenTest();
-        var card = page.Home!.Cards.Single(c => c.Title == "Problems");
-        Assert.Equal(SuiteScreen.Problems, card.Screen);
+        Assert.DoesNotContain(page.Home!.Cards, c => c.Title == "Problems");
+        Assert.True(page.Home.HasProblems);
 
-        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Problems);
+        await page.Home.OpenProblemsCommand.ExecuteAsync(null);
 
         Assert.True(page.IsProblemsScreen);
         Assert.False(page.IsPublishScreen);

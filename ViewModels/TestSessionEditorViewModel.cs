@@ -714,7 +714,12 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     public bool OverallIsFail => OverallResult == TestStatus.Fail;
     public bool OverallIsIncomplete => !OverallIsPass && !OverallIsFail;
 
-    public string ProgressText => $"{Tests.Count - IncompleteCount} of {Tests.Count} tests done";
+    public string ProgressText => $"{DoneCount} of {TotalCount} tests done";
+
+    /// <summary>Tests with a result or marked Not performed: the footer's progress bar value (of <see cref="TotalCount" />).</summary>
+    public int DoneCount => Tests.Count - IncompleteCount;
+
+    public int TotalCount => Tests.Count;
 
     internal void UpdateSummary()
     {
@@ -725,6 +730,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         RecordedCount = Tests.Count(t => t.Status == TestStatus.Recorded);
         OverallResult = TestStatus.Overall(Tests.Select(t => t.Status));
         OnPropertyChanged(nameof(ProgressText));
+        OnPropertyChanged(nameof(DoneCount));
+        OnPropertyChanged(nameof(TotalCount));
         RefreshGroups();
     }
 
@@ -1112,9 +1119,21 @@ public partial class TestEntryViewModel : ObservableObject
 
     public bool HasPrevious => PreviousValue is not null || PreviousStatus is not null;
 
-    public string PreviousText => PreviousValue is { } v
-        ? $"Previous: {Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
-        : PreviousStatus is { } st ? $"Previous: {st}" : string.Empty;
+    public string PreviousText => HasPrevious ? $"Previous: {PreviousShortText}" : string.Empty;
+
+    /// <summary>The previous value without its label ("0.40 HU", or the previous status): the card labels it itself.</summary>
+    public string PreviousShortText => PreviousValue is { } v
+        ? $"{Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
+        : PreviousStatus ?? string.Empty;
+
+    /// <summary>
+    /// The test card is one row: a single input with one reading and no target, so its box sits in the card's row
+    /// beside the limits and the result (layout only).
+    /// </summary>
+    public bool IsSingleRow => Inputs.Count == 1 && !Inputs[0].IsMultiReading && !Inputs[0].HasTarget;
+
+    /// <summary>The card lists its inputs as one compact line each, under the card's row (layout only).</summary>
+    public bool HasReadingLines => Inputs.Count > 0 && !IsSingleRow;
 
     /// <summary>
     /// The result moved more than 10 % from the previous test. Still judged against the limits: this only asks for a
@@ -1361,6 +1380,9 @@ public partial class TestInputViewModel : ObservableObject
 
     public string Label => Input.Label;
     public string? Unit => Input.Unit;
+
+    /// <summary>"Mean CT number (HU)": the label of the reading box on a one-row test card.</summary>
+    public string LabelWithUnit => string.IsNullOrWhiteSpace(Unit) ? Label : $"{Label} ({Unit})";
     public bool IsChecklist { get; }
     public bool IsNumeric => !IsChecklist;
 

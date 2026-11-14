@@ -6,20 +6,31 @@
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Controls.ViewerImportButtons">
 
-    <!-- Import DICOM files or a folder: the one definition used by the ribbon's Series group (Home tab) and the side
-         panel's Series tab. -->
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceSm}">
-        <Button Classes="Outline" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+    <!-- Import in the side panel's Series tab: one Primary "Import…" (DICOM files, a DICOMDIR or a ZIP) and a "⋯" menu
+         beside it with both ways to import. The ribbon has no import. -->
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+        <Button x:Name="ImportButton" Classes="Primary" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
             <StackPanel Classes="ButtonContent">
-                <LucideIcon Kind="FilePlus" />
-                <TextBlock Text="Import files…" />
+                <LucideIcon Kind="Upload" />
+                <TextBlock Text="Import…" />
             </StackPanel>
         </Button>
-        <Button Classes="Outline" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
-            <StackPanel Classes="ButtonContent">
-                <LucideIcon Kind="FolderOpen" />
-                <TextBlock Text="Import folder…" />
-            </StackPanel>
+        <Button x:Name="ImportMoreButton" Classes="Outline IconButton" ToolTip.Tip="More import options">
+            <LucideIcon Kind="Ellipsis" />
+            <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                    <MenuItem Header="Import files or a ZIP…" ToolTip.Tip="Import DICOM files, a DICOMDIR or a ZIP" Command="{Binding ImportFilesCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="FilePlus" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Import a folder…" ToolTip.Tip="Import a folder (subfolders included)" Command="{Binding ImportFolderCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </MenuFlyout>
+            </Button.Flyout>
         </Button>
     </StackPanel>
 </UserControl>

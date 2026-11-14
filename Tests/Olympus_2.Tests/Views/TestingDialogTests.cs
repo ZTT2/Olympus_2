@@ -308,4 +308,208 @@ public class TestingDialogTests
             finally { window.Close(); }
         }
     }
+
+    // ------------------------------------------------------------------ the test card and the footer, as in the sample (G6)
+
+    /// <summary>One test "kv" with two inputs that each have a target: drawn as one line per reading.</summary>
+    private static SuiteAssignment MultiReadingAssignment()
+    {
+        var definition = new SuiteDefinition
+        {
+            Tests =
+            {
+                new SuiteTest
+                {
+                    Id = "kv", Name = "kVp accuracy", Section = "Generator", Formula = "{a}+{b}", ResultUnit = "kV", Decimals = 1,
+                    Limits = new SuiteLimits { Min = "0", Max = "500" },
+                    Inputs =
+                    {
+                        new SuiteInput { Id = "a", Label = "80 kV station", Unit = "kV", Nominal = 80 },
+                        new SuiteInput { Id = "b", Label = "100 kV station", Unit = "kV", Nominal = 100 }
+                    }
+                }
+            }
+        };
+        return new SuiteAssignment(
+            new SuiteVersion { Id = 31, VersionNumber = 1, State = SuiteStates.Published, Definition = definition.ToJson() },
+            new Release { Id = 7, Name = "Spring", ReportTemplate = "standard" },
+            AssignmentSources.Default, null, null, null, new TestSuite { Name = "Radiographic survey" },
+            SuiteResolver.Resolve(definition, null, null));
+    }
+
+    private static T Named<T>(Control root, string name) where T : Control =>
+        root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
+    private static List<string?> VisibleTexts(Control root) =>
+        root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+
+    [AvaloniaFact]
+    public void A_single_reading_test_is_one_row_with_reading_limit_previous_and_chip_and_no_result_band()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            Stored(unit, signed: false); // the previous test: 5.00 mGy
+            var editor = OpenNew(site, unit);
+            var (view, window) = Show(editor);
+            try
+            {
+                var entry = editor.Tests.Single();
+                Assert.True(entry.IsSingleRow);
+                Assert.False(entry.HasReadingLines);
+                var card = Assert.Single(view.GetVisualDescendants().OfType<TestEntryCard>());
+                var row = Named<Grid>(card, "CardRow");
+
+                // The reading box is in the row, labelled with its unit.
+                var box = Assert.Single(row.GetVisualDescendants().OfType<TextBox>(), t => t.Classes.Contains("Reading") && t.IsEffectivelyVisible);
+                Assert.Same(entry.Inputs.Single(), box.DataContext);
+                Assert.Contains("Output", VisibleTexts(Named<ItemsControl>(card, "RowReading")));
+
+                // Limit and Previous at the row's right, then the result and its chip.
+                var limits = VisibleTexts(Named<StackPanel>(card, "RowLimits"));
+                Assert.Contains(limits, t => t?.StartsWith("Limit ", StringComparison.Ordinal) == true);
+                Assert.Contains("Previous 5.00 mGy", limits);
+                Assert.Contains(Named<Grid>(card, "RowResult").GetVisualDescendants().OfType<Border>(),
+                    b => b.Classes.Contains("StatusBadge") && b.IsEffectivelyVisible);
+
+                // The test's actions stay on the row: Walkthrough, Add Note and a visible Not performed box.
+                var actions = Named<StackPanel>(card, "RowActions");
+                Assert.Contains(actions.GetVisualDescendants().OfType<Button>(), b => ReferenceEquals(b.Command, entry.ShowWalkthroughCommand) && b.IsEffectivelyVisible);
+                Assert.Contains(actions.GetVisualDescendants().OfType<Button>(), b => ReferenceEquals(b.Command, entry.AddNoteCommand) && b.IsEffectivelyVisible);
+                Assert.Contains(actions.GetVisualDescendants().OfType<CheckBox>(), c => Equals(c.Content, "Not performed") && c.IsEffectivelyVisible);
+
+                // No per-input lines and no separate third "Result" band.
+                Assert.False(Named<ItemsControl>(card, "ReadingLines").IsEffectivelyVisible);
+                Assert.DoesNotContain("Result", VisibleTexts(card));
+                Assert.DoesNotContain("Limits", VisibleTexts(card));
+            }
+            finally { window.Close(); }
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_test_with_several_readings_shows_one_line_per_reading_under_the_header_row()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var assignment = MultiReadingAssignment();
+            var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, assignment.Resolved!,
+                TestSessionFactory.NewFromSuite(unit.id!.Value, "XR", "Annual survey", new DateTime(2026, 3, 1), "Physicist", assignment));
+            var (view, window) = Show(editor);
+            try
+            {
+                var entry = editor.Tests.Single();
+                Assert.False(entry.IsSingleRow);
+                Assert.True(entry.HasReadingLines);
+                var card = Assert.Single(view.GetVisualDescendants().OfType<TestEntryCard>());
+
+                Assert.False(Named<ItemsControl>(card, "RowReading").IsEffectivelyVisible);
+                var lines = Named<ItemsControl>(card, "ReadingLines");
+                Assert.True(lines.IsEffectivelyVisible);
+                Assert.Equal(2, lines.GetRealizedContainers().Count());
+                foreach (var input in entry.Inputs)
+                {
+                    var boxes = lines.GetVisualDescendants().OfType<TextBox>().Where(t => ReferenceEquals(t.DataContext, input) && t.IsEffectivelyVisible).ToList();
+                    Assert.Contains(boxes, t => t.Classes.Contains("Reading"));       // measured value
+                    Assert.Contains(boxes, t => !t.Classes.Contains("Reading"));      // target
+                }
+
+                // The result and its chip sit at the right of the header row.
+                Assert.Contains(Named<Grid>(card, "RowResult").GetVisualDescendants().OfType<Border>(),
+                    b => b.Classes.Contains("StatusBadge") && b.IsEffectivelyVisible);
+                Assert.DoesNotContain("Result", VisibleTexts(card));
+            }
+            finally { window.Close(); }
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_footer_progress_bar_is_tests_done_of_all_tests_and_the_keys_are_in_the_footer()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit);
+            var (view, window) = Show(editor);
+            try
+            {
+                var bar = Named<ProgressBar>(view, "SessionProgress");
+                Assert.Equal(0, bar.Value);
+                Assert.Equal(1, bar.Maximum);
+
+                Reading(editor).Value = "5";
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal(editor.DoneCount, (int)bar.Value);
+                Assert.Equal(1, bar.Value);
+                Assert.Equal("1 of 1 tests done", editor.ProgressText);
+
+                var footer = Named<Grid>(view, "FooterRow");
+                var keys = VisibleTexts(Named<StackPanel>(footer, "KeyHints"));
+                Assert.Equal(new[] { "Enter", "next reading", "Ctrl+S", "save draft", "Ctrl+Enter", "complete", "Esc", "close" }, keys);
+
+                // The group band under the tabs holds the Data menu.
+                Assert.Contains(Named<Grid>(view, "GroupBand").GetVisualDescendants().OfType<Button>(), b => b.Name == "DataMenuButton");
+            }
+            finally { window.Close(); }
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_tabs_are_labelled_as_in_the_sample()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var (view, window) = Show(OpenNew(site, unit));
+            try
+            {
+                var tabs = view.GetVisualDescendants().OfType<TabControl>().First().Items.OfType<TabItem>().Select(t => t.Header as string);
+                Assert.Equal(new[] { "Tests", "Walkthrough", "Summary", "Test equipment", "Images" }, tabs);
+            }
+            finally { window.Close(); }
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_Images_tab_has_an_Add_image_series_button_with_the_three_items_of_the_Data_menu()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit);
+            var (view, window) = Show(editor);
+            try
+            {
+                Assert.True(editor.CanLinkImages);
+                editor.SelectedTabIndex = TestSessionEditorViewModel.ImagesTab;
+                Dispatcher.UIThread.RunJobs();
+
+                var button = Named<Button>(view, "AddImageSeriesButton");
+                Assert.True(button.IsEffectivelyVisible);
+                Assert.True(HasText(button, "Add image series"));
+                var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+                menu.ShowAt(button);
+                Dispatcher.UIThread.RunJobs();
+                var items = menu.Items.OfType<MenuItem>().ToList();
+
+                Assert.Equal(new[]
+                {
+                    "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
+                    "Add image series from the unit library…",
+                }, items.Select(m => m.Header as string));
+                Assert.All(items, m => Assert.True(m.IsVisible && m.Icon is not null));
+                Assert.Same(editor.AddImageSeriesCommand, items[0].Command);
+                Assert.Equal("files", items[0].CommandParameter);
+                Assert.Same(editor.AddImageSeriesCommand, items[1].Command);
+                Assert.Equal("folder", items[1].CommandParameter);
+                Assert.Same(editor.AddFromUnitLibraryCommand, items[2].Command);
+                Assert.DoesNotContain(VisibleTexts(view), t => t?.Contains("from the Data menu", StringComparison.Ordinal) == true);
+                menu.Hide();
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally { window.Close(); }
+        }
+    }
 }

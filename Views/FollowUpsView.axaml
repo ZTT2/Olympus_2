@@ -9,32 +9,35 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
-    <Grid RowDefinitions="Auto,Auto,*">
+    <UserControl.Resources>
+        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources);
+             Follow-ups asks for more, its pane holds a form -->
+        <x:Double x:Key="FollowUpPaneMinWidth">560</x:Double>
+    </UserControl.Resources>
+    <!-- List page (sample "listPage"): the follow-ups on the left, the selected follow-up on the right (about 37 %, wider
+         than the other list pages at the user's request: its pane holds a form). No page title block: the shell's top bar
+         already names the page. -->
+    <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- Page header: title, one-line lead, counts -->
-        <Border Grid.Row="1" Classes="ScreenHeader Large">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackSm">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="Follow-ups" />
-                        <Border Classes="HelpTip" ToolTip.Tip="Use Retest Failed on the unit's Test Results tab to re-measure only the failed items; the retest is linked here."><LucideIcon Kind="Info" /></Border>
-                    </StackPanel>
-                    <TextBlock Classes="ScreenLead" Text="Every failed result from a completed test is listed here until it is resolved." />
-                </StackPanel>
-                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-            </Grid>
-        </Border>
-
-        <Grid Grid.Row="2" Classes="ScreenBody Sections" ColumnDefinitions="3*,1.2*">
+        <Grid Grid.Row="1" Classes="ScreenBody Sections">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="3*" MinWidth="{DynamicResource FollowUpPaneMinWidth}" />
+            </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #FollowUpFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Toolbar: filter and toggles on the left, reload on the right (follow-ups are created by failed tests, so there is no create action) -->
+                    <!-- Panel header: title, help, counts, filter and toggle; reload on the right (follow-ups are created by failed tests, so there is no create action) -->
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" Text="Follow-ups" />
+                                    <Border Classes="HelpTip" ToolTip.Tip="Every failed result from a completed test is listed here until it is resolved. Use Retest Failed on the unit's Test Results tab to re-measure only the failed items; the retest is linked here."><LucideIcon Kind="Info" /></Border>
+                                </StackPanel>
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
                                 <TextBox x:Name="FollowUpFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
                                          PlaceholderText="Filter by site, unit, test or responsible" Text="{Binding FilterText, Mode=TwoWay}">
                                     <TextBox.InnerRightContent>
@@ -88,10 +91,15 @@
                 </Grid>
             </Border>
 
+            <!-- Detail pane: header = the failed test; body = unit, severity and the form; footer = Resolve -->
             <Border Grid.Column="1" Classes="Panel">
-                <Grid RowDefinitions="Auto,*">
+                <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <TextBlock Classes="PanelTitle" Text="Follow-up" />
+                        <Panel>
+                            <TextBlock Classes="PanelTitle" Text="Follow-up" IsVisible="{Binding !HasSelected}" />
+                            <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSelected}"
+                                       Text="{Binding Selected.Issue.TestName}" ToolTip.Tip="{Binding Selected.Issue.TestName}" />
+                        </Panel>
                     </Border>
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelected}">
                         <LucideIcon Kind="ClipboardList" />
@@ -100,7 +108,6 @@
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource PanelPadding}">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="PageTitle" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
@@ -155,13 +162,6 @@
                             <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="e.g. collimator recalibrated by service; retest passed"
                                      IsReadOnly="{Binding !CanChange}" Text="{Binding Resolution}" />
-                            <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
-                                    Command="{Binding ResolveCommand}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="CircleCheck" />
-                                    <TextBlock Text="Resolve" />
-                                </StackPanel>
-                            </Button>
                             <TextBlock Classes="ErrorText"
                                        IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
 
@@ -226,9 +226,19 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
+                    <!-- Footer: the main action -->
+                    <Border Grid.Row="2" Classes="SectionFooter" IsVisible="{Binding HasSelected}">
+                        <Button Classes="Primary" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
+                                Command="{Binding ResolveCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="Resolve" />
+                            </StackPanel>
+                        </Button>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>
-        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

@@ -43,14 +43,14 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsHomeScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GoBackText))] private SuiteScreen? _previousScreen;
 
     /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab))] private int _pageTab;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar))] private int _pageTab;
 
     /// <summary>True on the Suites tab; the breadcrumb of the suite screens shows only there (Releases and Test Library are not suite screens).</summary>
     public bool IsSuitesTab => PageTab == 0;
@@ -191,7 +191,12 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         RefreshBreadcrumbs();
     }
 
-    partial void OnScreenChanged(SuiteScreen value) => RefreshBreadcrumbs();
+    partial void OnScreenChanged(SuiteScreen value)
+    {
+        RefreshBreadcrumbs();
+        // Back on the list: the preview picks up what changed on the suite screens (edits, problems, a new draft).
+        if (value == SuiteScreen.SuiteList) RefreshPreview(usedBy: true);
+    }
 
     partial void OnEditingLayerNameChanged(string? value) => RefreshBreadcrumbs();
 
@@ -262,6 +267,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _releases = new ReleasesViewModel();
         _list.PropertyChanged += OnListChanged;
         _list.BackCommand = BackToListCommand;
+        _list.OpenCommand = OpenSuiteCommand;
         _list.SubjectName = _list.SelectedSuite?.Name;
         Library = new LibraryViewModel { CurrentDraft = () => Draft };
         Library.PropertyChanged += OnLibraryPropertyChanged;
@@ -269,6 +275,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         RefreshBreadcrumbs();
         _openPage = new WeakReference<TestSuitesViewModel>(this);
         LoadDraft();
+        RefreshPreview(usedBy: true);
     }
 
     /// <summary>True when a draft suite version is open in the editor.</summary>
@@ -345,6 +352,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         Library?.RefreshDraftState();
         OnPropertyChanged(nameof(ActiveEditor));
         RefreshHome();
+        RefreshPreview();
         if (value is null && Screen is SuiteScreen.Home or SuiteScreen.Outline or SuiteScreen.EditTest or SuiteScreen.Scope or SuiteScreen.Preview or SuiteScreen.InputPages)
         {
             // The draft is gone (deleted, or the selection moved to a published version): there is nothing left to show on a draft screen.
@@ -357,7 +365,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedVersion)) LoadDraft();
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedSuite)) List.SubjectName = List.SelectedSuite?.Name;
-        if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite)) RefreshBreadcrumbs();
+        if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite))
+        {
+            RefreshBreadcrumbs();
+            RefreshPreview(usedBy: e.PropertyName == nameof(SuiteListViewModel.SelectedSuite));
+        }
     }
 
     private void LoadDraft()

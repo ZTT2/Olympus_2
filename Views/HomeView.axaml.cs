@@ -40,6 +40,13 @@ public partial class HomeView : UserControl
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        // Ctrl+Shift+Q (Cmd+Shift+Q on macOS) signs out: the same command as the account menu's Sign out.
+        if (e.Key == Key.Q && (e.KeyModifiers & KeyModifiers.Shift) != 0 && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        {
+            Main?.LogoutCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.K || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
         SearchBox.Focus();
         SearchBox.SelectAll();

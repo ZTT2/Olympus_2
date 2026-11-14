@@ -416,7 +416,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     private void CancelImport() => _importCts?.Cancel();
 
     /// <summary>
-    /// Opens *Save to unit…* for the active pane's series (or the one selected in the list); every imported series is
+    /// Opens the Save to unit dialog (ribbon: *Save series…*) for the active pane's series (or the one selected in the list); every imported series is
     /// listed so several can be saved together, with only that one ticked.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]

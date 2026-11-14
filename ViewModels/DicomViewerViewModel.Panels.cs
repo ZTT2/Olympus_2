@@ -79,11 +79,17 @@ public sealed partial class DicomViewerViewModel
     /// </summary>
     [ObservableProperty] private SidePanelTab _selectedSideTab = SidePanelTab.Series;
 
-    /// <summary>The selected side panel tab as its position in the tab strip (Series 0, Measurements 1, Profile 2, Header 3).</summary>
+    /// <summary>The side panel's tabs in the order the tab strip shows them: Series, Measurements, Header, then Profile.</summary>
+    public static IReadOnlyList<SidePanelTab> SideTabOrder => SideTabs;
+
+    private static readonly SidePanelTab[] SideTabs =
+        { SidePanelTab.Series, SidePanelTab.Measurements, SidePanelTab.Header, SidePanelTab.Profile };
+
+    /// <summary>The selected side panel tab as its position in the tab strip (<see cref="SideTabOrder"/>).</summary>
     public int SelectedSideTabIndex
     {
-        get => (int)SelectedSideTab;
-        set { if (value >= 0 && value <= 3) SelectedSideTab = (SidePanelTab)value; }
+        get => Array.IndexOf(SideTabs, SelectedSideTab);
+        set { if (value >= 0 && value < SideTabs.Length) SelectedSideTab = SideTabs[value]; }
     }
 
     partial void OnSelectedSideTabChanged(SidePanelTab value)

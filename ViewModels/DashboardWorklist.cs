@@ -1,10 +1,16 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The four groups of the Dashboard's worklist, one per attention tile.</summary>
+/// <summary>The kinds of row in the Dashboard's worklist; each attention tile filters to one of them.</summary>
 public enum AttentionKind
 {
     /// <summary>Units past their due date, or never tested (<see cref="DueItem.IsOverdue"/>).</summary>
@@ -16,8 +22,37 @@ public enum AttentionKind
     /// <summary>Test equipment whose calibration has expired.</summary>
     CalibrationExpired,
 
-    /// <summary>Test equipment whose calibration is due soon or not recorded.</summary>
-    CalibrationDue
+    /// <summary>
+    /// Test equipment whose calibration is due soon or not recorded. It has no tile of its own: its rows sit in the
+    /// "Test equipment calibration" group under the expired ones.
+    /// </summary>
+    CalibrationDue,
+
+    /// <summary>Open follow-ups (<see cref="TestIssue.IsOpen"/>).</summary>
+    FollowUp
+}
+
+/// <summary>What a worklist row's one labelled button does.</summary>
+public enum WorkAction
+{
+    /// <summary>"Start test": opens the unit on the Equipment Manager's Test Results tab.</summary>
+    StartTest,
+
+    /// <summary>"Schedule": adds the unit's test to the schedule (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
+    Schedule,
+
+    /// <summary>"Open": opens the page that owns the row (Test Equipment or Follow-ups).</summary>
+    Open
+}
+
+/// <summary>
+/// Where the Dashboard asks the shell to go: a page and, on the Equipment Manager, a site, unit and unit tab
+/// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>).
+/// </summary>
+public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null)
+{
+    /// <summary>The Equipment Manager's Test Results tab (the unit tab a test search result opens).</summary>
+    public const int TestResultsTab = 1;
 }
 
 /// <summary>
@@ -39,8 +74,8 @@ public sealed partial class AttentionTile : ObservableObject
     /// <summary>The tile's name, over its count.</summary>
     public string Label { get; }
 
-    /// <summary>One line under the count saying what it counts.</summary>
-    public string Hint { get; }
+    /// <summary>One line under the count saying what it counts (the follow-ups tile's changes with the data).</summary>
+    [ObservableProperty] private string _hint = string.Empty;
 
     /// <summary>The heading of this tile's group in the worklist.</summary>
     public string GroupTitle { get; }
@@ -60,44 +95,104 @@ public sealed partial class AttentionTile : ObservableObject
 
     public bool HasItems => Count > 0;
 
-    /// <summary>Overdue units and expired calibrations need action now; the two "due" tiles can be planned.</summary>
+    /// <summary>Overdue units and expired calibrations need action now; the "due" and follow-up tiles can be planned.</summary>
     public bool IsSevere => Kind is AttentionKind.Overdue or AttentionKind.CalibrationExpired;
 
-    /// <summary>A severe tile with items: error colour and "Urgent".</summary>
+    /// <summary>A severe tile with items: its count in the error colour.</summary>
     public bool IsUrgent => HasItems && IsSevere;
 
-    /// <summary>A "due" tile with items: warning colour and "Due soon".</summary>
+    /// <summary>A "due" or follow-up tile with items: its count in the warning colour.</summary>
     public bool IsWarning => HasItems && !IsSevere;
 
-    /// <summary>The word beside the tile's state icon, so the state is never shown by colour alone.</summary>
+    /// <summary>The state in a word (tooltip and screen readers), so the state is never shown by colour alone.</summary>
     public string StateWord => !HasItems ? "All clear" : IsSevere ? "Urgent" : "Due soon";
 
-    /// <summary>Tooltip and screen-reader name, e.g. "Overdue: 3. Click to show only these."</summary>
+    /// <summary>Tooltip and screen-reader name, e.g. "Overdue units: 3. Click to show only these."</summary>
     public string AccessibleName => $"{Label}: {Count}. " + (IsActive ? "Click to show everything again." : "Click to show only these.");
 }
 
 /// <summary>
-/// One row of the worklist: a unit due for testing (<see cref="Unit"/>) or a test equipment calibration
-/// (<see cref="Calibration"/>), with the texts the row shows.
+/// One row of the worklist: a unit due for testing (<see cref="Unit"/>), a test equipment calibration
+/// (<see cref="Calibration"/>) or an open follow-up (<see cref="FollowUp"/>), with the texts the row shows and its
+/// one labelled action.
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
-    DueItem? Unit = null, CalibrationDueItem? Calibration = null)
+    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null)
 {
-    /// <summary>A unit row offers "Add this test to your schedule".</summary>
+    /// <summary>A unit row can add its test to the schedule (the action of a due-soon row; an extra icon on an overdue row).</summary>
     public bool CanSchedule => Unit is not null;
 
+    /// <summary>An overdue row keeps "Add this test to your schedule" beside its Start test button.</summary>
+    public bool HasScheduleShortcut => CanSchedule && Action != WorkAction.Schedule;
+
     public bool HasDueText => !string.IsNullOrEmpty(DueText);
+
+    /// <summary>The status chip in the warning colour (anything not failed).</summary>
+    public bool IsWarning => !IsFail;
+
+    /// <summary>The row's one labelled button.</summary>
+    public WorkAction Action => Kind switch
+    {
+        AttentionKind.Overdue => WorkAction.StartTest,
+        AttentionKind.DueSoon => WorkAction.Schedule,
+        _ => WorkAction.Open
+    };
+
+    public string ActionLabel => Action switch
+    {
+        WorkAction.StartTest => "Start test",
+        WorkAction.Schedule => "Schedule",
+        _ => "Open"
+    };
+
+    /// <summary>Tooltip and screen-reader name of the action button, e.g. "Start test: GE AMX Navigate".</summary>
+    public string ActionTip => Action switch
+    {
+        WorkAction.StartTest => $"Open {Title} on its Test Results tab",
+        WorkAction.Schedule => "Add this test to your schedule",
+        _ => Kind == AttentionKind.FollowUp ? "Open the Follow-ups page" : "Open the Test Equipment page"
+    };
+
+    /// <summary>Where "Start test" and "Open" go; null for "Schedule", which stays on the Dashboard.</summary>
+    public DashboardDestination? Destination => Action switch
+    {
+        WorkAction.StartTest when Unit is not null =>
+            new DashboardDestination(ApplicationPageNames.EquipmentManager, Unit.Unit.SiteID, Unit.Unit.id, DashboardDestination.TestResultsTab),
+        WorkAction.Open => new DashboardDestination(Kind == AttentionKind.FollowUp
+            ? ApplicationPageNames.FollowUps
+            : ApplicationPageNames.TestEquipment),
+        _ => null
+    };
 
     public static WorkItem For(DueItem item) =>
         new(item.IsOverdue ? AttentionKind.Overdue : AttentionKind.DueSoon, item.UnitLabel, item.Detail, item.StateText,
             item.IsOverdue, $"Due {item.NextDueDisplay}", Unit: item);
 
     public static WorkItem For(CalibrationDueItem item) =>
-        new(item.IsExpired ? AttentionKind.CalibrationExpired : AttentionKind.CalibrationDue, item.Label, item.Detail,
+        new(item.IsExpired ? AttentionKind.CalibrationExpired : AttentionKind.CalibrationDue, item.Label,
+            string.IsNullOrWhiteSpace(item.Instrument.SerialNumber)
+                ? item.Detail
+                : string.Join(" · ", new[] { item.Detail, $"S/N {item.Instrument.SerialNumber}" }.Where(x => !string.IsNullOrWhiteSpace(x))),
             item.StateText, item.IsExpired, null, Calibration: item);
+
+    /// <summary>
+    /// An open follow-up: its test, then the unit and how long it has been open, or when the site was told.
+    /// A critical follow-up's chip is in the error colour.
+    /// </summary>
+    public static WorkItem For(TestIssue issue, Units? unit, DateTime today)
+    {
+        var days = Math.Max(0, (today.Date - issue.OpenedDate.Date).Days);
+        var when = issue.NotifiedDate is { } told
+            ? "site told " + told.ToString("d", CultureInfo.CurrentCulture)
+            : days == 1 ? "open 1 day" : $"open {days} days";
+        var detail = unit is null ? when : $"{ExportService.UnitLabel(unit)} · {when}";
+        var critical = issue.Severity == TestIssues.Critical;
+        return new WorkItem(AttentionKind.FollowUp, issue.TestName, detail, critical ? "Critical follow-up" : "Follow-up open",
+            critical, null, FollowUp: issue);
+    }
 }
 
-/// <summary>A titled group of the worklist (one per tile), e.g. "Overdue for testing (3)".</summary>
+/// <summary>A titled group of the worklist, e.g. "Overdue for testing (3)".</summary>
 public sealed record WorkGroup(AttentionKind Kind, string Title, IReadOnlyList<WorkItem> Items)
 {
     public string Header => $"{Title} ({Items.Count})";

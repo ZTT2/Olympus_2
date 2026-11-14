@@ -185,7 +185,7 @@ public class HomeSidebarTests
         // buttons of their own there.
         var buttons = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem).ToList();
         Assert.DoesNotContain(buttons, b => ToolTip.GetTip(b) is "Settings" or "Administration" or "Test Suites" or "Report Templates");
-        var account = buttons.Single(b => ToolTip.GetTip(b) as string == "Account");
+        var account = view.FindControl<Button>("AccountButton")!;
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
@@ -193,6 +193,13 @@ public class HomeSidebarTests
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
+        // The account button's second line is the access level; the job role moved to the tooltip.
+        Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.AccessLevelName);
+        Assert.Equal(AccessLevels.Name(AccessLevels.Administrator), main.AccessLevelName);
+        Assert.Equal(main.AccountTooltip, ToolTip.GetTip(account));
+        // Sign out shows its shortcut; Exit Olympus… shows none (Alt+F4 closes the window without asking).
+        Assert.Equal(new KeyGesture(Key.Q, KeyModifiers.Control | KeyModifiers.Shift), Entry("Sign out").InputGesture);
+        Assert.Equal(new KeyGesture(Key.F4, KeyModifiers.Alt), Entry("Exit Olympus…").InputGesture); // the window asks the same question on Alt+F4
         Assert.All(menu.Items.OfType<MenuItem>(), m => Assert.NotNull(m.Icon));
 
         menu.ShowAt(account);
@@ -214,6 +221,28 @@ public class HomeSidebarTests
         Assert.False(Entry("Administration").IsVisible);
         menu.Hide();
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_Shift_Q_signs_out_like_the_account_menu_item()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (main, _, view, window) = ShowSignedIn("Admin", "Admin");
+        try
+        {
+            var search = view.GetVisualDescendants().OfType<TextBox>().First();
+            search.Focus();
+            search.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent, Key = Key.Q, KeyModifiers = KeyModifiers.Control | KeyModifiers.Shift, Source = search
+            });
+            Assert.Null(main.CurrentUser);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

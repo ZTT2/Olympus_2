@@ -109,9 +109,13 @@ public class ViewTests
         var window = Show(view, 1200, 800);
         try
         {
+            Assert.NotNull(window.CaptureRenderedFrame());   // the Floorplan tab, where the editor opens
+
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.DetailsTab;
+            Dispatcher.UIThread.RunJobs();
             Assert.NotNull(window.CaptureRenderedFrame());
 
-            vm.SelectedTabIndex = 1;
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             Dispatcher.UIThread.RunJobs();
             var canvas = view.GetVisualDescendants().OfType<FloorplanCanvas>().Single();
             Assert.Same(vm.Floorplan, canvas.Model);
@@ -200,7 +204,7 @@ public class FloorplanCanvasInteractionTests
         var view = new ShieldingDesignEditorView { DataContext = vm };
         var window = new Window { Width = 1600, Height = 1400, Content = view };
         window.Show();
-        vm.SelectedTabIndex = 1;
+        vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
         Dispatcher.UIThread.RunJobs();
         var canvas = view.GetVisualDescendants().OfType<FloorplanCanvas>().Single();
         try
@@ -383,26 +387,24 @@ public class FloorplanCanvasInteractionTests
     }
 
     [AvaloniaFact]
-    public void The_mouse_wheel_zooms_the_floorplan_inside_the_editor_dialog()
+    public void The_mouse_wheel_zooms_the_floorplan_inside_the_editor_page()
     {
-        // In the app the editor is shown by a DialogHost, which can claim wheel events before
-        // they reach the canvas; zooming must still work there.
+        // In the app the editor is a page of the Shielding page, under the page's DialogHost (which spans the page and
+        // can claim wheel events before they reach the canvas); zooming must still work there.
         TestEnvironment.UseInvariantNumbers();
         var dialogs = new DialogManager();
-        dialogs.Register<ShieldingDesignEditorView, ShieldingDesignEditorViewModel>();
         var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, new Sites { Name = "S" },
             new Units { id = 1, Modality = Modalities.XRayRoom }, null, dialogs);
         var window = new Window
         {
             Width = 1600, Height = 1100,
-            Content = new Grid { Children = { new DialogHost { Manager = dialogs } } }
+            Content = new Grid { Children = { new ShieldingDesignEditorView { DataContext = vm }, new DialogHost { Manager = dialogs } } }
         };
         window.Show();
         try
         {
-            dialogs.CreateDialog(vm).Show();
             Dispatcher.UIThread.RunJobs();
-            vm.SelectedTabIndex = 1;
+            vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 

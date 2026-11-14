@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.Designer.SuitePreviewPane"
+             x:DataType="vm:TestSuitesViewModel">
+    <!-- The right panel of the suite list screen: the selected suite's tests, input pages, scope, releases, problems and outline.
+         Edit Draft (draft) or Open Suite (no draft) is the Primary; Open Suite always reaches the suite home and its other actions. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding HasPreview}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
+                        <TextBlock Classes="PanelTitle" Text="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewTitle}" />
+                        <TextBlock Classes="Secondary" Text="{Binding PreviewSubtitle}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <!-- The suite home: versions, New Draft, Scope, Preview, Publish and the rest -->
+                    <Button Grid.Column="1" x:Name="OpenSuiteButton" Classes="Outline" VerticalAlignment="Center"
+                            IsVisible="{Binding PreviewIsDraft}" Command="{Binding OpenSuiteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FolderOpen" />
+                            <TextBlock Text="Open Suite" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" x:Name="EditDraftButton" Classes="Primary" VerticalAlignment="Center"
+                            IsVisible="{Binding PreviewIsDraft}" Command="{Binding EditDraftCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pencil" />
+                            <TextBlock Text="Edit Draft" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" x:Name="OpenSuitePrimaryButton" Classes="Primary" VerticalAlignment="Center"
+                            IsVisible="{Binding PreviewIsNotDraft}" Command="{Binding OpenSuiteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FolderOpen" />
+                            <TextBlock Text="Open Suite" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" IsVisible="{Binding HasPreview}">
+                <Border Classes="SectionBody">
+                    <StackPanel Classes="StackMd">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                              ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Tests" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewTestsText}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Input pages" IsVisible="{Binding PreviewShowsPages}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewPageCount}" IsVisible="{Binding PreviewShowsPages}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Scope" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewScopeText}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Used by" IsVisible="{Binding PreviewHasUsedBy}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewUsedByText}" IsVisible="{Binding PreviewHasUsedBy}" />
+                        </Grid>
+
+                        <!-- Problems of the open draft (errors block publishing; warnings are acknowledged on the Publish screen) -->
+                        <Border Classes="Callout Warning" IsVisible="{Binding PreviewHasProblems}">
+                            <StackPanel Classes="StackSm">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="TriangleAlert" VerticalAlignment="Center" />
+                                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding PreviewProblemsTitle}" />
+                                </StackPanel>
+                                <TextBlock Classes="Body" Text="{Binding PreviewProblemsSummary}" />
+                                <TextBlock Classes="Hint" Text="{Binding PreviewFirstProblem}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewFirstProblem}" />
+                                <Button x:Name="GoToProblemsButton" Classes="Outline" HorizontalAlignment="Left"
+                                        Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Problems}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ListChecks" />
+                                        <TextBlock Text="Go To Problems" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="SectionLabel" Text="Outline" />
+                            <ItemsControl ItemsSource="{Binding PreviewOutline}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SuitePreviewOutlineRow">
+                                        <Border Classes="ZebraRow">
+                                            <Panel>
+                                                <TextBlock Classes="GroupLabel" Text="{Binding Text}" IsVisible="{Binding IsGroup}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Body" Text="{Binding Text}" IsVisible="{Binding IsTest}" TextTrimming="CharacterEllipsis" />
+                                            </Panel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <!-- No suite selected -->
+            <StackPanel Grid.Row="0" Grid.RowSpan="2" Classes="EmptyState" IsVisible="{Binding HasNoPreview}">
+                <LucideIcon Kind="ClipboardList" />
+                <TextBlock Text="Select a suite" />
+                <TextBlock Text="Its tests, scope and problems show here." />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

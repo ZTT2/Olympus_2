@@ -12,168 +12,146 @@
              x:Class="Olympus_2.Views.ShieldingView">
 
     <UserControl.Resources>
-        <!-- PROMOTE: FloorplanPreviewHeight (Theme.axaml): height of a floorplan preview in a summary pane. -->
+        <!-- PROMOTE: FloorplanPreviewHeight (Theme.axaml): height of the "no floor plan yet" box in a summary pane. -->
         <x:Double x:Key="FloorplanPreviewHeight">260</x:Double>
+        <!-- PROMOTE: FloorplanPreviewMaxHeight (Theme.axaml): the most a floor plan preview grows in a summary pane. -->
+        <x:Double x:Key="FloorplanPreviewMaxHeight">900</x:Double>
+        <!-- PROMOTE: SiteThumbWidth / SiteThumbHeight (Theme.axaml): the site photo thumbnail of a compact site band. -->
+        <x:Double x:Key="SiteThumbWidth">120</x:Double>
+        <x:Double x:Key="SiteThumbHeight">84</x:Double>
     </UserControl.Resources>
 
+    <UserControl.Styles>
+        <!-- PROMOTE: Border.GoalsBox (Controls.axaml): a small bordered reference box at the end of a site band. -->
+        <Style Selector="Border.GoalsBox">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+        </Style>
+    </UserControl.Styles>
+
     <!-- The same flow as the Equipment Manager: the site picker (the sites list taking the page) until a site is opened;
-         then the site band with its switcher on top, and three panes: the site's units, the selected unit's shielding
-         designs, and the selected design's summary with its verifications.
+         then the compact site band with its switcher on top, and three panes (about 30 / 30 / 40 %): the site's units,
+         the selected unit's designs, and the selected design's summary (floor plan, verifications, details, barriers).
          Icons (one icon, one meaning): Plus = create, Pencil = edit, FolderOpen = open, Eye = view a report in the
          viewer, FileDown = save as PDF, Trash = delete, RefreshCw = reload, X = cancel or clear, Ellipsis = more actions. -->
     <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
         <!-- ================= Site picker ================= -->
-        <Border Grid.Row="1" Classes="Panel" IsVisible="{Binding IsSitePickerOpen}"
-                controls:ListShortcuts.ReloadCommand="{Binding LoadSourceCommand}"
-                controls:ListShortcuts.OpenCommand="{Binding OpenSelectedSiteCommand}"
-                controls:ListShortcuts.FilterBox="{Binding #SiteFilter}">
-            <Grid RowDefinitions="Auto,*">
-                <Border Grid.Row="0" Classes="PanelHeader">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="Sites" />
-                            <TextBlock Classes="Hint" Text="Choose a site to see its units and their shielding designs." />
-                        </StackPanel>
-                        <TextBox Grid.Column="1" x:Name="SiteFilter"
-                                 MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                 MaxWidth="{DynamicResource SearchBoxWidth}"
-                                 HorizontalAlignment="Left"
-                                 VerticalContentAlignment="Center"
-                                 Text="{Binding SiteFilterString, Mode=TwoWay}"
-                                 PlaceholderText="Filter by name, shortcode, facility or state">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                            </TextBox.InnerRightContent>
-                        </TextBox>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <Button Classes="Primary" ToolTip.Tip="Open the selected site: its units and their shielding designs (Enter)"
-                                    IsEnabled="{Binding FacilitySelected}"
-                                    Command="{Binding OpenSelectedSiteCommand}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="ArrowRight" />
-                                    <TextBlock Text="Open Site" />
-                                </StackPanel>
-                            </Button>
-                            <Rectangle Classes="VDivider Toolbar" />
-                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
-                                    Command="{Binding LoadSourceCommand}">
-                                <LucideIcon Kind="RefreshCw" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-                <TreeDataGrid Grid.Row="1"
-                              Name="SiteDataGrid"
-                              Source="{Binding Source}"
-                              SelectionMode="Row" />
-                <StackPanel Grid.Row="1" Classes="EmptyState">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="NoSitesMatch" />
-                            <Binding Path="!Loading.HasError" />
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <LucideIcon Kind="Search" />
-                    <TextBlock Text="No sites match the filter" />
-                    <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearSiteFilterCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="X" />
-                            <TextBlock Text="Clear Filter" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                <StackPanel Grid.Row="1" Classes="EmptyState">
-                    <StackPanel.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="HasNoSites" />
-                            <Binding Path="!Loading.HasError" />
-                        </MultiBinding>
-                    </StackPanel.IsVisible>
-                    <LucideIcon Kind="Hospital" />
-                    <TextBlock Text="No sites yet" />
-                    <TextBlock Classes="Hint" Text="Add sites in the Equipment Manager." />
-                </StackPanel>
-            </Grid>
-        </Border>
+        <!-- Site picker: site cards (Shared/SitePicker), the same control as the Equipment Manager's -->
+        <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
+                          Cards="{Binding SiteCards}"
+                          OpenCommand="{Binding OpenSiteCommand}"
+                          ReloadCommand="{Binding LoadSourceCommand}"
+                          FilterText="{Binding SiteFilterString, Mode=TwoWay}"
+                          States="{Binding SiteStates}"
+                          SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
+                          SummaryText="{Binding SiteSummaryText}"
+                          ClearFilterCommand="{Binding ClearSiteFilterCommand}"
+                          EmptyHint="Sites are added on the Equipment Manager page."
+                          ShowEmptyStates="{Binding !Loading.HasError}" />
 
         <!-- ================= Open site: band, units, designs, design summary ================= -->
-        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSiteOpen}">
+        <!-- Hidden while a design is open: the design editor takes the page (below), and closing it shows this again
+             with the same site, unit and design selected. -->
+        <Grid Grid.Row="1" Name="OpenSiteContent" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+            <Grid.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsSiteOpen" />
+                    <Binding Path="!IsDesignEditorOpen" />
+                </MultiBinding>
+            </Grid.IsVisible>
 
-            <views:SiteBand Grid.Row="0"
-                            Photo="{Binding SitePhoto}"
-                            Address="{Binding SiteAddress}"
-                            ParentFacility="{Binding ParentFacility}"
-                            Shortcode="{Binding Shortcode}"
-                            TestStatus="{Binding TestStatus}"
-                            PrimaryPhysicist="{Binding SiteOwner}"
-                            BackCommand="{Binding ShowSitePickerCommand}">
-                <views:SiteBand.Switcher>
-                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}"
-                              ItemsSource="{Binding SiteList}"
-                              SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
-                              ToolTip.Tip="Change site"
-                              AutomationProperties.Name="Site">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:Sites">
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </views:SiteBand.Switcher>
-
-                <views:SiteBand.Summary>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXl}">
-                        <!-- The site's shielding counts -->
-                        <StackPanel MinWidth="{DynamicResource SideColumnMinWidth}">
-                            <TextBlock Classes="GroupLabel" Text="SHIELDING AT SITE" />
-                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Shielded units" ToolTip.Tip="X-ray, fluoroscopy, CT, mammography, gamma camera and PET units at this site" />
-                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding SiteUnitCount}" />
-                            </Grid>
-                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
-                                <TextBlock Text="Shielding designs" />
-                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding SiteDesignCount}" />
-                            </Grid>
+            <!-- Site band, one compact row (sample siteBand). Built inline for now; unify with Views/Shared/SiteBand later. -->
+            <Border Grid.Row="0" Name="ShieldingSiteBand" Classes="Panel Padded">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+                    <Button Grid.Column="0" Classes="Ghost" VerticalAlignment="Center"
+                            ToolTip.Tip="Back to the list of sites"
+                            Command="{Binding ShowSitePickerCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="All sites" />
                         </StackPanel>
+                    </Button>
 
-                        <Rectangle Classes="VDivider" />
+                    <Border Grid.Column="1" Classes="PhotoFrame" VerticalAlignment="Center"
+                            Width="{DynamicResource SiteThumbWidth}" Height="{DynamicResource SiteThumbHeight}">
+                        <Grid>
+                            <Image Source="{Binding SitePhoto}" Stretch="UniformToFill" IsVisible="{Binding SiteImageExists}" />
+                            <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeMd}"
+                                        Foreground="{DynamicResource MutedColor}"
+                                        IsVisible="{Binding !SiteImageExists}" />
+                        </Grid>
+                    </Border>
 
-                        <!-- Quick reference: the design goals of the selected design's calculation method -->
-                        <StackPanel MinWidth="{DynamicResource SideColumnMinWidth}">
-                            <TextBlock Classes="GroupLabel" Text="{Binding DesignGoals.Title}" />
-                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto" IsVisible="{Binding DesignGoals.ShowValues}">
-                                <TextBlock Text="Controlled areas" />
-                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DesignGoals.Controlled}" />
-                            </Grid>
-                            <Grid Classes="CountRow" ColumnDefinitions="*,Auto" IsVisible="{Binding DesignGoals.ShowValues}">
-                                <TextBlock Text="Uncontrolled areas" />
-                                <TextBlock Grid.Column="1" Classes="Count" Text="{Binding DesignGoals.Uncontrolled}" />
-                            </Grid>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" MaxWidth="{DynamicResource SearchBoxWidth}"
-                                       Text="{Binding DesignGoals.Hint}" />
-                        </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                        <TextBlock Classes="GroupLabel" Text="SITE" />
+                        <ComboBox MinWidth="{DynamicResource ComboMinWidth}"
+                                  ItemsSource="{Binding SiteList}"
+                                  SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
+                                  ToolTip.Tip="{Binding SiteFactsTip}"
+                                  AutomationProperties.Name="Site">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:Sites">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
-                </views:SiteBand.Summary>
-            </views:SiteBand>
 
-            <Grid Grid.Row="1" ColumnDefinitions="6*,7*,9*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <Grid Grid.Column="3" ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" VerticalAlignment="Center"
+                          ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Address" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding SiteAddress}"
+                                   Text="{Binding SiteAddress, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="FieldLabel" Text="Contact" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding ContactText}"
+                                   Text="{Binding ContactText, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Facility" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding ParentFacility}"
+                                   Text="{Binding ParentFacility, TargetNullValue='—'}" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="FieldLabel" Text="Phone" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding ContactPhone, TargetNullValue='—'}" />
+                    </Grid>
+
+                    <!-- Quick reference: the design goals of the selected design's calculation method (NCRP 147 when none) -->
+                    <Border Grid.Column="4" Classes="GoalsBox" VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding DesignGoals.Hint}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Hint" Text="{Binding DesignGoalsTitle}" />
+                            <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis"
+                                       MaxWidth="{DynamicResource SearchBoxWidth}"
+                                       Text="{Binding DesignGoalsLine}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" ColumnDefinitions="3*,3*,4*" ColumnSpacing="{DynamicResource SpaceLg}">
 
                 <!-- ================= Units ================= -->
                 <Border Grid.Column="0" Classes="Panel">
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Units" />
-                                <CheckBox Grid.Column="1"
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Units" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding SiteUnitCountText}" />
+                                </StackPanel>
+                                <CheckBox Grid.Column="2"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding ShieldedModalitiesOnly}"
                                           ToolTip.Tip="Show only units whose rooms need shielding: x-ray, fluoroscopy, CT, mammography, gamma camera and PET (hides MRI, ultrasound and others)"
-                                          Content="Shielded modalities" />
+                                          Content="Shielded modalities only" />
                             </Grid>
                         </Border>
-                        <TreeDataGrid Grid.Row="1" Source="{Binding SourceUnit}" SelectionMode="Row" />
+                        <TreeDataGrid Grid.Row="1" Name="UnitGrid" Source="{Binding SourceUnit}" SelectionMode="Row" />
                         <StackPanel Grid.Row="1" Classes="EmptyState">
                             <StackPanel.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -187,17 +165,20 @@
                     </Grid>
                 </Border>
 
-                <!-- ================= Shielding designs for the selected unit ================= -->
+                <!-- ================= Designs of the selected unit ================= -->
                 <Border Grid.Column="1" Classes="Panel"
                         controls:ListShortcuts.AddCommand="{Binding NewDesignCommand}"
                         controls:ListShortcuts.EditCommand="{Binding EditDesignCommand}"
                         controls:ListShortcuts.DeleteCommand="{Binding DeleteDesignCommand}"
                         controls:ListShortcuts.OpenCommand="{Binding ViewDesignCommand}">
-                    <Grid RowDefinitions="Auto,Auto,*">
+                    <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Shielding Designs" />
-                                <Button Grid.Column="1" Classes="Primary" ToolTip.Tip="Create a new shielding design for the selected unit (Ctrl+N)"
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Designs" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding SiteDesignCountText}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Create a new shielding design for the selected unit (Ctrl+N)"
                                         IsEnabled="{Binding UnitSelected}"
                                         Command="{Binding NewDesignCommand}">
                                     <StackPanel Classes="ButtonContent">
@@ -208,53 +189,19 @@
                             </Grid>
                         </Border>
 
-                        <!-- The selected unit (placeholder icon when it has no photo) -->
-                        <Grid Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding UnitSelected}"
-                              ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                            <Border Grid.Column="0" Classes="PhotoFrame" VerticalAlignment="Top"
-                                    Width="{DynamicResource PhotoSizeSmall}" Height="{DynamicResource PhotoSizeSmall}">
-                                <Grid>
-                                    <Image Source="{Binding UnitPhoto}" Stretch="UniformToFill"
-                                           IsVisible="{Binding UnitImageExists}" />
-                                    <LucideIcon Kind="Monitor" Size="{DynamicResource IconSizeLg}"
-                                                Foreground="{DynamicResource MutedColor}"
-                                                IsVisible="{Binding !UnitImageExists}" />
-                                </Grid>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
-                                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="GroupLabel" Text="UNIT" />
-                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis"
-                                               ToolTip.Tip="{Binding SelectedUnitTitle}"
-                                               Text="{Binding SelectedUnitTitle}" />
-                                    <TextBlock Classes="Secondary" Text="{Binding SelectedUnitModality}" />
-                                </StackPanel>
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Room" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis"
-                                               Text="{Binding SelectedUnitRoom, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Department" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextTrimming="CharacterEllipsis"
-                                               Text="{Binding SelectedUnitDepartment, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Designs" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding UnitDesignCount}" />
-                                </Grid>
-                            </StackPanel>
-                        </Grid>
-
-                        <TreeDataGrid Grid.Row="2"
+                        <TreeDataGrid Grid.Row="1"
                                       Name="DesignGrid"
                                       Source="{Binding SourceDesign}"
-                                      SelectionMode="Row" />
+                                      SelectionMode="Row"
+                                      IsVisible="{Binding UnitSelected}" />
 
-                        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                             <LucideIcon Kind="Monitor" />
-                            <TextBlock Text="Select a unit to see its shielding designs" />
+                            <TextBlock Text="Select a unit" />
+                            <TextBlock Classes="Hint" Text="Its shielding designs list here." />
                         </StackPanel>
 
-                        <StackPanel Grid.Row="2" Classes="EmptyState">
+                        <StackPanel Grid.Row="1" Classes="EmptyState">
                             <StackPanel.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                     <Binding Path="ShowEmptyDesigns" />
@@ -262,7 +209,7 @@
                                 </MultiBinding>
                             </StackPanel.IsVisible>
                             <LucideIcon Kind="ShieldHalf" />
-                            <TextBlock Text="No shielding designs for this unit" />
+                            <TextBlock Text="No designs for this unit" />
                             <Button Classes="Outline" HorizontalAlignment="Center"
                                     Command="{Binding NewDesignCommand}">
                                 <StackPanel Classes="ButtonContent">
@@ -277,20 +224,18 @@
                 <!-- ================= Selected design summary ================= -->
                 <Border Grid.Column="2" Classes="Panel">
                     <Grid RowDefinitions="Auto,*">
-                        <Border Grid.Row="0" Classes="PanelHeader">
+                        <Border Grid.Row="0" Classes="PanelHeader" IsVisible="{Binding DesignSelected}">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center"
-                                           IsVisible="{Binding !DesignSelected}" Text="Design Summary" />
-                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
-                                            IsVisible="{Binding DesignSelected}">
-                                    <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis"
-                                               ToolTip.Tip="{Binding DesignName}" Text="{Binding DesignName}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding DesignRevision}" />
-                                        <Border Classes="StatusBadge Neutral" Classes.Accent="{Binding DesignIsApproved}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
+                                        <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding DesignName}" Text="{Binding DesignName}" />
+                                        <Border Grid.Column="1" Classes="StatusBadge Neutral" Classes.Accent="{Binding DesignIsApproved}"
+                                                VerticalAlignment="Center">
                                             <TextBlock Text="{Binding DesignStatus, TargetNullValue='No status'}" />
                                         </Border>
-                                    </StackPanel>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding DesignRevisionText}" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Center"
                                         IsEnabled="{Binding DesignSelected}"
@@ -344,58 +289,40 @@
                             </Grid>
                         </Border>
 
-                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !DesignSelected}">
+                        <StackPanel Grid.Row="0" Grid.RowSpan="2" Classes="EmptyState" IsVisible="{Binding !DesignSelected}">
                             <LucideIcon Kind="ShieldHalf" />
-                            <TextBlock Text="Select a design to preview it" />
-                            <TextBlock Classes="Hint" Text="Its verifications, barriers and floorplan show here." />
+                            <TextBlock Text="Select a design" />
+                            <TextBlock Classes="Hint" Text="Its floor plan, barriers and verifications open here." />
                         </StackPanel>
 
-                        <ScrollViewer Grid.Row="1" IsVisible="{Binding DesignSelected}"
+                        <ScrollViewer Grid.Row="1" Name="DesignSummaryScroller" IsVisible="{Binding DesignSelected}"
                                       HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
 
-                                <!-- Shielding verifications of this design -->
+                                <!-- The floor plan, as large as the pane allows (keeps its aspect) -->
+                                <Border Name="FloorplanPreview" Classes="PhotoFrame" IsVisible="{Binding HasDesignFloorplan}">
+                                    <Image Source="{Binding DesignFloorplan}" Stretch="Uniform"
+                                           MaxHeight="{DynamicResource FloorplanPreviewMaxHeight}"
+                                           Margin="{DynamicResource CardPadding}" />
+                                </Border>
+                                <Border Classes="PhotoFrame" MinHeight="{DynamicResource FloorplanPreviewHeight}"
+                                        IsVisible="{Binding !HasDesignFloorplan}">
+                                    <StackPanel Classes="EmptyState">
+                                        <LucideIcon Kind="LayoutGrid" />
+                                        <TextBlock Text="No floor plan yet" />
+                                        <TextBlock Classes="Hint" Text="Draw it in the design (Open Design)." />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Shielding verifications of this design: one row each, with Open and a "⋯" menu -->
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="VERIFICATIONS" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <Button Classes="Outline" ToolTip.Tip="Start a new shielding verification (the design needs barriers) (Ctrl+N)"
-                                                    IsEnabled="{Binding HasDesignBarriers}"
-                                                    Command="{Binding NewVerificationCommand}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="Plus" />
-                                                    <TextBlock Text="Start Verification" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Classes="Outline IconButton" ToolTip.Tip="Open the selected verification (Enter)"
-                                                    IsEnabled="{Binding VerificationSelected}"
-                                                    Command="{Binding OpenVerificationCommand}">
-                                                <LucideIcon Kind="FolderOpen" />
-                                            </Button>
-                                            <Button Classes="Outline IconButton" ToolTip.Tip="Open the selected shielding verification report in the viewer"
-                                                    IsEnabled="{Binding VerificationSelected}"
-                                                    Command="{Binding ViewVerificationReportCommand}">
-                                                <LucideIcon Kind="Eye" />
-                                            </Button>
-                                            <Button Classes="Outline IconButton" ToolTip.Tip="Save the selected shielding verification as a PDF"
-                                                    IsEnabled="{Binding VerificationSelected}"
-                                                    Command="{Binding GenerateVerificationReportCommand}" CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="FileDown" />
-                                            </Button>
-                                            <Rectangle Classes="VDivider Toolbar" />
-                                            <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected verification (not when signed) (Delete)"
-                                                    IsEnabled="{Binding CanDeleteVerification}"
-                                                    Command="{Binding DeleteVerificationCommand}">
-                                                <LucideIcon Kind="Trash" />
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="SectionLabel" Text="Verifications" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasDesignBarriers}"
                                                Text="Add barriers to the design before starting a verification." />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ShowNoVerificationsHint}"
                                                Text="No verifications yet. Use Start Verification to survey the installed barriers against this design." />
-                                    <ListBox ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
+                                    <ListBox Name="VerificationRows"
+                                             ItemsSource="{Binding VerificationList}" SelectedItem="{Binding SelectedVerification}"
                                              IsVisible="{Binding HasVerifications}"
                                              BorderThickness="0"
                                              controls:ListShortcuts.AddCommand="{Binding NewVerificationCommand}"
@@ -403,55 +330,100 @@
                                              controls:ListShortcuts.OpenCommand="{Binding OpenVerificationCommand}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:VerificationListRow">
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" ToolTip.Tip="{Binding ResultReason}">
-                                                    <Ellipse Grid.Column="0" Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" Fill="{Binding ResultBrush}" VerticalAlignment="Center" />
-                                                    <StackPanel Grid.Column="1">
-                                                        <TextBlock Classes="ItemTitle">
-                                                            <Run Text="{Binding DateText}" />
-                                                            <Run Text=" · " />
-                                                            <Run Text="{Binding ResultText}" />
-                                                        </TextBlock>
-                                                        <TextBlock Classes="Hint" Text="{Binding MethodText}" />
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                        <TextBlock Classes="RowTitle" Text="{Binding DateText}" />
+                                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding MethodText}" Text="{Binding MethodText}" />
                                                     </StackPanel>
+                                                    <ContentControl Grid.Column="1" VerticalAlignment="Center"
+                                                                    Content="{Binding Converter={x:Static vm:ShieldingViewModel.VerificationResultChip}}" />
                                                     <Border Grid.Column="2" Classes="StatusBadge Neutral" Classes.Accent="{Binding StatusIsFinal}"
                                                             VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding StatusText}" />
                                                     </Border>
+                                                    <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
+                                                            ToolTip.Tip="Open this verification (Enter)"
+                                                            Command="{Binding $parent[views:ShieldingView].((vm:ShieldingViewModel)DataContext).OpenVerificationCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            Content="Open" />
+                                                    <Button Grid.Column="4" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                                            ToolTip.Tip="More actions for this verification">
+                                                        <LucideIcon Kind="Ellipsis" />
+                                                        <!-- The menu opens in a popup, outside the page's visual tree: its items reach the page
+                                                             through the list by name (#VerificationRows), not $parent[views:ShieldingView]. -->
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                <MenuItem Header="View report"
+                                                                          ToolTip.Tip="Open the shielding verification report in the viewer"
+                                                                          Command="{Binding #VerificationRows.((vm:ShieldingViewModel)DataContext).ViewVerificationReportCommand}"
+                                                                          CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <MenuItem Header="Save as PDF…"
+                                                                          ToolTip.Tip="Save the shielding verification as a PDF"
+                                                                          Command="{Binding #VerificationRows.((vm:ShieldingViewModel)DataContext).GenerateVerificationReportCommand}"
+                                                                          CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <Separator />
+                                                                <MenuItem Header="Delete verification…" Classes="Destructive" InputGesture="Delete"
+                                                                          ToolTip.Tip="Delete this verification (not when signed)"
+                                                                          IsEnabled="{Binding !Verification.IsSigned}"
+                                                                          Command="{Binding #VerificationRows.((vm:ShieldingViewModel)DataContext).DeleteVerificationCommand}"
+                                                                          CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
+                                    <Button Classes="Outline" HorizontalAlignment="Left"
+                                            ToolTip.Tip="Start a new shielding verification (the design needs barriers) (Ctrl+N)"
+                                            IsEnabled="{Binding HasDesignBarriers}"
+                                            Command="{Binding NewVerificationCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Plus" />
+                                            <TextBlock Text="Start Verification" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
 
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Design type" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding DesignType, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Designer" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding DesignDesigner, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Workload distribution" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding DesignWorkloadDistribution, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding DesignWorkload, TargetNullValue='—'}" />
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Last modified" />
-                                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
-                                               Text="{Binding DesignModified, TargetNullValue='—'}" />
-                                </Grid>
-
-                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasDesignFloorplan}">
-                                    <TextBlock Classes="GroupLabel" Text="FLOORPLAN" />
+                                <!-- The design's properties, barriers and notes (lower in the scroll) -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="Details" />
                                     <Rectangle Classes="HDivider" />
-                                    <Border Classes="PhotoFrame" Height="{DynamicResource FloorplanPreviewHeight}">
-                                        <Image Source="{Binding DesignFloorplan}" Stretch="Uniform" Margin="{DynamicResource CardPadding}" />
-                                    </Border>
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                          ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Design type" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue"
+                                                   Text="{Binding DesignType, TargetNullValue='—'}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Designer" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue"
+                                                   Text="{Binding DesignDesigner, TargetNullValue='—'}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Workload distribution" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue"
+                                                   Text="{Binding DesignWorkloadDistribution, TargetNullValue='—'}" />
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Total workload" />
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue"
+                                                   Text="{Binding DesignWorkload, TargetNullValue='—'}" />
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Last modified" />
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue"
+                                                   Text="{Binding DesignModified, TargetNullValue='—'}" />
+                                    </Grid>
                                 </StackPanel>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="BARRIERS" />
+                                    <TextBlock Classes="SectionLabel" Text="Barriers" />
                                     <Rectangle Classes="HDivider" />
                                     <TextBlock Classes="Hint" IsVisible="{Binding !HasDesignBarriers}"
                                                Text="No barriers defined yet." />
@@ -481,7 +453,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                    <TextBlock Classes="SectionLabel" Text="Notes" />
                                     <Rectangle Classes="HDivider" />
                                     <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
                                         <TextBlock Classes="Body" TextWrapping="Wrap"
@@ -494,6 +466,17 @@
                 </Border>
             </Grid>
         </Grid>
+
+        <!-- ================= Design editor: a full page while a design is open (sample shieldEditor) ================= -->
+        <ContentControl Grid.Row="1" Name="DesignEditorHost"
+                        Content="{Binding DesignEditor}"
+                        IsVisible="{Binding IsDesignEditorOpen}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
+                    <views:ShieldingDesignEditorView />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />

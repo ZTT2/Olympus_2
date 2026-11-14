@@ -172,7 +172,7 @@
                         Classes="Ghost SidebarAccountButton"
                         Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
                         Margin="{DynamicResource SidebarFooterMargin}"
-                        ToolTip.Tip="Account">
+                        ToolTip.Tip="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).AccountTooltip}">
                     <Grid ColumnDefinitions="Auto,*">
                         <Border Grid.Column="0" Classes="Avatar Large">
                             <TextBlock Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Initials}" />
@@ -187,7 +187,7 @@
                                        Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).UsersName}" />
                             <TextBlock Classes="Hint"
                                        TextTrimming="CharacterEllipsis"
-                                       Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CurrentUser.Role}" />
+                                       Text="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).AccessLevelName}" />
                         </StackPanel>
                     </Grid>
                     <Button.Flyout>
@@ -204,12 +204,12 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator />
-                            <MenuItem Header="Sign out" Click="OnLogoutClick">
+                            <MenuItem Header="Sign out" InputGesture="Ctrl+Shift+Q" Click="OnLogoutClick">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Exit Olympus…" Classes="Destructive" Click="OnExitClick">
+                            <MenuItem Header="Exit Olympus…" Classes="Destructive" Click="OnExitClick" InputGesture="Alt+F4">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="Power" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>

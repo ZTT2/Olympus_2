@@ -248,10 +248,11 @@ public class ViewerPolishTests
             var panel = view.GetVisualDescendants().OfType<ViewerSidePanelView>().Single();
             var tabs = panel.GetVisualDescendants().OfType<TabControl>().Single();
 
+            // Tab strip order: Series 0, Measurements 1, Header 2, Profile 3.
             vm.SelectedSideTab = SidePanelTab.Profile;
-            Assert.Equal(2, tabs.SelectedIndex);
+            Assert.Equal(3, tabs.SelectedIndex);
 
-            tabs.SelectedIndex = 3;
+            tabs.SelectedIndex = 2;
             Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
         }
         finally
@@ -349,7 +350,7 @@ public class ViewerPolishTests
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t);
-        vm.SelectedRibbonTab = 2;                                          // Image: the Window group
+        vm.SelectedRibbonTab = 0;                                          // Home: the Window group
         var (window, view) = Show(vm);
         try
         {

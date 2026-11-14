@@ -44,16 +44,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         _notify = notify;
         IsReadOnly = readOnly;
         RegisterSuiteViewer();
-        SessionSource = new FlatTreeDataGridSource<TestSession>(Sessions)
-            .WithTextColumn("Date", s => s.TestDateDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Type", s => s.TestType, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Physicist", s => s.Physicist, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Status", s => s.Status, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Result", s => s.OverallResult, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Signed", s => s.IsSigned ? $"{s.SignedBy}{(s.Version > 1 ? $" (v{s.Version})" : "")}" : "—",
-                o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
-            .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })
-            .WithTextColumn("Report", s => s.DeliveryDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; });
+        SessionSource = BuildSessionSource();
         SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
         _ = new WeakThemeSubscription<UnitTestingViewModel>(this, vm => vm.RedrawChartsForTheme());
     }

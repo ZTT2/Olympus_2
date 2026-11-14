@@ -304,7 +304,7 @@ public sealed class SuiteNavigationTests : IDisposable
         await page.OpenSuiteCommand.ExecuteAsync(null);
         var cards = page.Home!.Cards;
 
-        Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview and Try", "Problems", "Publish" }, cards.Select(c => c.Title).ToArray());
+        Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview", "Publish" }, cards.Select(c => c.Title).ToArray());
         var inputPages = cards[1];
         Assert.True(page.Home.InputPagesAvailable);
         Assert.True(inputPages.IsAvailable);

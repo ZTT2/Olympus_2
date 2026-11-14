@@ -273,9 +273,13 @@ public class WorkStateAndChartsTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            window.GetVisualDescendants().OfType<Expander>().Single().IsExpanded = true;                // the Charts panel starts collapsed
+            // Every chart is in the flyout of the Charts button (Units by modality panel).
+            var chartsButton = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Charts");
+            chartsButton.Flyout!.ShowAt(chartsButton);
             Dispatcher.UIThread.RunJobs();
-            var dropdown = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
+            var flyout = (Control)((Flyout)chartsButton.Flyout).Content!;
+            var dropdown = flyout.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
             Assert.Equal(dashboard.Charts.Count, dropdown.ItemCount);
             Assert.Equal(-1, dropdown.SelectedIndex);
 
