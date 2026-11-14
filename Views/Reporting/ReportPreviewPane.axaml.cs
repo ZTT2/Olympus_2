@@ -17,6 +17,8 @@ public partial class ReportPreviewPane : UserControl
         InitializeComponent();
         // Tunnel: the scroll viewer would otherwise scroll on the wheel before the page could zoom.
         PreviewScroll.AddHandler(PointerWheelChangedEvent, OnPreviewWheel, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // Holding the middle mouse button and dragging moves a zoomed page about.
+        Controls.MiddleDragPan.Attach(PreviewScroll);
     }
 
     private void OnPreviewWheel(object? sender, PointerWheelEventArgs e)

@@ -43,6 +43,8 @@ public partial class DocumentViewerView : UserControl
         // event that says whether the reader was already at the edge of the page. Handled events too: the dialog host
         // can claim wheel events before they get here.
         DocumentScroll.AddHandler(PointerWheelChangedEvent, OnDocumentWheel, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // Holding the middle mouse button and dragging moves a zoomed page about.
+        Controls.MiddleDragPan.Attach(DocumentScroll);
     }
 
     private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)
