@@ -175,6 +175,15 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <!-- Delete (administrators, where the host deletes): last in the dialog, after everything that is kept -->
+                <Button x:Name="DeleteTaskButton" Classes="Destructive" HorizontalAlignment="Left" IsVisible="{Binding CanDelete}"
+                        Command="{Binding RequestDeleteCommand}" ToolTip.Tip="Delete this task and its images. You are asked to confirm.">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Trash" />
+                        <TextBlock Text="Delete Task…" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </ScrollViewer>
 

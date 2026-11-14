@@ -422,7 +422,7 @@ public class TaskBoardTests
 
         Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(defaultBoard.Id, true, admin));
         Assert.Throws<UnauthorizedAccessException>(() => TaskBoardManager.SetClosed(id, true, physicist));
-        Assert.Contains("1 open task", Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(id, true, admin)).Message);
+        Assert.Contains("1 task that is open or not approved yet", Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(id, true, admin)).Message);
 
         // A card can move to another board; then the empty board closes.
         CalendarTaskRepository.MoveTask(task, Column(defaultBoard, BoardColumnType.ToDo).Id, -1, admin);
@@ -432,5 +432,60 @@ public class TaskBoardTests
         Assert.Equal(2, TaskBoardManager.GetBoards(includeClosed: true).Count);
         TaskBoardManager.SetClosed(id, false, admin);
         Assert.Equal(2, TaskBoardManager.GetBoards().Count);
+    }
+
+    [Fact]
+    public void A_board_with_a_task_waiting_for_approval_stays_open_and_a_closed_board_takes_no_cards()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var id = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
+        var project = TaskBoardManager.GetBoard(id)!;
+        var task = CalendarTaskRepository.SaveTask(NewTask(admin, "On the project", Column(project, BoardColumnType.ToDo).Id), [], [], admin);
+
+        // Completed but not approved: on a hidden board nobody could approve it.
+        CalendarTaskRepository.MarkComplete(task, admin.UserId!.Value);
+        Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(id, true, admin));
+        Assert.True(CalendarTaskRepository.Approve(task, admin.UserId.Value));
+        TaskBoardManager.SetClosed(id, true, admin);
+
+        var other = CalendarTaskRepository.SaveTask(NewTask(admin, "Elsewhere"), [], [], admin);
+        var before = CalendarTaskRepository.GetTask(other)!;
+        var move = CalendarTaskRepository.MoveTask(other, Column(project, BoardColumnType.ToDo).Id, -1, admin);
+        Assert.False(move.Moved);
+        Assert.Contains("closed", move.Refusal);
+        Assert.Equal(before.ColumnId, CalendarTaskRepository.GetTask(other)!.ColumnId);
+    }
+
+    [Fact]
+    public void A_closed_boards_name_is_free_and_the_board_opens_again_only_while_the_name_is_still_free()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var id = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
+        TaskBoardManager.SetClosed(id, true, admin);
+
+        var second = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
+        Assert.Contains("Project", Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(id, false, admin)).Message);
+
+        var renamed = TaskBoardManager.GetBoard(second)!;
+        renamed.Name = "Project 2";
+        TaskBoardManager.SaveBoard(renamed, admin);
+        TaskBoardManager.SetClosed(id, false, admin);
+        Assert.Equal(3, TaskBoardManager.GetBoards().Count);
+    }
+
+    [Fact]
+    public void Completing_from_the_calendar_records_the_column_change()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var task = CalendarTaskRepository.SaveTask(NewTask(admin), [], [], admin);
+
+        CalendarTaskRepository.MarkComplete(task, admin.UserId!.Value);
+
+        var change = Assert.Single(AuditTrail.For(CalendarTaskRepository.Entity, task.ToString()), e => e.Field == "Column");
+        Assert.Equal("To do", change.OldValue);
+        Assert.Equal("Done", change.NewValue);
     }
 }

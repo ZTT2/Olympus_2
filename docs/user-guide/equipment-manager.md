@@ -119,6 +119,12 @@ Until the site acknowledges the report of the unit's latest signed test, the Das
 
 While a service call has no closed date, the Dashboard shows the unit as **Awaiting service**.
 
+## See a unit's tasks
+1. Open the **Tasks** tab. The tasks linked to the unit are shown as cards in the columns **To do**, **In progress**, **Review** and **Done**, each with its board and column, date and assignee.
+2. Click **Add Task** to start a task that is already linked to the unit, with no date yet. Nothing is saved until **Add task**.
+3. Drag a card to another column to change its stage, or click it to open the task. You can move and change your own tasks; administrators any task.
+4. While a linked task is open, the unit's work state is Scheduled. The same cards are on the [Boards](boards.md) page.
+
 ## View and manage a unit's images
 1. Open the **Images** tab to see the unit's saved image series, grouped, with baseline history and details on the right.
 2. Use **Add image series…** to save new images, **Open** to view one, **Compare with baseline**, **Mark as baseline** (test series only), **Edit details**, **Download DICOM (ZIP)**, or the red trash button to delete.

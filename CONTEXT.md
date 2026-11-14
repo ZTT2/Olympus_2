@@ -86,5 +86,6 @@ already show: work left half done, a trap you found, a decision the user made in
 - On a merge conflict in this section, keep both sides' lines.
 
 <!-- Handoff notes: newest first -->
+- 2026-11-14 · Claude (Cowork) · claude/kanban-boards — Boards (version 2.5.0) is built on this branch and not merged; the user merges. Plan and decisions: project doc `claude/kanban-boards-plan.md`, architecture D84–D86. Not seen in the running app: a real pointer drag of a card (the drop geometry is tested through `BoardView.DropAt`) and the pages at the app's own scaling. The task dialog is the one dialog on both the Dashboard and Boards (the mockup's side panel was not built).
 - 2026-11-11 · Claude (chat) · none — Paperclip retired. AGENTS.md is the only rules file (CLAUDE.md imports it). New rules: plan go-ahead (§1.2), out-of-scope findings in a Later: line (§1.4), final report (§3), UI checks (§5); old §0c is now §0b.
 - 2026-11-10 · Claude Code · claude/project-context-file-a180f5 — CONTEXT.md added: shared overview, local claims file and handoff notes for all AI tools; pointer files for Gemini, Copilot and Cursor.

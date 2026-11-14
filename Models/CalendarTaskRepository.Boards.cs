@@ -34,12 +34,18 @@ public static partial class CalendarTaskRepository
             r => (Assigned: r.GetInt32(0), Completed: r.GetInt32(1) == 1, Approved: r.GetInt32(2) == 1, Column: r.Int(3), ColumnName: r.Str(4)),
             ("$id", taskId));
         if (tasks.Count == 0) return new MoveResult(false, "That task no longer exists.", MoveEffect.None);
-        var targets = Db.Query(transaction, "SELECT BoardID, Name, ColumnType FROM TaskBoardColumns WHERE ID = $id",
-            r => (Board: r.GetInt32(0), Name: r.GetString(1), Type: BoardRules.ParseType(r.Str(2))), ("$id", columnId));
+        var targets = Db.Query(transaction, """
+                                            SELECT c.BoardID, c.Name, c.ColumnType, b.IsClosed, b.Name
+                                            FROM TaskBoardColumns c JOIN TaskBoards b ON b.ID = c.BoardID WHERE c.ID = $id
+                                            """,
+            r => (Board: r.GetInt32(0), Name: r.GetString(1), Type: BoardRules.ParseType(r.Str(2)), Closed: r.Bool(3) ?? false, BoardName: r.Str(4)),
+            ("$id", columnId));
         if (targets.Count == 0) return new MoveResult(false, "That column no longer exists.", MoveEffect.None);
 
         var task = tasks[0];
         var target = targets[0];
+        // A closed board is hidden: a card moved onto it would be on no board anyone can see.
+        if (target.Closed) return new MoveResult(false, $"The board \"{target.BoardName}\" is closed.", MoveEffect.None);
         var plan = BoardRules.PlanMove(actor, task.Assigned, task.Completed, task.Approved, target.Type);
         if (!plan.Allowed) return new MoveResult(false, plan.Refusal, MoveEffect.None);
 
@@ -227,6 +233,12 @@ public static partial class CalendarTaskRepository
             : (int)Db.ScalarLong(transaction, "SELECT COALESCE(MIN(ID), 0) FROM Users WHERE ID <> $id AND AccessLevel = $admin",
                 ("$id", userId), ("$admin", AccessLevels.Administrator));
         if (heir == 0) return;   // no other account: nothing can take the tasks, and the delete is refused elsewhere
+        var names = Db.Query(transaction, "SELECT ID, Username FROM Users WHERE ID IN ($id, $heir)", r => (Id: r.GetInt32(0), Name: r.Str(1)),
+            ("$id", userId), ("$heir", heir));
+        var was = names.FirstOrDefault(n => n.Id == userId).Name;
+        var now = names.FirstOrDefault(n => n.Id == heir).Name;
+        foreach (var taskId in Db.Query(transaction, "SELECT ID FROM CalendarTasks WHERE AssignedUserID = $id", r => r.GetInt32(0), ("$id", userId)))
+            AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "AssignedTo (account deleted)", was, now);
         Db.Execute(transaction, """
                                 UPDATE CalendarTasks
                                 SET AssignedUserName = COALESCE(AssignedUserName,

@@ -167,22 +167,37 @@ public partial class BoardView : UserControl
     {
         if (Board is not { } board || BoardCardDrag.TryGet(e.DataTransfer) is not { } card) return;
         board.ClearDropTargets();
-        if (ColumnOf(e.Source) is not { } column) return;
-        board.Drop(card, column, InsertionIndex(e, column, card));
+        DropAt(card, e.GetPosition(this));
         e.Handled = true;
     }
 
     /// <summary>
-    /// Where a drop lands among the column's other cards (the dragged card not counted): before the card under the
-    /// pointer in its upper half, after it in its lower half, and at the end (-1) when the pointer is over no card.
+    /// Drops <paramref name="card"/> at a point of the board (in the board's own coordinates): into the column under
+    /// the point, before the first of that column's other cards whose middle is below the point, or at the end when
+    /// there is none. False when the point is over no column or the board refuses the drop.
     /// </summary>
-    private static int InsertionIndex(DragEventArgs e, BoardColumnViewModel column, BoardCardViewModel dragged)
+    public bool DropAt(BoardCardViewModel card, Point point)
     {
-        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { DataContext: BoardCardViewModel over } item)
-            return -1;
+        if (Board is not { } board) return false;
+        var columnBorder = ColumnBorderOf(this.InputHitTest(point));
+        if (columnBorder?.DataContext is not BoardColumnViewModel column) return false;
+        return board.Drop(card, column, InsertionIndex(columnBorder, column, card, point));
+    }
+
+    /// <summary>
+    /// Where a drop at <paramref name="point"/> lands among the column's other cards (the dragged card not counted):
+    /// the position of the first card whose middle is below the point, or -1 (the end) when no card is.
+    /// </summary>
+    private int InsertionIndex(Border columnBorder, BoardColumnViewModel column, BoardCardViewModel dragged, Point point)
+    {
         var others = column.Cards.Where(c => !ReferenceEquals(c, dragged)).ToList();
-        var index = others.IndexOf(over);
-        if (index < 0) return ReferenceEquals(over, dragged) ? Math.Max(0, column.Cards.IndexOf(dragged)) : -1;
-        return e.GetPosition(item).Y < item.Bounds.Height / 2 ? index : index + 1;
+        foreach (var item in columnBorder.GetVisualDescendants().OfType<ListBoxItem>())
+        {
+            if (item.DataContext is not BoardCardViewModel over || ReferenceEquals(over, dragged)) continue;
+            if (item.TranslatePoint(new Point(0, item.Bounds.Height / 2), this) is { } middle && middle.Y > point.Y)
+                return others.IndexOf(over);
+        }
+
+        return -1;
     }
 }

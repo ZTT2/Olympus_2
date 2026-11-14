@@ -339,6 +339,14 @@ public partial class BoardsViewModel : PageViewModel
         }
 
         if (columnId == task.ColumnId && column.Tag is BoardColumnType) return false;   // same stage on My tasks: nothing to do
+        if (index >= 0 && column.Tag is TaskBoardColumn shown)
+        {
+            // The view counts the cards it shows; with a filter on, the column holds more. Land before the same card.
+            var visible = column.Cards.Where(c => !ReferenceEquals(c, card)).ToList();
+            index = index < visible.Count && visible[index].Tag is CalendarTask before
+                ? _tasks.Where(t => t.ColumnId == shown.Id && t.Id != task.Id).ToList().FindIndex(t => t.Id == before.Id)
+                : -1;
+        }
         CalendarTaskRepository.MoveResult? result = null;
         if (!Try("Boards", () => result = CalendarTaskRepository.MoveTask(task.Id, columnId, column.Tag is BoardColumnType ? -1 : index, CurrentUser),
                 failure: "Could not move the task.")) return false;
@@ -378,6 +386,7 @@ public partial class BoardsViewModel : PageViewModel
     [RelayCommand]
     private void AddTask(BoardColumnViewModel? column)
     {
+        if (!ShowsTaskTools) return;
         var columnId = (column?.Tag as TaskBoardColumn)?.Id
                        ?? SelectedBoard?.FirstOf(BoardColumnType.ToDo)?.Id
                        ?? 0;
@@ -433,25 +442,24 @@ public partial class BoardsViewModel : PageViewModel
 
     private void OpenEditor(CalendarTask? task, CalendarTask? draft, int columnId, bool startUndated, string successMessage)
     {
-        var editor = new TaskEditorViewModel(task, draft?.StartAt ?? DateTime.Today, Dialog, draft, columnId, startUndated);
+        var editor = new TaskEditorViewModel(task, draft?.StartAt ?? DateTime.Today, Dialog, draft, columnId, startUndated) { AllowDelete = true };
         Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(_ =>
             {
+                if (editor.DeleteRequested)
+                {
+                    if (task is not null) ConfirmDelete(task);   // Delete Task… in the dialog: nothing was saved
+                    return;
+                }
+
                 TasksChanged();
                 NotifyUser("Boards", successMessage);
             })
             .Show();
     }
 
-    /// <summary>Deletes the task a card stands for (administrators), after asking.</summary>
-    [RelayCommand]
-    private void DeleteCard(BoardCardViewModel? card)
-    {
-        if (!IsAdmin || card?.Tag is not CalendarTask task) return;
-        ConfirmDelete(task);
-    }
-
+    /// <summary>Asks, then deletes the task (administrators; the repository checks again).</summary>
     private void ConfirmDelete(CalendarTask task) =>
         Dialog.CreateDialog($"Delete \"{task.Name}\"?", "The task and its images are removed from its board and the Schedule. This can't be undone.")
             .WithPrimaryButton("Delete", () =>
@@ -540,6 +548,7 @@ public partial class BoardsViewModel : PageViewModel
         var search = ArchiveSearch;
         _ = Loading.Run("the archive", () => CalendarTaskRepository.GetArchivedTasks(null, search, DateTime.Now), tasks =>
         {
+            if (!IsArchive || search != ArchiveSearch) return;   // another tab, or an older search
             ArchivedTasks.ReplaceAll(tasks);
             OnPropertyChanged(nameof(HasNoArchivedTasks));
             Summary = tasks.Count == 0 ? "No archived tasks" : $"{tasks.Count} archived {(tasks.Count == 1 ? "task" : "tasks")}";
@@ -559,6 +568,9 @@ public partial class BoardsViewModel : PageViewModel
         if (!IsAdmin || task is null) return;
         TaskBoard? board = null;
         if (!Try("Boards", () => board = TaskBoardManager.GetBoard(task.BoardId))) return;
+        // A task of a closed board comes back with its board: a hidden board must hold nothing open.
+        if (board is { IsClosed: true } closed && !Try("Boards", () => TaskBoardManager.SetClosed(closed.Id, false, CurrentUser))) return;
+        var reopenedBoard = board is { IsClosed: true };
         var column = board?.FirstOf(BoardColumnType.ToDo);
         if (column is null)
         {
@@ -574,7 +586,13 @@ public partial class BoardsViewModel : PageViewModel
             return;
         }
 
-        NotifyUser("Boards", $"Re-opened in {board!.Name}: {column.Name}");
+        NotifyUser("Boards", $"Re-opened in {board!.Name}: {column.Name}" + (reopenedBoard ? ". The board is open again" : ""));
+        if (reopenedBoard)
+        {
+            Reload();   // the board's tab is back
+            return;
+        }
+
         LoadArchive();
         LoadWeek();
     }

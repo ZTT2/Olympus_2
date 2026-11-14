@@ -196,7 +196,8 @@ public static class TaskBoardManager
         var name = board.Name.Trim();
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id", ("$n", name), ("$id", board.Id)) > 0)
+        // A closed board's name is free again; opening that board again is refused while another board has taken it.
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id AND IsClosed = 0", ("$n", name), ("$id", board.Id)) > 0)
             throw new ArgumentException($"There is already a board named \"{name}\".");
 
         if (board.Id == 0)
@@ -278,7 +279,8 @@ public static class TaskBoardManager
 
     /// <summary>
     /// Closes a board (hides it from the Boards page) or opens it again. The default board cannot be closed, and a
-    /// board with open tasks is not closed until they are finished or moved.
+    /// board is not closed while it holds a task that is not finished (completed and approved): on a hidden board
+    /// nobody could finish it. A board opens again only while no other open board has its name.
     /// </summary>
     public static void SetClosed(int boardId, bool closed, User actor)
     {
@@ -293,10 +295,15 @@ public static class TaskBoardManager
         if (closed)
         {
             if (board.IsDefault) throw new InvalidOperationException($"\"{board.Name}\" is the board new tasks go to, so it can't be closed.");
-            var open = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM CalendarTasks WHERE BoardID = $id AND IsCompleted = 0", ("$id", boardId));
+            var open = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM CalendarTasks WHERE BoardID = $id AND NOT (IsCompleted = 1 AND IsApproved = 1)", ("$id", boardId));
             if (open > 0)
                 throw new InvalidOperationException(
-                    $"\"{board.Name}\" still has {open} open {(open == 1 ? "task" : "tasks")}. Finish or move {(open == 1 ? "it" : "them")} first, then close the board.");
+                    $"\"{board.Name}\" still has {open} {(open == 1 ? "task that is" : "tasks that are")} open or not approved yet. Finish and approve {(open == 1 ? "it" : "them")}, or move {(open == 1 ? "it" : "them")} to another board, then close the board.");
+        }
+        else if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id AND IsClosed = 0",
+                     ("$n", board.Name), ("$id", boardId)) > 0)
+        {
+            throw new InvalidOperationException($"Another board is now named \"{board.Name}\". Rename that board first, then open this one again.");
         }
 
         Db.Execute(transaction, "UPDATE TaskBoards SET IsClosed = $c WHERE ID = $id", ("$c", closed ? 1 : 0), ("$id", boardId));

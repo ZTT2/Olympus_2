@@ -694,6 +694,7 @@ public static class ShieldingVerificationManager
         DeleteRows(transaction, $"VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
         Db.Execute(transaction, $"DELETE FROM TestIssues WHERE VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
         Db.Execute(transaction, $"DELETE FROM ShieldingVerifications WHERE {where}", parameter);
+        CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         return ids;
     }
 

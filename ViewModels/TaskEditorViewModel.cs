@@ -28,7 +28,7 @@ public sealed record TimeOption(TimeSpan Value)
 }
 
 /// <summary>A board column the task can sit in, named with its board ("Practice · To do").</summary>
-public sealed record BoardColumnChoice(int Id, int BoardId, string Label)
+public sealed record BoardColumnChoice(int Id, int BoardId, string Label, BoardColumnType Type)
 {
     public override string ToString() => Label;
 }
@@ -119,6 +119,25 @@ public partial class TaskEditorViewModel : PageViewModel
     /// </summary>
     public bool CanSave { get; }
     public string ReadOnlyHint => "Only the assignee or an administrator can change this task.";
+
+    /// <summary>
+    /// Set by a host that deletes tasks itself (the Boards page): the dialog then offers Delete Task… to an
+    /// administrator, closes with <see cref="DeleteRequested"/> set, and the host asks for confirmation and deletes.
+    /// </summary>
+    public bool AllowDelete { get; init; }
+
+    public bool CanDelete => AllowDelete && !IsNew && CurrentUser.IsAdministrator;
+
+    /// <summary>True when the dialog was closed by Delete Task…: nothing was saved, and the host is to delete the task.</summary>
+    public bool DeleteRequested { get; private set; }
+
+    [RelayCommand]
+    private void RequestDelete()
+    {
+        if (!CanDelete) return;
+        DeleteRequested = true;
+        _dialogManager.Close(this, new CloseDialogOptions { Success = true });
+    }
 
     public List<BoardColumnChoice> ColumnChoices { get; } = new();
     public bool HasColumnChoices => ColumnChoices.Count > 0;
@@ -243,7 +262,7 @@ public partial class TaskEditorViewModel : PageViewModel
             foreach (var column in board.Columns)
                 // A new task never starts in a Done column; an existing one may be moved there (that completes it).
                 if (!IsNew || column.Type != BoardColumnType.Done)
-                    ColumnChoices.Add(new BoardColumnChoice(column.Id, board.Id, $"{board.Name} · {column.Name}"));
+                    ColumnChoices.Add(new BoardColumnChoice(column.Id, board.Id, $"{board.Name} · {column.Name}", column.Type));
             var wanted = IsNew ? (_task.ColumnId != 0 ? _task.ColumnId : newTaskColumnId) : _task.ColumnId;
             SelectedColumn = ColumnChoices.FirstOrDefault(c => c.Id == wanted) ?? (IsNew ? ColumnChoices.FirstOrDefault() : null);
 
@@ -470,6 +489,13 @@ public partial class TaskEditorViewModel : PageViewModel
         _task.FollowUpId = _task.UnitId is null ? null : SelectedFollowUp?.Id;
         var columnBefore = _task.ColumnId;
         if (IsNew && SelectedColumn is { } startColumn) _task.ColumnId = startColumn.Id;
+        // A move the rules refuse is refused before anything is saved, so the dialog never half-saves.
+        if (!IsNew && SelectedColumn is { } wanted && wanted.Id != columnBefore
+            && BoardRules.PlanMove(CurrentUser, _task.AssignedUserId, _task.IsCompleted, _task.IsApproved, wanted.Type) is { Allowed: false } refused)
+        {
+            ErrorMessage = refused.Refusal;
+            return;
+        }
 
         var addedAttachments = Attachments.Where(a => a.Id == 0).ToList();
         ErrorMessage = Attempt(

@@ -56,6 +56,7 @@ width, and click a header to sort by it.
 | Shielding | [shielding.md](shielding.md) — shielding designs and shielding verifications | Administrator, Physicist |
 | QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
 | Follow-ups | [follow-ups.md](follow-ups.md) — failed results and barriers until resolved | Administrator, Physicist |
+| Boards | [boards.md](boards.md) — task boards, My tasks, the unit pipeline and the archive | Administrator, Physicist |
 | Dosimetry | [dosimetry.md](dosimetry.md) — patient dose reports | Administrator, Physicist |
 | DICOM Viewer | [dicom-viewer.md](dicom-viewer.md) — view, measure and save image series | Administrator, Physicist |
 | Test Equipment | [test-equipment.md](test-equipment.md) — instruments, calibrations, check sources | Administrator, Physicist |

@@ -68,6 +68,14 @@ public partial class DashboardViewModel
                 SelectedBoardFilter = BoardFilters.FirstOrDefault(f => f.BoardId == keep) ?? BoardFilters[0];
                 _loadingBoardFilters = false;
                 OnPropertyChanged(nameof(HasBoardFilters));
+                if (keep is not null && SelectedBoardFilter?.BoardId != keep)
+                {
+                    // The board the Schedule was limited to is gone (closed): show every board's tasks again.
+                    BuildMonth();
+                    BuildWeek();
+                    RefreshTasks();
+                }
+
                 UnscheduledCount = data.Unscheduled;
             });
     }

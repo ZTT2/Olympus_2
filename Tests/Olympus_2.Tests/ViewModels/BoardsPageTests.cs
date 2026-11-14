@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -237,6 +238,28 @@ public class BoardsPageTests
     }
 
     [AvaloniaFact]
+    public void With_a_filter_on_a_card_lands_before_the_card_it_was_dropped_on_among_all_the_cards()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "Alpha hidden", column: BoardColumnType.InProgress);
+        AddTask(admin, admin, "Beta MRI", column: BoardColumnType.InProgress);
+        AddTask(admin, admin, "Gamma hidden", column: BoardColumnType.InProgress);
+        AddTask(admin, admin, "Delta MRI", column: BoardColumnType.InProgress);
+        AddTask(admin, admin, "Moved MRI");
+        var page = new BoardsViewModel();
+
+        page.FilterText = "mri";
+        // Shown in In progress: Beta, Delta. Dropped on Delta (position 1 of the shown cards).
+        Assert.True(page.Board.Drop(Card(page, "Moved MRI"), Column(page, "In progress"), 1));
+        page.ClearFilterCommand.Execute(null);
+
+        Assert.Equal(new[] { "Alpha hidden", "Beta MRI", "Gamma hidden", "Moved MRI", "Delta MRI" },
+            Column(page, "In progress").Cards.Select(c => c.Title));
+    }
+
+    [AvaloniaFact]
     public void The_unit_pipeline_is_read_only_and_schedules_a_task_for_a_unit_that_is_due()
     {
         using var db = TestDatabase.Create();
@@ -361,6 +384,17 @@ public class BoardsPageTests
 
         Assert.Equal(editor.ReadOnlyHint, editor.ErrorMessage);
         Assert.Equal("Theirs", CalendarTaskRepository.GetTask(id)!.Name);
+
+        // Delete Task… is for an administrator, only where the host deletes, and never on a new task.
+        Assert.False(new TaskEditorViewModel(CalendarTaskRepository.GetTask(id), DateTime.Today, new DialogManager()) { AllowDelete = true }.CanDelete);
+        GlobalConfig.currentUser = admin;
+        Assert.False(new TaskEditorViewModel(CalendarTaskRepository.GetTask(id), DateTime.Today, new DialogManager()).CanDelete);
+        Assert.False(new TaskEditorViewModel(null, DateTime.Today, new DialogManager()) { AllowDelete = true }.CanDelete);
+        var deleting = new TaskEditorViewModel(CalendarTaskRepository.GetTask(id), DateTime.Today, new DialogManager()) { AllowDelete = true, Name = "Edited, not saved" };
+        Assert.True(deleting.CanDelete);
+        deleting.RequestDeleteCommand.Execute(null);
+        Assert.True(deleting.DeleteRequested);
+        Assert.Equal("Theirs", CalendarTaskRepository.GetTask(id)!.Name);   // the dialog saves nothing; the host confirms and deletes
     }
 
     [AvaloniaFact]
@@ -513,6 +547,63 @@ public class BoardsPageTests
         readOnly.Load(unit);
         Assert.True(readOnly.Board.IsReadOnly);
         Assert.False(readOnly.Board.Drop(readOnly.Board.Columns[1].Cards[0], readOnly.Board.Columns[0], 0));
+    }
+
+    [AvaloniaFact]
+    public void A_card_dropped_at_a_point_of_the_board_lands_in_that_column_at_that_position()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "A");
+        AddTask(admin, admin, "B");
+        AddTask(admin, admin, "C");
+        var dragged = AddTask(admin, admin, "Dragged", column: BoardColumnType.InProgress);
+        var page = new BoardsViewModel();
+        var window = new Avalonia.Controls.Window { Width = 2200, Height = 1300, Content = new BoardsView { DataContext = page } };
+        window.Show();
+
+        // The cards are rebuilt after every move; the points below are read from the laid-out cards.
+        void Settle()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            // The drop is found by a hit test, which reads the last rendered frame: draw one, or the test depends on timing.
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Settle();
+        var board = window.GetVisualDescendants().OfType<BoardView>().Single();
+
+        Avalonia.Point PointOn(string title, double fractionDown)
+        {
+            var item = board.GetVisualDescendants().OfType<ListBoxItem>().Single(i => (i.DataContext as BoardCardViewModel)?.Title == title);
+            return item.TranslatePoint(new Avalonia.Point(item.Bounds.Width / 2, item.Bounds.Height * fractionDown), board)!.Value;
+        }
+
+        string ToDo() => string.Join(",", Column(page, "To do").Cards.Select(c => c.Title));
+
+        // The lower half of B: after B, before C.
+        Assert.True(board.DropAt(Card(page, "Dragged"), PointOn("B", 0.8)));
+        Settle();
+        Assert.Equal("A,B,Dragged,C", ToDo());
+        Assert.Equal(BoardColumnType.ToDo, CalendarTaskRepository.GetTask(dragged)!.ColumnType);
+
+        // The upper half of A: first. Within the same column the card is not counted against itself.
+        Assert.True(board.DropAt(Card(page, "Dragged"), PointOn("A", 0.2)));
+        Settle();
+        Assert.Equal("Dragged,A,B,C", ToDo());
+
+        // Below the last card of the column: the end.
+        var last = PointOn("C", 0.5);
+        Assert.True(board.DropAt(Card(page, "Dragged"), new Avalonia.Point(last.X, last.Y + 200)));
+        Settle();
+        Assert.Equal("A,B,C,Dragged", ToDo());
+
+        // Outside every column nothing happens.
+        Assert.False(board.DropAt(Card(page, "Dragged"), new Avalonia.Point(-50, -50)));
+        window.Close();
     }
 
     [Fact]

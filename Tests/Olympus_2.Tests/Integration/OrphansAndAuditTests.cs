@@ -265,6 +265,15 @@ public class OrphanAndAtomicDeleteTests
         var kept = CalendarTaskRepository.GetTask(taskId)!;                  // the archived task stays, with the name as text
         Assert.Equal(admin.UserId, kept.AssignedUserId);                     // it passes to the administrator who deleted the account
         Assert.StartsWith("cal-phys", kept.AssignedUserName);       // the name as it was, kept as text
+
+        // Editing the kept task without changing who has it keeps the name; giving it to someone else drops it.
+        kept.Notes = "Looked at again";
+        CalendarTaskRepository.SaveTask(kept, [], [], admin);
+        Assert.StartsWith("cal-phys", CalendarTaskRepository.GetTask(taskId)!.AssignedUserName);
+        var other = AddAccount("cal-other", AccessLevels.Physicist);
+        kept.AssignedUserId = other.UserId!.Value;
+        CalendarTaskRepository.SaveTask(kept, [], [], admin);
+        Assert.StartsWith("cal-other", CalendarTaskRepository.GetTask(taskId)!.AssignedUserName);
         DeleteChecks.AssertNoOrphans(db);
     }
 

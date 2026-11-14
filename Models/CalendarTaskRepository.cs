@@ -297,7 +297,9 @@ public static partial class CalendarTaskRepository
             update.CommandText = """
                 UPDATE CalendarTasks
                 SET Name = $name, Description = $description, StartAt = $startAt, EndAt = $endAt,
-                    Notes = $notes, AssignedUserID = $assignedUserId, AssignedUserName = NULL,
+                    Notes = $notes,
+                    AssignedUserName = CASE WHEN AssignedUserID = $assignedUserId THEN AssignedUserName ELSE NULL END,
+                    AssignedUserID = $assignedUserId,
                     IsScheduled = $isScheduled, UnitID = $unitId, SiteID = $siteId, FollowUpID = $followUpId
                 WHERE ID = $id
                 """;
@@ -425,6 +427,11 @@ public static partial class CalendarTaskRepository
     {
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var columns = Db.Query(transaction, """
+                                            SELECT c.Name, (SELECT d.Name FROM TaskBoardColumns d WHERE d.BoardID = t.BoardID AND d.ColumnType = 'Done'
+                                                            ORDER BY d.SortOrder, d.ID LIMIT 1)
+                                            FROM CalendarTasks t LEFT JOIN TaskBoardColumns c ON c.ID = t.ColumnID WHERE t.ID = $id
+                                            """, r => (From: r.Str(0), Done: r.Str(1)), ("$id", taskId)).FirstOrDefault();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
@@ -442,7 +449,11 @@ public static partial class CalendarTaskRepository
         command.Parameters.AddWithValue("$userId", assignedUserId);
         var completed = command.ExecuteNonQuery() > 0;
         if (completed)
+        {
             AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Completed", "No", "Yes");
+            if (columns.Done is not null && columns.Done != columns.From)
+                AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Column", columns.From, columns.Done);
+        }
 
         var finished = IsFinished(transaction, taskId);
         transaction.Commit();

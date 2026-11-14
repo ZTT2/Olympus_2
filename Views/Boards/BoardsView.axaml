@@ -17,6 +17,7 @@
 
         <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
               controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
+              controls:ListShortcuts.AddCommand="{Binding AddTaskCommand}"
               controls:ListShortcuts.FilterBox="{Binding #BoardFilter}">
 
             <!-- Tabs | Add board | Reload -->
@@ -79,7 +80,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="AddTaskButton" Grid.Column="5" Classes="Primary" VerticalAlignment="Center" IsVisible="{Binding IsTaskBoard}"
-                        Command="{Binding AddTaskCommand}" ToolTip.Tip="Add a task to this board">
+                        Command="{Binding AddTaskCommand}" ToolTip.Tip="Add a task to this board (Ctrl+N)">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
                         <TextBlock Text="Add Task" />

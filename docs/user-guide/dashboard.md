@@ -5,7 +5,8 @@ The Dashboard is the first page administrators and physicists see after signing 
 ## Who can see it
 - Administrators and physicists. It is their starting page.
 - Client accounts do not see it; they start on the [Client Report Viewer](client-report-viewer.md).
-- On the Schedule, everyone can add a task and mark their own tasks complete. Only administrators can edit, delete or approve tasks, and choose who a task is assigned to.
+- On the Schedule, everyone can add a task, edit their own tasks and mark them complete. Only administrators can edit other people's tasks, delete or approve tasks, and choose who a task is assigned to.
+- The same tasks are the cards of the [Boards](boards.md) page. A task with no date is on its board only; the line under the day's tasks says how many there are, and **Open Boards** goes there.
 
 ## Read the tiles
 Four tiles run across the top. Each shows a count, a short label and a hint:
@@ -45,7 +46,7 @@ If nothing needs attention, the panel says "Nothing needs attention". If a tile 
 4. Click a day in the week strip or the month grid. A dot marks days with tasks (two dots for more than one task). Hover over a day to see how many tasks it has.
 5. The tasks for the selected day are listed below, with their time, name and assignee. An empty day says "Nothing scheduled". Click a task to see its status, time, assignee, description, notes and attached images.
 
-A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not yet complete.
+A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not yet complete. Each task also shows the board and column its card is in, for example "Practice · In progress". When there is more than one board, the **Board** list under the tasks shows one board's tasks only.
 
 ## Add a task
 1. Click **New task** (tooltip "Add a task on the selected day"), or click **Add a task** on an empty day. The dialog is titled **New task**.
@@ -62,7 +63,7 @@ A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not
 
 ## Complete and approve a task
 1. The person the task is assigned to selects it and clicks **Mark complete**.
-2. An administrator then selects it and clicks **Approve**. Approved, completed tasks are removed from the calendar.
+2. An administrator then selects it and clicks **Approve**. An approved, completed task leaves the Schedule. It stays in the Done column of its board and moves to the Archive after the board's archive period; see [Boards](boards.md).
 
 ## Messages and problems
 | Message | What it means | What to do |
