@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
@@ -603,6 +604,41 @@ public class BoardsPageTests
 
         // Outside every column nothing happens.
         Assert.False(board.DropAt(Card(page, "Dragged"), new Avalonia.Point(-50, -50)));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_dragged_card_has_a_picture_that_follows_the_pointer_and_goes_when_the_drag_ends()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "Dragged");
+        var page = new BoardsViewModel();
+        var window = new Avalonia.Controls.Window { Width = 1600, Height = 900, Content = new BoardsView { DataContext = page } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var item = window.GetVisualDescendants().OfType<ListBoxItem>().Single(i => (i.DataContext as BoardCardViewModel)?.Title == "Dragged");
+        var layer = (Panel)GhostParent(item);
+
+        static Avalonia.Visual GhostParent(Avalonia.Visual card) =>
+            (Avalonia.Visual?)Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(card) ?? card.GetVisualAncestors().OfType<Panel>().Last();
+
+        var ghost = BoardDragGhost.Show(item, new Avalonia.Point(10, 5), new Avalonia.Point(300, 200))!;
+        Assert.Contains(ghost.Image, layer.Children);
+        Assert.False(ghost.Image.IsHitTestVisible);                      // it never takes the drop from what is under it
+        Assert.Equal(item.Bounds.Width, ghost.Image.Width);
+        Assert.Equal(new Avalonia.Point(290, 195), ghost.Position);
+        Assert.True(item.Opacity < 1);                                   // the card itself is dimmed meanwhile
+        Assert.True(DragDrop.GetAllowDrop(window));                      // so the picture follows everywhere in the window
+
+        ghost.MoveTo(new Avalonia.Point(500, 400));
+        Assert.Equal(new Avalonia.Point(490, 395), ghost.Position);
+
+        ghost.Dispose();
+        Assert.DoesNotContain(ghost.Image, layer.Children);
+        Assert.Equal(1, item.Opacity);
+        Assert.False(DragDrop.GetAllowDrop(window));
         window.Close();
     }
 

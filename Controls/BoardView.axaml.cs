@@ -21,6 +21,8 @@ public partial class BoardView : UserControl
     private PointerPressedEventArgs? _press;
     private Point _pressAt;
     private BoardCardViewModel? _pressCard;
+    private ListBoxItem? _pressItem;
+    private Point _pressInItem;
 
     public BoardView()
     {
@@ -125,12 +127,18 @@ public partial class BoardView : UserControl
         _press = e;
         _pressAt = e.GetPosition(this);
         _pressCard = card;
+        _pressItem = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        _pressInItem = _pressItem is null ? default : e.GetPosition(_pressItem);
     }
 
     private async void OnCardPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_press is not { } press || _pressCard is not { } card) return;
         if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
+        // The card's picture follows the pointer until the drag ends, and the card itself is dimmed.
+        var ghost = _pressItem is { } item && TopLevel.GetTopLevel(this) is { } topLevel
+            ? BoardDragGhost.Show(item, _pressInItem, e.GetPosition(topLevel))
+            : null;
         ClearPress();
         try
         {
@@ -138,6 +146,7 @@ public partial class BoardView : UserControl
         }
         finally
         {
+            ghost?.Dispose();
             Board?.ClearDropTargets();
         }
     }
@@ -148,6 +157,7 @@ public partial class BoardView : UserControl
     {
         _press = null;
         _pressCard = null;
+        _pressItem = null;
     }
 
     // ------------------------------------------------------------------ drop
