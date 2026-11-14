@@ -263,6 +263,20 @@ public partial class DicomImageCanvas : Control
         return requests;
     }
 
+    /// <summary>The caption size that the image text mirrors, used when the theme token cannot be found (the Caption token of Styles/Theme.axaml).</summary>
+    private const double FallbackCaptionSize = 16;
+
+    /// <summary>
+    /// The unit that the image text layout multiplies its sizes (12 px text, 8 px insets) by on screen: the theme's
+    /// <c>FontSizeCaption</c> over the layout's reference text size, so the text is as large as the Caption style.
+    /// PNG exports keep their own unit (their scale).
+    /// </summary>
+    private double ImageTextUnit()
+    {
+        var caption = this.FindResource("FontSizeCaption") is double size && size > 0 ? size : FallbackCaptionSize;
+        return caption / ImageTextLayout.ReferenceTextSize;
+    }
+
     /// <summary>Draws the image text plan: corner text, orientation letters, the scale bar, then the measurement labels with their leaders.</summary>
     private void DrawImageText(DrawingContext context, ViewerPaneViewModel pane)
     {
@@ -271,7 +285,7 @@ public partial class DicomImageCanvas : Control
         var content = (pane.ImageText with { ShowText = ShowImageText })
             .WithColourBar(pane.Lut, pane.Window, pane.Frame?.Rgb is not null);
         var plan = ImageTextLayout.Arrange(content, requests,
-            Bounds.Width, Bounds.Height, Scale, 1, Measure);
+            Bounds.Width, Bounds.Height, Scale, ImageTextUnit(), Measure);
 
         // Corner text, orientation letters and the scale bar first; then the leaders and labels of unselected
         // annotations; the selected annotation's leader and label last, so nothing covers them.

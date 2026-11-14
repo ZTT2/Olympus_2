@@ -105,7 +105,7 @@ public static class DicomHeaderSummary
     private static List<HeaderSummaryRow> DoseRows(DicomHeader header)
     {
         var rows = new List<HeaderSummaryRow>();
-        AddNumber(rows, "CTDIvol", header.Ctdivol, "mGy");
+        if (header.Ctdivol is { } ctdivol) rows.Add(new HeaderSummaryRow("CTDIvol", TechniqueFormat.CtdivolText(ctdivol)));
         AddNumber(rows, "KAP", header.Kap, "Gy·cm²");
         AddNumber(rows, "Organ dose", header.OrganDose, "mGy");
         AddNumber(rows, "Entrance dose", header.EntranceDose, "mGy");

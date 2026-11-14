@@ -4,15 +4,15 @@
              x:DataType="vm:ReportPreviewViewModel"
              x:Class="Olympus_2.Views.ReportPreviewPane">
 
-    <!-- The Preview tab of the report designer: a toolbar (test session, Client Copy, Refresh Preview, page buttons) over the rendered report
-         page, shown large. Pick a Complete test session, Refresh Preview renders the real PDF, shown page by page; the page scales to the
-         width of the tab and scrolls. The page buttons drive the same viewer model as the document viewer. Refresh Preview is Outline: Publish
+    <!-- The Preview tab of the report designer: a toolbar (test session, Client Copy, Refresh Preview, zoom and page buttons) over the rendered report
+         page, shown large. Pick a Complete test session, Refresh Preview renders the real PDF, shown page by page; the page opens at
+         100 % and scrolls; the zoom buttons, or Ctrl and the mouse wheel over the page, make it larger or smaller. The page buttons drive the same viewer model as the document viewer. Refresh Preview is Outline: Publish
          in the page ribbon is the page's one Primary action. -->
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
         <Border Grid.Row="0" Classes="Panel">
             <Border Classes="SectionBody">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Column="0" Classes="StackXs">
                         <TextBlock Classes="FieldLabel" Text="Test session" />
                         <ComboBox x:Name="SessionBox" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
@@ -32,7 +32,22 @@
                             <TextBlock Text="Refresh Preview" />
                         </StackPanel>
                     </Button>
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
+                    <!-- The percentage sits first: its width changes with the zoom, and the two buttons must not move under the pointer -->
+                    <StackPanel x:Name="ZoomButtons" Grid.Column="3" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
+                                IsVisible="{Binding Viewer.HasPages, FallbackValue=False}">
+                        <Button x:Name="ZoomResetButton" Classes="Ghost" ToolTip.Tip="Reset to 100 %" Command="{Binding Viewer.ResetZoomCommand}">
+                            <TextBlock Text="{Binding Viewer.ZoomText}" />
+                        </Button>
+                        <Button x:Name="ZoomOutButton" Classes="Outline IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
+                                Command="{Binding Viewer.ZoomOutCommand}">
+                            <LucideIcon Kind="ZoomOut" />
+                        </Button>
+                        <Button x:Name="ZoomInButton" Classes="Outline IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
+                                Command="{Binding Viewer.ZoomInCommand}">
+                            <LucideIcon Kind="ZoomIn" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
                                 IsVisible="{Binding Viewer.HasPages, FallbackValue=False}">
                         <Button Classes="Outline IconButton" ToolTip.Tip="Previous page" Command="{Binding Viewer.PreviousPageCommand}">
                             <LucideIcon Kind="ChevronLeft" />
@@ -63,12 +78,14 @@
                 </StackPanel>
                 <Panel IsVisible="{Binding HasViewer}"><Panel x:Name="ViewerHost" DataContext="{Binding Viewer}">
                     <Panel x:DataType="vm:DocumentViewerViewModel">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                        <ScrollViewer x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                       IsVisible="{Binding ShowContent}">
-                            <Border Background="{DynamicResource DocumentPageColor}"
-                                    Margin="{DynamicResource ScreenPadding}" VerticalAlignment="Top">
-                                <Image Source="{Binding Picture}" Stretch="Uniform" />
-                            </Border>
+                            <LayoutTransformControl x:Name="PreviewZoom" LayoutTransform="{Binding ZoomTransform}"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Top">
+                                <Border Background="{DynamicResource DocumentPageColor}" Margin="{DynamicResource ScreenPadding}">
+                                    <Image x:Name="PreviewPage" Source="{Binding Picture}" Width="{DynamicResource DocumentPageWidth}" Stretch="Uniform" />
+                                </Border>
+                            </LayoutTransformControl>
                         </ScrollViewer>
                         <TextBlock Classes="Secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Loading…"
                                    IsVisible="{Binding IsLoading}" />

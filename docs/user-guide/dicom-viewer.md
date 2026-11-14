@@ -19,6 +19,7 @@ Files that could not be read are listed in an expandable section under the list.
 
 - **Mouse:** the wheel changes slice, Ctrl and wheel zooms, middle-drag (hold the wheel button) changes the window and level (**W / L**, shown on the pane), and right-drag pans. A right click without dragging opens a menu to choose a tool, **Reset View**, or, on a measurement, **Delete Measurement**. The left button uses the tool chosen in the toolbar.
 - **Keys:** Up and Down change slice by one, Page Up and Page Down by ten, Space plays or stops cine, Escape returns to the pointer, and Delete removes the selected measurement.
+- **Tool keys:** press a letter to choose a tool: Escape Select, P Pan, Z Zoom, D Distance, A Angle, E Ellipse, R Rectangle, F Freehand, L Profile, X Probe. Text has no key (T shows or hides the image text). The key is shown in each tool's tooltip and beside the tool in the right-click menu (**Choose tool**). It works with a pane active, not while you type in a box such as **W** or **L**, and not with Ctrl, Alt or Cmd held.
 - **Window/level presets (CT only):** keys 1 to 6 apply Soft tissue, Lung, Bone, Brain, ACR phantom and ACR low contrast. The same presets appear as buttons in the toolbar.
 - **Toolbar buttons:** invert grey scale, reset zoom, pan and window, and play or stop cine.
 - **Panes:** under **Panes** choose **1**, **2** or **4**. Tick **Sync slices** (panes follow each other by slice position), **Sync W/L** and **Sync zoom** to link them.
@@ -45,7 +46,7 @@ The **Header** tab of the side panel opens on a summary of the slice shown: seri
 
 ## Text over the image
 
-A pane can write text over its image: the four corners (what the image is, where the slice is, how it was acquired and how it is displayed), a measurement label beside each measurement (its name and values; a leader line joins it when the label is moved), orientation letters (R, L, A, P, H, F) at the middle of each edge, and a scale bar at the bottom centre that follows the zoom.
+A pane can write text over its image: the four corners (what the image is, where the slice is, how it was acquired and how it is displayed), a measurement label beside each measurement (its name and values; a leader line joins it when the label is moved), orientation letters (R, L, A, P, H, F) at the middle of each edge, and a scale bar at the bottom centre that follows the zoom. Each corner lists its facts one per line (the top corners from the top edge down, the bottom corners from the bottom edge up). The text is as large as the app's caption text; a small pane shows fewer lines, dropping the last acquisition values first. CTDIvol is shown to two decimals (for example 9.85 mGy), here and in the Header tab summary; the file and the tag list keep the full value.
 
 1. Turn the text on or off with **Image text** under **Layout › Panes** on the ribbon, or with the T key.
 2. Exported PNGs follow the switch. The black-out editor shows no image text.

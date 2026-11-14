@@ -98,7 +98,13 @@ public class WorkStateAndChartsTests
 
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var dashboard = new DashboardViewModel();
-        dashboard.ScheduleDueTestCommand.Execute(dashboard.DueUnits.Single(i => i.Unit.SerialNumber == "SN-SCHEDULED"));
+        var due = dashboard.DueUnits.Single(i => i.Unit.SerialNumber == "SN-SCHEDULED");
+        var admin = GlobalConfig.currentUser!;
+        CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = due.TaskName, StartAt = DateTime.Today, EndAt = DateTime.Today.AddDays(1),
+            AssignedUserId = admin.UserId!.Value, AssignedUserName = admin.DisplayName
+        }, [], [], admin);
 
         var units = EquipmentManager.GetUnits();
         var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);

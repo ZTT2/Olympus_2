@@ -292,13 +292,70 @@ public class ImageTextLayoutTests
     }
 
     [Fact]
-    public void As_a_last_resort_the_second_top_line_is_trimmed()
+    public void As_a_last_resort_a_long_line_under_the_title_is_trimmed()
     {
-        var c = Content() with { Markers = new[] { "Key image", "Baseline", "Reference", "Follow-up" } };
+        var c = Content() with { Markers = new[] { "Key image", new string('m', 60) } };
         var p = Plan(c, 240, 500);
         Assert.True(p.TopLeft!.Box.Right + 12 <= p.TopRight!.Box.X);
         Assert.EndsWith("…", p.TopLeft.Runs[^1].Text);
-        Assert.StartsWith("Key image", p.TopLeft.Runs[^1].Text);
+        Assert.Equal("Key image", p.TopLeft.Runs[^2].Text);
+    }
+
+    static string[] Texts(TextBlockPlan? b) => b!.Runs.Select(r => r.Text).ToArray();
+
+    [Fact]
+    public void Every_fact_of_every_corner_is_on_its_own_line()
+    {
+        var c = Content() with
+        {
+            Markers = new[] { "Key image", "Baseline" },
+            Technique = new[] { "120 kV", "250 mA", "Hr40", "Slice 5 mm" },
+        };
+        var p = Plan(c, 900, 700);
+        Assert.Equal(new[] { "CT · Head 5 mm", "2026-11-03", "Key image", "Baseline" }, Texts(p.TopLeft));
+        Assert.Equal(new[] { "12 / 40", "z = -42.5 mm" }, Texts(p.TopRight));
+        Assert.Equal(new[] { "120 kV", "250 mA", "Hr40", "Slice 5 mm" }, Texts(p.BottomLeft));
+        Assert.Equal(new[] { "W 400  L 40", "Soft tissue", "Zoom 120 %" }, Texts(p.BottomRight));
+        foreach (var block in new[] { p.TopLeft, p.TopRight, p.BottomLeft, p.BottomRight })
+            Assert.Equal(block!.Runs.Count, block.Runs.Select(r => r.Y).Distinct().Count());
+        AssertNoOverlap(p);
+    }
+
+    [Fact]
+    public void Top_corners_stack_down_from_the_top_edge_and_bottom_corners_up_from_the_bottom_edge()
+    {
+        var p = Plan(Content(), 900, 700);
+        Assert.Equal(8, p.TopLeft!.Box.Y);
+        Assert.Equal(8, p.TopRight!.Box.Y);
+        Assert.Equal(700 - 8, p.BottomLeft!.Box.Bottom, 3);
+        Assert.Equal(700 - 8, p.BottomRight!.Box.Bottom, 3);
+        // The last line sits where a single line sat: at the bottom edge of the block.
+        Assert.Equal(p.BottomLeft.Box.Bottom - 4, p.BottomLeft.Runs[^1].Y + 12 * 1.25, 3);
+        // The right corners are right-aligned: every line ends at the same x.
+        Assert.All(p.BottomRight.Runs, r => Assert.Equal(p.BottomRight.Box.Right - 6, r.X + r.Text.Length * 12 * 0.5, 3));
+    }
+
+    [Fact]
+    public void A_short_pane_drops_technique_lines_from_the_end_before_it_hides_the_left_letter()
+    {
+        var c = Content() with { Technique = NineItems, MmPerPixel = null };
+        var tall = Plan(c, 600, 700);
+        Assert.Equal(NineItems.Length, tall.BottomLeft!.Runs.Count);
+        var short2 = Plan(c, 600, 230);
+        Assert.NotNull(short2.BottomLeft);
+        Assert.True(short2.BottomLeft!.Runs.Count < NineItems.Length);
+        Assert.Equal(NineItems.Take(short2.BottomLeft.Runs.Count), Texts(short2.BottomLeft));
+        Assert.Equal(2, short2.Letters.Count(l => l.Runs[0].Text is "R" or "L"));
+        AssertNoOverlap(short2);
+    }
+
+    [Fact]
+    public void A_bigger_unit_makes_bigger_text_and_still_has_no_overlaps()
+    {
+        double unit = 16.0 / ImageTextLayout.ReferenceTextSize;
+        var p = ImageTextLayout.Arrange(Content(), Array.Empty<LabelRequest>(), 700, 440, 1.0, unit, M);
+        Assert.All(p.BottomRight!.Runs, r => Assert.Equal(16, r.FontSize, 3));
+        AssertNoOverlap(p);
     }
 
     [Fact]

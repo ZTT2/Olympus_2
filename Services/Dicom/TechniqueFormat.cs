@@ -31,14 +31,26 @@ public static class TechniqueFormat
     };
 
     /// <summary>
+    /// A CTDIvol for display: two decimals, a point, then the unit ("9.85 mGy"), whatever the culture. Display only: the
+    /// stored and exported value keeps all its digits.
+    /// </summary>
+    public static string CtdivolText(double mgy) => mgy.ToString("0.00", CultureInfo.InvariantCulture) + " " + Unit("CTDIvol");
+
+    /// <summary>
     /// The value with its unit, e.g. "120 kV" or "90°". A value that is not a number is returned as it is.
-    /// Numbers are shown to six decimal places at most, in the current culture.
+    /// Numbers are shown to six decimal places at most, in the current culture; CTDIvol to two decimals
+    /// (<see cref="CtdivolText"/>).
     /// </summary>
     public static string Value(string name, string raw)
     {
         if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
         {
             return raw;
+        }
+
+        if (name == "CTDIvol")
+        {
+            return CtdivolText(v);
         }
 
         var number = v.ToString("0.######", CultureInfo.CurrentCulture);

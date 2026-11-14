@@ -169,7 +169,7 @@ public class DashboardRedesignTests
     }
 
     [AvaloniaFact]
-    public void A_worklist_unit_row_still_adds_its_test_to_the_schedule()
+    public void A_worklist_unit_row_adds_its_test_to_the_schedule_through_the_task_dialog()
     {
         using var db = TestDatabase.Create();
         SignInAdmin(db);
@@ -177,15 +177,23 @@ public class DashboardRedesignTests
         {
             Seed();
             var dashboard = new DashboardViewModel();
+            var (window, host) = ScheduleDialogs.Show(dashboard);
             dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);
             var row = Assert.Single(dashboard.WorklistItems);
             Assert.True(row.CanSchedule);
 
             var unit = row.Unit!;
             dashboard.ScheduleDueTestCommand.Execute(unit);
+            var editor = ScheduleDialogs.Editor(host);
+            Assert.NotNull(editor);
+            Assert.False(TestSchedule.HasOpenTask(unit.TaskName));          // nothing is saved until Add task
+
+            editor.SaveCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
 
             Assert.True(TestSchedule.HasOpenTask(unit.TaskName));
             Assert.Contains(dashboard.TasksForSelectedDate, t => t.Name == unit.TaskName);
+            window.Close();
         }
         finally
         {
@@ -347,6 +355,7 @@ public class DashboardRedesignTests
         {
             Seed();
             var dashboard = new DashboardViewModel();
+            var (window, host) = ScheduleDialogs.Show(dashboard);
             var opened = new List<DashboardDestination>();
             dashboard.OpenRequested += opened.Add;
             WorkItem Row(AttentionKind kind) => dashboard.WorklistItems.First(i => i.Kind == kind);
@@ -362,13 +371,15 @@ public class DashboardRedesignTests
                 DashboardDestination.TestResultsTab), unitDestination);
             Assert.False(TestSchedule.HasOpenTask(overdue.Unit.TaskName));
 
-            // Due soon: Schedule adds the test to the schedule and stays on the Dashboard.
+            // Due soon: Schedule opens the New task dialog for the test (nothing is added yet) and stays on the Dashboard.
             var soon = Row(AttentionKind.DueSoon);
             Assert.Equal("Schedule", soon.ActionLabel);
             Assert.False(soon.HasScheduleShortcut);
             dashboard.RunWorkActionCommand.Execute(soon);
-            Assert.True(TestSchedule.HasOpenTask(soon.Unit!.TaskName));
+            Assert.NotNull(ScheduleDialogs.Editor(host));
+            Assert.False(TestSchedule.HasOpenTask(soon.Unit!.TaskName));
             Assert.Single(opened);
+            window.Close();
 
             // Calibrations (expired or due) open Test Equipment; follow-ups open Follow-ups.
             foreach (var (kind, page) in new[]

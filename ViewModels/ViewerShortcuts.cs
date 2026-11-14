@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Avalonia.Input;
 
 namespace Olympus_2.ViewModels;
@@ -19,6 +20,37 @@ public static class ViewerShortcuts
 
     /// <summary>T: show or hide the image text.</summary>
     public static readonly KeyGesture ToggleImageText = new(Key.T);
+
+    /// <summary>
+    /// The one map from tool to its single-key shortcut. The key handler (<c>DicomViewerView.OnKeyDown</c>), the context
+    /// menu's shortcut column and the ribbon tooltips all read it (through <see cref="ForTool"/> and <see cref="ToolFor"/>),
+    /// so they cannot drift. Text has no key: T already shows or hides the image text (<see cref="ToggleImageText"/>).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<ViewerTool, KeyGesture> ToolKeys = new Dictionary<ViewerTool, KeyGesture>
+    {
+        [ViewerTool.Pointer] = ChooseSelectTool,
+        [ViewerTool.Pan] = new(Key.P),
+        [ViewerTool.Zoom] = new(Key.Z),
+        [ViewerTool.Distance] = new(Key.D),
+        [ViewerTool.Angle] = new(Key.A),
+        [ViewerTool.Ellipse] = new(Key.E),
+        [ViewerTool.Rectangle] = new(Key.R),
+        [ViewerTool.Freehand] = new(Key.F),
+        [ViewerTool.Profile] = new(Key.L),
+        [ViewerTool.Probe] = new(Key.X),
+    };
+
+    /// <summary>The shortcut that chooses <paramref name="tool"/>, or null when it has none (Text).</summary>
+    public static KeyGesture? ForTool(ViewerTool tool) => ToolKeys.TryGetValue(tool, out var gesture) ? gesture : null;
+
+    /// <summary>The tool that <paramref name="key"/> chooses, or null. Any modifier (Ctrl, Alt, Shift, Win) means no tool, so Ctrl+Z and the like keep their meaning.</summary>
+    public static ViewerTool? ToolFor(Key key, KeyModifiers modifiers)
+    {
+        if (modifiers != KeyModifiers.None) return null;
+        foreach (var (tool, gesture) in ToolKeys)
+            if (gesture.Key == key) return tool;
+        return null;
+    }
 
     /// <summary>How a shortcut is written in a tooltip: "Esc" for Escape, otherwise the gesture's own text.</summary>
     public static string Text(KeyGesture gesture) =>

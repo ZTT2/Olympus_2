@@ -398,11 +398,11 @@
                                                                     <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" />
                                                                 </StackPanel>
                                                             </Border>
-                                                            <!-- An overdue unit keeps "Add this test to your schedule" beside Start test -->
+                                                            <!-- An overdue unit keeps "Schedule this test" beside Start test -->
                                                             <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
                                                                     IsVisible="{Binding HasScheduleShortcut}"
-                                                                    ToolTip.Tip="Add this test to your schedule"
-                                                                    AutomationProperties.Name="Add this test to your schedule"
+                                                                    ToolTip.Tip="Schedule this test: choose the date and details"
+                                                                    AutomationProperties.Name="Schedule this test: choose the date and details"
                                                                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleDueTestCommand}"
                                                                     CommandParameter="{Binding Unit}">
                                                                 <LucideIcon Kind="CalendarClock" />

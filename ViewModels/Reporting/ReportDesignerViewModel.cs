@@ -79,6 +79,24 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
     /// <summary>The last edit the canvas refused (for example a page break dropped into the header); empty when none. The page sets it.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasMessage))] private string _message = string.Empty;
 
+    /// <summary>The zoom of the Design tab's canvas in percent (see <see cref="SheetZoom"/>); the zoom buttons and Ctrl with the mouse wheel change it.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanvasZoomText))] private double _canvasZoom = SheetZoom.Default;
+
+    /// <summary>The canvas zoom as the reset button shows it, for example "100 %".</summary>
+    public string CanvasZoomText => $"{CanvasZoom:0} %";
+
+    /// <summary>Zoom in: one step larger, up to the largest zoom.</summary>
+    [RelayCommand]
+    private void ZoomCanvasIn() => CanvasZoom = SheetZoom.In(CanvasZoom);
+
+    /// <summary>Zoom out: one step smaller, down to the smallest zoom.</summary>
+    [RelayCommand]
+    private void ZoomCanvasOut() => CanvasZoom = SheetZoom.Out(CanvasZoom);
+
+    /// <summary>Back to 100 %.</summary>
+    [RelayCommand]
+    private void ResetCanvasZoom() => CanvasZoom = SheetZoom.Default;
+
     /// <summary>True when <see cref="Message"/> has text.</summary>
     public bool HasMessage => Message.Length > 0;
 

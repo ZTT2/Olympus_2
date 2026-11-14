@@ -5,11 +5,13 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Lucide.Avalonia;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Services.Reporting;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Controls;
 
@@ -17,13 +19,13 @@ namespace Olympus_2.Controls;
 /// The block canvas's sheets: the body is drawn as one sheet per page of the template (a new sheet after each Page Break block), each
 /// labelled "Page N", with the header and footer on every sheet as on paper. A dashed line marks where the real PDF starts a new page
 /// inside a sheet (from the last preview's <see cref="PageMap"/>), and an Add Page button under the last sheet adds a page. The sheets
-/// are scaled to the canvas width.
+/// are drawn at the canvas's <see cref="Zoom"/>.
 /// </summary>
 public partial class BlockCanvas
 {
     private double _scale = 1;
 
-    /// <summary>The current scale of the sheets (1 up to <see cref="SheetMaxScale"/>).</summary>
+    /// <summary>The current scale of the sheets: <see cref="Zoom"/> as a factor (1 at 100 %).</summary>
     internal double SheetScale => _scale;
 
     /// <summary>
@@ -37,13 +39,29 @@ public partial class BlockCanvas
         return ApplyEdit(host, edit, edit.BlockId);
     }
 
-    /// <summary>Scales the sheets so they fill the canvas width, from their base width up to <see cref="SheetMaxScale"/> times it.</summary>
-    private void ApplyScale(double viewportWidth)
+    /// <summary>Draws the sheets at the current <see cref="Zoom"/>.</summary>
+    private void ApplyZoom()
     {
-        var scale = Math.Clamp((viewportWidth - SheetGutter) / SheetBaseWidth, 1, SheetMaxScale);
-        if (double.IsNaN(scale) || Math.Abs(scale - _scale) < 0.005) return;
+        var scale = Zoom / 100;
+        if (Math.Abs(scale - _scale) < 0.0005) return;
         _scale = scale;
         _scaler.LayoutTransform = new ScaleTransform(scale, scale);
+    }
+
+    private void OnWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (ZoomByWheel(e.Delta.Y, e.KeyModifiers)) e.Handled = true;
+    }
+
+    /// <summary>
+    /// Zooms one step for a mouse wheel movement made with Ctrl (or Cmd) held: in when the wheel turns away from the user, out when
+    /// it turns towards them. False (and no change) without the key, so the wheel scrolls the sheets as usual.
+    /// </summary>
+    internal bool ZoomByWheel(double wheelDelta, KeyModifiers modifiers)
+    {
+        if ((modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 || wheelDelta == 0) return false;
+        SetCurrentValue(ZoomProperty, wheelDelta > 0 ? SheetZoom.In(Zoom) : SheetZoom.Out(Zoom));
+        return true;
     }
 
     /// <summary>Draws the sheets and cards again from the host's layout.</summary>

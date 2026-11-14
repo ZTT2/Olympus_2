@@ -40,6 +40,14 @@ public class PaneImageTextTests
     }
 
     [Fact]
+    public async Task The_corner_technique_shows_ctdivol_to_two_decimals()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        Assert.Contains("CTDIvol 12.30 mGy", pane.ImageText.Technique);   // the synthetic header holds 12.3
+    }
+
+    [Fact]
     public async Task Content_changes_with_slice_window_and_zoom()
     {
         using var t = new TempFolder();

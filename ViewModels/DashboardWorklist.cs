@@ -38,7 +38,7 @@ public enum WorkAction
     /// <summary>"Start test": opens the unit on the Equipment Manager's Test Results tab.</summary>
     StartTest,
 
-    /// <summary>"Schedule": adds the unit's test to the schedule (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
+    /// <summary>"Schedule": opens the New task dialog pre-filled for the unit's test (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
     Schedule,
 
     /// <summary>"Open": opens the page that owns the row (Test Equipment or Follow-ups).</summary>
@@ -122,7 +122,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     /// <summary>A unit row can add its test to the schedule (the action of a due-soon row; an extra icon on an overdue row).</summary>
     public bool CanSchedule => Unit is not null;
 
-    /// <summary>An overdue row keeps "Add this test to your schedule" beside its Start test button.</summary>
+    /// <summary>An overdue row keeps "Schedule this test" beside its Start test button.</summary>
     public bool HasScheduleShortcut => CanSchedule && Action != WorkAction.Schedule;
 
     public bool HasDueText => !string.IsNullOrEmpty(DueText);
@@ -149,7 +149,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     public string ActionTip => Action switch
     {
         WorkAction.StartTest => $"Open {Title} on its Test Results tab",
-        WorkAction.Schedule => "Add this test to your schedule",
+        WorkAction.Schedule => "Schedule this test: choose the date and details",
         _ => Kind == AttentionKind.FollowUp ? "Open the Follow-ups page" : "Open the Test Equipment page"
     };
 

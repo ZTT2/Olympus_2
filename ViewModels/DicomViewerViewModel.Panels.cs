@@ -36,17 +36,17 @@ public sealed partial class DicomViewerViewModel
     public IReadOnlyList<ToolOption> ToolOptions { get; } = new[]
     {
         new ToolOption(ViewerTool.Pointer, "Select", "Select and move measurements", LucideIconKind.MousePointer2,
-            Shortcut: ViewerShortcuts.ChooseSelectTool),
-        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or right-drag with any tool)", LucideIconKind.Hand),
-        new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)", LucideIconKind.ZoomIn),
-        new ToolOption(ViewerTool.Distance, "Distance", "Length between two points", LucideIconKind.Ruler, StartsGroup: true),
-        new ToolOption(ViewerTool.Angle, "Angle", "Draw one arm to the vertex, then click the end of the other arm", LucideIconKind.Triangle),
-        new ToolOption(ViewerTool.Ellipse, "Ellipse", "Elliptical ROI: mean, SD, area", LucideIconKind.Circle, StartsGroup: true),
-        new ToolOption(ViewerTool.Rectangle, "Rectangle", "Rectangular ROI: mean, SD, area", LucideIconKind.Square),
-        new ToolOption(ViewerTool.Freehand, "Freehand", "Freehand ROI: drag around the region", LucideIconKind.PenLine),
-        new ToolOption(ViewerTool.Profile, "Profile", "Line profile with FWHM (Profile tab)", LucideIconKind.Activity, StartsGroup: true),
-        new ToolOption(ViewerTool.Probe, "Probe", "Pixel value at a point", LucideIconKind.Crosshair),
-        new ToolOption(ViewerTool.Text, "Text", "A note on the image (edit it in the Measurements tab)", LucideIconKind.Type),
+            Shortcut: ViewerShortcuts.ForTool(ViewerTool.Pointer)),
+        new ToolOption(ViewerTool.Pan, "Pan", "Drag to move the image (or right-drag with any tool)", LucideIconKind.Hand, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Pan)),
+        new ToolOption(ViewerTool.Zoom, "Zoom", "Drag up or down to zoom (or Ctrl + wheel)", LucideIconKind.ZoomIn, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Zoom)),
+        new ToolOption(ViewerTool.Distance, "Distance", "Length between two points", LucideIconKind.Ruler, StartsGroup: true, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Distance)),
+        new ToolOption(ViewerTool.Angle, "Angle", "Draw one arm to the vertex, then click the end of the other arm", LucideIconKind.Triangle, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Angle)),
+        new ToolOption(ViewerTool.Ellipse, "Ellipse", "Elliptical ROI: mean, SD, area", LucideIconKind.Circle, StartsGroup: true, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Ellipse)),
+        new ToolOption(ViewerTool.Rectangle, "Rectangle", "Rectangular ROI: mean, SD, area", LucideIconKind.Square, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Rectangle)),
+        new ToolOption(ViewerTool.Freehand, "Freehand", "Freehand ROI: drag around the region", LucideIconKind.PenLine, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Freehand)),
+        new ToolOption(ViewerTool.Profile, "Profile", "Line profile with FWHM (Profile tab)", LucideIconKind.Activity, StartsGroup: true, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Profile)),
+        new ToolOption(ViewerTool.Probe, "Probe", "Pixel value at a point", LucideIconKind.Crosshair, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Probe)),
+        new ToolOption(ViewerTool.Text, "Text", "A note on the image (edit it in the Measurements tab)", LucideIconKind.Type, Shortcut: ViewerShortcuts.ForTool(ViewerTool.Text)),
     };
 
     [ObservableProperty] private ToolOption? _selectedToolOption;

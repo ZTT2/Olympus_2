@@ -300,7 +300,10 @@ public partial class DashboardViewModel : PageViewModel
     public bool HasDueUnits => DueUnits.Count > 0;
     public string DueSummary => $"{OverdueCount} overdue · {DueSoonCount} due within {TestSchedule.DueSoonDays} days";
 
-    /// <summary>Adds an all-day "Test due" task for the unit on its due date (today when overdue), assigned to you.</summary>
+    /// <summary>
+    /// Opens the New task dialog pre-filled with an all-day "Test due" task for the unit on its due date (today when it
+    /// is overdue, never tested or has no date), assigned to you. Nothing is saved until the dialog's Add task.
+    /// </summary>
     [RelayCommand]
     private void ScheduleDueTest(DueItem? item)
     {
@@ -312,7 +315,7 @@ public partial class DashboardViewModel : PageViewModel
         }
 
         var day = item.NextDue is { } due && due.Date >= DateTime.Today ? due.Date : DateTime.Today;
-        var task = new CalendarTask
+        var draft = new CalendarTask
         {
             Name = item.TaskName,
             Description = $"{item.Detail} · {item.StateText}",
@@ -321,14 +324,7 @@ public partial class DashboardViewModel : PageViewModel
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName
         };
-        if (!Try("Calendar",
-                () => CalendarTaskRepository.SaveTask(task, Array.Empty<TaskAttachment>(), Array.Empty<int>(), CurrentUser),
-                failure: "Could not add the task.")) return;
-
-        SelectedDate = day;
-        TasksChanged();
-        SelectedTask = TasksForSelectedDate.FirstOrDefault(t => t.Id == task.Id) ?? SelectedTask;
-        NotifyUser("Calendar", $"Added to the schedule for {day.ToString("d", CultureInfo.CurrentCulture)}");
+        OpenEditor(null, "Task added to the calendar", draft, day);
     }
 
     /// <summary>Test equipment whose calibration has expired, is due within 30 days, or isn't recorded.</summary>
@@ -591,9 +587,9 @@ public partial class DashboardViewModel : PageViewModel
         OpenEditor(SelectedTask, "Task updated");
     }
 
-    private void OpenEditor(CalendarTask? task, string successMessage)
+    private void OpenEditor(CalendarTask? task, string successMessage, CalendarTask? draft = null, DateTime? day = null)
     {
-        var editor = new TaskEditorViewModel(task, SelectedDate, Dialog);
+        var editor = new TaskEditorViewModel(task, day ?? SelectedDate, Dialog, draft);
         Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(_ =>

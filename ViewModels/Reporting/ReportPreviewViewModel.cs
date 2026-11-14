@@ -73,6 +73,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     private readonly LatestOnly<SampleFacts?> _factsLatest = new();
     private bool _disposed;
     private DocumentViewerViewModel? _viewer;
+    private double _zoom = 100;
     private PageMap? _pageMap;
     private SampleFacts? _facts;
     private string? _previewPdf;
@@ -168,6 +169,20 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
 
     /// <summary>True when there is a preview to show.</summary>
     public bool HasViewer => _viewer is not null;
+
+    /// <summary>
+    /// The zoom of the preview page in percent. It belongs to the pane, not to one rendering: Refresh Preview makes a new viewer and
+    /// gives it this zoom, so the page does not jump back to 100 % after every refresh.
+    /// </summary>
+    public double Zoom
+    {
+        get => _viewer?.Zoom ?? _zoom;
+        set
+        {
+            _zoom = value;
+            if (_viewer is not null) _viewer.Zoom = value;
+        }
+    }
 
     /// <summary>Which page each top-level body block starts on in the last preview (the page-break markers); null before the first preview.</summary>
     public PageMap? PageMap
@@ -267,7 +282,9 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         Facts = outcome.Facts ?? Facts;
         MarkersStale = !ReferenceEquals(_host.Layout, outcome.Layout);
 
+        if (oldViewer is not null) _zoom = oldViewer.Zoom;
         var viewer = CreateViewerSafely(outcome.Path);
+        if (viewer is not null) viewer.Zoom = _zoom;
         Viewer = viewer;
         if (viewer is not null) _ = viewer.LoadAsync();
 

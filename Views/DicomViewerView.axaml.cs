@@ -181,7 +181,7 @@ public partial class DicomViewerView : UserControl
     }
 
     /// <summary>
-    /// Keyboard shortcuts for the active pane. Ignored while an input control has focus (typing a label, a ribbon
+    /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Ignored while an input control has focus (typing a label, a ribbon
     /// button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box); clicking a pane
     /// focuses it again.
     /// </summary>
@@ -201,7 +201,11 @@ public partial class DicomViewerView : UserControl
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;
             case >= Key.D1 and <= Key.D6: pane.ApplyPreset(e.Key - Key.D0); break;
             case >= Key.NumPad1 and <= Key.NumPad6: pane.ApplyPreset(e.Key - Key.NumPad0); break;
-            default: return;
+            default:
+                // A tool's own key (P, Z, D, A, E, R, F, L, X; see ViewerShortcuts.ToolKeys), never with Ctrl, Alt, Shift or Win.
+                if (ViewerShortcuts.ToolFor(e.Key, e.KeyModifiers) is not { } tool) return;
+                vm.Tool = tool;
+                break;
         }
         e.Handled = true;
     }

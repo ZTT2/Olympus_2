@@ -235,6 +235,7 @@ use the **canonical term**.
 | Site visit | A day's testing at one site: the units due within 30 days, most urgent first. | Plan Visit | `Models/SiteVisit.cs` |
 | Visit report | One PDF combining a day's test reports at a site. | Visit Report | `TestReportService.GenerateCombinedPdfAsync` |
 | Schedule | The Dashboard's calendar panel of calendar tasks. *Avoid:* calendar (alone). | Schedule | `DashboardViewModel`, `CalendarDayCell` |
+| Schedule this test | The worklist's Schedule button (an icon beside Start test on an overdue row) opens the New task dialog pre-filled with the unit's "Test due" task (all-day, on the due date or today when past due or missing, assigned to you); nothing is saved until Add task. *Avoid:* add to schedule (it no longer adds by itself). | Schedule; tooltip "Schedule this test: choose the date and details" | `WorkAction.Schedule`, `DashboardViewModel.ScheduleDueTestCommand`, `TaskEditorViewModel` (draft parameter) |
 | Calendar task | An item on the schedule with an assignee, start and end; removed once completed and approved. *Avoid:* event, appointment. | Task | `CalendarTask`, `CalendarTaskRepository`; table `CalendarTasks` |
 
 ## Test equipment

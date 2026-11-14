@@ -7,7 +7,9 @@ using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Lucide.Avalonia;
@@ -42,6 +44,11 @@ public partial class BlockCanvas : Decorator
     public static readonly StyledProperty<bool> MarkersStaleProperty =
         AvaloniaProperty.Register<BlockCanvas, bool>(nameof(MarkersStale));
 
+    /// <summary>The zoom of the sheets in percent (100 shows a sheet at its base width), kept inside <see cref="SheetZoom"/>'s range. Ctrl and the mouse wheel change it.</summary>
+    public static readonly StyledProperty<double> ZoomProperty =
+        AvaloniaProperty.Register<BlockCanvas, double>(nameof(Zoom), SheetZoom.Default, defaultBindingMode: BindingMode.TwoWay,
+            coerce: (_, zoom) => SheetZoom.Clamp(zoom));
+
     internal const string CardClass = "BlockCard";
     internal const string ColumnClass = "BlockColumn";
     internal const string RegionClass = "BlockRegion";
@@ -51,12 +58,8 @@ public partial class BlockCanvas : Decorator
     private const double StaleMarkerOpacity = 0.4;
     private const double ColumnMinHeight = 36;
 
-    /// <summary>The width of one sheet before scaling, in device-independent pixels; the sheets are scaled up from this to fit the canvas.</summary>
+    /// <summary>The width of one sheet at 100 % zoom, in device-independent pixels.</summary>
     internal const double SheetBaseWidth = 720;
-
-    /// <summary>The largest scale of the sheets (a sheet is at most <see cref="SheetBaseWidth"/> times this wide).</summary>
-    internal const double SheetMaxScale = 1.6;
-    private const double SheetGutter = 24;
 
     private readonly Border _root;
     private readonly StackPanel _regions;
@@ -79,23 +82,19 @@ public partial class BlockCanvas : Decorator
     public BlockCanvas()
     {
         Focusable = true;
-        _regions = Themed(new StackPanel(), StackPanel.SpacingProperty, "SpaceXl");
+        _regions = Themed(new StackPanel { Width = SheetBaseWidth }, StackPanel.SpacingProperty, "SpaceXl");
         _scaler = new LayoutTransformControl
         {
             Child = _regions,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
-            MaxWidth = SheetBaseWidth * SheetMaxScale,
         };
+        // Zoomed in, a sheet can be wider than the canvas: it scrolls both ways.
         _scroller = new ScrollViewer
         {
             Content = _scaler,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
-        _scroller.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == BoundsProperty) ApplyScale(_scroller.Bounds.Width);
         };
 
         _dropLine = Themed(new Border { Height = 2, IsVisible = false, IsHitTestVisible = false }, Border.BackgroundProperty, "AccentColor");
@@ -109,6 +108,8 @@ public partial class BlockCanvas : Decorator
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDropEvent);
+        // Tunnel: the scroll viewer would otherwise scroll on the wheel before the canvas could zoom.
+        AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         Rebuild();
     }
 
@@ -140,6 +141,13 @@ public partial class BlockCanvas : Decorator
         set => SetValue(MarkersStaleProperty, value);
     }
 
+    /// <summary>The zoom of the sheets in percent (100 shows a sheet at its base width).</summary>
+    public double Zoom
+    {
+        get => GetValue(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
+    }
+
     /// <summary>The ids of the blocks drawn as cards, in reading order (header, body, footer; a columns block before its columns' blocks).</summary>
     public IReadOnlyList<string> CardIds => _cardIds;
 
@@ -156,6 +164,10 @@ public partial class BlockCanvas : Decorator
         {
             Hook(_attached ? Host : null);
             Rebuild();
+        }
+        else if (change.Property == ZoomProperty)
+        {
+            ApplyZoom();
         }
         else if (change.Property == FactsProperty || change.Property == PageMapProperty || change.Property == MarkersStaleProperty)
         {

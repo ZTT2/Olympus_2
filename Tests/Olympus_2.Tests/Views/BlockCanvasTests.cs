@@ -382,14 +382,19 @@ public class BlockCanvasTests
     }
 
     [AvaloniaFact]
-    public void The_sheets_are_scaled_to_the_canvas_width_and_hit_testing_follows_the_scale()
+    public void The_sheets_follow_the_zoom_and_hit_testing_follows_it()
     {
         var (window, canvas, host) = Show();   // a 1200 wide window
 
-        Assert.True(canvas.SheetScale > 1.4, $"scale {canvas.SheetScale}");
+        Assert.Equal(1.0, canvas.SheetScale);   // a wide canvas no longer blows the sheets up: 100 % is the base width
+        canvas.Zoom = 150;
+        Dispatcher.UIThread.RunJobs();
+        canvas.UpdateLayout();
+
+        Assert.Equal(1.5, canvas.SheetScale);
         var sheet = Sheets(canvas).First();
         var width = sheet.TranslatePoint(new Point(sheet.Bounds.Width, 0), canvas)!.Value.X - sheet.TranslatePoint(default, canvas)!.Value.X;
-        Assert.True(width > 900, $"sheet width {width}");
+        Assert.True(width > 1000, $"sheet width {width}");
 
         var target = canvas.DropTargetAt(At(canvas, Card(canvas, "b7"), fy: 0.9));
         Assert.Equal(new BlockTarget("body", null, 0, 5), target);
@@ -397,6 +402,42 @@ public class BlockCanvasTests
         Assert.True(canvas.Drop(new BlockDragItem(null, "b7"), At(canvas, Card(canvas, "b1"), fy: 0.1)));
         Assert.Equal("b7,b1,b2,b5,b6", BodyIds(host));
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_and_the_wheel_zoom_one_step_inside_the_range_and_the_plain_wheel_does_not()
+    {
+        var (window, canvas, _) = Show();
+
+        Assert.False(canvas.ZoomByWheel(-1, KeyModifiers.None));
+        Assert.False(canvas.ZoomByWheel(0, KeyModifiers.Control));
+        Assert.Equal(SheetZoom.Default, canvas.Zoom);
+
+        Assert.True(canvas.ZoomByWheel(-1, KeyModifiers.Control));
+        Assert.Equal(75, canvas.Zoom);
+        Assert.Equal(0.75, canvas.SheetScale);
+        Assert.True(canvas.ZoomByWheel(1, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(100, canvas.Zoom);
+
+        for (var i = 0; i < 12; i++) canvas.ZoomByWheel(-1, KeyModifiers.Control);
+        Assert.Equal(SheetZoom.Min, canvas.Zoom);
+        for (var i = 0; i < 12; i++) canvas.ZoomByWheel(1, KeyModifiers.Control);
+        Assert.Equal(SheetZoom.Max, canvas.Zoom);
+
+        canvas.Zoom = 5000;   // a value from outside is held to the range too
+        Assert.Equal(SheetZoom.Max, canvas.Zoom);
+        Assert.Equal(SheetZoom.Max / 100, canvas.SheetScale);
+        window.Close();
+    }
+
+    [Fact]
+    public void The_zoom_steps_stay_inside_their_range()
+    {
+        Assert.Equal(125, SheetZoom.In(100));
+        Assert.Equal(75, SheetZoom.Out(100));
+        Assert.Equal(SheetZoom.Max, SheetZoom.In(SheetZoom.Max));
+        Assert.Equal(SheetZoom.Min, SheetZoom.Out(SheetZoom.Min));
+        Assert.Equal(SheetZoom.Default, SheetZoom.Clamp(double.NaN));
     }
 
     [AvaloniaFact]

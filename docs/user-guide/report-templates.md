@@ -46,6 +46,14 @@ Open **Report Templates** from the button in the sidebar, next to Test Suites.
 **Ctrl+Z** and **Ctrl+Y** undo and redo, even inside a text box. **Ctrl+S** saves. The draft also
 saves by itself every two minutes and when you leave it.
 
+## Zoom
+
+On the **Design** tab, the buttons in the bottom-right corner of the canvas make the sheets smaller
+or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
+same for the page (25 % to 300 %). Holding **Ctrl** and turning the mouse wheel over the canvas or
+the page zooms too. The percentage button goes back to 100 %. The zoom stays as you set it while
+you move between template versions.
+
 ## Preview, page markers and the client copy
 
 Choose a test session in the Preview pane (only Complete test sessions of the template's modality,

@@ -99,7 +99,12 @@ public partial class TaskEditorViewModel : PageViewModel
         set => EndTime = value?.Value;
     }
 
-    public TaskEditorViewModel(CalendarTask? task, DateTime defaultDay, DialogManager dialogManager)
+    /// <summary>
+    /// <paramref name="task"/> edits an existing task; null adds a new one. <paramref name="draft"/> (only with a null
+    /// <paramref name="task"/>) pre-fills the new task's fields, e.g. the Dashboard's Schedule button; nothing is saved
+    /// until Add task.
+    /// </summary>
+    public TaskEditorViewModel(CalendarTask? task, DateTime defaultDay, DialogManager dialogManager, CalendarTask? draft = null)
     {
         _dialogManager = dialogManager;
         IsNew = task is null;
@@ -108,7 +113,7 @@ public partial class TaskEditorViewModel : PageViewModel
         CanChangeAssignee = currentUser.IsAdministrator;
 
         var baseDay = defaultDay.Date;
-        _task = task ?? new CalendarTask
+        _task = task ?? draft ?? new CalendarTask
         {
             StartAt = baseDay.AddHours(9),
             EndAt = baseDay.AddHours(10),
@@ -135,7 +140,7 @@ public partial class TaskEditorViewModel : PageViewModel
         Description = _task.Description;
         Notes = _task.Notes;
 
-        var allDay = !IsNew && _task.StartAt.TimeOfDay == TimeSpan.Zero && _task.EndAt.TimeOfDay == TimeSpan.Zero
+        var allDay = (!IsNew || draft is not null) && _task.StartAt.TimeOfDay == TimeSpan.Zero && _task.EndAt.TimeOfDay == TimeSpan.Zero
                      && _task.EndAt > _task.StartAt;
         _adjustingEnd = true;
         IsAllDay = allDay;

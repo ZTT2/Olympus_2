@@ -99,6 +99,7 @@
                         </StackPanel>
                     </Border>
                     <ListBox Grid.Row="1" x:Name="PageList" Classes="Zebra" ItemsSource="{Binding Rows}" SelectionChanged="OnPageSelected"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              IsVisible="{Binding !HasNoPages}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:PageCardRow">
@@ -155,7 +156,10 @@
                 <Panel Grid.Row="2">
                     <!-- The page editor of an opened shared page. The wrapper keeps the null check on this view model. -->
                     <Panel IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <views:PageEditorView DataContext="{Binding Editor}" />
+                        <!-- The editor grows with every row, column and table added: it scrolls inside the screen. -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Classes="DialogBody">
+                            <views:PageEditorView DataContext="{Binding Editor}" />
+                        </ScrollViewer>
                     </Panel>
 
                     <!-- Nothing selected. -->

@@ -76,8 +76,10 @@ public class InputPagesViewRenderTests
             var editor = screen.GetVisualDescendants().OfType<PageEditorView>().Single();
             Assert.True(editor.IsEffectivelyVisible && editor.Bounds.Height > 0, $"editor bounds {editor.Bounds}");
 
-            // The screen leaves the one vertical scroller to its host.
-            Assert.DoesNotContain(screen.GetVisualDescendants().OfType<ScrollViewer>(), IsOwnVerticalScroller);
+            // The Test Suites page does not scroll, and the editor grows with every row and table added: the screen has
+            // the one vertical scroller, around the editor, so the page list and the ribbon stay in place.
+            var scroller = Assert.Single(screen.GetVisualDescendants().OfType<ScrollViewer>(), IsOwnVerticalScroller);
+            Assert.Contains(editor, scroller.GetVisualDescendants().OfType<PageEditorView>());
         }
         finally
         {

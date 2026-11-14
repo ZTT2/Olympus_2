@@ -148,6 +148,11 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
             List.Message = failure;
             return;
         }
+        if (created is not null)
+        {
+            created.CanvasZoom = _canvasZoom;
+            created.Preview.Zoom = _previewZoom;
+        }
         Designer = created;
     }
 
@@ -165,10 +170,19 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         }
     }
 
+    private double _canvasZoom = SheetZoom.Default;
+    private double _previewZoom = 100;
+
     /// <summary>Stops the open designer's autosave and preview work and clears it.</summary>
     private void CloseDesigner()
     {
         var gone = Designer;
+        if (gone is not null)
+        {
+            // The zooms are the reader's choice for the page, not for one template version: the next designer opens with them.
+            _canvasZoom = gone.CanvasZoom;
+            _previewZoom = gone.Preview.Zoom;
+        }
         Designer = null;
         gone?.Stop();
     }

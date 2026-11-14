@@ -242,8 +242,30 @@
 
                                         <views:BlockPalettePane x:Name="PalettePane" Grid.Column="0" Width="{DynamicResource InspectorWidth}" DataContext="{Binding Palette}" />
 
-                                        <controls:BlockCanvas x:Name="DesignCanvas" Grid.Column="1" Host="{Binding Draft}" Facts="{Binding Facts}"
-                                                              PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}" />
+                                        <Panel Grid.Column="1">
+                                            <controls:BlockCanvas x:Name="DesignCanvas" Host="{Binding Draft}" Facts="{Binding Facts}"
+                                                                  PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}"
+                                                                  Zoom="{Binding CanvasZoom}" />
+                                            <!-- Zoom of the sheets, over the canvas's corner. The percentage sits first: its width changes
+                                                 with the zoom, and the two buttons must not move under the pointer. -->
+                                            <Border x:Name="CanvasZoomBar" Classes="Panel" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    Margin="{DynamicResource ScreenPadding}">
+                                                <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                                    <Button x:Name="CanvasZoomResetButton" Classes="Ghost" ToolTip.Tip="Reset to 100 %"
+                                                            Command="{Binding ResetCanvasZoomCommand}">
+                                                        <TextBlock Text="{Binding CanvasZoomText}" />
+                                                    </Button>
+                                                    <Button x:Name="CanvasZoomOutButton" Classes="Ghost IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
+                                                            Command="{Binding ZoomCanvasOutCommand}">
+                                                        <LucideIcon Kind="ZoomOut" />
+                                                    </Button>
+                                                    <Button x:Name="CanvasZoomInButton" Classes="Ghost IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
+                                                            Command="{Binding ZoomCanvasInCommand}">
+                                                        <LucideIcon Kind="ZoomIn" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </Panel>
 
                                         <Border Grid.Column="2" Classes="Panel Padded" Width="{DynamicResource InspectorWidth}">
                                             <views:BlockPropertiesPane x:Name="PropertiesPane" DataContext="{Binding Properties}" />

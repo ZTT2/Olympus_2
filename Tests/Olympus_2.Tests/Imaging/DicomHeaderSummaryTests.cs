@@ -26,7 +26,7 @@ public class DicomHeaderSummaryTests
             var s = DicomHeaderSummary.Build(h, 2, 4, "");
 
             Assert.Equal("120 kV", Row(s, "Technique", "kVp")!.Value);
-            Assert.StartsWith("12.3", Row(s, "Dose", "CTDIvol")!.Value);
+            Assert.Equal("12.30 mGy", Row(s, "Dose", "CTDIvol")!.Value);
             Assert.Null(Row(s, "Technique", "CTDIvol"));
             Assert.Equal("64 × 64", Row(s, "Image", "Matrix")!.Value);
             Assert.Equal("0.5 × 0.5 mm", Row(s, "Image", "Pixel spacing")!.Value);
@@ -142,7 +142,7 @@ public class DicomHeaderSummaryTests
 
             var s = DicomHeaderSummary.Build(h with { Ctdivol = 0.9375, Kap = 0.0004 }, 1, 1, "");
 
-            Assert.StartsWith("0.9375", Row(s, "Dose", "CTDIvol")!.Value);
+            Assert.Equal("0.94 mGy", Row(s, "Dose", "CTDIvol")!.Value);   // two decimals, display only
             Assert.StartsWith("0.0004", Row(s, "Dose", "KAP")!.Value);
         });
     }

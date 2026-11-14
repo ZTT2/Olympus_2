@@ -26,8 +26,9 @@ If nothing is due, the panel says "No units are overdue or due in the next 30 da
 
 ## Put a due test on your schedule
 1. In **Due for Testing**, find the unit.
-2. Click the calendar button on its row (tooltip "Add this test to your schedule").
-3. Olympus adds an all-day task on the due date (today if it is already overdue), assigned to you, and shows "Added to the schedule for <date>".
+2. Click **Schedule** on its row (on an overdue row, the calendar button beside **Start test**; tooltip "Schedule this test: choose the date and details").
+3. The **New task** dialog opens already filled in: the name "Test due: <unit>", an all-day task on the due date (today if the test is overdue or never done), assigned to you. Change the date or details if you like, then click **Add task**. Nothing is added until you do; **Cancel** adds nothing.
+4. If this test is already on the schedule, Olympus says so instead of opening the dialog.
 
 ## Browse the Schedule
 1. In the **Schedule** panel, read the line under the title. Administrators see "All team tasks"; everyone else sees "Tasks assigned to you".

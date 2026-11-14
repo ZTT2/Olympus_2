@@ -3,6 +3,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
@@ -651,6 +652,27 @@ public sealed class PreviewTests : IDisposable
             var image = pane.GetVisualDescendants().OfType<Image>().Single(i => i.IsEffectivelyVisible);
             Assert.NotNull(image.Source);
             Assert.True(image.Bounds.Width > 0 && image.Bounds.Height > 0, $"page image bounds {image.Bounds}");
+
+            // Zoom: Ctrl with the wheel and the buttons change it, the plain wheel does not, and a refresh keeps it.
+            Assert.Contains("100 %", Labels(pane));
+            Assert.False(pane.ZoomByWheel(-1, KeyModifiers.None));
+            Assert.Equal(100, vm.Viewer.Zoom);
+            Assert.True(pane.ZoomByWheel(-1, KeyModifiers.Control));
+            Assert.Equal(75, vm.Viewer.Zoom);
+            Assert.True(pane.ZoomByWheel(1, KeyModifiers.Control));
+            Named<Button>(pane, "ZoomInButton").Command!.Execute(null);
+            Assert.Equal(125, vm.Zoom);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("125 %", Labels(pane));
+            Named<Button>(pane, "ZoomOutButton").Command!.Execute(null);
+            Named<Button>(pane, "ZoomOutButton").Command!.Execute(null);
+            Assert.Equal(75, vm.Zoom);
+
+            await vm.RefreshAsync();
+            await vm.Viewer!.LoadTask;
+            Assert.Equal(75, vm.Viewer.Zoom);
+            Named<Button>(pane, "ZoomResetButton").Command!.Execute(null);
+            Assert.Equal(100, vm.Zoom);
         }
         finally
         {

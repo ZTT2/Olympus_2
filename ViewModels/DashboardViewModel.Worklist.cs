@@ -106,7 +106,7 @@ public partial class DashboardViewModel
 
     /// <summary>
     /// A row's labelled button: Start test opens the unit on the Equipment Manager's Test Results tab (it does not start
-    /// a test by itself), Schedule adds the test to the schedule, Open goes to Test Equipment or Follow-ups.
+    /// a test by itself), Schedule opens the New task dialog for the test, Open goes to Test Equipment or Follow-ups.
     /// </summary>
     [RelayCommand]
     private void RunWorkAction(WorkItem? item)

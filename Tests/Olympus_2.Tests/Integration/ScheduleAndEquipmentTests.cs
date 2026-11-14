@@ -247,13 +247,17 @@ public class TestScheduleTests
             Assert.Equal(1, dashboard.DueSoonCount);
             var item = Assert.Single(dashboard.DueUnits);
 
-            dashboard.ScheduleDueTestCommand.Execute(item);
+            var (window, host) = Olympus_2.Tests.ViewModels.ScheduleDialogs.Show(dashboard);
+            dashboard.ScheduleDueTestCommand.Execute(item);                 // opens the New task dialog; Add task saves
+            Olympus_2.Tests.ViewModels.ScheduleDialogs.Editor(host)!.SaveCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.True(TestSchedule.HasOpenTask(item.TaskName));
             Assert.Equal(item.NextDue!.Value, dashboard.SelectedDate);
             Assert.Contains(dashboard.TasksForSelectedDate, t => t.Name == item.TaskName);
 
-            dashboard.ScheduleDueTestCommand.Execute(item);                 // not added twice
+            dashboard.ScheduleDueTestCommand.Execute(item);                 // not added twice (no dialog either)
             Assert.Single(dashboard.TasksForSelectedDate, t => t.Name == item.TaskName);
+            window.Close();
         }
         finally
         {

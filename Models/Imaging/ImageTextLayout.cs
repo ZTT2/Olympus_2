@@ -7,14 +7,22 @@ namespace Olympus_2.Models.Imaging;
 /// <summary>
 /// The single pure layout of image text, shared by the screen and the PNG export. It takes the content, the pane
 /// size and a text measurer, and returns positioned blocks that never overlap and degrade in a fixed order in narrow panes.
+/// Each fact of a corner is its own line: the top corners stack downward from the top edge, the bottom corners upward
+/// from the bottom edge, and the right corners are right-aligned.
 /// </summary>
 public static class ImageTextLayout
 {
+    /// <summary>
+    /// The size of the plain text at unit 1, in pixels. The screen passes a unit of (theme caption size / this) so that the
+    /// text follows the theme; an export passes its scale.
+    /// </summary>
+    public const double ReferenceTextSize = 12;
+
     private const double Inset = 8;
     private const double Gap = 12;
     private const double PadX = 6;
     private const double PadY = 4;
-    private const double TextSize = 12;
+    private const double TextSize = ReferenceTextSize;
     private const double TitleSize = 13;
     private const double LabelGap = 8;
     private const double LabelInset = 4;
@@ -72,7 +80,7 @@ public static class ImageTextLayout
     {
         public double? TitleMax;
         public double? SecondMax;
-        public int TechCap = 3;
+        public int TechCap = int.MaxValue;
         public int TechActual;
         public bool ShowPreset = true;
         public bool ShowDate = true;
@@ -128,13 +136,16 @@ public static class ImageTextLayout
 
             var corners = LayoutCorners();
             // Each step is for the row that conflicts; every step shrinks something, so the loop ends.
-            for (int guard = 0; guard < 24; guard++)
+            // The guard allows one step per technique line (about fifteen) besides the fixed steps.
+            for (int guard = 0; guard < 64; guard++)
             {
                 bool vertical = VerticalConflict(corners);
-                bool bottom = vertical || BottomConflict(corners);
-                bool top = vertical || TopConflict(corners);
+                bool bottomRow = vertical || BottomConflict(corners);
+                // A stack that reaches the left or right orientation letter would hide it: shorten that side first.
+                bool bottom = bottomRow || LetterConflict(corners, bottomSide: true);
+                bool top = vertical || TopConflict(corners) || LetterConflict(corners, bottomSide: false);
                 if (!bottom && !top) break;
-                bool changed = bottom && ApplyBottom(corners);
+                bool changed = bottom && ApplyBottom(corners, allowScale: bottomRow);
                 if (!changed && top) changed = ApplyTop(corners);
                 if (!changed) break;
                 corners = LayoutCorners();
@@ -216,25 +227,26 @@ public static class ImageTextLayout
             }
             if (!_st.Tiny)
             {
-                string second = SecondLineText();
-                if (second.Length > 0)
+                foreach (var text in SecondLines())
                 {
-                    if (_st.SecondMax is double sm && _m(second, _s12, false).Item1 > sm)
-                        second = Trim(second, _s12, false, sm);
-                    lines.Add(MakeLine(second, _s12, false));
+                    string line = text;
+                    if (_st.SecondMax is double sm && _m(line, _s12, false).Item1 > sm)
+                        line = Trim(line, _s12, false, sm);
+                    lines.Add(MakeLine(line, _s12, false));
                 }
             }
             return BuildCorner(lines, false, false, 0);
         }
 
-        private string SecondLineText()
+        /// <summary>The lines under the title, one fact each: the study date, then each marker.</summary>
+        private List<string> SecondLines()
         {
             var parts = new List<string>(4);
             if (_st.ShowDate && !string.IsNullOrEmpty(_c.StudyDate)) parts.Add(_c.StudyDate);
             if (_c.Markers != null)
                 foreach (var mk in _c.Markers)
                     if (!string.IsNullOrEmpty(mk)) parts.Add(mk);
-            return string.Join("  ", parts);
+            return parts;
         }
 
         private TextBlockPlan? BuildTopRight()
@@ -255,41 +267,27 @@ public static class ImageTextLayout
             if (_st.ShowScale)
                 maxW = Math.Min(maxW, _scaleRect.X - _gap - _inset - 2 * _padX);
             if (!(maxW > 0)) return null;
-            var packed = new List<string>(3);
-            string? cur = null;
+            // One technique value per line, in order, the last at the bottom edge. A value that does not fit even alone is
+            // left out; the later ones are still tried. A short pane drops values from the end (TechCap).
+            var lines = new List<Line>(_c.Technique.Count);
             foreach (var item in _c.Technique)
             {
                 if (string.IsNullOrEmpty(item)) continue;
-                // An item that does not fit even alone is left out; the later ones are still tried.
                 if (_m(item, _s12, false).Item1 > maxW) continue;
-                if (cur == null)
-                {
-                    cur = item;
-                    continue;
-                }
-                string cand = cur + " · " + item;
-                if (_m(cand, _s12, false).Item1 <= maxW) { cur = cand; continue; }
-                packed.Add(cur);
-                cur = null;
-                if (packed.Count >= _st.TechCap) break;
-                cur = item;
+                if (lines.Count >= _st.TechCap) break;
+                lines.Add(MakeLine(item, _s12, false));
             }
-            if (cur != null) packed.Add(cur);
-            _st.TechActual = packed.Count;
-            if (packed.Count == 0) return null;
-            var lines = new List<Line>(packed.Count);
-            foreach (var p in packed) lines.Add(MakeLine(p, _s12, false));
+            _st.TechActual = lines.Count;
+            if (lines.Count == 0) return null;
             return BuildCorner(lines, false, true, 0);
         }
 
         private TextBlockPlan? BuildBottomRight()
         {
             if (_st.Tiny) return null;
-            var lines = new List<Line>(2);
-            var parts = new List<string>(2);
-            if (!string.IsNullOrEmpty(_c.Window)) parts.Add(_c.Window);
-            if (_st.ShowPreset && _c.PresetName != null) parts.Add(_c.PresetName);
-            if (parts.Count > 0) lines.Add(MakeLine(string.Join(" · ", parts), _s12, false));
+            var lines = new List<Line>(3);
+            if (!string.IsNullOrEmpty(_c.Window)) lines.Add(MakeLine(_c.Window, _s12, false));
+            if (_st.ShowPreset && !string.IsNullOrEmpty(_c.PresetName)) lines.Add(MakeLine(_c.PresetName, _s12, false));
             if (_c.Zoom != null) lines.Add(MakeLine(_c.Zoom, _s12, false));
             return BuildCorner(lines, true, true, 0);
         }
@@ -346,20 +344,44 @@ public static class ImageTextLayout
         private static bool Overlaps(TextBlockPlan? a, TextBlockPlan? b) =>
             a != null && b != null && a.Box.Intersects(b.Box);
 
-        /// <summary>The bottom-row steps: technique lines 3 -> 2 -> 1 -> none, then the preset name, then the scale bar.</summary>
-        private bool ApplyBottom(Corners c)
+        /// <summary>
+        /// True when a left or right orientation letter, in the middle of its edge, would sit on a corner block of that
+        /// side (<paramref name="bottomSide"/>: the bottom corners, otherwise the top ones). The colour bar does not count.
+        /// </summary>
+        private bool LetterConflict(Corners c, bool bottomSide)
+        {
+            if (_c.Letters is not { } letters) return false;
+            var left = bottomSide ? c.BL : c.TL;
+            var right = bottomSide ? c.BR : c.TR;
+            return EdgeLetterHits(letters.Left, false, left) || EdgeLetterHits(letters.Right, true, right);
+        }
+
+        private bool EdgeLetterHits(string? letter, bool rightEdge, TextBlockPlan? corner)
+        {
+            if (string.IsNullOrEmpty(letter) || corner == null) return false;
+            var (tw, th) = _m(letter, _s12, true);
+            double bw = tw + 2 * _padX, bh = th + 2 * _padY;
+            var box = new TextRect(rightEdge ? _w - _inset - bw : _inset, (_h - bh) / 2, bw, bh);
+            return box.Intersects(corner.Box);
+        }
+
+        /// <summary>
+        /// The bottom-row steps: technique lines from the end one at a time down to none, then the preset name, then (only
+        /// when <paramref name="allowScale"/>, a real collision in the bottom row) the scale bar.
+        /// </summary>
+        private bool ApplyBottom(Corners c, bool allowScale)
         {
             if (_st.TechActual > 0 && _st.TechCap > 0)
             {
                 _st.TechCap = _st.TechActual - 1;
                 return true;
             }
-            if (_st.ShowPreset && _c.PresetName != null)
+            if (_st.ShowPreset && !string.IsNullOrEmpty(_c.PresetName))
             {
                 _st.ShowPreset = false;
                 return true;
             }
-            if (_st.ShowScale)
+            if (allowScale && _st.ShowScale)
             {
                 _st.ShowScale = false;
                 return true;
@@ -367,7 +389,7 @@ public static class ImageTextLayout
             return false;
         }
 
-        /// <summary>The top-row steps: trim the title, drop the study date, and last trim the second line.</summary>
+        /// <summary>The top-row steps: trim the title, drop the study date, and last trim the lines under the title.</summary>
         private bool ApplyTop(Corners c)
         {
             if (c.TL == null || c.TR == null) return false;
@@ -391,10 +413,11 @@ public static class ImageTextLayout
             }
             if (!_st.Tiny)
             {
-                string second = SecondLineText();
+                double widest = 0;
+                foreach (var second in SecondLines()) widest = Math.Max(widest, _m(second, _s12, false).Item1);
                 double newMax = Math.Max(24 * _u, avail);
                 bool already = _st.SecondMax is double cur && cur <= newMax;
-                if (second.Length > 0 && !already && _m(second, _s12, false).Item1 > newMax)
+                if (widest > 0 && !already && widest > newMax)
                 {
                     _st.SecondMax = newMax;
                     return true;
