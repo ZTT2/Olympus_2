@@ -69,6 +69,15 @@ public partial class TaskEditorViewModel : PageViewModel
     public int? SavedTaskId { get; private set; }
 
     public bool IsNew { get; }
+
+    /// <summary>
+    /// True for a "Test due" task (one the Dashboard's Schedule button starts, or one of those being edited): its name cannot
+    /// be changed, because the name is what marks the unit's test as scheduled.
+    /// </summary>
+    public bool IsNameLocked { get; }
+
+    /// <summary>Why the name cannot be changed, shown under it when <see cref="IsNameLocked"/>.</summary>
+    public string NameLockedHint => "The name ties this task to the unit's test, so it can't be changed.";
     public string Title => IsNew ? "New task" : "Edit task";
     public string Subtitle => IsNew ? "Schedule work for yourself or the team." : "Change the details, time or assignee.";
     public string SaveText => IsNew ? "Add task" : "Save changes";
@@ -108,6 +117,7 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         _dialogManager = dialogManager;
         IsNew = task is null;
+        IsNameLocked = (task ?? draft)?.Name?.StartsWith(Olympus_2.Models.Testing.DueItem.TaskNamePrefix, StringComparison.Ordinal) == true;
 
         var currentUser = CurrentUser;
         CanChangeAssignee = currentUser.IsAdministrator;

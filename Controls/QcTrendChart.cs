@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Olympus_2.Models.Qc;
+
+namespace Olympus_2.Controls;
+
+/// <summary>
+/// The QC page's trend of one check: its last values as a line over their dates, the limits as dashed lines with the
+/// range between them shaded, three labelled values on the left, the first and last date below, failed values as
+/// larger points with their value, and a line on the selected day. The maths is <see cref="QcTrend"/>; this control
+/// only draws. Hovering a point shows its date, value and result.
+/// </summary>
+public sealed class QcTrendChart : QcCanvas
+{
+    public static readonly StyledProperty<IReadOnlyList<QcRecord>?> RecordsProperty =
+        AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<QcRecord>?>(nameof(Records));
+
+    public static readonly StyledProperty<double?> LowLimitProperty =
+        AvaloniaProperty.Register<QcTrendChart, double?>(nameof(LowLimit));
+
+    public static readonly StyledProperty<double?> HighLimitProperty =
+        AvaloniaProperty.Register<QcTrendChart, double?>(nameof(HighLimit));
+
+    public static readonly StyledProperty<DateTime?> SelectedDayProperty =
+        AvaloniaProperty.Register<QcTrendChart, DateTime?>(nameof(SelectedDay));
+
+    private QcTrendLayout? _layout;
+
+    static QcTrendChart() => AffectsRender<QcTrendChart>(RecordsProperty, LowLimitProperty, HighLimitProperty, SelectedDayProperty);
+
+    /// <summary>The records to plot (<see cref="QcTrend.Points"/> picks them; records without a value are skipped).</summary>
+    public IReadOnlyList<QcRecord>? Records
+    {
+        get => GetValue(RecordsProperty);
+        set => SetValue(RecordsProperty, value);
+    }
+
+    /// <summary>The check's lower limit, drawn as a dashed line (none when null).</summary>
+    public double? LowLimit
+    {
+        get => GetValue(LowLimitProperty);
+        set => SetValue(LowLimitProperty, value);
+    }
+
+    /// <summary>The check's upper limit, drawn as a dashed line (none when null).</summary>
+    public double? HighLimit
+    {
+        get => GetValue(HighLimitProperty);
+        set => SetValue(HighLimitProperty, value);
+    }
+
+    /// <summary>The selected record's day, marked with a line.</summary>
+    public DateTime? SelectedDay
+    {
+        get => GetValue(SelectedDayProperty);
+        set => SetValue(SelectedDayProperty, value);
+    }
+
+    /// <summary>The layout last drawn (null before the first render or with nothing to plot).</summary>
+    public QcTrendLayout? LastLayout => _layout;
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        var at = e.GetPosition(this);
+        var near = _layout?.Points
+            .Select(pt => (Point: pt, Distance: Math.Abs(pt.X - at.X) + Math.Abs(pt.Y - at.Y)))
+            .Where(x => x.Distance <= Palette.MarkSize)
+            .OrderBy(x => x.Distance)
+            .Select(x => x.Point)
+            .FirstOrDefault();
+        var tip = near is null
+            ? null
+            : $"{near.Record.Performed.Date:yyyy-MM-dd} · {QcDayGrid.ValueText(near.Record.Value)} · {near.Record.Status}";
+        if (!Equals(ToolTip.GetTip(this), tip)) ToolTip.SetTip(this, tip);
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        _layout = null;
+        var points = QcTrend.Points(Records ?? Array.Empty<QcRecord>());
+        if (QcTrend.Scale(points, LowLimit, HighLimit) is not { } scale) return;
+        var p = Palette;
+        var gap = p.MarkSize / 3;
+        var tickTexts = scale.Ticks.Select(t => Text(scale.Format(t), p.Caption, p.Muted)).ToList();
+        var caption = Text("0", p.Caption, p.Muted).Height;
+        var area = new QcTrendArea(tickTexts.Max(t => t.Width) + 2 * gap, caption, Bounds.Width - gap,
+            Bounds.Height - caption - gap);
+        if (area.Width < 1 || area.Height < 1) return;
+        var layout = QcTrend.Layout(points, scale, LowLimit, HighLimit, SelectedDay, area);
+        _layout = layout;
+
+        if (layout.BandTop is { } bandTop && layout.BandBottom is { } bandBottom)
+            context.DrawRectangle(p.LimitBand, null, new Rect(area.Left, bandTop, area.Width, Math.Max(0, bandBottom - bandTop)));
+
+        var grid = new Pen(p.Line, 1);
+        for (var i = 0; i < layout.Ticks.Count; i++)
+        {
+            var tick = layout.Ticks[i];
+            context.DrawLine(grid, new Point(area.Left, tick.Y), new Point(area.Right, tick.Y));
+            var text = tickTexts[i];
+            context.DrawText(text, new Point(area.Left - gap - text.Width, tick.Y - text.Height / 2));
+        }
+
+        var dashed = new Pen(p.Limit, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
+        foreach (var limit in layout.Limits)
+        {
+            context.DrawLine(dashed, new Point(area.Left, limit.Y), new Point(area.Right, limit.Y));
+            var label = Text(limit.Label, p.Caption, p.Muted);
+            context.DrawText(label, new Point(area.Right - label.Width - gap / 2, limit.Y - label.Height));
+        }
+
+        if (layout.SelectedX is { } selectedX)
+            context.DrawLine(new Pen(p.Accent, 1.5), new Point(selectedX, area.Top), new Point(selectedX, area.Bottom));
+
+        var stroke = new Pen(p.Accent, 2, lineJoin: PenLineJoin.Round);
+        for (var i = 1; i < layout.Points.Count; i++)
+            context.DrawLine(stroke, new Point(layout.Points[i - 1].X, layout.Points[i - 1].Y), new Point(layout.Points[i].X, layout.Points[i].Y));
+
+        var ring = new Pen(p.Card, 2);
+        foreach (var point in layout.Points)
+        {
+            var at = new Point(point.X, point.Y);
+            if (!point.IsFail)
+            {
+                context.DrawEllipse(p.Accent, null, at, gap * 0.4, gap * 0.4);
+                continue;
+            }
+
+            context.DrawEllipse(p.FailFill, ring, at, gap * 0.75, gap * 0.75);
+            var value = Text(QcDayGrid.ValueText(point.Record.Value), p.Caption, p.FailFill, semibold: true);
+            context.DrawText(value, new Point(point.X - value.Width / 2, Math.Max(0, point.Y - gap - value.Height)));
+        }
+
+        var first = Text(layout.FirstDayText, p.Caption, p.Muted);
+        context.DrawText(first, new Point(area.Left, area.Bottom + gap / 2));
+        if (layout.Points.Count > 1)
+        {
+            var last = Text(layout.LastDayText, p.Caption, p.Muted);
+            context.DrawText(last, new Point(area.Right - last.Width, area.Bottom + gap / 2));
+        }
+    }
+}

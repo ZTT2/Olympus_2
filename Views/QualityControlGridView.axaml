@@ -1,0 +1,284 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="1000"
+             x:DataType="vm:QualityControlViewModel"
+             x:Class="Olympus_2.Views.QualityControlGridView">
+    <!-- The QC page's day grid: a full-width bar per unit, then one row per check (name and limits, a mark per day or
+         per week, status). The rows scroll sideways inside this panel, never the page; the column headings follow. -->
+    <UserControl.Styles>
+        <Style Selector="Border.QcUnitBar">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="0,1,0,1" />
+            <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+        </Style>
+        <Style Selector="Border.QcUnitBar TextBlock.FieldValue">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.QcNoChecklist">
+            <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="Border.QcCheckRow">
+            <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <!-- The single-unit view has fewer rows: they get the tall row height -->
+        <Style Selector="ItemsControl.Tall Border.QcCheckRow">
+            <Setter Property="MinHeight" Value="{DynamicResource RowHeightTall}" />
+        </Style>
+        <Style Selector="Border.QcCheckRow.Selected">
+            <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        </Style>
+        <!-- The check's name and limits: a flat button that selects the row -->
+        <Style Selector="Button.QcRowButton">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+        </Style>
+        <Style Selector="StackPanel.QcColumnTitles">
+            <Setter Property="Margin" Value="{DynamicResource ListRowMargin}" />
+        </Style>
+    </UserControl.Styles>
+    <Border x:Name="GridPanel" Classes="Panel"
+            controls:ListShortcuts.AddCommand="{Binding AddCheckCommand}"
+            controls:ListShortcuts.EditCommand="{Binding EditCheckCommand}"
+            controls:ListShortcuts.OpenCommand="{Binding EditCheckCommand}"
+            controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- Every unit: the title and how to use the grid -->
+                    <StackPanel x:Name="AllUnitsTitle" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}"
+                                IsVisible="{Binding IsAllUnits}">
+                        <TextBlock Classes="PanelTitle" Text="Last week and this week"
+                                   ToolTip.Tip="Each check's records over last week and this week. Select a mark to open that record." />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GridHint}" />
+                    </StackPanel>
+                    <!-- One unit: the unit, where it is, its status -->
+                    <StackPanel x:Name="SingleUnitHeader" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}"
+                                IsVisible="{Binding IsSingleUnit}">
+                        <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding ShownUnit.Name}"
+                                   ToolTip.Tip="{Binding ShownUnit.Name}" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ShownUnit.Detail}" />
+                        <Panel VerticalAlignment="Center">
+                            <Border Classes="StatusBadge Pass" IsVisible="{Binding ShownUnit.IsUpToDate, FallbackValue=False}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="CircleCheck" />
+                                    <TextBlock Text="{Binding ShownUnit.StatusText}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="StatusBadge Fail" IsVisible="{Binding ShownUnit.NeedsAttention, FallbackValue=False}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="CircleX" />
+                                    <TextBlock Text="{Binding ShownUnit.StatusText}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="StatusBadge Pending" IsVisible="{Binding ShownUnit.IsDueOnly, FallbackValue=False}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Clock" />
+                                    <TextBlock Text="{Binding ShownUnit.StatusText}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="StatusBadge Neutral" IsVisible="{Binding ShownUnit.IsNoChecklist, FallbackValue=False}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Minus" />
+                                    <TextBlock Text="{Binding ShownUnit.StatusText}" />
+                                </StackPanel>
+                            </Border>
+                        </Panel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button x:Name="AddCheckButton" Classes="Outline" IsEnabled="{Binding HasUnit}"
+                                ToolTip.Tip="Add a check to this unit's checklist (Ctrl+N)" Command="{Binding AddCheckCommand}">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanEdit" />
+                                    <Binding Path="IsSingleUnit" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Check" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding LoadUnitsCommand}">
+                            <LucideIcon Kind="RefreshCw" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Column headings, scrolled sideways with the rows -->
+            <ScrollViewer x:Name="HeaderScroll" Grid.Row="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          Offset="{Binding #RowsScroll.Offset, Mode=OneWay}" IsVisible="{Binding !HasNoSite}">
+                <StackPanel Classes="QcColumnTitles" Orientation="Horizontal">
+                    <TextBlock Classes="SectionLabel" Width="{DynamicResource QcCheckColumnWidth}" VerticalAlignment="Bottom"
+                               Padding="{DynamicResource InsetRowPadding}" Text="Check" />
+                    <controls:QcDayHeader x:Name="DayHeader" Days="{Binding GridDays}" Today="{Binding GridToday}" />
+                    <TextBlock Classes="SectionLabel" Width="{DynamicResource QcStatusColumnWidth}" VerticalAlignment="Bottom"
+                               TextAlignment="Right" Margin="{DynamicResource ScrollGutterMargin}" Padding="{DynamicResource InsetRowPadding}"
+                               Text="Status" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="RowsScroll" Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="GridUnitsList" ItemsSource="{Binding GridUnits}" Classes.Tall="{Binding IsSingleUnit}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QcGridUnit">
+                            <StackPanel>
+                                <!-- The unit's bar: name, modality · room · S/N, status, Add Check, Open This Unit -->
+                                <Border Classes="QcUnitBar" IsVisible="{Binding ShowsBar}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                                        <Panel Grid.Column="2" VerticalAlignment="Center">
+                                            <Border Classes="StatusBadge Pass" IsVisible="{Binding IsUpToDate}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="CircleCheck" />
+                                                    <TextBlock Text="{Binding StatusText}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Classes="StatusBadge Fail" IsVisible="{Binding NeedsAttention}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="CircleX" />
+                                                    <TextBlock Text="{Binding StatusText}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Classes="StatusBadge Pending" IsVisible="{Binding IsDueOnly}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="Clock" />
+                                                    <TextBlock Text="{Binding StatusText}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsNoChecklist}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="Minus" />
+                                                    <TextBlock Text="{Binding StatusText}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Panel>
+                                        <Button Grid.Column="3" Classes="Ghost" IsVisible="{Binding CanEdit}"
+                                                ToolTip.Tip="Add a check to this unit's checklist" Command="{Binding AddCheckCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Plus" />
+                                                <TextBlock Text="Add Check" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Open This Unit"
+                                                Command="{Binding OpenCommand}">
+                                            <LucideIcon Kind="Maximize2" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <!-- A unit with no checklist yet -->
+                                <Border Classes="QcNoChecklist" IsVisible="{Binding ShowsNoChecklistLine}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="This unit has no QC checklist yet." />
+                                        <Button Classes="Outline" IsVisible="{Binding CanAddStandard}"
+                                                ToolTip.Tip="Start from the standard checks for this unit's modality"
+                                                Command="{Binding AddStandardChecksCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ListChecks" />
+                                                <TextBlock Text="Add Standard Checks" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:QcGridRow">
+                                            <Border Classes="QcCheckRow" Classes.Selected="{Binding IsSelected}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Classes="Ghost QcRowButton" Width="{DynamicResource QcCheckColumnWidth}"
+                                                            ToolTip.Tip="{Binding Name}" Command="{Binding SelectCommand}">
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                            <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <controls:QcDayStrip Cells="{Binding Cells}" Today="{Binding Today}"
+                                                                         SelectedDay="{Binding SelectedDay}" SelectCommand="{Binding SelectCellCommand}" />
+                                                    <Panel Width="{DynamicResource QcStatusColumnWidth}" Margin="{DynamicResource ScrollGutterMargin}"
+                                                           VerticalAlignment="Center">
+                                                        <Border Classes="StatusBadge Pass" HorizontalAlignment="Right" IsVisible="{Binding IsDoneInLimit}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleCheck" />
+                                                                <TextBlock Text="{Binding StateText}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Fail" HorizontalAlignment="Right" IsVisible="{Binding IsDoneOutOfLimit}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="TriangleAlert" />
+                                                                <TextBlock Text="{Binding StateText}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Fail" HorizontalAlignment="Right" IsVisible="{Binding IsMissed}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="CircleX" />
+                                                                <TextBlock Text="{Binding StateText}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Classes="StatusBadge Pending" HorizontalAlignment="Right" IsVisible="{Binding IsDue}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                <LucideIcon Kind="Clock" />
+                                                                <TextBlock Text="{Binding StateText}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Panel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSite}">
+                <LucideIcon Kind="Hospital" />
+                <TextBlock Text="Choose a site to see its units" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Classes="EmptyState">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="SiteHasNoUnits" />
+                        <Binding Path="!Loading.HasError" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <LucideIcon Kind="Monitor" />
+                <TextBlock Text="This site has no units" />
+            </StackPanel>
+            <!-- One unit with no checklist: the empty state offers the standard checks -->
+            <StackPanel x:Name="NoChecklistState" Grid.Row="2" Classes="EmptyState">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="ShownUnitHasNoChecks" />
+                        <Binding Path="!Loading.HasError" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <LucideIcon Kind="ListChecks" />
+                <TextBlock Text="This unit has no QC checklist yet" />
+                <TextBlock Classes="Hint" Text="Add checks one by one, or start from the standard checks for its modality." />
+                <Button x:Name="AddStandardChecksButton" Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanAddStandard}"
+                        Command="{Binding AddStandardChecksCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ListChecks" />
+                        <TextBlock Text="Add Standard Checks" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

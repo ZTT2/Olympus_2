@@ -17,8 +17,9 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-///     The QC page's detail pane (UI redesign step 4.4): checklist rows show state only, and the pane for the selected
-///     check holds its limits, units, today's value, Record and its history. Recording behaves as it did in the row.
+///     The QC page's detail pane (UI redesign step 4.4, then the day grid of option C): grid rows show state and marks
+///     only, and the pane for the selected check holds its limits, units, today's value, Record, its trend and its
+///     history. Recording behaves as it did in the row.
 /// </summary>
 public class QcDetailPaneTests
 {
@@ -57,6 +58,8 @@ public class QcDetailPaneTests
 
     private static QcCheckRow Row(QualityControlViewModel page, int id) => page.Checks.Single(c => c.Check.Id == id);
 
+    private static QcGridRow GridRow(QualityControlViewModel page, int id) => page.GridUnits.SelectMany(u => u.Rows).Single(r => r.CheckId == id);
+
     [AvaloniaFact]
     public void Selecting_a_row_fills_the_pane_and_the_rows_hold_no_value_box()
     {
@@ -67,25 +70,28 @@ public class QcDetailPaneTests
             var (view, window) = Show(page);
             try
             {
-                var list = Named<ListBox>(view, "ChecklistList");
+                var grid = Named<ItemsControl>(view, "GridUnitsList");
 
-                list.SelectedItem = Row(page, notJudgedId);
+                GridRow(page, notJudgedId).SelectCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Same(Row(page, notJudgedId), page.SelectedCheck);
                 Assert.Equal(NotJudged, Named<TextBlock>(view, "DetailTitle").Text);
                 Assert.Equal(Row(page, notJudgedId).LimitText, Named<TextBlock>(view, "DetailLimits").Text);
 
-                list.SelectedItem = Row(page, judgedId);
+                GridRow(page, judgedId).SelectCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
+                Assert.Same(Row(page, judgedId), page.SelectedCheck);
                 Assert.Equal(Judged, Named<TextBlock>(view, "DetailTitle").Text);
                 Assert.Equal("1 to 2 cGy", Named<TextBlock>(view, "DetailLimits").Text);   // a labelled value, not hint text
                 Assert.Equal("cGy", Named<TextBlock>(view, "DetailUnits").Text);
                 Assert.True(Named<StackPanel>(view, "CheckDetails").IsEffectivelyVisible);
                 Assert.False(Named<StackPanel>(view, "DetailEmptyState").IsEffectivelyVisible);
 
-                // Rows show state: no value box or Record button inside the checklist any more.
-                Assert.Empty(list.GetVisualDescendants().OfType<TextBox>());
-                Assert.DoesNotContain(list.GetVisualDescendants().OfType<Button>(), b => b.Command is not null);
+                // Rows show state and marks: no value box or Record button inside the grid.
+                Assert.Empty(grid.GetVisualDescendants().OfType<TextBox>());
+                Assert.NotEmpty(grid.GetVisualDescendants().OfType<QcDayStrip>());
+                Assert.DoesNotContain(grid.GetVisualDescendants().OfType<Button>(),
+                    b => page.Checks.Any(c => ReferenceEquals(b.Command, c.RecordCommand)));
             }
             finally
             {
@@ -257,7 +263,7 @@ public class QcDetailPaneTests
                 Assert.Same(page.EditCheckCommand, ListShortcuts.GetOpenCommand(checklist));
                 Assert.Same(page.LoadUnitsCommand, ListShortcuts.GetReloadCommand(checklist));
 
-                // The page's one Primary action is in the checklist panel header.
+                // Add Check (Ctrl+N) is also in the single-unit view's header.
                 Assert.Same(page.AddCheckCommand, Named<Button>(view, "AddCheckButton").Command);
             }
             finally

@@ -329,6 +329,21 @@ public static class QualityControl
         Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE CheckID = $c ORDER BY PerformedDate, ID",
             ReadRecord, ("$c", checkId));
 
+    /// <summary>
+    /// Every record of the site's units performed on or after <paramref name="fromInclusive"/> and before
+    /// <paramref name="toExclusive"/>, oldest first, in one read (the QC page's day grid draws its marks from it, so it
+    /// needs no query per check or per day). Records of retired checks are included; the caller keeps the ones it shows.
+    /// </summary>
+    public static List<QcRecord> RecordsForSite(int siteId, DateTime fromInclusive, DateTime toExclusive) =>
+        Db.Query("""
+                 SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords
+                 WHERE UnitID IN (SELECT ID FROM Units WHERE CAST(SiteID AS INTEGER) = $s)
+                   AND PerformedDate >= $from AND PerformedDate < $to
+                 ORDER BY PerformedDate, ID
+                 """,
+            ReadRecord, ("$s", siteId), ("$from", fromInclusive.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("$to", toExclusive.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+
     /// <summary>Records marked Fail for a unit since the given day, newest first (for the dashboard).</summary>
     public static List<QcRecord> OutOfLimit(int unitId, DateTime since) =>
         Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE UnitID = $u AND Status = 'Fail' AND PerformedDate >= $s ORDER BY PerformedDate DESC, ID DESC",

@@ -17,13 +17,13 @@ namespace Olympus_2.Tests.Imaging;
 /// <summary>The single-key shortcuts of the viewer's tools: one map, the key handler, the context menu and the ribbon tooltips.</summary>
 public class ViewerToolKeysTests
 {
-    /// <summary>The decided keys. Select keeps Escape; Text has none, because T shows or hides the image text.</summary>
+    /// <summary>The decided keys. Select keeps Escape; Text is N, because T shows or hides the image text.</summary>
     private static readonly (ViewerTool Tool, Key Key, string Text)[] Decided =
     {
         (ViewerTool.Pointer, Key.Escape, "Esc"), (ViewerTool.Pan, Key.P, "P"), (ViewerTool.Zoom, Key.Z, "Z"),
         (ViewerTool.Distance, Key.D, "D"), (ViewerTool.Angle, Key.A, "A"), (ViewerTool.Ellipse, Key.E, "E"),
         (ViewerTool.Rectangle, Key.R, "R"), (ViewerTool.Freehand, Key.F, "F"), (ViewerTool.Profile, Key.L, "L"),
-        (ViewerTool.Probe, Key.X, "X"),
+        (ViewerTool.Probe, Key.X, "X"), (ViewerTool.Text, Key.N, "N"),
     };
 
     private static async Task<DicomViewerViewModel> Viewer(TempFolder t)
@@ -50,7 +50,7 @@ public class ViewerToolKeysTests
         target.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers, Source = target });
 
     [AvaloniaFact]
-    public void The_map_has_every_tool_once_except_text_with_the_decided_keys()
+    public void The_map_has_every_tool_once_with_the_decided_keys()
     {
         Assert.Equal(Decided.Length, ViewerShortcuts.ToolKeys.Count);
         foreach (var (tool, key, text) in Decided)
@@ -61,8 +61,7 @@ public class ViewerToolKeysTests
             Assert.Equal(text, ViewerShortcuts.Text(gesture));
             Assert.Equal(tool, ViewerShortcuts.ToolFor(key, KeyModifiers.None));
         }
-        Assert.Null(ViewerShortcuts.ForTool(ViewerTool.Text));
-        Assert.Equal(Enum.GetValues<ViewerTool>().Length - 1, ViewerShortcuts.ToolKeys.Count);
+        Assert.Equal(Enum.GetValues<ViewerTool>().Length, ViewerShortcuts.ToolKeys.Count);
         Assert.Equal(ViewerShortcuts.ToolKeys.Count, ViewerShortcuts.ToolKeys.Values.Select(g => g.Key).Distinct().Count());
     }
 
@@ -94,7 +93,7 @@ public class ViewerToolKeysTests
         {
             Assert.Equal(ViewerShortcuts.ForTool(option.Tool), option.Shortcut);
             if (ViewerShortcuts.ForTool(option.Tool) is { } g) Assert.EndsWith($"({ViewerShortcuts.Text(g)})", option.ToolTipText);
-            else Assert.Equal(option.Tip, option.ToolTipText);   // Text has no key: its tooltip is unchanged
+            else Assert.Equal(option.Tip, option.ToolTipText);
         }
         Assert.Equal("Pixel value at a point (X)", vm.ToolOptions.Single(o => o.Tool == ViewerTool.Probe).ToolTipText);
         Assert.Equal("Elliptical ROI: mean, SD, area (E)", vm.ToolOptions.Single(o => o.Tool == ViewerTool.Ellipse).ToolTipText);
@@ -221,7 +220,6 @@ public class ViewerToolKeysTests
                 var item = tools[vm.ToolOptions.ToList().FindIndex(o => o.Tool == tool)];
                 Assert.Equal(text, ViewerShortcuts.Text(Assert.IsType<KeyGesture>(item.InputGesture)));
             }
-            Assert.Null(tools.Single(i => i.Header as string == "Text").InputGesture);
             canvas.OpenMenu.Close();
         }
         finally { window.Close(); }

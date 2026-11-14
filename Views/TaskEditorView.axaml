@@ -22,11 +22,13 @@
 
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                     <TextBox PlaceholderText="e.g. Annual survey – CT room 2"
-                             Text="{Binding Name}"
+                             Text="{Binding Name}" IsReadOnly="{Binding IsNameLocked}"
                              shadUi:ControlAssist.Label="Task *"
                              Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="ErrorText" Text="{Binding NameError}"
                                IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock x:Name="NameLockedHint" Classes="Hint" Text="{Binding NameLockedHint}" TextWrapping="Wrap"
+                               IsVisible="{Binding IsNameLocked}" />
                 </StackPanel>
 
                 <TextBox PlaceholderText="What needs to be done?"

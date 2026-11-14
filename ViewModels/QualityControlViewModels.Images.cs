@@ -33,6 +33,9 @@ public sealed partial class QcHistoryRow : ObservableObject
     public bool IsOtherStatus => !IsPass && !IsFail;
     public bool CanAttach => _owner?.CanEdit == true && !HasImages;
 
+    /// <summary>The record is on the day picked in the QC page's day grid (its history row is highlighted).</summary>
+    [ObservableProperty] private bool _isHighlighted;
+
     [RelayCommand]
     private Task AttachFiles() => _owner?.AttachImageSeries(this, folder: false) ?? Task.CompletedTask;
 

@@ -2,36 +2,81 @@
 
 Use this page for routine quality control that technologists do between test sessions. Each unit has a checklist of daily and weekly checks. Record a value for each check and Olympus tells you what is due, missed or out of limit. Weeks run Monday to Sunday. QC is not a test session, and its results are kept for the annual survey.
 
+The page shows two weeks at a glance: every check of every unit at the site, with a mark for each day of last week and this week. Pick a mark to open that record, and record today's value in the panel on the right.
+
 ## Who can see it
 
-The page is in the sidebar group PHYSICIST APPLICATIONS. It is shown to Administrator and Physicist accounts only. Client accounts never see it. Everything on the page is available to the accounts that can open it; there is no separate read-only mode.
+The page is **QC** in the sidebar section PHYSICS TESTING. It is shown to Administrator and Physicist accounts only. Client accounts never see it. Everything on the page is available to the accounts that can open it; there is no separate read-only mode.
 
-## Review what is due
+## Read the page
 
-1. Open **Daily QC** and choose a site from the drop-down at the top left.
-2. Read the line under it, for example "2 due today · 1 missed · 0 out of limit this week".
-3. Each unit in the list shows its room and serial number, then **Up to date** or a count of due, missed and out-of-limit checks. Units that need attention are shown in red. Olympus selects the first such unit for you.
-4. Select a unit. Its checks appear under **QC Checklist**, each with its frequency, limits, the date it was last recorded and a state: **Done today** / **Done this week**, **Due today** / **Due this week**, or **Missed yesterday** / **Missed last week**.
+1. Open **QC** and choose a site from the **Site** drop-down at the top left.
+2. Beside it are the site's totals: **Due** (daily checks due today and weekly checks due this week), **Missed** (daily checks missed yesterday and weekly checks missed last week) and **Out of limit this week**.
+3. The legend on the right explains the marks used in the grid.
+4. The main panel, **Last week and this week**, lists the units of the site. Each unit has a bar with its name, modality, room and serial number, and its status: **Up to date**, a count of due, missed and out-of-limit checks, or **No checklist**.
+5. Under each bar is one row per check: its name, frequency and limits, then one cell for each day from last week's Monday to this week's Sunday, and the check's status on the right: **Done today** / **Done this week**, **Out of limit today** / **Out of limit this week**, **Due today** / **Due this week**, or **Missed yesterday** / **Missed last week**. Today's column is outlined.
+6. A weekly check has one cell per week, showing the date and value of that week's record.
+
+If the grid is wider than the panel (on a laptop screen, for example), scroll it sideways inside the panel. The column headings move with it.
+
+## The marks
+
+Every mark has its own icon, so you can tell them apart without relying on colour. Hover over a mark to see its date, value and result, for example "2026-11-12 · 8.4 HU · Fail".
+
+| Mark | Meaning |
+|---|---|
+| Pass (tick) | A record within the check's limits. |
+| Fail (exclamation mark, filled) | A record outside the limits. It counts as out of limit. |
+| Recorded (dot) | A record of a check that has no limits (recorded but not judged). |
+| Missed (cross) | No record yesterday (daily check) or last week (weekly check). |
+| Due (clock, dashed outline) | Not recorded yet today (daily) or this week (weekly). |
+| No record (dash) | An older day or week without a record. Olympus does not know whether the unit was in use that day, so it does not call these missed. |
+
+Days after today are left empty.
+
+## Open a record
+
+1. Click a mark in the grid. The check opens in the panel on the right, the mark gets a ring, and that day is highlighted in the check's history and marked on its trend.
+2. Click a check's name to open the check without picking a day.
+3. With the keyboard: Tab to a row's marks and use the Left and Right arrow keys (Home, End) to move from day to day. Each move opens that day's record.
+
+The panel on the right shows the check's name with the pencil (Edit, F2) and archive (Retire) buttons, the unit it belongs to, the **Today's value** box with **Record**, the facts (Status, Frequency, Limits, Units, Last recorded), the **Trend** and the **History**.
 
 ## Record a check
 
-1. Select the unit.
-2. Type the measured value in the **Value** box on the check's row.
+1. Open the check (click its name or one of its marks).
+2. Type the measured value in the **Today's value** box. The box shows the check's limits as a reminder.
 3. Press Enter or click **Record**.
 4. A check with no limits can be recorded with the box empty. This logs that it was performed.
 
-A value inside the limits is recorded as Pass. A value outside is recorded as Fail and counts as "out of limit". A check with no limits is recorded as Recorded.
+A value inside the limits is recorded as Pass. A value outside is recorded as Fail and counts as "out of limit". A check with no limits is recorded as Recorded. The grid, the totals and the history update straight away, and the panel stays on the check you recorded. Past records cannot be changed.
+
+## The trend
+
+The **Trend** chart shows the check's last 30 values over their dates. Dashed lines show the lower and upper limits, and the range between them is shaded. Values that failed are shown as larger points with their value. The day you picked in the grid is marked with a line. Hover over a point to see its date, value and result. A check with no limits is shown for drift only. A check with no values yet shows "No numbers recorded yet."
+
+## Look at one unit
+
+To see one unit on its own, with more history and a larger trend:
+
+1. Choose the unit in the **Unit** drop-down beside **Site**, or click the **Open This Unit** button (four arrows) on the unit's bar.
+2. The page now shows that unit only: its name, modality, room, serial number and status at the top, with **Add Check**; its checks over the last four weeks, with taller rows; and the selected check across the width of the page underneath (today's value and facts, the trend, the history).
+3. To go back to every unit, click **All Units**, choose **All units** in the drop-down, or press Esc.
+
+Olympus remembers the unit you chose while the page is open, also after a reload. It is not saved when you close the app.
 
 ## Set up a unit's checklist
 
-1. Select a unit that has no checks yet and click **Add Standard Checks**. This loads the starting ACR checklist for CT, mammography, MRI or nuclear medicine. Adjust the limits to your own QC manual afterwards.
-2. To add your own check, click the **+** button (Add a check). Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged.
-3. To change a check, select it and click the pencil button (Edit the selected check). Changing a limit does not change past results.
-4. To remove a check, select it, click the archive button, then **Retire**. The check leaves the checklist but its history is kept.
+1. A unit with no checks shows "This unit has no QC checklist yet." under its bar. Click **Add Standard Checks** there to load the starting ACR checklist for CT, mammography, MRI or nuclear medicine. Adjust the limits to your own QC manual afterwards.
+2. To add your own check, click **Add Check** on the unit's bar (or press Ctrl+N to add one to the unit of the selected check). Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged.
+3. To change a check, open it and click the pencil button (Edit the selected check), or press F2. Changing a limit does not change past results.
+4. To remove a check, open it, click the archive button, then **Retire**. The check leaves the checklist but its history is kept.
+
+Press F5 or click the reload button at the top right of the grid to read the page again.
 
 ## Look at history and attach images
 
-1. Select a check. The **History** panel lists its latest records with date, value and Pass, Fail or Recorded.
+1. Open a check. **History** lists its latest 60 records with date, value, result (Pass, Fail or Recorded) and images. The day you picked in the grid is highlighted.
 2. To attach images to a record (for example the daily water scan), click the image button on that history row and choose **Attach image series from DICOM files or a ZIP…** or **Attach image series from a folder…**. Complete the save dialog that opens. A record can have images attached only once; after that the row shows **Open images** instead.
 3. Click **Open images** to view the series in the DICOM viewer.
 

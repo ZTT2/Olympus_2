@@ -106,6 +106,7 @@ public class DashboardScheduleDialogTests
             Assert.True(editor.IsNew);
             Assert.Equal("New task", editor.Title);
             Assert.Equal(soon.TaskName, editor.Name);
+            Assert.True(editor.IsNameLocked);   // renaming it would break the link to the unit's test
             Assert.Equal($"{soon.Detail} · {soon.StateText}", editor.Description);
             Assert.True(editor.IsAllDay);
             Assert.Equal(soon.NextDue!.Value.Date, editor.StartDate);
@@ -251,6 +252,7 @@ public class DashboardScheduleDialogTests
             var editor = ScheduleDialogs.Editor(host)!;
             Assert.True(editor.IsNew);
             Assert.Equal(string.Empty, editor.Name);
+            Assert.False(editor.IsNameLocked);
             Assert.Null(editor.Description);
             Assert.False(editor.IsAllDay);
             Assert.Equal(DateTime.Today, editor.StartDate);

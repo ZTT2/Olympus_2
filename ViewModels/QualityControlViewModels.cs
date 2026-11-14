@@ -36,6 +36,9 @@ public sealed class QcUnitRow
         (0, 0, 0) => "Up to date",
         _ => string.Join(" · ", new[] { Due > 0 ? $"{Due} due" : null, Missed > 0 ? $"{Missed} missed" : null, Failed > 0 ? $"{Failed} out of limit" : null }.Where(x => x is not null))
     };
+    /// <summary>The unit in one line, as over the QC page's detail: "GE Revolution · CT · Room 5 · S/N 123".</summary>
+    public string Line => string.Join(" · ", new[] { Label, Detail }.Where(x => x.Length > 0));
+
     public bool NeedsAttention => Missed > 0 || Failed > 0;
     public bool IsUpToDate => Due == 0 && !NeedsAttention;
     public bool IsDueOnly => Due > 0 && !NeedsAttention;
@@ -57,13 +60,32 @@ public partial class QcCheckRow : ObservableObject
     public string Name => Check.Name;
     public string FrequencyText => Check.Frequency;
     public string LimitText => Check.LimitText;
-    public string StateText => Item.State switch
-    {
-        QcDueState.Done => Check.Frequency == QcCheck.Daily ? "Done today" : "Done this week",
-        QcDueState.Missed => Check.Frequency == QcCheck.Daily ? "Missed yesterday" : "Missed last week",
-        _ => Check.Frequency == QcCheck.Daily ? "Due today" : "Due this week"
-    };
+    public string StateText => QcDayGrid.StateText(Check, Item.State, IsOutOfLimit);
     public bool IsDone => Item.State == QcDueState.Done;
+
+    /// <summary>Done, and the latest value of the current period failed its limits ("Out of limit today / this week").</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText), nameof(IsDoneInLimit), nameof(IsDoneOutOfLimit))]
+    private bool _isOutOfLimit;
+
+    /// <summary>Done and within limits (the green status chip).</summary>
+    public bool IsDoneInLimit => IsDone && !IsOutOfLimit;
+
+    /// <summary>Done, but out of limit (the red status chip with the alert icon).</summary>
+    public bool IsDoneOutOfLimit => IsDone && IsOutOfLimit;
+
+    /// <summary>The label over the value box: "Today's value", with the check's units when it has them.</summary>
+    public string ValueLabel => Check.Units is { Length: > 0 } u ? $"Today's value ({u})" : "Today's value";
+
+    /// <summary>The value box's placeholder: the limits of a judged check, "Optional" for one that is not judged.</summary>
+    public string ValuePlaceholder => Check.HasLimits ? Check.LimitText : "Optional";
+
+    /// <summary>The Value column's title in the history: "Value", with the check's units when it has them.</summary>
+    public string ValueColumnTitle => Check.Units is { Length: > 0 } u ? $"Value ({u})" : "Value";
+
+    /// <summary>The hint under the value box.</summary>
+    public string RecordHint => Check.HasLimits
+        ? "Enter records it."
+        : "Enter records it. Leave it blank to log that the check was performed.";
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
     public string LastText => Item.LastPerformed is { } d ? $"Last {d.ToIsoDay()}" : "Never recorded";
@@ -94,7 +116,11 @@ public partial class QualityControlViewModel : PageViewModel
 
     public QualityControlViewModel()
     {
-        History.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoHistory));
+        History.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasNoHistory));
+            OnHistoryChanged();
+        };
         Units.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SiteHasNoUnits));
         Dialog = new DialogManager();
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
@@ -150,7 +176,11 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCheck), nameof(HasNoHistory))]
     private QcCheckRow? _selectedCheck;
-    partial void OnSelectedCheckChanged(QcCheckRow? value) => LoadHistory();
+    partial void OnSelectedCheckChanged(QcCheckRow? value)
+    {
+        OnGridCheckChanged(value);
+        LoadHistory();
+    }
 
     public bool HasCheck => SelectedCheck is not null;
 
@@ -173,6 +203,7 @@ public partial class QualityControlViewModel : PageViewModel
             _unitsSiteId = site;
             Units.Clear();
             SiteSummary = string.Empty;
+            ClearGrid();
             SelectedUnit = null;
         }
 
@@ -188,8 +219,9 @@ public partial class QualityControlViewModel : PageViewModel
             _keepCheckId = SelectedCheck?.Check.Id;
             try
             {
-                Units.ReplaceAll(loaded.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
+                Units.ReplaceAll(loaded.Units.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
                 SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
+                ApplyGridData(loaded);
                 SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
             }
             finally
@@ -199,19 +231,24 @@ public partial class QualityControlViewModel : PageViewModel
         });
     }
 
-    /// <summary>The site's units with how many of their checks are due, missed and out of limit (plain data: no view model state).</summary>
-    private static List<(Units Unit, int Due, int Missed, int Failed)> ReadUnits(int siteId, DateTime today)
+    /// <summary>
+    /// The site's units with their checks' standing and how many are due, missed and out of limit, plus every record of
+    /// the site in the day grid's widest range, read in one query (plain data: no view model state).
+    /// </summary>
+    private static QcSiteData ReadUnits(int siteId, DateTime today)
     {
-        var rows = new List<(Units Unit, int Due, int Missed, int Failed)>();
+        var rows = new List<QcUnitData>();
         foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
                      .OrderBy(u => u.Modality).ThenBy(u => u.Room))
         {
             var items = QualityControl.DueFor(unit.id!.Value, today);
             var failed = QualityControl.OutOfLimit(unit.id!.Value, QualityControl.StartOfWeek(today)).Count;
-            rows.Add((unit, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed), failed));
+            rows.Add(new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed), failed));
         }
 
-        return rows;
+        var from = QcDayGrid.FirstDay(today, QcDayGrid.FourWeeks);
+        var records = QualityControl.RecordsForSite(siteId, from, from.AddDays(QcDayGrid.FourWeeks));
+        return new QcSiteData(today.Date, rows, records);
     }
 
     private void LoadChecks()
@@ -236,8 +273,10 @@ public partial class QualityControlViewModel : PageViewModel
 
         _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, DateTime.Today), items =>
         {
-            var keep = SelectedCheck?.Check.Id ?? _keepCheckId;   // read here, not captured: Retry runs this again later
-            Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item)));
+            // Read here, not captured: Retry runs this again later. A check picked in the day grid comes first.
+            var keep = _pendingCheckId ?? SelectedCheck?.Check.Id ?? _keepCheckId;
+            _pendingCheckId = null;
+            Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item) { IsOutOfLimit = IsOutOfLimitNow(item) }));
             _checksLoaded = true;
             UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {SelectedUnit?.StatusText}";
             OnPropertyChanged(nameof(HasNoChecks));
@@ -268,7 +307,10 @@ public partial class QualityControlViewModel : PageViewModel
                 ? ImageSeriesManager.ForUnit(u).Where(s => s.QcRecordId is not null).ToLookup(s => s.QcRecordId!.Value)
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
             return (Records: QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList(), Images: images);
-        }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this))));
+        }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this)
+        {
+            IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date
+        })));
     }
 
     /// <summary>Records a check for today with the value typed in its row.</summary>

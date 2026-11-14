@@ -57,8 +57,11 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
     public bool IsDueSoon => State == DueState.DueSoon;
     public bool NeedsAttention => State is DueState.Overdue or DueState.NeverTested or DueState.DueSoon;
 
+    /// <summary>How the name of every "Test due" calendar task starts. The name is the only link between the task and the unit's test.</summary>
+    public const string TaskNamePrefix = "Test due: ";
+
     /// <summary>The calendar task name used when the test is added to the schedule.</summary>
-    public string TaskName => $"Test due: {UnitLabel}" + (string.IsNullOrWhiteSpace(Unit.SerialNumber) ? "" : $" (S/N {Unit.SerialNumber})");
+    public string TaskName => $"{TaskNamePrefix}{UnitLabel}" + (string.IsNullOrWhiteSpace(Unit.SerialNumber) ? "" : $" (S/N {Unit.SerialNumber})");
 
     private static string Plural(int n, string word) => n == 1 ? $"1 {word}" : $"{n.ToString(C)} {word}s";
 }

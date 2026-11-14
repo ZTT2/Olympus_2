@@ -24,7 +24,7 @@ public static class ViewerShortcuts
     /// <summary>
     /// The one map from tool to its single-key shortcut. The key handler (<c>DicomViewerView.OnKeyDown</c>), the context
     /// menu's shortcut column and the ribbon tooltips all read it (through <see cref="ForTool"/> and <see cref="ToolFor"/>),
-    /// so they cannot drift. Text has no key: T already shows or hides the image text (<see cref="ToggleImageText"/>).
+    /// so they cannot drift. Text is N: T already shows or hides the image text (<see cref="ToggleImageText"/>).
     /// </summary>
     public static readonly IReadOnlyDictionary<ViewerTool, KeyGesture> ToolKeys = new Dictionary<ViewerTool, KeyGesture>
     {
@@ -38,9 +38,10 @@ public static class ViewerShortcuts
         [ViewerTool.Freehand] = new(Key.F),
         [ViewerTool.Profile] = new(Key.L),
         [ViewerTool.Probe] = new(Key.X),
+        [ViewerTool.Text] = new(Key.N),
     };
 
-    /// <summary>The shortcut that chooses <paramref name="tool"/>, or null when it has none (Text).</summary>
+    /// <summary>The shortcut that chooses <paramref name="tool"/>, or null when it has none.</summary>
     public static KeyGesture? ForTool(ViewerTool tool) => ToolKeys.TryGetValue(tool, out var gesture) ? gesture : null;
 
     /// <summary>The tool that <paramref name="key"/> chooses, or null. Any modifier (Ctrl, Alt, Shift, Win) means no tool, so Ctrl+Z and the like keep their meaning.</summary>
