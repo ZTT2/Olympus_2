@@ -4,19 +4,19 @@ Resources keeps two libraries, one tab per modality: reference models (the basel
 
 ## Who can see it
 
-Resources is in the PHYSICIST APPLICATIONS group of the sidebar, so only Administrator and Physicist accounts see it.
+Resources is in the PHYSICS TOOLS group of the sidebar, so only Administrator and Physicist accounts see it.
 
 ## Find a reference model or resource
 
 1. Open **Resources**.
 2. Choose a tab: **X-Ray**, **Fluoroscopy**, **CT**, **MRI**, **Ultrasound**, **Mammography**, **Nuclear Medicine** or **General**.
-3. In the first list at the top of the left panel, choose **Reference Unit Models** or **Resources**. The **General** tab holds resources only, so it has no choice.
-4. Type in **Filter** to narrow the list. In the resource list you can also pick one type to show, or "All types".
+3. In the first drop-down at the top of the left panel (tooltip "Show reference models or resources"), choose the reference models or **Resources**. The **General** tab holds resources only, so it has no choice.
+4. Type in the filter box to narrow the list; if nothing matches, click **Clear Filter**. In the resource list you can also pick one type to show (tooltip "Show one type of resource"), or "All types". The reload button (F5) reloads the lists.
 5. Select an item to see its **Details** on the right.
 
 ## Create or edit a reference model
 
-1. With the models list showing, select **Create a reference model** (or **Edit** for the selected one).
+1. With the models list showing, click **Create Reference Model** (or the pencil button, tooltip "Edit the selected reference model", for the selected one).
 2. Enter the **Make** and **Model** (both required), optionally the **Unit type**, and any **Notes**.
 3. Fill in the reference fields for that modality. These are the baseline values recorded for every make and model.
 4. Select **Save**.
@@ -31,7 +31,7 @@ Deleting a reference model is refused while units in the [Equipment Manager](equ
 
 ## Add or edit a resource
 
-1. With the resources list showing, select **Add a resource** (or edit the selected one).
+1. With the resources list showing, click **Add Resource** (or the pencil button, tooltip "Edit the selected resource", for the selected one).
 2. Enter a **Title** and choose a **Type** (for example Publication, ACR Manual, AAPM Report, Manufacturer Manual, Protocol or Form / Template; the General tab offers kinds such as Shielding, Dosimetry, Radiation Safety and Policy / Procedure).
 3. Choose a file with **Choose File**, and/or enter a **Web address**. You can also fill in **Publisher**, **Year** and **Description**.
 4. Leave **Copy the file into the Olympus resources folder (otherwise link to it where it is)** ticked to keep a copy in the resource library. Untick it to link to the original file instead.
@@ -41,7 +41,7 @@ Deleting a reference model is refused while units in the [Equipment Manager](equ
 
 Select a resource, then use the buttons in **Details**:
 
-- **View** reads the document inside Olympus (PDF, Word, images and text), with page, zoom and "Open in app" controls. Double-clicking a resource does the same.
+- **View** reads the document inside Olympus (PDF, Word, images and text). The viewer opens in a large window. A PDF opens zoomed to fit the width of the window. Use the page arrows, the zoom buttons (zoom in, reset to 100 %, zoom out) or hold Ctrl and turn the mouse wheel to zoom. Hold the middle mouse button and drag to pan around a zoomed page. Turning the wheel past the bottom or top of a page moves to the next or previous page. **Open in app** opens the file in its default application. Double-clicking a resource does the same as **View**.
 - **Open** opens the file in its default application.
 - The folder button shows the file in its folder, and the web button opens the web address.
 
@@ -49,7 +49,7 @@ The **File** line says whether the file is stored in the Olympus resources folde
 
 ## Delete a resource or reference model
 
-Select it and use the delete button, then confirm. Deleting a resource removes its copy in the Olympus resources folder; a linked file itself is never deleted.
+Select it and use the trash button (tooltip "Delete the selected reference model" or "Delete the selected resource"), then confirm. Deleting a resource removes its copy in the Olympus resources folder; a linked file itself is never deleted.
 
 ## Messages and problems
 

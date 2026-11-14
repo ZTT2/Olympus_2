@@ -60,7 +60,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="testing:TestAverage">
                             <StackPanel>
-                                <Rectangle Classes="HDivider" Opacity="0.6" />
+                                <Rectangle Classes="HDivider Subtle" />
                                 <Grid Classes="MetricRow" ColumnDefinitions="2.6*,1.1*,1*,1*,1.5*,0.7*,1.1*" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
                                     <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
@@ -88,7 +88,7 @@
                 <Border Grid.Column="0" Classes="Panel Padded">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Grid.Row="0" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding TrendTitle}" />
-                        <lvc:CartesianChart Grid.Row="1" Height="260"
+                        <lvc:CartesianChart Grid.Row="1" Height="{DynamicResource ChartHeightTall}"
                                             Series="{Binding TrendSeries}"
                                             XAxes="{Binding TrendXAxes}"
                                             YAxes="{Binding TrendYAxes}" />
@@ -101,7 +101,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ChartKey">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                        <Rectangle Width="{DynamicResource ChartKeySwatchWidth}" Height="{DynamicResource ChartKeySwatchHeight}" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                         <TextBlock Classes="Hint" Text="{Binding Name}" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -112,7 +112,7 @@
                 <Border Grid.Column="1" Classes="Panel Padded">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding PassRateTitle}" />
-                        <lvc:CartesianChart Grid.Row="1" Height="260"
+                        <lvc:CartesianChart Grid.Row="1" Height="{DynamicResource ChartHeightTall}"
                                             Series="{Binding PassRateSeries}"
                                             XAxes="{Binding PassRateXAxes}"
                                             YAxes="{Binding PassRateYAxes}" />

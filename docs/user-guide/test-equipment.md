@@ -4,20 +4,21 @@ Test Equipment lists the instruments you use for testing: meters, ion chambers, 
 
 ## Who can see it
 
-The page is in the sidebar group PHYSICIST APPLICATIONS and is shown to Administrator and Physicist accounts only. Client accounts never see it. If the page is opened without edit rights, the add, edit, retire and delete buttons do nothing.
+The page is in the sidebar group PHYSICS TESTING and is shown to Administrator and Physicist accounts only. Client accounts never see it. If the page is opened without edit rights, the add, edit, retire and delete buttons do nothing.
 
 ## Review the list
 
 1. Open **Test Equipment**. The line at the top reads, for example, "12 in use · 1 calibration expired · 2 due within 30 days".
-2. Columns: **Instrument**, **Type**, **Make / model**, **Serial number**, **Source / range**, **Calibrated**, **Calibration due** and **Status**.
-3. **Status** is Calibration not recorded, Calibration expired {date}, Calibration due today / tomorrow / in {n} days (within 30 days), or Calibrated until {date}.
-4. Tick **Show retired** to include retired instruments.
+2. The list is grouped by category. Columns: **Instrument** (the name), **Type**, **Serial number**, **Calibration due** and **Status**. Type "Filter by name, type, make, model or serial" to narrow the list; if nothing matches, click **Clear Filter**. The reload button (F5) reloads it.
+3. Select an instrument to see its calibration in the panel on the right: **Type**, **Make / model**, **Serial number**, **Source / range**, **Calibrated**, **Calibration due**, **Status**, **Calibration certificate**, **Calibrated by** and **NOTES**.
+4. **Status** is Calibration not recorded, Calibration expired {date}, Calibration due today / tomorrow / in {n} days (within 30 days), or Calibrated until {date}.
+5. Tick **Show retired** to include retired instruments.
 
 Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md).
 
 ## Add an instrument
 
-1. Click **Add** (Add an instrument).
+1. Click **Add Instrument** (tooltip "Add an instrument (Ctrl+N)").
 2. Enter **Name** (required) and choose **Type**.
 3. Enter **Manufacturer**, **Model** and **Serial Number**.
 4. Enter **Calibration Date**, **Calibration Due** (yyyy-mm-dd), **Calibrated By** (laboratory) and **Calibration Certificate** number. If you leave the due date empty it is filled in one year after the calibration date.
@@ -35,14 +36,14 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 
 ## Record a new calibration
 
-1. Select the instrument and click the pencil button (Edit the selected instrument).
+1. Select the instrument and click **Edit** (tooltip "Edit the selected instrument (or record a new calibration) (F2)").
 2. Enter the new calibration and due dates, laboratory and certificate number.
 3. Click **Save Changes**.
 
 ## Retire or delete an instrument
 
 1. Select it and click **Retire**. A retired instrument is no longer offered for new tests; past tests keep it. Click **Return to Use** to bring it back.
-2. To delete, click the trash button and confirm. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
+2. To delete, click the trash button (tooltip "Delete the selected instrument (only if it was never used) (Delete)") and confirm. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
 
 ## Calibration and completing tests
 

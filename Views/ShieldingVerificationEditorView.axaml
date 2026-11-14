@@ -18,28 +18,6 @@
          Enter never saves, completes or signs: the footer has no PrimaryCommand (DialogKeys would run it on Enter) and
          Save Draft, Complete and Sign are plain buttons, as in Sign Test and the testing dialog. -->
 
-    <UserControl.Resources>
-        <!-- PROMOTE: sizes of this editor; move to Styles/Theme.axaml (several are shared with the design editor). -->
-        <x:Double x:Key="PhotoThumbWidth">104</x:Double>
-        <x:Double x:Key="PhotoThumbHeight">78</x:Double>
-        <x:Double x:Key="PhotoRemoveIconSize">12</x:Double>
-        <x:Double x:Key="StatusDotSize">10</x:Double>
-        <x:Double x:Key="StatusDotSizeLg">12</x:Double>
-        <x:Double x:Key="PointBadgeSize">22</x:Double>
-        <x:Double x:Key="VerificationNotesMinHeight">70</x:Double>
-        <x:Double x:Key="VerificationNotesMinHeightLg">140</x:Double>
-        <x:Double x:Key="CanvasHintMaxWidth">420</x:Double>
-        <x:Double x:Key="SpecificationLineMaxWidth">1200</x:Double>
-        <Thickness x:Key="PhotoTileMargin">0,0,8,8</Thickness>
-        <Thickness x:Key="PhotoRemoveMargin">4</Thickness>
-        <Thickness x:Key="RowGapXs">0,0,0,4</Thickness>
-        <Thickness x:Key="RowGapSm">0,0,0,8</Thickness>
-        <Thickness x:Key="TableHeaderInset">8,0,8,0</Thickness>
-        <Thickness x:Key="IndentMd">16,0,0,0</Thickness>
-        <Thickness x:Key="RowsItemPadding">6,4</Thickness>
-        <Thickness x:Key="SummaryPanelPadding">16</Thickness>
-    </UserControl.Resources>
-
     <UserControl.Styles>
         <Style Selector="Grid.TableHeader > TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />

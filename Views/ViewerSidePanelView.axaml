@@ -51,7 +51,7 @@
         <TabItem Header="Profile">
             <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
-                <lvc:CartesianChart Grid.Row="1" MinHeight="240" Series="{Binding ProfileSeries}"
+                <lvc:CartesianChart Grid.Row="1" MinHeight="{DynamicResource ChartHeight}" Series="{Binding ProfileSeries}"
                                     XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
             </Grid>
         </TabItem>

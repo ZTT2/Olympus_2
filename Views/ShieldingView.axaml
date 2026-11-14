@@ -12,29 +12,9 @@
              x:Class="Olympus_2.Views.ShieldingView">
 
     <UserControl.Resources>
-        <!-- PROMOTE: FloorplanPreviewHeight (Theme.axaml): height of the "no floor plan yet" box in a summary pane. -->
+        <!-- Not promoted: ShieldingDesignEditorView defines this key with another value (400). Height of the "no floor plan yet" box in a summary pane. -->
         <x:Double x:Key="FloorplanPreviewHeight">260</x:Double>
-        <!-- PROMOTE: FloorplanPreviewMaxHeight (Theme.axaml): the most a floor plan preview grows in a summary pane. -->
-        <x:Double x:Key="FloorplanPreviewMaxHeight">900</x:Double>
-        <!-- PROMOTE: SiteThumbWidth / SiteThumbHeight (Theme.axaml): the site photo thumbnail of a compact site band. -->
-        <x:Double x:Key="SiteThumbWidth">120</x:Double>
-        <x:Double x:Key="SiteThumbHeight">84</x:Double>
     </UserControl.Resources>
-
-    <UserControl.Styles>
-        <!-- A barrier's input in the design summary: a small label over its value, in a wrapping grid. -->
-        <Style Selector="StackPanel.BarrierFact">
-            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
-            <Setter Property="MinWidth" Value="{DynamicResource DetailLabelWidth}" />
-        </Style>
-        <!-- PROMOTE: Border.GoalsBox (Controls.axaml): a small bordered reference box at the end of a site band. -->
-        <Style Selector="Border.GoalsBox">
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
-            <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
-        </Style>
-    </UserControl.Styles>
 
     <!-- The same flow as the Equipment Manager: the site picker (the sites list taking the page) until a site is opened;
          then the compact site band with its switcher on top, and three panes (about 30 / 30 / 40 %): the site's units,
@@ -455,28 +435,28 @@
                                                         </Grid>
                                                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
                                                                    LineSpacing="{DynamicResource SpaceSm}">
-                                                            <StackPanel Classes="BarrierFact"
+                                                            <StackPanel Classes="DetailField"
                                                                         IsVisible="{Binding AdjacentArea, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                                                 <TextBlock Classes="Hint" Text="Area beyond" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding AdjacentArea}" />
                                                             </StackPanel>
-                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <StackPanel Classes="DetailField" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                                 <TextBlock Classes="Hint" Text="Distance" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding DistanceText}" />
                                                             </StackPanel>
-                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding OccupancyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <StackPanel Classes="DetailField" IsVisible="{Binding OccupancyText, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                                 <TextBlock Classes="Hint" Text="Occupancy (T)" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding OccupancyText}" />
                                                             </StackPanel>
-                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding UseText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <StackPanel Classes="DetailField" IsVisible="{Binding UseText, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                                 <TextBlock Classes="Hint" Text="Use factor (U)" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding UseText}" />
                                                             </StackPanel>
-                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding GoalText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <StackPanel Classes="DetailField" IsVisible="{Binding GoalText, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                                 <TextBlock Classes="Hint" Text="Design goal (P)" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding GoalText}" />
                                                             </StackPanel>
-                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding SpecifiedText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <StackPanel Classes="DetailField" IsVisible="{Binding SpecifiedText, Converter={x:Static ObjectConverters.IsNotNull}}">
                                                                 <TextBlock Classes="Hint" Text="Specified" />
                                                                 <TextBlock Classes="FieldValue" Text="{Binding SpecifiedText}" />
                                                             </StackPanel>

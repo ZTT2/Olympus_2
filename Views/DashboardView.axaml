@@ -17,37 +17,6 @@
          block: the shell's top bar names it. -->
 
     <UserControl.Resources>
-        <!-- PROMOTE: dashboard sizes (lead: move to Theme.axaml if other pages need them) -->
-        <x:Double x:Key="DashboardChartMaxSize">440</x:Double>
-        <x:Double x:Key="DashboardChartPickerWidth">280</x:Double>
-        <x:Double x:Key="DashboardChartPickerMaxDropDownHeight">420</x:Double>
-        <x:Double x:Key="DashboardChartsHeight">520</x:Double>
-        <x:Double x:Key="DashboardChartsWidth">1100</x:Double>
-        <Thickness x:Key="TileActiveBorderThickness">2</Thickness>
-        <x:Double x:Key="DashboardLegendMinWidth">200</x:Double>
-        <x:Double x:Key="DashboardTaskDetailsMaxHeight">380</x:Double>
-        <x:Double x:Key="DashboardAgendaMaxHeight">640</x:Double>
-        <x:Double x:Key="DashboardAgendaTimeMaxWidth">220</x:Double>
-        <x:Double x:Key="DashboardModalityNameMaxWidth">320</x:Double>
-        <x:Double x:Key="DashboardBarHeight">10</x:Double>
-        <x:Double x:Key="DashboardThumbnailWidth">104</x:Double>
-        <x:Double x:Key="DashboardThumbnailHeight">76</x:Double>
-        <Thickness x:Key="DashboardThumbnailMargin">0,0,8,8</Thickness>
-        <!-- The worklist's fixed middle column: the status chips line up whatever the name's length -->
-        <GridLength x:Key="DashboardChipColumnWidth">360</GridLength>
-        <!-- One day of the month grid -->
-        <x:Double x:Key="DashboardDayCellHeight">44</x:Double>
-        <x:Double x:Key="DashboardDayFaceSize">40</x:Double>
-        <CornerRadius x:Key="DashboardDayFaceRadius">20</CornerRadius>
-        <x:Double x:Key="DashboardTaskDotSize">5</x:Double>
-        <x:Double x:Key="DashboardWeekPillHeight">52</x:Double>
-        <Thickness x:Key="DashboardDayCellMargin">2</Thickness>
-        <Thickness x:Key="DashboardTaskDotsMargin">0,0,0,4</Thickness>
-        <Thickness x:Key="DashboardWeekdayMargin">0,0,0,4</Thickness>
-        <x:Double x:Key="DashboardStripeWidth">4</x:Double>
-        <Thickness x:Key="DashboardAgendaRowMargin">0,0,0,8</Thickness>
-        <Thickness x:Key="DashboardNoteIconMargin">0,4,0,0</Thickness>
-        <CornerRadius x:Key="DashboardStripeRadius">2</CornerRadius>
 
         <!-- One day of the month grid (Month zoom) -->
         <DataTemplate x:Key="DayCellTemplate" x:DataType="viewmodel:CalendarDayCell">
@@ -111,15 +80,6 @@
             <Setter Property="CornerRadius" Value="{DynamicResource DashboardDayFaceRadius}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <!-- PROMOTE: Border.PillFace (a selectable day pill) -->
-        <Style Selector="Border.PillFace">
-            <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Background" Value="Transparent" />
@@ -237,66 +197,7 @@
             <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
         </Style>
 
-        <!-- ===== Attention tiles: a button per tile. ShadUI buttons do not stretch their content, so the button is
-             transparent and its face (Border.TileFace) is sized to it. The count is coloured by severity (error for
-             overdue units and expired calibrations, warning for due units and follow-ups); the label says what it is,
-             so the state is not colour-only. The active tile (the worklist's filter) gets an accent border.
-             PROMOTE: Button.AttentionTile + Border.TileFace + TextBlock.TileValue.Severe/.Due ===== -->
-        <Style Selector="Button.Ghost.AttentionTile">
-            <Setter Property="Height" Value="NaN" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.Ghost.AttentionTile:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Border.TileFace">
-            <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Button.AttentionTile:pointerover Border.TileFace">
-            <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}" />
-        </Style>
-        <Style Selector="Button.AttentionTile.Active Border.TileFace">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-            <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
-            <Setter Property="BorderThickness" Value="{DynamicResource TileActiveBorderThickness}" />
-        </Style>
-        <Style Selector="TextBlock.TileValue.Severe">
-            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
-        </Style>
-        <Style Selector="TextBlock.TileValue.Due">
-            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
-        </Style>
 
-        <!-- ===== Worklist: group bands and rows (name and sub-line · status chip · one labelled action)
-             PROMOTE: Border.WorkGroupBand, Border.WorkRow, TextBlock.WorkGroupTitle ===== -->
-        <Style Selector="Border.WorkGroupBand">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
-        </Style>
-        <Style Selector="TextBlock.WorkGroupTitle">
-            <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        </Style>
-        <Style Selector="Border.WorkRow">
-            <Setter Property="MinHeight" Value="{DynamicResource RowHeightTall}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
-        </Style>
 
         <!-- ===== Modality strip: one accent bar per modality ===== -->
         <Style Selector="ProgressBar.ModalityBar">

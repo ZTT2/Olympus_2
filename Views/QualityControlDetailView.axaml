@@ -11,10 +11,6 @@
     <!-- The selected check (or the record of the mark picked in the grid): today's value and Record (the page's one
          Primary button), its facts, the trend and the history. Beside the grid it is one column; in the single-unit
          view (IsWide) it is three: record and facts, the large trend, the history (QualityControlDetailView.axaml.cs). -->
-    <UserControl.Resources>
-        <!-- PROMOTE: padding of a compact text button inside a list row (was the literal 8,0) -->
-        <Thickness x:Key="InlineRowButtonPadding">8,0</Thickness>
-    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Border.QcTrendBox">
             <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />

@@ -11,12 +11,6 @@
              x:Class="Olympus_2.Views.EquipmentManagerView"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
 
-    <UserControl.Resources>
-        <!-- PROMOTE: narrowest the units pane may get: a long make and model ("Hologic Selenia Dimensions"), serial
-             and room still fit at the larger text sizes -->
-        <x:Double x:Key="UnitsPaneMinWidth">720</x:Double>
-    </UserControl.Resources>
-
     <!-- Two levels, as the approved sample: the site picker (site cards) until a site is opened; then the site band with
          its switcher on top, and two panes: the site's units (left) and the selected unit's workspace (right). -->
     <Grid RowDefinitions="Auto,*">

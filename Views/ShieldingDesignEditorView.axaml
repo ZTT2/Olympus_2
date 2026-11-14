@@ -22,30 +22,8 @@
          applies the scale (code-behind). -->
 
     <UserControl.Resources>
-        <!-- PROMOTE: these four are referenced by this view but not defined in Styles/Theme.axaml (FieldCellPadding is
-             also used by Border.PageNote in Controls.axaml). Defined here so the view renders as intended. -->
-        <Thickness x:Key="FieldCellPadding">12,8</Thickness>
-        <Thickness x:Key="OverlayMargin">12</Thickness>
-        <Thickness x:Key="OverlayPadding">4</Thickness>
-        <x:Double x:Key="FlyoutWidthSm">320</x:Double>
-        <!-- PROMOTE: compact numeric fields (barrier d / T / U columns, preshielding mm, custom mm) -->
-        <x:Double x:Key="CompactFieldWidth">64</x:Double>
-        <x:Double x:Key="CompactFieldWidthMd">80</x:Double>
-        <!-- PROMOTE: a colour picker beside a name field -->
-        <x:Double x:Key="ColorPickerMinWidth">110</x:Double>
-        <!-- PROMOTE: the icon column at the end of an editable row (remove button / linked icon) -->
-        <x:Double x:Key="RowActionColumnWidth">40</x:Double>
-        <!-- PROMOTE: space under a row of an inline list, and under a hint aligned with a text box -->
-        <Thickness x:Key="RowGapBottom">0,0,0,8</Thickness>
-        <!-- PROMOTE: floorplan editor sizes (preview, properties panel, Symbols menu, zoom overlay) -->
+        <!-- Not promoted: ShieldingView defines this key with another value (260). Height of the floor plan preview in the editor. -->
         <x:Double x:Key="FloorplanPreviewHeight">400</x:Double>
-        <Thickness x:Key="FloorplanPreviewInset">8</Thickness>
-        <x:Double x:Key="FloorplanInspectorWidth">360</x:Double>
-        <x:Double x:Key="SymbolMenuWidth">390</x:Double>
-        <x:Double x:Key="SymbolMenuMaxHeight">560</x:Double>
-        <Thickness x:Key="SymbolMenuItemPadding">8,6</Thickness>
-        <x:Double x:Key="ZoomLabelMinWidth">58</x:Double>
-        <Thickness x:Key="CompactButtonPadding">4,0</Thickness>
     </UserControl.Resources>
 
     <UserControl.Styles>

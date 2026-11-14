@@ -1,45 +1,54 @@
 # Dashboard
 
-The Dashboard is the first page administrators and physicists see after signing in. It shows how many sites and units are in Olympus, which units are due for testing, and a Schedule where you plan and track tasks.
+The Dashboard is the first page administrators and physicists see after signing in. It shows what needs attention (units due for testing, test equipment calibrations and open follow-ups), how many units are in Olympus, and a Schedule where you plan and track tasks.
 
 ## Who can see it
 - Administrators and physicists. It is their starting page.
 - Client accounts do not see it; they start on the [Client Report Viewer](client-report-viewer.md).
 - On the Schedule, everyone can add a task and mark their own tasks complete. Only administrators can edit, delete or approve tasks, and choose who a task is assigned to.
 
-## Read the summary cards
-The four cards across the top are:
-- **Total Facility Count** ("Active and archived in database"): the number of sites. The card says "Facility", but it counts sites.
-- **Facility Count** ("Tested by current user"): currently shows a fixed placeholder value, not real data. Ignore it for now.
-- **Total Unit Count** ("All units in database").
-- **Testing Status**: three numbers, in this order: Overdue, Due in 30 days, Up to date. Hover over the first number to see "Past their due date, or never tested".
+## Read the tiles
+Four tiles run across the top. Each shows a count, a short label and a hint:
+- **Overdue units** ("Past their test due date"): units whose test date has passed, or that were never tested.
+- **Due in 30 days** ("Schedule these next").
+- **Open follow-ups** (for example "2 not yet reported to the site").
+- **Calibration expired** ("Test equipment out of date").
 
-Each card shows "Last updated" with the time the figures were loaded. The chart panel shows one chart at a time; the arrows in its header step through them and the title names the chart shown: **Equipment by Modality**, **Units by Work State** (done, report sent, due soon, overdue, awaiting service, awaiting retest, and the units in progress: scheduled, being tested, report being finalized), **Tests Completed per Month** (the last 12 months), **Overdue Units by Site** and **Open Follow-ups by Severity**. A unit is "scheduled" when the calendar has an open "Test due" task for it, "being tested" when it has a draft test session, and "report being finalized" when its latest test session is complete but not signed. If it says "No units recorded yet", add units in the [Equipment Manager](equipment-manager.md).
+Overdue units and expired calibrations show their count in the error colour; due units and follow-ups use the warning colour. Click a tile to show only that group in **Needs attention**. Click it again, or click **Clear filter**, to see everything. Hover over a tile for its name and count.
 
-## Find units that are due for testing
-1. Look at the **Due for Testing** panel. Its subtitle reads, for example, "3 overdue · 5 due within 30 days".
-2. Each row shows the unit, its details, a badge with its due state, and "Due" with the date.
-3. A second line shows the Daily QC and Follow-ups summary ("Daily QC: … due · … missed · … out of limit this week | Follow-ups: … open"). See [Daily QC](daily-qc.md) and [Follow-ups](follow-ups.md).
-4. Under **TEST EQUIPMENT CALIBRATION** you see test equipment whose calibration is expired or due soon. See [Test Equipment](test-equipment.md).
+Beside **Today** (the Schedule), **Units by modality** shows one bar per modality, with the number of units and sites in its header ("18 units · 2 sites"). Hover over the header to see how many units are up to date. If it says "No units recorded yet", add units in the [Equipment Manager](equipment-manager.md).
 
-If nothing is due, the panel says "No units are overdue or due in the next 30 days."
+Click **Charts** in the **Units by modality** header to open the other dashboard charts in a window, one at a time. Use the arrows, or the **Go to chart** list, to move between them. The title names the chart shown, for example **Equipment by Modality**, **Units by Work State**, **Tests Completed per Month**, **Overdue Units by Site** or **Open Follow-ups by Severity**. In **Units by Work State**, a unit is "Scheduled" when the calendar has an open "Test due" task for it, "Being tested" when it has a draft test session, and "Report being finalized" when its latest test session is complete but not signed.
+
+## Work through Needs attention
+1. Look at the **Needs attention** panel ("Units, calibrations and follow-ups in one list"). It groups the rows: **Overdue for testing**, **Due soon**, **Test equipment calibration** and **Follow-ups**, each with a count.
+2. Each row shows a name, a second line of details, a status chip, and one button. Hover over the chip on a unit row to see its due date.
+3. Click the row's button:
+   - **Start test** (overdue units) opens the unit on its **Test Results** tab in the [Equipment Manager](equipment-manager.md).
+   - **Schedule** (units due soon) opens the **New task** dialog. See the next section.
+   - **Open** (calibrations and follow-ups) goes to [Test Equipment](test-equipment.md) or [Follow-ups](follow-ups.md).
+4. A line under the list reads, for example, "QC: … due · … missed · … out of limit this week | Follow-ups: … open". See [Daily QC](daily-qc.md).
+5. Click the reload button at the top right of the panel to read the page again. "Last updated" shows when it was last read.
+
+If nothing needs attention, the panel says "Nothing needs attention". If a tile filter is on and its group is empty, it says "Nothing in this group".
 
 ## Put a due test on your schedule
-1. In **Due for Testing**, find the unit.
-2. Click **Schedule** on its row (on an overdue row, the calendar button beside **Start test**; tooltip "Schedule this test: choose the date and details").
-3. The **New task** dialog opens already filled in: the name "Test due: <unit>", an all-day task on the due date (today if the test is overdue or never done), assigned to you. Change the date or details if you like, then click **Add task**. Nothing is added until you do; **Cancel** adds nothing.
+1. In **Needs attention**, find the unit.
+2. Click **Schedule** on its row. On an overdue row, click the calendar button beside **Start test** (tooltip "Schedule this test: choose the date and details").
+3. The **New task** dialog opens already filled in: the name "Test due: <unit>", an all-day task on the due date (today if the test is overdue or never done), assigned to you. The name cannot be changed, because it ties the task to the unit's test. Change the date or details if you like, then click **Add task**. Nothing is added until you do; **Cancel** adds nothing.
 4. If this test is already on the schedule, Olympus says so instead of opening the dialog.
 
 ## Browse the Schedule
-1. In the **Schedule** panel, read the line under the title. Administrators see "All team tasks"; everyone else sees "Tasks assigned to you".
-2. Use the arrow buttons ("Previous month", "Next month") to change month. Click **Today** to jump back to today.
-3. Click a day in the grid. A dot marks days with tasks (two dots for more than one task). Hover over a day to see how many tasks it has.
-4. The tasks for that day are listed below the grid. Click a task to see its status, time, assignee, description, notes and attached images.
+1. The schedule panel is titled **Today** when the selected day is today, and **Schedule** on any other day. Hover over its title to see the scope: administrators see "All team tasks"; everyone else sees "Tasks assigned to you".
+2. Choose **Day**, **Week** or **Month** to change what the panel shows. The line under the title names the period, and its tooltip says how many days have tasks.
+3. Use the arrow buttons ("Previous day", "Next day", and the same for week and month) to move. Click **Today** to jump back to today.
+4. Click a day in the week strip or the month grid. A dot marks days with tasks (two dots for more than one task). Hover over a day to see how many tasks it has.
+5. The tasks for the selected day are listed below, with their time, name and assignee. An empty day says "Nothing scheduled". Click a task to see its status, time, assignee, description, notes and attached images.
 
 A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not yet complete.
 
 ## Add a task
-1. Click **New task** (tooltip "Add a task on the selected day"), or click **Add a task** on an empty day.
+1. Click **New task** (tooltip "Add a task on the selected day"), or click **Add a task** on an empty day. The dialog is titled **New task**.
 2. Fill in **Task \*** (for example "Annual survey – CT room 2"). Add a **Description** if you want.
 3. Under **When**, enter **Starts** and **Ends**. Tick **All day** to choose only the first and last day.
 4. Choose **Assigned to \*** (administrators only; for everyone else it is you, with the note "Tasks you add are assigned to you.").
@@ -73,6 +82,6 @@ A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not
 ## Related pages
 - [Equipment Manager](equipment-manager.md) — open a unit and start its test.
 - [Follow-ups](follow-ups.md) — open items from failed tests.
-- [Daily QC](daily-qc.md) — the weekly QC counts shown in Due for Testing.
+- [Daily QC](daily-qc.md) — the weekly QC counts shown under Needs attention.
 - [Test Equipment](test-equipment.md) — calibration dates.
 - [Admin](admin.md) — standard test intervals and client site access.

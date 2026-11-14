@@ -57,7 +57,7 @@
                             IsVisible="{Binding HasSiteChoices}"
                             Command="{Binding SelectNoSitesCommand}" Content="Clear" />
                 </Grid>
-                <Border Classes="PhotoFrame" Padding="12,8" IsVisible="{Binding HasSiteChoices}">
+                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding HasSiteChoices}">
                     <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding SiteChoices}">
                             <ItemsControl.ItemsPanel>

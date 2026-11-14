@@ -92,7 +92,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="services:ChartKey">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                <Rectangle Width="16" Height="3" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                                <Rectangle Width="{DynamicResource ChartKeySwatchWidth}" Height="{DynamicResource ChartKeySwatchHeight}" VerticalAlignment="Center" Fill="{Binding Brush}" />
                                                 <TextBlock Classes="Hint" Text="{Binding Name}" />
                                             </StackPanel>
                                         </DataTemplate>

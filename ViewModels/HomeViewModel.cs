@@ -46,7 +46,8 @@ public partial class HomeViewModel : PageViewModel
     /// asks the user first. False means "not now": the page keeps <paramref name="retry"/> and runs it if the user
     /// chooses to save or discard, so the navigation they asked for still happens.
     /// </summary>
-    private bool MayLeaveCurrentPage(Action retry)
+    /// <remarks>Sign out and Exit Olympus ask too (through <c>MainViewModel</c>): they also leave the page.</remarks>
+    internal bool MayLeaveCurrentPage(Action retry)
     {
         if (_leaveConfirmed || CurrentView is not IPageLeaveGuard guard) return true;
         return guard.TryLeave(() =>
@@ -78,9 +79,19 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>Where each sign-in starts: the Dashboard, or for clients the Client Report Viewer.</summary>
     public void ShowStartPage()
     {
-        if (CanOpenPhysicistApplications) GoToDashboard();
-        else if (GlobalConfig.currentUser is not null) GoToClientReportViewer();
-        else GoToSettings();
+        // A new sign-in never meets the last user's page: the start page opens without asking that page anything. (Sign out
+        // asks about unsaved work before it signs out, so nothing is waiting here unless the session ended another way.)
+        _leaveConfirmed = true;
+        try
+        {
+            if (CanOpenPhysicistApplications) GoToDashboard();
+            else if (GlobalConfig.currentUser is not null) GoToClientReportViewer();
+            else GoToSettings();
+        }
+        finally
+        {
+            _leaveConfirmed = false;
+        }
     }
 
     /// <summary>

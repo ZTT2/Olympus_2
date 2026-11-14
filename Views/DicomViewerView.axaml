@@ -13,57 +13,6 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <UserControl.Resources>
-        <!-- PROMOTE: DICOM Viewer ribbon sizes (canvas px): the preset and colour drop-down buttons and their lists, the
-             Window and Level boxes, the status line beside the tabs, and the RibbonTile button (same metrics as
-             Border.RibbonTool). -->
-        <x:Double x:Key="ViewerDropdownButtonWidth">160</x:Double>
-        <x:Double x:Key="ViewerDropdownWidth">280</x:Double>
-        <x:Double x:Key="ViewerLutListMaxHeight">320</x:Double>
-        <x:Double x:Key="ViewerWindowFieldWidth">76</x:Double>
-        <x:Double x:Key="ViewerStatusLineMaxWidth">480</x:Double>
-        <Thickness x:Key="ViewerStatusLineMargin">0,10,44,0</Thickness>
-        <x:Double x:Key="RibbonTileMinWidth">52</x:Double>
-        <Thickness x:Key="RibbonTilePadding">4</Thickness>
-        <!-- PROMOTE: the gap around each pane -->
-        <Thickness x:Key="ViewerPaneMargin">4</Thickness>
-    </UserControl.Resources>
-
-    <UserControl.Styles>
-        <!-- PROMOTE: RibbonTile, a compact icon-above-label ribbon button that fits the 84 px RibbonRow (the page ribbon's
-             RibbonButton is taller). One style per type: Button and ToggleButton. -->
-        <Style Selector="Button.RibbonTile">
-            <Setter Property="Height" Value="NaN" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="{DynamicResource RibbonTileMinWidth}" />
-            <Setter Property="Padding" Value="{DynamicResource RibbonTilePadding}" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="ToggleButton.RibbonTile">
-            <Setter Property="Height" Value="NaN" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="MinWidth" Value="{DynamicResource RibbonTileMinWidth}" />
-            <Setter Property="Padding" Value="{DynamicResource RibbonTilePadding}" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="StackPanel.RibbonTileContent">
-            <Setter Property="Orientation" Value="Vertical" />
-            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="StackPanel.RibbonTileContent LucideIcon">
-            <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="StackPanel.RibbonTileContent > TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-    </UserControl.Styles>
-
-
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
         <!-- Ribbon: three tabs (Home, Layout, Image) across the whole page; each tab is one fixed-height row of labelled

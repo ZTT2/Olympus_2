@@ -53,7 +53,7 @@
                     <ItemsControl ItemsSource="{Binding Units}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseUnitChoice">
-                                <CheckBox Margin="0,4" IsChecked="{Binding IsSelected}">
+                                <CheckBox Margin="{DynamicResource ListRowMarginSm}" IsChecked="{Binding IsSelected}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="Body" Text="{Binding Label}" />
                                         <TextBlock Classes="Hint" Text="{Binding Detail}" />
@@ -72,7 +72,7 @@
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseFieldViewModel">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMarginSm}">
                                     <TextBox Grid.Column="0" shadUi:ControlAssist.Label="{Binding Label}"
                                              shadUi:ControlAssist.Hint="{Binding Hint}" Text="{Binding Value}" />
                                     <TextBlock Grid.Column="1" Classes="Hint" MinWidth="70" VerticalAlignment="Center" Margin="0,18,0,0"
@@ -89,14 +89,14 @@
                             <ItemsControl ItemsSource="{Binding ResultLines}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="sys:String">
-                                        <TextBlock Classes="FieldValue" Margin="0,4" Text="{Binding}" />
+                                        <TextBlock Classes="FieldValue" Margin="{DynamicResource ListRowMarginSm}" Text="{Binding}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <ItemsControl ItemsSource="{Binding Steps}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="sys:String">
-                                        <TextBlock Classes="Hint" Margin="0,4" TextWrapping="Wrap" Text="{Binding}" />
+                                        <TextBlock Classes="Hint" Margin="{DynamicResource ListRowMarginSm}" TextWrapping="Wrap" Text="{Binding}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

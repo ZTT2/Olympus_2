@@ -7,14 +7,6 @@
              x:Class="Olympus_2.Views.SiteBand"
              x:DataType="views:SiteBand">
 
-    <UserControl.Resources>
-        <!-- PROMOTE: BandPhotoWidth / BandPhotoHeight (the site band's photo thumbnail: no taller than the band's two
-             text rows), BandValueMaxWidth (an address or contact longer than this is trimmed, in full in a tooltip) -->
-        <x:Double x:Key="BandPhotoWidth">104</x:Double>
-        <x:Double x:Key="BandPhotoHeight">78</x:Double>
-        <x:Double x:Key="BandValueMaxWidth">560</x:Double>
-    </UserControl.Resources>
-
     <!-- The open site, compact, as the approved sample's site band: All Sites, the photo, the SITE switcher, then a
          two-column label/value block (Address, Contact / Facility, Phone), then the page's summary and actions and the
          Site details button (shortcode, site test status, primary physicist and the page's own details). Shared by the

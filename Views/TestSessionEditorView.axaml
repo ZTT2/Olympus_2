@@ -32,11 +32,6 @@
         </Style>
     </UserControl.Styles>
 
-    <UserControl.Resources>
-        <!-- PROMOTE: SessionProgressHeight (a thin progress bar's height) to Styles/Theme.axaml -->
-        <x:Double x:Key="SessionProgressHeight">6</x:Double>
-    </UserControl.Resources>
-
     <!-- Keyboard-first entry: Enter moves to the next reading (handled in code-behind),
          Ctrl+S saves a draft (DialogKeys.SaveCommand above, which first takes a date still being typed) and Ctrl+Enter
          completes the test. Esc runs Close (DialogKeys.CancelCommand above), so the
@@ -159,7 +154,7 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:TestEntryViewModel">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Classes="Secondary" Text="{Binding Number}" MinWidth="24" />
+                                        <TextBlock Classes="Secondary" Text="{Binding Number}" MinWidth="{DynamicResource StepNumberMinWidth}" />
                                         <TextBlock Text="{Binding Name}" />
                                         <TextBlock Classes="Hint" Text="{Binding Status}" />
                                     </StackPanel>
@@ -506,7 +501,7 @@
                                     <ItemsControl ItemsSource="{Binding KeyImages}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:KeyImageRow">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,4">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMarginSm}">
                                                     <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Caption}" />
                                                     <CheckBox Grid.Column="1" Content="Show in report" IsChecked="{Binding ShowInReport}"
                                                               IsEnabled="{Binding CanEdit}" VerticalAlignment="Center" />

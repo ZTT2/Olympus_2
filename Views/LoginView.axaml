@@ -37,7 +37,7 @@
                 </StackPanel>
             </shadUi:Card.Header>
 
-            <Panel Margin="0,8,0,0">
+            <Panel Margin="{DynamicResource StackGapSm}">
                 <!-- Step 1: sign in -->
                 <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSigningIn}">
                     <TextBox PlaceholderText="Username"
@@ -72,7 +72,7 @@
             </Panel>
 
             <shadUi:Card.Footer>
-                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
                     <Button Grid.Column="0"
                             Classes="Outline"
                             IsVisible="{Binding IsSigningIn}"

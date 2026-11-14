@@ -11,13 +11,6 @@
              x:DataType="vm:UnitTestingViewModel">
 
     <UserControl.Resources>
-        <!-- PROMOTE: chart and key sizes shared by the Performance and Reference Comparisons tabs -->
-        <x:Double x:Key="ChartHeight">240</x:Double>
-        <x:Double x:Key="ChartHeightTall">260</x:Double>
-        <x:Double x:Key="ChartKeySwatchWidth">16</x:Double>
-        <x:Double x:Key="ChartKeySwatchHeight">3</x:Double>
-        <!-- PROMOTE: inset of a unit tab's scrolling content (room for the scroll bar on the right) -->
-        <Thickness x:Key="UnitTabScrollInset">4,12,12,4</Thickness>
                     <DataTemplate x:Key="TestRow" x:DataType="testing:TestAverage">
                         <StackPanel>
                             <Rectangle Classes="HDivider Subtle" />

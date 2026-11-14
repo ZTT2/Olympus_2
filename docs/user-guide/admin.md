@@ -1,14 +1,14 @@
 # Admin
 
-Admin is where an administrator manages accounts, backs up and restores the database, sets standard test intervals, reads the audit trail and adds or removes demonstration data.
+Admin (Administration in the account menu) is where an administrator manages accounts, backs up and restores the database, sets the practice brand and standard test intervals, reads the audit trail and adds or removes demonstration data.
 
 ## Who can see it
 
-Only Administrator accounts see **Admin** in the sidebar (tooltip "Administration"). Anyone else who reaches the page sees "Administration is only available to administrator accounts."
+Only Administrator accounts see **Administration** in the account menu at the bottom of the sidebar. The page has four tabs: **Accounts**, **Backups**, **Practice** and **Data**. Anyone else who reaches the page sees "Administration is only available to administrator accounts."
 
 ## Add an account
 
-1. Under **User Accounts**, select the **Add an account** button.
+1. On the **Accounts** tab, under **User Accounts**, click **Add Account** (tooltip "Add an account").
 2. Enter a **Username** and choose an **Access level** (Administrator, Physicist or Client).
 3. Enter a **Password** and **Confirm password**. Leave **Make them choose a new password when they next sign in** ticked so the person picks their own at first sign-in.
 4. Optionally fill in **First name**, **Last name**, **Title**, **Role** (job title), **Email** and **Phone**.
@@ -17,47 +17,54 @@ Only Administrator accounts see **Admin** in the sidebar (tooltip "Administratio
 
 ## Edit, reset or delete an account
 
-- Select an account in the list, then use **Edit the selected account** to change its details, access level or sites.
-- **Reset the selected account's password** opens "Reset Password for <username>". Enter and confirm a temporary password, keep the tick box if they must choose their own, and select **Save**.
-- **Delete the selected account** asks for confirmation. There must always be at least one administrator, and you cannot delete the account you are signed in with.
-- **Reload** refreshes the list.
+- Select an account in the list (or type in "Filter accounts"), then click **Edit** to change its details, access level or sites.
+- **Reset Password** (tooltip "Reset the selected account's password") opens "Reset Password for <username>". Enter and confirm a temporary password, keep the tick box if they must choose their own, and select **Save**.
+- **Delete** asks for confirmation. There must always be at least one administrator, and you cannot delete the account you are signed in with.
+- The reload button refreshes the list.
 
 ## Back up and restore the database
 
-The **Database** panel shows which database is open (production or test), its path and size, and the number of records in the main tables.
+All of this is on the **Backups** tab.
 
-1. **Back Up Database** saves a copy to a file you choose.
-2. Under **Backups**, tick **Back up automatically when Olympus starts**, and optionally **Also back up when Olympus closes, if anything changed**. Set **At most every (hours)** and **Automatic backups to keep**.
-3. **Back Up Now** saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore).
-4. To restore, select a backup and choose **Restore Selected**, or choose **Restore From File…** for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards.
-5. The folder button on the **Backups** header opens the Backups folder.
+1. Under **Automatic backups**, tick **Back up automatically when Olympus starts**, and optionally **Also back up when Olympus closes, if anything changed**. Set **At most every (hours)** and **Automatic backups to keep**. A line under the title summarises the settings.
+2. **Back Up Now** saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list under **Backups in the Backups folder** shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore). The folder button on that header opens the Backups folder.
+3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive.
+4. To restore, select a backup in the list and choose **Restore Selected**, or choose **Restore From File…** (under **Restore**) for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards.
+
+The **Database** panel on the **Data** tab shows which database is open (production or test), its path and size, and the number of records in the main tables.
 
 ## Back up the assets
 
-The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset backup** section copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it and never deletes anything there.
+The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset Backup** section of the **Backups** tab copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it and never deletes anything there.
 
-1. Select **Choose Folder…** and pick the destination.
-2. Select **Back up assets now**. Progress is shown below the button.
+1. Click **Choose Folder…** and pick the destination.
+2. Click **Back up assets now**. Progress is shown below the button.
 3. Optionally tick **Also back up the assets after each automatic backup**.
 
 The section also shows the last asset backup time and how much storage image series and the asset folder use.
 
+## Set the practice brand
+
+On the **Practice** tab, **Practice Brand** is the letterhead printed at the top of test, visit, shielding and dose reports. Enter the **Practice name** and up to three contact lines (**Contact line 1** to **Contact line 3**: address, phone, e-mail, web), then click **Save**. Under **LOGO**, click **Choose logo…** to pick a PNG or JPEG (at most 2 MB, at least 600 px wide); a new logo is saved at once. **Remove logo** clears it. **PREVIEW** shows the letterhead. Leave it empty to print reports without one ("No letterhead: reports print without one.").
+
 ## Set standard test intervals
 
-Under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. For an interval that is not in the list (for example 14 months for mammography), choose **Custom…**, type the number of months (1 to 120) and press **Apply**. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
+On the **Practice** tab, under **Test Intervals**, choose how often each modality is due for testing, counted from its latest completed test. The default is every 12 months. Choose **Not scheduled** to stop a modality appearing as due. For an interval that is not in the list (for example 14 months for mammography), choose **Custom…**, type the number of months (1 to 120) and click **Apply**. A unit can have its own interval in its editor. Units due within 30 days or overdue are listed on the [Dashboard](dashboard.md). Changes save as soon as you pick them.
 
 ## Read the audit trail
 
-Select **Audit Trail** to see who changed what and when, with old and new values. The newest 2000 entries are shown, and you can type in the filter box (user, record, field or value). Entries cannot be edited.
+On the **Data** tab, click **Audit Trail** (tooltip "Who changed what and when") to see who changed what and when, with old and new values. The newest 2000 entries are shown, and you can type in the filter box (user, record, field or value). Entries cannot be edited.
 
 ## Add or remove demonstration data
+
+These buttons are on the **Data** tab, under **Folders and Demonstration Data**.
 
 - **Add Demonstration Data** adds made-up units (serial numbers starting DEMO-) at the Prov Test site and a few at Providence Imaging Center, with reference models, about 67 completed tests and synthetic image series.
 - **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests and the reference models added with them. Nothing else changes.
 
 ## Open the data and log folders
 
-**Open Data Folder** opens the folder holding the database, backups and settings. **Open Log Folder** opens the daily log files (the last 14 days are kept), which hold the details of any error.
+On the **Data** tab, **Open Data Folder** opens the folder holding the database, backups and settings. **Open Log Folder** opens the daily log files (the last 14 days are kept), which hold the details of any error.
 
 ## Messages and problems
 
@@ -68,13 +75,13 @@ Select **Audit Trail** to see who changed what and when, with old and new values
 | The passwords don't match. | Password and confirmation differ. | Retype both. |
 | Enter a password. / Passwords need at least 5 characters. / Passwords can't start or end with a space. | Password rule not met. | Choose another. |
 | Could not save the account: ... | The account could not be saved. | Read the reason and correct it. |
-| Could not load accounts: ... | The list failed to load. | Select **Reload**; check the log. |
+| Could not load accounts: ... | The list failed to load. | Click the reload button; check the log. |
 | Database backed up to <file> / Database backed up (<file>) | A backup was made. | Nothing. |
 | Backup failed: ... | The copy could not be written. | Check the destination has space and is writable. |
 | This file can't be restored. ... | The chosen file failed the check. | Choose another backup. |
 | Restore failed: ... | Restoring stopped. | Check the log; the safety copy is in the Backups folder. |
 | The backup settings could not be saved. | Automatic backup settings were not stored. | Check the data folder is writable. |
-| No backups in the Backups folder yet. | Nothing to restore from the list. | Select **Back Up Now**. |
+| No backups in the Backups folder yet. | Nothing to restore from the list. | Click **Back Up Now**. |
 | Assets backed up: ... | The asset backup finished. | Nothing. |
 | The asset backup didn't complete: ... | It stopped early. | Read the reason, then run it again. |
 | The asset backup failed: ... | An error occurred. | Check the destination and the log. |

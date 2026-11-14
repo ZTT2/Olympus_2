@@ -202,7 +202,7 @@
                                 </Border>
                                 <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                     <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
-                                             MaxHeight="240" IsVisible="{Binding HasBackups}">
+                                             MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasBackups}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="services:BackupInfo">
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">

@@ -500,4 +500,153 @@
     <x:Double x:Key="QcTrendHeight">220</x:Double>
     <x:Double x:Key="QcTrendHeightLarge">380</x:Double>
     <x:Double x:Key="QcSingleUnitGridMaxHeight">560</x:Double>
+
+    <!-- ================= Sizes promoted from views (final literals sweep) ================= -->
+
+    <!-- Dashboard -->
+    <!-- Dashboard sizes: the charts and their picker, the active tile border, legend, task details, agenda and modality rows, bars and thumbnails -->
+    <x:Double x:Key="DashboardChartMaxSize">440</x:Double>
+    <x:Double x:Key="DashboardChartPickerWidth">280</x:Double>
+    <x:Double x:Key="DashboardChartPickerMaxDropDownHeight">420</x:Double>
+    <x:Double x:Key="DashboardChartsHeight">520</x:Double>
+    <x:Double x:Key="DashboardChartsWidth">1100</x:Double>
+    <Thickness x:Key="TileActiveBorderThickness">2</Thickness>
+    <x:Double x:Key="DashboardLegendMinWidth">200</x:Double>
+    <x:Double x:Key="DashboardTaskDetailsMaxHeight">380</x:Double>
+    <x:Double x:Key="DashboardAgendaMaxHeight">640</x:Double>
+    <x:Double x:Key="DashboardAgendaTimeMaxWidth">220</x:Double>
+    <x:Double x:Key="DashboardModalityNameMaxWidth">320</x:Double>
+    <x:Double x:Key="DashboardBarHeight">10</x:Double>
+    <x:Double x:Key="DashboardThumbnailWidth">104</x:Double>
+    <x:Double x:Key="DashboardThumbnailHeight">76</x:Double>
+    <Thickness x:Key="DashboardThumbnailMargin">0,0,8,8</Thickness>
+    <!-- The worklist's fixed middle column: the status chips line up whatever the name's length -->
+    <GridLength x:Key="DashboardChipColumnWidth">360</GridLength>
+    <!-- One day of the month grid -->
+    <x:Double x:Key="DashboardDayCellHeight">44</x:Double>
+    <x:Double x:Key="DashboardDayFaceSize">40</x:Double>
+    <CornerRadius x:Key="DashboardDayFaceRadius">20</CornerRadius>
+    <x:Double x:Key="DashboardTaskDotSize">5</x:Double>
+    <x:Double x:Key="DashboardWeekPillHeight">52</x:Double>
+    <Thickness x:Key="DashboardDayCellMargin">2</Thickness>
+    <Thickness x:Key="DashboardTaskDotsMargin">0,0,0,4</Thickness>
+    <Thickness x:Key="DashboardWeekdayMargin">0,0,0,4</Thickness>
+    <x:Double x:Key="DashboardStripeWidth">4</x:Double>
+    <Thickness x:Key="DashboardAgendaRowMargin">0,0,0,8</Thickness>
+    <Thickness x:Key="DashboardNoteIconMargin">0,4,0,0</Thickness>
+    <CornerRadius x:Key="DashboardStripeRadius">2</CornerRadius>
+
+    <!-- DICOM Viewer -->
+    <!-- DICOM Viewer ribbon (canvas px): the preset and colour drop-down buttons and their lists, the Window and Level boxes, the status line beside the tabs, and the RibbonTile button (same metrics as Border.RibbonTool) -->
+    <x:Double x:Key="ViewerDropdownButtonWidth">160</x:Double>
+    <x:Double x:Key="ViewerDropdownWidth">280</x:Double>
+    <x:Double x:Key="ViewerLutListMaxHeight">320</x:Double>
+    <x:Double x:Key="ViewerWindowFieldWidth">76</x:Double>
+    <x:Double x:Key="ViewerStatusLineMaxWidth">480</x:Double>
+    <Thickness x:Key="ViewerStatusLineMargin">0,10,44,0</Thickness>
+    <x:Double x:Key="RibbonTileMinWidth">52</x:Double>
+    <Thickness x:Key="RibbonTilePadding">4</Thickness>
+    <!-- Gap around each DICOM Viewer pane -->
+    <Thickness x:Key="ViewerPaneMargin">4</Thickness>
+
+    <!-- List pages (Dosimetry, Follow-ups, Test Equipment, Resources, Equipment Manager) -->
+    <!-- Narrowest a list page's detail pane may get (Dosimetry, Test Equipment, Resources) -->
+    <x:Double x:Key="DetailPaneMinWidth">480</x:Double>
+    <!-- Narrowest the Equipment Manager's units pane may get: a long make and model, serial and room still fit at the larger text sizes -->
+    <x:Double x:Key="UnitsPaneMinWidth">720</x:Double>
+    <!-- Narrowest the Follow-ups detail pane may get (wider than DetailPaneMinWidth: its pane holds a form) -->
+    <x:Double x:Key="FollowUpPaneMinWidth">560</x:Double>
+    <!-- Body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
+    <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
+    <Thickness x:Key="DetailRowMargin">0,3</Thickness>
+
+    <!-- Quality Control, Report Templates, Test Sessions, DICOM series tab -->
+    <!-- Padding of a compact text button inside a list row -->
+    <Thickness x:Key="InlineRowButtonPadding">8,0</Thickness>
+    <!-- Left divider of the page ribbon's Publish group (Report Templates) -->
+    <Thickness x:Key="RibbonDividerThickness">1,0,0,0</Thickness>
+    <!-- Height of a thin progress bar (test session editor) -->
+    <x:Double x:Key="SessionProgressHeight">6</x:Double>
+    <!-- The tallest the DICOM series tab's skipped-files list grows before it scrolls -->
+    <x:Double x:Key="SkippedListMaxHeight">220</x:Double>
+
+    <!-- Site picker and site band -->
+    <!-- Site band: the photo thumbnail (no taller than the band's two text rows) and the longest address or contact before it is trimmed (in full in a tooltip) -->
+    <x:Double x:Key="BandPhotoWidth">104</x:Double>
+    <x:Double x:Key="BandPhotoHeight">78</x:Double>
+    <x:Double x:Key="BandValueMaxWidth">560</x:Double>
+    <!-- Site card: its width in the wrapping grid, its photo strip, its minimum height (so the Add Site card matches a card with no photo) and the Add Site card's dashed-outline corner (equal to PanelCornerRadius) -->
+    <x:Double x:Key="SiteCardWidth">400</x:Double>
+    <x:Double x:Key="SiteCardPhotoHeight">140</x:Double>
+    <x:Double x:Key="SiteCardMinHeight">280</x:Double>
+    <x:Double x:Key="SiteCardDashRadius">8</x:Double>
+
+    <!-- Shielding -->
+    <!-- Shielding summary pane: the most a floor plan preview grows -->
+    <x:Double x:Key="FloorplanPreviewMaxHeight">900</x:Double>
+    <!-- Shielding: the site photo thumbnail of a compact site band -->
+    <x:Double x:Key="SiteThumbWidth">120</x:Double>
+    <x:Double x:Key="SiteThumbHeight">84</x:Double>
+    <!-- Padding of a field cell (also used by Border.PageNote), margin and padding of an overlay on a floor plan, and the width of a narrow flyout -->
+    <Thickness x:Key="FieldCellPadding">12,8</Thickness>
+    <Thickness x:Key="OverlayMargin">12</Thickness>
+    <Thickness x:Key="OverlayPadding">4</Thickness>
+    <x:Double x:Key="FlyoutWidthSm">320</x:Double>
+    <!-- Compact numeric fields (barrier d / T / U columns, preshielding mm, custom mm) -->
+    <x:Double x:Key="CompactFieldWidth">64</x:Double>
+    <x:Double x:Key="CompactFieldWidthMd">80</x:Double>
+    <!-- A colour picker beside a name field -->
+    <x:Double x:Key="ColorPickerMinWidth">110</x:Double>
+    <!-- The icon column at the end of an editable row (remove button / linked icon) -->
+    <x:Double x:Key="RowActionColumnWidth">40</x:Double>
+    <!-- Space under a row of an inline list, and under a hint aligned with a text box -->
+    <Thickness x:Key="RowGapBottom">0,0,0,8</Thickness>
+    <!-- Floor plan editor: preview inset, properties panel width, Symbols menu, zoom label and compact button (FloorplanPreviewHeight stays in the editor: Shielding uses another value) -->
+    <Thickness x:Key="FloorplanPreviewInset">8</Thickness>
+    <x:Double x:Key="FloorplanInspectorWidth">360</x:Double>
+    <x:Double x:Key="SymbolMenuWidth">390</x:Double>
+    <x:Double x:Key="SymbolMenuMaxHeight">560</x:Double>
+    <Thickness x:Key="SymbolMenuItemPadding">8,6</Thickness>
+    <x:Double x:Key="ZoomLabelMinWidth">58</x:Double>
+    <Thickness x:Key="CompactButtonPadding">4,0</Thickness>
+    <!-- Shielding verification editor: photo thumbnails, status dots, point badge, notes and hint widths, row gaps and insets -->
+    <x:Double x:Key="PhotoThumbWidth">104</x:Double>
+    <x:Double x:Key="PhotoThumbHeight">78</x:Double>
+    <x:Double x:Key="PhotoRemoveIconSize">12</x:Double>
+    <x:Double x:Key="StatusDotSize">10</x:Double>
+    <x:Double x:Key="StatusDotSizeLg">12</x:Double>
+    <x:Double x:Key="PointBadgeSize">22</x:Double>
+    <x:Double x:Key="VerificationNotesMinHeight">70</x:Double>
+    <x:Double x:Key="VerificationNotesMinHeightLg">140</x:Double>
+    <x:Double x:Key="CanvasHintMaxWidth">420</x:Double>
+    <x:Double x:Key="SpecificationLineMaxWidth">1200</x:Double>
+    <Thickness x:Key="PhotoTileMargin">0,0,8,8</Thickness>
+    <Thickness x:Key="PhotoRemoveMargin">4</Thickness>
+    <Thickness x:Key="RowGapXs">0,0,0,4</Thickness>
+    <Thickness x:Key="RowGapSm">0,0,0,8</Thickness>
+    <Thickness x:Key="TableHeaderInset">8,0,8,0</Thickness>
+    <Thickness x:Key="IndentMd">16,0,0,0</Thickness>
+    <Thickness x:Key="RowsItemPadding">6,4</Thickness>
+    <Thickness x:Key="SummaryPanelPadding">16</Thickness>
+
+    <!-- Unit tabs (Equipment Manager, Client Report Viewer) -->
+    <!-- Chart and key sizes shared by the unit Performance and Reference Comparisons tabs -->
+    <x:Double x:Key="ChartHeight">240</x:Double>
+    <x:Double x:Key="ChartHeightTall">260</x:Double>
+    <x:Double x:Key="ChartKeySwatchWidth">16</x:Double>
+    <x:Double x:Key="ChartKeySwatchHeight">3</x:Double>
+    <!-- Inset of a unit tab's scrolling content (room for the scroll bar on the right) -->
+    <Thickness x:Key="UnitTabScrollInset">4,12,12,4</Thickness>
+    <!-- Inset that lines the column headings up with the list rows -->
+    <Thickness x:Key="ListColumnsInset">12,0</Thickness>
+    <!-- Room above and below a group heading inside a list row; space between history entries -->
+    <Thickness x:Key="ListGroupLabelMargin">0,8,0,4</Thickness>
+    <Thickness x:Key="HistoryEntryGap">0,0,0,8</Thickness>
+    <!-- Width of a small busy indicator in a status line -->
+    <x:Double x:Key="BusyBarWidth">120</x:Double>
+
+    <!-- Recurring literals found in the sweep: space under a block (RowGapXs 4, RowGapSm 8 are above), vertical margin of a compact list row (ListRowMargin is 6), and the number cell of a step list -->
+    <Thickness x:Key="RowGapMd">0,0,0,12</Thickness>
+    <Thickness x:Key="ListRowMarginSm">0,4</Thickness>
+    <x:Double x:Key="StepNumberMinWidth">24</x:Double>
 </ResourceDictionary>

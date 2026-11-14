@@ -17,7 +17,7 @@
             <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ReleaseNoteRow">
-                        <StackPanel Margin="0,0,0,12" Spacing="2">
+                        <StackPanel Margin="{DynamicResource RowGapMd}" Classes="StackXxs">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="ItemTitle" Text="{Binding Modality}" />
                                 <TextBlock Classes="Secondary" Text="{Binding VersionChange}" />

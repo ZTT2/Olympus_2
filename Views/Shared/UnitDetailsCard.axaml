@@ -7,16 +7,6 @@
              x:Class="Olympus_2.Views.UnitDetailsCard"
              x:DataType="views:UnitDetailsCard">
 
-    <UserControl.Styles>
-        <!-- One fact of the unit: label above value, at least a label column wide, so the facts wrap into columns
-             instead of clipping at the larger text sizes. -->
-        <!-- PROMOTE: StackPanel.DetailField (stacked label/value pair in a wrapping grid) -->
-        <Style Selector="StackPanel.DetailField">
-            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
-            <Setter Property="MinWidth" Value="{DynamicResource DetailLabelWidth}" />
-        </Style>
-    </UserControl.Styles>
-
     <!-- The selected unit's photo, name and facts, and its notes. Binds only to its own properties (Details, Photo),
          so the Equipment Manager and the Client Report Viewer can both use it. -->
     <StackPanel Spacing="{DynamicResource SpaceXl}">

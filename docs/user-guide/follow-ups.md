@@ -4,12 +4,12 @@ Follow-ups lists every failed test result from a completed test, and every faile
 
 ## Who can see it
 
-The page is in the sidebar group PHYSICIST APPLICATIONS and is shown to Administrator and Physicist accounts only. Client accounts never see it. Open follow-ups can be changed by those accounts; a resolved follow-up is read-only (its fields are locked and the buttons are disabled).
+The page is in the sidebar group PHYSICS TESTING and is shown to Administrator and Physicist accounts only. Client accounts never see it. Open follow-ups can be changed by those accounts; a resolved follow-up is read-only (its fields are locked and the buttons are disabled).
 
 ## Review the list
 
 1. Open **Follow-ups**. The line at the top reads, for example, "3 open · 1 critical · 2 not yet reported to the site".
-2. Columns: **Site**, **Unit**, **Failed test**, **Severity**, **Opened**, **Days**, **Site told**, **Responsible**, **Status** and **Images**. Click a heading to sort.
+2. The list is grouped by site, then by severity (most severe first), with the unit as each row. Columns: **Failed test**, **Opened**, **Days**, **Site told**, **Responsible**, **Status** and **Images**. Click a heading to sort. Type in "Filter by site, unit, test or responsible" to narrow the list; if nothing matches, click **Clear Filter**.
 3. **Status** is **Open**, **Open · retested** (a retest has been run) or **Resolved**. Failures from a shielding verification are named "Shielding verification · {barrier}".
 4. Tick **Show resolved** to include resolved follow-ups.
 5. Select a row to see it in the **Follow-up** panel.
@@ -21,11 +21,11 @@ Completing a test session opens one follow-up for each failed test.
 1. Select an open follow-up.
 2. Set **Severity** (Minor, Major or Critical) and type who is **Responsible** (service engineer, site contact and so on).
 3. Enter **Site told on** as yyyy-mm-dd, or click **Today** to record that the site was told today. **Today** saves at once.
-4. Click **Save**.
+4. Click **Save Details**.
 
 ## Retest the failures
 
-Retests are started from the unit's **Testing** tab in the Equipment Manager with **Retest Failed**, which re-runs only the failed tests. The retest is linked here and the status changes to Open · retested. See [Equipment Manager](equipment-manager.md).
+Retests are started from the unit's **Test Results** tab in the Equipment Manager: select the failed test, open the **...** button and choose **Retest failed tests**, which re-runs only the failed tests. The retest is linked here and the status changes to Open · retested. See [Equipment Manager](equipment-manager.md).
 
 ## Resolve a follow-up
 
@@ -58,6 +58,6 @@ An artifact record is an image series saved against the unit to document a probl
 ## Related pages
 
 - [Dashboard](dashboard.md) — summary of open follow-ups.
-- [Equipment Manager](equipment-manager.md) — run tests and use Retest Failed.
+- [Equipment Manager](equipment-manager.md) — run tests and use Retest failed tests.
 - [Shielding](shielding.md) — failed barriers and voids from verifications appear here.
 - [DICOM Viewer](dicom-viewer.md) — save artifact records.

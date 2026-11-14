@@ -4,29 +4,29 @@ Settings is where you choose how Olympus looks on this computer, edit your own p
 
 ## Who can see it
 
-Every account sees Settings, whatever its access level (Administrator, Physicist or Client). Theme and display choices belong to this computer. Profile and password belong to your account.
+Every account sees Settings, whatever its access level (Administrator, Physicist or Client). Mode, colours and text size belong to this computer. Profile and password belong to your account.
 
-## Change the theme
+## Change the mode and colours
 
 1. Open **Settings**.
-2. Under **Appearance**, open the **Theme** list and pick one: System, Dark, Light, Aurora Dark, Aurora Light, Nord Dark, Nord Light, Synthwave Dark or Synthwave Light.
+2. Under **Appearance**, choose a **Mode**: **Dark**, **Light** or **System**. **System** follows your operating system's light or dark setting.
+3. Under **Colours**, click a swatch card to pick a colour family. Each card shows three sample colours and the family's name. The colours change only the palette; text size and layout stay the same.
 
-The theme is applied and saved straight away. **System** follows your operating system's light or dark setting. The page also shows the folder where you can add your own theme file (restart Olympus afterwards).
+The mode and the colours are applied and saved straight away. The page also shows the folder where you can add your own colours as a theme file (restart Olympus afterwards).
 
-## Change the display size
+## Change the text size
 
-1. Under **Display**, open **UI scale** and choose **Automatic (fit the screen)** or **Fixed size**.
-2. For Automatic, drag **Size adjustment** (70 to 150 %). Olympus fits itself to the screen first, and this makes everything larger or smaller than that.
-3. For Fixed size, drag **Scale** (50 to 200 %). 100 % is the size Olympus was designed at.
-4. Tick **Full screen (no window frame)** if you want Olympus to start that way.
-5. Select **Apply**. The line at the top of the panel shows the **Current scale**.
+1. Under **Appearance**, drag the **Text size** slider. The percentage beside the label shows the value, and the line under the slider shows the **Current scale**.
+2. Click **Apply**. It is not applied while you drag, so the page does not resize under the slider.
+3. Open **Advanced** to choose **UI scale**: **Automatic (fit the screen)** (the slider goes from 70 to 150 %, on top of a size Olympus fits to your screen) or **Fixed size** (the slider goes from 50 to 200 %; 100 % is the size Olympus was designed at).
+4. In **Advanced**, tick **Full screen (no window frame)** if you want Olympus to start that way, then click **Apply**.
 
-Select **Reset to Defaults** to go back to automatic scaling at 100 %, then **Apply** to keep it. Changes wait for **Apply** so the page does not resize while you drag a slider.
+Click **Reset to Defaults** to go back to automatic scaling at 100 %, then **Apply** to keep it. **Apply** is available only when something has changed. Text size and Full screen change when you press **Apply**.
 
 ## Edit your profile
 
-1. Under **Your Profile**, change **Title**, **First name**, **Last name**, **Role** (your job title), **Email**, **Phone** or **Office**.
-2. Select **Save Profile**.
+1. Under **Your profile**, change **Title**, **First name**, **Last name**, **Role** (your job title), **Email**, **Phone** or **Office**.
+2. Click **Save Profile**.
 
 Your **Username** and access level cannot be changed here. An administrator changes usernames on the [Admin](admin.md) page.
 
@@ -34,20 +34,20 @@ Your **Username** and access level cannot be changed here. An administrator chan
 
 1. Under **Password**, enter your **Current password**.
 2. Enter a **New password** and repeat it in **Confirm new password**.
-3. Select **Change Password**.
+3. Click **Change Password**.
 
 A new password needs at least 5 characters and cannot start or end with a space. If you were sent here with the message "Your account is using a default or temporary password. Please choose a new one.", this is where you do it (see the [README](README.md) for signing in).
 
 ## Find the data folder and version
 
-Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Select **Open Data Folder** to open the data folder in your file manager.
+Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Click **Open Data Folder** to open the data folder in your file manager.
 
 ## Messages and problems
 
 | Message | What it means | What to do |
 |---|---|---|
 | Display settings applied | Your display choices were saved. | Nothing. |
-| Applied, but the settings file could not be saved | The new size works now but will be lost on restart. | Check that the data folder is writable, then select **Apply** again. |
+| Applied, but the settings file could not be saved | The new size works now but will be lost on restart. | Check that the data folder is writable, then click **Apply** again. |
 | Profile saved | Your profile changes were saved. | Nothing. |
 | Enter your current password. | The **Current password** box is empty. | Type your current password. |
 | Passwords need at least 5 characters. / Passwords can't start or end with a space. / Enter a password. | The new password is not acceptable. | Choose another. |

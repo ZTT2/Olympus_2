@@ -8,11 +8,6 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:TestEquipmentViewModel"
              x:Class="Olympus_2.Views.TestEquipmentView">
-    <UserControl.Resources>
-        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources) -->
-        <x:Double x:Key="DetailPaneMinWidth">480</x:Double>
-    </UserControl.Resources>
-
     <!-- List page (sample "listPage"): the instruments on the left (about 2/3), the selected instrument on the right (about 1/3).
          No page title block: the shell's top bar already names the page. -->
     <Grid RowDefinitions="Auto,*">

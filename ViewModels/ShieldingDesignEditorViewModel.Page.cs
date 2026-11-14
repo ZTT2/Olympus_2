@@ -127,7 +127,13 @@ public partial class ShieldingDesignEditorViewModel
     /// <param name="afterClose">Runs once the editor has closed (the page change the shell was asked for); not if the user stays.</param>
     public void RequestClose(Action? afterClose = null)
     {
-        if (IsConfirmingClose || IsClosed) return;
+        if (IsClosed) return;
+        if (IsConfirmingClose)
+        {
+            // The question is already up: what the user asked for last (another page, Sign out, Exit) is what happens after it.
+            if (afterClose is not null) _afterClose = afterClose;
+            return;
+        }
         _afterClose = afterClose;
         if (!HasUnsavedChanges)
         {

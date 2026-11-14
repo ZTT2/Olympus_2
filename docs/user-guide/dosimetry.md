@@ -4,18 +4,18 @@ Dosimetry holds patient dose reports for a site. Each report records the patient
 
 ## Who can see it
 
-The page is in the sidebar group PHYSICIST APPLICATIONS and is shown to Administrator and Physicist accounts only. Client accounts never see this page. They can read the site's dose reports, read-only, in the [Client Report Viewer](client-report-viewer.md) through its site drop-down.
+The page is in the sidebar group RADIATION SAFETY and is shown to Administrator and Physicist accounts only. Client accounts never see this page. They can read the site's dose reports, read-only, in the [Client Report Viewer](client-report-viewer.md) through its site drop-down.
 
 ## Find a report
 
-1. Open **Dosimetry** and choose a site. Reports are filed by site.
-2. The line under the header says how many reports the site has.
-3. Type in **Filter by MRN, name or exam** to narrow the list. Columns are **Exam date**, **Exam**, **MRN**, **Patient**, **Result** and **Physicist**.
-4. Select a row to read it in the **Report** panel on the right.
+1. Open **Dosimetry** and choose a site in the **Choose a site** drop-down. Reports are filed by site. The information button beside the title explains this.
+2. The line in the header says how many reports are shown ("n shown").
+3. Type in **Filter by MRN, name or exam** to narrow the list. The list is grouped by exam type and exam date, with the columns **Patient**, **Result** and **Physicist**. If nothing matches, click **Clear Filter**. The reload button (F5) reloads the list.
+4. Select a row to read it in the panel on the right. It shows the **Patient**, **MRN**, **Date of birth**, **Exam date**, **Result**, **Exam type**, **Method**, **Site**, **Units** and **Physicist**, then **RESULTS**, **VALUES USED**, **CALCULATION** and **NOTES**.
 
 ## Add a report
 
-1. Choose the site and click **New Report** (Ctrl+N).
+1. Choose the site and click **Add Report** (tooltip "New dose report (Ctrl+N)").
 2. Under PATIENT enter **MRN** (required), and optionally **Date of birth** (yyyy-mm-dd) and **Name**.
 3. Under EXAM choose **Exam type**: Radiography, Fluoroscopy, CT or Fetal dose. Enter **Exam date** (yyyy-mm-dd), choose the **Method** and check **Physicist** (filled with your name).
 4. Under UNITS USED tick the units at the site that were used.
@@ -34,9 +34,9 @@ Changing the exam type or method keeps any value that is still on the new worksh
 
 ## Edit, export or delete a report
 
-1. Select the report, then click the pencil button to edit it (double-clicking the row also opens it). Click **Save Report**.
-2. Click **Export PDF** in the Report panel and choose where to save it.
-3. To delete, click the trash button and confirm with **Delete**. This cannot be undone.
+1. Select the report, then click **Edit** (tooltip "Edit the selected report (F2)") in the panel on the right. Double-clicking the row also opens it. Click **Save Report**.
+2. Click **Export PDF…** in the same panel and choose where to save it.
+3. To delete, click the trash button in the header (tooltip "Delete the selected report (Delete)") and confirm with **Delete**. This cannot be undone.
 
 The patient MRN and name are never written to the audit trail; only the exam facts are.
 
@@ -53,7 +53,8 @@ The patient MRN and name are never written to the audit trail; only the exam fac
 | Enter the {field}. | A required worksheet value is missing. | Fill in the field. |
 | The calculation isn't complete. | The worksheet cannot give a result yet. | Complete every field marked *. |
 | This site has no units recorded. | No units to tick. | Add units in the Equipment Manager. |
-| No dosimetry reports for this site yet | The site has none. | Click New Report. |
+| No dose reports for this site yet | The site has none. | Click **Add Report**. |
+| Choose a site to see its dose reports | No site is chosen. | Pick a site. |
 | Report added / Report saved / Report deleted | Done. | None. |
 | Report saved to {path} | PDF exported. | None. |
 | Could not export the report / load the reports / save the report: … | A file or database error. | Check the folder is writable, then try again. |

@@ -117,6 +117,8 @@ public partial class MainViewModel : PageViewModel
     [RelayCommand]
     private void Logout()
     {
+        // Signing out leaves the open page: a page with unsaved work asks first, and signs out once the user has saved or discarded.
+        if (!MayLeaveOpenPage(Logout)) return;
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();
@@ -129,12 +131,20 @@ public partial class MainViewModel : PageViewModel
     [RelayCommand]
     private void Exit()
     {
+        // Unsaved work first (Save, Discard or Cancel on the page), then the question about closing Olympus.
+        if (!MayLeaveOpenPage(Exit)) return;
         Dialog.CreateDialog("Exit Olympus?", "Olympus closes on this computer. Everything you have saved stays in the database.")
             .WithPrimaryButton("Exit Olympus", () => CloseApplication())
             .WithCancelButton("Cancel")
             .Dismissible()
             .Show();
     }
+
+    /// <summary>
+    /// Asks the page open in the shell whether it can be left (<see cref="IPageLeaveGuard"/>). False means the page is asking
+    /// about unsaved changes and will run <paramref name="retry"/> itself if the user saves or discards.
+    /// </summary>
+    private bool MayLeaveOpenPage(Action retry) => CurrentPage is not HomeViewModel home || home.MayLeaveCurrentPage(retry);
 
     /// <summary>What confirming Exit Olympus does. Tests replace it so they can see it run without closing the test host.</summary>
     internal Action CloseApplication { get; set; } = ExitApplication;

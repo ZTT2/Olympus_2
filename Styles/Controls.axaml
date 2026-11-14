@@ -1418,4 +1418,176 @@
         </Setter>
     </Style>
     <!-- ===== end Date field ===== -->
+
+    <!-- ================= Promoted from views (final literals sweep) ================= -->
+
+    <!-- A selectable day pill (Dashboard week strip). -->
+    <Style Selector="Border.PillFace">
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- ===== Attention tiles: a button per tile. ShadUI buttons do not stretch their content, so the button is
+         transparent and its face (Border.TileFace) is sized to it. The count is coloured by severity (error for
+         overdue units and expired calibrations, warning for due units and follow-ups); the label says what it is,
+         so the state is not colour-only. The active tile (the worklist's filter) gets an accent border. ===== -->
+    <Style Selector="Button.Ghost.AttentionTile">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.Ghost.AttentionTile:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.TileFace">
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.AttentionTile:pointerover Border.TileFace">
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}" />
+    </Style>
+    <Style Selector="Button.AttentionTile.Active Border.TileFace">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource TileActiveBorderThickness}" />
+    </Style>
+    <Style Selector="TextBlock.TileValue.Severe">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+    </Style>
+    <Style Selector="TextBlock.TileValue.Due">
+        <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+    </Style>
+
+    <!-- ===== Worklist: group bands and rows (name and sub-line · status chip · one labelled action) ===== -->
+    <Style Selector="Border.WorkGroupBand">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="TextBlock.WorkGroupTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Border.WorkRow">
+        <Setter Property="MinHeight" Value="{DynamicResource RowHeightTall}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+
+    <!-- ===== DICOM Viewer ribbon tiles =====
+         RibbonTile: a compact icon-above-label ribbon button that fits the 84 px RibbonRow (the page ribbon's
+         RibbonButton is taller). One style per type: Button and ToggleButton. -->
+    <Style Selector="Button.RibbonTile">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="{DynamicResource RibbonTileMinWidth}" />
+        <Setter Property="Padding" Value="{DynamicResource RibbonTilePadding}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.RibbonTile">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="{DynamicResource RibbonTileMinWidth}" />
+        <Setter Property="Padding" Value="{DynamicResource RibbonTilePadding}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.RibbonTileContent">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.RibbonTileContent LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.RibbonTileContent > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- ===== Site cards (Shared/SitePicker) =====
+         SiteCard: a card that opens something, as the Dashboard's attention tiles: the button is transparent and
+         its face is sized to it. -->
+    <Style Selector="Button.Ghost.SiteCard">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.Ghost.SiteCard:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.SiteCardFace">
+        <!-- Every card is the same width: a ShadUI button sizes to its content, so the face carries the width. -->
+        <Setter Property="Width" Value="{DynamicResource SiteCardWidth}" />
+        <Setter Property="MinHeight" Value="{DynamicResource SiteCardMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
+    </Style>
+    <Style Selector="Button.SiteCard:pointerover Border.SiteCardFace">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Button.SiteCard:focus-visible Border.SiteCardFace">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+    </Style>
+    <!-- The Add Site card: no fill, a dashed outline, muted text -->
+    <Style Selector="Border.SiteCardFace.Add">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Rectangle.SiteCardDash">
+        <Setter Property="Stroke" Value="{DynamicResource BorderColor}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="RadiusX" Value="{DynamicResource SiteCardDashRadius}" />
+        <Setter Property="RadiusY" Value="{DynamicResource SiteCardDashRadius}" />
+    </Style>
+    <Style Selector="Button.SiteCard:pointerover Rectangle.SiteCardDash">
+        <Setter Property="Stroke" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Button.SiteCard:focus-visible Rectangle.SiteCardDash">
+        <Setter Property="Stroke" Value="{DynamicResource FocusRingColor}" />
+    </Style>
+
+    <!-- DetailField: one fact of a unit or barrier: label above value, at least a label column wide, so the facts wrap into columns
+         instead of clipping at the larger text sizes. -->
+    <Style Selector="StackPanel.DetailField">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+        <Setter Property="MinWidth" Value="{DynamicResource DetailLabelWidth}" />
+    </Style>
+
+    <!-- GoalsBox: a small bordered reference box at the end of a site band. -->
+    <Style Selector="Border.GoalsBox">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
 </Styles>

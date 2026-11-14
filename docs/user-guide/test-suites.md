@@ -5,7 +5,7 @@
 on a release: the **practice default** release, unless the user has a **release pin**. Words
 follow the [glossary](../../glossary.md).
 
-Open **Test Suites** from the button at the foot of the sidebar. The page has three tabs: **Suites**,
+Open **Test Suites** from the PHYSICS TOOLS group of the sidebar. The page has three tabs: **Suites**,
 **Releases** and **Test Library**.
 
 ## Seed banner and Try Again
@@ -23,24 +23,33 @@ has changed nothing yet. Fix the cause in the message, then click **Try Again**.
 The Suites tab shows one full-page screen at a time. The breadcrumb trail at the top shows where you
 are, and each crumb returns to that screen.
 
-- **Suite list.** Choose a suite on the left. Click **Open**: a suite with a draft opens its **suite
-  home**; any other suite opens its **Versions** screen.
-- **Versions.** Each version is listed as Draft, Published or Retired.
-- **Suite home.** One card for each part of the draft: **Tests and Outline**, **Input Pages**,
-  **Scope**, **Preview and Try**, **Problems** and **Publish**. Each card opens its screen. The
-  **Input Pages** card is always on and shows how many input pages the draft has. See
-  [Input Pages](#input-pages).
+- **Suite list.** The list shows each suite with its **Modality**, **Version** and **Status**. Above it
+  are modality buttons and a filter box ("Filter by name or modality"), **Import Suite…** and
+  **New Suite**. **New Suite** opens a small form: choose the **Modality**, type a **Name**, and click
+  **Create Suite**. Choose a suite in the list to see its **preview** on the right: its tests, input
+  pages, scope, who uses it, a warning with **Go To Problems** if the draft has problems, and an
+  **Outline** of its groups and tests. Then click **Open Suite**: a suite with a draft opens its
+  **suite home**; any other suite opens its **Versions** screen. For a suite with a draft, **Edit
+  Draft** goes straight to the **Tests and Outline** screen. You can also double-click a suite.
+- **Versions.** Each version is listed as Draft, Published or Retired. **Back To Suites** returns to
+  the list.
+- **Suite home.** The header has **Back To Suites**, the suite's name, a **Draft** badge, a problems
+  chip (click it to open the **Problems** screen) and a **Versions** button. Below are one card for
+  each part of the draft: **Tests and Outline** (**Edit Tests**), **Input Pages** (**Edit Pages**),
+  **Scope** (**Edit Scope**), **Preview** (**Open Preview**) and **Publish** (**Review**). Each card
+  opens its screen. The **Input Pages** card is always on and shows how many input pages the draft
+  has. See [Input Pages](#input-pages).
 
-1. **New draft.** On the Versions screen, select a version and click **New Draft**. A suite has at
+1. **New draft.** On the Versions screen, select a version and click **New Draft From…**. A suite has at
    most one draft. If one exists, the message says so; delete it with **Delete Draft** first (this
    cannot be undone).
 2. **Edit tests.** Open the **Tests and Outline** card (see [Tests and Outline](#tests-and-outline)
-   below). Set the equipment and general notes in the suite header. The **Problems** card shows how
-   many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
+   below). Set the equipment and general notes in the suite header. The problems chip in the suite home
+   header shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
    full list is on the **Publish** screen.
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
-4. **Publish.** Click the **Publish** card to open the **Publish** screen. It lists the draft's
+4. **Publish.** Click the **Publish** card (**Review**) to open the **Publish** screen. It lists the draft's
    problems.
    - **Errors** (under "fix these before publishing") block publishing. Fix them in the draft.
    - **Warnings** must each be acknowledged before publishing.
@@ -50,9 +59,9 @@ are, and each crumb returns to that screen.
 5. **Retire.** Select a published version and click **Retire**, then confirm. The version stays
    readable for test sessions already on it, is never offered for new releases, and cannot be
    un-retired. It is refused while a published release includes it.
-6. **Export.** Select a version and click **Export**. Choose a file name; Olympus writes the version
+6. **Export.** Select a version and click **Export…**. Choose a file name; Olympus writes the version
    as a `.olympus-suite.json` file.
-7. **Import.** Click **Import** and choose a suite file. It becomes the suite's draft. If a draft
+7. **Import.** Click **Import Suite…** on the suite list and choose a suite file. It becomes the suite's draft. If a draft
    exists, Olympus asks before replacing it. A file that cannot be read lists its problems, and
    nothing is imported.
 8. **Compare.** Select a version, choose another in **Compare with**, and the differences between
@@ -82,10 +91,10 @@ test, or select it and click **Edit Test**, to open it on the Edit Test screen.
 
 ## Edit Test
 
-Edit Test has two tabs: **Definition**, which holds the test editor, and **Walkthrough**. The arrows
-at the top move to the **Previous Test** or **Next Test** of the suite, in order. **Preview This
-Test** opens the Preview screen for this test. **Back To Suite** returns to the suite home, and a
-library test has **Back To Test Library** instead. **Save Test** saves the test.
+Edit Test has three tabs: **Definition**, which holds the test editor, **Walkthrough** and **Preview**
+(the test as the physicist will see it). The arrows at the top move to the **Previous Test** or **Next
+Test** of the suite, in order. **Back To Suite Home** returns to the suite home, and a library test has
+**Back To Test Library** instead. **Save Test** saves the test.
 
 ### Definition
 
@@ -211,7 +220,7 @@ each page, its owner or **Shared**, the tests that read it, and a count of its t
 
 1. Open the **Input Pages** card.
 2. Click **Add Input Page**. The new page is shared.
-3. Click **Open** to edit the page. Type the page name in **Page name**.
+3. Click **Edit Page** to edit the page. Type the page name in **Page name**. **Back To Suite** returns to the suite home.
 
 ### Tables and page cells
 
@@ -251,7 +260,7 @@ row statistics such as `{row.mean}`. Row statistics are used in a calculated col
 - A **shared** page belongs to no test. Any test can read it.
 - An **owned** page belongs to one test. It is removed when that test is removed.
 - Click **Make Shared** to make an owned page shared.
-- Click **Make Owned By...** and choose a test. Olympus allows it only when that test is the one
+- Click **Make Owned By…** and choose a test. Olympus allows it only when that test is the one
   test that reads the page. Otherwise it refuses.
 - A page that only one test reads gives warning W511. Make it that test's own page.
 - A change to shared or owned status applies to sessions made under later versions.
@@ -289,10 +298,11 @@ is the **Test Library** tab of the Test Suites page.
   suites, and deleting a library entry does not remove copies already in suites.
 - Changes to the library are not recorded in the audit trail.
 
-## Try This Draft On Unit…
+## Try Draft On Unit…
 
 Use this to run a draft on a real unit before you publish it. With a draft open, click
-**Try This Draft On Unit…**, choose the unit, and the testing dialog opens on the draft as a
+**Try Draft On Unit…** (on the Preview screen, or in the **Try** group of the Tests and Outline
+ribbon), choose the unit, and the testing dialog opens on the draft as a
 **Trial run**. Its title reads "Trial run: nothing is saved".
 
 A trial run writes nothing. No test session is saved and nothing is exported. Close the dialog
@@ -300,16 +310,16 @@ when you are done and the draft is as it was.
 
 ## Releases tab
 
-1. **Publish a release.** Create a release from the published suite versions, then click
+1. **Publish a release.** Create a release from the published suite versions with **New Draft**, then click
    **Publish Release**. A published release can no longer be changed.
-2. **Set as practice default.** Select a published release and click **Set As Practice Default**.
+2. **Set as practice default.** Select a published release and click **Practice Default**.
    Every user without a release pin uses it for new test sessions. Sessions already started keep
    the release they were started on.
 3. **Retire.** Select a release and click **Retire Release**, then confirm.
-4. **Export Release.** Select a published release and click **Export Release**. Choose a file name;
+4. **Export Release.** Select a published release and click **Export…**. Choose a file name;
    Olympus writes a `*.olympus-release.zip` release bundle holding the suite versions and template
    versions of the release.
-5. **Import Release.** Click **Import Release** and choose a release bundle. Its suite and template
+5. **Import Release.** Click **Import…** and choose a release bundle. Its suite and template
    files come in as drafts, and Olympus lists what still has to be published. After publishing
    them, click **Check Again**, then **Create Release From Bundle** to make a draft release from
    the published versions.
@@ -318,7 +328,7 @@ when you are done and the draft is as it was.
 
 To give one user a different release from the practice default:
 
-1. Go to **Admin**, open **Users**, and open the user.
+1. Go to **Administration**, open the **Accounts** tab, and open the user.
 2. Under **TEST SUITE RELEASE**, choose a published release. Choose **None** to follow the practice
    default again.
 3. Save. The pinned user tests with that release's suites from then on.

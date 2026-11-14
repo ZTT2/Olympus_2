@@ -18,8 +18,8 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
-        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding IsFirstInSection}"
+    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapMd}">
+        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsFirstInSection}"
                    Text="{Binding SectionHeader}" />
         <Border Classes="Panel Padded">
             <StackPanel Spacing="{DynamicResource SpaceSm}">
@@ -40,12 +40,12 @@
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}"
                            Text="{Binding EquipmentText, StringFormat='Equipment: {0}'}" />
 
-                <TextBlock Classes="GroupLabel" Margin="0,8,0,0" IsVisible="{Binding HasSteps}" Text="STEPS" />
+                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasSteps}" Text="STEPS" />
                 <ItemsControl ItemsSource="{Binding Steps}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:WalkthroughStepDisplay">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
-                                <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="24" VerticalAlignment="Top"
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMarginSm}">
+                                <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="{DynamicResource StepNumberMinWidth}" VerticalAlignment="Top"
                                            Text="{Binding Number, StringFormat='{}{0}.'}" />
                                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
@@ -70,8 +70,8 @@
                 </ItemsControl>
 
                 <Border Classes="Callout" IsVisible="{Binding HasUnitNotes}">
-                    <StackPanel Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource ForegroundColor}" />
                             <TextBlock Classes="GroupLabel" Text="{Binding UnitNotesHeader}" />
                         </StackPanel>

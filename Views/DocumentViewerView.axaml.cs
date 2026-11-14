@@ -32,7 +32,7 @@ public partial class DocumentViewerView : UserControl
 
     private DocumentViewerViewModel? _viewModel;
     private ScrollViewer? _dialogScroll;
-    private TopLevel? _top;
+    private Control? _room;
     private bool _openingZoomSet;
     private long _nextPageTurnAt;
 
@@ -73,8 +73,10 @@ public partial class DocumentViewerView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _dialogScroll = DocumentArea.FindAncestorOfType<ScrollViewer>();
-        _top = TopLevel.GetTopLevel(this);
-        if (_top is not null) _top.SizeChanged += OnWindowSizeChanged;
+        // The room the dialog has: the dialog host, measured in the same scaled units as this view (the window's own size is
+        // not: the whole app is laid out on a reference canvas and scaled). Without a host (a test, a plain window) the window.
+        _room = (Control?)this.FindAncestorOfType<ShadUI.DialogHost>() ?? TopLevel.GetTopLevel(this);
+        if (_room is not null) _room.SizeChanged += OnWindowSizeChanged;
         FitToWindow();
         LayoutUpdated += ShrinkDocumentAreaToFitDialog;
         LayoutUpdated += SetOpeningZoom;
@@ -85,8 +87,9 @@ public partial class DocumentViewerView : UserControl
     /// <summary>Gives the document area the height the window allows and keeps the dialog inside the window's width.</summary>
     private void FitToWindow()
     {
-        if (_top is null) return;
-        var window = _top.ClientSize;
+        if (_room is null) return;
+        var window = _room.Bounds.Size;
+        if (window.Width <= 0 || window.Height <= 0) return;
         Frame.MaxWidth = Math.Max(SmallestDialogWidth, window.Width - WindowSideMargins);
         var height = Math.Max(SmallestDocumentAreaHeight, window.Height - DialogChromeHeight);
         DocumentArea.Height = height;
@@ -137,8 +140,8 @@ public partial class DocumentViewerView : UserControl
         base.OnDetachedFromVisualTree(e);
         LayoutUpdated -= ShrinkDocumentAreaToFitDialog;
         LayoutUpdated -= SetOpeningZoom;
-        if (_top is not null) _top.SizeChanged -= OnWindowSizeChanged;
-        _top = null;
+        if (_room is not null) _room.SizeChanged -= OnWindowSizeChanged;
+        _room = null;
         _viewModel?.Dispose();
     }
 

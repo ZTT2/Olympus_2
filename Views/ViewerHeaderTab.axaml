@@ -35,7 +35,7 @@
                               Margin="{DynamicResource PanelPadding}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="dicom:HeaderSummarySection">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,0,0,8">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource RowGapSm}">
                                 <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
                                 <ItemsControl ItemsSource="{Binding Rows}">
                                     <ItemsControl.ItemTemplate>

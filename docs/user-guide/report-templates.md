@@ -5,7 +5,7 @@ which blocks it has, in what order, with which text and tables. The **report des
 editor on this page. Physicists and clients never see it; they only get the PDFs it produces.
 Words follow the [glossary](../../glossary.md).
 
-Open **Report Templates** from the button in the sidebar, next to Test Suites.
+Open **Report Templates** from the PHYSICS TOOLS group of the sidebar, below Test Suites.
 
 ## The panes
 
@@ -26,8 +26,9 @@ Open **Report Templates** from the button in the sidebar, next to Test Suites.
 
 ## Building a template
 
-1. Select a template and a version, then click **New Draft From...** (or **New** for a new
-   template, with its name and scope). A template has at most one draft. Published and retired
+1. Select a template and a version, then click **New Draft From…** on the **Version** tab of the ribbon (or
+   **New Template** on the **Template** tab for a new template: type a **Name**, choose the
+   **Modality** and click **Create Template**). A template has at most one draft. Published and retired
    versions open read-only and cannot be changed.
 2. Add blocks: drag an entry from the palette onto the canvas, or select a block and
    double-click (or press Enter on) a palette entry to insert it after the selected block. A drop
@@ -51,7 +52,7 @@ saves by itself every two minutes and when you leave it.
 On the **Design** tab, the buttons in the bottom-right corner of the canvas make the sheets smaller
 or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
 same for the page (25 % to 300 %). Holding **Ctrl** and turning the mouse wheel over the canvas or
-the page zooms too. The percentage button goes back to 100 %. The zoom stays as you set it while
+the page zooms too. On the **Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button goes back to 100 %. The zoom stays as you set it while
 you move between template versions.
 
 ## Preview, page markers and the client copy

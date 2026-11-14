@@ -10,14 +10,6 @@
              x:DataType="vm:ResourceViewModel"
              x:Class="Olympus_2.Views.ResourceView">
 
-    <UserControl.Resources>
-        <!-- PROMOTE: body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
-        <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
-        <Thickness x:Key="DetailRowMargin">0,3</Thickness>
-        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources) -->
-        <x:Double x:Key="DetailPaneMinWidth">480</x:Double>
-    </UserControl.Resources>
-
     <UserControl.Styles>
         <!-- Label / value rows in the details panel -->
         <Style Selector="Grid.DetailRow">

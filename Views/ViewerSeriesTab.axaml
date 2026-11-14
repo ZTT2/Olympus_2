@@ -9,11 +9,6 @@
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.ViewerSeriesTab">
 
-    <UserControl.Resources>
-        <!-- PROMOTE: the tallest the skipped-files list grows before it scrolls -->
-        <x:Double x:Key="SkippedListMaxHeight">220</x:Double>
-    </UserControl.Resources>
-
     <UserControl.Styles>
         <!-- Series list rows: how to open the series (the series picker shares the row but not the drag) -->
         <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">

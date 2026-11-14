@@ -22,13 +22,6 @@
                 </MenuItem.Icon>
             </MenuItem>
         </MenuFlyout>
-        <!-- PROMOTE: inset that lines the column headings up with the list rows -->
-        <Thickness x:Key="ListColumnsInset">12,0</Thickness>
-        <!-- PROMOTE: room above and below a group heading inside a list row; space between history entries -->
-        <Thickness x:Key="ListGroupLabelMargin">0,8,0,4</Thickness>
-        <Thickness x:Key="HistoryEntryGap">0,0,0,8</Thickness>
-        <!-- PROMOTE: width of a small busy indicator in a status line -->
-        <x:Double x:Key="BusyBarWidth">120</x:Double>
     </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">

@@ -12,8 +12,12 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
    enter **New password** and **Confirm new password** and click **Save and Sign In**. The password
    needs at least 5 characters, no spaces at the start or end, and must differ from the current one.
    **Back** returns to the sign-in step without changing anything.
-3. To sign out, open the menu at the bottom of the sidebar (tooltip "Log out or exit Olympus") and
-   choose **Log out**.
+3. To sign out, open the account menu at the bottom of the sidebar (it shows your name and role) and
+   choose **Sign out** (Ctrl+Shift+Q). The same menu has **Settings**, **Administration** (administrators
+   only) and **Exit Olympus…**.
+4. To close Olympus, choose **Exit Olympus…** or close the window (the X button or Alt+F4). Olympus asks
+   "Exit Olympus?" and closes only when you click **Exit Olympus**. **Cancel** or Esc keeps it open. On the
+   sign-in screen, **Exit** (or Esc) asks "Exiting Application".
 
 Administrators and physicists start on the [Dashboard](dashboard.md); client accounts start on the
 [Client Report Viewer](client-report-viewer.md). The header search box ("Search sites, units, serial
@@ -50,7 +54,7 @@ width, and click a header to sort by it.
 | Dashboard | [dashboard.md](dashboard.md) — counts, due dates, calibrations, QC and the schedule | Administrator, Physicist |
 | Equipment Manager | [equipment-manager.md](equipment-manager.md) — sites, units, tests, reports, images, site visits | Administrator, Physicist |
 | Shielding | [shielding.md](shielding.md) — shielding designs and shielding verifications | Administrator, Physicist |
-| Daily QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
+| QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
 | Follow-ups | [follow-ups.md](follow-ups.md) — failed results and barriers until resolved | Administrator, Physicist |
 | Dosimetry | [dosimetry.md](dosimetry.md) — patient dose reports | Administrator, Physicist |
 | DICOM Viewer | [dicom-viewer.md](dicom-viewer.md) — view, measure and save image series | Administrator, Physicist |
@@ -59,11 +63,15 @@ width, and click a header to sort by it.
 | Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
 | Test Suites | [test-suites.md](test-suites.md) — suites, drafts, the test designer, walkthroughs, the test library, trial runs, releases (export and import as release bundles) and pinning users to a release | Administrator |
 | Report Templates | [report-templates.md](report-templates.md) — the report designer: building, previewing and publishing test report templates, page markers, exporting and importing template files | Administrator |
-| Settings | [settings.md](settings.md) — theme, display, own profile and password | Everyone |
+| Settings | [settings.md](settings.md) — mode, colours, text size, own profile and password | Everyone |
 | Admin | [admin.md](admin.md) — accounts, backups, test intervals, audit trail, demonstration data | Administrator |
 
-The sidebar groups the first nine pages under PHYSICIST APPLICATIONS and the Client Report Viewer
-under CLIENT APPLICATIONS. Client accounts can't change anything.
+The sidebar has the Dashboard, then four groups: PHYSICS TESTING (Equipment Manager, QC, Follow-ups,
+Test Equipment), RADIATION SAFETY (Shielding, Dosimetry), PHYSICS TOOLS (DICOM Viewer, Resources, and for
+administrators Test Suites and Report Templates) and CLIENT APPLICATIONS (Client Report Viewer). Settings,
+Administration, Sign out and Exit Olympus… are in the account menu. Client accounts can't change anything.
+If a page has unsaved work (for example a shielding design open in its editor), choosing another page asks
+whether to save, discard or stay.
 
 ---
 

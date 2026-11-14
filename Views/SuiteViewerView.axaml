@@ -48,12 +48,12 @@
                 <ItemsControl ItemsSource="{Binding Sections}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SuiteViewerSection">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="0,0,0,12">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapMd}">
                                 <TextBlock Classes="GroupLabel" Text="{Binding Heading}" />
                                 <ItemsControl ItemsSource="{Binding Tests}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SuiteViewerTest">
-                                            <Border Classes="Panel Padded" Margin="0,0,0,8">
+                                            <Border Classes="Panel Padded" Margin="{DynamicResource RowGapSm}">
                                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
 
                                                     <!-- Identity. -->
@@ -70,7 +70,7 @@
                                                                Text="{Binding Reference, StringFormat='Reference: {0}'}" />
 
                                                     <!-- Inputs. -->
-                                                    <StackPanel Spacing="2" IsVisible="{Binding HasInputs}">
+                                                    <StackPanel Classes="StackXxs" IsVisible="{Binding HasInputs}">
                                                         <TextBlock Classes="GroupLabel" Text="INPUTS" />
                                                         <ItemsControl ItemsSource="{Binding Inputs}">
                                                             <ItemsControl.ItemTemplate>
@@ -101,14 +101,14 @@
                                                     <!-- Walkthrough. -->
                                                     <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasPurpose}" Text="{Binding Purpose}" />
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}" Text="{Binding EquipmentLine}" />
-                                                    <StackPanel Spacing="2" IsVisible="{Binding HasSteps}">
+                                                    <StackPanel Classes="StackXxs" IsVisible="{Binding HasSteps}">
                                                         <TextBlock Classes="GroupLabel" Text="STEPS" />
                                                         <!-- Each step: number, text, picture (scaled to the width, at most 480 px tall) and caption, as the testing dialog shows it. -->
                                                         <ItemsControl ItemsSource="{Binding Steps}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:WalkthroughStepDisplay">
-                                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
-                                                                        <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="24" VerticalAlignment="Top"
+                                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMarginSm}">
+                                                                        <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="{DynamicResource StepNumberMinWidth}" VerticalAlignment="Top"
                                                                                    Text="{Binding Number, StringFormat='{}{0}.'}" />
                                                                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                                             <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
@@ -124,7 +124,7 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                     </StackPanel>
-                                                    <StackPanel Spacing="2" IsVisible="{Binding HasNotes}">
+                                                    <StackPanel Classes="StackXxs" IsVisible="{Binding HasNotes}">
                                                         <TextBlock Classes="GroupLabel" Text="NOTES" />
                                                         <ItemsControl ItemsSource="{Binding Notes}">
                                                             <ItemsControl.ItemTemplate>
@@ -134,7 +134,7 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
                                                     </StackPanel>
-                                                    <StackPanel Spacing="2" IsVisible="{Binding HasUnitNotes}">
+                                                    <StackPanel Classes="StackXxs" IsVisible="{Binding HasUnitNotes}">
                                                         <TextBlock Classes="GroupLabel" Text="FOR THIS UNIT" />
                                                         <ItemsControl ItemsSource="{Binding UnitNotes}">
                                                             <ItemsControl.ItemTemplate>

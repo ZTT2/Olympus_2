@@ -7,71 +7,74 @@ The Equipment Manager is where you keep your sites and their units, record tests
 - Everything on this page can be changed by those who can see it.
 
 ## Find a site or unit
-1. In the **Sites** panel, type in the filter box ("Filter by name, shortcode, facility or state"), or scroll the list. The columns are State, Facility, Site and Shortcode.
-2. Click a site. The top of the page shows its name and address, **Parent facility**, **Shortcode**, **Site test status** and **Primary physicist**, plus a count of its units by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE) and its **POINT OF CONTACT**.
-3. In the **Units** panel, filter by "modality, make, model or serial", then click a unit. The columns are Modality, Make, Model and Serial Number.
-4. The **Unit Details** panel on the right has the tabs **Details**, **Testing**, **Performance**, **Reference Comparisons**, **Reports**, **Images** and **Service Log**.
+1. When you open the page, you see a card for each site, with its photo, name, address and number of units. A chip on the card says "N overdue" or "All up to date". When the cards come from more than one facility, each card also shows its facility.
+2. To narrow the cards, type in the filter box ("Filter sites by name, shortcode or state") or pick a state in the drop-down beside it (tooltip "Show the sites of one state"; the first choice is "All states"). A summary beside them reads, for example, "NY · 3 sites". The reload button (F5) reloads the lists. If nothing matches, click **Clear Filter**.
+3. Click a site card to open the site.
+4. At the top of the open site, the site band shows its photo, a **SITE** drop-down (tooltip "Change site") to jump to another site, and its **Address**, **Contact**, **Facility** and **Phone**. Click **Site details** (tooltip "Site details: shortcode, test status, primary physicist") to see **Shortcode**, **Site test status**, **Primary physicist** and the **UNITS AT SITE** count, split by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE). Click **All Sites** (tooltip "Back to the list of sites") to return to the cards.
+5. Beside the band are **Edit Site**, **Plan Visit** and a **...** button (tooltip "More site actions") with **Manage contacts…** and **Delete site…**.
+6. The **Units** pane lists the units at the site, grouped by modality, with the columns Unit, Serial, Room and Status. Filter it with "Filter by modality, make, model or serial", then click a unit.
+7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images** and **Service Log**.
 
-You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)") to jump straight to a site, unit or test. The refresh button on the Sites panel (tooltip "Reload from database") reloads the lists.
+You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)") to jump straight to a site, unit or test.
 
 ## Add a site
-1. Click the **+** button in the Sites panel (tooltip "Add new site").
-2. Fill in **Parent Facility \***, **Site Name \***, **Address Line 1 \***, **City \***, **State \***, **ZIP \*** and **Shortcode \***. **Address Line 2** and **Primary Physicist** are optional.
-3. Optionally click the photo area ("Click to choose a photo") to add a site photo.
+1. On the site cards, click the dashed **Add Site** card at the end (or **Add Site** when there are no sites yet). The dialog is called **Add Site**.
+2. Fill in **Site Name \***, **Parent Facility \***, **Address Line 1 \***, **City \***, **State \***, **ZIP \*** and **Shortcode \***. **Address Line 2** and **Primary Physicist** are optional.
+3. Optionally click the **SITE PHOTO** area ("Click to choose a photo") to add a site photo. Click the photo again to replace it.
 4. Click **Add Site**. Olympus shows "Site added successfully". **Cancel** shows "Site addition canceled".
 
 ## Edit or delete a site
-1. Select the site.
-2. To edit, click the pencil button ("Edit selected site"), change the fields and click **Save Changes**. Olympus shows "Site edited successfully".
-3. To delete, click the red trash button ("Delete selected site") and confirm with **Delete**. The warning reads "Delete the selected site? WARNING: This action cannot be undone". Olympus shows "Site deleted successfully".
+1. Open the site.
+2. To edit, click **Edit Site**, change the fields and click **Save Changes**. Olympus shows "Site edited successfully".
+3. To delete, click the **...** button ("More site actions"), choose **Delete site…** and confirm with **Delete**. The warning reads "Delete the selected site? WARNING: This action cannot be undone". Olympus shows "Site deleted successfully".
 
 ## Manage a site's contacts
-1. Select the site and click **Edit** next to **POINT OF CONTACT** (tooltip "Add, edit or delete the site's contacts"). The dialog is called "Points of Contact".
+1. Open the site, click the **...** button ("More site actions") and choose **Manage contacts…**. The dialog is called "Points of Contact".
 2. Click **New Contact**, or pick a contact from the list.
-3. Fill in **Name \***, **Role**, **Phone**, **Email** and **Notes**. Tick **Primary contact for this site** for the contact shown on the page.
+3. Fill in **Name \***, **Role**, **Phone**, **Email** and **Notes**. Tick **Primary contact for this site** for the contact shown in the site band.
 4. Click **Add Contact** (new) or **Save Contact** (existing). Use **Delete** to remove one and **Close** when done.
 
-If a site has no contact the page says "No contact recorded for this site."
+If a site has no contact, **Contact** and **Phone** in the site band show a dash.
 
 ## Add or edit a unit
-1. Select a site, then click **+** in the Units panel (tooltip "Add unit to the selected site"). To change a unit, select it and click the pencil button ("Edit selected unit").
+1. Open a site, then click **Add Unit** in the Units pane (tooltip "Add a unit to this site (Ctrl+N)"). To change a unit, select it and click **Edit Unit** (tooltip "Edit the selected unit (F2 in the units list)").
 2. Choose **Modality \***, then **Manufacturer \*** and **Model \***. The makes and models come from the reference models on the [Resources](resources.md) page.
 3. Enter **Serial Number \*** (it must be unique). Optionally fill in **Model Number**, **Local ID**, **Department**, **Room** and **Primary Physicist**.
 4. Set **Test interval**: "Standard for the modality" uses the interval set in the Admin page; the other choices override it for this unit, and "Not scheduled (this unit)" removes it from due lists. **Custom…** shows a **Custom interval (months)** field for any whole number of months from 1 to 120.
 5. Add **Notes** and a photo if you like (**UNIT PHOTO**).
 6. Click **Add Unit** (or **Save Changes**). Olympus shows "Unit added" or "Unit saved".
 
-To delete a unit, select it, click the red trash button ("Delete selected unit") and confirm. The warning is "Delete the selected unit? WARNING: This action cannot be undone", followed by "Unit deleted successfully".
+To delete a unit, select it, click the red trash button ("Delete selected unit (Delete)") and confirm. The warning is "Delete the selected unit? WARNING: This action cannot be undone", followed by "Unit deleted successfully".
 
 ## Read a unit's details
-On the **Details** tab you see the make, model, modality, **Serial no.**, **Room**, **Model no.**, **Last tested**, **Local ID**, **Status**, **Department**, **Physicist**, **Next due** and **Interval**, and the **NOTES**. **Next due** reads "Not scheduled", "Now (never tested)", or a date followed by the due state.
+On the **Details** tab you see the make, model, modality, **Serial no.**, **Model no.**, **Local ID**, **Room**, **Department**, **Primary physicist**, **Last tested**, **Status**, **Next due** and **Test interval**, and the **NOTES** ("No notes recorded." when empty). **Next due** reads "Not scheduled", "Now (never tested)", or a date followed by the due state.
 
 ## Start a test
-1. Select the unit and open the **Testing** tab. The line at the top names the test protocol in use.
-2. Click **New Test** (tooltip "Start testing this unit"). The testing dialog opens with the tabs **Tests**, **Testing Walkthrough**, **Summary**, **Test Equipment** and **Images**.
+1. Select the unit and open the **Test Results** tab. The muted line at the top names the test suite and release in use.
+2. Click **New Test** (tooltip "Start testing this unit"), or **Start from Last** to start a new test with the readings of the unit's last completed test. The testing dialog opens with the tabs **Tests**, **Walkthrough**, **Summary**, **Test equipment** and **Images**.
 3. Set **Test date \*** (as yyyy-mm-dd), **Test type** and **Physicist**.
 4. On the **Tests** tab, type each reading and press Enter for the next one. For pass/fail items, type P, F or N. Olympus shows the result, "✓ Pass" or "✗ Fail", and the **Limits** beside the entry. A small line shows the previous value; a note such as "Changed +25% since the previous test: check the set-up and the reading" appears when a reading moved by more than 10 %. Tick **Not performed** to skip an item, and add notes for the report.
-5. Helpful buttons at the top: **Copy Previous Readings** fills only empty fields from the last test. **Import Meter File** fills readings from a CSV exported by your meter (columns: Name, Value, Unit). **Walkthrough** on a test jumps to its instructions in the **Testing Walkthrough** tab.
-6. On **Test Equipment**, tick the instruments you used. Add them first on the [Test Equipment](test-equipment.md) page.
+5. The **Data** menu at the top of the **Tests** tab has **Copy previous readings** (fills only empty fields from the last test, and ticks the instruments it used), **Import meter file…** (fills readings from a CSV exported by your meter; columns: Name, Value, Unit) and **Export input pages…**. The walkthrough button on a test jumps to its instructions in the **Walkthrough** tab.
+6. On **Test equipment**, tick the instruments you used. Add them first on the [Test Equipment](test-equipment.md) page.
 7. On **Summary**, check the counts (Passed, Failed, Still to do, Not performed) and the table with each test's **Previous** value, then write **Session notes** (findings and recommendations for the client).
 8. Choose how to save:
    - **Save Draft** (Ctrl+S) keeps your work to finish later. Drafts do not count for statistics, due dates or clients.
    - **Complete** (Ctrl+Enter) saves the test as final. Failed items are added to [Follow-ups](follow-ups.md).
-9. **Export PDF** saves the report; **Close** leaves without saving.
+9. **Export PDF** saves the report; **Close** (Esc) leaves without saving.
 
 ### Attach images to a test
 1. In the testing dialog, open the **Images** tab.
-2. Click **Add image series…** and choose "From DICOM files or a ZIP…" or "From a folder…". Olympus first saves the test as a draft so the images can be linked.
-3. Or click **Add from unit library…** to link a series already saved for this unit.
+2. Click **Add image series** and choose **Add image series from DICOM files or a ZIP…** or **Add image series from a folder…**. Olympus first saves the test as a draft so the images can be linked.
+3. Or choose **Add image series from the unit library…** to link a series already saved for this unit.
 4. Use **Open** to view a series and **Unlink** to remove the link. Tick **Show in report** on a key image to print it in the report. The chip on a test row (a picture symbol and a number) opens that test's linked series.
 
 ## View a unit's test suite
-1. Select the unit and open the **Testing** tab.
-2. Click **View Suite**. A read-only window opens with the tests this unit gets for your account: the sections, each test with its formula, its limits and criteria, and its walkthrough.
-3. The window follows the same suite assignment and make or model changes that the Testing tab shows. It changes nothing, so close it when you are done.
+1. Select the unit and open the **Test Results** tab.
+2. Click the **...** button (tooltip "More actions for the selected test") and choose **View suite**. A read-only window opens with the tests this unit gets for your account: the sections, each test with its formula, its limits and criteria, and its walkthrough.
+3. The window follows the same suite assignment and make or model changes that the **Test Results** tab shows. It changes nothing, so close it when you are done.
 
 ## Calculations in the walkthrough
-On the **Testing Walkthrough** tab of the testing dialog, each step for a test now has a **Calculation** block. It shows the test's formula as it is written, with the limits beside it. Use it to check how a result is worked out before you enter the readings. The **Tests** tab is unchanged.
+On the **Walkthrough** tab of the testing dialog, each step for a test now has a **Calculation** block. It shows the test's formula as it is written, with the limits beside it. Use it to check how a result is worked out before you enter the readings. The **Tests** tab is unchanged.
 
 ## What changed in your tests
 When your tests change, Olympus shows a window titled **What changed in your tests** after you sign in. Your tests change when the practice default release changes, or when your release is changed for you. The window lists each modality you have units for, with its version change (for example version 3 to version 5), a summary of what changed, and the notes the changes came with.
@@ -81,10 +84,9 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 - Sessions you started before the change keep the release they started on.
 
 ## Continue, open or retest a test
-- Select a test in the list and click **Continue** (draft), **Open** (complete) or **Open / Amend** (signed). The list shows Date, Type, Physicist, Status, Result, Signed and Retest.
-- Click **Retest Failed** on a completed failed test to start a new test of only the failed items, linked to the original test's follow-ups.
-- Click the eye button ("View the selected test's report") to read the report, or the download button ("Export the selected test's report as a PDF") to save it.
-- Click the red trash button to delete a test. Signed tests cannot be deleted.
+- Select a test in the list and click **Continue** (draft), **Open** (complete) or **Open / Amend** (signed). You can also double-click it. The list shows Date, Type, Physicist, Result, Signed, Retest and Report.
+- Open the **...** button ("More actions for the selected test") for the rest. **Retest failed tests** starts a new test of only the failed items of a completed failed test, linked to the original test's follow-ups. **View report** ("View the selected test's report") shows the report, and **Export PDF…** saves it. **View suite** opens the unit's suite. **Delete test…** deletes a test; signed tests cannot be deleted.
+- Tick **Internal Copy** (when it is shown) to keep internal blocks in the report. Clients always get a client copy.
 
 ## Sign a test
 1. Select a completed test and click **Sign**.
@@ -95,24 +97,24 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 ## Check performance and compare with other units
 - **Performance** tab: summary tiles (for example "Completed tests", "Latest within limits"), a **Results over time** chart for the test you choose in the drop-down, and a **RESULTS BY TEST** table with Limits, Latest, Status, Average, Std dev, Tests and Within limits.
 - **Reference Comparisons** tab: compares this unit with every unit of the same make and model. Tests where the unit's average is 2 or more standard deviations from the model's are flagged "Unusual for this model". The unit must be linked to a reference model for this to work.
-- **Site summary**: click the chart button in the Units panel (tooltip "Summarise and compare the test results of the site's units, by modality"). Choose a **Modality**, and tick **Latest results** to show each unit's most recent result instead of its average.
+- **Site summary**: click the chart button in the Units pane (tooltip "Summarise and compare the test results of the site's units, by modality"). Choose a **Modality**, and tick **Latest results** to show each unit's most recent result instead of its average.
 
 ## Attach and view reports
 1. Open the **Reports** tab. These are files such as service reports, not test reports.
-2. Click **+** (tooltip "Attach a report file to this unit"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (yyyy-mm-dd) and **Notes**.
+2. Click **Add Report** (tooltip "Attach a report file to this unit (Ctrl+N)"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (yyyy-mm-dd) and **Notes**.
 3. Click **Add Report**. Olympus shows "Report added". Client accounts assigned to this site can view it.
-4. To read one, select it and click **View**. To remove one, select it and click the red trash button, then confirm. The message reads "The report and its file in Olympus will be permanently removed."
+4. To read one, select it and click **View Report** (tooltip "Open the report in the viewer"). To remove one, select it and click the red trash button, then confirm. The message reads "The report and its file in Olympus will be permanently removed."
 
 ## Record that a report was sent
-1. On the **Testing** tab, select a signed test.
-2. Click **Mark Sent** when you send its report to the site. The **Report** column shows "Sent" and the date.
-3. Click **Mark Acknowledged** when the site confirms it has the report.
+1. On the **Test Results** tab, select a signed test.
+2. Open the **...** button and choose **Mark report sent** when you send its report to the site. The **Report** column shows "Sent" and the date.
+3. Choose **Mark acknowledged** when the site confirms it has the report.
 
 Until the site acknowledges the report of the unit's latest signed test, the Dashboard shows the unit as **Report sent**.
 
 ## Keep a unit's service log
 1. Open the **Service Log** tab.
-2. Click **+** to add a service call: the vendor, the opened date and a description.
+2. Click **Add Service Call** to add a service call: the vendor, the opened date and a description.
 3. When the vendor has finished, select the call, click **Edit** and enter the **Closed** date.
 
 While a service call has no closed date, the Dashboard shows the unit as **Awaiting service**.
@@ -122,13 +124,13 @@ While a service call has no closed date, the Dashboard shows the unit as **Await
 2. Use **Add image series…** to save new images, **Open** to view one, **Compare with baseline**, **Mark as baseline** (test series only), **Edit details**, **Download DICOM (ZIP)**, or the red trash button to delete.
 
 ## Plan a site visit
-1. Select the site and click the calendar-check button in the Sites panel (tooltip "Plan today's visit: every unit due at this site, most urgent first").
+1. Open the site and click **Plan Visit** (tooltip "Plan today's visit: every unit due at this site, most urgent first").
 2. The **Site Visit** dialog lists every unit due within 30 days. Click **Test** on a unit to start its test. The plan comes back when you finish.
 3. Click **Export Plan** to save the plan as a spreadsheet, or **Visit Report** to make one PDF of all tests completed at this site today (listed under **COMPLETED TODAY**).
 4. When all units are done, Olympus shows "Every unit due at <site> has been tested. Export the visit report from Plan Visit."
 
 ## Export to a spreadsheet
-1. Click the spreadsheet button in the Units panel (tooltip "Export to a spreadsheet (CSV)").
+1. Click the spreadsheet button in the Units pane (tooltip "Export to a spreadsheet (CSV)").
 2. Choose **Units at this site** or **Test results (selected unit, or the whole site)**.
 3. Choose where to save. Olympus shows "Saved <file>". The file opens in Excel.
 

@@ -45,14 +45,14 @@
                                             </StackPanel>
                                         </Button>
                                     </Grid>
-                                    <Rectangle Classes="HDivider" Opacity="0.6" />
+                                    <Rectangle Classes="HDivider Subtle" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasDoneToday}">
-                        <TextBlock Classes="GroupLabel" Margin="0,8,0,0" Text="COMPLETED TODAY" />
+                        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="COMPLETED TODAY" />
                         <ItemsControl ItemsSource="{Binding DoneToday}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="sys:String">

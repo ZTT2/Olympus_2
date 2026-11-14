@@ -9,11 +9,6 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
-    <UserControl.Resources>
-        <!-- PROMOTE: narrowest a list page's detail pane may get (Dosimetry, Follow-ups, Test Equipment, Resources);
-             Follow-ups asks for more, its pane holds a form -->
-        <x:Double x:Key="FollowUpPaneMinWidth">560</x:Double>
-    </UserControl.Resources>
     <!-- List page (sample "listPage"): the follow-ups on the left, the selected follow-up on the right (about 37 %, wider
          than the other list pages at the user's request: its pane holds a form). No page title block: the shell's top bar
          already names the page. -->

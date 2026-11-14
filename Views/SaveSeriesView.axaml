@@ -81,7 +81,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SaveSeriesRow">
-                                <Border Classes="PhotoFrame" Padding="12,8" Margin="0,0,0,8">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
                                     <Grid ColumnDefinitions="Auto,2*,3*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Include}" ToolTip.Tip="Save this series" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">

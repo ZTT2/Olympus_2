@@ -60,10 +60,11 @@ public partial class QualityControlView : UserControl
     {
         if (e.PropertyName != nameof(QualityControlViewModel.IsSingleUnit)) return;
         var single = _page?.IsSingleUnit == true;
+        var opened = single && !IsSingleUnitLayout;   // every reload repeats the notification: only the change counts
         ApplyLayout(single);
         // Open This Unit sits in a unit bar that the single-unit view replaces, so the keyboard would be left nowhere and
         // Escape would not reach the page: the way back takes the focus.
-        if (single) Avalonia.Threading.Dispatcher.UIThread.Post(() => AllUnitsButton.Focus());
+        if (opened) Avalonia.Threading.Dispatcher.UIThread.Post(() => AllUnitsButton.Focus());
     }
 
     /// <summary>Every unit: grid | detail. One unit: the grid (up to its maximum height) over the wide detail.</summary>
