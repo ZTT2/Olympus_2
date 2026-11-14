@@ -37,7 +37,13 @@ public static class GroupHeaderCell
 
     private static void MarkRow(Visual cell, bool isHeader)
     {
-        var row = cell.GetVisualAncestors().OfType<TreeDataGridRow>().FirstOrDefault();
-        row?.Classes.Set(HeaderRowClass, isHeader);
+        // The header's text may run past the first column (it has the row to itself), so its cell must not clip it.
+        foreach (var ancestor in cell.GetVisualAncestors())
+        {
+            if (ancestor is TreeDataGridCell gridCell) gridCell.ClipToBounds = !isHeader;
+            if (ancestor is not TreeDataGridRow row) continue;
+            row.Classes.Set(HeaderRowClass, isHeader);
+            break;
+        }
     }
 }

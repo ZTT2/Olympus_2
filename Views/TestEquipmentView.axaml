@@ -31,31 +31,30 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #InstrumentFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Panel header: title, help, counts, filter, Show retired, Add Instrument; reload at the far right -->
+                    <!-- Panel header: title + help | counts (the only part that shrinks) | filter | Show retired | Add Instrument | Reload -->
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                    <TextBlock Classes="PanelTitle" Text="Test Equipment" />
-                                    <Border Classes="HelpTip" ToolTip.Tip="Meters, chambers, phantoms and check sources used for testing. Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the equipment used in the testing dialog's Test Equipment tab: it is printed on the report with its calibration. Equipment whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard."><LucideIcon Kind="Info" /></Border>
-                                </StackPanel>
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-                                <TextBox x:Name="InstrumentFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                         PlaceholderText="Filter by name, type, make, model or serial" Text="{Binding FilterText, Mode=TwoWay}">
-                                    <TextBox.InnerRightContent>
-                                        <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <CheckBox VerticalAlignment="Center" Content="Show retired" IsChecked="{Binding ShowRetired}" />
-                                <Button Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
-                                        IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="Add Instrument" />
-                                    </StackPanel>
-                                </Button>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="Test Equipment" />
+                                <Border Classes="HelpTip" ToolTip.Tip="Meters, chambers, phantoms and check sources used for testing. Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the equipment used in the testing dialog's Test Equipment tab: it is printed on the report with its calibration. Equipment whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard."><LucideIcon Kind="Info" /></Border>
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
+                            <TextBox Grid.Column="2" x:Name="InstrumentFilter" MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                     PlaceholderText="Filter by name, type, make, model or serial" Text="{Binding FilterText, Mode=TwoWay}">
+                                <TextBox.InnerRightContent>
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Show retired" IsChecked="{Binding ShowRetired}" />
+                            <Button Grid.Column="4" Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
+                                    IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Instrument" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>

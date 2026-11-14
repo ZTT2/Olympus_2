@@ -35,48 +35,45 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #DosimetryFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Panel header: title, help, count, site, filter, Add Report; destructive and reload at the far right -->
+                    <!-- Panel header: title + help | count (the only part that shrinks) | site | filter | Add Report | Delete | Reload -->
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                    <TextBlock Classes="PanelTitle" Text="Dosimetry" />
-                                    <Border Classes="HelpTip" ToolTip.Tip="Patient dose reports, filed by site. Choose a site to list its reports."><LucideIcon Kind="Info" /></Border>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="Dosimetry" />
+                                <Border Classes="HelpTip" ToolTip.Tip="Patient dose reports, filed by site. Choose a site to list its reports."><LucideIcon Kind="Info" /></Border>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding ShownText}" />
+                            <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
+                                      PlaceholderText="Choose a site" ToolTip.Tip="Reports are filed by site"
+                                      ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="m:Sites">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBox Grid.Column="3" x:Name="DosimetryFilter" MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                     PlaceholderText="Filter by MRN, name or exam"
+                                     IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
+                                <TextBox.InnerRightContent>
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <Button Grid.Column="4" Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dose report (Ctrl+N)"
+                                    Command="{Binding NewCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Report" />
                                 </StackPanel>
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ShownText}" />
-                                <ComboBox MinWidth="{DynamicResource ComboMinWidth}" HorizontalAlignment="Left" PlaceholderText="Choose a site"
-                                          ToolTip.Tip="Reports are filed by site"
-                                          ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="m:Sites">
-                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBox x:Name="DosimetryFilter" MinWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                         PlaceholderText="Filter by MRN, name or exam"
-                                         IsEnabled="{Binding HasSite}" Text="{Binding FilterText}">
-                                    <TextBox.InnerRightContent>
-                                        <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <Button Classes="Primary" IsEnabled="{Binding HasSite}" ToolTip.Tip="New dose report (Ctrl+N)"
-                                        Command="{Binding NewCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="Add Report" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report (Delete)"
-                                        IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
-                                    <LucideIcon Kind="Trash" />
-                                </Button>
-                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
-                                    <LucideIcon Kind="RefreshCw" />
-                                </Button>
-                            </StackPanel>
+                            </Button>
+                            <Button Grid.Column="5" Classes="Destructive IconButton" ToolTip.Tip="Delete the selected report (Delete)"
+                                    IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
+                                <LucideIcon Kind="Trash" />
+                            </Button>
+                            <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
                         </Grid>
                     </Border>
                     <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />

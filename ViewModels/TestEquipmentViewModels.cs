@@ -39,12 +39,12 @@ public partial class TestEquipmentViewModel : PageViewModel
         Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
         Toast = new ToastManager();
 
-        // Grouped by instrument category; the instrument's name is each row's own text. Source / range and the
-        // calibration date are in the detail pane beside the list.
+        // Grouped by instrument category; the instrument's name is each row's own text. Make / model, source / range
+        // and the calibration date are in the detail pane beside the list. The serial number is sized to its content so
+        // it is never cut off; Type takes the width left over and trims first.
         Source = GridColumns.Grouped(Groups, "Instrument")
             .WithItemTrimmedText<TestInstrument>("Type", i => TypeText(i), TrimmedGridColumns.Share())
-            .WithItemTrimmedText<TestInstrument>("Make / model", i => i.MakeModel, TrimmedGridColumns.Share(1.5))
-            .WithItemTrimmedText<TestInstrument>("Serial number", i => i.SerialNumber, TrimmedGridColumns.Share())
+            .WithItemText<TestInstrument, string>("Serial number", i => i.SerialNumber ?? string.Empty)
             .WithItemText<TestInstrument, string>("Calibration due", i => i.CalibrationDueDisplay)
             // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
             .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText,

@@ -22,6 +22,11 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
+        <!-- A barrier's input in the design summary: a small label over its value, in a wrapping grid. -->
+        <Style Selector="StackPanel.BarrierFact">
+            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+            <Setter Property="MinWidth" Value="{DynamicResource DetailLabelWidth}" />
+        </Style>
         <!-- PROMOTE: Border.GoalsBox (Controls.axaml): a small bordered reference box at the end of a site band. -->
         <Style Selector="Border.GoalsBox">
             <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
@@ -133,7 +138,7 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="3*,3*,4*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Grid Grid.Row="1" ColumnDefinitions="10*,10*,11*" ColumnSpacing="{DynamicResource SpaceLg}">
 
                 <!-- ================= Units ================= -->
                 <Border Grid.Column="0" Classes="Panel">
@@ -435,16 +440,66 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="models:ShieldingBarrier">
+                                                <!-- A barrier: its name and kind; its inputs as labelled values in a wrapping grid;
+                                                     then the two conclusions, which are what the reader came for: what is
+                                                     required (bold) and what to add or that the existing shielding is enough (a chip). -->
                                                 <Border Classes="Callout">
-                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                        <Grid ColumnDefinitions="*,Auto">
-                                                            <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding Name}" />
-                                                            <TextBlock Grid.Column="1" Classes="Hint"
-                                                                       Text="{Binding BarrierType, TargetNullValue=''}" />
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                            <TextBlock Grid.Column="0" Classes="RowTitle" TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Name}" Text="{Binding Name}" />
+                                                            <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding BarrierType, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                                <TextBlock Text="{Binding BarrierType}" />
+                                                            </Border>
                                                         </Grid>
-                                                        <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                                                                   FontSize="{DynamicResource FontSizeSmall}"
-                                                                   Text="{Binding SummaryLine}" />
+                                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
+                                                                   LineSpacing="{DynamicResource SpaceSm}">
+                                                            <StackPanel Classes="BarrierFact"
+                                                                        IsVisible="{Binding AdjacentArea, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                                <TextBlock Classes="Hint" Text="Area beyond" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding AdjacentArea}" />
+                                                            </StackPanel>
+                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <TextBlock Classes="Hint" Text="Distance" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding DistanceText}" />
+                                                            </StackPanel>
+                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding OccupancyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <TextBlock Classes="Hint" Text="Occupancy (T)" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding OccupancyText}" />
+                                                            </StackPanel>
+                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding UseText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <TextBlock Classes="Hint" Text="Use factor (U)" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding UseText}" />
+                                                            </StackPanel>
+                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding GoalText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <TextBlock Classes="Hint" Text="Design goal (P)" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding GoalText}" />
+                                                            </StackPanel>
+                                                            <StackPanel Classes="BarrierFact" IsVisible="{Binding SpecifiedText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <TextBlock Classes="Hint" Text="Specified" />
+                                                                <TextBlock Classes="FieldValue" Text="{Binding SpecifiedText}" />
+                                                            </StackPanel>
+                                                        </WrapPanel>
+                                                        <Rectangle Classes="HDivider" IsVisible="{Binding RequiredText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                                              IsVisible="{Binding RequiredText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                            <TextBlock Grid.Column="0" Classes="RowTitle" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                       Text="{Binding RequiredText}" />
+                                                            <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
+                                                                    Classes.Warning="{Binding NeedsMoreShielding}"
+                                                                    Classes.Pass="{Binding IsShieldingEnough}"
+                                                                    IsVisible="{Binding AdditionalText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                    <LucideIcon Kind="TriangleAlert" IsVisible="{Binding NeedsMoreShielding}" />
+                                                                    <LucideIcon Kind="CircleCheck" IsVisible="{Binding IsShieldingEnough}" />
+                                                                    <TextBlock Text="{Binding AdditionalText}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </Grid>
+                                                        <TextBlock Classes="Hint"
+                                                                   IsVisible="{Binding RequiredText, Converter={x:Static ObjectConverters.IsNull}}"
+                                                                   Text="Not calculated yet: open the design to enter its parameters." />
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>

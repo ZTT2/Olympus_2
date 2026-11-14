@@ -37,6 +37,8 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Border.SiteCardFace">
+            <!-- Every card is the same width: a ShadUI button sizes to its content, so the face carries the width. -->
+            <Setter Property="Width" Value="{DynamicResource SiteCardWidth}" />
             <Setter Property="MinHeight" Value="{DynamicResource SiteCardMinHeight}" />
             <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
             <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />

@@ -104,7 +104,7 @@
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding LoadUnitsCommand}">
                                     <LucideIcon Kind="RefreshCw" />
                                 </Button>
-                                <Button x:Name="AddCheckButton" Classes="Primary"
+                                <Button x:Name="AddCheckButton" Classes="Outline"
                                         ToolTip.Tip="Add a check to the selected unit's checklist (Ctrl+N)" IsEnabled="{Binding HasUnit}"
                                         IsVisible="{Binding CanEdit}" Command="{Binding AddCheckCommand}">
                                     <StackPanel Classes="ButtonContent">
@@ -252,7 +252,7 @@
                                             <KeyBinding Gesture="Enter" Command="{Binding SelectedCheck.RecordCommand}" />
                                         </TextBox.KeyBindings>
                                     </TextBox>
-                                    <Button x:Name="RecordButton" Grid.Column="1" Classes="Outline" Command="{Binding SelectedCheck.RecordCommand}">
+                                    <Button x:Name="RecordButton" Grid.Column="1" Classes="Primary" Command="{Binding SelectedCheck.RecordCommand}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Check" />
                                             <TextBlock Text="Record" />

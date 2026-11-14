@@ -61,37 +61,38 @@
                                 <Border Grid.Row="0" Classes="PanelHeader">
                                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto"
                                           RowSpacing="{DynamicResource SpaceSm}" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto,Auto"
+                                              ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                 <TextBlock Classes="PanelTitle" Text="Resources" />
                                                 <Border Classes="HelpTip" ToolTip.Tip="Reference models and documents for each modality."><LucideIcon Kind="Info" /></Border>
                                             </StackPanel>
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
-                                            <Button Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}">
+                                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
+                                            <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}">
                                                 <StackPanel Classes="ButtonContent">
                                                     <LucideIcon Kind="Plus" />
                                                     <TextBlock Text="{Binding CreateText}" />
                                                 </StackPanel>
                                             </Button>
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
-                                                    Spacing="{DynamicResource SpaceXs}">
-                                            <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
-                                                    IsEnabled="{Binding CanEdit}"
-                                                    Command="{Binding EditCommand}">
-                                                <LucideIcon Kind="Pencil" />
-                                            </Button>
-                                            <Rectangle Classes="VDivider Toolbar" />
-                                            <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}"
-                                                    IsEnabled="{Binding CanEdit}"
-                                                    Command="{Binding DeleteCommand}">
-                                                <LucideIcon Kind="Trash" />
-                                            </Button>
-                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
-                                                    Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}">
-                                                <LucideIcon Kind="RefreshCw" />
-                                            </Button>
-                                        </StackPanel>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}"
+                                                        IsEnabled="{Binding CanEdit}"
+                                                        Command="{Binding EditCommand}">
+                                                    <LucideIcon Kind="Pencil" />
+                                                </Button>
+                                                <Rectangle Classes="VDivider Toolbar" />
+                                                <Button Classes="Destructive IconButton" ToolTip.Tip="{Binding DeleteTip}"
+                                                        IsEnabled="{Binding CanEdit}"
+                                                        Command="{Binding DeleteCommand}">
+                                                    <LucideIcon Kind="Trash" />
+                                                </Button>
+                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)"
+                                                        Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}">
+                                                    <LucideIcon Kind="RefreshCw" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
 
                                         <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="{DynamicResource SpaceMd}">

@@ -165,30 +165,79 @@ public class ShieldingBarrier
 
     public string? Notes { get; set; }
 
-    /// <summary>One-line description used in the design summary panel.</summary>
+    // The parts of the description, each on its own: the design summary panel shows them as labelled values and
+    // gives the two conclusions (what is required, what to add) the emphasis.
+
+    /// <summary>The distance to the occupied point, e.g. "1.8 m"; null when not entered.</summary>
+    public string? DistanceText => Distance is { } d ? d.ToString("0.##", CultureInfo.CurrentCulture) + " m" : null;
+
+    /// <summary>The occupancy factor T; null when not entered.</summary>
+    public string? OccupancyText => OccupancyFactor is { } t ? t.ToString("0.###", CultureInfo.CurrentCulture) : null;
+
+    /// <summary>The use factor U of a primary barrier; null for other barriers or when not entered.</summary>
+    public string? UseText => BarrierType == "Primary" && UseFactor is { } u ? u.ToString("0.###", CultureInfo.CurrentCulture) : null;
+
+    /// <summary>The design goal P, e.g. "0.1 mGy/wk"; null when not entered.</summary>
+    public string? GoalText => DesignGoal is { } p ? p.ToString("0.###", CultureInfo.CurrentCulture) + " mGy/wk" : null;
+
+    /// <summary>The shielding specified for the barrier, e.g. "1/32 in Lead"; null when neither thickness nor material is entered.</summary>
+    public string? SpecifiedText
+    {
+        get
+        {
+            var shielding = string.Join(" ", new[] { Thickness, Material }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            return shielding.Length > 0 ? shielding : null;
+        }
+    }
+
+    /// <summary>The first conclusion: "Required 0.79 mm Lead" or "No shielding required"; null before it is calculated.</summary>
+    public string? RequiredText
+    {
+        get
+        {
+            if (RequiredThickness is not { } req) return null;
+            var c = CultureInfo.CurrentCulture;
+            return req <= 0
+                ? "No shielding required"
+                : "Required " + req.ToString("0.##", c) + " mm " + Material +
+                  (Material != "Lead" && RequiredLeadEquivalent is { } pb ? " (" + pb.ToString("0.##", c) + " mm Pb)" : "");
+        }
+    }
+
+    /// <summary>What must be added to what exists; null when nothing is required or it cannot be worked out.</summary>
+    private (double Millimetres, bool InLead)? Additional =>
+        RequiredThickness is > 0 &&
+        Services.ThicknessParser.AdditionalNeeded(Thickness, RequiredThickness, RequiredLeadEquivalent, Material) is { } add
+            ? (add.Millimetres, add.InLead)
+            : null;
+
+    /// <summary>The second conclusion: "Add 0.79 mm Pb" or "Existing is sufficient"; null when there is nothing to say.</summary>
+    public string? AdditionalText => Additional is { } add
+        ? add.Millimetres <= 0
+            ? "Existing is sufficient"
+            : "Add " + add.Millimetres.ToString("0.##", CultureInfo.CurrentCulture) + " mm " + (add.InLead ? "Pb" : Material)
+        : null;
+
+    /// <summary>True when shielding must be added (the summary shows it as a warning).</summary>
+    public bool NeedsMoreShielding => Additional is { Millimetres: > 0 };
+
+    /// <summary>True when no shielding is required, or what exists is enough (the summary shows it as a pass).</summary>
+    public bool IsShieldingEnough => RequiredThickness is <= 0 || Additional is { Millimetres: <= 0 };
+
+    /// <summary>One-line description (reports and lists that have no room for the labelled values).</summary>
     public string SummaryLine
     {
         get
         {
-            var c = CultureInfo.CurrentCulture;
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(AdjacentArea)) parts.Add(AdjacentArea!);
-            if (Distance is { } d) parts.Add("d = " + d.ToString("0.##", c) + " m");
-            if (OccupancyFactor is { } t) parts.Add("T = " + t.ToString("0.###", c));
-            if (BarrierType == "Primary" && UseFactor is { } u) parts.Add("U = " + u.ToString("0.###", c));
-            if (DesignGoal is { } p) parts.Add("P = " + p.ToString("0.###", c) + " mGy/wk");
-            var shielding = string.Join(" ", new[] { Thickness, Material }.Where(x => !string.IsNullOrWhiteSpace(x)));
-            if (shielding.Length > 0) parts.Add(shielding);
-            if (RequiredThickness is { } req)
-                parts.Add(req <= 0
-                    ? "No shielding required"
-                    : "Required " + req.ToString("0.##", c) + " mm " + Material +
-                      (Material != "Lead" && RequiredLeadEquivalent is { } pb ? " (" + pb.ToString("0.##", c) + " mm Pb)" : ""));
-            if (RequiredThickness is > 0 &&
-                Services.ThicknessParser.AdditionalNeeded(Thickness, RequiredThickness, RequiredLeadEquivalent, Material) is { } add)
-                parts.Add(add.Millimetres <= 0
-                    ? "Existing is sufficient"
-                    : "Add " + add.Millimetres.ToString("0.##", c) + " mm " + (add.InLead ? "Pb" : Material));
+            if (DistanceText is { } d) parts.Add("d = " + d);
+            if (OccupancyText is { } t) parts.Add("T = " + t);
+            if (UseText is { } u) parts.Add("U = " + u);
+            if (GoalText is { } p) parts.Add("P = " + p);
+            if (SpecifiedText is { } specified) parts.Add(specified);
+            if (RequiredText is { } required) parts.Add(required);
+            if (AdditionalText is { } additional) parts.Add(additional);
             return parts.Count == 0 ? "No parameters entered" : string.Join("  ·  ", parts);
         }
     }

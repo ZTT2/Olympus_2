@@ -14,7 +14,7 @@
     <UserControl.Resources>
         <!-- PROMOTE: narrowest the units pane may get: a long make and model ("Hologic Selenia Dimensions"), serial
              and room still fit at the larger text sizes -->
-        <x:Double x:Key="UnitsPaneMinWidth">600</x:Double>
+        <x:Double x:Key="UnitsPaneMinWidth">720</x:Double>
     </UserControl.Resources>
 
     <!-- Two levels, as the approved sample: the site picker (site cards) until a site is opened; then the site band with
@@ -195,8 +195,8 @@
             <!-- Units about 30 %, the unit workspace the rest -->
             <Grid Grid.Row="1" ColumnSpacing="{DynamicResource SpaceLg}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3*" MinWidth="{StaticResource UnitsPaneMinWidth}" />
-                    <ColumnDefinition Width="7*" />
+                    <ColumnDefinition Width="9*" MinWidth="{StaticResource UnitsPaneMinWidth}" />
+                    <ColumnDefinition Width="16*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- ================= Units ================= -->

@@ -88,6 +88,10 @@ public class ListPageBindingTests
                     ("Add Instrument", page.AddCommand), ("Edit", page.EditCommand), ("Retire / Return to Use", page.ToggleRetiredCommand),
                     ("Delete", page.DeleteCommand), ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand));
 
+                // The sample's columns; Make / model, source / range and the calibration date are in the detail pane.
+                Assert.Equal(new[] { "Instrument", "Type", "Serial number", "Calibration due", "Status" },
+                    Enumerable.Range(0, page.Source.Columns.Count).Select(i => page.Source.Columns[i].Header?.ToString()));
+
                 GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Farmer chamber");
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Farmer chamber", page.SelectedHeading);
