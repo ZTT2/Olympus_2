@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1800" d:DesignHeight="900"
              x:DataType="boards:BoardViewModel"
              x:Class="Olympus_2.Controls.BoardView">
@@ -19,6 +20,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="boards:BoardColumnViewModel">
                     <Border Classes="BoardColumn" Classes.DropTarget="{Binding IsDropTarget}" DragDrop.AllowDrop="True"
+                            Width="{Binding $parent[controls:BoardView].ColumnWidth}"
                             AutomationProperties.Name="{Binding AccessibleName}">
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                             <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

@@ -18,6 +18,12 @@ public partial class EquipmentManagerViewModel
     /// <summary>The selected unit's Service Log tab (not on the Client Report Viewer).</summary>
     public UnitServiceLogViewModel ServiceLogTab { get; }
 
+    /// <summary>The selected unit's Tasks tab: the tasks linked to the unit, as a board (not on the Client Report Viewer).</summary>
+    public Boards.UnitTasksViewModel TasksTab { get; }
+
+    /// <summary>Where the Tasks tab is among this page's unit tabs; -1 when the page has none.</summary>
+    protected virtual int TasksTabIndex => 7;
+
     /// <summary>Where the Reports tab is among this page's unit tabs.</summary>
     protected virtual int ReportsTabIndex => 4;
 
@@ -42,6 +48,8 @@ public partial class EquipmentManagerViewModel
         else DesignsTab.SetUnit(unit);
         if (ServiceLogTabIndex >= 0 && SelectedUnitTabIndex == ServiceLogTabIndex) ServiceLogTab.Load(unit);
         else ServiceLogTab.SetUnit(unit);
+        if (TasksTabIndex >= 0 && SelectedUnitTabIndex == TasksTabIndex) TasksTab.Load(unit);
+        else TasksTab.SetUnit(unit);
     }
 
     // ------------------------------------------------------------- units

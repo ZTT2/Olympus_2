@@ -6,6 +6,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:EquipmentManagerViewModel"
              x:Class="Olympus_2.Views.EquipmentManagerView"
@@ -516,6 +517,35 @@
                                                     <TextBlock Text="Add Service Call" />
                                                 </StackPanel>
                                             </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Tasks: the tasks linked to this unit, as a board by stage (the board control of the Boards page) -->
+                            <TabItem Header="Tasks">
+                                <Grid RowDefinitions="Auto,*">
+                                    <controls:LoadErrorBanner DataContext="{Binding TasksTab.Loading}" />
+                                    <Grid Grid.Row="1" DataContext="{Binding TasksTab}" x:DataType="boards:UnitTasksViewModel"
+                                          RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                              IsVisible="{Binding UnitSelected}">
+                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                       Text="The tasks linked to this unit, by stage. While one is open, the unit's work state is Scheduled." />
+                                            <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding AddTaskCommand}"
+                                                    ToolTip.Tip="Add a task linked to this unit">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Plus" />
+                                                    <TextBlock Text="Add Task" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                        <controls:BoardView x:Name="UnitTasksBoard" Grid.Row="1" DataContext="{Binding Board}"
+                                                            IsVisible="{Binding !$parent[Grid].((boards:UnitTasksViewModel)DataContext).ShowNoTasks}" />
+                                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoTasks}">
+                                            <LucideIcon Kind="SquareKanban" />
+                                            <TextBlock Text="No tasks for this unit" />
+                                            <TextBlock Text="Add a task here, or link one to the unit on the Boards page." />
                                         </StackPanel>
                                     </Grid>
                                 </Grid>

@@ -36,7 +36,51 @@ public partial class BoardView : UserControl
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
+    /// <summary>
+    /// The width every column has: the board's width shared between its columns, no narrower than
+    /// <c>BoardColumnMinWidth</c> (then the board scrolls sideways) and no wider than <c>BoardColumnWidth</c>.
+    /// </summary>
+    public static readonly StyledProperty<double> ColumnWidthProperty =
+        AvaloniaProperty.Register<BoardView, double>(nameof(ColumnWidth), 420);
+
+    public double ColumnWidth
+    {
+        get => GetValue(ColumnWidthProperty);
+        private set => SetValue(ColumnWidthProperty, value);
+    }
+
+    private BoardViewModel? _watched;
+
     private BoardViewModel? Board => DataContext as BoardViewModel;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_watched is not null) _watched.Columns.CollectionChanged -= OnColumnsChanged;
+        _watched = Board;
+        if (_watched is not null) _watched.Columns.CollectionChanged += OnColumnsChanged;
+        UpdateColumnWidth();
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        UpdateColumnWidth();
+    }
+
+    private void OnColumnsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateColumnWidth();
+
+    private double Token(string key, double fallback) =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) && value is double number ? number : fallback;
+
+    private void UpdateColumnWidth()
+    {
+        var count = Board?.Columns.Count ?? 0;
+        if (count == 0 || Bounds.Width <= 0) return;
+        var gap = Token("SpaceMd", 12);
+        var shared = Math.Floor((Bounds.Width - gap * (count - 1)) / count);
+        ColumnWidth = Math.Clamp(shared, Token("BoardColumnMinWidth", 290), Token("BoardColumnWidth", 480));
+    }
 
     private static BoardCardViewModel? CardOf(object? source) =>
         (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as BoardCardViewModel;

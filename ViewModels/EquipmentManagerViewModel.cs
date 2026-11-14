@@ -104,6 +104,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);
         ServiceLogTab = new UnitServiceLogViewModel(Dialog, IsReadOnly, NotifyUser);
+        TasksTab = new Boards.UnitTasksViewModel(Dialog, IsReadOnly, NotifyUser);
         DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 
         // Until the first load has worked the page is empty; a read-only page shows no site before then.

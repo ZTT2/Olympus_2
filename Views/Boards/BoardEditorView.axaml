@@ -22,7 +22,7 @@
                     <TextBox x:Name="BoardNameBox" Grid.Column="0" Text="{Binding Name}" PlaceholderText="e.g. CT replacement project"
                              shadUi:ControlAssist.Label="Board name *" />
                     <TextBox x:Name="ArchiveDaysBox" Grid.Column="1" Width="{DynamicResource FilterBoxMinWidth}" Text="{Binding ArchiveDaysText}"
-                             shadUi:ControlAssist.Label="Archive approved tasks after (days)"
+                             shadUi:ControlAssist.Label="Archive after (days)"
                              ToolTip.Tip="How long an approved task stays in a Done column before it moves to the Archive" />
                 </Grid>
 

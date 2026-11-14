@@ -181,6 +181,14 @@ public class BoardsPageTests
         Assert.Equal(0, page.UnscheduledCount);
         Assert.Equal(page.WeekStart, page.WeekDays[0].Date);
         Assert.Equal(DayOfWeek.Monday, page.WeekStart.DayOfWeek);
+
+        // The days fold away to give the board more room, and the next page opens the same way.
+        Assert.True(page.IsWeekStripOpen);
+        page.ToggleWeekStripCommand.Execute(null);
+        Assert.False(page.IsWeekStripOpen);
+        Assert.False(new BoardsViewModel().IsWeekStripOpen);
+        page.ToggleWeekStripCommand.Execute(null);
+        Assert.True(new BoardsViewModel().IsWeekStripOpen);
     }
 
     [AvaloniaFact]
@@ -244,7 +252,7 @@ public class BoardsPageTests
         Assert.True(page.Board.IsReadOnly);
         Assert.Equal(UnitPipeline.States.Select(Olympus_2.Models.Testing.UnitWork.Text), page.Board.Columns.Select(c => c.Name));
         var card = Assert.Single(Column(page, "Overdue").Cards);
-        Assert.Contains("DEMO-XR-102", card.Title);
+        Assert.Contains("S/N DEMO-XR-102", card.Detail);
         Assert.Contains("Providence Imaging Center", card.Detail);
         Assert.True(card.FlagIsFail);
         Assert.Equal("Schedule Task…", card.ActionText);
@@ -455,6 +463,56 @@ public class BoardsPageTests
 
         dashboard.OpenBoardsPageCommand.Execute(null);
         Assert.True(opened);
+    }
+
+    [AvaloniaFact]
+    public void A_units_tasks_tab_shows_its_linked_tasks_by_type_and_moves_them()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var (_, unit) = db.AddSiteAndUnit("Providence Imaging Center", "DEMO-CT-401");
+        var (_, other) = db.AddSiteAndUnit("Prov Test", "DEMO-CT-904");
+        var linked = CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Annual survey", StartAt = DateTime.Today.AddHours(9), EndAt = DateTime.Today.AddHours(10),
+            AssignedUserId = admin.UserId!.Value, UnitId = unit.id
+        }, [], [], admin);
+        AddTask(admin, admin, "Not about a unit");
+        var toasts = new List<string>();
+        var changed = 0;
+        var tab = new UnitTasksViewModel(new DialogManager(), readOnly: false, (_, message, _) => toasts.Add(message));
+        tab.Changed += () => changed++;
+
+        tab.SetUnit(unit);
+        Assert.False(tab.IsLoaded);
+        Assert.Empty(tab.Board.Columns);
+        tab.EnsureLoaded();
+
+        Assert.True(tab.IsLoaded);
+        Assert.Equal(new[] { "To do", "In progress", "Review", "Done" }, tab.Board.Columns.Select(c => c.Name));
+        var card = Assert.Single(tab.Board.Columns[0].Cards);
+        Assert.Equal("Annual survey", card.Title);
+        Assert.Equal(1, tab.TaskCount);
+        Assert.False(tab.ShowNoTasks);
+
+        Assert.True(tab.Board.Drop(card, tab.Board.Columns[1], 0));
+        Assert.Equal(BoardColumnType.InProgress, CalendarTaskRepository.GetTask(linked)!.ColumnType);
+        Assert.Equal("Annual survey", Assert.Single(tab.Board.Columns[1].Cards).Title);
+        Assert.Equal(1, changed);
+
+        // The default board has no Review column: refused, with the reason as a toast.
+        Assert.False(tab.Board.Drop(tab.Board.Columns[1].Cards[0], tab.Board.Columns[2], 0));
+        Assert.Contains(toasts, t => t.Contains("has no Review column", StringComparison.Ordinal));
+
+        tab.Load(other);
+        Assert.True(tab.ShowNoTasks);
+        Assert.All(tab.Board.Columns, c => Assert.Empty(c.Cards));
+
+        var readOnly = new UnitTasksViewModel(new DialogManager(), readOnly: true, (_, _, _) => { });
+        readOnly.Load(unit);
+        Assert.True(readOnly.Board.IsReadOnly);
+        Assert.False(readOnly.Board.Drop(readOnly.Board.Columns[1].Cards[0], readOnly.Board.Columns[0], 0));
     }
 
     [Fact]

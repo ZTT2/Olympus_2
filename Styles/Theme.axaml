@@ -388,8 +388,10 @@
     <x:Double x:Key="RowHeight">52</x:Double>
     <!-- Height of a two-line list or grid row -->
     <x:Double x:Key="RowHeightTall">70</x:Double>
-    <!-- Width of one column of a board (Boards page, a unit's tasks) -->
-    <x:Double x:Key="BoardColumnWidth">420</x:Double>
+    <!-- Widest and narrowest one column of a board gets (Boards page, a unit's tasks): the columns share the width
+         between these, and the board scrolls sideways when they do not fit at the narrowest -->
+    <x:Double x:Key="BoardColumnWidth">480</x:Double>
+    <x:Double x:Key="BoardColumnMinWidth">290</x:Double>
     <!-- Smallest height of a day cell on the Boards page week strip: a day name and one task line -->
     <x:Double x:Key="BoardDayMinHeight">76</x:Double>
     <!-- Account button at the foot of the sidebar: its avatar (Border.Avatar.Large) and the longest name or role

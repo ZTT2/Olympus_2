@@ -224,17 +224,7 @@ public partial class BoardsViewModel : PageViewModel
         else
         {
             // My tasks: one column per column type, whatever each board calls its columns.
-            Board.Show(BoardRules.Types.Select(type =>
-            {
-                var cards = tasks.Where(t => t.ColumnType == type).ToList();
-                var view = new BoardColumnViewModel($"type:{type}", BoardRules.TypeText(type))
-                {
-                    Tag = type,
-                    CountText = cards.Count.ToString(CultureInfo.CurrentCulture),
-                };
-                view.Cards.ReplaceAll(cards.Select(t => TaskCard(t, showBoard: true)));
-                return view;
-            }));
+            Board.Show(TaskCards.ByType(tasks, t => TaskCard(t, showBoard: true)));
         }
 
         HasNoCards = _tasks.Count == 0;
@@ -245,31 +235,8 @@ public partial class BoardsViewModel : PageViewModel
             : $"{open} open" + (waiting > 0 ? $" · {waiting} awaiting approval" : "") + (IsFiltering ? $" · {tasks.Count} shown" : "");
     }
 
-    private BoardCardViewModel TaskCard(CalendarTask task, bool showBoard)
-    {
-        var detail = showBoard
-            ? string.Join(" · ", new[] { $"{task.BoardName}: {task.ColumnName}", task.LinkText }.Where(s => !string.IsNullOrWhiteSpace(s)))
-            : task.LinkText;
-        var (flag, kind) = task.IsFinished ? ("Approved", BoardFlagKind.Pass)
-            : task.IsAwaitingApproval ? ("Awaiting approval", BoardFlagKind.Warning)
-            : task.IsOverdue ? ("Overdue", BoardFlagKind.Fail)
-            : ((string?)null, BoardFlagKind.Neutral);
-        var canApprove = IsAdmin && task.IsAwaitingApproval;
-        return new BoardCardViewModel($"task:{task.Id}", task.Name)
-        {
-            Detail = detail,
-            Chip = task.CardDateText,
-            Flag = flag,
-            FlagKind = kind,
-            Initials = task.AssigneeInitials,
-            PersonName = task.AssignedUserName,
-            CanMove = BoardRules.CanChange(CurrentUser, task.AssignedUserId),
-            ActionText = canApprove ? "Approve" : null,
-            ActionCommand = canApprove ? ApproveCardCommand : null,
-            OpenCommand = OpenCardCommand,
-            Tag = task,
-        };
-    }
+    private BoardCardViewModel TaskCard(CalendarTask task, bool showBoard) =>
+        TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand);
 
     private void ShowPipeline()
     {
@@ -286,10 +253,16 @@ public partial class BoardsViewModel : PageViewModel
             {
                 var serial = unit.Due.Unit.SerialNumber;
                 var offer = canSchedule && unit.CanSchedule && unit.Task is null;
-                return new BoardCardViewModel($"unit:{unit.Due.Unit.id}", string.IsNullOrWhiteSpace(serial) ? unit.Due.UnitLabel : $"{unit.Due.UnitLabel} · S/N {serial}")
+                return new BoardCardViewModel($"unit:{unit.Due.Unit.id}", unit.Due.UnitLabel)
                 {
-                    Detail = string.Join(" · ", new[] { Modalities.Normalize(unit.Due.Unit.Modality), unit.Due.SiteName }.Where(s => !string.IsNullOrWhiteSpace(s))),
-                    Chip = unit.Due.IsOverdue ? null : unit.Due.StateText,
+                    Detail = string.Join(" · ", new[]
+                    {
+                        string.IsNullOrWhiteSpace(serial) ? null : $"S/N {serial}", Modalities.Normalize(unit.Due.Unit.Modality), unit.Due.SiteName
+                    }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                    // A unit that is due says so; in the other columns the column is the state, and the chip is when it is next due.
+                    Chip = unit.Due.IsOverdue ? null
+                        : unit.Due.IsDueSoon ? unit.Due.StateText
+                        : unit.Due.NextDue is null ? null : $"Next due {unit.Due.NextDueDisplay}",
                     Flag = unit.Due.IsOverdue ? unit.Due.StateText : null,
                     FlagKind = BoardFlagKind.Fail,
                     Footnote = unit.Task is { } task ? $"Task: {task.Name} · {task.CardDateText}" : null,
@@ -357,13 +330,8 @@ public partial class BoardsViewModel : PageViewModel
     private bool MoveCard(BoardCardViewModel card, BoardColumnViewModel column, int index)
     {
         if (card.Tag is not CalendarTask task) return false;
-        var columnId = column.Tag switch
-        {
-            TaskBoardColumn target => target.Id,
-            // My tasks: the first column of that type on the task's own board.
-            BoardColumnType type => _boards.FirstOrDefault(b => b.Id == task.BoardId)?.FirstOf(type)?.Id ?? 0,
-            _ => 0
-        };
+        // My tasks: a type column means the first column of that type on the task's own board.
+        var columnId = TaskCards.TargetColumnId(column, task, _boards);
         if (columnId == 0)
         {
             NotifyUser("Boards", $"\"{task.BoardName}\" has no {column.Name} column", false);
@@ -619,6 +587,22 @@ public partial class BoardsViewModel : PageViewModel
     private DateTime _weekStart = MondayOf(DateTime.Today);
 
     public BulkObservableCollection<WeekDayCell> WeekDays { get; } = new();
+
+    /// <summary>Whether the last page had the week strip open: a laptop screen gets the room back, and it stays that way.</summary>
+    private static bool _weekStripOpen = true;
+
+    /// <summary>False when the week strip is folded to its header, which leaves the columns more height.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(WeekStripToggleTip))]
+    private bool _isWeekStripOpen = _weekStripOpen;
+
+    public string WeekStripToggleTip => IsWeekStripOpen ? "Hide the days (more room for the board)" : "Show the days";
+
+    [RelayCommand]
+    private void ToggleWeekStrip()
+    {
+        IsWeekStripOpen = !IsWeekStripOpen;
+        _weekStripOpen = IsWeekStripOpen;
+    }
 
     public string WeekTitle => $"Week of {WeekStart.ToString("d MMMM", CultureInfo.CurrentCulture)}";
 

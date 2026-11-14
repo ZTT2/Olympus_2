@@ -17,6 +17,7 @@ namespace Olympus_2.Tests.Views;
 /// <summary>
 /// The redesign's screenshot pass: every main page with the demonstration data, at a desktop and a laptop size, in the dark and
 /// the light theme. Set OLYMPUS_REDESIGN_SHOTS to an output folder and run this test to save the .png files; skipped otherwise.
+/// OLYMPUS_REDESIGN_SHOTS_FILTER, when set, keeps only the pages whose name contains it (for example "Boards").
 /// </summary>
 public class RedesignScreenshotTests
 {
@@ -42,7 +43,8 @@ public class RedesignScreenshotTests
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 ThemeService.Apply(theme);
-                foreach (var (name, page) in Pages())
+                var only = Environment.GetEnvironmentVariable("OLYMPUS_REDESIGN_SHOTS_FILTER");
+                foreach (var (name, page) in Pages().Where(p => string.IsNullOrWhiteSpace(only) || p.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
                 foreach (var (width, height, size) in Sizes)
                 {
                     try
@@ -126,6 +128,35 @@ public class RedesignScreenshotTests
         yield return ("14 Client Report Viewer", () => new ClientReportViewerView { DataContext = new ClientReportViewerViewModel() });
         yield return ("15 Administration", () => new AdminView { DataContext = new AdminViewModel() });
         yield return ("16 Settings", () => new SettingsView { DataContext = new SettingsViewModel() });
+        yield return ("17 Boards - task board", () => new Olympus_2.Views.Boards.BoardsView { DataContext = Boards(Olympus_2.ViewModels.Boards.BoardTabKind.Board) });
+        yield return ("18 Boards - My tasks", () => new Olympus_2.Views.Boards.BoardsView { DataContext = Boards(Olympus_2.ViewModels.Boards.BoardTabKind.MyTasks) });
+        yield return ("19 Boards - unit pipeline", () => new Olympus_2.Views.Boards.BoardsView { DataContext = Boards(Olympus_2.ViewModels.Boards.BoardTabKind.UnitPipeline) });
+        yield return ("20 Boards - archive", () => new Olympus_2.Views.Boards.BoardsView { DataContext = Boards(Olympus_2.ViewModels.Boards.BoardTabKind.Archive) });
+        yield return ("21 Boards - Edit columns dialog", () => new Olympus_2.Views.Boards.BoardEditorView
+        {
+            DataContext = new Olympus_2.ViewModels.Boards.BoardEditorViewModel(Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!, new ShadUI.DialogManager())
+        });
+        yield return ("22 Boards - task dialog", () =>
+        {
+            var board = Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!;
+            var task = CalendarTaskRepository.GetBoardTasks(board.Id, DateTime.Now).First(t => t.UnitId is not null);
+            return new TaskEditorView { DataContext = new TaskEditorViewModel(task, DateTime.Today, new ShadUI.DialogManager()) };
+        });
+        yield return ("23 Boards - a unit's Tasks tab", () =>
+        {
+            var manager = new EquipmentManagerViewModel();
+            var linked = CalendarTaskRepository.GetOpenUnitTasks().First();
+            var unit = EquipmentManager.GetUnit(linked.UnitId!.Value)!;
+            manager.Reveal(unit.SiteID, unit.id, 7);
+            return new EquipmentManagerView { DataContext = manager };
+        });
+    }
+
+    private static Olympus_2.ViewModels.Boards.BoardsViewModel Boards(Olympus_2.ViewModels.Boards.BoardTabKind kind)
+    {
+        var boards = new Olympus_2.ViewModels.Boards.BoardsViewModel();
+        boards.SelectedTab = boards.Tabs.First(t => t.Kind == kind);
+        return boards;
     }
 
     private static QualityControlViewModel Qc(bool single)

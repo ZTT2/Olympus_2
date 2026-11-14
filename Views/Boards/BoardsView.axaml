@@ -58,7 +58,7 @@
                           AutomationProperties.Name="Assignee" ToolTip.Tip="Show one person's tasks" />
                 <TextBox x:Name="BoardFilter" Grid.Column="2" VerticalAlignment="Center" VerticalContentAlignment="Center"
                          MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
-                         IsVisible="{Binding ShowsTaskTools}" PlaceholderText="Filter by task, unit, site or person"
+                         IsVisible="{Binding ShowsTaskTools}" PlaceholderText="Filter tasks" ToolTip.Tip="Filter by task, unit, site or person (Ctrl+F)"
                          Text="{Binding FilterText, Mode=TwoWay}">
                     <TextBox.InnerRightContent>
                         <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
@@ -91,8 +91,15 @@
             <Border Grid.Row="2" Classes="Panel" IsVisible="{Binding ShowsTaskTools}">
                 <Grid RowDefinitions="Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding WeekTitle}" />
+                            <Button x:Name="WeekStripToggle" Grid.Column="6" Classes="Ghost IconButton" Command="{Binding ToggleWeekStripCommand}"
+                                    ToolTip.Tip="{Binding WeekStripToggleTip}">
+                                <Panel>
+                                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsWeekStripOpen}" />
+                                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsWeekStripOpen}" />
+                                </Panel>
+                            </Button>
                             <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Previous week" Command="{Binding PreviousWeekCommand}">
                                 <LucideIcon Kind="ChevronLeft" />
                             </Button>
@@ -106,16 +113,17 @@
                                        IsVisible="{Binding HasUnscheduled}" />
                         </Grid>
                     </Border>
-                    <ItemsControl x:Name="WeekStrip" Grid.Row="1" ItemsSource="{Binding WeekDays}" Margin="{DynamicResource CardPadding}">
+                    <ItemsControl x:Name="WeekStrip" Grid.Row="1" ItemsSource="{Binding WeekDays}" Margin="{DynamicResource CardPadding}"
+                                  IsVisible="{Binding IsWeekStripOpen}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" Columns="7" />
+                                <UniformGrid Rows="1" Columns="7" ColumnSpacing="{DynamicResource SpaceSm}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="boards:WeekDayCell">
                                 <Border Classes="BoardDay" Classes.Today="{Binding IsToday}" Classes.DropTarget="{Binding IsDropTarget}"
-                                        Margin="{DynamicResource ListRowMargin}" DragDrop.AllowDrop="True"
+                                        DragDrop.AllowDrop="True"
                                         AutomationProperties.Name="{Binding AccessibleName}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <Grid ColumnDefinitions="*,Auto">

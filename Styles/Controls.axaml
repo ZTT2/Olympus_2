@@ -1602,7 +1602,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
-        <Setter Property="Width" Value="{DynamicResource BoardColumnWidth}" />
     </Style>
     <Style Selector="Border.BoardColumn.DropTarget">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
@@ -1616,7 +1615,7 @@
     </Style>
     <Style Selector="ListBox.BoardCards">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource ScrollGutterMargin}" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="ListBox.BoardCards > ListBoxItem">
