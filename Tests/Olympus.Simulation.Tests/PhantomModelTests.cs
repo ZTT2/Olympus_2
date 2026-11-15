@@ -169,10 +169,11 @@ public class PhantomModelTests
         Assert.Equal(10.0, q.X, 12);
         Assert.Equal(21.0, q.Y, 12);
         Assert.Equal(30.0, q.Z, 12);
+        // FFS: LPS is attached to the patient (the phantom), so the patient-frame coordinates are the same as HFS.
         Vec3 f = new PhantomPlacement(0, 0, 0, 0, PatientOrientation.FeetFirst).ToTransform().TransformPoint(p);
-        Assert.Equal(-1.0, f.X, 12);
+        Assert.Equal(1.0, f.X, 12);
         Assert.Equal(-2.0, f.Y, 12);
-        Assert.Equal(-3.0, f.Z, 12);
+        Assert.Equal(3.0, f.Z, 12);
     }
 
     [Fact]
@@ -188,9 +189,20 @@ public class PhantomModelTests
         Assert.True(poly.X < -40 && poly.Y < -40, $"polyethylene at {poly}");
         var raster = Raster.CompiledPhantom.Compile(acr, PhantomPlacement.Default);
         Assert.Equal("acr-bone-mimic", raster.Labels[raster.LabelAt(new Vec3(44.3, -44.3, 0))].MaterialKey);
-        // FFS turns the phantom end for end: x and z change sign as well, so the bone is at scanner (−x, −y, −z).
-        Transform3 ffs = new PhantomPlacement(0, 0, 0, 0, PatientOrientation.FeetFirst).ToTransform();
+    }
+
+    [Fact]
+    public void Feet_first_supine_gives_the_same_patient_frame_image_as_head_first()
+    {
+        // LPS is the patient's (phantom's) own frame: FFS changes only the PatientPosition tag, so the bone insert is still at scanner
+        // (+x, −y), upper right on display, and module 4 stays towards +z.
+        PhantomDefinition acr = BuiltInDefinitions.Phantoms.Get("acr-ct-464@1");
+        var ffsPlacement = new PhantomPlacement(0, 0, 0, 0, PatientOrientation.FeetFirst);
+        Transform3 ffs = ffsPlacement.ToTransform();
         Vec3 boneFfs = ffs.TransformPoint(acr.AllRegions.Single(r => r.Id == "m1/insert-bone").Solid.Transform!.TranslationMm);
-        Assert.True(boneFfs.X < -40 && boneFfs.Y < -40, $"bone (FFS) at {boneFfs}");
+        Assert.True(boneFfs.X > 40 && boneFfs.Y < -40, $"bone (FFS) at {boneFfs}");
+        var raster = Raster.CompiledPhantom.Compile(acr, ffsPlacement);
+        Assert.Equal("acr-bone-mimic", raster.Labels[raster.LabelAt(new Vec3(44.3, -44.3, 0))].MaterialKey);
+        Assert.Equal(new Vec3(0, 0, 120), ffs.TransformPoint(new Vec3(0, 0, 120)));
     }
 }

@@ -44,7 +44,7 @@ public class DicomSimulationWriterTests
         {
             var ds = (await DicomFile.OpenAsync(file, FileReadOption.ReadAll)).Dataset;
             Assert.Equal("YES", ds.GetString(SimulationMarkers.SyntheticData));
-            Assert.Equal(new[] { "DERIVED", "SECONDARY", "SIMULATED" }, ds.GetValues<string>(DicomTag.ImageType));
+            Assert.Equal(new[] { "DERIVED", "SECONDARY", "AXIAL", "SIMULATED" }, ds.GetValues<string>(DicomTag.ImageType));
             Assert.Equal("SIMULATED^PHANTOM", ds.GetString(DicomTag.PatientName));
             Assert.Equal(result.PatientId, ds.GetString(DicomTag.PatientID));
             Assert.StartsWith("OLYMPUS-SIM-", result.PatientId);
@@ -110,7 +110,7 @@ public class DicomSimulationWriterTests
         using var _ = t;
         var scan = await DicomSeriesLoader.ScanAsync(new[] { result.Folder }, null, TestContext.Current.CancellationToken);
         var frame = DicomPixelLoader.Load(Assert.Single(scan.Series).FrameAt(0).Header, 0);
-        const float white = 65535 - 1024, ink = -1024;
+        const float white = DicomSimulationWriter.BandStoredValue - 1024, ink = -1024;   // HU 3071 and -1024
         Assert.Equal(white, frame.ValueAt(0, 0));
         Assert.Equal(white, frame.ValueAt(15, DicomSimulationWriter.BurnedInBandRows - 1));
         // The S of SIMULATED: its top row is 01111 starting at the band's text column.

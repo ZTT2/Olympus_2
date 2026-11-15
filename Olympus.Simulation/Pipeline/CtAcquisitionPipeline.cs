@@ -20,7 +20,8 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 /// all-analytic phantoms (every v1 built-in), which the analytic projector traces directly; scatter and the detector response are
 /// pass-through placeholders until Phase 5. Cancellation is checked between stages and inside the long ones (per view chunk or image
 /// row chunk). The reconstruct stage applies the water beam-hardening correction (when the recipe asks), FBP and the per-recipe HU
-/// calibration, which is itself cached by its inputs (unit, kV, bowtie, views, sub-rays, spectrum handling, BHC, kernel, grid).
+/// calibration, which is itself cached by its inputs (unit, kV, bowtie, views, sub-rays, spectrum handling, BHC, kernel, grid, and the
+/// resolved materials of the water cylinder and the phantom's world). Every key also carries the <see cref="PhysicsDataVersion"/>.
 /// </summary>
 public sealed partial class CtAcquisitionPipeline
 {
@@ -63,7 +64,7 @@ public sealed partial class CtAcquisitionPipeline
         run.Skip(0, rasterKey);
 
         // primary (no mAs, noise or reconstruction settings)
-        string primaryKey = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request))
+        string primaryKey = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request.Materials, PhantomMaterialKeys(request.Phantom)))
             .Add("unit", UnitHash(request.Unit)).Add("kv", request.Kv).Add("bowtie", run.BowtieName).Add("views", request.Recipe.Views)
             .Add("detectorSubRays", request.Recipe.DetectorSubRays).Add("focalSubRays", request.Recipe.FocalSpotSubRays)
             .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("rowsZMm", run.SlicesZMm)
@@ -83,10 +84,12 @@ public sealed partial class CtAcquisitionPipeline
         string detectorKey = new StageKey("detector").Add("upstream", scatterKey).Add("operator", OperatorText(_operators.DetectorResponse)).Hash();
         Sinogram detected = run.Stage(3, _operators.DetectorResponse, detectorKey, _ => _operators.DetectorResponse.Apply(scattered, cancellationToken));
 
-        // noise
-        string noiseKey = new StageKey("noise").Add("upstream", detectorKey).Add("enabled", request.Recipe.QuantumNoise ? "yes" : "no")
-            .Add("mAs", request.MAs).Add("seed", (long)request.Seed).Add("photonsPerMas", PlaceholderPhotonsPerMasPerChannel)
-            .Add("operator", OperatorText(_operators.Noise)).Hash();
+        // noise (mAs, seed and fluence only matter when noise is on: with it off an mAs-only change reuses the reconstruction)
+        var noiseKeyParts = new StageKey("noise").Add("upstream", detectorKey).Add("enabled", request.Recipe.QuantumNoise ? "yes" : "no");
+        if (request.Recipe.QuantumNoise)
+            noiseKeyParts.Add("mAs", request.MAs).Add("seed", (long)request.Seed).Add("photonsPerMas", PlaceholderPhotonsPerMasPerChannel)
+                .Add("operator", OperatorText(_operators.Noise));
+        string noiseKey = noiseKeyParts.Hash();
         Sinogram noisy = request.Recipe.QuantumNoise
             ? run.Stage(4, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, new NoiseRequest(run.UnattenuatedPhotons(), request.Seed), cancellationToken))
             : run.Skip(4, noiseKey, detected);
@@ -142,10 +145,20 @@ public sealed partial class CtAcquisitionPipeline
         };
     }
 
+    /// <summary>The HU-calibration and water-BHC cache keys for <paramref name="request"/> (for tests).</summary>
+    internal (string Calibration, string Bhc) CorrectionKeys(CtAcquisitionRequest request)
+    {
+        var run = new RunContext(request, this, null, CancellationToken.None);
+        return (CalibrationKey(run), run.BhcKey());
+    }
+
     private string CalibrationKey(RunContext run)
     {
         CtAcquisitionRequest r = run.Request;
-        return new StageKey("hu-calibration").Add("phantom", CalibrationPhantomKeyAtVersion).Add("unit", UnitHash(r.Unit)).Add("kv", r.Kv)
+        // The water cylinder's materials and the phantom's world material (the BHC's surrounding medium) as resolved by the request's library.
+        IEnumerable<string> materialKeys = PhantomMaterialKeys(CalibrationPhantom).Append(r.Phantom.WorldMaterialKey);
+        return new StageKey("hu-calibration").Add("phantom", PhantomHash(CalibrationPhantom)).Add("materials", MaterialsHash(r.Materials, materialKeys))
+            .Add("unit", UnitHash(r.Unit)).Add("kv", r.Kv)
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
             .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV")
             .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("matrix", r.Recipe.Matrix)
@@ -160,7 +173,7 @@ public sealed partial class CtAcquisitionPipeline
     {
         if (_cache.TryGet(key, out object? hit) && hit is HuCalibration cached) return cached;
         CtAcquisitionRequest r = run.Request;
-        CompiledPhantom water = CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(CalibrationPhantomKeyAtVersion), PhantomPlacement.Default);
+        CompiledPhantom water = CompiledPhantom.Compile(CalibrationPhantom, PhantomPlacement.Default);
         IProgress<double>? first = progress is null ? null : new ScaledProgress(progress, 0.0, 0.8);
         Sinogram sino = _operators.ForwardProjector.Project(run.ProjectionRequest(water, [0.0]), first, run.CancellationToken);
         if (r.Recipe.WaterBeamHardeningCorrection) sino = run.Bhc().Apply(sino, run.CancellationToken);
@@ -183,14 +196,19 @@ public sealed partial class CtAcquisitionPipeline
 
     private static string UnitHash(SimulatedUnitDefinition u) => $"{u.KeyAtVersion}:{StageKey.Sha256(SimulatedUnitJson.Write(u))}";
 
-    /// <summary>Hash of every material the phantom uses (and the world): key, density and composition.</summary>
-    private static string MaterialsHash(CtAcquisitionRequest r)
+    private static PhantomDefinition CalibrationPhantom => BuiltInDefinitions.Phantoms.Get(CalibrationPhantomKeyAtVersion);
+
+    /// <summary>Every material key <paramref name="phantom"/> uses, its world included.</summary>
+    private static IEnumerable<string> PhantomMaterialKeys(PhantomDefinition phantom) =>
+        phantom.AllRegions.Select(x => x.MaterialKey).Append(phantom.WorldMaterialKey);
+
+    /// <summary>Hash of the materials <paramref name="keys"/> as <paramref name="library"/> resolves them: key, density and composition.</summary>
+    private static string MaterialsHash(PhantomMaterialLibrary library, IEnumerable<string> keys)
     {
-        IEnumerable<string> keys = r.Phantom.AllRegions.Select(x => x.MaterialKey).Append(r.Phantom.WorldMaterialKey).Distinct().Order(StringComparer.Ordinal);
         var key = new StageKey("materials");
-        foreach (string k in keys)
+        foreach (string k in keys.Distinct().Order(StringComparer.Ordinal))
         {
-            PhantomMaterial m = r.Materials.Resolve(k);
+            PhantomMaterial m = library.Resolve(k);
             key.Add(k, m.DensityGPerCm3.Value).Add(k + ".composition",
                 string.Join(",", m.MassFractions.OrderBy(p => p.Key).Select(p => FormattableString.Invariant($"{p.Key}:{p.Value:R}"))));
         }

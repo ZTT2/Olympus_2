@@ -69,7 +69,7 @@ public sealed class PipelineToDicomTests : IDisposable
         Assert.Equal(v.FirstPixelCentreMm.X, info.Position![0], GeometryToleranceMm);
         Assert.Equal(v.FirstPixelCentreMm.Y, info.Position[1], GeometryToleranceMm);
         Assert.Equal(v.SliceCentresZMm[0], info.Position[2], GeometryToleranceMm);
-        Assert.Equal(new[] { 1.0, 0, 0, 0, 1, 0 }, info.Orientation!.Select(Math.Abs));
+        Assert.Equal(new[] { 1.0, 0, 0, 0, 1, 0 }, info.Orientation!);
 
         var (header, frameIndex) = series.FrameAt(0);
         var frame = DicomPixelLoader.Load(header, frameIndex);
@@ -78,7 +78,41 @@ public sealed class PipelineToDicomTests : IDisposable
         double reread = RoiMean(v.Columns, v.Rows, v, (c, r) => frame.ValueAt(c, r));
         Assert.InRange(written0, -20, 20);   // it is the water background
         Assert.Equal(written0, reread, ToleranceHu);
+
+        // End-to-end orientation, from the re-read geometry only: the insert ROIs are placed from the scanner-frame insert centres
+        // converted to pixel indices with the re-read Image Position (Patient) and Pixel Spacing.
+        var acr = BuiltInDefinitions.Phantoms.Get("acr-ct-464@1");
+        var hfs = PhantomPlacement.Default.ToTransform();
+        double[] position = info.Position!;
+        double columnSpacing = info.ColumnSpacingMm!.Value, rowSpacing = info.RowSpacingMm!.Value;
+        double InsertMean(string id)
+        {
+            var centre = hfs.TransformPoint(acr.AllRegions.Single(r => r.Id == id).Solid.Transform!.TranslationMm);
+            double col = (centre.X - position[0]) / columnSpacing, row = (centre.Y - position[1]) / rowSpacing;
+            if (id == BoneInsert) Assert.True(col > info.Columns / 2.0 && row < info.Rows / 2.0, $"bone at column {col:F1}, row {row:F1}: not upper right");
+            if (id == PolyethyleneInsert) Assert.True(col < info.Columns / 2.0 && row < info.Rows / 2.0, $"polyethylene at column {col:F1}, row {row:F1}: not upper left");
+            double radius = InsertRoiRadiusMm / columnSpacing, sum = 0;
+            var n = 0;
+            for (var r = (int)(row - radius); r <= (int)(row + radius) + 1; r++)
+            for (var c = (int)(col - radius); c <= (int)(col + radius) + 1; c++)
+            {
+                if ((c - col) * (c - col) + (r - row) * (r - row) >= radius * radius) continue;
+                sum += frame.ValueAt(c, r);
+                n++;
+            }
+            Assert.True(n > 0, "empty insert ROI");
+            return sum / n;
+        }
+        string[] inserts = [BoneInsert, PolyethyleneInsert, "m1/insert-acrylic", "m1/insert-air", "m1/insert-water"];
+        var means = inserts.ToDictionary(id => id, InsertMean);
+        Assert.Equal(BoneInsert, means.MaxBy(m => m.Value).Key);       // upper right is the brightest insert
+        Assert.True(means[PolyethyleneInsert] < reread - 50, $"polyethylene {means[PolyethyleneInsert]:F0} HU is not darker than water {reread:F0} HU");
     }
+
+    private const string BoneInsert = "m1/insert-bone", PolyethyleneInsert = "m1/insert-polyethylene";
+
+    /// <summary>Radius of the ROI inside each 25 mm insert, mm (clear of the edge blur).</summary>
+    private const double InsertRoiRadiusMm = 6.0;
 
     private static double RoiMean(int columns, int rows, CtImageVolume v, Func<int, int, double> pixel)
     {

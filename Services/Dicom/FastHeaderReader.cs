@@ -20,6 +20,11 @@ namespace Olympus_2.Services.Dicom;
 /// It only handles what it is sure of: a Part 10 image file whose data set is explicit VR little endian (which
 /// covers every compressed syntax too), plain ASCII text, and none of the sequences the header is built from.
 /// For anything else it returns null and fo-dicom reads the file, as before.
+///
+/// Simulation markers: it sees every marker in a plain element (Synthetic Data, Image Type, Patient Name and ID, Manufacturer, Device
+/// Serial Number) and the private creator slot (explicit VR LO only). It does not read sequence items: a Contributing Equipment Sequence
+/// whose bytes contain "Olympus simulation" sends the file to fo-dicom. Implicit VR files never take this path (fo-dicom reads them in
+/// full and sees every marker, the private creator included).
 /// </summary>
 internal static class FastHeaderReader
 {
@@ -42,6 +47,14 @@ internal static class FastHeaderReader
         0x00540016,   // Radiopharmaceutical Information Sequence
         0x0040A043,   // Concept Name Code Sequence (structured reports)
     };
+
+    /// <summary>
+    /// Contributing Equipment Sequence: its items are not read here, so when its bytes contain the simulation manufacturer text the file
+    /// goes to fo-dicom, whose <see cref="SimulationMarkers.IsSimulated"/> checks the items exactly.
+    /// </summary>
+    private const uint ContributingEquipmentSequence = 0x0018A001;
+
+    private static readonly byte[] SimulationManufacturerBytes = Encoding.ASCII.GetBytes(SimulationMarkers.Manufacturer);
 
     /// <summary>
     /// The header of the image file at <paramref name="path"/>, or null when fo-dicom must read it. With
@@ -161,6 +174,7 @@ internal static class FastHeaderReader
                 var after = SkipUndefined(data, start, 0);
                 if (after == NeedMoreData) return data.Length >= fileLength ? GiveUp : More;
                 if (after < 0) return GiveUp;
+                if (tag == ContributingEquipmentSequence && data[start..after].IndexOf(SimulationManufacturerBytes) >= 0) return GiveUp;
                 pos = after;
                 continue;
             }
@@ -171,6 +185,7 @@ internal static class FastHeaderReader
             if (vr == Vr('S', 'Q'))
             {
                 if (NeededSequences.Contains(tag)) return GiveUp;
+                if (tag == ContributingEquipmentSequence && data.Slice(start, (int)length).IndexOf(SimulationManufacturerBytes) >= 0) return GiveUp;
                 continue;
             }
 

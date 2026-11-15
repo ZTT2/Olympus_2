@@ -40,14 +40,15 @@ public sealed class InMemoryStageCache : IStageCache
 
 /// <summary>
 /// Builds a stage key: named parts appended as "name=value" lines (invariant culture, doubles round-trip), hashed with SHA-256 and
-/// written as lower-case hex. The upstream stage's key is one of the parts, so a key covers every input up the chain.
+/// written as lower-case hex. The upstream stage's key is one of the parts, so a key covers every input up the chain. Every key starts with
+/// the stage name and the library's <see cref="PhysicsDataVersion"/>, so results cached by an older physics version are never reused.
 /// </summary>
 public sealed class StageKey
 {
     private readonly StringBuilder _text = new();
 
     /// <summary>Starts the key of stage <paramref name="stage"/>.</summary>
-    public StageKey(string stage) => Add("stage", stage);
+    public StageKey(string stage) => Add("stage", stage).Add("physics", PhysicsDataVersion.Value);
 
     /// <summary>Adds a text part.</summary>
     public StageKey Add(string name, string? value)

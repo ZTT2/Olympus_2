@@ -6,6 +6,9 @@ namespace Olympus.Simulation.Tests;
 /// <summary>Step 2.8b remainder: the fitted ACR densities meet their reference-spectrum CT-number targets, and the fit reproduces them.</summary>
 public class CtNumberFitTests
 {
+    /// <summary>Allowed difference between the committed bone mimic's HU(80)/HU(140) and the fitted ratio.</summary>
+    private const double RatioTolerance = 0.005;
+
     [Fact]
     public void Fitted_densities_meet_their_120_kV_targets()
     {
@@ -16,7 +19,10 @@ public class CtNumberFitTests
         double bone120 = CtNumberReference.Hu(CtPhantomMaterials.BoneMimic, 120);
         Assert.InRange(bone120, 945.0, 965.0);
         double ratio = CtNumberReference.Hu(CtPhantomMaterials.BoneMimic, 80) / CtNumberReference.Hu(CtPhantomMaterials.BoneMimic, 140);
-        Assert.InRange(ratio, CtPhantomMaterials.BoneMimicTargetRatio80To140 * 0.85, CtPhantomMaterials.BoneMimicTargetRatio80To140 * 1.15);
+        // The committed material reproduces the fit's own 80/140 ratio to ±0.005 (a ±15 % band around the target would never fail).
+        BoneMimicFit fit = CtNumberFit.FitBoneMimic(CtPhantomMaterials.BoneMimicTargetHu, CtPhantomMaterials.BoneMimicTargetRatio80To140,
+            0.30, 0.50, 0.001, 1.5, 1.6)!;
+        Assert.InRange(ratio, fit.Ratio80To140 - RatioTolerance, fit.Ratio80To140 + RatioTolerance);
         Assert.InRange(CtPhantomMaterials.BoneMimicHydroxyapatiteFraction, 0.30, 0.50);
         Assert.InRange(CtPhantomMaterials.BoneMimicDensity, 1.5, 1.6);
     }

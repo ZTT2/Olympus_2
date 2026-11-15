@@ -61,9 +61,13 @@ public sealed partial class CtAcquisitionPipeline
         });
 
         /// <summary>The water BHC for <see cref="Spectrum"/>, with μ_ref the water μ̄ under the reference spectrum at the request's kV.</summary>
-        public WaterBeamHardeningCorrection Bhc() => _bhc ??= Cached(new StageKey("water-bhc").Add("spectrum", SpectrumKey()).Hash(), () =>
+        public WaterBeamHardeningCorrection Bhc() => _bhc ??= Cached(BhcKey(), () =>
             new WaterBeamHardeningCorrection(Spectrum, CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.Water, CtNumberReference.Spectrum(Request.Kv)) / MmPerCm,
-                Request.Materials.Resolve(Request.Phantom.WorldMaterialKey)));
+                Request.Materials.Resolve(Request.Phantom.WorldMaterialKey), _owner._maxThreads));
+
+        /// <summary>The water BHC's cache key: the spectrum and the phantom's world material as the request's library resolves it.</summary>
+        public string BhcKey() => new StageKey("water-bhc").Add("spectrum", SpectrumKey())
+            .Add("world", MaterialsHash(Request.Materials, [Request.Phantom.WorldMaterialKey])).Hash();
 
         public ForwardProjectionRequest ProjectionRequest(CompiledPhantom phantom, IReadOnlyList<double> rowsZMm) =>
             new(phantom, Request.Materials, Geometry, Spectrum,

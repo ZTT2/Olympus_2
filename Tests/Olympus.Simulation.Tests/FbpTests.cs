@@ -18,7 +18,9 @@ public class FbpTests
         FanBeamGeometry g = UnitGeometry(720);
         Disc[] discs = [new(0, 0, 100, MuWater60), new(44.3, -44.3, 12.5, MuWater60), new(-60, 20, 8, 2 * MuWater60)];
         ParallelSinogram par = FanToParallelRebinning.Rebin(FanSinogram(g, discs), g, 0, Ct);
-        Assert.Equal(g.SourceToIsocentreMm * g.ChannelPitchRad, par.BinSpacingMm, 12);
+        // Quarter-offset unit: direct and complementary rays interleave onto half the channel pitch, over a half turn.
+        Assert.Equal(g.SourceToIsocentreMm * g.ChannelPitchRad / 2.0, par.BinSpacingMm, 12);
+        Assert.Equal(g.ViewsPerRotation / 2, par.Views);
         double worstSmooth = 0.0, sumSq = 0.0;
         int n = 0;
         for (int j = 0; j < par.Views; j++)

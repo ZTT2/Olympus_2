@@ -1,11 +1,33 @@
 using System.Buffers.Binary;
 using System.Text;
 using Olympus.Simulation.Io;
+using Olympus.Simulation.Physics.Ct;
 
 namespace Olympus.Simulation.Tests;
 
 public class OsimTests
 {
+    [Fact]
+    public void A_sinogram_round_trips_through_a_file_in_its_own_row_view_channel_order()
+    {
+        var s = new Sinogram([-2.5, 0.0, 2.5], 4, 5);
+        for (int row = 0; row < 3; row++)
+            for (int view = 0; view < 4; view++)
+                for (int ch = 0; ch < 5; ch++)
+                    s.Values[s.Index(row, view, ch)] = row * 100 + view * 10 + ch;
+        OsimData d = OsimData.FromSinogram(s, "{}");
+        Assert.Equal((4, 3, 5), (d.Views, d.Rows, d.Channels));
+        // No transposition: the payload is the sinogram's own flat order (row, then view, then channel).
+        Assert.Equal(s.Values, d.Sinogram);
+        Assert.NotSame(s.Values, d.Sinogram);
+        Sinogram back = OsimReader.Read(new MemoryStream(Bytes(d))).ToSinogram(s.RowZMm);
+        Assert.Equal(s.RowZMm, back.RowZMm);
+        Assert.Equal((s.Views, s.Channels), (back.Views, back.Channels));
+        Assert.Equal(s.Values, back.Values);
+        Assert.Equal(213f, back[2, 1, 3]);
+        Assert.Throws<ArgumentException>(() => d.ToSinogram([0.0]));
+    }
+
     private static OsimData Sample() =>
         new(3, 2, 4, "{\"unit\":\"test\"}", Enumerable.Range(0, 24).Select(i => i * 0.25f - 1f).ToArray());
 

@@ -20,17 +20,22 @@ public sealed class WaterBeamHardeningCorrection
     private const double MmPerCm = 10.0;
 
     private readonly double[][] _table; // [channel][k] = p at L = k·StepMm
+    private readonly int _maxThreads;
 
-    /// <summary>Builds the tables for the detected <paramref name="spectrum"/>; <paramref name="referenceMuPerMm"/> is μ_ref (1/mm).</summary>
-    public WaterBeamHardeningCorrection(ProjectorSpectrum spectrum, double referenceMuPerMm, PhantomMaterial? world = null)
+    /// <summary>
+    /// Builds the tables for the detected <paramref name="spectrum"/>; <paramref name="referenceMuPerMm"/> is μ_ref (1/mm). At most
+    /// <paramref name="maxThreads"/> threads build the tables and apply the correction (0 = all processors).
+    /// </summary>
+    public WaterBeamHardeningCorrection(ProjectorSpectrum spectrum, double referenceMuPerMm, PhantomMaterial? world = null, int maxThreads = 0)
     {
         ArgumentNullException.ThrowIfNull(spectrum);
         if (!(referenceMuPerMm > 0.0)) throw new ArgumentOutOfRangeException(nameof(referenceMuPerMm), "μ_ref must be positive (1/mm).");
         ReferenceMuPerMm = referenceMuPerMm;
+        _maxThreads = maxThreads;
         PhantomMaterial air = world ?? BuiltInMaterials.Air;
         int steps = (int)Math.Round(MaxWaterMm / StepMm);
         _table = new double[spectrum.Channels][];
-        Parallel.For(0, spectrum.Channels, c =>
+        Parallel.For(0, spectrum.Channels, new ParallelOptions { MaxDegreeOfParallelism = Threads(maxThreads) }, c =>
         {
             ReadOnlySpan<double> e = spectrum.ChannelEnergiesKeV(c), w = spectrum.Weights(c);
             var dmu = new double[e.Length];
@@ -67,7 +72,7 @@ public sealed class WaterBeamHardeningCorrection
         if (sinogram.Channels != _table.Length) throw new ArgumentException("The sinogram's channels do not match the correction.", nameof(sinogram));
         Sinogram output = sinogram.Clone();
         int perView = sinogram.Channels;
-        Parallel.For(0, sinogram.RowZMm.Count * sinogram.Views, new ParallelOptions { CancellationToken = cancellationToken }, rv =>
+        Parallel.For(0, sinogram.RowZMm.Count * sinogram.Views, new ParallelOptions { MaxDegreeOfParallelism = Threads(_maxThreads), CancellationToken = cancellationToken }, rv =>
         {
             long start = (long)rv * perView;
             for (int c = 0; c < perView; c++)
@@ -75,4 +80,6 @@ public sealed class WaterBeamHardeningCorrection
         });
         return output;
     }
+
+    private static int Threads(int maxThreads) => maxThreads > 0 ? maxThreads : Environment.ProcessorCount;
 }

@@ -21,8 +21,8 @@ public sealed record ReconstructionGrid(int Matrix, double PixelSpacingMm, doubl
 }
 
 /// <summary>
-/// Pixel-driven backprojection of filtered full-turn parallel projections: f(x, y) = (π/N_θ)·Σ_j q_j(x cos θ_j + y sin θ_j) (the ½ for
-/// the double coverage of a full turn times Δθ = 2π/N_θ), with linear interpolation between bins and zero outside the measured s range.
+/// Pixel-driven backprojection of filtered half-turn parallel projections: f(x, y) = (π/N_θ)·Σ_j q_j(x cos θ_j + y sin θ_j) (Δθ = π/N_θ
+/// over [θ_0, θ_0 + π)), with linear interpolation between bins and zero outside the measured s range.
 /// Per view the bin coordinate of pixel (row, column) is u0 + row·du_row + column·du_col (precomputed view tables). Rows run in
 /// parallel; each pixel is summed by one thread over the views in order, so the result is the same for any thread count.
 /// </summary>
@@ -51,7 +51,8 @@ public static class PixelDrivenBackprojection
         }
         double scale = Math.PI / views;
         var image = new float[(long)slices * m * m];
-        int chunksPerSlice = (m + RowsPerChunk - 1) / RowsPerChunk, chunks = slices * chunksPerSlice, done = 0;
+        int chunksPerSlice = (m + RowsPerChunk - 1) / RowsPerChunk, chunks = slices * chunksPerSlice;
+        var chunkProgress = new Compute.ChunkProgress(progress, chunks);
         var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
         Parallel.For(0, chunks, po, chunk =>
         {
@@ -78,7 +79,7 @@ public static class PixelDrivenBackprojection
                 long dst = ((long)slice * m + row) * m;
                 for (int col = 0; col < m; col++) image[dst + col] = (float)(acc[col] * scale);
             }
-            progress?.Report((double)Interlocked.Increment(ref done) / chunks);
+            chunkProgress.ChunkDone();
         });
         return image;
     }

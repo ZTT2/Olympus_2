@@ -1,3 +1,5 @@
+using Olympus.Simulation.Physics.Ct;
+
 namespace Olympus.Simulation.Io;
 
 /// <summary>
@@ -15,7 +17,8 @@ namespace Olympus.Simulation.Io;
 ///  36  u32      CRC-32 of the metadata bytes
 ///  40  u32      CRC-32 of header bytes 0..39
 ///  44  metadata JSON, then the payload: float32 line integrals (dimensionless, -ln(I/I0)),
-///      view-major then detector row then channel.
+///      detector row, then view, then channel (channel fastest): index = (row x views + view) x channels + channel,
+///      the same order as <see cref="Sinogram"/>, so no transposition is needed either way.
 /// </code>
 /// </summary>
 public static class OsimFormat
@@ -90,5 +93,28 @@ public sealed class OsimFormatException : Exception
     public OsimFormatException(string message) : base(message) { }
 }
 
-/// <summary>The contents of a .osim file: sinogram line integrals (view-major, then row, then channel) and the metadata JSON.</summary>
-public sealed record OsimData(int Views, int Rows, int Channels, string MetadataJson, float[] Sinogram);
+/// <summary>The contents of a .osim file: sinogram line integrals (row, then view, then channel, as <see cref="Physics.Ct.Sinogram"/>) and the metadata JSON.</summary>
+public sealed record OsimData(int Views, int Rows, int Channels, string MetadataJson, float[] Sinogram)
+{
+    /// <summary>The container for <paramref name="sinogram"/> (its values are copied) with <paramref name="metadataJson"/>.</summary>
+    public static OsimData FromSinogram(Physics.Ct.Sinogram sinogram, string metadataJson)
+    {
+        ArgumentNullException.ThrowIfNull(sinogram);
+        return new OsimData(sinogram.Views, sinogram.RowZMm.Count, sinogram.Channels, metadataJson, sinogram.Values.ToArray());
+    }
+
+    /// <summary>
+    /// The sinogram (values copied) for detector rows at isocentre z <paramref name="rowZMm"/> (mm; the header has no positions, so the
+    /// caller gives them, typically from the metadata). Throws when the row count or the sample count does not match.
+    /// </summary>
+    public Physics.Ct.Sinogram ToSinogram(IReadOnlyList<double> rowZMm)
+    {
+        ArgumentNullException.ThrowIfNull(rowZMm);
+        if (rowZMm.Count != Rows) throw new ArgumentException($"{rowZMm.Count} row positions were given for {Rows} detector rows.", nameof(rowZMm));
+        var s = new Physics.Ct.Sinogram(rowZMm, Views, Channels);
+        if (Sinogram.LongLength != s.Values.LongLength)
+            throw new OsimFormatException($"The sinogram has {Sinogram.LongLength} samples but {Views} x {Rows} x {Channels} were declared.");
+        Sinogram.AsSpan().CopyTo(s.Values);
+        return s;
+    }
+}

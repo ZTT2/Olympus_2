@@ -122,7 +122,7 @@ public sealed partial class AnalyticProjector
             CancellationToken = cancellationToken,
         };
         ProjectedRegion[][] byRow = rowZMm.Select(RegionsAtZ).ToArray();
-        int done = 0;
+        var chunkProgress = new Compute.ChunkProgress(progress, chunks);
         Parallel.For(0, chunks, po, chunk =>
         {
             var scratch = new Scratch(_materialKeys.Length);
@@ -134,7 +134,7 @@ public sealed partial class AnalyticProjector
                     for (int c = 0; c < Geometry.Channels; c++)
                         sino.Values[sino.Index(row, view, c)] = (float)ProjectRay(view, c, rowZMm[row], byRow[row], scratch);
             }
-            progress?.Report((double)Interlocked.Increment(ref done) / chunks);
+            chunkProgress.ChunkDone();
         });
         return sino;
     }

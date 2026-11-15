@@ -1,13 +1,14 @@
 namespace Olympus.Simulation.Physics.Ct;
 
 /// <summary>
-/// Parallel-beam projections over a full turn: the line {x : x·n(θ) = s} with n(θ) = (cos θ, sin θ) in the scanner frame (mm), for
-/// θ_j = <see cref="FirstAngleRad"/> + 2π·j/<see cref="Views"/> and s_i = (i − (Bins − 1)/2)·<see cref="BinSpacingMm"/>. Each line
-/// appears twice (θ, s) and (θ + π, −s); reconstruction weights both by ½. Index = (row · Views + view) · Bins + bin.
+/// Parallel-beam projections over a half turn: the line {x : x·n(θ) = s} with n(θ) = (cos θ, sin θ) in the scanner frame (mm), for
+/// θ_j = <see cref="FirstAngleRad"/> + π·j/<see cref="Views"/> and s_i = (i − (Bins − 1)/2)·<see cref="BinSpacingMm"/>. Each line
+/// appears once (the complementary (θ + π, −s) samples are merged in by <see cref="FanToParallelRebinning"/>).
+/// Index = (row · Views + view) · Bins + bin.
 /// </summary>
 public sealed class ParallelSinogram
 {
-    private const double FullTurnRad = 2.0 * Math.PI;
+    private const double HalfTurnRad = Math.PI;
 
     /// <summary>Creates an all-zero parallel sinogram.</summary>
     public ParallelSinogram(IReadOnlyList<double> rowZMm, int views, int bins, double binSpacingMm, double firstAngleRad)
@@ -26,7 +27,7 @@ public sealed class ParallelSinogram
     /// <summary>Isocentre z of each row (slice), mm.</summary>
     public IReadOnlyList<double> RowZMm { get; }
 
-    /// <summary>Views over the full turn.</summary>
+    /// <summary>Views over the half turn.</summary>
     public int Views { get; }
 
     /// <summary>Bins per view.</summary>
@@ -45,7 +46,7 @@ public sealed class ParallelSinogram
     public float[] Values { get; }
 
     /// <summary>θ of view <paramref name="view"/>, radians.</summary>
-    public double AngleRad(int view) => FirstAngleRad + FullTurnRad * view / Views;
+    public double AngleRad(int view) => FirstAngleRad + HalfTurnRad * view / Views;
 
     /// <summary>The flat index of (row, view, bin).</summary>
     public long Index(int row, int view, int bin) => ((long)row * Views + view) * Bins + bin;
@@ -58,18 +59,29 @@ public sealed class ParallelSinogram
 }
 
 /// <summary>
-/// Fan-to-parallel rebinning. A fan ray at view angle β and fan angle γ (<see cref="FanBeamGeometry"/>) is the parallel line
-/// θ = β − γ + π/2, s = SID·sin γ. Each target (θ_j, s_i) is rebinned from its own fan ray: γ_i = asin(s_i/SID) and β = θ_j + γ_i − π/2,
-/// bilinear in (β, γ) between the two nearest views and the two nearest channels. The channel position uses the true channel angles
-/// (<see cref="FanBeamGeometry.ChannelAngleRad"/>, including the quarter-detector offset), so the offset is honoured exactly; the
-/// direct and complementary samples of each line (offset by half a channel) are both kept and averaged by the full-turn
-/// backprojection rather than interleaved. Targets: θ_j = β_j + π/2 (the central ray of every view lands on a target view exactly),
-/// Δs = SID·Δγ, and |s| up to the smaller of the two edge channels' SID·|sin γ|. Because γ_i is the same for every view, the weights are
-/// computed once per bin.
+/// Fan-to-parallel rebinning onto a half turn with the direct and complementary rays interleaved. A fan ray at view angle β and fan
+/// angle γ (<see cref="FanBeamGeometry"/>) is the parallel line θ = β − γ + π/2, s = SID·sin γ; the same line is also measured as
+/// (θ + π, −s) half a turn later (the complementary ray, fan angle −γ). With a quarter-detector offset the true channel angles
+/// (<see cref="FanBeamGeometry.ChannelAngleRad"/>) of the direct rays and the mirrored angles of the complementary rays interleave on a
+/// uniform grid of half the channel pitch, so each view θ_j ∈ [π/2, 3π/2) gets the merged samples on bins of Δs/2 = SID·Δγ/2 and the
+/// Nyquist frequency at the isocentre doubles (≈ 17 lp/cm for the generic unit instead of ≈ 8.7). Without the offset the two sets
+/// coincide; they are averaged onto bins of Δs = SID·Δγ. Each target (θ_j, s_i), γ_i = asin(s_i/SID), is linear in γ between the two
+/// nearest merged samples, and each merged sample is linear in β between the two nearest views at its own channel (no channel
+/// interpolation). Views: N/2 over the half turn for an even number N of fan views (θ_j = β_j + π/2, so the views line up), else N.
+/// Because γ_i and the merged samples are the same for every view, the taps are computed once per bin.
 /// </summary>
 public static class FanToParallelRebinning
 {
-    /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a full-turn <see cref="ParallelSinogram"/>.</summary>
+    /// <summary>Two merged samples closer than this fraction of the channel pitch are the same line (no quarter offset).</summary>
+    private const double CoincidentFraction = 1e-6;
+
+    /// <summary>One contribution to a target bin: fan channel, view position addend (in fan views) and weight.</summary>
+    private readonly record struct Tap(int Channel, double ViewAddend, double Weight);
+
+    /// <summary>One merged sample in γ (radians) and the fan rays it is read from.</summary>
+    private sealed record Sample(double GammaRad, List<Tap> Taps);
+
+    /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>.</summary>
     public static ParallelSinogram Rebin(Sinogram fan, FanBeamGeometry geometry, int maxThreads = 0, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fan);
@@ -77,46 +89,84 @@ public static class FanToParallelRebinning
         if (fan.Channels != geometry.Channels || fan.Views != geometry.ViewsPerRotation)
             throw new ArgumentException("The sinogram does not match the geometry's views and channels.", nameof(fan));
         double r = geometry.SourceToIsocentreMm, dGamma = geometry.ChannelPitchRad, dBeta = 2.0 * Math.PI / fan.Views;
-        double gamma0 = geometry.ChannelAngleRad(0), gammaLast = geometry.ChannelAngleRad(fan.Channels - 1);
-        double sMax = r * Math.Sin(Math.Min(Math.Abs(gamma0), Math.Abs(gammaLast)));
-        double ds = r * dGamma;
-        int half = (int)Math.Floor(sMax / ds);
+        List<Sample> merged = MergedSamples(geometry, dBeta);
+        bool interleaved = merged.Count > fan.Channels;
+        double ds = interleaved ? r * dGamma / 2.0 : r * dGamma;
+        double gammaEdge = Math.Min(Math.Abs(merged[0].GammaRad), Math.Abs(merged[^1].GammaRad));
+        int half = (int)Math.Floor(r * Math.Sin(gammaEdge) / ds);
         int bins = 2 * half + 1;
-        var channel0 = new int[bins];
-        var channelFrac = new double[bins];
-        var viewOffset = new int[bins];
-        var viewFrac = new double[bins];
+
+        // Taps per bin: linear in γ between the two merged samples around γ_i.
+        var tapStart = new int[bins + 1];
+        var taps = new List<Tap>(bins * 4);
+        double[] gammas = merged.Select(m => m.GammaRad).ToArray();
         for (int i = 0; i < bins; i++)
         {
-            double gamma = Math.Asin((i - half) * ds / r);
-            double c = (gamma - gamma0) / dGamma;
-            int c0 = Math.Clamp((int)Math.Floor(c), 0, fan.Channels - 2);
-            channel0[i] = c0;
-            channelFrac[i] = Math.Clamp(c - c0, 0.0, 1.0);
-            double v = gamma / dBeta;
-            int v0 = (int)Math.Floor(v);
-            viewOffset[i] = v0;
-            viewFrac[i] = v - v0;
+            tapStart[i] = taps.Count;
+            double gamma = Math.Asin(Math.Clamp((i - half) * ds / r, -1.0, 1.0));
+            int k = Array.BinarySearch(gammas, gamma);
+            int k0 = Math.Clamp(k >= 0 ? k : ~k - 1, 0, gammas.Length - 2);
+            double f = Math.Clamp((gamma - gammas[k0]) / (gammas[k0 + 1] - gammas[k0]), 0.0, 1.0);
+            foreach (Tap t in merged[k0].Taps) taps.Add(t with { Weight = t.Weight * (1.0 - f) });
+            foreach (Tap t in merged[k0 + 1].Taps) taps.Add(t with { Weight = t.Weight * f });
         }
-        var par = new ParallelSinogram(fan.RowZMm, fan.Views, bins, ds, Math.PI / 2.0);
+        tapStart[bins] = taps.Count;
+        int[] tapChannel = taps.Select(t => t.Channel).ToArray();
+        double[] tapAddend = taps.Select(t => t.ViewAddend).ToArray();
+        double[] tapWeight = taps.Select(t => t.Weight).ToArray();
+
+        int views = fan.Views, parViews = views % 2 == 0 ? views / 2 : views;
+        double viewStep = Math.PI / parViews / dBeta; // fan views per parallel view (1 for an even view count)
+        var par = new ParallelSinogram(fan.RowZMm, parViews, bins, ds, Math.PI / 2.0);
         var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
-        int views = fan.Views;
-        Parallel.For(0, fan.RowZMm.Count * views, po, rv =>
+        Parallel.For(0, fan.RowZMm.Count * parViews, po, rv =>
         {
-            int row = rv / views, j = rv % views;
+            int row = rv / parViews, j = rv % parViews;
             float[] src = fan.Values;
-            long dst = par.Index(row, j, 0);
+            long dst = par.Index(row, j, 0), rowStart = fan.Index(row, 0, 0);
+            int channels = fan.Channels;
             for (int i = 0; i < bins; i++)
             {
-                int va = Mod(j + viewOffset[i], views), vb = Mod(va + 1, views);
-                long a = fan.Index(row, va, channel0[i]), b = fan.Index(row, vb, channel0[i]);
-                double fc = channelFrac[i], fv = viewFrac[i];
-                double pa = src[a] + fc * (src[a + 1] - src[a]);
-                double pb = src[b] + fc * (src[b + 1] - src[b]);
-                par.Values[dst + i] = (float)(pa + fv * (pb - pa));
+                double sum = 0.0;
+                for (int t = tapStart[i]; t < tapStart[i + 1]; t++)
+                {
+                    double p = j * viewStep + tapAddend[t];
+                    double fl = Math.Floor(p);
+                    int va = Mod((int)fl, views), vb = va + 1 == views ? 0 : va + 1;
+                    double a = src[rowStart + (long)va * channels + tapChannel[t]], b = src[rowStart + (long)vb * channels + tapChannel[t]];
+                    sum += tapWeight[t] * (a + (p - fl) * (b - a));
+                }
+                par.Values[dst + i] = (float)sum;
             }
         });
         return par;
+    }
+
+    /// <summary>
+    /// The direct samples (γ_c, read at β = β_j + γ_c) and complementary samples (−γ_c, read at β = β_j + π + γ_c) of every channel,
+    /// sorted by γ; coincident ones (no quarter offset) become one sample averaging both.
+    /// </summary>
+    private static List<Sample> MergedSamples(FanBeamGeometry geometry, double dBeta)
+    {
+        var all = new List<(double Gamma, Tap Tap)>(2 * geometry.Channels);
+        for (int c = 0; c < geometry.Channels; c++)
+        {
+            double g = geometry.ChannelAngleRad(c);
+            all.Add((g, new Tap(c, g / dBeta, 1.0)));
+            all.Add((-g, new Tap(c, (Math.PI + g) / dBeta, 1.0)));
+        }
+        all.Sort((x, y) => x.Gamma.CompareTo(y.Gamma));
+        var merged = new List<Sample>(all.Count);
+        double tolerance = CoincidentFraction * geometry.ChannelPitchRad;
+        foreach ((double gamma, Tap tap) in all)
+        {
+            if (merged.Count > 0 && gamma - merged[^1].GammaRad < tolerance) merged[^1].Taps.Add(tap);
+            else merged.Add(new Sample(gamma, [tap]));
+        }
+        foreach (Sample s in merged)
+            if (s.Taps.Count > 1)
+                for (int t = 0; t < s.Taps.Count; t++) s.Taps[t] = s.Taps[t] with { Weight = 1.0 / s.Taps.Count };
+        return merged;
     }
 
     private static int Mod(int a, int n) => ((a % n) + n) % n;

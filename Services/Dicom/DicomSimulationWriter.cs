@@ -35,15 +35,17 @@ public sealed record SimulationDicomResult(string Folder, IReadOnlyList<string> 
 /// <summary>
 /// Writes a <see cref="CtImageVolume"/> as a CT Image Storage series, one file per slice, a slice at a time. The ONLY
 /// class that writes the simulation markers (<see cref="SimulationMarkers"/>; phantom-simulation plan, section 2.7):
-/// Synthetic Data = YES, Image Type DERIVED\SECONDARY\SIMULATED, patient SIMULATED^PHANTOM / OLYMPUS-SIM-xxxxxxxx,
+/// Synthetic Data = YES, Image Type DERIVED\SECONDARY\AXIAL\SIMULATED (the CT Image IOD requires value 3 AXIAL or LOCALIZER;
+/// SIMULATED is value 4), patient SIMULATED^PHANTOM / OLYMPUS-SIM-xxxxxxxx,
 /// manufacturer "Olympus simulation", a SIM- device serial, a Contributing Equipment Sequence, fresh 2.25. UIDs, the
 /// burned-in band and a private block (creator "OLYMPUS SIMULATION") with the study fingerprint JSON.
 /// </summary>
 /// <remarks>
 /// Pixels are unsigned 16-bit (Pixel Representation 0, 16 bits stored) with Rescale Slope 1 and Rescale Intercept -1024,
 /// so stored = HU + 1024 rounded and clamped to 0..65535 (HU below -1024 are clipped). The first
-/// <see cref="BurnedInBandRows"/> rows of every slice are overwritten by the burned-in band: full-width stored value 65535
-/// with the word SIMULATED in stored value 0, 5x7 letters, a 6-pixel pitch, starting at column <see cref="BandTextColumn"/>
+/// <see cref="BurnedInBandRows"/> rows of every slice are overwritten by the burned-in band: full-width stored value
+/// <see cref="BandStoredValue"/> (4095, HU 3071, the top of the usual 12-bit CT range, so a min/max auto-window is not
+/// stretched to 64 511 HU) with the word SIMULATED in stored value 0, 5x7 letters, a 6-pixel pitch, starting at column <see cref="BandTextColumn"/>
 /// and clipped at the right edge. Burned In Annotation (0028,0301) is YES. Images need at least
 /// <see cref="MinimumSize"/> rows and columns.
 /// </remarks>
@@ -72,6 +74,12 @@ public static class DicomSimulationWriter
     private const string CtImageStorage = "1.2.840.10008.5.1.4.1.1.2";
     private const int GlyphRows = 7, GlyphColumns = 5, GlyphPitch = 6;
     private const ushort Saturated = ushort.MaxValue;
+
+    /// <summary>Stored value of the burned-in band: 4095 (HU 3071 with the -1024 intercept), the top of the 12-bit CT range.</summary>
+    public const ushort BandStoredValue = 4095;
+
+    /// <summary>Value 3 of Image Type: the CT Image IOD (C.8.2.1.1.1) requires AXIAL or LOCALIZER.</summary>
+    private const string ImageTypeAxial = "AXIAL";
     private static readonly string[] PatientPositions = { "HFS", "HFP", "HFDR", "HFDL", "FFS", "FFP", "FFDR", "FFDL" };
 
     /// <summary>5x7 glyphs of SIMULATED, one string of 7 row bit-patterns ('1' = ink) per letter.</summary>
@@ -137,7 +145,7 @@ public static class DicomSimulationWriter
         var date = whenUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var time = whenUtc.ToString("HHmmss", CultureInfo.InvariantCulture);
 
-        ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", SimulationMarkers.ImageTypeToken);
+        ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", ImageTypeAxial, SimulationMarkers.ImageTypeToken);
         ds.AddOrUpdate(DicomTag.SOPClassUID, CtImageStorage);
         ds.AddOrUpdate(DicomTag.SOPInstanceUID, Uid());
         ds.AddOrUpdate(DicomTag.StudyDate, date);
@@ -241,10 +249,10 @@ public static class DicomSimulationWriter
         DicomPixelData.Create(ds, true).AddFrame(new MemoryByteBuffer(bytes));
     }
 
-    /// <summary>Overwrites the top <see cref="BurnedInBandRows"/> rows with the saturated band and the word SIMULATED.</summary>
+    /// <summary>Overwrites the top <see cref="BurnedInBandRows"/> rows with the band (<see cref="BandStoredValue"/>) and the word SIMULATED.</summary>
     private static void BurnBand(ushort[] stored, int columns)
     {
-        Array.Fill(stored, Saturated, 0, BurnedInBandRows * columns);
+        Array.Fill(stored, BandStoredValue, 0, BurnedInBandRows * columns);
         for (var letter = 0; letter < Glyphs.Length; letter++)
         for (var row = 0; row < GlyphRows; row++)
         for (var col = 0; col < GlyphColumns; col++)

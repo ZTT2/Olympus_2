@@ -27,7 +27,7 @@ public class SimulatedSeriesGuardTests
     }
 
     /// <summary>A synthetic series in which <paramref name="mark"/> adds exactly one marker to every slice.</summary>
-    private static async Task<ImportedSeries> WriteMarked(string folder, Action<DicomDataset> mark)
+    private static async Task<ImportedSeries> WriteMarked(string folder, Action<DicomDataset> mark, bool implicitVr = false)
     {
         Directory.CreateDirectory(folder);
         var series = DicomUIDGenerator.GenerateDerivedFromUUID().UID;
@@ -36,6 +36,7 @@ public class SimulatedSeriesGuardTests
         {
             var ds = SyntheticDicom.CtSlice(size: 16, z: i * 5, seriesUid: series, studyUid: study, instance: i + 1);
             mark(ds);
+            if (implicitVr) ds = new FellowOakDicom.Imaging.Codec.DicomTranscoder(ds.InternalTransferSyntax, DicomTransferSyntax.ImplicitVRLittleEndian).Transcode(ds);
             new DicomFile(ds).Save(Path.Combine(folder, $"s{i}.dcm"));
         }
         return await Scan(folder);
@@ -60,7 +61,11 @@ public class SimulatedSeriesGuardTests
         Assert.All(files, f => Assert.False(DicomFile.Open(f).Dataset.Contains(SimulationMarkers.SyntheticData)));
     }
 
-    public static TheoryData<string> Markers => new() { "synthetic-data", "image-type", "patient-name", "manufacturer", "private-creator" };
+    public static TheoryData<string> Markers => new()
+    {
+        "synthetic-data", "image-type", "patient-name", "manufacturer", "patient-id", "serial", "contributing-equipment",
+        "contributing-equipment-model", "private-creator", "private-creator-implicit-vr",
+    };
 
     [Theory]
     [MemberData(nameof(Markers))]
@@ -75,10 +80,41 @@ public class SimulatedSeriesGuardTests
                 case "image-type": ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", "SIMULATED"); break;
                 case "patient-name": ds.AddOrUpdate(DicomTag.PatientName, "SIMULATED^PHANTOM"); break;
                 case "manufacturer": ds.AddOrUpdate(DicomTag.Manufacturer, "Olympus simulation"); break;
+                case "patient-id": ds.AddOrUpdate(DicomTag.PatientID, "OLYMPUS-SIM-1A2B3C4D"); break;
+                case "serial": ds.AddOrUpdate(DicomTag.DeviceSerialNumber, "SIM-1A2B3C4D"); break;
+                case "contributing-equipment": ds.Add(Equipment(DicomTag.Manufacturer, "Olympus simulation")); break;
+                case "contributing-equipment-model": ds.Add(Equipment(DicomTag.ManufacturerModelName, "Olympus simulation")); break;
                 default: ds.Add(new DicomLongString(new DicomTag(0x0033, 0x0010), "OLYMPUS SIMULATION")); break;
             }
-        });
+        }, implicitVr: marker == "private-creator-implicit-vr");
         Assert.True(series.IsSimulated, marker);
+    }
+
+    /// <summary>A Contributing Equipment Sequence with one item from manufacturer "Olympus" whose <paramref name="tag"/> is <paramref name="value"/>.</summary>
+    private static DicomSequence Equipment(DicomTag tag, string value)
+    {
+        var item = new DicomDataset { { DicomTag.Manufacturer, "Olympus" } };
+        item.AddOrUpdate(tag, value);
+        return new DicomSequence(DicomTag.ContributingEquipmentSequence, item);
+    }
+
+    public static TheoryData<string> NearMisses => new() { "serial-prefix-only", "model-name-only", "other-equipment" };
+
+    [Theory]
+    [MemberData(nameof(NearMisses))]
+    public async Task Look_alike_values_that_a_real_device_could_carry_do_not_flag_the_series(string nearMiss)
+    {
+        using var t = new TempFolder();
+        var series = await WriteMarked(t.Path, ds =>
+        {
+            switch (nearMiss)
+            {
+                case "serial-prefix-only": ds.AddOrUpdate(DicomTag.DeviceSerialNumber, "SIM-4711"); break;
+                case "model-name-only": ds.AddOrUpdate(DicomTag.ManufacturerModelName, "Simulated CT 64"); break;
+                default: ds.Add(Equipment(DicomTag.ManufacturerModelName, "Workstation 9")); break;
+            }
+        });
+        Assert.False(series.IsSimulated, nearMiss);
     }
 
     [Fact]

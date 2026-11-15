@@ -151,6 +151,58 @@ public class PipelineTests
         Assert.Matches("^[0-9a-f]{64}$", k);
     }
 
+    private static PhantomMaterial Denser(string key, double factor)
+    {
+        PhantomMaterial m = PhantomMaterialLibrary.BuiltIn.Resolve(key);
+        return new PhantomMaterial(m.Key, m.DisplayName, m.VariantName, m.MassFractions, m.CompositionSource,
+            m.DensityGPerCm3 with { Value = m.DensityGPerCm3.Value * factor });
+    }
+
+    [Fact]
+    public void Calibration_and_bhc_keys_follow_the_resolved_materials()
+    {
+        var pipeline = new CtAcquisitionPipeline(new Fakes().Set);
+        var (cal, bhc) = pipeline.CorrectionKeys(Request());
+        // Equal inputs (a fresh library with the same built-ins) give equal keys.
+        Assert.Equal((cal, bhc), pipeline.CorrectionKeys(Request() with { Materials = new PhantomMaterialLibrary() }));
+        // The calibration water cylinder's material changes the calibration key (the BHC's world material is air, so it stays).
+        var (calWater, bhcWater) = pipeline.CorrectionKeys(Request() with { Materials = new PhantomMaterialLibrary([Denser("water", 1.01)]) });
+        Assert.NotEqual(cal, calWater);
+        Assert.Equal(bhc, bhcWater);
+        // The phantom's world material changes both (the BHC uses it as the surrounding medium; the calibration runs through the BHC).
+        string world = Request().Phantom.WorldMaterialKey;
+        var (calWorld, bhcWorld) = pipeline.CorrectionKeys(Request() with { Materials = new PhantomMaterialLibrary([Denser(world, 1.01)]) });
+        Assert.NotEqual(cal, calWorld);
+        Assert.NotEqual(bhc, bhcWorld);
+    }
+
+    [Fact]
+    public void Every_stage_key_carries_the_physics_data_version()
+    {
+        string version = PhysicsDataVersion.Value;
+        Assert.StartsWith(PhysicsDataVersion.PhysicsVersion + ";xcom=", version);
+        Assert.Matches("xcom=[0-9a-f]{64}", version);
+        Assert.Contains("w-th12.csv=", version);
+        Assert.Same(version, PhysicsDataVersion.Value); // computed once
+        Assert.Contains("physics=" + version + "\n", new StageKey("any").Text);
+    }
+
+    [Fact]
+    public void Changing_only_mAs_with_noise_off_reuses_the_reconstruction()
+    {
+        var fakes = new Fakes();
+        var pipeline = new CtAcquisitionPipeline(fakes.Set, new InMemoryStageCache());
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CtAcquisitionRequest NoNoise(double mAs) => Request(mAs) with { Recipe = Small with { QuantumNoise = false } };
+        CtAcquisitionResult first = pipeline.Run(NoNoise(100), cancellationToken: ct);
+        fakes.Log.Clear();
+        CtAcquisitionResult second = pipeline.Run(NoNoise(250) with { Seed = 99 }, cancellationToken: ct);
+        Assert.Empty(fakes.Log);
+        Assert.Equal(first.Fingerprint.Stages[4].CacheKey, second.Fingerprint.Stages[4].CacheKey);
+        Assert.True(second.Fingerprint.Stages[5].CacheHit);
+        Assert.Same(first.Volume, second.Volume);
+    }
+
     [Fact]
     public void Fingerprint_records_every_input_and_the_platform()
     {
@@ -192,6 +244,17 @@ public class PipelineTests
         Assert.Contains(reports, p => p.Stage == "primary" && p.Fraction == 0.5);
         int[] order = reports.Select(p => p.StageIndex).ToArray();
         Assert.True(order.Zip(order.Skip(1)).All(t => t.Second >= t.First));
+    }
+
+    [Fact]
+    public void Parallel_chunk_progress_never_steps_back()
+    {
+        var reports = new List<double>();
+        var progress = new ChunkProgress(new SyncProgress<double>(reports.Add), 2000);
+        Parallel.For(0, 2000, new ParallelOptions { MaxDegreeOfParallelism = 8 }, _ => progress.ChunkDone());
+        Assert.Equal(2000, reports.Count);
+        Assert.True(reports.Zip(reports.Skip(1)).All(t => t.Second > t.First), "a report stepped back");
+        Assert.Equal(1.0, reports[^1]);
     }
 
     [Fact]
