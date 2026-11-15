@@ -1,0 +1,74 @@
+using System;
+using System.Threading;
+using Olympus.Simulation.Compute;
+using Olympus.Simulation.Pipeline;
+
+namespace Olympus_2.Services.Simulation;
+
+/// <summary>What a simulation job does (glossary: Simulation job).</summary>
+public enum SimulationJobKind
+{
+    /// <summary>Acquire: the full run of a simulated study, stored as raw data and a default reconstruction.</summary>
+    Acquisition,
+    /// <summary>Preview Image: a fast run that is shown and never stored.</summary>
+    Preview
+}
+
+/// <summary>Where a simulation job is (glossary: Simulation job state).</summary>
+public enum SimulationJobState
+{
+    /// <summary>Waiting for its turn (one acquisition at a time; previews one at a time).</summary>
+    Queued,
+    /// <summary>Running now.</summary>
+    Running,
+    /// <summary>A Preview waiting while an acquisition uses the CPU; it resumes afterwards from the stage cache.</summary>
+    Paused,
+    /// <summary>Finished: an acquisition's study is Complete, a preview's image was delivered.</summary>
+    Completed,
+    /// <summary>Stopped with an error: an acquisition's study is Failed.</summary>
+    Failed,
+    /// <summary>Cancelled: nothing was stored and an acquisition's study is back to Draft.</summary>
+    Cancelled
+}
+
+/// <summary>A read-only snapshot of one simulation job for the UI (the jobs indicator).</summary>
+/// <param name="Id">The job's number in this run of Olympus.</param>
+/// <param name="StudyUid">The simulated study's Uid.</param>
+/// <param name="StudyName">The simulated study's name when the job was made.</param>
+/// <param name="Kind">Acquisition or Preview.</param>
+/// <param name="State">Where the job is.</param>
+/// <param name="Stage">The stage running now (a pipeline stage name, <see cref="SimulationJobs.RawDataStage"/> or <see cref="SimulationJobs.ImagesStage"/>); null before the first.</param>
+/// <param name="Progress">Progress of the whole job, 0–1.</param>
+/// <param name="StartedUtc">When it first started running; null while queued.</param>
+/// <param name="QueuePosition">1 for the next job of its kind to run, and so on; null unless Queued or Paused.</param>
+public sealed record SimulationJobInfo(long Id, string StudyUid, string StudyName, SimulationJobKind Kind, SimulationJobState State, string? Stage,
+    double Progress, DateTime? StartedUtc, int? QueuePosition);
+
+/// <summary>Runs one CT acquisition for a simulation job: the pipeline in the app, a fake in tests.</summary>
+public interface ISimulationRunner
+{
+    /// <summary>Where the run's operators work; a Preview pauses while an acquisition runs on the CPU.</summary>
+    ComputeBackend Backend { get; }
+
+    /// <summary>Runs <paramref name="request"/>; throws <see cref="OperationCanceledException"/> when cancelled.</summary>
+    CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken);
+}
+
+/// <summary>The app's runner: the CT acquisition pipeline over the operators that <paramref name="options"/> resolve to and <paramref name="cache"/>.</summary>
+public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache cache) : ISimulationRunner
+{
+    private readonly OperatorSet _operators = ComputeResolver.Resolve(options);
+
+    /// <inheritdoc />
+    public ComputeBackend Backend => _operators.ForwardProjector.Backend;
+
+    /// <inheritdoc />
+    public CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken) =>
+        new CtAcquisitionPipeline(_operators, cache, options.MaxThreads).Run(request, progress, cancellationToken);
+}
+
+/// <summary>An <see cref="IProgress{T}"/> that calls back on the reporting thread (System.Progress posts to a captured context instead).</summary>
+internal sealed class CallbackProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
+}

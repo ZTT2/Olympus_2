@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Olympus.Simulation.Compute;
+using Olympus.Simulation.Pipeline;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Simulation;
+
+namespace Olympus_2.Services.Simulation;
+
+/// <summary>
+/// The app-scoped simulation jobs (glossary: Simulation job). Pages are disposed when they are left, so jobs live here and
+/// outlive them.
+/// <list type="bullet">
+/// <item><b>Acquisitions</b> run one at a time, the rest wait in order (FIFO). Enqueueing marks the study Running at once
+/// (audited as Acquire), so a queued study's set-up can no longer change; see <c>SimulationJobs.Acquisition.cs</c> for the run.</item>
+/// <item><b>Previews</b> run alongside on the CPU, one at a time; a new Preview of the same study replaces the one before
+/// (latest wins). While an acquisition runs on the CPU a Preview is paused: a running one is stopped and resumes after the
+/// acquisition, reusing the stages it finished from the stage cache.</item>
+/// <item>Each job keeps the signed-in account and the simulation store of the moment it was made, and every write of the
+/// job is made for that account, whoever is signed in later.</item>
+/// </list>
+/// Jobs run on the thread pool and write their rows from there (architecture §6.8). <see cref="Changed"/>,
+/// <see cref="Completed"/> and <see cref="Failed"/> are raised on the job's thread, never under the jobs' lock; progress is
+/// coalesced to at most <see cref="ProgressIntervalMs"/> per job. Subscribers must not block on the UI thread.
+/// </summary>
+public static partial class SimulationJobs
+{
+    /// <summary>Progress reaches subscribers at most every 100 ms (10 Hz) per job (plan step 4.4).</summary>
+    public const int ProgressIntervalMs = 100;
+
+    private static readonly Lock Gate = new();
+
+    /// <summary>Queued, running and paused jobs, oldest first.</summary>
+    private static readonly List<Job> Active = [];
+
+    private static readonly List<Task> Tasks = [];
+    private static long _lastId;
+
+    private static Func<SimulationStore, ISimulationRunner> _acquisitionRunner = DefaultAcquisitionRunner;
+    private static Func<SimulationStore, ISimulationRunner> _previewRunner = DefaultPreviewRunner;
+    private static Func<long> _clockMs = () => Environment.TickCount64;
+
+    /// <summary>A job was added, started, paused, progressed (coalesced) or ended.</summary>
+    public static event Action? Changed;
+
+    /// <summary>A job finished (an acquisition stored its study, a preview delivered its image).</summary>
+    public static event Action<SimulationJobInfo>? Completed;
+
+    /// <summary>A job stopped with an error (the text, as stored in the study's Error for an acquisition).</summary>
+    public static event Action<SimulationJobInfo, string>? Failed;
+
+    /// <summary>Snapshot of the queued, running and paused jobs, oldest first.</summary>
+    public static IReadOnlyList<SimulationJobInfo> Jobs
+    {
+        get
+        {
+            lock (Gate) return Active.Select(InfoLocked).ToList();
+        }
+    }
+
+    /// <summary>Acquisitions queued or running that have not been asked to cancel (what sign-out and Exit ask about).</summary>
+    public static int ActiveAcquisitions
+    {
+        get
+        {
+            lock (Gate) return Active.Count(j => j.Kind == SimulationJobKind.Acquisition && !j.CancelRequested);
+        }
+    }
+
+    /// <summary>
+    /// Acquire: checks the free disk space, marks <paramref name="study"/> Running for the signed-in account and queues its
+    /// acquisition. <paramref name="open"/> is the Open button of the notice raised when it completes or fails (the caller
+    /// navigates). Returns the job's id.
+    /// </summary>
+    /// <exception cref="SimulationStorageException">Not enough free disk space.</exception>
+    /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
+    /// <exception cref="InvalidOperationException">The study is gone or not Draft, Failed or Interrupted.</exception>
+    public static long EnqueueAcquisition(SimulatedStudy study, CtAcquisitionRequest request, Action? open = null)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        ArgumentNullException.ThrowIfNull(request);
+        var by = GlobalConfig.currentUser;
+        var store = SimulationStore.Default;
+        store.EnsureFreeSpace(EstimatedBytes(request));
+        var runner = _acquisitionRunner(store);
+        SimulationManager.Acquire(study.Id, by);
+        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open);
+        lock (Gate)
+        {
+            Active.Add(job);
+            PumpLocked();
+        }
+
+        RaiseChanged();
+        return job.Id;
+    }
+
+    /// <summary>
+    /// Preview Image: runs <paramref name="request"/> (a Preview recipe) for <paramref name="study"/> on the CPU and returns
+    /// the result, or null when a newer Preview of the same study replaced it or it was cancelled. Nothing is stored.
+    /// </summary>
+    public static Task<CtAcquisitionResult?> RequestPreview(SimulatedStudy study, CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        ArgumentNullException.ThrowIfNull(request);
+        var store = SimulationStore.Default;
+        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Preview, study, request, GlobalConfig.currentUser, store,
+            _previewRunner(store), null);
+        List<Job> dropped;
+        lock (Gate)
+        {
+            dropped = Active.Where(j => j.Kind == SimulationJobKind.Preview && j.StudyUid == job.StudyUid).ToList();
+            dropped = dropped.Where(CancelLocked).ToList();
+            Active.Add(job);
+            PumpLocked();
+        }
+
+        foreach (var old in dropped) EndWaiting(old);
+        RaiseChanged();
+        return job.PreviewResult.Task;
+    }
+
+    /// <summary>Cancels a job: a waiting one ends now, a running one at its next check (nothing is stored). False when it is not active.</summary>
+    public static bool Cancel(long jobId)
+    {
+        Job? job;
+        bool waiting;
+        lock (Gate)
+        {
+            job = Active.FirstOrDefault(j => j.Id == jobId);
+            if (job is null || job.CancelRequested) return false;
+            waiting = CancelLocked(job);
+            PumpLocked();
+        }
+
+        if (waiting) EndWaiting(job);
+        RaiseChanged();
+        return true;
+    }
+
+    /// <summary>Cancels every job (no wait).</summary>
+    public static void CancelAll()
+    {
+        List<Job> waiting;
+        lock (Gate)
+        {
+            waiting = Active.Where(j => !j.CancelRequested).ToList().Where(CancelLocked).ToList();
+        }
+
+        foreach (var job in waiting) EndWaiting(job);
+        if (waiting.Count > 0) RaiseChanged();
+    }
+
+    /// <summary>Waits until no job is active or running; false when <paramref name="timeout"/> passed first.</summary>
+    public static bool WaitForIdle(TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            Task[] tasks;
+            lock (Gate)
+            {
+                Tasks.RemoveAll(t => t.IsCompleted);
+                if (Active.Count == 0 && Tasks.Count == 0) return true;
+                tasks = Tasks.ToArray();
+            }
+
+            var left = deadline - DateTime.UtcNow;
+            if (left <= TimeSpan.Zero) return false;
+            if (tasks.Length == 0) Thread.Sleep(IdlePollMs);
+            else Task.WaitAny(tasks, left);
+        }
+    }
+
+    /// <summary>Polling step of <see cref="WaitForIdle"/> while jobs exist but none has a task yet, ms.</summary>
+    private const int IdlePollMs = 10;
+
+    // ------------------------------------------------------------------ scheduling (under Gate)
+
+    /// <summary>Starts what may run: the next acquisition when none runs, then a Preview unless an acquisition uses the CPU.</summary>
+    private static void PumpLocked()
+    {
+        var acquisition = Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Acquisition && j.State == SimulationJobState.Running);
+        if (acquisition is null && Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Acquisition && j.State == SimulationJobState.Queued) is { } next)
+        {
+            StartLocked(next);
+            acquisition = next;
+        }
+
+        var cpuBusy = acquisition is not null && acquisition.Runner.Backend == ComputeBackend.Cpu;
+        var waitingPreviews = Active.Where(j => j.Kind == SimulationJobKind.Preview && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList();
+        if (Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Preview && j.State == SimulationJobState.Running) is { } preview)
+        {
+            if (cpuBusy && !preview.PauseRequested && !preview.CancelRequested)
+            {
+                preview.PauseRequested = true;
+                preview.Cancellation.Cancel();
+            }
+
+            return;
+        }
+
+        if (cpuBusy)
+        {
+            foreach (var waiting in waitingPreviews) waiting.State = SimulationJobState.Paused;
+            return;
+        }
+
+        if (waitingPreviews.FirstOrDefault() is { } first) StartLocked(first);
+    }
+
+    private static void StartLocked(Job job)
+    {
+        job.State = SimulationJobState.Running;
+        job.StartedUtc ??= DateTime.UtcNow;
+        var token = job.Cancellation.Token;
+        Tasks.Add(Task.Run(() => RunAsync(job, token)));
+    }
+
+    /// <summary>Marks <paramref name="job"/> cancelled; true when it was waiting and so left the list now (the caller ends it outside the lock).</summary>
+    private static bool CancelLocked(Job job)
+    {
+        job.CancelRequested = true;
+        job.Cancellation.Cancel();
+        if (job.State == SimulationJobState.Running) return false;
+        job.State = SimulationJobState.Cancelled;
+        Active.Remove(job);
+        return true;
+    }
+
+    /// <summary>A job cancelled before it ran: a queued acquisition's study goes back to Draft, a preview delivers nothing.</summary>
+    private static void EndWaiting(Job job)
+    {
+        if (job.Kind == SimulationJobKind.Acquisition) ReturnToDraft(job);
+        job.PreviewResult.TrySetResult(null);
+    }
+
+    private static SimulationJobInfo InfoLocked(Job job)
+    {
+        int? position = null;
+        if (job.State is SimulationJobState.Queued or SimulationJobState.Paused)
+            position = Active.Where(j => j.Kind == job.Kind && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList().IndexOf(job) + 1;
+        return new SimulationJobInfo(job.Id, job.StudyUid, job.StudyName, job.Kind, job.State, job.Stage, job.Progress, job.StartedUtc,
+            position is > 0 ? position : null);
+    }
+
+    // ------------------------------------------------------------------ running
+
+    private static async Task RunAsync(Job job, CancellationToken token)
+    {
+        Outcome outcome;
+        try
+        {
+            outcome = job.Kind == SimulationJobKind.Acquisition ? await RunAcquisitionAsync(job, token).ConfigureAwait(false) : RunPreview(job, token);
+        }
+        catch (Exception e)
+        {
+            // The run methods turn every failure into an outcome; this is the last guard of the jobs' bookkeeping.
+            LogService.Error($"Simulation job {job.Id} stopped unexpectedly", e);
+            outcome = Outcome.Fail(e);
+        }
+
+        Finish(job, outcome);
+    }
+
+    private static Outcome RunPreview(Job job, CancellationToken token)
+    {
+        try
+        {
+            return Outcome.Done(job.Runner.Run(job.Request, job.PipelineProgress(1.0), token));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return Outcome.Cancel;
+        }
+        catch (Exception e)
+        {
+            LogService.Warn($"Preview Image of study {job.StudyUid} failed", e);
+            return Outcome.Fail(e);
+        }
+    }
+
+    private static void Finish(Job job, Outcome outcome)
+    {
+        SimulationJobInfo info;
+        var paused = false;
+        lock (Gate)
+        {
+            if (outcome.State == SimulationJobState.Cancelled && job.PauseRequested && !job.CancelRequested)
+            {
+                // A preview stopped for a CPU acquisition: it waits and resumes from the stage cache.
+                job.State = SimulationJobState.Paused;
+                job.PauseRequested = false;
+                job.ResetCancellation();
+                paused = true;
+            }
+            else
+            {
+                job.State = outcome.State;
+                Active.Remove(job);
+            }
+
+            PumpLocked();
+            info = InfoLocked(job);
+        }
+
+        RaiseChanged();
+        if (paused) return;
+        switch (outcome.State)
+        {
+            case SimulationJobState.Completed:
+                job.PreviewResult.TrySetResult(outcome.Result);
+                Raise(() => Completed?.Invoke(info));
+                if (job.Kind == SimulationJobKind.Acquisition)
+                    UserNotices.Info(FinishedTitle, string.Format(CultureInfo.CurrentCulture, FinishedMessage, job.StudyName), job.Open);
+                break;
+            case SimulationJobState.Failed:
+                // Only a preview's caller awaits the result; an acquisition's failure is told by the event and the notice.
+                if (job.Kind == SimulationJobKind.Preview) job.PreviewResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
+                Raise(() => Failed?.Invoke(info, outcome.ErrorText));
+                if (job.Kind == SimulationJobKind.Acquisition)
+                    UserNotices.Info(FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText), job.Open);
+                break;
+            default:
+                job.PreviewResult.TrySetResult(null);
+                break;
+        }
+    }
+
+    /// <summary>Title and text of the notice when an acquisition is stored ({0} is the study's name).</summary>
+    public const string FinishedTitle = "Simulation finished", FinishedMessage = "{0} is acquired and its images are ready.";
+
+    /// <summary>Title and text of the notice when an acquisition fails ({0} the study's name, {1} the error).</summary>
+    public const string FailedTitle = "Simulation failed", FailedMessage = "{0} could not be acquired: {1}";
+
+    private static void RaiseChanged() => Raise(() => Changed?.Invoke());
+
+    /// <summary>Raises an event; a subscriber that throws is logged and does not stop the jobs.</summary>
+    private static void Raise(Action raise)
+    {
+        try
+        {
+            raise();
+        }
+        catch (Exception e)
+        {
+            LogService.Error("A simulation job event handler failed", e);
+        }
+    }
+
+    /// <summary>Reports a job's stage and 0–1 progress; subscribers hear of it at most every <see cref="ProgressIntervalMs"/>.</summary>
+    private static void ReportProgress(Job job, string stage, double progress)
+    {
+        bool raise;
+        lock (Gate)
+        {
+            job.Stage = stage;
+            job.Progress = Math.Clamp(progress, 0.0, 1.0);
+            var now = _clockMs();
+            raise = job.LastReportMs is not { } last || now - last >= ProgressIntervalMs;
+            if (raise) job.LastReportMs = now;
+        }
+
+        if (raise) RaiseChanged();
+    }
+
+    // ------------------------------------------------------------------ set-up and tests
+
+    private static ISimulationRunner DefaultAcquisitionRunner(SimulationStore store) =>
+        new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(store));
+
+    private static ISimulationRunner DefaultPreviewRunner(SimulationStore store) =>
+        new PipelineSimulationRunner(new ComputeOptions(ComputePolicy.CpuOnly, null, 0), DiskStageCache.For(store));
+
+    /// <summary>
+    /// Tests: cancels and waits for every job, then uses these runners and clock (null restores the app's). Each runner
+    /// factory is called once per job with the store the job captured.
+    /// </summary>
+    internal static void UseForTests(Func<SimulationStore, ISimulationRunner>? acquisitions = null, Func<SimulationStore, ISimulationRunner>? previews = null,
+        Func<long>? clockMs = null)
+    {
+        CancelAll();
+        if (!WaitForIdle(TimeSpan.FromSeconds(30))) throw new InvalidOperationException("Simulation jobs did not stop.");
+        _acquisitionRunner = acquisitions ?? DefaultAcquisitionRunner;
+        _previewRunner = previews ?? DefaultPreviewRunner;
+        _clockMs = clockMs ?? (() => Environment.TickCount64);
+    }
+
+    /// <summary>One job and its mutable state (changed under <see cref="Gate"/>).</summary>
+    private sealed class Job(long id, SimulationJobKind kind, SimulatedStudy study, CtAcquisitionRequest request, User? by, SimulationStore store,
+        ISimulationRunner runner, Action? open)
+    {
+        public long Id { get; } = id;
+        public SimulationJobKind Kind { get; } = kind;
+        public int StudyId { get; } = study.Id;
+        public string StudyUid { get; } = study.Uid;
+        public string StudyName { get; } = study.Name;
+        public CtAcquisitionRequest Request { get; } = request;
+        public User? By { get; } = by;
+        public SimulationStore Store { get; } = store;
+        public ISimulationRunner Runner { get; } = runner;
+        public Action? Open { get; } = open;
+        public TaskCompletionSource<CtAcquisitionResult?> PreviewResult { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationTokenSource Cancellation { get; private set; } = new();
+        public SimulationJobState State { get; set; } = SimulationJobState.Queued;
+        public string? Stage { get; set; }
+        public double Progress { get; set; }
+        public DateTime? StartedUtc { get; set; }
+        public long? LastReportMs { get; set; }
+        public bool CancelRequested { get; set; }
+        public bool PauseRequested { get; set; }
+
+        public void ResetCancellation()
+        {
+            Cancellation.Dispose();
+            Cancellation = new CancellationTokenSource();
+        }
+
+        /// <summary>Pipeline progress mapped onto the first <paramref name="share"/> of the job's progress.</summary>
+        public IProgress<PipelineProgress> PipelineProgress(double share) =>
+            new CallbackProgress<PipelineProgress>(p => ReportProgress(this, p.Stage, share * (p.StageIndex + p.Fraction) / p.StageCount));
+    }
+
+    /// <summary>How a run ended.</summary>
+    private sealed record Outcome(SimulationJobState State, CtAcquisitionResult? Result, Exception? Error, string ErrorText)
+    {
+        public static Outcome Cancel { get; } = new(SimulationJobState.Cancelled, null, null, string.Empty);
+
+        public static Outcome Done(CtAcquisitionResult? result) => new(SimulationJobState.Completed, result, null, string.Empty);
+
+        public static Outcome Fail(Exception e) => new(SimulationJobState.Failed, null, e, e.Message);
+
+        public static Outcome Fail(string text) => new(SimulationJobState.Failed, null, null, text);
+    }
+}

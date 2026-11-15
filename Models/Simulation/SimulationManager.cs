@@ -14,9 +14,11 @@ namespace Olympus_2.Models.Simulation;
 /// Simulated studies and their reconstructions, owner of <c>SimulatedStudies</c> and <c>SimulationReconstructions</c>
 /// (both local only in v1, D90). Every write calls <see cref="ClientAccess.EnsureCanEdit"/>. A Draft study is autosaved
 /// (<see cref="SaveDraft"/>, through <see cref="DraftAutosave{T}"/>) and not audited; the audit trail records only
-/// <see cref="CreateStudy"/>, <see cref="Acquire"/> (state → Running), <see cref="Rename"/> and <see cref="Delete"/>
-/// (entity <see cref="Entity"/>, named by the study's name). Administrators delete any study, physicists only their own
-/// (<see cref="CanDelete"/>). Files are deleted after the transaction commits and a failure is logged, not thrown.
+/// <see cref="CreateStudy"/>, <see cref="Acquire(int, User?)"/> (state → Running), <see cref="ReturnToDraft"/> (a cancelled
+/// acquisition, Running → Draft), <see cref="Rename"/> and <see cref="Delete"/> (entity <see cref="Entity"/>, named by the
+/// study's name). The writes of an acquisition take the account its simulation job captured (<c>User? by</c>).
+/// Administrators delete any study, physicists only their own (<see cref="CanDelete"/>). Files are deleted after the
+/// transaction commits and a failure is logged, not thrown.
 /// </summary>
 public static partial class SimulationManager
 {
@@ -28,7 +30,7 @@ public static partial class SimulationManager
     public const string UnitSourceMessage = "Choose one simulated unit for the study: a built-in one or a saved one.";
     public const string NotFoundMessage = "This study no longer exists.";
     public const string NotDraftMessage = "This study has been acquired, so its set-up can't change. Copy it to change the set-up.";
-    public const string CannotAcquireMessage = "Only a Draft study or one whose acquisition failed can be acquired.";
+    public const string CannotAcquireMessage = "Only a Draft study, or one whose acquisition failed or was interrupted, can be acquired.";
     public const string NotRunningMessage = "This study's acquisition is not running.";
     public const string DeleteOwnMessage = "Physicists can delete only the studies they made. Ask an administrator to delete this one.";
 
@@ -152,27 +154,60 @@ public static partial class SimulationManager
         tx.Commit();
     }
 
-    /// <summary>Acquire: a Draft study (or one whose acquisition failed) becomes Running. Audited.</summary>
-    /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
-    /// <exception cref="InvalidOperationException">The study is gone or not Draft or Failed.</exception>
-    public static void Acquire(int id)
+    /// <summary>Acquire for the signed-in account (see <see cref="Acquire(int, User?)"/>).</summary>
+    public static void Acquire(int id) => Acquire(id, GlobalConfig.currentUser);
+
+    /// <summary>
+    /// Acquire: a Draft, Failed or Interrupted study becomes Running, for <paramref name="by"/> (the account a simulation job
+    /// captured; null for nobody). Audited under that account's name.
+    /// </summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    /// <exception cref="InvalidOperationException">The study is gone or not Draft, Failed or Interrupted.</exception>
+    public static void Acquire(int id, User? by)
     {
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
-        var before = RequireState(tx, id, CannotAcquireMessage, SimulatedStudyState.Draft, SimulatedStudyState.Failed);
+        var before = RequireState(tx, id, CannotAcquireMessage, SimulatedStudyState.Draft, SimulatedStudyState.Failed, SimulatedStudyState.Interrupted);
         Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = NULL, CompletedAt = NULL, DurationSeconds = NULL WHERE ID = $id",
             ("$s", nameof(SimulatedStudyState.Running)), ("$id", id));
-        AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", before.ToString(), nameof(SimulatedStudyState.Running));
+        AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", before.ToString(), nameof(SimulatedStudyState.Running), user: AuditTrail.NameOf(by));
         tx.Commit();
     }
 
-    /// <summary>The acquisition finished: Running becomes Complete with its raw data size, fingerprint and duration. Not audited.</summary>
-    public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds)
+    /// <summary>Complete for the signed-in account (see <see cref="Complete(int, long, string?, double, User?)"/>).</summary>
+    public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds) =>
+        Complete(id, rawBytes, fingerprintJson, durationSeconds, GlobalConfig.currentUser);
+
+    /// <summary>The acquisition finished: Running becomes Complete with its raw data size, fingerprint and duration (seconds). Not audited.</summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    public static void Complete(int id, long rawBytes, string? fingerprintJson, double durationSeconds, User? by)
     {
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
+        CompleteIn(tx, id, rawBytes, fingerprintJson, durationSeconds);
+        tx.Commit();
+    }
+
+    /// <summary>Fail for the signed-in account (see <see cref="Fail(int, string, User?)"/>).</summary>
+    public static void Fail(int id, string error) => Fail(id, error, GlobalConfig.currentUser);
+
+    /// <summary>The acquisition stopped with <paramref name="error"/>: Running becomes Failed. Not audited.</summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    public static void Fail(int id, string error, User? by)
+    {
+        ClientAccess.EnsureCanEdit(by);
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
+        Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = $e WHERE ID = $id",
+            ("$s", nameof(SimulatedStudyState.Failed)), ("$e", error), ("$id", id));
+        tx.Commit();
+    }
+
+    private static void CompleteIn(SqliteTransaction tx, int id, long rawBytes, string? fingerprintJson, double durationSeconds)
+    {
         RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
         Db.Execute(tx, """
                        UPDATE SimulatedStudies SET State = $s, RawBytes = $raw, FingerprintJson = $fp, CompletedAt = $now, DurationSeconds = $d
@@ -180,19 +215,6 @@ public static partial class SimulationManager
                        """,
             ("$s", nameof(SimulatedStudyState.Complete)), ("$raw", rawBytes), ("$fp", fingerprintJson), ("$now", DateTime.UtcNow),
             ("$d", durationSeconds), ("$id", id));
-        tx.Commit();
-    }
-
-    /// <summary>The acquisition stopped with <paramref name="error"/>: Running becomes Failed. Not audited.</summary>
-    public static void Fail(int id, string error)
-    {
-        ClientAccess.EnsureCanEdit();
-        using var c = Db.Open();
-        using var tx = c.BeginTransaction();
-        RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running);
-        Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = $e WHERE ID = $id",
-            ("$s", nameof(SimulatedStudyState.Failed)), ("$e", error), ("$id", id));
-        tx.Commit();
     }
 
     /// <summary>

@@ -113,6 +113,17 @@ public class PipelineTests
     }
 
     [Fact]
+    public void The_result_carries_the_noise_free_projections_of_the_detector_stage()
+    {
+        var cache = new InMemoryStageCache();
+        CtAcquisitionResult r = new CtAcquisitionPipeline(new Fakes().Set, cache).Run(Request(), cancellationToken: TestContext.Current.CancellationToken);
+        Sinogram raw = Assert.IsType<Sinogram>(r.NoiseFreeProjections);
+        Assert.True(cache.TryGet(r.Fingerprint.Stages[3].CacheKey, out object? detector));
+        Assert.Same(detector, raw);   // the detector stage's output, before noise
+        Assert.Equal(Small.Views, raw.Views);
+    }
+
+    [Fact]
     public void Changing_only_mAs_reuses_the_primary_and_changing_only_the_kernel_reuses_everything_before_reconstruction()
     {
         var fakes = new Fakes();

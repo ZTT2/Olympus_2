@@ -27,12 +27,14 @@ public enum SimulatedStudyState
 {
     /// <summary>Being set up; autosaved, not audited.</summary>
     Draft,
-    /// <summary>Acquire was pressed: the acquisition job is running.</summary>
+    /// <summary>Acquire was pressed: the acquisition job is queued or running.</summary>
     Running,
     /// <summary>The acquisition finished; raw data is in the simulation cache.</summary>
     Complete,
     /// <summary>The acquisition stopped with an error (see <see cref="SimulatedStudy.Error"/>).</summary>
-    Failed
+    Failed,
+    /// <summary>Olympus closed while the acquisition was running (set at the next start-up); it can be acquired again.</summary>
+    Interrupted
 }
 
 /// <summary>The kind of a study group (glossary: Study group); stored by name.</summary>

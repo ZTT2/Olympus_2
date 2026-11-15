@@ -115,9 +115,15 @@ public static class ClientAccess
     /// Stops a client account from changing data. Nobody being signed in means start-up or the test
     /// suite, which may write.
     /// </summary>
-    public static void EnsureCanEdit()
+    public static void EnsureCanEdit() => EnsureCanEdit(GlobalConfig.currentUser);
+
+    /// <summary>
+    /// Stops a client account from changing data, for work that acts for an account captured earlier (a background
+    /// simulation job keeps the account that started it). Null means nobody, which may write.
+    /// </summary>
+    public static void EnsureCanEdit(User? user)
     {
-        if (GlobalConfig.currentUser is { } user && !CanEdit(user))
+        if (user is not null && !CanEdit(user))
             throw new UnauthorizedAccessException("Client accounts can view sites and units but can't change them.");
     }
 

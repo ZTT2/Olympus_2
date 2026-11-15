@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using FellowOakDicom;
+using FellowOakDicom.Imaging;
 using Olympus.Simulation.Physics.Ct;
 using Olympus_2.Services.Dicom;
 
@@ -48,6 +50,35 @@ internal static class SimulationDicomFixture
             rows.Add($"{r.Tag}|{r.Name}|{r.Vr}|{r.Depth}|{value}");
         }
         return rows;
+    }
+
+    /// <summary>
+    /// Every SIMULATED marker the writer puts in a file (plan 2.7): Synthetic Data, Image Type, patient name and ID, manufacturer
+    /// and model, SIM- serial, burned-in annotation and band, private block with <paramref name="fingerprintJson"/>, Contributing
+    /// Equipment and 2.25. UIDs; and the reader's check finds it.
+    /// </summary>
+    public static void AssertEveryMarker(DicomDataset ds, string unitModelName, string fingerprintJson)
+    {
+        Assert.Equal("YES", ds.GetString(SimulationMarkers.SyntheticData));
+        Assert.Equal(new[] { "DERIVED", "SECONDARY", "AXIAL", "SIMULATED" }, ds.GetValues<string>(DicomTag.ImageType));
+        Assert.Equal("SIMULATED^PHANTOM", ds.GetString(DicomTag.PatientName));
+        Assert.StartsWith("OLYMPUS-SIM-", ds.GetString(DicomTag.PatientID));
+        Assert.Equal("Olympus simulation", ds.GetString(DicomTag.Manufacturer));
+        Assert.Equal("Simulated " + unitModelName, ds.GetString(DicomTag.ManufacturerModelName));
+        Assert.StartsWith("SIM-", ds.GetString(DicomTag.DeviceSerialNumber));
+        Assert.Equal("YES", ds.GetString(DicomTag.BurnedInAnnotation));
+        Assert.Equal("OLYMPUS SIMULATION", ds.GetString(new DicomTag(0x0033, 0x0010)));
+        // A re-read data set files the element under its private creator, so it is found by group and element number.
+        var fingerprint = ds.OfType<DicomElement>().Single(e => e.Tag.Group == 0x0033 && e.Tag.Element == 0x1001);
+        Assert.Equal(fingerprintJson, fingerprint.Get<string>(0));
+        var seq = ds.GetSequence(DicomTag.ContributingEquipmentSequence);
+        Assert.Equal("Olympus simulation", seq.Items.Single().GetString(DicomTag.ManufacturerModelName));
+        foreach (var uid in new[] { DicomTag.StudyInstanceUID, DicomTag.SeriesInstanceUID, DicomTag.SOPInstanceUID, DicomTag.FrameOfReferenceUID })
+            Assert.StartsWith("2.25.", ds.GetString(uid));
+        // The burned-in band: the first pixel (row 0, column 0) is the band's stored value (little-endian 16-bit).
+        var pixels = DicomPixelData.Create(ds).GetFrame(0).Data;
+        Assert.Equal(DicomSimulationWriter.BandStoredValue, (ushort)(pixels[0] | pixels[1] << 8));
+        Assert.True(SimulationMarkers.IsSimulated(ds));
     }
 
     public static string GoldenPath => Path.Combine(AppContext.BaseDirectory, "Fixtures", "simulation", "golden-3-slice-16.json");

@@ -58,7 +58,10 @@ public static class AuditTrail
     }
 
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
-    public static string CurrentUserName => GlobalConfig.currentUser?.Username ?? "(not signed in)";
+    public static string CurrentUserName => NameOf(GlobalConfig.currentUser);
+
+    /// <summary>The name recorded against changes made for <paramref name="user"/> (work that captured its account earlier), or the fixed label for nobody.</summary>
+    public static string NameOf(User? user) => user?.Username ?? "(not signed in)";
 
     /// <summary>
     /// How audit text names a unit: its serial number, never its local row ID (IDs differ between installations).

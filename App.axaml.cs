@@ -124,6 +124,13 @@ public partial class App : Application
                 }
             });
 
+            // A simulated study left Running by an Olympus that closed mid-run becomes Interrupted (one UPDATE, before any job exists).
+            if (desktopLifetime is not null)
+            {
+                try { Services.Simulation.SimulationJobs.RecoverAtStartup(); }
+                catch (Exception e) { Services.LogService.Error("Simulation start-up recovery did not run", e); }
+            }
+
             // Files a simulation left in the cache's staging folder when the app stopped mid-run (no job is running yet).
             if (desktopLifetime is not null)
             _ = Task.Run(() =>
@@ -149,6 +156,8 @@ public partial class App : Application
             // exit if the database changed since.
             desktopLifetime.Exit += (_, _) =>
             {
+                // Simulation jobs stop first (Exit already asked about a running one), so no job writes during the exit backup.
+                Services.Simulation.SimulationJobs.CancelAllAndWait();
                 // The open test designer saves first, so the exit backup holds the latest draft.
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }

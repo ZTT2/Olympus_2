@@ -432,6 +432,14 @@ images (`ReportImages`) and the asset backup run on the thread pool with progres
 written through `ImageSeriesManager` after the heavy part. Exceptions: Demonstration Data runs wholly on the
 pool (as before), and the asset backup after the exit backup blocks closing on a pool task.
 
+Simulation jobs (`Services/Simulation/SimulationJobs*.cs`) are app-scoped, because pages are disposed when they are
+left: one acquisition at a time on the thread pool, previews beside it on the CPU (latest wins, paused while a CPU
+acquisition runs). A job keeps the account and the simulation store of the moment it was queued and writes its rows
+from the pool for that account (`SimulationManager` overloads taking `User? by`), stages its files and moves them into
+place after the rows commit. Its events are raised on the job's thread (progress at most 10 Hz); the UI marshals them.
+Sign-out and Exit ask before cancelling a queued or running acquisition; a restore (`BackupService.DatabaseRestoring`)
+and the exit backup cancel and wait without asking.
+
 ---
 
 ## 7. Test session lifecycle

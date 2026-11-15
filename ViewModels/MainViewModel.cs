@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
+using Olympus_2.Services.Simulation;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -126,12 +127,28 @@ public partial class MainViewModel : PageViewModel
             .Show();
     }
 
-    /// <summary>Signs out: clears the current user and returns to the login screen.</summary>
+    /// <summary>
+    /// Signs out: clears the current user and returns to the login screen. While a simulation is queued or running it asks
+    /// "Cancel the running simulation?" first: Yes cancels it and signs out, No stays signed in.
+    /// </summary>
     [RelayCommand]
     private void Logout()
     {
         // Signing out leaves the open page: a page with unsaved work asks first, and signs out once the user has saved or discarded.
         if (!MayLeaveOpenPage(Logout)) return;
+        if (SimulationJobs.PromptBeforeLeaving(AppLeaveKind.SignOut) == AppLeavePrompt.CancelSimulation)
+        {
+            AskToCancelSimulation(SimulationJobs.CancelBeforeSignOutMessage, SignOut);
+            return;
+        }
+
+        SignOut();
+    }
+
+    private void SignOut()
+    {
+        // A Preview Image run never asks; it belongs to the account that signs out.
+        SimulationJobs.CancelAll();
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();
@@ -139,19 +156,38 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>
     /// Exit Olympus… in the account menu: always asks first. Only Exit Olympus closes the app; Cancel, Esc or a
-    /// click outside the dialog leaves it open.
+    /// click outside the dialog leaves it open. While a simulation is queued or running the one question is
+    /// "Cancel the running simulation?" instead (Yes cancels it and closes Olympus).
     /// </summary>
     [RelayCommand]
     private void Exit()
     {
         // Unsaved work first (Save, Discard or Cancel on the page), then the question about closing Olympus.
         if (!MayLeaveOpenPage(Exit)) return;
+        if (SimulationJobs.PromptBeforeLeaving(AppLeaveKind.Exit) == AppLeavePrompt.CancelSimulation)
+        {
+            AskToCancelSimulation(SimulationJobs.CancelBeforeExitMessage, () => CloseApplication());
+            return;
+        }
+
         Dialog.CreateDialog("Exit Olympus?", "Olympus closes on this computer. Everything you have saved stays in the database.")
             .WithPrimaryButton("Exit Olympus", () => CloseApplication())
             .WithCancelButton("Cancel")
             .Dismissible()
             .Show();
     }
+
+    /// <summary>"Cancel the running simulation?": Yes cancels every job, waits for them to stop and runs <paramref name="proceed"/>; No, Esc or a click outside does nothing.</summary>
+    private void AskToCancelSimulation(string message, Action proceed) =>
+        Dialog.CreateDialog(SimulationJobs.CancelQuestionTitle, message)
+            .WithPrimaryButton(SimulationJobs.CancelYes, () =>
+            {
+                SimulationJobs.CancelAllAndWait();
+                proceed();
+            }, DialogButtonStyle.Destructive)
+            .WithCancelButton(SimulationJobs.CancelNo)
+            .Dismissible()
+            .Show();
 
     /// <summary>
     /// Asks the page open in the shell whether it can be left (<see cref="IPageLeaveGuard"/>). False means the page is asking

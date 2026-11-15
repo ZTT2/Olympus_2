@@ -10,7 +10,14 @@ namespace Olympus.Simulation.Pipeline;
 public sealed record PipelineProgress(string Stage, int StageIndex, int StageCount, double Fraction);
 
 /// <summary>The result of one simulated acquisition: the HU volume, the fingerprint of the run and the HU calibration used.</summary>
-public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerprint Fingerprint, HuCalibration Calibration);
+public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerprint Fingerprint, HuCalibration Calibration)
+{
+    /// <summary>
+    /// The noise-free projections after the detector stage (line integrals, the raw data of a simulated study that a reconstruction
+    /// can start from); null when the result was not made by <see cref="CtAcquisitionPipeline.Run"/>. Shared with the stage cache: do not change it.
+    /// </summary>
+    public Sinogram? NoiseFreeProjections { get; init; }
+}
 
 /// <summary>
 /// The CT acquisition pipeline: rasterise → primary → scatter → detector → noise → reconstruct. Each stage's result is stored in an
@@ -106,7 +113,7 @@ public sealed partial class CtAcquisitionPipeline
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
         });
         calibration ??= Calibration(run, calibrationKey, null);
-        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration);
+        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected };
     }
 
     /// <summary>True when every region of <paramref name="phantom"/> is an analytic solid the projector can trace (all v1 solid types).</summary>

@@ -97,6 +97,9 @@ public static class BackupService
     /// <summary>Raised after a restore so the app can sign out (the accounts may have changed).</summary>
     public static event EventHandler? DatabaseRestored;
 
+    /// <summary>Raised before a checked backup replaces the database, so background work stops first (simulation jobs cancel and wait).</summary>
+    public static event EventHandler? DatabaseRestoring;
+
     // ------------------------------------------------------------------ settings
 
     public static BackupSettings LoadSettings()
@@ -407,7 +410,7 @@ public static class BackupService
     /// Replaces the current database with the backup: checks it, saves a safety copy of the current database
     /// (returned), copies the backup in, then upgrades it to this version's schema. A backup from before the
     /// test-suite upgrade is seeded again; the safety copy protects it, so no before-upgrade backup is taken, and
-    /// a seed failure doesn't stop the restore. Raises <see cref="DatabaseRestored"/>.
+    /// a seed failure doesn't stop the restore. Raises <see cref="DatabaseRestoring"/> before and <see cref="DatabaseRestored"/> after.
     /// </summary>
     public static BackupInfo Restore(string path, DateTime now)
     {
@@ -416,6 +419,9 @@ public static class BackupService
         if (!check.IsValid) throw new InvalidOperationException(check.Message);
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("That is the database Olympus is using now.");
+
+        // Background work that writes to the database stops before it is replaced (outside the gate: it may wait).
+        DatabaseRestoring?.Invoke(null, EventArgs.Empty);
 
         // No backup may read the database while it is being replaced.
         BackupInfo safety;

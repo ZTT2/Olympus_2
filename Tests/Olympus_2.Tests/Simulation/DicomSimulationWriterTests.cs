@@ -43,23 +43,8 @@ public class DicomSimulationWriterTests
         foreach (var file in result.Files)
         {
             var ds = (await DicomFile.OpenAsync(file, FileReadOption.ReadAll)).Dataset;
-            Assert.Equal("YES", ds.GetString(SimulationMarkers.SyntheticData));
-            Assert.Equal(new[] { "DERIVED", "SECONDARY", "AXIAL", "SIMULATED" }, ds.GetValues<string>(DicomTag.ImageType));
-            Assert.Equal("SIMULATED^PHANTOM", ds.GetString(DicomTag.PatientName));
+            SimulationDicomFixture.AssertEveryMarker(ds, "Test Scanner 64", SimulationDicomFixture.FingerprintJson);
             Assert.Equal(result.PatientId, ds.GetString(DicomTag.PatientID));
-            Assert.StartsWith("OLYMPUS-SIM-", result.PatientId);
-            Assert.Equal("Olympus simulation", ds.GetString(DicomTag.Manufacturer));
-            Assert.Equal("Simulated Test Scanner 64", ds.GetString(DicomTag.ManufacturerModelName));
-            Assert.StartsWith("SIM-", ds.GetString(DicomTag.DeviceSerialNumber));
-            Assert.Equal("YES", ds.GetString(DicomTag.BurnedInAnnotation));
-            Assert.Equal("OLYMPUS SIMULATION", ds.GetString(new DicomTag(0x0033, 0x0010)));
-            // A re-read data set files the element under its private creator, so it is found by group and element number.
-            var fingerprint = ds.OfType<DicomElement>().Single(e => e.Tag.Group == 0x0033 && e.Tag.Element == 0x1001);
-            Assert.Equal(SimulationDicomFixture.FingerprintJson, fingerprint.Get<string>(0));
-            var seq = ds.GetSequence(DicomTag.ContributingEquipmentSequence);
-            Assert.Equal("Olympus simulation", seq.Items.Single().GetString(DicomTag.ManufacturerModelName));
-            foreach (var uid in new[] { DicomTag.StudyInstanceUID, DicomTag.SeriesInstanceUID, DicomTag.SOPInstanceUID, DicomTag.FrameOfReferenceUID })
-                Assert.StartsWith("2.25.", ds.GetString(uid));
         }
         // Instance UIDs differ, the study, series and frame of reference are shared.
         var sops = result.Files.Select(f => DicomFile.Open(f).Dataset.GetString(DicomTag.SOPInstanceUID)).Distinct().Count();

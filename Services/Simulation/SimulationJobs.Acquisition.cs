@@ -1,0 +1,165 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Olympus.Simulation.Io;
+using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Pipeline;
+using Olympus.Sync.Contracts;
+using Olympus_2.Models.Simulation;
+using Olympus_2.Services.Dicom;
+
+namespace Olympus_2.Services.Simulation;
+
+/// <summary>
+/// One acquisition job: runs the pipeline, stages the raw data (<see cref="RawDataFileName"/>, noise-free projections) and the
+/// default reconstruction (DICOM by <see cref="DicomSimulationWriter"/>) in the study's staging folder, commits the rows (the
+/// study Complete with fingerprint, duration and raw bytes, and the reconstruction row) and then moves the files into place.
+/// A failure leaves the study Failed with the error text; a cancel stores nothing and returns the study to Draft; the staging
+/// folder is cleaned either way.
+/// </summary>
+public static partial class SimulationJobs
+{
+    /// <summary>The raw data file in the study's cache folder.</summary>
+    public const string RawDataFileName = "projections.osim";
+
+    /// <summary>Stage names of the job after the pipeline: writing the raw data, then the images.</summary>
+    public const string RawDataStage = "raw data", ImagesStage = "images";
+
+    /// <summary>
+    /// Share of a job's progress taken by the pipeline; the rest is writing (raw data up to <see cref="RawDataProgressEnd"/>,
+    /// then the DICOM files). Our split: the pipeline is nearly all of the time.
+    /// </summary>
+    private const double PipelineShare = 0.9, RawDataProgressEnd = 0.92;
+
+    /// <summary>
+    /// Copies of the sinogram an acquisition can leave on disk: the stage cache's primary, scatter, detector and noise results
+    /// plus the raw data file (the free-space estimate, <see cref="EstimatedBytes"/>).
+    /// </summary>
+    private const int SinogramCopies = 5;
+
+    /// <summary>Bytes per reconstructed pixel on disk: 4 in the stage cache (float32) and 2 in the DICOM files (16-bit).</summary>
+    private const int VolumeBytesPerPixel = sizeof(float) + sizeof(ushort);
+
+    /// <summary>Roughly what an acquisition writes, bytes: sinogram copies (views × rows × channels × 4) and the volume (cache and DICOM).</summary>
+    internal static long EstimatedBytes(CtAcquisitionRequest request)
+    {
+        var channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
+        long slices = request.ReconstructedSlicesZMm.Count;
+        long sinogram = (long)request.Recipe.Views * slices * channels * sizeof(float);
+        long volume = (long)request.Recipe.Matrix * request.Recipe.Matrix * slices * VolumeBytesPerPixel;
+        return SinogramCopies * sinogram + volume;
+    }
+
+    private static async Task<Outcome> RunAcquisitionAsync(Job job, CancellationToken token)
+    {
+        var store = job.Store;
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            store.EnsureFreeSpace(EstimatedBytes(job.Request));
+            var result = job.Runner.Run(job.Request, job.PipelineProgress(PipelineShare), token);
+            token.ThrowIfCancellationRequested();
+            var raw = result.NoiseFreeProjections ?? throw new InvalidOperationException("The acquisition gave no raw data.");
+
+            ReportProgress(job, RawDataStage, PipelineShare);
+            var rawBytes = WriteRawData(Path.Combine(store.StagingRawFolder(job.StudyUid), RawDataFileName), raw, result);
+            token.ThrowIfCancellationRequested();
+
+            ReportProgress(job, ImagesStage, RawDataProgressEnd);
+            var reconstruction = DefaultReconstruction(job.Request, result.Volume);
+            var folder = store.StagingReconstructionFolder(job.StudyUid, reconstruction.Uid);
+            var fingerprint = result.Fingerprint.ToJson();
+            var slices = result.Volume.SliceCount;
+            var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
+                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder);
+            var written = await DicomSimulationWriter.WriteAsync(request,
+                new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
+                token).ConfigureAwait(false);
+            reconstruction.FileCount = written.Files.Count;
+            reconstruction.SizeBytes = written.Files.Sum(f => new FileInfo(f).Length);
+
+            // The last point at which Cancel stores nothing: after this the rows commit and the files move into place.
+            token.ThrowIfCancellationRequested();
+            var reconstructionId = SimulationManager.CompleteAcquisition(job.StudyId, rawBytes, fingerprint, clock.Elapsed.TotalSeconds, reconstruction, job.By);
+            return Publish(job, reconstructionId, reconstruction.Uid) ?? Outcome.Done(result);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            store.DiscardStaged(job.StudyUid);
+            ReturnToDraft(job);
+            return Outcome.Cancel;
+        }
+        catch (Exception e)
+        {
+            LogService.Error($"Simulation of study {job.StudyUid} failed", e);
+            store.DiscardStaged(job.StudyUid);
+            TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, e.Message, job.By));
+            return Outcome.Fail(e);
+        }
+    }
+
+    /// <summary>Moves the staged files into place after the rows committed; on failure undoes the rows (null when it worked).</summary>
+    private static Outcome? Publish(Job job, int reconstructionId, string reconstructionUid)
+    {
+        try
+        {
+            job.Store.PublishStaged(job.StudyUid);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SimulationStorageException)
+        {
+            LogService.Error($"The files of simulated study {job.StudyUid} could not be moved into place", e);
+            job.Store.DiscardStaged(job.StudyUid);
+            job.Store.DeleteReconstructionFolder(reconstructionUid);
+            var text = "The simulated images could not be moved into place: " + e.Message;
+            TryWrite(job, "undo the completed study", () => SimulationManager.UndoCompletion(job.StudyId, reconstructionId, text, job.By));
+            return Outcome.Fail(text);
+        }
+    }
+
+    /// <summary>A cancelled acquisition stores nothing: its study goes back to Draft (for the account that started it).</summary>
+    private static void ReturnToDraft(Job job) =>
+        TryWrite(job, "return the study to Draft", () => SimulationManager.ReturnToDraft(job.StudyId, job.By));
+
+    /// <summary>A write after the run; the study may be gone (deleted, or a restored database), so a failure is logged.</summary>
+    private static void TryWrite(Job job, string what, Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            LogService.Warn($"Simulation job {job.Id} could not {what} (study {job.StudyUid})", e);
+        }
+    }
+
+    /// <summary>The default reconstruction of an acquisition: the recipe's method and kernel, named "FBP Standard" and so on.</summary>
+    private static SimulationReconstruction DefaultReconstruction(CtAcquisitionRequest request, CtImageVolume volume) => new()
+    {
+        Uid = SyncUid.New(),
+        Name = $"{volume.Method} {volume.Kernel}".Trim(),
+        IsDefault = true,
+        ParametersJson = JsonSerializer.Serialize(new
+        {
+            method = volume.Method, kernel = volume.Kernel, matrix = request.Recipe.Matrix, fieldOfViewMm = request.FieldOfViewMm,
+        }),
+    };
+
+    /// <summary>The raw data file: the noise-free projections, their detector-row positions, the seed and the fingerprint. Returns its size, bytes.</summary>
+    private static long WriteRawData(string file, Sinogram raw, CtAcquisitionResult result)
+    {
+        using var fingerprint = JsonDocument.Parse(result.Fingerprint.ToJson());
+        var metadata = JsonSerializer.Serialize(new { kind = "raw-data", rowZMm = raw.RowZMm, seed = result.Fingerprint.Seed, fingerprint = fingerprint.RootElement });
+        using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
+            OsimWriter.Write(stream, OsimData.FromSinogram(raw, metadata));
+        return new FileInfo(file).Length;
+    }
+
+    private static string PatientPosition(PhantomPlacement placement) => placement.Orientation == PatientOrientation.FeetFirst ? "FFS" : "HFS";
+}

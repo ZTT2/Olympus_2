@@ -32,16 +32,31 @@ public static partial class SimulationManager
     /// Returns its id.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
-    public static int AddReconstruction(SimulationReconstruction reconstruction)
+    public static int AddReconstruction(SimulationReconstruction reconstruction) => AddReconstruction(reconstruction, GlobalConfig.currentUser);
+
+    /// <summary>Registers a reconstruction for <paramref name="by"/> (a simulation job's captured account); otherwise as <see cref="AddReconstruction(SimulationReconstruction)"/>.</summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    public static int AddReconstruction(SimulationReconstruction reconstruction, User? by)
     {
         ArgumentNullException.ThrowIfNull(reconstruction);
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureCanEdit(by);
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        var apply = InsertReconstruction(tx, reconstruction);
+        tx.Commit();
+        return apply();
+    }
+
+    /// <summary>
+    /// Inserts a reconstruction row inside the caller's transaction (name checked, Uid and folder set, default rule applied) and
+    /// returns what fills in <paramref name="reconstruction"/> once the transaction has committed (returns the new id).
+    /// </summary>
+    private static Func<int> InsertReconstruction(SqliteTransaction tx, SimulationReconstruction reconstruction)
+    {
         var name = SimulationText.Name(reconstruction.Name, MaxReconstructionNameLength, EmptyReconstructionNameMessage, LongReconstructionNameMessage);
         var uid = string.IsNullOrWhiteSpace(reconstruction.Uid) ? SyncUid.New() : reconstruction.Uid.Trim();
         var path = SimulationStore.StoredReconstructionPath(uid);
         var now = DateTime.UtcNow;
-        using var c = Db.Open();
-        using var tx = c.BeginTransaction();
         if (Db.ScalarLong(tx, "SELECT COUNT(*) FROM SimulatedStudies WHERE ID = $s", ("$s", reconstruction.StudyId)) == 0)
             throw new InvalidOperationException(NotFoundMessage);
         var isDefault = reconstruction.IsDefault
@@ -54,14 +69,16 @@ public static partial class SimulationManager
                                         """,
             ("$uid", uid), ("$s", reconstruction.StudyId), ("$name", name), ("$params", Json(reconstruction.ParametersJson)), ("$path", path),
             ("$default", isDefault), ("$size", reconstruction.SizeBytes), ("$files", reconstruction.FileCount), ("$now", now));
-        tx.Commit();
-        reconstruction.Id = id;
-        reconstruction.Uid = uid;
-        reconstruction.Name = name;
-        reconstruction.Path = path;
-        reconstruction.IsDefault = isDefault;
-        reconstruction.CreatedAt = now;
-        return id;
+        return () =>
+        {
+            reconstruction.Id = id;
+            reconstruction.Uid = uid;
+            reconstruction.Name = name;
+            reconstruction.Path = path;
+            reconstruction.IsDefault = isDefault;
+            reconstruction.CreatedAt = now;
+            return id;
+        };
     }
 
     /// <summary>Makes a reconstruction its study's default (the one opened first).</summary>
