@@ -1,28 +1,66 @@
 namespace Olympus.Simulation.Physics.Ct;
 
 /// <summary>
-/// The detected spectrum per detector channel for the analytic projector: shared energies (keV) and, per channel, weights that sum to 1.
-/// For an energy-integrating detector the weight of a bin is E·φ_channel(E) normalised (<see cref="EnergyIntegrating"/>).
+/// The detected spectrum per detector channel for the analytic projector: per channel, energies (keV) and weights that sum to 1. A
+/// spectrum from a 1 keV grid shares one energy list across channels (<see cref="HasSharedEnergies"/>); a spectrum reduced by
+/// <see cref="SpectralQuadrature"/> has its own nodes per channel. For an energy-integrating detector the weight of a bin is
+/// E·φ_channel(E) normalised (<see cref="EnergyIntegrating"/>).
 /// </summary>
 public sealed class ProjectorSpectrum
 {
-    private readonly double[] _energies;
+    private readonly double[]? _sharedEnergies;
+    private readonly double[][] _energies; // [channel] (every entry is _sharedEnergies when shared)
     private readonly double[][] _weights;
 
-    private ProjectorSpectrum(double[] energies, double[][] weights)
+    private ProjectorSpectrum(double[]? sharedEnergies, double[][] energies, double[][] weights)
     {
+        _sharedEnergies = sharedEnergies;
         _energies = energies;
         _weights = weights;
     }
 
-    /// <summary>Energies, keV.</summary>
-    public IReadOnlyList<double> EnergiesKeV => _energies;
+    private ProjectorSpectrum(double[] energies, double[][] weights)
+        : this(energies, Enumerable.Repeat(energies, weights.Length).ToArray(), weights)
+    {
+    }
+
+    /// <summary>True when every channel uses the same energies (<see cref="EnergiesKeV"/>).</summary>
+    public bool HasSharedEnergies => _sharedEnergies is not null;
+
+    /// <summary>The energies shared by every channel, keV; empty when each channel has its own nodes (see <see cref="ChannelEnergiesKeV"/>).</summary>
+    public IReadOnlyList<double> EnergiesKeV => _sharedEnergies ?? [];
 
     /// <summary>Number of channels.</summary>
     public int Channels => _weights.Length;
 
+    /// <summary>Energies of channel <paramref name="channel"/>, keV, one per weight.</summary>
+    public ReadOnlySpan<double> ChannelEnergiesKeV(int channel) => _energies[channel];
+
     /// <summary>Weights of channel <paramref name="channel"/>, one per energy, summing to 1.</summary>
     public ReadOnlySpan<double> Weights(int channel) => _weights[channel];
+
+    /// <summary>The largest number of energies of any channel.</summary>
+    public int MaxEnergiesPerChannel => _energies.Max(e => e.Length);
+
+    /// <summary>A spectrum with its own energies (keV) and weights per channel; weights are normalised to sum 1.</summary>
+    public static ProjectorSpectrum PerChannel(IReadOnlyList<double[]> energiesKeV, IReadOnlyList<double[]> weights)
+    {
+        ArgumentNullException.ThrowIfNull(energiesKeV);
+        ArgumentNullException.ThrowIfNull(weights);
+        if (energiesKeV.Count == 0 || energiesKeV.Count != weights.Count)
+            throw new ArgumentException("Every channel needs energies and weights.", nameof(weights));
+        var e = new double[energiesKeV.Count][];
+        var w = new double[energiesKeV.Count][];
+        for (int c = 0; c < e.Length; c++)
+        {
+            if (energiesKeV[c].Length == 0 || energiesKeV[c].Length != weights[c].Length)
+                throw new ArgumentException($"Channel {c}: energies and weights must be non-empty and the same length.", nameof(weights));
+            if (energiesKeV[c].Any(x => !(x > 0.0) || !double.IsFinite(x))) throw new ArgumentException("Energies must be positive (keV).", nameof(energiesKeV));
+            e[c] = energiesKeV[c].ToArray();
+            w[c] = Normalised(weights[c], nameof(weights));
+        }
+        return new ProjectorSpectrum(null, e, w);
+    }
 
     /// <summary>One energy for every channel (weight 1).</summary>
     public static ProjectorSpectrum Monoenergetic(double keV, int channels) => Shared([keV], [1.0], channels);
@@ -70,8 +108,11 @@ public sealed class ProjectorSpectrum
 /// </summary>
 public sealed class Sinogram
 {
-    internal Sinogram(IReadOnlyList<double> rowZMm, int views, int channels)
+    /// <summary>Creates an all-zero sinogram for detector rows at isocentre z <paramref name="rowZMm"/> (mm).</summary>
+    public Sinogram(IReadOnlyList<double> rowZMm, int views, int channels)
     {
+        ArgumentNullException.ThrowIfNull(rowZMm);
+        if (rowZMm.Count == 0 || views < 1 || channels < 1) throw new ArgumentException("A sinogram needs at least one row, view and channel.", nameof(rowZMm));
         RowZMm = rowZMm.ToArray();
         Views = views;
         Channels = channels;
@@ -93,5 +134,14 @@ public sealed class Sinogram
     /// <summary>The value at (<paramref name="row"/>, <paramref name="view"/>, <paramref name="channel"/>).</summary>
     public float this[int row, int view, int channel] => Values[Index(row, view, channel)];
 
-    internal long Index(int row, int view, int channel) => ((long)row * Views + view) * Channels + channel;
+    /// <summary>The flat index of (<paramref name="row"/>, <paramref name="view"/>, <paramref name="channel"/>) in <see cref="Values"/>.</summary>
+    public long Index(int row, int view, int channel) => ((long)row * Views + view) * Channels + channel;
+
+    /// <summary>A deep copy.</summary>
+    public Sinogram Clone()
+    {
+        var copy = new Sinogram(RowZMm, Views, Channels);
+        Values.AsSpan().CopyTo(copy.Values);
+        return copy;
+    }
 }

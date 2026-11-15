@@ -1,0 +1,70 @@
+namespace Olympus.Simulation.Compute;
+
+/// <summary>Where the simulation's operators run.</summary>
+public enum ComputePolicy
+{
+    /// <summary>The GPU when a factory is given and a device is available, else the CPU.</summary>
+    Auto,
+    /// <summary>Always the CPU.</summary>
+    CpuOnly,
+    /// <summary>The GPU, failing when none is available.</summary>
+    GpuRequired,
+}
+
+/// <summary>The back end an operator runs on.</summary>
+public enum ComputeBackend
+{
+    /// <summary>Managed CPU code (multi-threaded).</summary>
+    Cpu,
+    /// <summary>A GPU device (Olympus.Simulation.Gpu, Phase 7).</summary>
+    Gpu,
+}
+
+/// <summary>
+/// Creates GPU devices for the simulation. Declared here so the core library can accept one; implemented in Olympus.Simulation.Gpu
+/// (Phase 7). Until then no implementation exists and every operator runs on the CPU.
+/// </summary>
+public interface IGpuDeviceFactory
+{
+    /// <summary>Human-readable name of the factory (e.g. the GPU API).</summary>
+    string Name { get; }
+
+    /// <summary>True when a usable device is present.</summary>
+    bool IsAvailable { get; }
+}
+
+/// <summary>The compute choice of one simulation run (plan §2.4).</summary>
+/// <param name="Policy">Where the operators run.</param>
+/// <param name="Gpu">The GPU device factory, or null for CPU only.</param>
+/// <param name="MaxThreads">At most this many CPU threads (≤ 0 = all cores); no result depends on it.</param>
+public sealed record ComputeOptions(ComputePolicy Policy, IGpuDeviceFactory? Gpu, int MaxThreads)
+{
+    /// <summary>Auto policy, no GPU, all cores.</summary>
+    public static ComputeOptions Default { get; } = new(ComputePolicy.Auto, null, 0);
+}
+
+/// <summary>The operators of one run, resolved from <see cref="ComputeOptions"/> by <see cref="ComputeResolver.Resolve"/>.</summary>
+public sealed record OperatorSet(IForwardProjector ForwardProjector, IPhotonTransport PhotonTransport, IDetectorResponse DetectorResponse,
+    INoiseOperator Noise, IBackprojector Backprojector);
+
+/// <summary>
+/// The one entry point that turns <see cref="ComputeOptions"/> into an <see cref="OperatorSet"/> (named ComputeResolver, not Compute, so
+/// that it does not clash with this namespace inside Olympus.Simulation).
+/// </summary>
+public static class ComputeResolver
+{
+    /// <summary>
+    /// The operators for <paramref name="options"/>. With no GPU factory (or no device under <see cref="ComputePolicy.Auto"/>) every
+    /// operator is the CPU one; <see cref="ComputePolicy.GpuRequired"/> without a device throws. GPU operators arrive in Phase 7, so a
+    /// present device still yields CPU operators for now.
+    /// </summary>
+    public static OperatorSet Resolve(ComputeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        bool gpu = options.Policy != ComputePolicy.CpuOnly && options.Gpu is { IsAvailable: true };
+        if (options.Policy == ComputePolicy.GpuRequired && !gpu)
+            throw new InvalidOperationException("A GPU was required but no GPU device is available.");
+        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new PassThroughPhotonTransport(), new PassThroughDetectorResponse(),
+            new PlaceholderQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
+    }
+}

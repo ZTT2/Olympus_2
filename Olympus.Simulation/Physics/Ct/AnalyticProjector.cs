@@ -40,8 +40,9 @@ public sealed partial class AnalyticProjector
 
     private readonly ProjectedRegion[] _regions;
     private readonly string[] _materialKeys;
-    private readonly double[][] _muPerMm; // [material][energy]
-    private readonly double[] _worldMuPerMm; // [energy]
+    private readonly double[][][] _muPerMm; // [energy group][material][energy]
+    private readonly double[][] _worldMuPerMm; // [energy group][energy]
+    private readonly int[] _groupOfChannel; // a shared spectrum has one energy group, a reduced one a group per channel
     private readonly ProjectorSpectrum _spectrum;
     private readonly SubRayPattern _pattern;
     private readonly double[] _subRayWeights; // [focal * DetectorCount + detector]
@@ -85,8 +86,18 @@ public sealed partial class AnalyticProjector
             return new ProjectedRegion(r.Solid, r.Bounds, IndexOf(label.MaterialKey), label.DensityScale);
         }).ToArray();
         _materialKeys = keys.ToArray();
-        _muPerMm = _materialKeys.Select(k => MuPerMm(materials.Resolve(k), spectrum.EnergiesKeV)).ToArray();
-        _worldMuPerMm = MuPerMm(materials.Resolve(worldKey), spectrum.EnergiesKeV);
+        PhantomMaterial[] resolved = _materialKeys.Select(materials.Resolve).ToArray();
+        PhantomMaterial world = materials.Resolve(worldKey);
+        int groups = spectrum.HasSharedEnergies ? 1 : spectrum.Channels;
+        _groupOfChannel = Enumerable.Range(0, spectrum.Channels).Select(c => spectrum.HasSharedEnergies ? 0 : c).ToArray();
+        _muPerMm = new double[groups][][];
+        _worldMuPerMm = new double[groups][];
+        Parallel.For(0, groups, new ParallelOptions { MaxDegreeOfParallelism = Threads(_options) }, g =>
+        {
+            double[] energies = spectrum.ChannelEnergiesKeV(g).ToArray();
+            _muPerMm[g] = resolved.Select(m => MuPerMm(m, energies)).ToArray();
+            _worldMuPerMm[g] = MuPerMm(world, energies);
+        });
     }
 
     /// <summary>The gantry geometry.</summary>
@@ -96,7 +107,10 @@ public sealed partial class AnalyticProjector
     public SubRayPattern Pattern => _pattern;
 
     /// <summary>Projects every view and channel of the geometry for detector rows at isocentre z positions <paramref name="rowZMm"/> (mm).</summary>
-    public Sinogram Project(IReadOnlyList<double> rowZMm, CancellationToken cancellationToken = default)
+    public Sinogram Project(IReadOnlyList<double> rowZMm, CancellationToken cancellationToken = default) => Project(rowZMm, null, cancellationToken);
+
+    /// <summary>As <see cref="Project(IReadOnlyList{double}, CancellationToken)"/>, reporting the fraction of view chunks done (0–1) to <paramref name="progress"/>.</summary>
+    public Sinogram Project(IReadOnlyList<double> rowZMm, IProgress<double>? progress, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(rowZMm);
         if (rowZMm.Count == 0) throw new ArgumentException("At least one detector row is needed.", nameof(rowZMm));
@@ -104,9 +118,11 @@ public sealed partial class AnalyticProjector
         int chunks = (Geometry.ViewsPerRotation + _options.ViewsPerChunk - 1) / _options.ViewsPerChunk;
         var po = new ParallelOptions
         {
-            MaxDegreeOfParallelism = _options.MaxDegreeOfParallelism > 0 ? _options.MaxDegreeOfParallelism : Environment.ProcessorCount,
+            MaxDegreeOfParallelism = Threads(_options),
             CancellationToken = cancellationToken,
         };
+        ProjectedRegion[][] byRow = rowZMm.Select(RegionsAtZ).ToArray();
+        int done = 0;
         Parallel.For(0, chunks, po, chunk =>
         {
             var scratch = new Scratch(_materialKeys.Length);
@@ -116,8 +132,9 @@ public sealed partial class AnalyticProjector
                 po.CancellationToken.ThrowIfCancellationRequested();
                 for (int row = 0; row < rowZMm.Count; row++)
                     for (int c = 0; c < Geometry.Channels; c++)
-                        sino.Values[sino.Index(row, view, c)] = (float)ProjectRay(view, c, rowZMm[row], scratch);
+                        sino.Values[sino.Index(row, view, c)] = (float)ProjectRay(view, c, rowZMm[row], byRow[row], scratch);
             }
+            progress?.Report((double)Interlocked.Increment(ref done) / chunks);
         });
         return sino;
     }
@@ -127,21 +144,27 @@ public sealed partial class AnalyticProjector
     {
         if (view < 0 || view >= Geometry.ViewsPerRotation) throw new ArgumentOutOfRangeException(nameof(view), view, "No such view.");
         if (channel < 0 || channel >= Geometry.Channels) throw new ArgumentOutOfRangeException(nameof(channel), channel, "No such channel.");
-        return ProjectRay(view, channel, zMm, new Scratch(_materialKeys.Length));
+        return ProjectRay(view, channel, zMm, RegionsAtZ(zMm), new Scratch(_materialKeys.Length));
     }
 
     /// <summary>Per-material chord lengths (mm) of the segment [0, <paramref name="lengthMm"/>] of <paramref name="ray"/>, after priority resolution; the world material is not listed.</summary>
     public IReadOnlyList<MaterialChord> MaterialChords(in Ray ray, double lengthMm)
     {
         var s = new Scratch(_materialKeys.Length);
-        Trace(ray, lengthMm, s);
+        Trace(ray, lengthMm, _regions, s);
         var result = new List<MaterialChord>();
         for (int m = 0; m < _materialKeys.Length; m++)
             if (s.Length[m] > 0.0) result.Add(new MaterialChord(_materialKeys[m], s.Length[m], s.Weighted[m]));
         return result;
     }
 
-    private double ProjectRay(int view, int channel, double zMm, Scratch s)
+    /// <summary>
+    /// The regions whose bounds contain the plane z = <paramref name="zMm"/> (in winning order). Every ray of a detector row lies in its
+    /// plane (no cone angle), so the others can never be hit: dropping them changes no value, only the time.
+    /// </summary>
+    private ProjectedRegion[] RegionsAtZ(double zMm) => _regions.Where(r => !r.Bounds.IsEmpty && r.Bounds.Min.Z <= zMm && zMm <= r.Bounds.Max.Z).ToArray();
+
+    private double ProjectRay(int view, int channel, double zMm, ProjectedRegion[] regions, Scratch s)
     {
         double gamma = Geometry.ChannelAngleRad(channel);
         ReadOnlySpan<double> w = _spectrum.Weights(channel);
@@ -153,28 +176,32 @@ public sealed partial class AnalyticProjector
             {
                 Vec3 to = Geometry.DetectorPoint(view, gamma + _pattern.DetectorOffsetsRad[d], zMm);
                 (Ray ray, double length) = FanBeamGeometry.RayBetween(from, to);
-                double covered = Trace(ray, length, s);
-                intensity += _subRayWeights[f * _pattern.DetectorCount + d] * Transmission(w, covered, s);
+                double covered = Trace(ray, length, regions, s);
+                intensity += _subRayWeights[f * _pattern.DetectorCount + d] * Transmission(w, _groupOfChannel[channel], covered, s);
             }
         }
         return -Math.Log(intensity);
     }
 
     /// <summary>Σ_E w_E exp(−LI(E)) for the lengths in <paramref name="s"/>.</summary>
-    private double Transmission(ReadOnlySpan<double> w, double coveredMm, Scratch s)
+    private double Transmission(ReadOnlySpan<double> w, int group, double coveredMm, Scratch s)
     {
+        double[][] mu = _muPerMm[group];
+        double[] worldMu = _worldMuPerMm[group];
         int active = 0;
         for (int m = 0; m < s.Weighted.Length; m++) if (s.Weighted[m] > 0.0) s.Active[active++] = m;
         double sum = 0.0;
         for (int e = 0; e < w.Length; e++)
         {
             if (w[e] == 0.0) continue;
-            double li = -_worldMuPerMm[e] * coveredMm;
-            for (int k = 0; k < active; k++) li += _muPerMm[s.Active[k]][e] * s.Weighted[s.Active[k]];
+            double li = -worldMu[e] * coveredMm;
+            for (int k = 0; k < active; k++) li += mu[s.Active[k]][e] * s.Weighted[s.Active[k]];
             sum += w[e] * Math.Exp(-li);
         }
         return sum;
     }
+
+    private static int Threads(ProjectorOptions o) => o.MaxDegreeOfParallelism > 0 ? o.MaxDegreeOfParallelism : Environment.ProcessorCount;
 
     private static double[] MuPerMm(PhantomMaterial m, IReadOnlyList<double> energies) =>
         energies.Select(e => MaterialMixing.LinearAttenuationPerCm(m, e) / MmPerCm).ToArray();

@@ -9,13 +9,13 @@ public sealed partial class AnalyticProjector
     /// Fills the scratch lengths for the segment [0, <paramref name="lengthMm"/>]: regions are visited in winning order; each keeps only
     /// the part of its intervals not already covered by a higher-priority region. Returns the total length covered by regions (mm).
     /// </summary>
-    private double Trace(in Ray ray, double lengthMm, Scratch s)
+    private static double Trace(in Ray ray, double lengthMm, ProjectedRegion[] regions, Scratch s)
     {
         Array.Clear(s.Length);
         Array.Clear(s.Weighted);
         s.Covered.Clear();
         double covered = 0.0;
-        foreach (ProjectedRegion r in _regions)
+        foreach (ProjectedRegion r in regions)
         {
             if (!SegmentHitsBox(ray, lengthMm, r.Bounds)) continue;
             s.Hits.Clear();
