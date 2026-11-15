@@ -83,6 +83,18 @@ public partial class Phase5ValidationPhysicsTests
         return (mean, Math.Sqrt(Math.Max(0, (sum2 - n * mean * mean) / (n - 1))));
     }
 
+    /// <summary>SD of the pixel-wise difference <paramref name="a"/> − <paramref name="b"/> within <paramref name="radiusMm"/> of the centre of slice z (with b the noise-free twin of a: a's noise without the image's structure).</summary>
+    private static double DifferenceSd(CtImageVolume a, CtImageVolume b, double z, double radiusMm)
+    {
+        int s = SliceAt(a, z), t = SliceAt(b, z);
+        var d = new List<double>();
+        for (int row = 0; row < a.Rows; row++)
+            for (int col = 0; col < a.Columns; col++)
+                if (X(a, col) * X(a, col) + Y(a, row) * Y(a, row) < radiusMm * radiusMm) d.Add(a.At(s, row, col) - b.At(t, row, col));
+        double mean = d.Average();
+        return Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / (d.Count - 1));
+    }
+
     /// <summary>Bilinear sample of slice z at (x, y) mm.</summary>
     private static double Sample(CtImageVolume v, double z, double x, double y)
     {
@@ -133,12 +145,33 @@ public partial class Phase5ValidationPhysicsTests
         return (centre, edges);
     }
 
-    /// <summary>Modulation threshold for a visible bar pattern: 5 % of the ideal square wave's fundamental (see the class summary).</summary>
-    private const double VisibleModulation = 0.05;
+    /// <summary>
+    /// Rose-type visibility factor: a bar pattern is visible when its bar–gap amplitude is at least this many times the pixel noise SD
+    /// of a uniform region of the same image (and it is not aliased, <see cref="AliasToleranceLpPerCm"/>). The Rose criterion asks for a
+    /// signal of about 3–5 noise SD; 3 is used because the noise is the single-pixel SD while the amplitude is averaged along the bars.
+    /// </summary>
+    private const double RoseFactor = 3.0;
+
+    /// <summary>A pattern is aliased when the dominant frequency of its profile differs from its own by more than this, lp/cm (half the 1 lp/cm step between neighbouring patterns).</summary>
+    private const double AliasToleranceLpPerCm = 0.5;
+
+    /// <summary>Frequency scan of the alias check: 1 to 20 lp/cm in steps of 0.02 lp/cm.</summary>
+    private const double ScanFromLpPerCm = 1.0, ScanToLpPerCm = 20.0, ScanStepLpPerCm = 0.02;
+
+    /// <summary>Half-width of the bar and gap samples around their centres, as a fraction of the bar width (the central half of each).</summary>
+    private const double BarSampleHalfFraction = 0.25;
 
     private const double BarHalfWindowMm = 6.0, BarHalfHeightMm = 3.0, BarStepMm = 0.02;
 
     private sealed record BarPattern(double LpPerCm, double CentreX, double CentreY, double DirX, double DirY);
+
+    /// <summary>One bar pattern's measurement: bar–gap amplitude (HU), the profile's dominant frequency (lp/cm), the noise SD it is judged against and the verdict.</summary>
+    private sealed record BarVisibility(double LpPerCm, double AmplitudeHu, double MeasuredLpPerCm, double NoiseSdHu)
+    {
+        public bool Aliased => Math.Abs(MeasuredLpPerCm - LpPerCm) > AliasToleranceLpPerCm;
+
+        public bool Visible => AmplitudeHu >= RoseFactor * NoiseSdHu && !Aliased;
+    }
 
     private static List<BarPattern> BarPatterns() => Acr.AllRegions
         .Where(r => r.Id.StartsWith("m4/bars-", StringComparison.Ordinal) && !r.Id.Contains("-bar-", StringComparison.Ordinal))
@@ -149,10 +182,15 @@ public partial class Phase5ValidationPhysicsTests
             return new BarPattern(f, t.TranslationMm.X, -t.TranslationMm.Y, Math.Cos(turn), -Math.Sin(turn));
         }).OrderBy(p => p.LpPerCm).ToList();
 
-    /// <summary>Modulation per bar pattern of slice z: Hann-windowed amplitude at the bar frequency over the ideal square wave's (2/π)·ΔHU.</summary>
-    private static List<(double LpPerCm, double Modulation)> BarModulation(CtImageVolume v, double z, double contrastHu)
+    /// <summary>
+    /// Per bar pattern of slice z: the profile across the bars (averaged over ±3 mm along them, sampled every 0.02 mm over ±6 mm), the
+    /// bar–gap amplitude = mean over the central half of each bar minus mean over the central half of each gap between bars (bar and gap
+    /// centres from the generator's layout, bar i at (i − (n − 1)/2)·2w), and the profile's dominant frequency (Hann-windowed amplitude
+    /// spectrum scanned from 1 to 20 lp/cm); <paramref name="noiseSdHu"/> is the pixel noise SD of a uniform region of the same image.
+    /// </summary>
+    private static List<BarVisibility> Bars(CtImageVolume v, double z, double noiseSdHu)
     {
-        var result = new List<(double, double)>();
+        var result = new List<BarVisibility>();
         int n = (int)Math.Round(2 * BarHalfWindowMm / BarStepMm) + 1, across = (int)Math.Round(2 * BarHalfHeightMm / BarStepMm) + 1;
         foreach (BarPattern p in BarPatterns())
         {
@@ -167,27 +205,49 @@ public partial class Phase5ValidationPhysicsTests
                 }
                 profile[k] = sum / across;
             }
-            double f = p.LpPerCm / 10.0, mean = profile.Average(), re = 0, im = 0, gain = 0;
+            double width = Olympus.Simulation.Phantoms.Generators.BarPatternGenerator.BarWidthMm(p.LpPerCm);
+            int bars = Olympus.Simulation.Phantoms.Generators.BarPatternGenerator.BarsPerSquare(p.LpPerCm, Olympus.Simulation.Phantoms.BuiltIns.AcrCt464.BarSquareMm);
+            var bar = new List<double>();
+            var gap = new List<double>();
             for (int k = 0; k < n; k++)
             {
-                double u = -BarHalfWindowMm + k * BarStepMm, hann = 0.5 * (1 + Math.Cos(Math.PI * u / BarHalfWindowMm));
-                re += hann * (profile[k] - mean) * Math.Cos(2 * Math.PI * f * u);
-                im += hann * (profile[k] - mean) * Math.Sin(2 * Math.PI * f * u);
-                gain += hann;
+                double u = -BarHalfWindowMm + k * BarStepMm, x = u / (2 * width) + (bars - 1) / 2.0; // bar i centred at x = i, gap at i + ½
+                double nearest = Math.Round(x * 2) / 2;
+                if (Math.Abs(x - nearest) * 2 * width > BarSampleHalfFraction * width || nearest < 0 || nearest > bars - 1) continue;
+                (nearest == Math.Floor(nearest) ? bar : gap).Add(profile[k]);
             }
-            result.Add((p.LpPerCm, 2 * Math.Sqrt(re * re + im * im) / gain / (2.0 / Math.PI * contrastHu)));
+            result.Add(new BarVisibility(p.LpPerCm, bar.Average() - gap.Average(), DominantLpPerCm(profile), noiseSdHu));
         }
         return result;
     }
 
-    /// <summary>Limiting resolution: the highest frequency below which every pattern is visible (modulation ≥ the threshold), lp/cm (0 if none).</summary>
-    private static double Limiting(List<(double LpPerCm, double Modulation)> m)
+    /// <summary>The frequency (lp/cm) of the largest Hann-windowed amplitude of the mean-removed profile, scanned from 1 to 20 lp/cm.</summary>
+    private static double DominantLpPerCm(double[] profile)
+    {
+        double mean = profile.Average(), best = 0, bestF = 0;
+        for (double lpcm = ScanFromLpPerCm; lpcm <= ScanToLpPerCm + 1e-9; lpcm += ScanStepLpPerCm)
+        {
+            double f = lpcm / 10.0, re = 0, im = 0;
+            for (int k = 0; k < profile.Length; k++)
+            {
+                double u = -BarHalfWindowMm + k * BarStepMm, hann = 0.5 * (1 + Math.Cos(Math.PI * u / BarHalfWindowMm));
+                re += hann * (profile[k] - mean) * Math.Cos(2 * Math.PI * f * u);
+                im += hann * (profile[k] - mean) * Math.Sin(2 * Math.PI * f * u);
+            }
+            double a = re * re + im * im;
+            if (a > best) (best, bestF) = (a, lpcm);
+        }
+        return bestF;
+    }
+
+    /// <summary>Limiting resolution: the highest frequency below which every pattern is visible (<see cref="BarVisibility.Visible"/>), lp/cm (0 if none).</summary>
+    private static double Limiting(List<BarVisibility> bars)
     {
         double limit = 0;
-        foreach ((double f, double mod) in m.OrderBy(x => x.LpPerCm))
+        foreach (BarVisibility b in bars.OrderBy(x => x.LpPerCm))
         {
-            if (mod < VisibleModulation) break;
-            limit = f;
+            if (!b.Visible) break;
+            limit = b.LpPerCm;
         }
         return limit;
     }

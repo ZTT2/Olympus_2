@@ -36,10 +36,10 @@ public sealed record ScatterFingerprint
     /// <summary>The anti-scatter grid ("none" without one).</summary>
     public required string Grid { get; init; }
 
-    /// <summary>SHA-256 of the kernel table's key, when a table was used.</summary>
+    /// <summary>SHA-256 of the kernel tables' keys (sorted, joined), when tables were used (one per object length of the rotations).</summary>
     public string? KernelTableKeySha256 { get; init; }
 
-    /// <summary>The kernel table's fitted amplitude factor, when a table was used.</summary>
+    /// <summary>The mean fitted amplitude factor of the kernel tables used, when tables were used.</summary>
     public double? KernelAmplitudeFactor { get; init; }
 
     /// <summary>Rotations of the scatter stage (empty when it was off).</summary>

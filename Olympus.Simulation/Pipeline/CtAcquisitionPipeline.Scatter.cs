@@ -22,6 +22,8 @@ public sealed record ScatterStageResult(Sinogram Signal, IReadOnlyList<RotationS
 /// transmission T = t + s (t the analytic primary through the transport grid): per sparse view the iterated kernel estimate ŝ(T)
 /// (<see cref="ScatterCorrection.EstimateScatter"/>, the unit's kernel tables with the same grid), interpolated like s and subtracted
 /// before the log, I_c = max(I − ŝ, f·I). With the scatter stage off there is nothing to correct and the correction does not apply.
+/// The kernel tables follow each rotation's object length along z (<see cref="KernelScatter.ObjectExtent"/>), so a rotation at the end of
+/// a phantom and one in its middle may use different tables.
 /// </summary>
 public sealed partial class CtAcquisitionPipeline
 {
@@ -35,10 +37,10 @@ public sealed partial class CtAcquisitionPipeline
     {
         int samples = run.Request.Recipe.SliceProfileSamples;
         if (samples < 1) throw new ArgumentOutOfRangeException(nameof(run), samples, "SliceProfileSamples must be at least 1.");
-        if (samples == 1) return _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, run.SlicesZMm), progress, run.CancellationToken);
+        if (samples == 1) return ProjectSharingZInvariantRows(run, run.SlicesZMm, progress);
         double t = run.SliceThicknessMm;
         double[] rows = run.SlicesZMm.SelectMany(z => Enumerable.Range(0, samples).Select(k => z + t * ((k + 0.5) / samples - 0.5))).ToArray();
-        Sinogram fine = _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, rows), progress, run.CancellationToken);
+        Sinogram fine = ProjectSharingZInvariantRows(run, rows, progress);
         var result = new Sinogram(run.SlicesZMm, fine.Views, fine.Channels);
         Parallel.For(0, run.SlicesZMm.Length * fine.Views, i =>
         {
@@ -50,6 +52,23 @@ public sealed partial class CtAcquisitionPipeline
                 result.Values[result.Index(slice, view, c)] = (float)-Math.Log(sum / samples);
             }
         });
+        return result;
+    }
+
+    /// <summary>
+    /// Projects <paramref name="rowsZMm"/> casting only one row per z-invariant cross-section (<see cref="ZInvariantRows"/>) and copying
+    /// it to the rows that share it: bit-identical to casting every row.
+    /// </summary>
+    private Sinogram ProjectSharingZInvariantRows(RunContext run, IReadOnlyList<double> rowsZMm, IProgress<double> progress)
+    {
+        int[] representative = ZInvariantRows.Representatives(run.Request.Phantom, run.Request.Placement, rowsZMm);
+        int[] cast = representative.Distinct().Order().ToArray();
+        if (cast.Length == rowsZMm.Count) return _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, rowsZMm), progress, run.CancellationToken);
+        Sinogram unique = _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, cast.Select(i => rowsZMm[i]).ToArray()), progress, run.CancellationToken);
+        var result = new Sinogram(rowsZMm, unique.Views, unique.Channels);
+        int length = unique.Views * unique.Channels;
+        for (int row = 0; row < rowsZMm.Count; row++)
+            Array.Copy(unique.Values, unique.Index(Array.IndexOf(cast, representative[row]), 0, 0), result.Values, result.Index(row, 0, 0), length);
         return result;
     }
 
@@ -85,7 +104,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("grid", run.Grid?.Description ?? "no-grid").Add("detector", run.Request.Detector.Description)
             .Add("operator", OperatorText(_operators.PhotonTransport));
         if (recipe.Scatter == ScatterModel.MonteCarlo) key.Add("seed", (long)run.Request.Seed);
-        else key.Add("kernels", run.KernelSpec().Key);
+        else key.Add("kernels", run.KernelKeysText());
         return key.Hash();
     }
 
@@ -100,14 +119,14 @@ public sealed partial class CtAcquisitionPipeline
     private ScatterStageResult ComputeScatter(RunContext run, Sinogram primary, IProgress<double> progress)
     {
         CtAcquisitionRequest r = run.Request;
-        ScatterKernelTable? table = r.Recipe.Scatter == ScatterModel.Kernel ? run.KernelTable() : null;
-        List<(double CentreZMm, int[] Rows)> groups = RotationGroups(run.SlicesZMm, run.Rows * run.RowWidthMm, run.SliceThicknessMm);
+        List<(double CentreZMm, int[] Rows)> groups = run.RotationGroups();
         Sinogram result = primary.Clone();
         var rotations = new List<RotationScatter>();
         for (int g = 0; g < groups.Count; g++)
         {
             (double centre, int[] rows) = groups[g];
-            CompiledPhantom placed = CompiledPhantom.Compile(r.Phantom, r.Placement with { OffsetZMm = r.Placement.OffsetZMm - centre });
+            CompiledPhantom placed = run.PlacedAt(centre);
+            ScatterKernelTable? table = r.Recipe.Scatter == ScatterModel.Kernel ? run.KernelTable(centre) : null;
             var request = new ScatterRequest(placed, r.Materials, run.Geometry, run.Rows, run.RowWidthMm, run.Beam.AtFanAngle, run.ScatterResponse,
                 run.AcceptanceFor, r.Recipe.Scatter, r.Recipe.ScatterOptions, ScatterVoxelMm, unchecked(r.Seed + (ulong)g * RotationSeedStride), table);
             CtScatterResult estimate = _operators.PhotonTransport.Estimate(request, new ScaledProgress(progress, (double)g / groups.Count, 1.0 / groups.Count),
@@ -142,7 +161,7 @@ public sealed partial class CtAcquisitionPipeline
     {
         if (!UsesScatterCorrection(run)) return "none";
         ScatterCorrectionOptions o = run.Request.Recipe.ScatterCorrection;
-        return FormattableString.Invariant($"kernels={StageKey.Sha256(run.KernelSpec().Key)};iterations={o.Iterations};min={o.MinCorrectedFraction:R}");
+        return FormattableString.Invariant($"kernels={StageKey.Sha256(run.KernelKeysText())};iterations={o.Iterations};min={o.MinCorrectedFraction:R}");
     }
 
     /// <summary>The measured sinogram with the kernel scatter estimate of each rotation subtracted before the log (see the type).</summary>
@@ -151,10 +170,10 @@ public sealed partial class CtAcquisitionPipeline
         ScatterCorrectionOptions o = run.Request.Recipe.ScatterCorrection;
         if (o.Iterations < 1 || !(o.MinCorrectedFraction > 0 && o.MinCorrectedFraction < 1))
             throw new ArgumentOutOfRangeException(nameof(run), "Scatter correction iterations must be positive and the minimum fraction in (0, 1).");
-        ScatterKernelTable table = run.KernelTable();
         Sinogram result = measured.Clone();
         foreach (RotationScatter rotation in scatter.Rotations)
         {
+            ScatterKernelTable table = run.KernelTable(rotation.CentreZMm);
             CtScatterResult e = rotation.Estimate;
             var maps = new double[e.Views][];
             for (int v = 0; v < e.Views; v++)
@@ -175,8 +194,9 @@ public sealed partial class CtAcquisitionPipeline
 
     private sealed partial class RunContext
     {
-        private ScatterKernelSpec? _kernelSpec;
-        private ScatterKernelTable? _kernelTable;
+        private readonly Dictionary<double, (double BelowMm, double AboveMm)> _extents = [];
+        private readonly Dictionary<(double, double), ScatterKernelTable> _kernelTables = [];
+        private List<(double CentreZMm, int[] Rows)>? _groups;
 
         /// <summary>Detector rows of the unit (the scatter field).</summary>
         public int Rows { get; }
@@ -196,26 +216,52 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The unit's anti-scatter grid on a coarse detector (null without a grid).</summary>
         public Func<ArcScatterDetector, ScatterAcceptance>? AcceptanceFor => Grid is { } g ? det => GridAcceptance.For(det, g) : null;
 
-        /// <summary>The unit's kernel table spec at the request's kV, bowtie, detector and grid.</summary>
-        public ScatterKernelSpec KernelSpec() => _kernelSpec ??= new ScatterKernelSpec(Geometry, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponse,
+        /// <summary>The rotations of this run (<see cref="CtAcquisitionPipeline.RotationGroups"/> over the unit's field).</summary>
+        public List<(double CentreZMm, int[] Rows)> RotationGroups() =>
+            _groups ??= CtAcquisitionPipeline.RotationGroups(SlicesZMm, Rows * RowWidthMm, SliceThicknessMm);
+
+        /// <summary>The phantom placed with the rotation centre <paramref name="centreZMm"/> at z = 0.</summary>
+        public CompiledPhantom PlacedAt(double centreZMm) =>
+            CompiledPhantom.Compile(Request.Phantom, Request.Placement with { OffsetZMm = Request.Placement.OffsetZMm - centreZMm });
+
+        /// <summary>The object's water-equivalent length below and above the rotation centre (<see cref="KernelScatter.ObjectExtent"/>).</summary>
+        public (double BelowMm, double AboveMm) ExtentAt(double centreZMm)
+        {
+            if (!_extents.TryGetValue(centreZMm, out var extent)) _extents[centreZMm] = extent = KernelScatter.ObjectExtent(PlacedAt(centreZMm), Request.Materials);
+            return extent;
+        }
+
+        /// <summary>The unit's kernel table spec at the request's kV, bowtie, detector and grid, for the object length <paramref name="extent"/>.</summary>
+        public ScatterKernelSpec KernelSpec((double BelowMm, double AboveMm) extent) => new(Geometry, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponse,
             FormattableString.Invariant($"{UnitHash(Request.Unit)};kv={Request.Kv:R};bowtie={BowtieName};detector={Request.Detector.Description};response=first-moment"))
         {
             ChannelsPerBin = Request.Recipe.ScatterOptions.ChannelsPerBin,
             RowsPerBin = Request.Recipe.ScatterOptions.RowsPerBin,
             Acceptance = AcceptanceFor,
             AcceptanceKey = Grid is null ? "none" : Grid.Description + ":geometric",
+            ObjectBelowMm = extent.BelowMm,
+            ObjectAboveMm = extent.AboveMm,
         };
 
-        /// <summary>The kernel table of <see cref="KernelSpec"/> from the photon-transport operator (generated once per unit, beam and field).</summary>
-        public ScatterKernelTable KernelTable() => _kernelTable ??= _owner._operators.PhotonTransport.KernelTable(KernelSpec(), CancellationToken);
+        /// <summary>The keys of the kernel tables of every rotation, in rotation order (part of the scatter and correction keys).</summary>
+        public string KernelKeysText() => string.Join("|", RotationGroups().Select(g => KernelSpec(ExtentAt(g.CentreZMm)).Key));
+
+        /// <summary>The kernel table of the rotation centred at <paramref name="centreZMm"/> from the photon-transport operator (generated once per unit, beam, field and object length).</summary>
+        public ScatterKernelTable KernelTable(double centreZMm)
+        {
+            (double, double) extent = ExtentAt(centreZMm);
+            if (!_kernelTables.TryGetValue(extent, out ScatterKernelTable? table))
+                _kernelTables[extent] = table = _owner._operators.PhotonTransport.KernelTable(KernelSpec(extent), CancellationToken);
+            return table;
+        }
 
         public ScatterFingerprint ScatterFingerprint() => new()
         {
             Model = Request.Recipe.Scatter,
             Correction = UsesScatterCorrection(this),
             Grid = Grid?.Description ?? "none",
-            KernelTableKeySha256 = _kernelTable is null ? null : StageKey.Sha256(_kernelTable.Key),
-            KernelAmplitudeFactor = _kernelTable?.AmplitudeFactor,
+            KernelTableKeySha256 = _kernelTables.Count == 0 ? null : StageKey.Sha256(string.Join("|", _kernelTables.Values.Select(t => t.Key).Order(StringComparer.Ordinal))),
+            KernelAmplitudeFactor = _kernelTables.Count == 0 ? null : _kernelTables.Values.Average(t => t.AmplitudeFactor),
             Rotations = Scatter?.Rotations.Select(r => new RotationScatterFingerprint(r.CentreZMm, r.Rows.Select(i => SlicesZMm[i]).ToArray(),
                 r.Estimate.Views, r.Estimate.SigmaBins.ToArray(), r.Estimate.HistoriesPerView.ToArray(), r.Estimate.ProxyHu.ToArray())).ToArray() ?? [],
         };

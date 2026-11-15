@@ -76,7 +76,7 @@ public sealed class PhantomMaterialOverridesTests : IDisposable
                                 { "Key": "unobtainium", "DensityGPerCm3": 2.0 },
                                 { "Key": "water", "SpeedOfSoundMPerS": 1480 },
                                 { "Key": "water", "DensityGPerCm3": 1.1 },
-                                { "Key": "ldpe", "DensityGPerCm3": 0.93 },
+                                { "Key": "steel-bb", "DensityGPerCm3": 7.85 },
                                 { "Key": "solid-water-ct", "DensityGPerCm3": 1.02 },
                                 { "Key": "icru44-muscle", "DensityGPerCm3": -1 },
                                 { "Key": "icru44-adipose" },
@@ -86,7 +86,7 @@ public sealed class PhantomMaterialOverridesTests : IDisposable
         Assert.Contains(result.Problems, p => p.Contains("no built-in phantom material 'unobtainium'"));
         Assert.Contains(result.Problems, p => p.Contains("SpeedOfSoundMPerS") && p.Contains("can't add one"));
         Assert.Contains(result.Problems, p => p.Contains("listed more than once"));
-        Assert.Contains(result.Problems, p => p.Contains("(ldpe)") && p.Contains("not a cited value"));
+        Assert.Contains(result.Problems, p => p.Contains("(steel-bb)") && p.Contains("not a cited value"));
         Assert.Contains(result.Problems, p => p.Contains("(solid-water-ct)") && p.Contains("not a cited value"));
         Assert.Contains(result.Problems, p => p.Contains("positive number"));
         Assert.Contains(result.Problems, p => p.Contains("(icru44-adipose) changes nothing"));

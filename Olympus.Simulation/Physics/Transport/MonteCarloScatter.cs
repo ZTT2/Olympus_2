@@ -9,7 +9,8 @@ namespace Olympus.Simulation.Physics.Transport;
 /// k bins (weight N/k, unbiased) — angular density (Klein–Nishina·S or Thomson·F², per material) × attenuation exp(−Σ μ_m(E')·A_m)
 /// along a voxel march to the bin centre × cos(incidence)/r² × response(E'). The photon then survives with weight (μ_coh + μ_inc)/μ
 /// (photoelectric absorption by survival biasing), scatters with the sampled angle and continues; Russian roulette below a weight
-/// fraction. Each batch of histories draws from its own Philox stream (seed, view, batch) and fills its own tally; batches are summed
+/// fraction. Each batch of histories draws from its own Philox stream (seed, view, batch), each history from its own substream of it
+/// (so an A/B with the same seed is correlated history by history), and fills its own tally; batches are summed
 /// in batch order, so the result is bit-identical for a seed whatever the thread count.
 /// </summary>
 public sealed partial class MonteCarloScatter

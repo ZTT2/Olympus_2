@@ -32,8 +32,18 @@ public sealed record ScatterKernelSpec(FanBeamGeometry Geometry, int Rows, doubl
     /// <summary>Text of every parameter of <see cref="Acceptance"/> (part of the key; "none" without a grid).</summary>
     public string AcceptanceKey { get; init; } = "none";
 
-    /// <summary>The cache key (identity, field, binning, kernel grid, histories, grid and the physics data version).</summary>
+    /// <summary>
+    /// Water-equivalent length of the scanned object below the field centre along z, mm: the kernel and calibration water cylinders
+    /// reach this far below the pencil (<see cref="KernelScatter.ObjectExtent"/>; the default is <see cref="KernelScatter.ScatterReachMm"/>).
+    /// </summary>
+    public double ObjectBelowMm { get; init; } = KernelScatter.ScatterReachMm;
+
+    /// <summary>Water-equivalent length of the scanned object above the field centre along z, mm (see <see cref="ObjectBelowMm"/>).</summary>
+    public double ObjectAboveMm { get; init; } = KernelScatter.ScatterReachMm;
+
+    /// <summary>The cache key (identity, field, binning, kernel grid, histories, grid, object length and the physics data version).</summary>
     public string Key => string.Join(";", Identity, "grid=" + AcceptanceKey,
+        FormattableString.Invariant($"object={ObjectBelowMm:R}/{ObjectAboveMm:R}"),
         FormattableString.Invariant($"sid={Geometry.SourceToIsocentreMm};sdd={Geometry.SourceToDetectorMm};ch={Geometry.Channels};pitch={Geometry.ChannelPitchRad:R};q={Geometry.QuarterDetectorOffset}"),
         FormattableString.Invariant($"rows={Rows}x{RowWidthMm:R};bins={ChannelsPerBin}x{RowsPerBin};wet={string.Join(",", WaterEquivalentThicknessMm.Select(w => w.ToString("R", CultureInfo.InvariantCulture)))};n={HistoriesPerKernel}"),
         "physics=" + Pipeline.PhysicsDataVersion.Value, "sf=" + ScatteringFactorTables.Load().PayloadSha256, "kernel=" + KernelScatter.ModelVersion);
@@ -45,30 +55,28 @@ public sealed record ScatterKernelSpec(FanBeamGeometry Geometry, int Rows, doubl
 /// (from its primary projection value, beam hardening included) and weighted by the beamlet's blank signal B(b'), times an amplitude
 /// factor fitted by Monte Carlo on water cylinders of 160, 240 and 320 mm and taken at each view's object size (<see cref="ScatterKernelTable.AmplitudeFor"/>; a thickness-difference
 /// asymmetry factor exp(−κ·Δw) was tried and fitted worse). Kernels are
-/// generated per unit, beam and field by the Monte Carlo (<see cref="Generate"/>): a pencil beamlet through the axis of a water
-/// cylinder of diameter w (300 mm long), so the lateral escape of scatter is that of a body section (slab kernels, laterally infinite,
-/// put about 25 % too much scatter on the centre of a 200 mm cylinder and 30 % too little at the field edge); cached through an
-/// <see cref="IScatterKernelCache"/>.
+/// generated per unit, beam, field and object length by the Monte Carlo (<see cref="Generate"/>): a pencil beamlet through the axis of
+/// a water cylinder of diameter w, so the lateral escape of scatter is that of a body section (slab kernels, laterally infinite, put
+/// about 25 % too much scatter on the centre of a 200 mm cylinder and 30 % too little at the field edge); the kernel and calibration
+/// cylinders extend along z as far as the scanned object does (<see cref="ObjectExtent"/>, binned to <see cref="LengthBinMm"/> and
+/// clipped at <see cref="ScatterReachMm"/>; Phase 5: with fixed 300 mm cylinders the correction removed about 1.5 times the Monte
+/// Carlo scatter of the 160 mm ACR phantom behind the grid); cached through an <see cref="IScatterKernelCache"/>.
 /// Approximations: shift invariance along the arc and in z; the kernel spectrum is the beam at the bin's fan angle of the pencil
 /// (the bowtie's hardening off axis is ignored).
 /// </summary>
 public static partial class KernelScatter
 {
     /// <summary>Bump when the kernel model changes (invalidates cached tables).</summary>
-    public const string ModelVersion = "k6-amplitude-by-size";
+    public const string ModelVersion = "k8-object-length-amplitude-by-size";
 
     /// <summary>
     /// Diameters of the water cylinders on which the amplitude is fitted, mm: the head and body CTDI sizes and one between (not the
-    /// 200 mm check object). Phase 5: with the anti-scatter grid a single amplitude fitted at 320 mm over-corrected the 200 mm ACR
-    /// phantom by about half its scatter, so the amplitude follows the object's size.
+    /// 200 mm check object); each as long along z as the table's object.
     /// </summary>
     public static IReadOnlyList<double> CalibrationDiametersMm { get; } = [160.0, 240.0, 320.0];
 
     /// <summary>Rays within this fraction of the calibration cylinder's radius enter the fit.</summary>
     private const double CalibrationRadiusFraction = 0.8;
-
-    /// <summary>Half-length along z of the kernel water cylinders, mm.</summary>
-    private const double SlabHalfLengthMm = 150.0;
 
     /// <summary>Largest voxel of the kernel cylinders, mm.</summary>
     private const double SlabVoxelMm = 2.5;
@@ -127,11 +135,7 @@ public static partial class KernelScatter
             if (!(wet > 0)) continue;
             // a water cylinder of diameter = wet about the z axis (the pencil crosses it through the isocentre): its lateral escape
             // paths are those of a body cross-section, which a laterally infinite slab overestimates
-            int nx = (int)Math.Ceiling(wet / SlabVoxelMm);
-            double h = wet / nx, radius = wet / 2.0;
-            int nz = (int)Math.Ceiling(2 * SlabHalfLengthMm / h);
-            TransportGrid slab = TransportGrid.FromFunction(new Vec3(-radius, -radius, -nz * h / 2), h, nx, nx, nz, [BuiltInMaterials.Water],
-                (i, j, _) => InsideFraction(i, j, nx) is var f && f > 0 ? (0, f * BuiltInMaterials.Water.DensityGPerCm3.Value) : (-1, 0.0));
+            TransportGrid slab = WaterCylinder(wet, spec.ObjectBelowMm, spec.ObjectAboveMm);
             var mc = new MonteCarloScatter(slab, pencil, det, spec.Response, spec.Transport, pencilAcceptance);
             double beamletBlank = mc.BlankSignal()[pencilBin]; // blank at the pencil's bin (the aperture's size does not change it)
             double[] s = mc.Run(seed + (ulong)k, 0, batches, cancellationToken).MeanScatter();
@@ -160,18 +164,15 @@ public static partial class KernelScatter
     }
 
     /// <summary>
-    /// Fits the amplitude factor at one size: Monte Carlo scatter of a centred water cylinder of <paramref name="diameterMm"/> (300 mm long)
-    /// on the field's coarse detector; A = Σ e·m / Σ e² over the rays within 80 % of the radius (e the unscaled kernel estimate, m the
+    /// Fits the amplitude factor at one size: Monte Carlo scatter of a centred water cylinder of <paramref name="diameterMm"/> (the
+    /// object's length along z, as the kernels) on the field's coarse detector; A = Σ e·m / Σ e² over the rays within 80 % of the radius (e the unscaled kernel estimate, m the
     /// Monte Carlo); returns A and the relative RMS error of A·e there.
     /// </summary>
     private static (double Amplitude, double Rms) CalibrateAmplitude(ScatterKernelTable table, ScatterKernelSpec spec, ArcScatterDetector field,
         ScatterSpectrum spectrum, ulong seed, double diameterMm, CancellationToken ct)
     {
-        int nx = (int)Math.Ceiling(diameterMm / SlabVoxelMm);
-        double h = diameterMm / nx, radius = diameterMm / 2.0;
-        int nz = (int)Math.Ceiling(2 * SlabHalfLengthMm / h);
-        TransportGrid cyl = TransportGrid.FromFunction(new Vec3(-radius, -radius, -nz * h / 2), h, nx, nx, nz, [BuiltInMaterials.Water],
-            (i, j, _) => InsideFraction(i, j, nx) is var f && f > 0 ? (0, f * BuiltInMaterials.Water.DensityGPerCm3.Value) : (-1, 0.0));
+        double radius = diameterMm / 2.0;
+        TransportGrid cyl = WaterCylinder(diameterMm, spec.ObjectBelowMm, spec.ObjectAboveMm);
         var mc = new MonteCarloScatter(cyl, field.Source(spectrum), field, spec.Response, spec.Transport with { ForcedDetectionBins = 16 },
             spec.Acceptance?.Invoke(field));
         double[] blank = mc.BlankSignal(), primary = mc.AnalyticPrimary();
@@ -185,6 +186,24 @@ public static partial class KernelScatter
         double amplitude = inside.Sum(b => est[b] * s[b]) / inside.Sum(b => est[b] * est[b]);
         double rms = Math.Sqrt(inside.Average(b => Math.Pow(amplitude * est[b] / s[b] - 1.0, 2)));
         return (amplitude, rms);
+    }
+
+    /// <summary>
+    /// A water cylinder of <paramref name="diameterMm"/> about the z axis from z = −<paramref name="belowMm"/> to +<paramref name="aboveMm"/>
+    /// (voxels of at most <see cref="SlabVoxelMm"/>; partial volume across the circle and at the two ends).
+    /// </summary>
+    private static TransportGrid WaterCylinder(double diameterMm, double belowMm, double aboveMm)
+    {
+        int nx = (int)Math.Ceiling(diameterMm / SlabVoxelMm);
+        double h = diameterMm / nx, radius = diameterMm / 2.0;
+        int below = (int)Math.Ceiling(belowMm / h), above = Math.Max(1, (int)Math.Ceiling(aboveMm / h));
+        double z0 = -below * h, rho = BuiltInMaterials.Water.DensityGPerCm3.Value;
+        return TransportGrid.FromFunction(new Vec3(-radius, -radius, z0), h, nx, nx, below + above, [BuiltInMaterials.Water], (i, j, k) =>
+        {
+            double lo = z0 + k * h, zFraction = Math.Max(0.0, Math.Min(lo + h, aboveMm) - Math.Max(lo, -belowMm)) / h;
+            double f = InsideFraction(i, j, nx) * zFraction;
+            return f > 0 ? (0, f * rho) : (-1, 0.0);
+        });
     }
 
     /// <summary>Fraction of voxel column (i, j) of an n × n grid inside the inscribed circle (sub-sampled).</summary>

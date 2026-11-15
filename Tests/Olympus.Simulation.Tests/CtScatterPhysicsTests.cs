@@ -26,8 +26,17 @@ public class CtScatterPhysicsTests
 
     private static void Log(string line) => File.AppendAllLines(Report, [line]);
 
-    private static ScatterKernelSpec Spec(FanBeamGeometry g) =>
-        new(g, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponses.EnergyIntegrating, "generic-ct-64@1;120kV;body;energy-integrating");
+    /// <summary>The kernel spec for the water-200 cylinder: its own length along z (100 mm each side of the field centre).</summary>
+    private static ScatterKernelSpec Spec(FanBeamGeometry g)
+    {
+        (double below, double above) = KernelScatter.ObjectExtent(
+            CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get("water-200@1"), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn);
+        return new(g, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponses.EnergyIntegrating, "generic-ct-64@1;120kV;body;energy-integrating")
+        {
+            ObjectBelowMm = below,
+            ObjectAboveMm = above,
+        };
+    }
 
     private static TransportGrid Grid(string phantom) =>
         TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn, 2.0);

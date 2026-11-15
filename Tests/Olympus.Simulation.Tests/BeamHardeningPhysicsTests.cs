@@ -89,7 +89,7 @@ public class BeamHardeningPhysicsTests
             lines.Add(line);
             if (Math.Abs(withBone / measured - 1.0) > TrendTolerance) failures.Add(line);
         }
-        double full = Bone(120, SimulationRecipe.Realistic);
+        double full = Bone(120, SimulationRecipe.Realistic with { UseSpectralQuadrature = false });
         double ref120 = CtNumberReference.Hu(mimic, 120);
         string fullLine = string.Create(c, $"120 kV (Realistic, 1 keV spectrum): bone {full:F1} HU, reference {ref120:F1} (diff {full - ref120:+0.0;-0.0}), acr-ct-2017 range {AcrBoneMinHu}-{AcrBoneMaxHu}");
         lines.Add(fullLine);

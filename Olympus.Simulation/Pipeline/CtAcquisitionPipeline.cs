@@ -78,7 +78,8 @@ public sealed partial class CtAcquisitionPipeline
         string primaryKey = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request.Materials, PhantomMaterialKeys(request.Phantom)))
             .Add("unit", UnitHash(request.Unit)).Add("kv", request.Kv).Add("bowtie", run.BowtieName).Add("views", request.Recipe.Views)
             .Add("detectorSubRays", request.Recipe.DetectorSubRays).Add("focalSubRays", request.Recipe.FocalSpotSubRays)
-            .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
+            .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("basis", request.Recipe.UseBasisLookup ? "water-bone" : "none")
+            .Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
             .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 
@@ -181,7 +182,8 @@ public sealed partial class CtAcquisitionPipeline
         return new StageKey("hu-calibration").Add("phantom", PhantomHash(CalibrationPhantom)).Add("materials", MaterialsHash(r.Materials, materialKeys))
             .Add("unit", UnitHash(r.Unit)).Add("kv", r.Kv)
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
-            .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText)
+            .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV")
+            .Add("basis", r.Recipe.UseBasisLookup ? "water-bone" : "none").Add("detector", run.DetectorText)
             .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("method", MethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
             .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();

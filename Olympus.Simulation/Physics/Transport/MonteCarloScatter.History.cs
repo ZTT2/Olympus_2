@@ -30,6 +30,7 @@ public sealed partial class MonteCarloScatter
         for (int h = 0; h < Options.HistoriesPerBatch; h++)
         {
             if (h % CancelCheckInterval == 0) ct.ThrowIfCancellationRequested();
+            rng.StartHistory((uint)h); // one substream per history: correlated sampling for A/B
             double a = (2.0 * rng.Next() - 1.0) * src.HalfWidth1Mm, b = (2.0 * rng.Next() - 1.0) * src.HalfWidth2Mm;
             int sb = src.SpectrumBin(a);
             double e = src.Spectrum.Sample(sb, ref rng);

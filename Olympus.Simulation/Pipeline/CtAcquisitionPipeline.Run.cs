@@ -98,7 +98,10 @@ public sealed partial class CtAcquisitionPipeline
 
         public ForwardProjectionRequest ProjectionRequest(CompiledPhantom phantom, IReadOnlyList<double> rowsZMm) =>
             new(phantom, Request.Materials, Geometry, Spectrum,
-                new ProjectorOptions { DetectorSubRays = Request.Recipe.DetectorSubRays, FocalSpotSubRays = Request.Recipe.FocalSpotSubRays }, rowsZMm);
+                new ProjectorOptions
+                {
+                    DetectorSubRays = Request.Recipe.DetectorSubRays, FocalSpotSubRays = Request.Recipe.FocalSpotSubRays, UseBasisLookup = Request.Recipe.UseBasisLookup,
+                }, rowsZMm);
 
         /// <summary>Runs (or fetches from the cache) stage <paramref name="index"/> and records it in the fingerprint.</summary>
         public T Stage<T>(int index, IComputeOperator op, string key, Func<IProgress<double>, T> compute) where T : class

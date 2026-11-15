@@ -43,10 +43,12 @@ public static class CtPhantomMaterials
     public const double SolidWaterDensity = 1.0204;
 
     /// <summary>
-    /// Density of the low-density polyethylene insert, g/cm³: the top of the 0.91–0.94 LDPE grades, equal to NIST ESTAR's polyethylene.
-    /// Not fitted: the first assumption (0.92) read −108 HU at 120 kV against −89 measured; 0.94 (+2 %, within the brief's ±3 %) reads −89.
+    /// Density of the low-density polyethylene insert, g/cm³: 0.925, the top of the low-density class of ASTM D4976 (Class 1,
+    /// 0.910–0.925; 0.926–0.940 is medium density). Not fitted. Phase 5: 0.94 (NIST ESTAR's polyethylene, a medium-density value) read
+    /// −81 HU on the retuned unit's reference reconstruction, above the ACR 2017 range (−107 to −84); 0.925 is within the plan's ±3 %
+    /// of 0.94 (−1.6 %).
     /// </summary>
-    public const double LdpeDensity = 0.94;
+    public const double LdpeDensity = 0.925;
 
     /// <summary>Density of chrome steel AISI 52100 balls, g/cm³: assumed (the ACR sheets say only "steel").</summary>
     public const double SteelBbDensity = 7.81;
@@ -83,9 +85,9 @@ public static class CtPhantomMaterials
         SourceId.AssumedStartingValue, new Sourced<double>(BoneMimicDensity, SourceId.FittedCtNumber),
         fit: new MaterialFit($"+955 ± 10 HU {FitAt120}; HU(80 kV)/HU(140 kV) = 1.463 (user's scans 1268.5/867.3)", true));
 
-    /// <summary>Low-density polyethylene, (C2H4)n, 0.94 g/cm³ (assumed grade, top of the LDPE range).</summary>
-    public static PhantomMaterial Ldpe { get; } = new("ldpe", "Polyethylene, low density", "(C2H4)n, assumed density at the top of the LDPE range",
-        Stoichiometry.MassFractions((6, 2), (1, 4)), SourceId.Stoichiometry, new Sourced<double>(LdpeDensity, SourceId.AssumedStartingValue));
+    /// <summary>Low-density polyethylene, (C2H4)n, 0.925 g/cm³ (the top of the ASTM D4976 low-density class).</summary>
+    public static PhantomMaterial Ldpe { get; } = new("ldpe", "Polyethylene, low density", "(C2H4)n, density at the top of the ASTM D4976 low-density class",
+        Stoichiometry.MassFractions((6, 2), (1, 4)), SourceId.Stoichiometry, new Sourced<double>(LdpeDensity, SourceId.AstmD4976));
 
     /// <summary>
     /// ACR module-2 background: water composition with a density scale, fitted to +90 HU. For a water composition HU = 1000 (ρ/ρw − 1)

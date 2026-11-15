@@ -46,6 +46,12 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     /// </summary>
     public bool BoneBeamHardeningCorrection { get; init; } = true;
 
+    /// <summary>
+    /// True to project with the two-material basis lookup (<see cref="ProjectorOptions.UseBasisLookup"/>; step 5.6) instead of the
+    /// per-energy sum where it applies; materials with a K-edge in the beam fall back to the sum automatically.
+    /// </summary>
+    public bool UseBasisLookup { get; init; }
+
     /// <summary>The reconstruction method: FBP (the default, with the request's kernel) or OS-SART (<see cref="Physics.Ct.OsSart"/>, which uses <see cref="OsSart"/> and no kernel).</summary>
     public ReconstructionMethod Method { get; init; } = ReconstructionMethod.Fbp;
 
@@ -56,10 +62,29 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, ScatterModel.Off, true);
 
     /// <summary>
-    /// Realistic: 512², 1000 views, every requested slice, 5 × 5 sub-rays, the full 1 keV spectrum, water BHC, Monte Carlo scatter with
-    /// the kernel scatter correction, and quantum noise.
+    /// Realistic: 512², 1000 views, every requested slice, 5 × 5 sub-rays, spectral quadrature (step 5.6: the ACR inserts within
+    /// 0.01 HU of the 1 keV sum at 80–140 kV, gate 0.5 HU; 58 % less primary time), water and bone BHC, Monte Carlo scatter with the
+    /// kernel scatter correction (at least <see cref="RealisticMinHistoriesPerView"/> histories per sparse view, smoothed with the
+    /// history rule's σ for that count), and quantum noise.
     /// </summary>
-    public static SimulationRecipe Realistic { get; } = new("Realistic", 512, 1000, false, 5, 5, false, true, ScatterModel.MonteCarlo, true);
+    public static SimulationRecipe Realistic { get; } = new("Realistic", 512, 1000, false, 5, 5, true, true, ScatterModel.MonteCarlo, true)
+    {
+        ScatterOptions = new CtScatterOptions
+        {
+            MinHistoriesPerView = RealisticMinHistoriesPerView, FixedSigmaBins = ScatterSmoothing.AdaptiveSigmaBins(RealisticMinHistoriesPerView),
+        },
+    };
+
+    /// <summary>
+    /// Realistic's floor of Monte Carlo histories per sparse view (smoothed with σ = <see cref="ScatterSmoothing.AdaptiveSigmaBins"/> of
+    /// it, ≈ 1.5 coarse bins). Phase 5: with the transport defaults (2 × 10⁵ and the least σ whose noise proxy meets 0.5 HU) the proxy,
+    /// which treats each bin's error as a low-frequency error over the central chord, read 0.2 HU and chose σ = 0, while the noise-free
+    /// image kept ≈ 6 HU of Monte Carlo structure (pixel SD of the uniformity ROI) and the off-centre ACR inserts ≈ 2 HU of noise; at 10⁶
+    /// with the history rule's σ the structure is 0.1 HU and every insert within 1.3 HU of the reference except bone (+2.6), for ≈ 50 s
+    /// more on the reference job. The smoothing bias scales as σ²: ≈ 0.2 HU central and 0.7 HU at the edge from the 5.2 check's 0.36 and
+    /// 1.17 HU at σ = 2.
+    /// </summary>
+    public const long RealisticMinHistoriesPerView = 1_000_000;
 }
 
 /// <summary>One simulated CT acquisition and its reconstruction.</summary>

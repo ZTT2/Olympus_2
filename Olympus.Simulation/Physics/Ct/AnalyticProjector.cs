@@ -18,6 +18,9 @@ public sealed record ProjectorOptions
 
     /// <summary>Views per parallel work item (fixed chunks).</summary>
     public int ViewsPerChunk { get; init; } = 4;
+
+    /// <summary>True to use the two-material (water/bone) basis lookup instead of the per-energy sum where it applies (see <see cref="AnalyticProjector"/>.Basis).</summary>
+    public bool UseBasisLookup { get; init; }
 }
 
 /// <summary>One material's share of a ray: geometric chord length and density-scale-weighted length, mm.</summary>
@@ -98,6 +101,7 @@ public sealed partial class AnalyticProjector
             _muPerMm[g] = resolved.Select(m => MuPerMm(m, energies)).ToArray();
             _worldMuPerMm[g] = MuPerMm(world, energies);
         });
+        if (_options.UseBasisLookup) BuildBasis();
     }
 
     /// <summary>The gantry geometry.</summary>
@@ -177,7 +181,9 @@ public sealed partial class AnalyticProjector
                 Vec3 to = Geometry.DetectorPoint(view, gamma + _pattern.DetectorOffsetsRad[d], zMm);
                 (Ray ray, double length) = FanBeamGeometry.RayBetween(from, to);
                 double covered = Trace(ray, length, regions, s);
-                intensity += _subRayWeights[f * _pattern.DetectorCount + d] * Transmission(w, _groupOfChannel[channel], covered, s);
+                double t = _basis is null ? double.NaN : BasisTransmission(channel, covered, s);
+                if (double.IsNaN(t)) t = Transmission(w, _groupOfChannel[channel], covered, s);
+                intensity += _subRayWeights[f * _pattern.DetectorCount + d] * t;
             }
         }
         return -Math.Log(intensity);

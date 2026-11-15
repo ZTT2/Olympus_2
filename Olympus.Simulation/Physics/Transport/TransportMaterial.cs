@@ -243,7 +243,7 @@ public sealed class TransportMaterial
     }
 }
 
-/// <summary>A Philox4x32-10 stream as a value type for the transport inner loop: key = seed, counter = (block, stream id); doubles in (0, 1].</summary>
+/// <summary>A Philox4x32-10 stream as a value type for the transport inner loop: key = seed, counter = (block, stream id), optionally one substream per history (<see cref="StartHistory"/>); doubles in (0, 1].</summary>
 public struct TransportRandom
 {
     private readonly uint _k0, _k1, _s0, _s1;
@@ -260,6 +260,17 @@ public struct TransportRandom
         _s1 = (uint)(streamId >> 32);
         _block = 0;
         _w0 = _w1 = _w2 = _w3 = 0;
+        _next = 4;
+    }
+
+    /// <summary>
+    /// Starts the substream of history <paramref name="history"/>: counter blocks (k, history) for k = 0, 1, …, so every history draws
+    /// the same numbers whatever the histories before it consumed (correlated sampling: an A/B with the same seed keeps each history's
+    /// numbers even where the other arm's histories took more or fewer draws).
+    /// </summary>
+    public void StartHistory(uint history)
+    {
+        _block = (ulong)history << 32;
         _next = 4;
     }
 

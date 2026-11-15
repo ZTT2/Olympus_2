@@ -37,6 +37,8 @@ public enum SourceId
     UserEntered,
     /// <summary>Atomic form factors and incoherent scattering functions of Hubbell et al. (1975), as distributed in xraylib (BSD-3-Clause).</summary>
     Hubbell1975Xraylib,
+    /// <summary>ASTM D4976-04, polyethylene plastics molding and extrusion materials: density classes (low density 0.910–0.925 g/cm³).</summary>
+    AstmD4976,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -103,6 +105,10 @@ public static class Sources
             "Agency for Toxic Substances and Disease Registry (2005), Toxicological Profile for Tungsten, U.S. Department of Health and "
             + "Human Services, chapter 4, Table 4-2 (physical and chemical properties; tungsten carbide density 15.6 g/cm3, from HSDB 2004).",
             "https://www.atsdr.cdc.gov/toxprofiles/tp186-c4.pdf", "2026-11-15", true),
+        new(SourceId.AstmD4976, "ASTM D4976-04 (polyethylene density classes)",
+            "ASTM International (2004), D4976-04 Standard Specification for Polyethylene Plastics Molding and Extrusion Materials, "
+            + "section 4, Note 5 and Table PE: Class 1 (0.910 to 0.925 g/cm3) = low density, Class 2 (>0.925 to 0.940) = medium density.",
+            "https://store.astm.org/d4976-04.html", "2026-11-15", true),
         new(SourceId.Aalco6061, "Aalco aluminium alloy 6061 data sheet",
             "Aalco Metals Ltd, Aluminium Alloy - Commercial Alloy - 6061 - T6 Extrusions, data sheet 145: chemical composition limits "
             + "per BS EN 573-3:2009 and density 2.70 g/cm3.",
