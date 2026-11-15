@@ -526,6 +526,36 @@ use the **canonical term**.
 
 ---
 
+## Simulation
+
+Planned in `claude/phantom-simulation-implementation-plan*.md` (project docs); rows are added as the code lands.
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Synthetic phantom | A 3D phantom made of solids and materials that Olympus images by simulation; built-in (read-only, `key@version`) or user-saved. Not a physical phantom (test equipment). *Avoid:* virtual phantom, digital phantom. | Phantoms tab | `Phantom`, `PhantomDefinition` (`Olympus.Simulation`); table `Phantoms` |
+| Phantom region | One solid of a synthetic phantom with a material assignment and a priority (higher wins where solids overlap). *Avoid:* object, ROI (an ROI is a measurement). | Regions | `PhantomRegion` |
+| Phantom module | A named group of phantom regions, e.g. one 40 mm module of the ACR CT phantom. | | `PhantomModule` |
+| Phantom material | A material with cited imaging properties per modality (composition, density, μ, T1/T2, sound speed); built-in or user-saved; values from `phantom-materials.json` override cited built-ins. *Avoid:* tissue (unless it is one). | Material | `PhantomMaterial`; table `PhantomMaterials` |
+| Test-pattern generator | Code that turns a few parameters into read-only phantom regions (insert ring, low-contrast rods, bar patterns, wire ramps, beads). | Generator parameters | `Phantoms/Generators/*` |
+| Simulated unit | A modelled imaging unit (geometry, detector, technique defaults, physics defaults); built-in, user-saved or based on a real unit. Never a unit of a site. *Avoid:* virtual scanner, simulated scanner. | Simulated Units tab | `SimulatedUnit`; table `SimulatedUnits` |
+| Simulated study | One simulated acquisition: phantom and simulated unit (as snapshots), placement, parameters, physics, quality, seed, fingerprint, raw data, plus its reconstructions. Never an image series. *Avoid:* simulation (for one study), scan. | Studies tab; study screen | `SimulatedStudy`; table `SimulatedStudies` |
+| Reconstruction (simulated) | An immutable DICOM series made from a simulated study's raw data with one method and kernel; one study can have several. | Reconstructions | `SimulationReconstruction`; table `SimulationReconstructions` |
+| Study group | Simulated studies made together to compare: an A/B comparison (one physics toggle differs) or a sweep (one parameter varies). Not a modality group or suite group. | Compare Physics…, Sweep… | `SimulatedStudies.GroupUid`, `GroupKind`, `GroupRole` |
+| Phantom placement | The phantom's offset, rotation about z and head-first/feet-first for one simulated study. | Placement | `PhantomPlacement` |
+| Preview Image | A fast, approximate single-slice image of a Draft study for checking the set-up; never stored as a reconstruction. *Avoid:* preview scan, quick look. | Preview Image | `PreviewImageView`, `StudyScreenViewModel.Preview` |
+| Simulation quality | Preview (fast, approximate) or Realistic (full physics, the default for Acquire). | Quality | `SimulationQuality` |
+| Ground truth | The known values of a synthetic phantom (true HU per insert, true geometry) shown beside the values measured on a reconstruction, scored against a criteria table. | Ground truth tab | `Olympus.Simulation/Truth/*` |
+| Criteria table | A named, versioned set of pass/fail limits for QA checks (e.g. `acr-ct-2017@1`), with each limit's source. | Criteria | `Criteria/*` |
+| Simulation job | A background acquisition, reconstruction or preview run by the app-scoped job service; one acquisition at a time. *Avoid:* task (a calendar task), run. | Jobs indicator | `SimulationJobs` |
+| Simulation cache | The folder of raw data, stage results and previews beside `Assets` (`<appFolder>/SimulationCache`); never backed up. | Settings › Simulation | `SimulationStore` |
+| Raw data (simulated) | The noise-free projections and seed of a simulated study, in `.osim` files in the simulation cache. | Raw data | `Io/Osim*` |
+| Compute backend | Where a simulation operator runs: CPU or GPU (WebGPU). | Settings › Compute | `ComputeOptions`, `ComputeSetup`, `IGpuDevice` |
+| Voxel grid | A regular 3D grid of labels (and optional density scale) rasterised from a synthetic phantom for transport or non-analytic solids. *Avoid:* volume (alone). | | `Raster/*` |
+| Workspace (simulation) | One of four arrangements of the same study screen and phantom editor: Ribbon console (default), Pipeline canvas, Instrument console, Teaching notebook; remembered per user. Not the DICOM Viewer's Layout (pane grid). | Workspace menu | `SimulationLayout`, `*WorkspaceViewModel`; table `UserSimulationSettings.Layout` |
+| Focus Image | A study-screen mode that gives the image most of the space in any workspace. | Focus Image (Ctrl+Shift+F) | `StudyScreenViewModel.Focus` |
+| 3D view | A ray-marched preview of a synthetic phantom that can be orbited. | 3D | `Phantom3DView` |
+| SIMULATED marker | Any of the markers that identify a simulated image (Synthetic Data (0008,001C) = YES, ImageType SIMULATED, burned-in band and others); detection matches any one. | SIMULATED chip | `DicomSimulationWriter`, `DicomSeriesLoader` (`IsSimulated`) |
+
 ## Overloaded words
 
 Words that mean several things. Always qualify them.
@@ -574,6 +604,15 @@ Words that mean several things. Always qualify them.
 | home | suite home (the suite's card screen) · Home (the sidebar page; `HomeViewModel`) |
 | page | sidebar page (Test Suites page, Report Templates page) · PDF page (a page of a report: the "Page N" marker, `{page.number}`) · input page (`SuitePage`) · page-break block (a block that starts a new page; see Page-break marker) |
 | palette | Colour LUT (DICOM Viewer; the DICOM standard's own "color palette" wording only) · report designer palette (the block list on the Report Designer) |
+| phantom | physical phantom (test equipment) · synthetic phantom (Simulation); always qualify in Simulation text |
+| study | simulated study (Simulation); a DICOM study is "DICOM study"; never a test session |
+| region | phantom region (Simulation) · ROI (a measurement); never bare "region" |
+| library | resource library (Resources) · test library (Test Suites) · simulation library (`Olympus.Simulation` project) |
+| grid | grid column · voxel grid (Simulation) · anti-scatter grid (imaging physics) |
+| material | phantom material (Simulation) · shielding material (a barrier's material, Shielding) |
+| kernel | reconstruction kernel (FBP filter, e.g. Standard, Bone) · compute kernel (a GPU shader or CPU loop); always qualify |
+| demonstration | demonstration data (Admin) · demonstration study (a shipped simulated study) |
+| layout | DICOM Viewer Layout (pane grid, ribbon tab) · workspace (Simulation study-screen arrangement); "layout" alone also means UI design work (see design) |
 
 ---
 
