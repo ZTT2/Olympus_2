@@ -14,6 +14,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using Olympus_2.Services.Simulation;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -162,14 +163,51 @@ public partial class AdminViewModel
             .WithPrimaryButton("Restore", () =>
                 {
                     Dialog.Close(true);
-                    // Signs out (MainViewModel listens for DatabaseRestored), which closes this page.
-                    if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now), failure: "Restore failed."))
-                        LoadBackups();
+                    _ = RestoreNow(path);
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
+    }
+
+    /// <summary>True while a restore waits for the simulation jobs to stop ("Stopping the simulation…" is shown).</summary>
+    [ObservableProperty] private bool _isStoppingSimulation;
+
+    /// <summary>
+    /// Restores <paramref name="path"/>. While a simulation job exists it first cancels the jobs and waits off the UI thread
+    /// (<see cref="Loader.Heavy{T}"/>) with "Stopping the simulation…" shown; a job that is still running then refuses the
+    /// restore (<see cref="SimulationJobs.StillStoppingMessage"/>). A second restore while one waits does nothing.
+    /// </summary>
+    internal async Task RestoreNow(string path)
+    {
+        if (IsStoppingSimulation) return;
+        if (SimulationJobs.Jobs.Count > 0)
+        {
+            IsStoppingSimulation = true;
+            NotifyUser("Restore", SimulationJobs.StoppingMessage, success: false);
+            bool stopped;
+            try
+            {
+                stopped = await Loader.Heavy(SimulationJobs.CancelAllAndWait);
+            }
+            finally
+            {
+                IsStoppingSimulation = false;
+            }
+
+            if (!stopped)
+            {
+                NotifyUser("Restore", SimulationJobs.StillStoppingMessage, success: false);
+                LoadBackups();
+                return;
+            }
+        }
+
+        // Signs out (MainViewModel listens for DatabaseRestored), which closes this page. The jobs have stopped, so the
+        // restore's own wait for them (BackupService.DatabaseRestoring) returns at once.
+        if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now), failure: "Restore failed."))
+            LoadBackups();
     }
 
     [RelayCommand]

@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Factories;
+using Olympus_2.Models;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Services;
 using Olympus_2.Services.Simulation;
@@ -147,6 +148,122 @@ public class SimulationJobsLifecycleTests
         Assert.False(main.IsSignedIn);
         Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(study.Id)!.State);
         window.Close();
+    }
+
+    [Fact]
+    public void A_restore_is_refused_while_a_job_does_not_stop_and_nothing_changes()
+    {
+        using var db = TestDatabase.Create();
+        ClearBackups();
+        var runner = new GatedRunner { IgnoreCancel = true };
+        try
+        {
+            using var jobs = new JobsScope(acquisitions: runner, cancelWait: TimeSpan.FromMilliseconds(200));
+            var study = NewStudy("Will not stop");
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+            SimulationJobs.EnqueueAcquisition(study, Request());
+            Assert.True(runner.Started.Wait(Patience, TestContext.Current.CancellationToken));
+
+            var e = Assert.Throws<InvalidOperationException>(() => BackupService.Restore(backup.Path, DateTime.Now));
+
+            Assert.Equal(SimulationJobs.StillStoppingMessage, e.Message);
+            Assert.Equal(SimulatedStudyState.Running, SimulationManager.Get(study.Id)!.State);   // the database was not replaced
+            Assert.DoesNotContain(BackupService.GetBackups(), b => b.IsBeforeRestore);   // not even the safety copy was taken
+            runner.Release.Release();
+            Assert.True(SimulationJobs.WaitForIdle(Patience));
+            Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(study.Id)!.State);   // it saw its cancel once it got going
+        }
+        finally
+        {
+            runner.Release.Release();
+            ClearBackups();
+        }
+    }
+
+    // On the UI thread: a restore signs out every open MainViewModel, which updates bound views.
+    [AvaloniaFact]
+    public void A_study_the_backup_holds_as_Running_is_Interrupted_after_the_restore()
+    {
+        using var db = TestDatabase.Create();
+        ClearBackups();
+        using var jobs = new JobsScope(acquisitions: new GatedRunner());
+        try
+        {
+            var study = NewStudy("Running in the backup");
+            SimulationManager.Acquire(study.Id);   // Running with no job, as a backup taken mid-run holds it
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now.AddMinutes(-1));
+
+            BackupService.Restore(backup.Path, DateTime.Now);
+
+            var stored = SimulationManager.Get(study.Id)!;
+            Assert.Equal(SimulatedStudyState.Interrupted, stored.State);
+            Assert.Equal(SimulationManager.InterruptedMessage, stored.Error);
+        }
+        finally
+        {
+            ClearBackups();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Yes_waits_for_the_jobs_off_the_UI_thread_shows_that_it_is_stopping_and_then_goes_on()
+    {
+        using var db = TestDatabase.Create();
+        var runner = new GatedRunner { IgnoreCancel = true };
+        Loader.RunHeavyInline = false;
+        try
+        {
+            using var jobs = new JobsScope(acquisitions: runner);
+            var main = NewMain();
+            SimulationJobs.EnqueueAcquisition(NewStudy("Slow to stop"), Request());
+            Assert.True(runner.Started.Wait(Patience, TestContext.Current.CancellationToken));
+            var proceeded = 0;
+
+            var waiting = main.StopSimulationThen(() => proceeded++);
+
+            Assert.False(waiting.IsCompleted);   // the wait is on the pool: the UI thread is free
+            Assert.True(main.IsStoppingSimulation);
+            Assert.True(main.StopSimulationThen(() => proceeded += 10).IsCompleted);   // a second request does nothing
+            runner.Release.Release();
+            var deadline = DateTime.UtcNow + Patience;
+            while (!waiting.IsCompleted && DateTime.UtcNow < deadline)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(1);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(waiting.IsCompleted);
+            Assert.Equal(1, proceeded);
+            Assert.False(main.IsStoppingSimulation);
+            Assert.Empty(SimulationJobs.Jobs);
+        }
+        finally
+        {
+            runner.Release.Release();
+            Loader.RunHeavyInline = true;
+        }
+    }
+
+    [Fact]
+    public void A_finished_job_s_notice_has_Open_only_for_the_account_that_started_it()
+    {
+        var pat = new User { UserId = 2, Username = "pat", AccessLevel = AccessLevels.Physicist };
+        var patAgain = new User { UserId = 2, Username = "pat", AccessLevel = AccessLevels.Physicist };   // re-read after a profile edit
+        var sam = new User { UserId = 3, Username = "sam", AccessLevel = AccessLevels.Physicist };
+        Action open = () => { };
+        string Show(User? startedBy, User? signedIn) => SimulationJobs.NoticeFor(startedBy, signedIn, open) switch
+        {
+            (false, _) => "none",
+            (true, null) => "without Open",
+            (true, var o) => ReferenceEquals(o, open) ? "with Open" : "another action",
+        };
+
+        Assert.Equal("with Open", Show(pat, patAgain));
+        Assert.Equal("without Open", Show(pat, sam));     // signed out, someone else signed in
+        Assert.Equal("none", Show(pat, null));            // signed out, nobody signed in
+        Assert.Equal("without Open", Show(null, sam));
+        Assert.Equal("with Open", Show(null, null));      // start-up and the tests: nobody throughout
     }
 
     private static MainViewModel NewMain()

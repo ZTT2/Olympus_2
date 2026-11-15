@@ -19,6 +19,10 @@ internal sealed class GatedRunner(ComputeBackend backend = ComputeBackend.Cpu) :
     public SemaphoreSlim Release { get; } = new(0);
     public Action<IProgress<PipelineProgress>?>? DuringRun { get; set; }
     public Exception? Throw { get; set; }
+
+    /// <summary>True: the run ignores its cancellation and waits only for <see cref="Release"/> (at most <see cref="JobFixtures.Patience"/>).</summary>
+    public bool IgnoreCancel { get; init; }
+
     public int Calls => Volatile.Read(ref _calls);
     public ComputeBackend Backend => backend;
 
@@ -27,7 +31,8 @@ internal sealed class GatedRunner(ComputeBackend backend = ComputeBackend.Cpu) :
         Interlocked.Increment(ref _calls);
         Started.Release();
         DuringRun?.Invoke(progress);
-        Release.Wait(cancellationToken);
+        if (IgnoreCancel) Release.Wait(JobFixtures.Patience, CancellationToken.None);
+        else Release.Wait(cancellationToken);
         if (Throw is { } e) throw e;
         return JobFixtures.Result(request);
     }
@@ -81,8 +86,8 @@ internal static class JobFixtures
 /// <summary>Swaps the jobs' runners and clock for a test; disposing cancels and waits for every job, then restores the app's.</summary>
 internal sealed class JobsScope : IDisposable
 {
-    public JobsScope(ISimulationRunner? acquisitions = null, ISimulationRunner? previews = null, Func<long>? clockMs = null) =>
-        SimulationJobs.UseForTests(acquisitions is null ? null : _ => acquisitions, previews is null ? null : _ => previews, clockMs);
+    public JobsScope(ISimulationRunner? acquisitions = null, ISimulationRunner? previews = null, Func<long>? clockMs = null, TimeSpan? cancelWait = null) =>
+        SimulationJobs.UseForTests(acquisitions is null ? null : _ => acquisitions, previews is null ? null : _ => previews, clockMs, cancelWait);
 
     public void Dispose() => SimulationJobs.UseForTests();
 }

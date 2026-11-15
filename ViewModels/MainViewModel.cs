@@ -180,14 +180,39 @@ public partial class MainViewModel : PageViewModel
     /// <summary>"Cancel the running simulation?": Yes cancels every job, waits for them to stop and runs <paramref name="proceed"/>; No, Esc or a click outside does nothing.</summary>
     private void AskToCancelSimulation(string message, Action proceed) =>
         Dialog.CreateDialog(SimulationJobs.CancelQuestionTitle, message)
-            .WithPrimaryButton(SimulationJobs.CancelYes, () =>
-            {
-                SimulationJobs.CancelAllAndWait();
-                proceed();
-            }, DialogButtonStyle.Destructive)
+            .WithPrimaryButton(SimulationJobs.CancelYes, () => _ = StopSimulationThen(proceed), DialogButtonStyle.Destructive)
             .WithCancelButton(SimulationJobs.CancelNo)
             .Dismissible()
             .Show();
+
+    /// <summary>True while sign-out or Exit waits for the simulation jobs to stop ("Stopping the simulation…" is shown).</summary>
+    [ObservableProperty] private bool _isStoppingSimulation;
+
+    /// <summary>The text under the "Stopping the simulation…" notice.</summary>
+    public const string StoppingDetail = "Olympus goes on as soon as it has stopped.";
+
+    /// <summary>
+    /// Cancels every job and waits for them to stop off the UI thread (<see cref="Loader.Heavy{T}"/>, at most
+    /// <see cref="SimulationJobs.CancelWait"/>) while a "Stopping the simulation…" notice shows, then runs
+    /// <paramref name="proceed"/> on this thread. A second request while one waits does nothing.
+    /// </summary>
+    internal async Task StopSimulationThen(Action proceed)
+    {
+        if (IsStoppingSimulation) return;
+        IsStoppingSimulation = true;
+        ToastManager.CreateToast(SimulationJobs.StoppingMessage).WithContent(StoppingDetail)
+            .WithDelay(SimulationJobs.CancelWait.TotalSeconds).ShowInfo();
+        try
+        {
+            await Loader.Heavy(SimulationJobs.CancelAllAndWait);
+        }
+        finally
+        {
+            IsStoppingSimulation = false;
+        }
+
+        proceed();
+    }
 
     /// <summary>
     /// Asks the page open in the shell whether it can be left (<see cref="IPageLeaveGuard"/>). False means the page is asking

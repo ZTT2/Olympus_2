@@ -20,13 +20,17 @@ namespace Olympus_2.Services.Simulation;
 /// (audited as Acquire), so a queued study's set-up can no longer change; see <c>SimulationJobs.Acquisition.cs</c> for the run.</item>
 /// <item><b>Previews</b> run alongside on the CPU, one at a time; a new Preview of the same study replaces the one before
 /// (latest wins). While an acquisition runs on the CPU a Preview is paused: a running one is stopped and resumes after the
-/// acquisition, reusing the stages it finished from the stage cache.</item>
+/// acquisition, reusing the stages it finished from its own in-memory stage cache (a Preview never writes the disk).</item>
+/// <item>An acquisition uses the stage cache on disk (<see cref="DiskStageCache"/>), holding what it reads and writes there
+/// until it ends so the cache's cap never evicts it.</item>
 /// <item>Each job keeps the signed-in account and the simulation store of the moment it was made, and every write of the
-/// job is made for that account, whoever is signed in later.</item>
+/// job is made for that account, whoever is signed in later. Its notice has the Open button only while that account is
+/// still signed in (<see cref="NoticeFor"/>).</item>
 /// </list>
 /// Jobs run on the thread pool and write their rows from there (architecture §6.8). <see cref="Changed"/>,
-/// <see cref="Completed"/> and <see cref="Failed"/> are raised on the job's thread, never under the jobs' lock; progress is
-/// coalesced to at most <see cref="ProgressIntervalMs"/> per job. Subscribers must not block on the UI thread.
+/// <see cref="Completed"/> and <see cref="Failed"/> are raised on a worker thread (the job's, or the caller's), never under
+/// the jobs' lock; progress is coalesced to at most <see cref="ProgressIntervalMs"/> per job. Subscribers must Post to the
+/// UI thread, never Invoke (a blocking Invoke can deadlock with a UI-thread wait for the jobs).
 /// </summary>
 public static partial class SimulationJobs
 {
@@ -45,13 +49,22 @@ public static partial class SimulationJobs
     private static Func<SimulationStore, ISimulationRunner> _previewRunner = DefaultPreviewRunner;
     private static Func<long> _clockMs = () => Environment.TickCount64;
 
-    /// <summary>A job was added, started, paused, progressed (coalesced) or ended.</summary>
+    /// <summary>
+    /// A job was added, started, paused, progressed (coalesced) or ended. Raised on a worker thread; subscribers must Post to
+    /// the UI thread, never Invoke.
+    /// </summary>
     public static event Action? Changed;
 
-    /// <summary>A job finished (an acquisition stored its study, a preview delivered its image).</summary>
+    /// <summary>
+    /// A job finished (an acquisition stored its study, a preview delivered its image). Raised on a worker thread;
+    /// subscribers must Post to the UI thread, never Invoke.
+    /// </summary>
     public static event Action<SimulationJobInfo>? Completed;
 
-    /// <summary>A job stopped with an error (the text, as stored in the study's Error for an acquisition).</summary>
+    /// <summary>
+    /// A job stopped with an error (the text, as stored in the study's Error for an acquisition). Raised on a worker thread;
+    /// subscribers must Post to the UI thread, never Invoke.
+    /// </summary>
     public static event Action<SimulationJobInfo, string>? Failed;
 
     /// <summary>Snapshot of the queued, running and paused jobs, oldest first.</summary>
@@ -88,7 +101,16 @@ public static partial class SimulationJobs
         var store = SimulationStore.Default;
         store.EnsureFreeSpace(EstimatedBytes(request));
         var runner = _acquisitionRunner(store);
-        SimulationManager.Acquire(study.Id, by);
+        try
+        {
+            SimulationManager.Acquire(study.Id, by);
+        }
+        catch
+        {
+            (runner as IDisposable)?.Dispose();
+            throw;
+        }
+
         var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open);
         lock (Gate)
         {
@@ -237,6 +259,7 @@ public static partial class SimulationJobs
     private static void EndWaiting(Job job)
     {
         if (job.Kind == SimulationJobKind.Acquisition) ReturnToDraft(job);
+        job.ReleaseRunner();
         job.PreviewResult.TrySetResult(null);
     }
 
@@ -311,26 +334,45 @@ public static partial class SimulationJobs
 
         RaiseChanged();
         if (paused) return;
+        job.ReleaseRunner();
         switch (outcome.State)
         {
             case SimulationJobState.Completed:
                 job.PreviewResult.TrySetResult(outcome.Result);
                 Raise(() => Completed?.Invoke(info));
                 if (job.Kind == SimulationJobKind.Acquisition)
-                    UserNotices.Info(FinishedTitle, string.Format(CultureInfo.CurrentCulture, FinishedMessage, job.StudyName), job.Open);
+                    Notify(job, FinishedTitle, string.Format(CultureInfo.CurrentCulture, FinishedMessage, job.StudyName));
                 break;
             case SimulationJobState.Failed:
                 // Only a preview's caller awaits the result; an acquisition's failure is told by the event and the notice.
                 if (job.Kind == SimulationJobKind.Preview) job.PreviewResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
                 Raise(() => Failed?.Invoke(info, outcome.ErrorText));
                 if (job.Kind == SimulationJobKind.Acquisition)
-                    UserNotices.Info(FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText), job.Open);
+                    Notify(job, FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText));
                 break;
             default:
                 job.PreviewResult.TrySetResult(null);
                 break;
         }
     }
+
+    /// <summary>An acquisition's notice, for whoever is signed in now (<see cref="NoticeFor"/>).</summary>
+    private static void Notify(Job job, string title, string message)
+    {
+        var (raise, open) = NoticeFor(job.By, GlobalConfig.currentUser, job.Open);
+        if (raise) UserNotices.Info(title, message, open);
+    }
+
+    /// <summary>
+    /// Whether a finished acquisition's notice is raised, and with which Open action (pure, for tests): with
+    /// <paramref name="open"/> when the account that started the job (<paramref name="startedBy"/>) is the one signed in
+    /// (nobody and nobody count as the same: start-up and the tests); without it when another account is signed in (the
+    /// Open action belongs to the session that ended); no notice when nobody is signed in any more.
+    /// </summary>
+    internal static (bool Raise, Action? Open) NoticeFor(User? startedBy, User? signedIn, Action? open) =>
+        signedIn is null ? (startedBy is null, startedBy is null ? open : null)
+        : startedBy is not null && startedBy.UserId == signedIn.UserId ? (true, open)
+        : (true, null);
 
     /// <summary>Title and text of the notice when an acquisition is stored ({0} is the study's name).</summary>
     public const string FinishedTitle = "Simulation finished", FinishedMessage = "{0} is acquired and its images are ready.";
@@ -371,24 +413,30 @@ public static partial class SimulationJobs
 
     // ------------------------------------------------------------------ set-up and tests
 
+    /// <summary>An acquisition: the stage cache on disk, held for this job (released when it ends).</summary>
     private static ISimulationRunner DefaultAcquisitionRunner(SimulationStore store) =>
-        new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(store));
+        new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(store).Hold());
 
+    /// <summary>A Preview: its own in-memory stage cache (it survives a pause, as the runner does), never the disk.</summary>
     private static ISimulationRunner DefaultPreviewRunner(SimulationStore store) =>
-        new PipelineSimulationRunner(new ComputeOptions(ComputePolicy.CpuOnly, null, 0), DiskStageCache.For(store));
+        new PipelineSimulationRunner(new ComputeOptions(ComputePolicy.CpuOnly, null, 0), new InMemoryStageCache());
+
+    /// <summary>How long <see cref="UseForTests"/> waits for the jobs to stop before it gives up.</summary>
+    private static readonly TimeSpan TestStopWait = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Tests: cancels and waits for every job, then uses these runners and clock (null restores the app's). Each runner
-    /// factory is called once per job with the store the job captured.
+    /// Tests: cancels and waits for every job, then uses these runners, clock and <see cref="CancelWait"/> (null restores the
+    /// app's). Each runner factory is called once per job with the store the job captured.
     /// </summary>
     internal static void UseForTests(Func<SimulationStore, ISimulationRunner>? acquisitions = null, Func<SimulationStore, ISimulationRunner>? previews = null,
-        Func<long>? clockMs = null)
+        Func<long>? clockMs = null, TimeSpan? cancelWait = null)
     {
         CancelAll();
-        if (!WaitForIdle(TimeSpan.FromSeconds(30))) throw new InvalidOperationException("Simulation jobs did not stop.");
+        if (!WaitForIdle(TestStopWait)) throw new InvalidOperationException("Simulation jobs did not stop.");
         _acquisitionRunner = acquisitions ?? DefaultAcquisitionRunner;
         _previewRunner = previews ?? DefaultPreviewRunner;
         _clockMs = clockMs ?? (() => Environment.TickCount64);
+        CancelWait = cancelWait ?? DefaultCancelWait;
     }
 
     /// <summary>One job and its mutable state (changed under <see cref="Gate"/>).</summary>
@@ -420,6 +468,9 @@ public static partial class SimulationJobs
             Cancellation.Dispose();
             Cancellation = new CancellationTokenSource();
         }
+
+        /// <summary>The job ended: a disposable runner lets go of what it holds (its hold on the disk stage cache).</summary>
+        public void ReleaseRunner() => (Runner as IDisposable)?.Dispose();
 
         /// <summary>Pipeline progress mapped onto the first <paramref name="share"/> of the job's progress.</summary>
         public IProgress<PipelineProgress> PipelineProgress(double share) =>

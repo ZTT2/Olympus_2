@@ -17,8 +17,14 @@ namespace Olympus_2.Models.Simulation;
 /// <see cref="CreateStudy"/>, <see cref="Acquire(int, User?)"/> (state → Running), <see cref="ReturnToDraft"/> (a cancelled
 /// acquisition, Running → Draft), <see cref="Rename"/> and <see cref="Delete"/> (entity <see cref="Entity"/>, named by the
 /// study's name). The writes of an acquisition take the account its simulation job captured (<c>User? by</c>).
-/// Administrators delete any study, physicists only their own (<see cref="CanDelete"/>). Files are deleted after the
-/// transaction commits and a failure is logged, not thrown.
+/// Administrators delete any study, physicists only their own (<see cref="CanDelete"/>), never one that is Running. Files
+/// are deleted after the transaction commits and a failure is logged, not thrown.
+/// <para>
+/// The source rule: a study's synthetic phantom and simulated unit come from its snapshots; the links (a built-in key or a
+/// saved row) are optional, at most one of each (the database CHECK). <see cref="CreateStudy"/> needs exactly one of each to
+/// take the snapshots; <see cref="SaveDraft"/> and <see cref="Acquire(int, User?)"/> accept a study whose link was cleared
+/// (a saved phantom or simulated unit deleted), and Acquire needs non-empty snapshots.
+/// </para>
 /// </summary>
 public static partial class SimulationManager
 {
@@ -33,6 +39,9 @@ public static partial class SimulationManager
     public const string CannotAcquireMessage = "Only a Draft study, or one whose acquisition failed or was interrupted, can be acquired.";
     public const string NotRunningMessage = "This study's acquisition is not running.";
     public const string DeleteOwnMessage = "Physicists can delete only the studies they made. Ask an administrator to delete this one.";
+    public const string DeleteRunningMessage = "Cancel the simulation first.";
+    public const string NoSnapshotMessage =
+        "This study has no saved copy of its synthetic phantom or simulated unit, so it can't be acquired. Make a new study.";
 
     private const string Columns =
         "ID, Uid, Name, PhantomID, BuiltInPhantomKey, PhantomSnapshotJson, SimulatedUnitID, BuiltInUnitKey, UnitSnapshotJson, " +
@@ -114,19 +123,21 @@ public static partial class SimulationManager
 
     /// <summary>
     /// Saves a Draft study's set-up (sources, snapshots, placement, parameters, physics, quality, seed, group, notes): the
-    /// autosave, so not audited. The name changes only through <see cref="Rename"/>.
+    /// autosave, so not audited. The name changes only through <see cref="Rename"/>. A link to a saved phantom or simulated
+    /// unit that was deleted meanwhile is saved as cleared (the snapshot stays), so the autosave goes on working.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     /// <exception cref="InvalidOperationException">The study is gone or no longer a Draft.</exception>
+    /// <exception cref="ArgumentException">Two phantom sources or two simulated-unit sources.</exception>
     public static void SaveDraft(SimulatedStudy study)
     {
         ArgumentNullException.ThrowIfNull(study);
         ClientAccess.EnsureCanEdit();
-        CheckSources(study);
+        CheckAtMostOneSource(study);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
         RequireState(tx, study.Id, NotDraftMessage, SimulatedStudyState.Draft);
-        CheckLinks(tx, study);
+        ForgetMissingLinks(tx, study);
         var parameters = new List<(string, object?)>(SetupParameters(study)) { ("$id", study.Id) };
         Db.Execute(tx, """
                        UPDATE SimulatedStudies SET PhantomID = $phantom, BuiltInPhantomKey = $phantomKey, PhantomSnapshotJson = $phantomSnap,
@@ -159,16 +170,20 @@ public static partial class SimulationManager
 
     /// <summary>
     /// Acquire: a Draft, Failed or Interrupted study becomes Running, for <paramref name="by"/> (the account a simulation job
-    /// captured; null for nobody). Audited under that account's name.
+    /// captured; null for nobody). Audited under that account's name. The phantom and unit come from the study's snapshots,
+    /// so a cleared link does not matter; both snapshots must be non-empty.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
-    /// <exception cref="InvalidOperationException">The study is gone or not Draft, Failed or Interrupted.</exception>
+    /// <exception cref="InvalidOperationException">The study is gone, not Draft, Failed or Interrupted, or has an empty snapshot.</exception>
     public static void Acquire(int id, User? by)
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
         var before = RequireState(tx, id, CannotAcquireMessage, SimulatedStudyState.Draft, SimulatedStudyState.Failed, SimulatedStudyState.Interrupted);
+        var snapshots = Db.Query(tx, "SELECT PhantomSnapshotJson, UnitSnapshotJson FROM SimulatedStudies WHERE ID = $id",
+            r => (Phantom: r.Str(0), Unit: r.Str(1)), ("$id", id)).First();
+        if (!HasSnapshot(snapshots.Phantom) || !HasSnapshot(snapshots.Unit)) throw new InvalidOperationException(NoSnapshotMessage);
         Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = NULL, CompletedAt = NULL, DurationSeconds = NULL WHERE ID = $id",
             ("$s", nameof(SimulatedStudyState.Running)), ("$id", id));
         AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", before.ToString(), nameof(SimulatedStudyState.Running), user: AuditTrail.NameOf(by));
@@ -219,9 +234,11 @@ public static partial class SimulationManager
 
     /// <summary>
     /// Deletes a study with its reconstructions, then its raw data, reconstruction folders and staging. Administrators
-    /// delete any study, physicists only their own. Audited. An unknown id does nothing.
+    /// delete any study, physicists only their own. A Running study (queued or running) is refused: its job would write to
+    /// a row that is gone. Audited. An unknown id does nothing.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">A client account, or a physicist deleting another's study.</exception>
+    /// <exception cref="InvalidOperationException">The study is Running (<see cref="DeleteRunningMessage"/>).</exception>
     public static void Delete(int id)
     {
         ClientAccess.EnsureCanEdit();
@@ -230,10 +247,11 @@ public static partial class SimulationManager
         using (var c = Db.Open())
         {
             using var tx = c.BeginTransaction();
-            var row = Db.Query(tx, "SELECT Uid, Name, CreatedBy FROM SimulatedStudies WHERE ID = $id",
-                r => (Uid: r.Str(0) ?? string.Empty, Name: r.Str(1), CreatedBy: r.Str(2)), ("$id", id)).FirstOrDefault();
+            var row = Db.Query(tx, "SELECT Uid, Name, CreatedBy, State FROM SimulatedStudies WHERE ID = $id",
+                r => (Uid: r.Str(0) ?? string.Empty, Name: r.Str(1), CreatedBy: r.Str(2), State: r.Str(3)), ("$id", id)).FirstOrDefault();
             if (row.Name is null) return;
             if (!CanDelete(GlobalConfig.currentUser, row.CreatedBy)) throw new UnauthorizedAccessException(DeleteOwnMessage);
+            if (row.State == nameof(SimulatedStudyState.Running)) throw new InvalidOperationException(DeleteRunningMessage);
             reconstructionUids = Db.Query(tx, "SELECT Uid FROM SimulationReconstructions WHERE StudyID = $id", r => r.GetString(0), ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE StudyID = $id", ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulatedStudies WHERE ID = $id", ("$id", id));
@@ -245,7 +263,10 @@ public static partial class SimulationManager
         SimulationStore.Default.DeleteStudyFiles(studyUid, reconstructionUids);
     }
 
-    /// <summary>Clears the link to a saved phantom that is being deleted, inside the caller's transaction; the studies keep their snapshot.</summary>
+    /// <summary>
+    /// Clears the link to a saved phantom that is being deleted, inside the caller's transaction; the studies keep their
+    /// snapshot, which is where their phantom comes from (the source rule), so they still save and acquire.
+    /// </summary>
     internal static void ForgetPhantom(SqliteTransaction transaction, int phantomId) =>
         Db.Execute(transaction, "UPDATE SimulatedStudies SET PhantomID = NULL WHERE PhantomID = $id", ("$id", phantomId));
 
@@ -255,12 +276,33 @@ public static partial class SimulationManager
 
     // ------------------------------------------------------------------ helpers
 
-    /// <summary>Exactly one phantom source and one simulated-unit source (the database allows at most one, D90).</summary>
+    /// <summary>Creating a study: exactly one phantom source and one simulated-unit source, to take the snapshots from (D90).</summary>
     private static void CheckSources(SimulatedStudy s)
     {
         if ((s.PhantomId is null) == string.IsNullOrWhiteSpace(s.BuiltInPhantomKey)) throw new ArgumentException(PhantomSourceMessage);
         if ((s.SimulatedUnitId is null) == string.IsNullOrWhiteSpace(s.BuiltInUnitKey)) throw new ArgumentException(UnitSourceMessage);
     }
+
+    /// <summary>Saving a Draft: at most one phantom source and one simulated-unit source (the database CHECK); none is a cleared link.</summary>
+    private static void CheckAtMostOneSource(SimulatedStudy s)
+    {
+        if (s.PhantomId is not null && !string.IsNullOrWhiteSpace(s.BuiltInPhantomKey)) throw new ArgumentException(PhantomSourceMessage);
+        if (s.SimulatedUnitId is not null && !string.IsNullOrWhiteSpace(s.BuiltInUnitKey)) throw new ArgumentException(UnitSourceMessage);
+    }
+
+    /// <summary>
+    /// Saving a Draft: a link to a saved phantom or simulated unit that no longer exists (deleted while the study was open)
+    /// is cleared on <paramref name="s"/> and so saved as NULL, as <see cref="ForgetPhantom"/> did to the stored row.
+    /// </summary>
+    private static void ForgetMissingLinks(SqliteTransaction tx, SimulatedStudy s)
+    {
+        if (s.PhantomId is { } p && Db.ScalarLong(tx, "SELECT COUNT(*) FROM Phantoms WHERE ID = $id", ("$id", p)) == 0) s.PhantomId = null;
+        if (s.SimulatedUnitId is { } u && Db.ScalarLong(tx, "SELECT COUNT(*) FROM SimulatedUnits WHERE ID = $id", ("$id", u)) == 0)
+            s.SimulatedUnitId = null;
+    }
+
+    /// <summary>A snapshot holds a definition: not blank and not the empty JSON object a new record starts with.</summary>
+    private static bool HasSnapshot(string? json) => !string.IsNullOrWhiteSpace(json) && !string.Equals(json.Trim(), "{}", StringComparison.Ordinal);
 
     /// <summary>A saved phantom or simulated unit that the study names must exist (there are no foreign keys, §5.3).</summary>
     private static void CheckLinks(SqliteTransaction tx, SimulatedStudy s)

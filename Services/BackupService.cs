@@ -97,7 +97,11 @@ public static class BackupService
     /// <summary>Raised after a restore so the app can sign out (the accounts may have changed).</summary>
     public static event EventHandler? DatabaseRestored;
 
-    /// <summary>Raised before a checked backup replaces the database, so background work stops first (simulation jobs cancel and wait).</summary>
+    /// <summary>
+    /// Raised before a checked backup replaces the database, on the thread that called <see cref="Restore"/>, so background
+    /// work stops first (simulation jobs cancel and wait). A handler refuses the restore by throwing
+    /// <see cref="InvalidOperationException"/> with a sentence for the user; nothing has changed then.
+    /// </summary>
     public static event EventHandler? DatabaseRestoring;
 
     // ------------------------------------------------------------------ settings
@@ -411,7 +415,10 @@ public static class BackupService
     /// (returned), copies the backup in, then upgrades it to this version's schema. A backup from before the
     /// test-suite upgrade is seeded again; the safety copy protects it, so no before-upgrade backup is taken, and
     /// a seed failure doesn't stop the restore. Raises <see cref="DatabaseRestoring"/> before and <see cref="DatabaseRestored"/> after.
+    /// Simulated studies the backup holds as Running become Interrupted.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The file is not a valid backup, is the current database, or a
+    /// <see cref="DatabaseRestoring"/> handler refused (a simulation is still stopping).</exception>
     public static BackupInfo Restore(string path, DateTime now)
     {
         ClientAccess.EnsureCanEdit();
@@ -477,6 +484,12 @@ public static class BackupService
 
         // An older backup may be missing tables and columns added since: bring it up to date.
         DatabaseSchema.EnsureCreated();
+
+        // A backup taken while a simulation ran holds its study as Running, but no job runs it here (they stopped before
+        // the copy): it becomes Interrupted, as at start-up, so it can be acquired again.
+        var interrupted = Models.Simulation.SimulationManager.InterruptRunning();
+        if (interrupted > 0)
+            LogService.Info($"Restore: {interrupted.ToString(CultureInfo.InvariantCulture)} simulated studies left running in the backup were marked Interrupted");
         Prune();
 
         // The restored file passed Validate, so a finding about the old database no longer applies.

@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Models.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -139,6 +140,18 @@ public class ClientReportViewerTests
             Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.UpdateResource(new ResourceItem { Id = 1, Title = "R" }));
             Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.DeleteResource(new ResourceItem { Id = 1 }));
             Assert.Throws<UnauthorizedAccessException>(() => ReferenceDataManager.CopyIntoLibrary(report, ModalityGroup.XRay));
+
+            // The phantom simulation (each write with its rows: ClientWriteRefusalSimulationTests), including a job's writes
+            // made for the account it captured.
+            Assert.Throws<UnauthorizedAccessException>(() => PhantomManager.Save(new Phantom { Name = "Client", DefinitionJson = "{}" }));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulatedUnitManager.Save(new SimulatedUnit { Name = "Client", Modality = "Ct" }));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulationManager.CreateStudy(
+                new SimulatedStudy { Name = "Client", BuiltInPhantomKey = "acr-ct-464@1", BuiltInUnitKey = "generic-ct-64@1" }));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulationManager.Acquire(1, client));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulationManager.CompleteAcquisition(1, 1, null, 1, new SimulationReconstruction { Name = "R" }, client));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulationManager.UndoCompletion(1, 1, "x", client));
+            Assert.Throws<UnauthorizedAccessException>(() => SimulationManager.ReturnToDraft(1, client));
+            Assert.Throws<UnauthorizedAccessException>(() => UserSimulationSettingsManager.Save(UserSimulationSettings.Default));
             Assert.False(ClientAccess.CanEdit(client));
         }
         finally

@@ -54,9 +54,15 @@ public interface ISimulationRunner
     CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken);
 }
 
-/// <summary>The app's runner: the CT acquisition pipeline over the operators that <paramref name="options"/> resolve to and <paramref name="cache"/>.</summary>
-public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache cache) : ISimulationRunner
+/// <summary>
+/// The app's runner: the CT acquisition pipeline over the operators that <paramref name="options"/> resolve to and
+/// <paramref name="cache"/>. Disposing it (the job ended) disposes a disposable cache (a <see cref="DiskStageCacheHold"/>).
+/// </summary>
+public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache cache) : ISimulationRunner, IDisposable
 {
+    /// <inheritdoc />
+    public void Dispose() => (cache as IDisposable)?.Dispose();
+
     private readonly OperatorSet _operators = ComputeResolver.Resolve(options);
 
     /// <inheritdoc />

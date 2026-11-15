@@ -72,10 +72,11 @@ public sealed class SimulationStore
     public string RawDataFolder(string studyUid) => Path.Combine(CacheRoot, CheckUid(studyUid));
 
     /// <summary>
-    /// True when the study's raw data is not on this computer (its cache folder does not exist): it was made elsewhere,
-    /// the cache was cleared, or it never finished. Reconstructions still open; a new reconstruction needs the raw data.
+    /// True when the study's raw data is not on this computer (its cache folder holds no <see cref="SimulationJobs.RawDataFileName"/>):
+    /// it was made elsewhere, the cache was cleared, or it never finished. Reconstructions still open; a new reconstruction
+    /// needs the raw data.
     /// </summary>
-    public bool RawDataNotOnThisComputer(string studyUid) => !Directory.Exists(RawDataFolder(studyUid));
+    public bool RawDataNotOnThisComputer(string studyUid) => !File.Exists(Path.Combine(RawDataFolder(studyUid), SimulationJobs.RawDataFileName));
 
     /// <summary>The study's staging folder (created).</summary>
     public string StagingFolder(string studyUid) => Directory.CreateDirectory(Path.Combine(StagingRoot, CheckUid(studyUid))).FullName;
@@ -129,14 +130,30 @@ public sealed class SimulationStore
     /// <summary>Deletes a study's staged files (the acquisition or reconstruction failed or was cancelled).</summary>
     public void DiscardStaged(string studyUid) => TryDelete(Path.Combine(StagingRoot, CheckUid(studyUid)), "staging folder");
 
-    /// <summary>Start-up: deletes everything left in the staging folder by a run that did not finish. Returns how many entries went.</summary>
+    /// <summary>The stage cache's folder (<see cref="DiskStageCache"/>).</summary>
+    public string StagesRoot => Path.Combine(CacheRoot, DiskStageCache.FolderName);
+
+    /// <summary>
+    /// Start-up, before any job exists: deletes everything left in the staging folder by a run that did not finish, and the
+    /// stage cache's half-written <c>*.tmp</c> files. Returns how many entries went.
+    /// </summary>
     public int SweepStaging()
     {
-        if (!Directory.Exists(StagingRoot)) return 0;
         var removed = 0;
-        foreach (var entry in Directory.EnumerateFileSystemEntries(StagingRoot).ToList())
+        if (Directory.Exists(StagingRoot))
         {
-            if (Directory.Exists(entry) ? TryDelete(entry, "staging folder") : TryDeleteFile(entry)) removed++;
+            foreach (var entry in Directory.EnumerateFileSystemEntries(StagingRoot).ToList())
+            {
+                if (Directory.Exists(entry) ? TryDelete(entry, "staging folder") : TryDeleteFile(entry)) removed++;
+            }
+        }
+
+        if (Directory.Exists(StagesRoot))
+        {
+            foreach (var temp in Directory.EnumerateFiles(StagesRoot, "*" + DiskStageCache.TempExtension).ToList())
+            {
+                if (TryDeleteFile(temp)) removed++;
+            }
         }
 
         if (removed > 0) LogService.Info($"Simulation cache: removed {removed.ToString(CultureInfo.InvariantCulture)} unfinished staging entries.");
@@ -160,21 +177,28 @@ public sealed class SimulationStore
             "simulation cache in Settings › Simulation, and try again.");
     }
 
-    /// <summary>The size of everything in the simulation cache, staging included, bytes.</summary>
-    public long CacheSizeBytes() =>
-        Directory.Exists(CacheRoot)
-            ? Directory.EnumerateFiles(CacheRoot, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length)
-            : 0;
+    /// <summary>The size of everything in the simulation cache, staging and stage results included, bytes.</summary>
+    public long CacheSizeBytes() => FolderBytes(CacheRoot);
 
-    /// <summary>A warning for the user when the simulation cache is larger than <paramref name="quotaBytes"/>; null when it is not.</summary>
+    /// <summary>The size of the stage results (<see cref="StagesRoot"/>), bytes.</summary>
+    public long StagesSizeBytes() => FolderBytes(StagesRoot);
+
+    /// <summary>
+    /// A warning for the user when the simulation cache, stage results included, is larger than <paramref name="quotaBytes"/>;
+    /// null when it is not.
+    /// </summary>
     public string? QuotaWarning(long quotaBytes)
     {
         var size = CacheSizeBytes();
         return size <= quotaBytes
             ? null
-            : $"The simulation cache holds {Gb(size)}, more than the {Gb(quotaBytes)} set in Settings › Simulation. " +
-              "Delete studies you no longer need, or clear the raw data of finished studies (their reconstructions stay).";
+            : $"The simulation cache holds {Gb(size)} ({Gb(StagesSizeBytes())} of it stage results), more than the {Gb(quotaBytes)} set in " +
+              "Settings › Simulation. Clear Cache frees the stage results; delete studies you no longer need, or clear the raw data of " +
+              "finished studies (their reconstructions stay).";
     }
+
+    private static long FolderBytes(string folder) =>
+        Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length) : 0;
 
     /// <summary>After a study's rows were deleted: its raw data, staging and reconstruction folders. Failures are logged.</summary>
     public void DeleteStudyFiles(string studyUid, IEnumerable<string> reconstructionUids)

@@ -43,6 +43,15 @@ public static class GlobalConfig
     /// <summary>The simulation cache size that raises the quota warning. Settings › Simulation will store it; until then the default.</summary>
     public static long simulationCacheQuotaBytes = DefaultSimulationCacheQuotaBytes;
 
+    /// <summary>
+    /// Default cap of the stage cache on disk (<c>SimulationCache/.stages</c>): 5 GB (binary), our choice in the Phase 4
+    /// review; above it the least recently used stage results are deleted (<c>DiskStageCache</c>).
+    /// </summary>
+    public const long DefaultSimulationStageCacheCapBytes = 5L * 1024 * 1024 * 1024;
+
+    /// <summary>The stage cache's size cap. Settings › Simulation will store it beside the quota; until then the default.</summary>
+    public static long simulationStageCacheCapBytes = DefaultSimulationStageCacheCapBytes;
+
     public static string dbLocation_prod = Path.Combine(appFolder, "Olympus2.db");
     public static string dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
 

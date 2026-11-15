@@ -81,4 +81,62 @@ public sealed class DiskStageCacheTests : IDisposable
         Assert.Throws<ArgumentException>(() => cache.Set("../escape", value));
         Assert.Throws<ArgumentException>(() => cache.TryGet("ABC", out _));
     }
+
+    private static Sinogram Small() => new([0.0], 2, 2);
+
+    private string FileOf(string name) => Path.Combine(_folder, Key(name) + ".osim");
+
+    /// <summary>Marks a cache file as last used <paramref name="hoursAgo"/> hours ago.</summary>
+    private void UsedAgo(string name, int hoursAgo) => File.SetLastWriteTimeUtc(FileOf(name), DateTime.UtcNow.AddHours(-hoursAgo));
+
+    [Fact]
+    public void Above_the_cap_the_least_recently_used_files_go_and_a_read_counts_as_a_use()
+    {
+        var cap = long.MaxValue;
+        var cache = new DiskStageCache(_folder, () => cap);
+        foreach (var name in new[] { "a", "b", "c" }) cache.Set(Key(name), Small());
+        var size = new FileInfo(FileOf("a")).Length;
+        UsedAgo("a", 3);
+        UsedAgo("b", 2);
+        UsedAgo("c", 1);
+        Assert.True(cache.TryGet(Key("a"), out _));   // a is now the most recently used
+        Assert.Equal(3 * size, cache.SizeBytes());
+
+        cap = 3 * size;
+        cache.Set(Key("d"), Small());
+
+        Assert.False(File.Exists(FileOf("b")));   // the oldest that was not read again
+        Assert.True(File.Exists(FileOf("a")));
+        Assert.True(File.Exists(FileOf("c")));
+        Assert.True(File.Exists(FileOf("d")));
+        Assert.Equal(3 * size, cache.SizeBytes());
+        Assert.Equal(5L * 1024 * 1024 * 1024, Olympus_2.Data.GlobalConfig.DefaultSimulationStageCacheCapBytes);
+    }
+
+    [Fact]
+    public void An_entry_a_running_job_holds_is_never_evicted_until_the_job_ends()
+    {
+        var cap = long.MaxValue;
+        var cache = new DiskStageCache(_folder, () => cap);
+        var job = cache.Hold();
+        job.Set(Key("held"), Small());
+        cache.Set(Key("free"), Small());
+        var size = new FileInfo(FileOf("held")).Length;
+        UsedAgo("held", 3);
+        UsedAgo("free", 2);
+
+        cap = size;
+        cache.Set(Key("new"), Small());
+        Assert.True(File.Exists(FileOf("held")));    // the oldest, but held
+        Assert.False(File.Exists(FileOf("free")));
+        Assert.False(File.Exists(FileOf("new")));    // nobody holds it, and the held one alone fills the cap
+        Assert.True(job.TryGet(Key("held"), out _));
+
+        job.Dispose();
+        job.Dispose();   // twice is harmless
+        UsedAgo("held", 3);
+        cache.Set(Key("newer"), Small());
+        Assert.False(File.Exists(FileOf("held")));
+        Assert.True(File.Exists(FileOf("newer")));
+    }
 }

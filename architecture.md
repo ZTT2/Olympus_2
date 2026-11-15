@@ -635,6 +635,7 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Duplication | `UnitReportsViewModel` and `UnitDesignsViewModel` carry the same keyed-load code (`SetUnit`, `Load`, `EnsureLoaded`, `Read`, about 55 lines). | A fix to the keyed-load rule must be made twice. | Extract a small helper when a third keyed tab appears. |
 | Errors | `catch (Exception` remains in view models other than `UnitTestingViewModel` (36 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |
 | Sync | The draft rule for shared input pages (highest revision wins, equal-revision difference is a conflict) is a requirement on the future sync client; sync is not built (S§8.3). | A client built without the rule loses a physicist's page data on a merge. | Stage 2b carries the rule as an acceptance test of the sync client (see the sync design note §8.7 and "Stage 2b spec must carry"). |
+| Sync | `SimulatedStudies`/`SimulationReconstructions` are local-only by catalogue declaration only; no sync code reads `LocalOnlyRows` yet, and their `AuditLog` rows (group C) carry study names. | When the sync engine is built it must honour `LocalOnlyRows` for rows and their audit entries. | Implement in the sync push. |
 
 ---
 

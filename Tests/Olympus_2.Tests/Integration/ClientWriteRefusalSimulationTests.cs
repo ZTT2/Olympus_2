@@ -18,8 +18,13 @@ public class ClientWriteRefusalSimulationTests
 
     private static SimulatedStudy NewStudy(string name) => new()
     {
-        Name = name, BuiltInPhantomKey = "acr-ct-464@1", BuiltInUnitKey = "generic-ct-64@1", PhantomSnapshotJson = "{}", UnitSnapshotJson = "{}"
+        Name = name, BuiltInPhantomKey = "acr-ct-464@1", BuiltInUnitKey = "generic-ct-64@1", PhantomSnapshotJson = "{\"p\":1}", UnitSnapshotJson = "{\"u\":1}"
     };
+
+    /// <summary>The client account: signed in for the theory, and the captured <c>by</c> of a job's writes.</summary>
+    private static readonly User Client = new() { UserId = 1, Username = "client.sim", FirstName = "Clara", AccessLevel = AccessLevels.Client };
+
+    private static SimulationReconstruction NewReconstruction(int studyId) => new() { StudyId = studyId, Name = "Bone" };
 
     private static Seeded Seed()
     {
@@ -55,6 +60,40 @@ public class ClientWriteRefusalSimulationTests
         ["UserSimulationSettingsManager.SetLayout"] = () => UserSimulationSettingsManager.SetLayout(SimulationLayout.Notebook)
     };
 
+    /// <summary>The writes of a simulation job, each made for the account the job captured (<c>by</c>), here a client.</summary>
+    private static Dictionary<string, Action> JobWrites(Seeded s) => new()
+    {
+        ["SimulationManager.Acquire (by)"] = () => SimulationManager.Acquire(s.DraftId, Client),
+        ["SimulationManager.Complete (by)"] = () => SimulationManager.Complete(s.StudyId, 1, null, 1, Client),
+        ["SimulationManager.Fail (by)"] = () => SimulationManager.Fail(s.StudyId, "x", Client),
+        ["SimulationManager.CompleteAcquisition"] = () => SimulationManager.CompleteAcquisition(s.StudyId, 1, null, 1, NewReconstruction(s.StudyId), Client),
+        ["SimulationManager.UndoCompletion"] = () => SimulationManager.UndoCompletion(s.StudyId, s.ReconstructionId, "x", Client),
+        ["SimulationManager.ReturnToDraft"] = () => SimulationManager.ReturnToDraft(s.StudyId, Client),
+    };
+
+    public static TheoryData<string> JobWriteNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in JobWrites(new Seeded(0, 0, 0, 0, 0, new SimulatedStudy())).Keys) data.Add(name);
+        return data;
+    }
+
+    // Nobody is signed in (a job that outlived its session): the captured client account alone is refused.
+    [Theory]
+    [MemberData(nameof(JobWriteNames))]
+    public void A_job_write_for_a_captured_client_account_is_refused_and_the_rows_stay_as_they_were(string write)
+    {
+        using var db = TestDatabase.Create();
+        var seeded = Seed();
+        var before = RowCounts();
+
+        Assert.Throws<UnauthorizedAccessException>(JobWrites(seeded)[write]);
+
+        Assert.Equal(before, RowCounts());
+        Assert.Equal(SimulatedStudyState.Running, SimulationManager.Get(seeded.StudyId)!.State);
+        Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(seeded.DraftId)!.State);
+    }
+
     public static TheoryData<string> WriteNames()
     {
         var data = new TheoryData<string>();
@@ -72,7 +111,7 @@ public class ClientWriteRefusalSimulationTests
         var seeded = Seed();
         var before = RowCounts();
 
-        GlobalConfig.currentUser = new User { UserId = 1, Username = "client.sim", FirstName = "Clara", AccessLevel = AccessLevels.Client };
+        GlobalConfig.currentUser = Client;
         try
         {
             Assert.Throws<UnauthorizedAccessException>(Writes(seeded)[write]);

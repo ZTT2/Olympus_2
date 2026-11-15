@@ -70,4 +70,20 @@ public class SimulationJobsEndToEndTests
         // The stage results went to the disk cache (sinograms, the volume and the calibration).
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(store.CacheRoot, DiskStageCache.FolderName), "*.osim"));
     }
+
+    [Fact]
+    public async Task A_real_Preview_Image_keeps_its_stages_in_memory_and_writes_nothing_to_the_disk_cache()
+    {
+        using var db = TestDatabase.Create();
+        using var jobs = new JobsScope();   // the app's runners
+        var stages = SimulationStore.Default.StagesRoot;
+        string[] Files() => Directory.Exists(stages) ? Directory.GetFiles(stages) : [];
+        var before = Files();
+
+        var result = await SimulationJobs.RequestPreview(NewStudy("Previewed for real"), Request() with { Seed = 7 })
+            .WaitAsync(TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.Equal(before, Files());
+    }
 }

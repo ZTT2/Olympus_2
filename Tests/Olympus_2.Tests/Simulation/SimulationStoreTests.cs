@@ -38,14 +38,14 @@ public sealed class SimulationStoreTests : IDisposable
     public void Staged_files_move_into_place_after_the_rows_commit()
     {
         var store = Store();
-        File.WriteAllText(Path.Combine(store.StagingRawFolder(Study), "raw.osim"), "projections");
+        File.WriteAllText(Path.Combine(store.StagingRawFolder(Study), SimulationJobs.RawDataFileName), "projections");
         File.WriteAllText(Path.Combine(store.StagingReconstructionFolder(Study, Recon), "0001.dcm"), "dicom");
         Assert.True(store.RawDataNotOnThisComputer(Study));
 
         var moved = store.PublishStaged(Study);
 
         Assert.Equal(new[] { Recon }, moved);
-        Assert.Equal("projections", File.ReadAllText(Path.Combine(store.RawDataFolder(Study), "raw.osim")));
+        Assert.Equal("projections", File.ReadAllText(Path.Combine(store.RawDataFolder(Study), SimulationJobs.RawDataFileName)));
         Assert.Equal("dicom", File.ReadAllText(Path.Combine(store.ReconstructionFolder(Recon), "0001.dcm")));
         Assert.False(store.RawDataNotOnThisComputer(Study));
         Assert.False(Directory.Exists(Path.Combine(store.StagingRoot, Study)));
@@ -76,6 +76,45 @@ public sealed class SimulationStoreTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(store.StagingRoot));
         Assert.True(Directory.Exists(store.RawDataFolder(Study)));
         Assert.Equal(0, Store().SweepStaging());
+    }
+
+    [Fact]
+    public void The_start_up_sweep_also_removes_half_written_stage_results_and_keeps_the_rest()
+    {
+        var store = Store();
+        Directory.CreateDirectory(store.StagesRoot);
+        var kept = Path.Combine(store.StagesRoot, "abc.osim");
+        File.WriteAllText(kept, "result");
+        File.WriteAllText(Path.Combine(store.StagesRoot, "abc.osim.0123" + DiskStageCache.TempExtension), "half");
+
+        Assert.Equal(1, store.SweepStaging());   // there is no staging folder at all
+        Assert.Equal(new[] { kept }, Directory.GetFiles(store.StagesRoot));
+    }
+
+    [Fact]
+    public void Raw_data_is_on_this_computer_only_when_its_projections_file_is()
+    {
+        var store = Store();
+        Directory.CreateDirectory(store.RawDataFolder(Study));   // an empty folder (a copy that never finished)
+        Assert.True(store.RawDataNotOnThisComputer(Study));
+
+        File.WriteAllText(Path.Combine(store.RawDataFolder(Study), SimulationJobs.RawDataFileName), "projections");
+        Assert.False(store.RawDataNotOnThisComputer(Study));
+    }
+
+    [Fact]
+    public void The_quota_warning_counts_the_stage_results_and_says_Clear_Cache_frees_them()
+    {
+        var store = Store();
+        Directory.CreateDirectory(store.StagesRoot);
+        File.WriteAllBytes(Path.Combine(store.StagesRoot, "abc.osim"), new byte[3000]);
+
+        var warning = store.QuotaWarning(2048);
+
+        Assert.NotNull(warning);
+        Assert.Equal(3000, store.StagesSizeBytes());
+        Assert.Contains("of it stage results", warning);
+        Assert.Contains("Clear Cache frees the stage results", warning);
     }
 
     [Fact]

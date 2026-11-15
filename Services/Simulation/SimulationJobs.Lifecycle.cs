@@ -42,11 +42,30 @@ public static partial class SimulationJobs
     public const string CancelBeforeExitMessage =
         "A simulation is running or waiting to run. Yes cancels it, stores nothing of it and closes Olympus; No keeps it running.";
 
-    /// <summary>How long a cancel waits for the jobs to stop (each checks between stages and inside the long ones).</summary>
-    public static readonly TimeSpan CancelWait = TimeSpan.FromSeconds(10);
+    /// <summary>Why a restore was refused: a job did not stop within <see cref="CancelWait"/>.</summary>
+    public const string StillStoppingMessage = "A simulation is still stopping. Try the restore again in a moment.";
+
+    /// <summary>The busy text while sign-out, Exit or a restore waits for the jobs to stop.</summary>
+    public const string StoppingMessage = "Stopping the simulation…";
+
+    /// <summary>How long a cancel waits for the jobs to stop by default: 10 s (each job checks between stages and inside the long ones).</summary>
+    private static readonly TimeSpan DefaultCancelWait = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a cancel waits for the jobs to stop (tests shorten it through <see cref="UseForTests"/>).</summary>
+    public static TimeSpan CancelWait { get; private set; } = DefaultCancelWait;
 
     // A restore replaces the database under the jobs, so they stop (and write their last rows to the old one) before it.
-    static SimulationJobs() => BackupService.DatabaseRestoring += (_, _) => CancelAllAndWait();
+    static SimulationJobs() => BackupService.DatabaseRestoring += (_, _) => StopBeforeRestore();
+
+    /// <summary>
+    /// Cancels every job and waits; when one is still running after <see cref="CancelWait"/> the restore is refused
+    /// (<see cref="StillStoppingMessage"/>), because the job would write to the database being replaced.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A job did not stop in time.</exception>
+    internal static void StopBeforeRestore()
+    {
+        if (!CancelAllAndWait()) throw new InvalidOperationException(StillStoppingMessage);
+    }
 
     /// <summary>The question to ask before <paramref name="kind"/> with <paramref name="activeAcquisitions"/> queued or running (pure, for tests).</summary>
     public static AppLeavePrompt PromptBeforeLeaving(AppLeaveKind kind, int activeAcquisitions) =>
