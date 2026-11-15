@@ -19,6 +19,14 @@ public enum SourceId
     Epdl97,
     /// <summary>Radiological Health Handbook, 1970 (test-only cross-check, not shipped).</summary>
     RadiologicalHealthHandbook1970,
+    /// <summary>Mass fractions computed from a chemical formula with the XCOM 3.1 atomic weights (exact for the stated formula).</summary>
+    Stoichiometry,
+    /// <summary>Assumed starting value with no primary source: to be fitted to measured CT numbers or replaced by a cited value.</summary>
+    AssumedStartingValue,
+    /// <summary>ATSDR Toxicological Profile for Tungsten (2005), Table 4-2 (tungsten carbide density).</summary>
+    AtsdrTungsten2005,
+    /// <summary>Aalco data sheet for aluminium alloy 6061 (composition limits per BS EN 573-3:2009, density).</summary>
+    Aalco6061,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -73,6 +81,21 @@ public static class Sources
             "U.S. Department of Health, Education, and Welfare, Public Health Service (1970), Radiological Health Handbook, revised edition; "
             + "attenuation coefficients from Hubbell, J.H. (1969), NSRDS-NBS 29.",
             "", "", false),
+        new(SourceId.Stoichiometry, "Chemical formula (stoichiometry)",
+            "Mass fractions computed from the chemical formula stated with the material, using the XCOM 3.1 atomic weights (ATWTS.DAT).",
+            "", "", true),
+        new(SourceId.AssumedStartingValue, "Assumed (to be fitted or replaced)",
+            "Assumed starting value with no primary source behind it. Kept only until it is fitted to measured CT numbers or replaced "
+            + "by a cited value; the material's VariantName and Fit say which.",
+            "", "", true),
+        new(SourceId.AtsdrTungsten2005, "ATSDR Toxicological Profile for Tungsten (2005)",
+            "Agency for Toxic Substances and Disease Registry (2005), Toxicological Profile for Tungsten, U.S. Department of Health and "
+            + "Human Services, chapter 4, Table 4-2 (physical and chemical properties; tungsten carbide density 15.6 g/cm3, from HSDB 2004).",
+            "https://www.atsdr.cdc.gov/toxprofiles/tp186-c4.pdf", "2026-11-15", true),
+        new(SourceId.Aalco6061, "Aalco aluminium alloy 6061 data sheet",
+            "Aalco Metals Ltd, Aluminium Alloy - Commercial Alloy - 6061 - T6 Extrusions, data sheet 145: chemical composition limits "
+            + "per BS EN 573-3:2009 and density 2.70 g/cm3.",
+            "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx", "2026-11-15", true),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

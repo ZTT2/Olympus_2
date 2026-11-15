@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "key": "water-200",
+  "version": 1,
+  "name": "Water cylinder, 200 mm",
+  "description": "A 200 mm diameter, 200 mm long cylinder of liquid water in air, centred on the origin with its axis along z.",
+  "modules": [
+    {
+      "name": "Water cylinder",
+      "regions": [
+        {
+          "id": "body/water",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 100,
+            "radiusYMm": 100,
+            "lengthMm": 200
+          },
+          "materialKey": "water",
+          "priority": 0
+        }
+      ]
+    }
+  ],
+  "worldMaterialKey": "air-dry"
+}

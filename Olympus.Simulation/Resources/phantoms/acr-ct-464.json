@@ -1,0 +1,3458 @@
+{
+  "schemaVersion": 1,
+  "key": "acr-ct-464",
+  "version": 1,
+  "name": "ACR-style CT phantom (464 geometry)",
+  "description": "200 mm Solid-Water-equivalent cylinder of four 40 mm modules: CT number inserts, BBs and wire ramps (1), low contrast (2), uniformity with two distance beads (3), bar patterns (4). Geometry from the ACR 464 data sheet and testing instructions; insert centres measured on real scans. Wire ramp size, rod and bar ring radii and the bead diagonal are assumed. Densities of the Solid Water, bone mimic and module-2 materials are starting values to be fitted.",
+  "modules": [
+    {
+      "name": "Module 1: CT number, alignment, slice width",
+      "regions": [
+        {
+          "id": "m1/body",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 100,
+            "radiusYMm": 100,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [0, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "solid-water-ct",
+          "priority": 0,
+          "isGenerated": false
+        },
+        {
+          "id": "m1/insert-polyethylene",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 12.5,
+            "radiusYMm": 12.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-44.3, 44.3, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "ldpe",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 25
+        },
+        {
+          "id": "m1/insert-bone",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 12.5,
+            "radiusYMm": 12.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [44.3, 44.3, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-bone-mimic",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 25
+        },
+        {
+          "id": "m1/insert-acrylic",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 12.5,
+            "radiusYMm": 12.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-44.3, -44.3, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "pmma",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 25
+        },
+        {
+          "id": "m1/insert-air",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 12.5,
+            "radiusYMm": 12.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [44.3, -44.3, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 25
+        },
+        {
+          "id": "m1/insert-water",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 25,
+            "radiusYMm": 25,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-62.649661, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "solid-water-ct",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 50
+        },
+        {
+          "id": "m1/ramp-top-wire-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-15, 44.3, -7.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-14, 44.3, -7],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-13, 44.3, -6.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-12, 44.3, -6],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-5",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-11, 44.3, -5.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-6",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-10, 44.3, -5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-7",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-9, 44.3, -4.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-8",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-8, 44.3, -4],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-9",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-7, 44.3, -3.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-10",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-6, 44.3, -3],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-11",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-5, 44.3, -2.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-12",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-4, 44.3, -2],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-13",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-3, 44.3, -1.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-14",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-2, 44.3, -1],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-15",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-1, 44.3, -0.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-16",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [0, 44.3, 0],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-17",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [1, 44.3, 0.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-18",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [2, 44.3, 1],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-19",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [3, 44.3, 1.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-20",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [4, 44.3, 2],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-21",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [5, 44.3, 2.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-22",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [6, 44.3, 3],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-23",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [7, 44.3, 3.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-24",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [8, 44.3, 4],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-25",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [9, 44.3, 4.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-26",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [10, 44.3, 5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-27",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [11, 44.3, 5.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-28",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [12, 44.3, 6],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-29",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [13, 44.3, 6.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-30",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [14, 44.3, 7],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-top-wire-31",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [15, 44.3, 7.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-15, -44.3, 7.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-14, -44.3, 7],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-13, -44.3, 6.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-12, -44.3, 6],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-5",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-11, -44.3, 5.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-6",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-10, -44.3, 5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-7",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-9, -44.3, 4.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-8",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-8, -44.3, 4],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-9",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-7, -44.3, 3.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-10",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-6, -44.3, 3],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-11",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-5, -44.3, 2.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-12",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-4, -44.3, 2],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-13",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-3, -44.3, 1.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-14",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-2, -44.3, 1],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-15",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [-1, -44.3, 0.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-16",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [0, -44.3, 0],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-17",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [1, -44.3, -0.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-18",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [2, -44.3, -1],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-19",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [3, -44.3, -1.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-20",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [4, -44.3, -2],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-21",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [5, -44.3, -2.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-22",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [6, -44.3, -3],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-23",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [7, -44.3, -3.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-24",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [8, -44.3, -4],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-25",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [9, -44.3, -4.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-26",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [10, -44.3, -5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-27",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [11, -44.3, -5.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-28",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [12, -44.3, -6],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-29",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [13, -44.3, -6.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-30",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [14, -44.3, -7],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/ramp-bottom-wire-31",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 0.125,
+            "radiusYMm": 0.125,
+            "lengthMm": 4,
+            "transform": {
+              "translationMm": [15, -44.3, -7.5],
+              "rotationAxis": [1, 0, 0],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.25
+        },
+        {
+          "id": "m1/bb-12",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [0, 99.5, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m1/bb-3",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [99.5, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m1/bb-6",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [0, -99.5, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m1/bb-9",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [-99.5, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        }
+      ]
+    },
+    {
+      "name": "Module 2: low contrast",
+      "regions": [
+        {
+          "id": "m2/background",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 100,
+            "radiusYMm": 100,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [0, 0, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-background",
+          "priority": 0,
+          "isGenerated": false
+        },
+        {
+          "id": "m2/rod-25mm",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 12.5,
+            "radiusYMm": 12.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [0, 60, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 25
+        },
+        {
+          "id": "m2/rod-2mm-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1,
+            "radiusYMm": 1,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [37.978018, 46.450728, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 2
+        },
+        {
+          "id": "m2/rod-2mm-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1,
+            "radiusYMm": 1,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [40.988617, 43.817044, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 2
+        },
+        {
+          "id": "m2/rod-2mm-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1,
+            "radiusYMm": 1,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [43.817044, 40.988617, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 2
+        },
+        {
+          "id": "m2/rod-2mm-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1,
+            "radiusYMm": 1,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [46.450728, 37.978018, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 2
+        },
+        {
+          "id": "m2/rod-3mm-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1.5,
+            "radiusYMm": 1.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [59.325704, 8.97, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 3
+        },
+        {
+          "id": "m2/rod-3mm-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1.5,
+            "radiusYMm": 1.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [59.924953, 3, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 3
+        },
+        {
+          "id": "m2/rod-3mm-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1.5,
+            "radiusYMm": 1.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [59.924953, -3, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 3
+        },
+        {
+          "id": "m2/rod-3mm-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 1.5,
+            "radiusYMm": 1.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [59.325704, -8.97, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 3
+        },
+        {
+          "id": "m2/rod-4mm-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2,
+            "radiusYMm": 2,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [50.01445, -33.144453, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 4
+        },
+        {
+          "id": "m2/rod-4mm-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2,
+            "radiusYMm": 2,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [45.160448, -39.503594, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 4
+        },
+        {
+          "id": "m2/rod-4mm-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2,
+            "radiusYMm": 2,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [39.503594, -45.160448, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 4
+        },
+        {
+          "id": "m2/rod-4mm-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2,
+            "radiusYMm": 2,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [33.144453, -50.01445, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 4
+        },
+        {
+          "id": "m2/rod-5mm-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2.5,
+            "radiusYMm": 2.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-30.596032, -51.612817, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 5
+        },
+        {
+          "id": "m2/rod-5mm-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2.5,
+            "radiusYMm": 2.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-38.743302, -45.81437, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 5
+        },
+        {
+          "id": "m2/rod-5mm-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2.5,
+            "radiusYMm": 2.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-45.81437, -38.743302, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 5
+        },
+        {
+          "id": "m2/rod-5mm-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 2.5,
+            "radiusYMm": 2.5,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-51.612817, -30.596032, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 5
+        },
+        {
+          "id": "m2/rod-6mm-1",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 3,
+            "radiusYMm": 3,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-53.083409, 27.966976, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 6
+        },
+        {
+          "id": "m2/rod-6mm-2",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 3,
+            "radiusYMm": 3,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-46.456383, 37.971101, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 6
+        },
+        {
+          "id": "m2/rod-6mm-3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 3,
+            "radiusYMm": 3,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-37.971101, 46.456383, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 6
+        },
+        {
+          "id": "m2/rod-6mm-4",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 3,
+            "radiusYMm": 3,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [-27.966976, 53.083409, 40],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "acr-m2-rod",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 6
+        }
+      ]
+    },
+    {
+      "name": "Module 3: uniformity, distance",
+      "regions": [
+        {
+          "id": "m3/body",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 100,
+            "radiusYMm": 100,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [0, 0, 80],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "solid-water-ct",
+          "priority": 0,
+          "isGenerated": false
+        },
+        {
+          "id": "m3/bead-1",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.14,
+            "transform": {
+              "translationMm": [-35.355339, -35.355339, 80],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "tungsten-carbide",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.28
+        },
+        {
+          "id": "m3/bead-2",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.14,
+            "transform": {
+              "translationMm": [35.355339, 35.355339, 80],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "tungsten-carbide",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 0.28
+        }
+      ]
+    },
+    {
+      "name": "Module 4: high contrast",
+      "regions": [
+        {
+          "id": "m4/body",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 100,
+            "radiusYMm": 100,
+            "lengthMm": 40,
+            "transform": {
+              "translationMm": [0, 0, 120],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "solid-water-ct",
+          "priority": 0,
+          "isGenerated": false
+        },
+        {
+          "id": "m4/bars-12lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [0, 50, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [5.008673, 44.991327, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [4.419417, 45.580583, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [3.830162, 46.169838, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [3.240906, 46.759094, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [2.65165, 47.34835, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [2.062395, 47.937605, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [1.473139, 48.526861, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [0.883883, 49.116117, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [0.294628, 49.705372, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-10",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-0.294628, 50.294628, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-11",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-0.883883, 50.883883, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-12",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-1.473139, 51.473139, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-13",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-2.062395, 52.062395, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-14",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-2.65165, 52.65165, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-15",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-3.240906, 53.240906, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-16",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-3.830162, 53.830162, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-17",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-4.419417, 54.419417, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-12lpcm-bar-18",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.416667, 15, 38],
+            "transform": {
+              "translationMm": [-5.008673, 55.008673, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.416667
+        },
+        {
+          "id": "m4/bars-10lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 28.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 29.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 30.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 31.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 32.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 33.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 34.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 36.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-10",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 37.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-11",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 38.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-12",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 39.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-13",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 40.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-14",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 41.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-10lpcm-bar-15",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.5, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, 42.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.5
+        },
+        {
+          "id": "m4/bars-9lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [50, 0, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [44.893118, -5.106882, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [45.678792, -4.321208, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [46.464466, -3.535534, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [47.25014, -2.74986, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [48.035814, -1.964186, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [48.821489, -1.178511, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [49.607163, -0.392837, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [50.392837, 0.392837, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [51.178511, 1.178511, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-10",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [51.964186, 1.964186, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-11",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [52.74986, 2.74986, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-12",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [53.535534, 3.535534, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-13",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [54.321208, 4.321208, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-9lpcm-bar-14",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.555556, 15, 38],
+            "transform": {
+              "translationMm": [55.106882, 5.106882, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.555556
+        },
+        {
+          "id": "m4/bars-8lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [35.355339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [28.480339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [29.730339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [30.980339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [32.230339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [33.480339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [34.730339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [35.980339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [37.230339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [38.480339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-10",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [39.730339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-11",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [40.980339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-8lpcm-bar-12",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.625, 15, 38],
+            "transform": {
+              "translationMm": [42.230339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.625
+        },
+        {
+          "id": "m4/bars-7lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [0, -50, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [-5.050763, -44.949237, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [-4.04061, -45.95939, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [-3.030458, -46.969542, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [-2.020305, -47.979695, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [-1.010153, -48.989847, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [0, -50, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [1.010153, -51.010153, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [2.020305, -52.020305, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [3.030458, -53.030458, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-10",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [4.04061, -54.04061, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-7lpcm-bar-11",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.714286, 15, 38],
+            "transform": {
+              "translationMm": [5.050763, -55.050763, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -45
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.714286
+        },
+        {
+          "id": "m4/bars-6lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -28.688672, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -30.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -32.022006, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -33.688672, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -37.022006, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -38.688672, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -40.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-6lpcm-bar-9",
+          "solid": {
+            "type": "box",
+            "sizeMm": [0.833333, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, -42.022006, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -90
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 0.833333
+        },
+        {
+          "id": "m4/bars-5lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [-50, 0, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-45.050253, 4.949747, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-46.464466, 3.535534, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-47.87868, 2.12132, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-49.292893, 0.707107, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-50.707107, -0.707107, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-52.12132, -2.12132, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-7",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-53.535534, -3.535534, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-5lpcm-bar-8",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1, 15, 38],
+            "transform": {
+              "translationMm": [-54.949747, -4.949747, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -135
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bars-4lpcm",
+          "solid": {
+            "type": "box",
+            "sizeMm": [15, 15, 38],
+            "transform": {
+              "translationMm": [-35.355339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "polystyrene",
+          "priority": 10,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-1",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-29.105339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-2",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-31.605339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-3",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-34.105339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-4",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-36.605339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-5",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-39.105339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bars-4lpcm-bar-6",
+          "solid": {
+            "type": "box",
+            "sizeMm": [1.25, 15, 38],
+            "transform": {
+              "translationMm": [-41.605339, 35.355339, 119],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": -180
+            }
+          },
+          "materialKey": "aluminium-6061",
+          "priority": 11,
+          "isGenerated": true,
+          "minFeatureMm": 1.25
+        },
+        {
+          "id": "m4/bb-12",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [0, 99.5, 120],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bb-3",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [99.5, 0, 120],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bb-6",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [0, -99.5, 120],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        },
+        {
+          "id": "m4/bb-9",
+          "solid": {
+            "type": "sphere",
+            "radiusMm": 0.5,
+            "transform": {
+              "translationMm": [-99.5, 0, 120],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "steel-bb",
+          "priority": 20,
+          "isGenerated": true,
+          "minFeatureMm": 1
+        }
+      ]
+    }
+  ],
+  "worldMaterialKey": "air-dry"
+}

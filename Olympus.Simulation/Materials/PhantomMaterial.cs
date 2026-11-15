@@ -32,6 +32,12 @@ public enum MaterialProperty
     AcousticDensity,
 }
 
+/// <summary>
+/// Marks a phantom material whose density (and possibly composition) is a starting value to be fitted to a measured target, e.g.
+/// "+955 HU at 120 kV". <see cref="IsFitted"/> stays false until the fit has been done.
+/// </summary>
+public sealed record MaterialFit(string Target, bool IsFitted);
+
 /// <summary>A value together with the source it was taken from.</summary>
 public readonly record struct Sourced<T>(T Value, SourceId Source);
 
@@ -61,7 +67,8 @@ public sealed class PhantomMaterial
         SourceId compositionSource,
         Sourced<double> densityGPerCm3,
         IReadOnlyList<MrRelaxation>? mrRelaxation = null,
-        AcousticProperties? acoustic = null)
+        AcousticProperties? acoustic = null,
+        MaterialFit? fit = null)
     {
         if (string.IsNullOrWhiteSpace(key) || key.Any(c => char.IsWhiteSpace(c) || char.IsUpper(c)))
             throw new ArgumentException("A material key is lower-case with no spaces, e.g. 'icru44-muscle'.", nameof(key));
@@ -87,6 +94,7 @@ public sealed class PhantomMaterial
         DensityGPerCm3 = densityGPerCm3;
         MrRelaxation = mrRelaxation ?? [];
         Acoustic = acoustic;
+        Fit = fit;
     }
 
     /// <summary>Stable identifier, e.g. <c>water</c> or <c>icru44-muscle</c>.</summary>
@@ -112,6 +120,12 @@ public sealed class PhantomMaterial
 
     /// <summary>Acoustic properties, or null when none are sourced.</summary>
     public AcousticProperties? Acoustic { get; }
+
+    /// <summary>Fit status for a material whose values are to be fitted to a measured target; null for a cited material.</summary>
+    public MaterialFit? Fit { get; }
+
+    /// <summary>True when the material still waits for its fit (<see cref="Fit"/> set and not yet fitted).</summary>
+    public bool NeedsFit => Fit is { IsFitted: false };
 
     /// <summary>The properties <paramref name="modality"/> needs that this material has no sourced value for (empty when complete).</summary>
     public IReadOnlyList<MaterialProperty> MissingProperties(Modality modality)

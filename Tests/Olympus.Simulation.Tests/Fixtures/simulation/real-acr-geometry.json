@@ -1,0 +1,13 @@
+{
+  "description": "Technical numbers measured on the user's own CT scans of an ACR CT 464 phantom (PIC_ACR adult abdomen series, Siemens SOMATOM go.Top). Image as displayed, HFS: dx to the right, dy up, mm from the phantom centre found from the outer edge. No images, no identifiers.",
+  "outerDiameterMm": 199.3,
+  "insertDiameterMm": 25.0,
+  "perScanScatterMm": { "min": 0.5, "max": 1.0 },
+  "insertCentresMm": {
+    "polyethylene": [-44.6, 43.9],
+    "bone": [43.8, 44.2],
+    "acrylic": [-44.3, -44.6],
+    "air": [44.1, -44.2]
+  },
+  "note": "Some set-ups show this layout mirrored; the phantom placement (rotation/flip) handles that. This fixture uses the orientation above."
+}

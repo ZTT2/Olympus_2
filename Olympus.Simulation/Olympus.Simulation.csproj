@@ -19,4 +19,11 @@
         <None Remove="Resources\xcom.bin" />
         <EmbeddedResource Include="Resources\xcom.bin" LogicalName="Olympus.Simulation.Resources.xcom.bin" />
     </ItemGroup>
+
+    <ItemGroup>
+        <!-- Built-in synthetic phantoms and simulated units; the registry keys them by the key@version inside each file. -->
+        <None Remove="Resources\phantoms\*.json;Resources\units\*.json" />
+        <EmbeddedResource Include="Resources\phantoms\*.json" LogicalName="Olympus.Simulation.Resources.phantoms.%(Filename)%(Extension)" />
+        <EmbeddedResource Include="Resources\units\*.json" LogicalName="Olympus.Simulation.Resources.units.%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>

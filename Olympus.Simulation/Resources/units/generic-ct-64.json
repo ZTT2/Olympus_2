@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "key": "generic-ct-64",
+  "version": 1,
+  "name": "Generic 64-slice CT",
+  "description": "A generic third-generation 64 x 0.625 mm CT: 896 channels, about 52 degree fan (500 mm scan field), quarter-detector offset, 1000 views per rotation. Bowtie and spectrum are added with the x-ray source steps.",
+  "modality": "CT",
+  "ct": {
+    "technique": {
+      "kvDefault": 120,
+      "kvMin": 80,
+      "kvMax": 140,
+      "mAs": 200,
+      "rotationTimeS": 1.0
+    },
+    "geometry": {
+      "sourceToIsocentreMm": 570,
+      "sourceToDetectorMm": 1040,
+      "fanAngleDeg": 52,
+      "scanFieldDiameterMm": 500,
+      "viewsPerRotation": 1000
+    },
+    "detector": {
+      "rows": 64,
+      "rowWidthAtIsocentreMm": 0.625,
+      "channels": 896,
+      "quarterDetectorOffset": true
+    },
+    "filtration": {
+      "aluminiumEquivalentMm": 2.5,
+      "copperMm": 0.1
+    },
+    "antiScatterGrid": true
+  }
+}

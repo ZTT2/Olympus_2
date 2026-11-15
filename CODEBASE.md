@@ -109,6 +109,10 @@ Olympus_2/
 ├── Views/                    Avalonia XAML views and their code-behind
 ├── Assets/                   Icons, logos (AvaloniaResource)
 ├── Packaging/                Publish scripts (publish.sh / publish.ps1)
+├── Olympus.Simulation/       Phantom-simulation library (geometry, materials, cross-sections, phantoms, raster; no Avalonia, SQLite or fo-dicom)
+├── Olympus.Simulation.Gpu/   WebGPU backend for the simulation library (Phase 7)
+├── tools/XsecGen/            Builds Olympus.Simulation/Resources/xcom.bin from NIST XCOM (not part of the app)
+├── Tests/Olympus.Simulation.Tests/  Simulation library tests (fast; physics checks are explicit)
 └── Tests/Olympus_2.Tests/    Unit and integration tests
 ```
 
