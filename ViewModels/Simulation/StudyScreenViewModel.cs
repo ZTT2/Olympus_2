@@ -45,7 +45,9 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         Setup = new StudySetupViewModel(OnSetupChanged);
         WorkspaceChoices = SimulationLayouts.All.Select(l => new WorkspaceChoice(l, l == _settings.Layout, SwitchWorkspaceCommand)).ToList();
         MoreEntries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasMoreEntries));
+        _acquireAgainEntry = new StudyMenuEntry("Acquire Again", AcquireAgainCommand);
         AddActionEntries();
+        InitReconstructions();
         Commands = new SimulationCommands(this);
         SubscribeJobs();
         StartBenchmark();
@@ -91,12 +93,15 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private int _selectedSidePanelTab;
 
     /// <summary>The status chip: the state's, or while Running "Queued" or "Running n %" from the study's job.</summary>
-    public StudyStateChip Chip => JobChip() ?? StudyStates.ChipFor(State);
+    public StudyStateChip Chip => JobChip() ?? (ShowsFilesMissing ? StudyStates.FilesMissingChip : StudyStates.ChipFor(State));
 
     /// <summary>The study's Uid once it has been read (jobs name their study by Uid).</summary>
     public string? StudyUid => _stored?.Uid;
 
-    public StudyPrimary Primary => IsMissing ? StudyPrimary.None : StudyStates.PrimaryFor(State);
+    /// <summary>The Primary by state; a Complete study whose reconstruction files are missing offers Reconstruct… (raw data here) or Acquire Again.</summary>
+    public StudyPrimary Primary => IsMissing ? StudyPrimary.None
+        : ShowsFilesMissing ? (HasRawData ? StudyPrimary.Reconstruct : StudyPrimary.AcquireAgain)
+        : StudyStates.PrimaryFor(State);
 
     public string PrimaryLabel => StudyStates.LabelFor(Primary);
 
@@ -130,7 +135,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     }
 
     private sealed record ReadResult(SimulatedStudy? Study, string? Folder, string ReconstructionName, IReadOnlyList<StudyRow> Browser,
-        SimulatedUnitPhysics? UnitPhysics = null);
+        SimulatedUnitPhysics? UnitPhysics = null, IReadOnlyList<ReconstructionRow>? Reconstructions = null, bool HasRawData = false);
 
     private static ReadResult Read(int id)
     {
@@ -139,10 +144,11 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         // A saved simulated unit's physics defaults are what a new study's Physics starts with (a built-in's are the defaults).
         var physics = study?.SimulatedUnitId is { } unitId && SimulatedUnitManager.Get(unitId) is { } unit ? SimulatedUnitPhysics.FromJson(unit.PhysicsJson) : null;
         if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, string.Empty, browser, physics);
-        var reconstructions = SimulationManager.Reconstructions(id);
-        var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();
-        var folder = shown is null ? null : SimulationStore.Default.ReconstructionFolder(shown.Uid);
-        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, shown?.Name ?? string.Empty, browser, physics);
+        var store = SimulationStore.Default;
+        var rows = SimulationManager.Reconstructions(id).Select(r => ReconstructionRow.From(r, store)).ToList();
+        var shown = rows.FirstOrDefault(r => r.IsDefault) ?? rows.FirstOrDefault();
+        return new(study, shown is { HasFiles: true } ? shown.Folder : null, shown?.Name ?? string.Empty, browser, physics, rows,
+            !store.RawDataNotOnThisComputer(study.Uid));
     }
 
     private void Apply(ReadResult result)
@@ -164,11 +170,12 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         RunPrimaryCommand.NotifyCanExecuteChanged();
         ApplyActions(study, result.Folder, result.ReconstructionName);
         ApplySetup(study, result.UnitPhysics);
+        ApplyReconstructions(study, result.Reconstructions ?? Array.Empty<ReconstructionRow>(), result.HasRawData);
         AcquireCommand.NotifyCanExecuteChanged();
         PreviewImageCommand.NotifyCanExecuteChanged();
         RefreshJob();
         PreviewOnFirstRead();
-        if (result.Folder is { } folder) ViewerTask = Viewer.OpenSimulatedAsync([folder]);
+        if (result.Folder is { } folder) ViewerTask = OpenInHostedViewer(folder);
     }
 
     [RelayCommand]
@@ -180,8 +187,11 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         if (!HasPrimary) return;
         var primary = Primary;
         PrimaryRequested?.Invoke(this, primary);
-        // Export DICOM… (step 6.10a); Acquire, Retry and Acquire Again queue the acquisition (step 6.6a).
+        // Export DICOM… (step 6.10a); Acquire, Retry and Acquire Again queue the acquisition (step 6.6a); a Complete study whose files
+        // are missing offers Reconstruct… or Acquire Again (step 6.7).
         if (primary == StudyPrimary.ExportDicom && ExportDicomCommand.CanExecute(null)) ExportDicomCommand.Execute(null);
+        else if (primary == StudyPrimary.Reconstruct && ReconstructCommand.CanExecute(null)) ReconstructCommand.Execute(null);
+        else if (primary == StudyPrimary.AcquireAgain && State == SimulatedStudyState.Complete && AcquireAgainCommand.CanExecute(null)) AcquireAgainCommand.Execute(null);
         else if (primary is StudyPrimary.Acquire or StudyPrimary.Retry or StudyPrimary.AcquireAgain && AcquireCommand.CanExecute(null)) AcquireCommand.Execute(null);
     }
 
@@ -205,6 +215,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         DisposeActions();
         DisposeSetup();
         DisposeJob();
+        DisposeReconstructions();
         _disposed = true;
         DisposePreview();
         Viewer.Dispose();

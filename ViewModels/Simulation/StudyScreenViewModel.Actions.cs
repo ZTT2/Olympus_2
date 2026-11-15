@@ -69,7 +69,7 @@ public sealed partial class StudyScreenViewModel
 
     private void AddActionEntries()
     {
-        // Reconstruct… is the plan's first ⋯ entry; it arrives in a later step, so it is shown disabled (Ctrl+R reaches it too).
+        // Reconstruct… is the plan's first ⋯ entry (step 6.7; Ctrl+R reaches it too); Acquire Again joins it when files are missing.
         MoreEntries.Add(new StudyMenuEntry("Reconstruct…", ReconstructCommand));
         MoreEntries.Add(new StudyMenuEntry("Open in DICOM Viewer", OpenInDicomViewerCommand));
         MoreEntries.Add(new StudyMenuEntry("Rename", StartRenameCommand));

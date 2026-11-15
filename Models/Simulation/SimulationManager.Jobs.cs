@@ -31,6 +31,39 @@ public static partial class SimulationManager
         return apply();
     }
 
+    /// <summary>Why Acquire Again needs a Complete study.</summary>
+    public const string CannotAcquireAgainMessage = "Only a Complete study can be acquired again this way.";
+
+    /// <summary>
+    /// Acquire Again of a Complete study whose raw data or reconstruction files are not on this computer: Complete becomes Running for
+    /// <paramref name="by"/> with the same set-up and seed (a statistically equivalent result). Its reconstructions stay; the new one
+    /// becomes the default. Audited under that account's name.
+    /// </summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    /// <exception cref="InvalidOperationException">The study is gone or not Complete.</exception>
+    public static void AcquireAgain(int id, User? by)
+    {
+        ClientAccess.EnsureCanEdit(by);
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        RequireState(tx, id, CannotAcquireAgainMessage, SimulatedStudyState.Complete);
+        Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = NULL WHERE ID = $id", ("$s", nameof(SimulatedStudyState.Running)), ("$id", id));
+        AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", nameof(SimulatedStudyState.Complete), nameof(SimulatedStudyState.Running),
+            user: AuditTrail.NameOf(by));
+        tx.Commit();
+    }
+
+    /// <summary>A reconstruction job's files could not be moved into place: its row goes (no delete rule: the job made it). Not audited.</summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    public static void UndoReconstruction(int reconstructionId, User? by)
+    {
+        ClientAccess.EnsureCanEdit(by);
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND IsDefault = 0", ("$r", reconstructionId));
+        tx.Commit();
+    }
+
     /// <summary>
     /// The files of a completed acquisition could not be moved into place: the reconstruction row goes and the study becomes
     /// Failed with <paramref name="error"/>, so no row names a missing folder. Not audited.

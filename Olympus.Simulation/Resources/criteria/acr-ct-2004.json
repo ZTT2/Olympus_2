@@ -1,0 +1,18 @@
+{
+  "key": "acr-ct-2004",
+  "version": 1,
+  "name": "ACR CT 2004",
+  "source": "ACR 2004 CT phantom testing instructions and McCollough et al., Med Phys 31(9) 2004 (numbers only, via the lead's digest A)",
+  "limits": [
+    { "test": "water", "min": -5, "max": 5, "source": "ACR 2004 phantom testing instructions §7.2" },
+    { "test": "ct-number:water", "min": -7, "max": 7, "source": "McCollough et al. 2004 p2429" },
+    { "test": "ct-number:air", "min": -1005, "max": -970, "source": "McCollough et al. 2004 p2429" },
+    { "test": "ct-number:polyethylene", "min": -107, "max": -87, "source": "McCollough et al. 2004 p2429" },
+    { "test": "ct-number:acrylic", "min": 110, "max": 130, "source": "McCollough et al. 2004 p2429" },
+    { "test": "ct-number:bone", "min": 850, "max": 970, "source": "McCollough et al. 2004 p2429" },
+    { "test": "uniformity", "max": 5, "source": "ACR 2004 phantom testing instructions §7.2" },
+    { "test": "resolution", "families": ["adultAbdomen"], "min": 5, "source": "ACR 2004 phantom testing instructions §8.1" },
+    { "test": "resolution", "families": ["highResolutionChest"], "min": 6, "source": "ACR 2004 phantom testing instructions §8.3" },
+    { "test": "slice-width", "max": 1.5, "source": "ACR 2004 phantom testing instructions §5.9" }
+  ]
+}

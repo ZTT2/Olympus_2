@@ -3,6 +3,7 @@ using Olympus.Simulation.Compute;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
+using Olympus.Simulation.Truth;
 
 namespace Olympus.Simulation.Tests;
 
@@ -15,7 +16,7 @@ namespace Olympus.Simulation.Tests;
 /// reference is the same run noise-free and scatter-free (at each kV it is also what "expected from the spectrum" means). Bar patterns
 /// are "visible" by a Rose-type criterion (<see cref="BarVisibility"/>): the bar–gap amplitude (HU, measured on the noisy image and
 /// averaged along the bars) is at least <see cref="RoseFactor"/> × the pixel noise SD of the module-3 centre ROI (400 mm²) of the same
-/// image, and the pattern is not aliased (its profile's dominant frequency is within <see cref="AliasToleranceLpPerCm"/> of its own);
+/// image, and the pattern is not aliased (its profile's dominant frequency is within <see cref="BarPatternMeasure.AliasToleranceLpPerCm"/> of its own);
 /// a fixed modulation threshold (5 %) failed the Standard kernel at 6 lp/cm with a ±45 HU bar amplitude against 3.6 HU of noise,
 /// which any observer sees. The slice width is read from the wire ramps on a dedicated noise-free run that samples the 5 mm slice
 /// profile every 0.1 mm (the pipeline otherwise averages the 8 detector rows a 5 mm slice covers, each at its row centre, which

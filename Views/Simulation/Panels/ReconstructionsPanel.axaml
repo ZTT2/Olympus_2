@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
+             xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionsPanel">
+
+    <!-- Reconstructions (step 6.7): toolbar Reconstruct… (create) · Open in Viewer · Set as Default (selection) · divider · Delete;
+         the list with the default star; why Reconstruct… is unavailable, said under the toolbar. The toolbar stays in every state
+         (disabled until it applies), so the side panel's tabs never change. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+            <Button x:Name="ReconstructButton" Classes="Outline" Command="{Binding ReconstructCommand}"
+                    ToolTip.Tip="Make a new reconstruction from the raw data (Ctrl+R); the ones the study has stay as they are">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Layers" />
+                    <TextBlock Text="Reconstruct…" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="OpenReconstructionButton" Classes="Outline IconButton" Command="{Binding OpenReconstructionCommand}"
+                    ToolTip.Tip="Open in Viewer: show the selected reconstruction">
+                <LucideIcon Kind="Eye" />
+            </Button>
+            <Button x:Name="SetDefaultButton" Classes="Outline IconButton" Command="{Binding SetDefaultReconstructionCommand}"
+                    ToolTip.Tip="Set as Default: the selected reconstruction opens first and is the one Export DICOM… exports">
+                <LucideIcon Kind="Star" />
+            </Button>
+            <Rectangle Classes="VDivider Toolbar" />
+            <Button x:Name="DeleteReconstructionButton" Classes="Outline IconButton" Command="{Binding DeleteReconstructionCommand}"
+                    ToolTip.Tip="Delete the selected reconstruction (a study keeps at least one)">
+                <LucideIcon Kind="Trash" />
+            </Button>
+        </WrapPanel>
+        <TextBlock x:Name="ReconstructReason" Classes="Hint" TextWrapping="Wrap" Text="{Binding ReconstructUnavailableReason}"
+                   IsVisible="{Binding HasReconstructUnavailableReason}" />
+
+        <ListBox x:Name="ReconstructionList" ItemsSource="{Binding Reconstructions}" SelectedItem="{Binding SelectedReconstruction, Mode=TwoWay}"
+                 AutomationProperties.Name="Reconstructions">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReconstructionRow">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" AutomationProperties.Name="{Binding AccessibleName}">
+                        <LucideIcon Kind="Star" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" IsVisible="{Binding IsDefault}"
+                                    ToolTip.Tip="Default reconstruction" />
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Detail}" />
+                            <TextBlock Classes="Hint" Text="{Binding CreatedText}" />
+                            <Border Classes="StatusBadge Warning" IsVisible="{Binding !HasFiles}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="FileX" />
+                                    <TextBlock Text="Files missing" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoReconstructions}">
+            <LucideIcon Kind="Layers" />
+            <TextBlock Text="No reconstructions yet" />
+            <TextBlock Text="Acquire makes the first one; Reconstruct… adds more." />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

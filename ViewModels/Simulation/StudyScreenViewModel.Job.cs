@@ -45,7 +45,7 @@ public sealed partial class StudyScreenViewModel
 
     /// <summary>The study's acquisition job while one is queued or running.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasJob), nameof(IsQueued), nameof(Chip))]
+    [NotifyPropertyChangedFor(nameof(HasJob), nameof(IsQueued), nameof(Chip), nameof(ShowsJobStrip), nameof(HasReconstructionJob))]
     [NotifyCanExecuteChangedFor(nameof(CancelJobCommand))]
     private SimulationJobInfo? _job;
 
@@ -54,8 +54,11 @@ public sealed partial class StudyScreenViewModel
     /// <summary>The acquisition waits for its turn (one acquisition at a time).</summary>
     public bool IsQueued => Job is { State: SimulationJobState.Queued };
 
-    /// <summary>The job strip is shown while the study is Running (queued or running).</summary>
-    public bool ShowsJobStrip => !IsMissing && State == SimulatedStudyState.Running;
+    /// <summary>The job strip is shown while the study is Running (queued or running) and while a reconstruction of it waits or runs.</summary>
+    public bool ShowsJobStrip => !IsMissing && (State == SimulatedStudyState.Running || HasReconstructionJob);
+
+    /// <summary>A reconstruction of this study is queued or running (Reconstruct… waits for it).</summary>
+    public bool HasReconstructionJob => Job is { Kind: SimulationJobKind.Reconstruction };
 
     /// <summary>The stage stepper: rasterise → primary → scatter → detector → noise → reconstruct.</summary>
     [ObservableProperty] private IReadOnlyList<StageStep> _stageSteps = StepsFor(null, 0);
@@ -133,14 +136,6 @@ public sealed partial class StudyScreenViewModel
         }, failure: "The details could not be copied.");
     }
 
-    /// <summary>Reconstruct… (Ctrl+R, ⋯): a new reconstruction from the raw data; not available yet (a later step), so always disabled.</summary>
-    [RelayCommand(CanExecute = nameof(CanReconstruct))]
-    private void Reconstruct()
-    {
-    }
-
-    private static bool CanReconstruct() => false;
-
     // ------------------------------------------------------------------ job events (worker threads → Post)
 
     private void SubscribeJobs()
@@ -170,7 +165,7 @@ public sealed partial class StudyScreenViewModel
     /// <summary>An acquisition of this study ended (stored or failed): the study is read again (the viewer opens the reconstruction).</summary>
     private void AfterJob(SimulationJobInfo info)
     {
-        if (_disposed || info.Kind != SimulationJobKind.Acquisition || _stored?.Uid != info.StudyUid) return;
+        if (_disposed || info.Kind == SimulationJobKind.Preview || _stored?.Uid != info.StudyUid) return;
         _hadJob = false;
         Job = null;
         AcquireTask = Load();
@@ -181,7 +176,7 @@ public sealed partial class StudyScreenViewModel
     {
         if (_disposed || _stored is not { } stored) return;
         var jobs = SimulationJobs.Jobs.Where(j => j.StudyUid == stored.Uid).ToList();
-        var job = jobs.FirstOrDefault(j => j.Kind == SimulationJobKind.Acquisition);
+        var job = jobs.FirstOrDefault(j => j.Kind is SimulationJobKind.Acquisition or SimulationJobKind.Reconstruction);
         ApplyPreviewJob(jobs.Any(j => j.Kind == SimulationJobKind.Preview && j.State == SimulationJobState.Paused));
         if (job is null)
         {
@@ -215,6 +210,8 @@ public sealed partial class StudyScreenViewModel
     {
         if (job.State == SimulationJobState.Queued)
             return job.QueuePosition is > 1 ? string.Create(CultureInfo.CurrentCulture, $"Queued: {Ordinal(job.QueuePosition.Value)} in line") : "Queued: next in line";
+        if (job.Kind == SimulationJobKind.Reconstruction && job.State == SimulationJobState.Running)
+            return string.Create(CultureInfo.CurrentCulture, $"Reconstructing · {Math.Round(job.Progress * 100):0} %");
         if (job.Stage is null) return "Starting…";
         if (job.Stage is SimulationJobs.RawDataStage or SimulationJobs.ImagesStage) return "Saving the raw data and images";
         return string.Create(CultureInfo.CurrentCulture, $"{StageLabel(job.Stage)} · {Math.Round(job.Progress * 100):0} %");

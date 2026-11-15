@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
+             xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.DetailsPanel">
+
+    <!-- Details (step 6.7): the recipe of the reconstruction on screen and its fingerprint made readable (each stage's back end and
+         cache hits, the seed, the Monte Carlo histories and σ, versions, platform, timings), with Copy. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="RECIPE" />
+            <Button x:Name="CopyFingerprintButton" Grid.Column="1" Classes="Outline" Command="{Binding CopyFingerprintCommand}"
+                    ToolTip.Tip="Copies the recipe, the readable fingerprint and its JSON">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Copy" />
+                    <TextBlock Text="Copy" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <Rectangle Classes="HDivider" />
+        <ItemsControl x:Name="RecipeRows" ItemsSource="{Binding DetailRows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DetailRow">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource InsetRowPadding}">
+                        <TextBlock Classes="Hint" Text="{Binding Label}" />
+                        <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="GroupLabel" Text="FINGERPRINT" />
+        <Rectangle Classes="HDivider" />
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasFingerprint}"
+                   Text="The fingerprint is written when the study is acquired." />
+        <ItemsControl x:Name="FingerprintList" ItemsSource="{Binding FingerprintRows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DetailRow">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource InsetRowPadding}">
+                        <TextBlock Classes="Hint" Text="{Binding Label}" />
+                        <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Acquire Again gives a statistically equivalent result: the same set-up and seed." />
+    </StackPanel>
+</UserControl>

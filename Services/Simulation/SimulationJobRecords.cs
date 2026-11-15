@@ -11,7 +11,9 @@ public enum SimulationJobKind
     /// <summary>Acquire: the full run of a simulated study, stored as raw data and a default reconstruction.</summary>
     Acquisition,
     /// <summary>Preview Image: a fast run that is shown and never stored.</summary>
-    Preview
+    Preview,
+    /// <summary>Reconstruct…: a new reconstruction of a Complete study, queued with the acquisitions; the study stays Complete.</summary>
+    Reconstruction
 }
 
 /// <summary>Where a simulation job is (glossary: Simulation job state).</summary>

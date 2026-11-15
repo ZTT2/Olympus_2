@@ -86,6 +86,32 @@ public static class SimulationRequestMapper
     }
 
     /// <summary>
+    /// The request of a new reconstruction (step 6.7): the study's request with <paramref name="reconstruction"/>'s method, kernel,
+    /// OS-SART settings, matrix, field of view, slice thickness and increment. The slices keep the study's range (centre and extent)
+    /// at the new increment. Everything upstream of the reconstruction is unchanged, so the stage cache serves it when it still holds the
+    /// study's projections (a new thickness or increment changes the projected rows, which are then computed again).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A snapshot can't be read, or the set-up is not physical (the message says why).</exception>
+    public static CtAcquisitionRequest WithReconstruction(SimulatedStudy study, StudySettings settings, ReconstructionSettings reconstruction)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(reconstruction);
+        var extent = (Math.Max(1, settings.SliceCount) - 1) * settings.SliceSpacingMm;
+        var count = reconstruction.SliceIncrementMm > 0 ? (int)Math.Floor(extent / reconstruction.SliceIncrementMm + SliceCountTolerance) + 1 : 1;
+        var adjusted = settings with
+        {
+            Kernel = reconstruction.Kernel, FieldOfViewMm = reconstruction.FieldOfViewMm, SliceThicknessMm = reconstruction.SliceThicknessMm,
+            SliceSpacingMm = reconstruction.SliceIncrementMm, SliceCount = count,
+        };
+        var request = Request(study, adjusted);
+        return request with { Recipe = request.Recipe with { Matrix = reconstruction.Matrix, Method = reconstruction.Method, OsSart = reconstruction.OsSart } };
+    }
+
+    /// <summary>Rounding allowance when the slice range is divided by the increment (a range of exactly n increments keeps n + 1 slices).</summary>
+    private const double SliceCountTolerance = 1e-9;
+
+    /// <summary>
     /// The set-up a request was made from (the inverse of <see cref="Request"/> for a non-preview request): technique, collimation,
     /// slices, kernel, noise, physics toggles and placement.
     /// </summary>

@@ -38,6 +38,18 @@ public sealed class SimulationCommands
             new("Cancel (job strip)", study.CancelJobCommand, state => state == SimulatedStudyState.Running),
             new("Copy Details", study.CopyDetailsCommand, state => state is SimulatedStudyState.Failed or SimulatedStudyState.Interrupted),
             new("Reconstruct…", study.ReconstructCommand, Always),
+            // Reconstructions, Ground truth and Details (steps 6.7-6.7c): toolbars that stay in every state (disabled until they apply),
+            // so the side panel's tabs never change between states. The job strip's Cancel also cancels a reconstruction job.
+            new("Reconstructions: Open in Viewer", study.OpenReconstructionCommand, Always),
+            new("Reconstructions: Set as Default", study.SetDefaultReconstructionCommand, Always),
+            new("Reconstructions: Delete", study.DeleteReconstructionCommand, Always),
+            new("Ground truth: window preset", study.GroundTruth.ApplyWindowPresetCommand, Always),
+            new("Ground truth: Export CSV…", study.GroundTruth.ExportCsvCommand, Always),
+            new("Details: Copy", study.CopyFingerprintCommand, Always),
+            // The Ribbon console's ribbon (step 6.12b): side-panel tabs, the View tab's window presets and Export DICOM… beside the Primary.
+            new("Show a side-panel tab", study.ShowSidePanelTabCommand, Always),
+            new("View: window preset", study.ApplyWindowPresetCommand, Always),
+            new("Export DICOM…", study.ExportDicomCommand, Always),
             // The study actions of the ⋯ menu (steps 6.9b, 6.10a); a state that refuses one disables it or says why.
             new("Open in DICOM Viewer", study.OpenInDicomViewerCommand, Always),
             new("Rename", study.StartRenameCommand, Always),

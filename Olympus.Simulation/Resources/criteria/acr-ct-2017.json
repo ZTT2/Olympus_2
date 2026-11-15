@@ -1,0 +1,21 @@
+{
+  "key": "acr-ct-2017",
+  "version": 1,
+  "name": "ACR CT 2017",
+  "source": "ACR 2017 Computed Tomography Quality Control Manual (numbers only, via the lead's digest A)",
+  "limits": [
+    { "test": "water", "min": -7, "max": 7, "shouldMin": -5, "shouldMax": 5, "source": "ACR 2017 CT QC Manual p34" },
+    { "test": "ct-number:water", "min": -7, "max": 7, "source": "ACR 2017 CT QC Manual p74" },
+    { "test": "ct-number:air", "min": -1005, "max": -970, "source": "ACR 2017 CT QC Manual p74" },
+    { "test": "ct-number:polyethylene", "min": -107, "max": -84, "source": "ACR 2017 CT QC Manual p74" },
+    { "test": "ct-number:acrylic", "min": 110, "max": 135, "source": "ACR 2017 CT QC Manual p74" },
+    { "test": "ct-number:bone", "min": 850, "max": 970, "source": "ACR 2017 CT QC Manual p74" },
+    { "test": "uniformity", "max": 7, "shouldMax": 5, "source": "ACR 2017 CT QC Manual p77" },
+    { "test": "cnr", "families": ["adultHead"], "min": 1.0, "source": "ACR 2017 CT QC Manual p69" },
+    { "test": "cnr", "families": ["adultAbdomen"], "min": 1.0, "source": "ACR 2017 CT QC Manual p69" },
+    { "test": "cnr", "families": ["pediatricHead"], "min": 0.7, "source": "ACR 2017 CT QC Manual p69" },
+    { "test": "cnr", "families": ["pediatricAbdomen"], "min": 0.4, "source": "ACR 2017 CT QC Manual p69" },
+    { "test": "resolution", "families": ["adultAbdomen"], "min": 6, "source": "ACR 2017 CT QC Manual p71" },
+    { "test": "resolution", "families": ["highResolutionChest"], "min": 8, "source": "ACR 2017 CT QC Manual p71" }
+  ]
+}

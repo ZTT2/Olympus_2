@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus.Simulation.Compute;
+using Olympus.Simulation.Criteria;
+using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Pipeline;
+using Olympus.Simulation.Truth;
+using Olympus_2.Services;
+using Olympus_2.Services.Simulation;
+using Olympus_2.Views;
+
+namespace Olympus_2.ViewModels.Simulation;
+
+/// <summary>What the Ground truth tab measures: the reconstruction's folder, the request that made it, its phantom and the nominal slice.</summary>
+public sealed record GroundTruthSource(string Folder, CtAcquisitionRequest Request, PhantomDefinition Phantom, string? PresetName);
+
+/// <summary>
+/// The Ground truth tab (steps 6.7b, 6.7c): the reconstruction on screen read back from its DICOM files, the expected value of every ROI
+/// (the noise-free reference reconstruction of the same request, Phase 5's definition, made in the background; the spectrum estimate until
+/// then), the ACR-style metrics with their true values, judged against the selected criteria table and protocol family; the ROIs drawn
+/// on the image as unsaved annotations; one-click window presets per test; Export CSV….
+/// </summary>
+public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
+{
+    public const string NotAcquiredText = "The true values appear here once the study is acquired.";
+    public const string NotAcrText = "Ground truth needs the ACR-style CT phantom's inserts, rods and uniformity module.";
+    public const string NoFilesText = "The reconstruction's files are not on this computer.";
+    public const string ReadingText = "Reading the images…";
+    public const string ReferenceText = "Working out the true values (a noise-free reconstruction)… The values marked \"estimate\" come from the spectrum until then.";
+
+    private readonly Action<string, string, bool>? _notify;
+    private CancellationTokenSource? _work;
+    private GroundTruthSource? _source;
+    private CtImageVolume? _measured, _reference;
+    private IReadOnlyList<TruthRow> _rows = [];
+    private IReadOnlyList<AcrMetric> _metrics = [];
+    private IReadOnlyList<TruthRoi> _rois = [];
+
+    public GroundTruthTabViewModel(Action<string, string, bool>? notify = null)
+    {
+        _notify = notify;
+        _selectedTable = Tables[0];
+        _selectedFamily = ProtocolFamilyChoice.All[1];
+        _selectedPreset = RoiPresetChoice.All[0];
+    }
+
+    /// <summary>Makes the noise-free reference volume of a reference request (the pipeline over the disk stage cache by default; tests set their own).</summary>
+    public Func<CtAcquisitionRequest, CancellationToken, CtImageVolume> RunReference { get; set; } = DefaultRunReference;
+
+    /// <summary>Reads a reconstruction's DICOM folder (tests set their own).</summary>
+    public Func<string, CancellationToken, CtImageVolume> ReadVolume { get; set; } = SimulationVolumeReader.Read;
+
+    /// <summary>Picks the file Export CSV… writes (a save picker by default; tests set their own).</summary>
+    public Func<string, Task<string?>> ChooseCsvFile { get; set; } = PickCsvAsync;
+
+    /// <summary>Draws the ROIs on the image (all of them, the selected one selected); set by the study screen.</summary>
+    public Action<IReadOnlyList<TruthRoi>, string?>? ShowRois { get; set; }
+
+    /// <summary>Applies a window preset to the image; set by the study screen.</summary>
+    public Action<AcrWindow>? ApplyWindow { get; set; }
+
+    public IReadOnlyList<CriteriaTable> Tables => CriteriaTables.All;
+
+    public IReadOnlyList<ProtocolFamilyChoice> Families => ProtocolFamilyChoice.All;
+
+    public IReadOnlyList<RoiPresetChoice> Presets => RoiPresetChoice.All;
+
+    public IReadOnlyList<AcrWindow> Windows => AcrWindows.All;
+
+    [ObservableProperty] private CriteriaTable _selectedTable;
+    [ObservableProperty] private ProtocolFamilyChoice _selectedFamily;
+    [ObservableProperty] private RoiPresetChoice _selectedPreset;
+
+    /// <summary>The groups of lines (CT number, Uniformity, Noise, Low contrast, Resolution, Slice width).</summary>
+    public ObservableCollection<GroundTruthGroup> Groups { get; } = new();
+
+    /// <summary>Every line of every group, in order (the list; a group's first line shows the group's name).</summary>
+    public ObservableCollection<GroundTruthLine> Lines { get; } = new();
+
+    [ObservableProperty] private GroundTruthLine? _selectedLine;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(ApplyWindowPresetCommand))]
+    private bool _hasResults;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private string _statusText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEmptyText))]
+    private string _emptyText = NotAcquiredText;
+
+    public bool HasStatus => StatusText.Length > 0;
+
+    public bool HasEmptyText => !HasResults && EmptyText.Length > 0;
+
+    partial void OnHasResultsChanged(bool value) => OnPropertyChanged(nameof(HasEmptyText));
+
+    /// <summary>"Criteria: ACR CT 2017 · Adult Abdomen" (named at the top of the tab).</summary>
+    public string CriteriaText => $"Criteria: {SelectedTable.Name} · {SelectedFamily.Label}";
+
+    /// <summary>The current read and reference run (tests await it).</summary>
+    public Task WorkTask { get; private set; } = Task.CompletedTask;
+
+    partial void OnSelectedTableChanged(CriteriaTable value) => Rejudge();
+
+    partial void OnSelectedFamilyChanged(ProtocolFamilyChoice value) => Rejudge();
+
+    partial void OnSelectedPresetChanged(RoiPresetChoice value)
+    {
+        if (_measured is not null && _source is not null) WorkTask = MeasureAsync(_source, _measured, _reference, CurrentToken());
+    }
+
+    partial void OnSelectedLineChanged(GroundTruthLine? value)
+    {
+        if (value is null) return;
+        ApplyWindow?.Invoke(value.Window);
+        ShowRois?.Invoke(_rois, value.RoiId);
+    }
+
+    private bool _isActive, _pending;
+
+    /// <summary>
+    /// The tab is (or has been) on screen: the work starts only then, so a study opened for its image never pays for the noise-free
+    /// reference. Once active it stays active for the screen.
+    /// </summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (!value || _isActive) return;
+            _isActive = true;
+            if (_pending && _source is { } source) WorkTask = LoadAsync(source, CurrentToken());
+            _pending = false;
+        }
+    }
+
+    /// <summary>Shows <paramref name="source"/>'s ground truth, or <paramref name="emptyText"/> when there is none to show (the work waits for <see cref="IsActive"/>).</summary>
+    public Task Load(GroundTruthSource? source, string emptyText = NotAcquiredText)
+    {
+        _pending = false;
+        _work?.Cancel();
+        _work = new CancellationTokenSource();
+        _source = source;
+        _measured = _reference = null;
+        _rows = [];
+        _metrics = [];
+        _rois = [];
+        Groups.Clear();
+        Lines.Clear();
+        HasResults = false;
+        StatusText = string.Empty;
+        if (source is null)
+        {
+            EmptyText = emptyText;
+            return WorkTask = Task.CompletedTask;
+        }
+        if (!TruthRois.IsAcrStyle(source.Phantom))
+        {
+            EmptyText = NotAcrText;
+            return WorkTask = Task.CompletedTask;
+        }
+        EmptyText = string.Empty;
+        SelectedFamily = ProtocolFamilyChoice.ForPreset(source.PresetName);
+        if (!IsActive)
+        {
+            _pending = true;
+            StatusText = "The true values are worked out when this tab is shown.";
+            return WorkTask = Task.CompletedTask;
+        }
+        return WorkTask = LoadAsync(source, _work.Token);
+    }
+
+    private CancellationToken CurrentToken() => (_work ??= new CancellationTokenSource()).Token;
+
+    private async Task LoadAsync(GroundTruthSource source, CancellationToken token)
+    {
+        try
+        {
+            StatusText = ReadingText;
+            var measured = await Task.Run(() => ReadVolume(source.Folder, token), token);
+            if (token.IsCancellationRequested) return;
+            _measured = measured;
+            await MeasureAsync(source, measured, null, token);
+            StatusText = ReferenceText;
+            var reference = await Task.Run(() => RunReference(GroundTruth.ReferenceRequest(source.Request), token), token);
+            if (token.IsCancellationRequested) return;
+            _reference = reference;
+            await MeasureAsync(source, measured, reference, token);
+            StatusText = string.Empty;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // a newer reconstruction, or the screen closed
+        }
+        catch (InvalidDataException e) { Fail(e); }
+        catch (IOException e) { Fail(e); }
+        catch (InvalidOperationException e) { Fail(e); }
+        catch (ArgumentException e) { Fail(e); }
+        catch (UnauthorizedAccessException e) { Fail(e); }
+    }
+
+    private void Fail(Exception e)
+    {
+        LogService.Warn("The Ground truth tab could not measure the reconstruction", e);
+        StatusText = "The true values could not be worked out: " + e.Message;
+    }
+
+    private async Task MeasureAsync(GroundTruthSource source, CtImageVolume measured, CtImageVolume? reference, CancellationToken token)
+    {
+        var preset = SelectedPreset.Preset;
+        var request = source.Request;
+        var (rois, rows, metrics) = await Task.Run(() =>
+        {
+            var r = TruthRois.For(source.Phantom, request.Placement, preset);
+            var t = GroundTruth.Measure(r, measured, reference, roi => roi.RegionId is { } region
+                ? GroundTruth.SpectrumEstimateHu(source.Phantom, request.Materials, region, request.Kv) : null);
+            var m = AcrCtMetrics.Compute(new AcrMetricInputs(source.Phantom, request.Placement, measured, reference,
+                request.SliceThicknessMm ?? measured.SliceThicknessMm, preset, request.Recipe.SliceProfileSamples > 1));
+            return (r, t, m);
+        }, token);
+        if (token.IsCancellationRequested) return;
+        (_rois, _rows, _metrics) = (rois, rows, metrics);
+        Rejudge();
+        HasResults = true;
+        ShowRois?.Invoke(_rois, SelectedLine?.RoiId);
+    }
+
+    private void Rejudge()
+    {
+        OnPropertyChanged(nameof(CriteriaText));
+        if (_metrics.Count == 0) return;
+        var selected = SelectedLine?.Label;
+        Groups.Clear();
+        Lines.Clear();
+        foreach (var group in GroundTruthLines.Build(_metrics, _rows, SelectedTable, SelectedFamily.Family))
+        {
+            Groups.Add(group);
+            foreach (var line in group.Lines) Lines.Add(line);
+        }
+        SelectedLine = selected is null ? null : Lines.FirstOrDefault(l => l.Label == selected);
+    }
+
+    /// <summary>One click on a window preset (400/0, 100/100, 100/0, 100/1100, 1000/0): the image takes that window.</summary>
+    [RelayCommand(CanExecute = nameof(HasResults))]
+    private void ApplyWindowPreset(AcrWindow? window)
+    {
+        if (window is not null) ApplyWindow?.Invoke(window);
+    }
+
+    /// <summary>Export CSV…: every line (test, measured, true, difference, limit, result) and every ROI (position, size, mean, SD, expected).</summary>
+    [RelayCommand(CanExecute = nameof(HasResults))]
+    private Task ExportCsv() => TryAsync("Export CSV", async () =>
+    {
+        if (await ChooseCsvFile("ground-truth.csv") is not { } file) return;
+        await File.WriteAllTextAsync(file, Csv(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        NotifyUser("Export CSV", $"Saved to {file}");
+    }, failure: "The CSV file could not be written.");
+
+    /// <summary>The CSV text Export CSV… writes (invariant numbers, quoted text).</summary>
+    public string Csv()
+    {
+        var c = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+        sb.AppendLine("Section,Group,Item,Measured,True,Difference,Limit,Result,Detail");
+        foreach (var group in Groups)
+            foreach (var line in group.Lines)
+                sb.AppendLine(string.Join(",", Q("Result"), Q(group.Name), Q(line.Label), Q(line.MeasuredText), Q(line.TrueText), Q(line.DifferenceText),
+                    Q(line.LimitText), Q(line.Verdict?.Label ?? string.Empty), Q(line.Detail)));
+        sb.AppendLine();
+        sb.AppendLine("ROI,Test,Z (mm),X (mm),Y (mm),Radius (mm),Area (mm2),Pixels,Mean (HU),SD (HU),Expected (HU),Expected from,Difference (HU)");
+        foreach (var row in _rows)
+        {
+            var r = row.Roi;
+            sb.AppendLine(string.Join(",", Q(r.Label), Q(r.Test.ToString()), F(r.ZMm), F(r.XMm), F(r.YMm), F(r.RadiusMm), F(Math.PI * r.RadiusMm * r.RadiusMm),
+                (row.Measured?.Pixels ?? 0).ToString(c), F(row.Measured?.MeanHu), F(row.Measured?.SdHu), F(row.ExpectedHu),
+                Q(row.ExpectedHu is null ? string.Empty : row.ExpectedFromReference ? "noise-free reconstruction" : "spectrum estimate"), F(row.DifferenceHu)));
+        }
+        sb.AppendLine();
+        sb.AppendLine(string.Join(",", Q("Criteria"), Q(SelectedTable.KeyAtVersion), Q(SelectedFamily.Label), Q("ROI preset"), Q(SelectedPreset.Label)));
+        return sb.ToString();
+
+        static string Q(string s) => "\"" + s.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        string F(double? v) => v is { } x && double.IsFinite(x) ? x.ToString("0.###", c) : string.Empty;
+    }
+
+    protected override void NotifyUser(string title, string message, bool success = true)
+    {
+        if (_notify is not null) _notify(title, message, success);
+        else base.NotifyUser(title, message, success);
+    }
+
+    private static CtImageVolume DefaultRunReference(CtAcquisitionRequest request, CancellationToken token)
+    {
+        using var runner = new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(SimulationStore.Default).Hold());
+        return runner.Run(request, null, token).Volume;
+    }
+
+    private static async Task<string?> PickCsvAsync(string suggested)
+    {
+        if (ImageSeriesPicker.MainTopLevel() is not { } top) return null;
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export the ground truth as CSV", SuggestedFileName = suggested, DefaultExtension = "csv",
+            FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public void Dispose()
+    {
+        _work?.Cancel();
+        _work?.Dispose();
+        _work = null;
+    }
+}

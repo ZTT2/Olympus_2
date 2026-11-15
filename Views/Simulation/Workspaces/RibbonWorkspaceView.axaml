@@ -4,60 +4,224 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:RibbonWorkspaceViewModel"
              x:Class="Olympus_2.Views.Simulation.Workspaces.RibbonWorkspaceView">
 
-    <!-- Ribbon console (scaffold, step 6.12a; mockup 2, filled by steps 6.5–6.12b): the study browser left (a rail once a
-         study is open), the centre with the preview pane (until a reconstruction exists) beside the viewer in the ViewerSlot
-         (the study screen moves its one viewer here) and the job strip under them, the side panel right with Set-up ·
-         Reconstructions · Ground truth · Details. Focus Image hides both side columns. -->
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-        <Panel x:Name="BrowserColumn" Grid.Column="0" IsVisible="{Binding Study.ShowsSideColumns}">
-            <panels:StudyBrowser DataContext="{Binding Study}" />
-        </Panel>
+    <!-- Ribbon console (step 6.12b; mockup 2, the plan wins): the ribbon (Study · Acquire · Reconstruct · View with labelled groups;
+         the Phantom tab arrives with the phantom editor, Phase 11) over the study browser left (a rail once a study is open), the viewer
+         as the hero in the ViewerSlot (the study screen moves its one viewer here) with the preview pane beside it until a
+         reconstruction exists and the job strip under them, and the side panel right with Set-up · Reconstructions · Ground truth ·
+         Details: the same four tabs in every state. Focus Image hides both side columns. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <Border x:Name="WorkspaceRibbon" Classes="Panel">
+            <TabControl x:Name="RibbonTabs" Classes="Strip" Padding="0">
+            <TabItem Header="Study">
+                <ScrollViewer Classes="RibbonRow">
+                    <StackPanel Classes="RibbonGroups">
+                    <controls:RibbonGroup Header="Study">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonRename" Classes="Outline RibbonTile" Command="{Binding Study.StartRenameCommand}" ToolTip.Tip="Rename the study">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Pencil" />
+                                    <TextBlock Text="Rename" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonDuplicate" Classes="Outline RibbonTile" Command="{Binding Study.DuplicateCommand}" ToolTip.Tip="A new Draft with the same set-up and a new seed">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Copy" />
+                                    <TextBlock Text="Duplicate" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Check">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonGroundTruth" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2" ToolTip.Tip="The true values beside the measured ones">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Crosshair" />
+                                    <TextBlock Text="Ground Truth" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonDetails" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="3" ToolTip.Tip="The recipe and fingerprint">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Info" />
+                                    <TextBlock Text="Details" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Send">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonExport" Classes="Outline RibbonTile" Command="{Binding Study.ExportDicomCommand}" ToolTip.Tip="Copy the default reconstruction's DICOM files to a folder">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="FolderOutput" />
+                                    <TextBlock Text="Export DICOM…" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonOpenInViewer" Classes="Outline RibbonTile" Command="{Binding Study.OpenInDicomViewerCommand}" ToolTip.Tip="The default reconstruction in a read-only viewer window">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="ScanLine" />
+                                    <TextBlock Text="Open in DICOM Viewer" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Acquire">
+                <ScrollViewer Classes="RibbonRow">
+                    <StackPanel Classes="RibbonGroups">
+                    <controls:RibbonGroup Header="Preview">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonPreview" Classes="Outline RibbonTile" Command="{Binding Study.PreviewImageCommand}" ToolTip.Tip="A fast single-slice image of the set-up (Ctrl+P)" IsVisible="{Binding Study.IsDraftStudy}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Zap" />
+                                    <TextBlock Text="Preview Image" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="{DynamicResource FilterBoxWidthWide}"
+                                       Text="{Binding Study.SetupLockText}" IsVisible="{Binding !Study.IsDraftStudy}" />
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Set-up">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonTechnique" Classes="Outline RibbonTile" Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Technique" ToolTip.Tip="kV, mAs, rotation and bowtie in Set-up">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Gauge" />
+                                    <TextBlock Text="Technique" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonPhysics" Classes="Outline RibbonTile" Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Physics" ToolTip.Tip="Quality and physics toggles in Set-up">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Atom" />
+                                    <TextBlock Text="Physics" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonPhantom" Classes="Outline RibbonTile" Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Phantom" ToolTip.Tip="The synthetic phantom and its placement in Set-up">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Box" />
+                                    <TextBlock Text="Phantom" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Reconstruct">
+                <ScrollViewer Classes="RibbonRow">
+                    <StackPanel Classes="RibbonGroups">
+                    <controls:RibbonGroup Header="Reconstruct">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonReconstruct" Classes="Outline RibbonTile" Command="{Binding Study.ReconstructCommand}" ToolTip.Tip="A new reconstruction from the raw data (Ctrl+R)">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Layers" />
+                                    <TextBlock Text="Reconstruct…" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RibbonReconstructions" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="1" ToolTip.Tip="The study's reconstructions and the default star">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="List" />
+                                    <TextBlock Text="Reconstructions" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="{DynamicResource FilterBoxWidthWide}"
+                                       Text="{Binding Study.ReconstructUnavailableReason}" IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="View">
+                <ScrollViewer Classes="RibbonRow">
+                    <StackPanel Classes="RibbonGroups">
+                    <controls:RibbonGroup Header="Window">
+                        <ItemsControl x:Name="RibbonWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="truth:AcrWindow">
+                                    <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
+                                            Command="{Binding $parent[UserControl].((ws:RibbonWorkspaceViewModel)DataContext).Study.ApplyWindowPresetCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Image">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonFocus" Classes="Outline RibbonTile" Command="{Binding Study.ToggleFocusImageCommand}" ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Maximize2" />
+                                    <TextBlock Text="Focus Image" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Check">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonViewGroundTruth" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2" ToolTip.Tip="The true values beside the measured ones">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Crosshair" />
+                                    <TextBlock Text="Ground Truth" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            </TabControl>
+        </Border>
 
-        <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
-                    <panels:PreviewImageView DataContext="{Binding Study}" />
-                </Panel>
-                <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Panel x:Name="BrowserColumn" Grid.Column="0" IsVisible="{Binding Study.ShowsSideColumns}">
+                <panels:StudyBrowser DataContext="{Binding Study}" />
+            </Panel>
+
+            <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                        <panels:PreviewImageView DataContext="{Binding Study}" />
+                    </Panel>
+                    <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+                </Grid>
+                <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
             </Grid>
-            <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
-        </Grid>
 
-        <Panel x:Name="SidePanelColumn" Grid.Column="2" IsVisible="{Binding Study.ShowsSideColumns}">
-            <Border Classes="Panel" Width="{DynamicResource InspectorWidth}">
-                <TabControl x:Name="SidePanelTabs" Classes="SubTabs" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
-                    <TabItem Header="Set-up">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                            <panels:SetupPanel x:Name="SetupPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
-                        </ScrollViewer>
-                    </TabItem>
-                    <TabItem Header="Reconstructions">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="Layers" />
-                            <TextBlock Text="Reconstructions" />
-                            <TextBlock Text="The study's reconstructions will be listed here." />
-                        </StackPanel>
-                    </TabItem>
-                    <TabItem Header="Ground truth">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="Crosshair" />
-                            <TextBlock Text="Ground truth" />
-                            <TextBlock Text="The phantom's true values beside the measured ones will be shown here." />
-                        </StackPanel>
-                    </TabItem>
-                    <TabItem Header="Details">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="Info" />
-                            <TextBlock Text="Details" />
-                            <TextBlock Text="The study's recipe, notes and provenance will be shown here." />
-                        </StackPanel>
-                    </TabItem>
-                </TabControl>
-            </Border>
-        </Panel>
+            <Panel x:Name="SidePanelColumn" Grid.Column="2" IsVisible="{Binding Study.ShowsSideColumns}">
+                <Border Classes="Panel" Width="{DynamicResource InspectorWidth}">
+                    <TabControl x:Name="SidePanelTabs" Classes="SubTabs" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
+                        <TabItem Header="Set-up">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <panels:SetupPanel x:Name="SetupPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Reconstructions">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <panels:ReconstructionsPanel x:Name="ReconstructionsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Ground truth">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <panels:GroundTruthPanel x:Name="GroundTruthPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study.GroundTruth}" />
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="Details">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <panels:DetailsPanel x:Name="DetailsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Panel>
+        </Grid>
     </Grid>
 </UserControl>

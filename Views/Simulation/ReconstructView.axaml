@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.Simulation.ReconstructView"
+             x:DataType="vm:ReconstructViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ReconstructCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+
+    <!-- Reconstruct… (step 6.7): method (FBP or OS-SART), kernel, iterations and subsets, TV on/off and weight, matrix, field of
+         view, slice thickness and increment; Reconstruct makes a new, immutable reconstruction as a simulation job. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
+                          ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}"
+                          ToolTip.Tip="FBP: filtered backprojection with a kernel. OS-SART: iterative, with optional total-variation smoothing" />
+                <ComboBox x:Name="KernelBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kernel" AutomationProperties.Name="Kernel"
+                          ItemsSource="{Binding Kernels}" SelectedItem="{Binding Kernel}" IsVisible="{Binding IsFbp}"
+                          ToolTip.Tip="Sharper kernels raise resolution and noise" />
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsOsSart}">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <TextBox x:Name="IterationsBox" shadUi:ControlAssist.Label="Iterations" AutomationProperties.Name="Iterations" Text="{Binding Iterations}"
+                                 ToolTip.Tip="More iterations sharpen the image and raise its noise" />
+                        <TextBox x:Name="SubsetsBox" Grid.Column="1" shadUi:ControlAssist.Label="Subsets" AutomationProperties.Name="Subsets" Text="{Binding Subsets}"
+                                 ToolTip.Tip="More subsets converge faster per iteration" />
+                    </Grid>
+                    <CheckBox x:Name="TvBox" Content="Total-variation smoothing" IsChecked="{Binding IsTotalVariation}"
+                              ToolTip.Tip="Smooths noise while keeping edges" />
+                    <TextBox x:Name="TvWeightBox" shadUi:ControlAssist.Label="TV weight (0 to 1)" AutomationProperties.Name="TV weight"
+                             Text="{Binding TvWeight}" IsVisible="{Binding IsTotalVariation}" />
+                </StackPanel>
+                <ComboBox x:Name="MatrixBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Matrix" AutomationProperties.Name="Matrix"
+                          ItemsSource="{Binding Matrices}" SelectedItem="{Binding Matrix}" ToolTip.Tip="Image columns and rows" />
+                <TextBox x:Name="FieldOfViewBox" shadUi:ControlAssist.Label="Field of view (mm)" AutomationProperties.Name="Field of view (mm)"
+                         Text="{Binding FieldOfView}" ToolTip.Tip="Smaller fields give smaller pixels" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox x:Name="SliceThicknessBox" shadUi:ControlAssist.Label="Slice thickness (mm)" AutomationProperties.Name="Slice thickness (mm)"
+                             Text="{Binding SliceThickness}" ToolTip.Tip="Thinner slices show more detail along z and more noise" />
+                    <TextBox x:Name="SliceIncrementBox" Grid.Column="1" shadUi:ControlAssist.Label="Increment (mm)" AutomationProperties.Name="Increment (mm)"
+                             Text="{Binding SliceIncrement}" ToolTip.Tip="Distance between slice centres" />
+                </Grid>
+                <Border Classes="Callout" IsVisible="{Binding ChangesSlices}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap"
+                               Text="A new slice thickness or increment changes the projected detector rows, so the projections are computed again: this takes about as long as the acquisition." />
+                </Border>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NamePreview, StringFormat='Name: {0}'}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Reconstruct" PrimaryIcon="Layers" PrimaryCommand="{Binding ReconstructCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -18,8 +18,10 @@ public enum StudyPrimary
     ExportDicom,
     /// <summary>Failed: Retry.</summary>
     Retry,
-    /// <summary>Interrupted: Acquire Again.</summary>
-    AcquireAgain
+    /// <summary>Interrupted, or Complete with its reconstruction files missing and no raw data: Acquire Again.</summary>
+    AcquireAgain,
+    /// <summary>Complete with its reconstruction files missing but its raw data on this computer: Reconstruct….</summary>
+    Reconstruct
 }
 
 /// <summary>A status chip: its word, its static icon and its tone (one of the <c>Border.StatusBadge</c> classes).</summary>
@@ -60,6 +62,12 @@ public static class StudyStates
         _ => new("Interrupted", LucideIconKind.TriangleAlert, Warning),
     };
 
+    /// <summary>A Complete study whose default reconstruction's folder is gone (plan §3.4: warning · file-x).</summary>
+    public static StudyStateChip FilesMissingChip { get; } = new("Reconstruction files missing", LucideIconKind.FileX, Warning);
+
+    /// <summary>Beside Complete when the raw data is not in this computer's simulation cache (plan §3.4: neutral · cloud-off).</summary>
+    public static StudyStateChip RawDataChip { get; } = new("Raw data not on this computer", LucideIconKind.CloudOff, Neutral);
+
     /// <summary>The header's Primary by state: Draft Acquire, Running none, Complete Export DICOM…, Failed Retry, Interrupted Acquire Again.</summary>
     public static StudyPrimary PrimaryFor(SimulatedStudyState state) => state switch
     {
@@ -77,6 +85,7 @@ public static class StudyStates
         StudyPrimary.ExportDicom => "Export DICOM…",
         StudyPrimary.Retry => "Retry",
         StudyPrimary.AcquireAgain => "Acquire Again",
+        StudyPrimary.Reconstruct => "Reconstruct…",
         _ => string.Empty,
     };
 

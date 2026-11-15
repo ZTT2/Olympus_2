@@ -16,7 +16,7 @@
         <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
         <KeyBinding Gesture="Meta+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding ToggleFocusImageCommand}" CommandParameter="{x:Static vm:StudyScreenViewModel.LeaveFocusImage}" />
-        <!-- Step 6.9c: Ctrl+Enter Acquire, Ctrl+P Preview Image, Ctrl+R Reconstruct… (disabled until it exists); the viewer's own keys
+        <!-- Step 6.9c: Ctrl+Enter Acquire, Ctrl+P Preview Image, Ctrl+R Reconstruct… (step 6.7); the viewer's own keys
              take no modifier, so they never meet these. Esc never cancels a job. -->
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding AcquireCommand}" />
         <KeyBinding Gesture="Meta+Enter" Command="{Binding AcquireCommand}" />
@@ -56,6 +56,14 @@
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <LucideIcon Kind="{Binding Chip.Icon}" />
                                 <TextBlock Text="{Binding Chip.Label}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="RawDataChip" Classes="StatusBadge Neutral" IsVisible="{Binding ShowsRawDataChip}"
+                                AutomationProperties.Name="Raw data not on this computer"
+                                ToolTip.Tip="The raw data (projections) is not in this computer's simulation cache; the reconstructions still open">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CloudOff" />
+                                <TextBlock Text="Raw data not on this computer" />
                             </StackPanel>
                         </Border>
                         <Border x:Name="SimulatedChip" Classes="StatusBadge Info" AutomationProperties.Name="Simulated data"
@@ -173,6 +181,14 @@
                     </StackPanel>
                 </Button>
             </Grid>
+        </Border>
+
+        <!-- Raw data not on this computer, Reconstruction files missing: what is gone and what brings it back -->
+        <Border x:Name="MissingFilesMessage" Grid.Row="2" Classes="Callout" Margin="{DynamicResource UnitTabInset}" IsVisible="{Binding HasMissingFilesText}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <LucideIcon Kind="FileX" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding MissingFilesText}" />
+            </StackPanel>
         </Border>
 
         <!-- Export DICOM… progress, and the study's notes (autosaved; the same in every workspace) -->

@@ -76,12 +76,12 @@ public static partial class SimulationJobs
         }
     }
 
-    /// <summary>Acquisitions queued or running that have not been asked to cancel (what sign-out and Exit ask about).</summary>
+    /// <summary>Acquisitions and reconstructions queued or running that have not been asked to cancel (what sign-out and Exit ask about).</summary>
     public static int ActiveAcquisitions
     {
         get
         {
-            lock (Gate) return Active.Count(j => j.Kind == SimulationJobKind.Acquisition && !j.CancelRequested);
+            lock (Gate) return Active.Count(j => IsHeavy(j.Kind) && !j.CancelRequested);
         }
     }
 
@@ -93,7 +93,19 @@ public static partial class SimulationJobs
     /// <exception cref="SimulationStorageException">Not enough free disk space.</exception>
     /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
     /// <exception cref="InvalidOperationException">The study is gone or not Draft, Failed or Interrupted.</exception>
-    public static long EnqueueAcquisition(SimulatedStudy study, CtAcquisitionRequest request, Action? open = null)
+    public static long EnqueueAcquisition(SimulatedStudy study, CtAcquisitionRequest request, Action? open = null) =>
+        EnqueueAcquisition(study, request, open, again: false);
+
+    /// <summary>
+    /// Acquire Again of a Complete study whose raw data or reconstruction files are not on this computer: as
+    /// <see cref="EnqueueAcquisition(SimulatedStudy, CtAcquisitionRequest, Action?)"/>, but from Complete (the same set-up and seed, so a
+    /// statistically equivalent result); the study's existing reconstruction rows stay and the new one becomes the default.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The study is gone or not Complete.</exception>
+    public static long EnqueueAcquireAgain(SimulatedStudy study, CtAcquisitionRequest request, Action? open = null) =>
+        EnqueueAcquisition(study, request, open, again: true);
+
+    private static long EnqueueAcquisition(SimulatedStudy study, CtAcquisitionRequest request, Action? open, bool again)
     {
         ArgumentNullException.ThrowIfNull(study);
         ArgumentNullException.ThrowIfNull(request);
@@ -103,7 +115,8 @@ public static partial class SimulationJobs
         var runner = _acquisitionRunner(store);
         try
         {
-            SimulationManager.Acquire(study.Id, by);
+            if (again) SimulationManager.AcquireAgain(study.Id, by);
+            else SimulationManager.Acquire(study.Id, by);
         }
         catch
         {
@@ -204,11 +217,14 @@ public static partial class SimulationJobs
 
     // ------------------------------------------------------------------ scheduling (under Gate)
 
-    /// <summary>Starts what may run: the next acquisition when none runs, then a Preview unless an acquisition uses the CPU.</summary>
+    /// <summary>
+    /// Starts what may run: the next acquisition or reconstruction (one queue, one at a time, so a study's staging folder is only ever
+    /// used by one job) when none runs, then a Preview unless that job uses the CPU.
+    /// </summary>
     private static void PumpLocked()
     {
-        var acquisition = Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Acquisition && j.State == SimulationJobState.Running);
-        if (acquisition is null && Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Acquisition && j.State == SimulationJobState.Queued) is { } next)
+        var acquisition = Active.FirstOrDefault(j => IsHeavy(j.Kind) && j.State == SimulationJobState.Running);
+        if (acquisition is null && Active.FirstOrDefault(j => IsHeavy(j.Kind) && j.State == SimulationJobState.Queued) is { } next)
         {
             StartLocked(next);
             acquisition = next;
@@ -279,7 +295,12 @@ public static partial class SimulationJobs
         Outcome outcome;
         try
         {
-            outcome = job.Kind == SimulationJobKind.Acquisition ? await RunAcquisitionAsync(job, token).ConfigureAwait(false) : RunPreview(job, token);
+            outcome = job.Kind switch
+            {
+                SimulationJobKind.Acquisition => await RunAcquisitionAsync(job, token).ConfigureAwait(false),
+                SimulationJobKind.Reconstruction => await RunReconstructionAsync(job, token).ConfigureAwait(false),
+                _ => RunPreview(job, token),
+            };
         }
         catch (Exception e)
         {
@@ -342,6 +363,8 @@ public static partial class SimulationJobs
                 Raise(() => Completed?.Invoke(info));
                 if (job.Kind == SimulationJobKind.Acquisition)
                     Notify(job, FinishedTitle, string.Format(CultureInfo.CurrentCulture, FinishedMessage, job.StudyName));
+                else if (job.Kind == SimulationJobKind.Reconstruction)
+                    Notify(job, ReconstructedTitle, string.Format(CultureInfo.CurrentCulture, ReconstructedMessage, job.StudyName, job.Reconstruction?.Name));
                 break;
             case SimulationJobState.Failed:
                 // Only a preview's caller awaits the result; an acquisition's failure is told by the event and the notice.
@@ -349,6 +372,8 @@ public static partial class SimulationJobs
                 Raise(() => Failed?.Invoke(info, outcome.ErrorText));
                 if (job.Kind == SimulationJobKind.Acquisition)
                     Notify(job, FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText));
+                else if (job.Kind == SimulationJobKind.Reconstruction)
+                    Notify(job, ReconstructionFailedTitle, string.Format(CultureInfo.CurrentCulture, ReconstructionFailedMessage, job.StudyName, outcome.ErrorText));
                 break;
             default:
                 job.PreviewResult.TrySetResult(null);
@@ -462,6 +487,9 @@ public static partial class SimulationJobs
         public long? LastReportMs { get; set; }
         public bool CancelRequested { get; set; }
         public bool PauseRequested { get; set; }
+
+        /// <summary>What a reconstruction job makes (null for the other kinds).</summary>
+        public ReconstructionJobSpec? Reconstruction { get; init; }
 
         public void ResetCancellation()
         {

@@ -22,11 +22,17 @@ namespace Olympus_2.Tests.Simulation;
 /// </summary>
 public class LayoutParityTests
 {
-    /// <summary>The workspaces whose arrangement is built (6A: the Ribbon console; Phase 6B adds the other three).</summary>
-    public static TheoryData<SimulationLayout, SimulatedStudyState> Cases()
+    /// <summary>
+    /// The workspaces whose arrangement is built (6A: the Ribbon console; Phase 6B adds the other three) in every state, Complete
+    /// also with its files on this computer, without its raw data ("Raw data not on this computer") and without its reconstruction's
+    /// folder ("Reconstruction files missing").
+    /// </summary>
+    public static TheoryData<SimulationLayout, SimulatedStudyState, string> Cases()
     {
-        var data = new TheoryData<SimulationLayout, SimulatedStudyState>();
-        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state);
+        var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
+        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state, string.Empty);
+        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing })
+            data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Complete, condition);
         return data;
     }
 
@@ -40,16 +46,34 @@ public class LayoutParityTests
 
     /// <summary>
     /// The commands of the visible buttons outside the hosted viewer (its own ribbon is the viewer's, not the study
-    /// screen's), plus the item view models of the two menus, whose flyouts are not in the headless visual tree.
+    /// screen's) in every tab of the workspace's ribbon and side panel (a tab is one click away, as the ⋯ menu is), plus the
+    /// item view models of the two menus, whose flyouts are not in the headless visual tree.
     /// </summary>
     private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study)
     {
         var reached = new HashSet<ICommand>(ReferenceEqualityComparer.Instance);
-        foreach (var button in view.GetVisualDescendants().OfType<Button>())
+        void Collect()
         {
-            if (button.Command is not { } command || !button.IsEffectivelyVisible) continue;
-            if (button.FindAncestorOfType<DicomViewerView>() is not null) continue;
-            reached.Add(command);
+            foreach (var button in view.GetVisualDescendants().OfType<Button>())
+            {
+                if (button.Command is not { } command || !button.IsEffectivelyVisible) continue;
+                if (button.FindAncestorOfType<DicomViewerView>() is not null) continue;
+                reached.Add(command);
+            }
+        }
+        Collect();
+        var tabs = view.WorkspaceView!.GetVisualDescendants().OfType<TabControl>().Where(t => t.FindAncestorOfType<DicomViewerView>() is null).ToList();
+        foreach (var tabControl in tabs)
+        {
+            var before = tabControl.SelectedIndex;
+            for (var i = 0; i < tabControl.ItemCount; i++)
+            {
+                tabControl.SelectedIndex = i;
+                Dispatcher.UIThread.RunJobs();
+                Collect();
+            }
+            tabControl.SelectedIndex = before;
+            Dispatcher.UIThread.RunJobs();
         }
         if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
             foreach (var entry in study.MoreEntries) reached.Add(entry.Command);
@@ -60,10 +84,12 @@ public class LayoutParityTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Cases))]
-    public void Every_command_of_the_study_screen_has_a_visible_control_in_every_state(SimulationLayout layout, SimulatedStudyState state)
+    public void Every_command_of_the_study_screen_has_a_visible_control_in_every_state(SimulationLayout layout, SimulatedStudyState state, string condition)
     {
         using var db = TestDatabase.Create();
-        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(state), settings: UserSimulationSettings.Default with { Layout = layout });
+        var id = condition.Length == 0 ? SimulationPageTests.StudyIn(state) : ReconstructionsTests.CompleteStudy(condition);
+        using var study = new StudyScreenViewModel(id, settings: UserSimulationSettings.Default with { Layout = layout });
+        study.GroundTruth.ReadVolume = (_, _) => throw new InvalidDataException("not read in the parity tests");
         // The study browser open and the first-run hint showing, so their commands have their controls.
         study.IsStudyBrowserExpanded = true;
         Assert.True(study.ShowLayoutHint);
@@ -77,8 +103,8 @@ public class LayoutParityTests
 
             var missing = study.Commands.All.Where(c => expected.Contains(c.Command) && !reached.Contains(c.Command)).Select(c => c.Name).ToList();
             var extra = reached.Where(c => !expected.Contains(c)).ToList();
-            Assert.True(missing.Count == 0, $"{layout} in {state}: no visible control for " + string.Join(", ", missing));
-            Assert.True(extra.Count == 0, $"{layout} in {state}: {extra.Count} visible command(s) not listed in SimulationCommands");
+            Assert.True(missing.Count == 0, $"{layout} in {state} {condition}: no visible control for " + string.Join(", ", missing));
+            Assert.True(extra.Count == 0, $"{layout} in {state} {condition}: {extra.Count} visible command(s) not listed in SimulationCommands");
         }
         finally { window.Close(); }
     }

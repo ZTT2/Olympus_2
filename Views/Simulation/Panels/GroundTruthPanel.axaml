@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
+             xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:DataType="vm:GroundTruthTabViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.GroundTruthPanel">
+
+    <!-- Ground truth (steps 6.7b-6.7c): the criteria table, protocol family and ROI preset at the top, one-click window presets per
+         test, Export CSV…; then the rows grouped by test, each with its Pass/Fail chip (icon + word), the true value beside the measured
+         one and the difference. Selecting a row selects its ROI on the image and applies that test's window. The toolbar stays in every
+         state (disabled until there are results). -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+        <ComboBox x:Name="CriteriaTableBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Criteria table"
+                  AutomationProperties.Name="Criteria table" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="criteria:CriteriaTable">
+                    <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ComboBox x:Name="ProtocolFamilyBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol family"
+                  AutomationProperties.Name="Protocol family" ItemsSource="{Binding Families}" SelectedItem="{Binding SelectedFamily}" />
+        <ComboBox x:Name="RoiPresetBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="ROI sizes"
+                  AutomationProperties.Name="ROI sizes" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                  ToolTip.Tip="ACR 2017: inserts 80 % of their diameter, low contrast 100 mm², uniformity 400 mm²; or 70 % of each diameter" />
+        <TextBlock Classes="FormLabel" Text="Window" />
+        <ItemsControl x:Name="WindowPresetList" ItemsSource="{Binding Windows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="truth:AcrWindow">
+                    <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
+                            Command="{Binding $parent[UserControl].((vm:GroundTruthTabViewModel)DataContext).ApplyWindowPresetCommand}"
+                            CommandParameter="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="ExportCsvButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding ExportCsvCommand}"
+                ToolTip.Tip="Saves every result and every ROI (position, size, mean, SD, true value) as a CSV file">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="FileDown" />
+                <TextBlock Text="Export CSV…" />
+            </StackPanel>
+        </Button>
+        <Rectangle Classes="HDivider" />
+        <TextBlock x:Name="CriteriaText" Classes="Body" TextWrapping="Wrap" Text="{Binding CriteriaText}" />
+        <TextBlock x:Name="GroundTruthStatus" Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+        <StackPanel Classes="EmptyState" IsVisible="{Binding HasEmptyText}">
+            <LucideIcon Kind="Crosshair" />
+            <TextBlock Text="Ground truth" />
+            <TextBlock Text="{Binding EmptyText}" />
+        </StackPanel>
+        <ListBox x:Name="GroundTruthList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
+                 AutomationProperties.Name="Ground truth results">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:GroundTruthLine">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" AutomationProperties.Name="{Binding AccessibleName}">
+                        <TextBlock Classes="GroupLabel" Text="{Binding Group}" IsVisible="{Binding StartsGroup}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
+                            <Border Grid.Column="1" Classes="StatusBadge" IsVisible="{Binding HasVerdict}"
+                                    Classes.Neutral="{Binding Verdict.IsNeutral}" Classes.Pass="{Binding Verdict.IsPass}"
+                                    Classes.Warning="{Binding Verdict.IsWarning}" Classes.Fail="{Binding Verdict.IsFail}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="{Binding Verdict.Icon}" />
+                                    <TextBlock Text="{Binding Verdict.Label}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto,Auto">
+                            <TextBlock Classes="Hint" Text="Measured" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MeasuredText}" />
+                            <TextBlock Grid.Row="1" Classes="Hint" Text="True" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding TrueText}" />
+                            <TextBlock Grid.Row="2" Classes="Hint" Text="Difference" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" Text="{Binding DifferenceText}" />
+                        </Grid>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </StackPanel>
+</UserControl>
