@@ -123,6 +123,20 @@ public partial class App : Application
                     Services.LogService.Error("Test suite image sweep did not run", e);
                 }
             });
+
+            // Files a simulation left in the cache's staging folder when the app stopped mid-run (no job is running yet).
+            if (desktopLifetime is not null)
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    Services.Simulation.SimulationStore.Default.SweepStaging();
+                }
+                catch (Exception e)
+                {
+                    Services.LogService.Error("Simulation staging sweep did not run", e);
+                }
+            });
         }
         catch (Exception e)
         {

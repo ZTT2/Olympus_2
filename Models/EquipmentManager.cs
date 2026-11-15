@@ -273,6 +273,7 @@ public static class EquipmentManager
         foreach (var reportId in Db.Query(transaction, "SELECT ReportID FROM DoseReportUnits WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
+        Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";

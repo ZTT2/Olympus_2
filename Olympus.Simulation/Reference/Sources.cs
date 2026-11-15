@@ -33,6 +33,8 @@ public enum SourceId
     SpekPy254,
     /// <summary>A density fitted so the reference-spectrum CT number of a phantom material meets a measured or nominal target.</summary>
     FittedCtNumber,
+    /// <summary>A value entered by the user in the data folder's phantom-materials.json, replacing a cited built-in value (D19).</summary>
+    UserEntered,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -117,6 +119,10 @@ public static class Sources
             + "(Physics/Ct/CtNumberReference.cs: generic-ct-64@1 beam at the body-bowtie centre, hardened by 100 mm of water, "
             + "energy-integrating weights) meets the target stated in the material's Fit record.",
             "", "", true),
+        new(SourceId.UserEntered, "User-entered (phantom-materials.json)",
+            "Value entered by a user of this installation in phantom-materials.json in the Olympus data folder, replacing the cited "
+            + "built-in value; the entry's own Source text, when given, says where it came from.",
+            "", "", false),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

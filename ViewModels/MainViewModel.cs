@@ -41,7 +41,20 @@ public partial class MainViewModel : PageViewModel
         Services.BackupService.DatabaseRestored += (_, _) => Logout();
         // A page that has been left can't show its own toast, so it raises a notice and the main window shows it.
         Services.UserNotices.Raised += (title, message) => ToastManager.CreateToast(title).WithContent(message).DismissOnClick().Show();
+        // Background work (a simulation job) tells the user it finished; the notice may come from a worker thread.
+        Services.UserNotices.InfoRaised += (title, message, open) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowInfo(title, message, open));
         GoToLogin();
+    }
+
+    /// <summary>The label of an information toast's button (<see cref="Services.UserNotices.Info"/>).</summary>
+    public const string OpenNoticeLabel = "Open";
+
+    /// <summary>Shows an information notice as a toast; with <paramref name="open"/>, the toast has an Open button that runs it.</summary>
+    internal void ShowInfo(string title, string message, Action? open)
+    {
+        var toast = ToastManager.CreateToast(title).WithContent(message).DismissOnClick();
+        if (open is not null) toast = toast.WithAction(OpenNoticeLabel, open);
+        toast.ShowInfo();
     }
 
 

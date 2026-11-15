@@ -214,7 +214,7 @@ Parameters are always passed as `("$name", value)` tuples. Dates are stored as I
 2. Adds `Units.ReferenceModelID` to older databases and creates the unit indexes.
 3. Seeds the default administrator (`EquipmentManager.DefaultAdminUsername`, password hashed, `PasswordResetFlag = 1`), only into an empty `Users` table of a database that has not joined a sync server.
 4. Calls `UserManager.UpgradeStoredPasswords()` (hashes plain-text passwords from early builds).
-5. Calls the other modules' table creation: `ShieldingManager.CreateTables`, `ReferenceDataManager.CreateTables`, `ClientAccess.CreateTables`, `UnitReportManager.CreateTables`, `TestManager.CreateTables`, `WindowPresetManager.CreateTables`.
+5. Calls the other modules' table creation: `ShieldingManager.CreateTables`, `ReferenceDataManager.CreateTables`, `ClientAccess.CreateTables`, `UnitReportManager.CreateTables`, `TestManager.CreateTables`, `WindowPresetManager.CreateTables`, `SimulationSchema.CreateTables` (the five simulation tables, architecture D90).
 6. `CalendarTaskRepository.EnsureTables()` (which adds the board columns to `CalendarTasks` and calls `TaskBoardManager.CreateTables()`: the board tables, the default board, a column for every task that has none), then `SyncStore.EnsureSchema()`: the `Uid` column, index and fill trigger of every record table, computed Uids for seeded rows, `AuditLog.EntityUid` (see architecture §5.3, D41).
    Then the two hot-path indexes (`HotPathIndexesSql`: `IX_UnitReports_Unit`, `IX_CalendarTasks_Start`). There is no schema version (architecture D51).
 7. `LinkUnitsToReferenceModels()`: links unlinked units to the reference model with the same make and model (trimmed, case-insensitive); when several match, the lowest `Uid` wins.

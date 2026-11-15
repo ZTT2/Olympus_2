@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 3;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks
+    public const int Version = 4;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90)
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -152,7 +152,8 @@ public static class SyncSchema
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
         ["CalendarTask"] = "CalendarTasks", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
-        ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions"
+        ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
+        ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -278,6 +279,27 @@ public static class SyncSchema
                 note: "Singleton (Id = 1), added by OLY-50 after the design. Its Uid is deterministic by table."),
             Root("WindowLevelPresets", B, "ID# UserID>Users Modality Name Centre Width CreatedAt", clientPush: true,
                 note: "Custom window/level presets of the DICOM Viewer; each row belongs to one account (UserID) and is written by that account, client accounts included."),
+
+            // ---- phantom simulation (D90)
+            Root("Phantoms", B, "ID# Name Description BasedOnKey DefinitionJson CreatedBy CreatedAt ModifiedAt",
+                note: "User-saved synthetic phantoms; BasedOnKey is the key@version of the built-in it was copied from (D89)."),
+            Root("SimulatedUnits", B,
+                "ID# Name Modality BasedOnKey SourceUnitID>?Units SourceLabel ParametersJson PhysicsJson CreatedBy ModifiedAt",
+                note: "User-saved simulated units; SourceUnitID is the real unit it was based on (cleared when that unit is deleted, SourceLabel stays)."),
+            Root("UserSimulationSettings", B, "ID# UserID>Users Layout AutoPreview LastTab LayoutHintSeen",
+                note: "One row per account (UserID unique): the simulation workspace and screen preferences. Not client-pushable: " +
+                      "client accounts don't use simulation. Its Uid is deterministic by the account's Uid."),
+            Root("SimulatedStudies", B,
+                "ID# Uid Name PhantomID>?Phantoms BuiltInPhantomKey PhantomSnapshotJson SimulatedUnitID>?SimulatedUnits BuiltInUnitKey " +
+                "UnitSnapshotJson PlacementJson ParametersJson PhysicsJson Quality Seed FingerprintJson GroupUid GroupKind GroupRole Notes " +
+                "State Error RawBytes IsDemo CreatedBy CreatedAt CompletedAt DurationSeconds",
+                localOnlyRows: "1 = 1",
+                note: "Local only in v1 (D90): the raw data lives in the installation's simulation cache. The study keeps snapshots " +
+                      "of its phantom and simulated unit, so PhantomID and SimulatedUnitID are cleared when those are deleted."),
+            Root("SimulationReconstructions", B,
+                "ID# Uid StudyID>SimulatedStudies Name ParametersJson Path@Simulation/Studies/{Uid} IsDefault SizeBytes FileCount CreatedAt",
+                localOnlyRows: "1 = 1",
+                note: "Local only in v1 with its study (D90). A record of its own, not a child: a reconstruction has its own Uid and folder."),
 
             // ---- group C
             Root("AuditLog", C,

@@ -36,6 +36,13 @@ public static class GlobalConfig
 
     /// <summary>Saved, anonymised image series: <c>Images/&lt;unitId&gt;/&lt;series uid&gt;/0001.dcm …</c>.</summary>
     public static string assetPath_Images = Path.Combine(assetsRoot, "Images");
+
+    /// <summary>Default size above which the simulation cache warns (glossary: Simulation cache): 20 GB (binary), plan step 4.3.</summary>
+    public const long DefaultSimulationCacheQuotaBytes = 20L * 1024 * 1024 * 1024;
+
+    /// <summary>The simulation cache size that raises the quota warning. Settings › Simulation will store it; until then the default.</summary>
+    public static long simulationCacheQuotaBytes = DefaultSimulationCacheQuotaBytes;
+
     public static string dbLocation_prod = Path.Combine(appFolder, "Olympus2.db");
     public static string dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
 

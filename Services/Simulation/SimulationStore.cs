@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Olympus_2.Data;
+
+namespace Olympus_2.Services.Simulation;
+
+/// <summary>A simulation file operation that can't go ahead, with a sentence for the user (shown by <c>UserMessages</c>).</summary>
+public sealed class SimulationStorageException(string message) : InvalidOperationException(message);
+
+/// <summary>
+/// Where simulation files live (glossary: Simulation cache).
+/// <list type="bullet">
+/// <item>Raw data and stage results: <c>&lt;appFolder&gt;/SimulationCache/&lt;study Uid&gt;/</c>, beside <c>Assets</c>, so it
+/// follows <c>OLYMPUS_DATA_DIR</c> and is never backed up (the asset backup copies only <c>Assets</c>).</item>
+/// <item>Reconstructions (immutable DICOM): <c>Assets/Simulation/Studies/&lt;reconstruction Uid&gt;/</c>, stored as the portable
+/// path <see cref="StoredReconstructionPath"/> (the folder rule of <c>SimulationReconstructions.Path</c>).</item>
+/// <item>Work in progress: <c>SimulationCache/.staging/&lt;study Uid&gt;/</c> (<c>raw/</c> and <c>reconstructions/&lt;Uid&gt;/</c>),
+/// moved into place by <see cref="PublishStaged"/> after the rows commit, and swept at start-up (<see cref="SweepStaging"/>).</item>
+/// </list>
+/// File clean-up after a database change is logged, never thrown (architecture §5.5).
+/// </summary>
+public sealed class SimulationStore
+{
+    public const string CacheFolderName = "SimulationCache";
+    public const string StagingFolderName = ".staging";
+    public const string RawFolderName = "raw";
+    public const string ReconstructionsFolderName = "reconstructions";
+
+    /// <summary>The reconstruction folders under Assets (portable, '/'-separated).</summary>
+    public const string StudiesFolder = "Simulation/Studies";
+
+    /// <summary>
+    /// Free space a simulation must leave on the disk, so the database, logs and backups can still be written: 2 GB (binary).
+    /// A margin of our choosing (plan step 4.3 asks for one without a figure).
+    /// </summary>
+    public const long FreeSpaceMarginBytes = 2L * BytesPerGiB;
+
+    private const long BytesPerGiB = 1024L * 1024 * 1024;
+
+    private readonly string _assetsRoot;
+    private readonly Func<string, long?> _freeBytes;
+
+    /// <summary>A store rooted at <paramref name="appFolder"/> and <paramref name="assetsRoot"/>; <paramref name="freeBytes"/> reports a folder's free disk space (tests pass their own).</summary>
+    public SimulationStore(string appFolder, string assetsRoot, Func<string, long?>? freeBytes = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appFolder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(assetsRoot);
+        CacheRoot = Path.Combine(Path.GetFullPath(appFolder), CacheFolderName);
+        _assetsRoot = Path.GetFullPath(assetsRoot);
+        _freeBytes = freeBytes ?? DriveFreeBytes;
+    }
+
+    /// <summary>The store of the current data folder (read each time, so a changed data folder is followed).</summary>
+    public static SimulationStore Default => new(GlobalConfig.appFolder, GlobalConfig.assetsRoot);
+
+    public string CacheRoot { get; }
+
+    public string StagingRoot => Path.Combine(CacheRoot, StagingFolderName);
+
+    public string StudiesRoot => Path.Combine(_assetsRoot, "Simulation", "Studies");
+
+    /// <summary>The value stored in <c>SimulationReconstructions.Path</c>: <c>Simulation/Studies/&lt;Uid&gt;</c>.</summary>
+    public static string StoredReconstructionPath(string reconstructionUid) => $"{StudiesFolder}/{CheckUid(reconstructionUid)}";
+
+    /// <summary>The full folder of a reconstruction's DICOM files.</summary>
+    public string ReconstructionFolder(string reconstructionUid) => Path.Combine(StudiesRoot, CheckUid(reconstructionUid));
+
+    /// <summary>The full folder of a study's raw data in the simulation cache.</summary>
+    public string RawDataFolder(string studyUid) => Path.Combine(CacheRoot, CheckUid(studyUid));
+
+    /// <summary>
+    /// True when the study's raw data is not on this computer (its cache folder does not exist): it was made elsewhere,
+    /// the cache was cleared, or it never finished. Reconstructions still open; a new reconstruction needs the raw data.
+    /// </summary>
+    public bool RawDataNotOnThisComputer(string studyUid) => !Directory.Exists(RawDataFolder(studyUid));
+
+    /// <summary>The study's staging folder (created).</summary>
+    public string StagingFolder(string studyUid) => Directory.CreateDirectory(Path.Combine(StagingRoot, CheckUid(studyUid))).FullName;
+
+    /// <summary>Where an acquisition writes the study's raw data before it is published (created).</summary>
+    public string StagingRawFolder(string studyUid) => Directory.CreateDirectory(Path.Combine(StagingFolder(studyUid), RawFolderName)).FullName;
+
+    /// <summary>Where a reconstruction's files are written before they are published (created).</summary>
+    public string StagingReconstructionFolder(string studyUid, string reconstructionUid) =>
+        Directory.CreateDirectory(Path.Combine(StagingFolder(studyUid), ReconstructionsFolderName, CheckUid(reconstructionUid))).FullName;
+
+    /// <summary>
+    /// Moves a study's staged files into place, after the rows that name them have committed: the raw data replaces the
+    /// study's cache folder, and each staged reconstruction becomes its folder under Assets (never over an existing one,
+    /// because a reconstruction never changes). The staging folder is then deleted. Returns the reconstruction Uids moved.
+    /// </summary>
+    /// <exception cref="SimulationStorageException">A reconstruction folder already exists.</exception>
+    public IReadOnlyList<string> PublishStaged(string studyUid)
+    {
+        var staging = Path.Combine(StagingRoot, CheckUid(studyUid));
+        if (!Directory.Exists(staging)) return Array.Empty<string>();
+        var moved = new List<string>();
+        var stagedRecons = Path.Combine(staging, ReconstructionsFolderName);
+        if (Directory.Exists(stagedRecons))
+        {
+            foreach (var source in Directory.GetDirectories(stagedRecons).Order(StringComparer.Ordinal))
+            {
+                var uid = Path.GetFileName(source);
+                var target = ReconstructionFolder(uid);
+                if (Directory.Exists(target))
+                    throw new SimulationStorageException($"The reconstruction folder {StoredReconstructionPath(uid)} already exists, so it was not replaced.");
+                Directory.CreateDirectory(StudiesRoot);
+                MoveDirectory(source, target);
+                moved.Add(uid);
+            }
+        }
+
+        var stagedRaw = Path.Combine(staging, RawFolderName);
+        if (Directory.Exists(stagedRaw))
+        {
+            var target = RawDataFolder(studyUid);
+            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+            Directory.CreateDirectory(CacheRoot);
+            MoveDirectory(stagedRaw, target);
+        }
+
+        TryDelete(staging, "staging folder");
+        return moved;
+    }
+
+    /// <summary>Deletes a study's staged files (the acquisition or reconstruction failed or was cancelled).</summary>
+    public void DiscardStaged(string studyUid) => TryDelete(Path.Combine(StagingRoot, CheckUid(studyUid)), "staging folder");
+
+    /// <summary>Start-up: deletes everything left in the staging folder by a run that did not finish. Returns how many entries went.</summary>
+    public int SweepStaging()
+    {
+        if (!Directory.Exists(StagingRoot)) return 0;
+        var removed = 0;
+        foreach (var entry in Directory.EnumerateFileSystemEntries(StagingRoot).ToList())
+        {
+            if (Directory.Exists(entry) ? TryDelete(entry, "staging folder") : TryDeleteFile(entry)) removed++;
+        }
+
+        if (removed > 0) LogService.Info($"Simulation cache: removed {removed.ToString(CultureInfo.InvariantCulture)} unfinished staging entries.");
+        return removed;
+    }
+
+    /// <summary>
+    /// Refuses to start work that needs <paramref name="neededBytes"/> when it would leave less than
+    /// <see cref="FreeSpaceMarginBytes"/> free on the simulation cache's disk. An unknown free space lets the work go ahead.
+    /// </summary>
+    /// <exception cref="SimulationStorageException">Not enough free space, with the figures in the message.</exception>
+    public void EnsureFreeSpace(long neededBytes)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(neededBytes);
+        Directory.CreateDirectory(CacheRoot);
+        if (_freeBytes(CacheRoot) is not { } free) return;
+        if (free - neededBytes >= FreeSpaceMarginBytes) return;
+        throw new SimulationStorageException(
+            $"There isn't enough free disk space for this simulation. It needs about {Gb(neededBytes)} and {Gb(free)} is free; " +
+            $"Olympus keeps {Gb(FreeSpaceMarginBytes)} free for the database and backups. Free up space on the disk, or clear the " +
+            "simulation cache in Settings › Simulation, and try again.");
+    }
+
+    /// <summary>The size of everything in the simulation cache, staging included, bytes.</summary>
+    public long CacheSizeBytes() =>
+        Directory.Exists(CacheRoot)
+            ? Directory.EnumerateFiles(CacheRoot, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length)
+            : 0;
+
+    /// <summary>A warning for the user when the simulation cache is larger than <paramref name="quotaBytes"/>; null when it is not.</summary>
+    public string? QuotaWarning(long quotaBytes)
+    {
+        var size = CacheSizeBytes();
+        return size <= quotaBytes
+            ? null
+            : $"The simulation cache holds {Gb(size)}, more than the {Gb(quotaBytes)} set in Settings › Simulation. " +
+              "Delete studies you no longer need, or clear the raw data of finished studies (their reconstructions stay).";
+    }
+
+    /// <summary>After a study's rows were deleted: its raw data, staging and reconstruction folders. Failures are logged.</summary>
+    public void DeleteStudyFiles(string studyUid, IEnumerable<string> reconstructionUids)
+    {
+        if (!string.IsNullOrWhiteSpace(studyUid))
+        {
+            TryDelete(RawDataFolder(studyUid), "raw data folder");
+            DiscardStaged(studyUid);
+        }
+
+        foreach (var uid in reconstructionUids) DeleteReconstructionFolder(uid);
+    }
+
+    /// <summary>After a reconstruction's row was deleted: its folder. A failure is logged.</summary>
+    public void DeleteReconstructionFolder(string reconstructionUid) => TryDelete(ReconstructionFolder(reconstructionUid), "reconstruction folder");
+
+    /// <summary>A Uid names a folder, so it must be one path segment (no separators, no dots).</summary>
+    private static string CheckUid(string uid)
+    {
+        if (string.IsNullOrWhiteSpace(uid) || uid.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '-'))
+            throw new ArgumentException($"'{uid}' is not a valid Uid for a simulation folder.", nameof(uid));
+        return uid;
+    }
+
+    /// <summary>Moves a folder; across disks (a data folder on another drive) it copies and then deletes.</summary>
+    private static void MoveDirectory(string source, string target)
+    {
+        try
+        {
+            Directory.Move(source, target);
+        }
+        catch (IOException) when (!string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(target), StringComparison.OrdinalIgnoreCase))
+        {
+            CopyDirectory(source, target);
+            Directory.Delete(source, recursive: true);
+        }
+    }
+
+    private static void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source)) File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        foreach (var dir in Directory.GetDirectories(source)) CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
+    }
+
+    private static bool TryDelete(string folder, string what)
+    {
+        try
+        {
+            if (!Directory.Exists(folder)) return false;
+            Directory.Delete(folder, recursive: true);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not delete the simulation {what} {folder}", e);
+            return false;
+        }
+    }
+
+    private static bool TryDeleteFile(string file)
+    {
+        try
+        {
+            File.Delete(file);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not delete the simulation staging file {file}", e);
+            return false;
+        }
+    }
+
+    private static long? DriveFreeBytes(string folder)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(folder));
+            return string.IsNullOrEmpty(root) ? null : new DriveInfo(root).AvailableFreeSpace;
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not read the free disk space of {folder}", e);
+            return null;
+        }
+    }
+
+    /// <summary>Bytes as GB (binary) with one decimal, e.g. "3.5 GB".</summary>
+    private static string Gb(long bytes) => (bytes / (double)BytesPerGiB).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
+}

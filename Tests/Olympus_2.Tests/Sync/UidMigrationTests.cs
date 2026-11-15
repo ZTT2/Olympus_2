@@ -61,7 +61,8 @@ public class UidTests
     {
         using var db = TestDatabase.Create(includeSuites: true);
         using var c = db.Open();
-        foreach (var table in SyncSchema.Tables.Where(t => t.IsRecord && t.Name != "ImageSeries" && t.Name != "ImageAnnotations"))
+        // Tables that declare their own Uid (ImageSeries, ImageAnnotations, the simulated studies and reconstructions) make it NOT NULL.
+        foreach (var table in SyncSchema.UidTables)
         {
             var rowid = InsertMinimalRow(c, table.Name);
             var uid = Db.Query(c, $"SELECT Uid FROM {table.Name} WHERE rowid = $r", r => r.Str(0), ("$r", rowid)).Single();

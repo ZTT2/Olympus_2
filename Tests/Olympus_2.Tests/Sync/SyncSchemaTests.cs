@@ -58,12 +58,15 @@ public class SyncSchemaTests
     public void The_catalogue_has_the_shape_of_the_design()
     {
         // plus WindowLevelPresets (DICOM Viewer custom presets) in each count but the children,
-        // and TaskBoards and TaskBoardColumns (task boards) in each count but the children
-        Assert.Equal(49, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010)
+        // and TaskBoards and TaskBoardColumns (task boards) in each count but the children,
+        // and the five simulation tables (D90) in each count but the children; SimulatedStudies and SimulationReconstructions
+        // declare their own Uid, so only Phantoms, SimulatedUnits and UserSimulationSettings are in UidTables
+        Assert.Equal(54, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010)
         Assert.Equal(16, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices is one
-        Assert.Equal(33, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries
-        Assert.Equal(31, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries; ImageSeries and ImageAnnotations have one
-        Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations");
+        Assert.Equal(38, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries
+        Assert.Equal(34, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries; ImageSeries and ImageAnnotations have one
+        Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions");
+        Assert.Equal(4, SyncSchema.Version);                                         // 4: the simulation tables
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
@@ -129,6 +132,34 @@ public class SyncSchemaTests
         Assert.Equal(PushLevel.AdministratorOnly, SyncSchema.Find("Users")!.Column("AccessLevel")!.Push);
         Assert.Equal(new[] { "DefaultReleaseID" }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("TestResults")!.Group);      // a child follows its root
+    }
+
+    [Fact]
+    public void Simulated_studies_and_reconstructions_are_local_only_and_the_simulation_definitions_sync()
+    {
+        // D90: studies and their reconstructions stay on the installation in v1; phantoms, simulated units and the
+        // per-account settings are group B records; the settings are not client-pushable (unlike WindowLevelPresets).
+        foreach (var name in new[] { "SimulatedStudies", "SimulationReconstructions" })
+        {
+            var table = SyncSchema.Find(name)!;
+            Assert.Equal("1 = 1", table.LocalOnlyRows);
+            Assert.True(table.UidBeforeSync, $"{name} declares its own Uid");
+            Assert.True(table.IsRecord);
+        }
+
+        foreach (var name in new[] { "Phantoms", "SimulatedUnits", "UserSimulationSettings" })
+        {
+            var table = SyncSchema.Find(name)!;
+            Assert.Equal(SyncGroup.EditableRecords, table.Group);
+            Assert.Null(table.LocalOnlyRows);
+            Assert.False(table.UidBeforeSync);
+            Assert.False(table.ClientCanPush);
+        }
+
+        Assert.Equal("Simulation/Studies/{Uid}", SyncSchema.Find("SimulationReconstructions")!.Column("Path")!.Rule);
+        Assert.Equal("Units", SyncSchema.Find("SimulatedUnits")!.Column("SourceUnitID")!.Target);
+        Assert.True(SyncSchema.Find("SimulatedStudies")!.Column("PhantomID")!.Optional);
+        Assert.Equal("SimulatedStudies", SyncSchema.AuditEntityTable("SimulatedStudy"));
     }
 
     [Fact]
