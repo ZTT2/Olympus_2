@@ -27,7 +27,7 @@ public class SpectralQuadratureReconTests
         Unit = CtTestHelpers.Unit,
         Kv = kv,
         MAs = 200,
-        Recipe = new SimulationRecipe("Quadrature gate", 256, 500, true, 1, 1, quadrature, true, false, false),
+        Recipe = new SimulationRecipe("Quadrature gate", 256, 500, true, 1, 1, quadrature, true, Olympus.Simulation.Compute.ScatterModel.Off, false),
         Kernel = FbpKernel.Standard,
     }, null, TestContext.Current.CancellationToken).Volume;
 

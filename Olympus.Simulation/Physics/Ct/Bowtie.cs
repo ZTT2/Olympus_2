@@ -9,8 +9,9 @@ namespace Olympus.Simulation.Physics.Ct;
 /// The thickness profile of a <see cref="BowtieFilter"/>: path thickness T(γ) = min(T_c + k·(L(0) − L(γ)), T_max) (mm) of the filter
 /// material, with L(γ) = 2·√(R² − (SID·sin γ)²) the chord of the compensated centred water cylinder (0 outside it) and
 /// k = μ_water(E_eq)/μ_filter(E_eq). With the generic unit's aluminium body bowtie (320 mm, E_eq 60 keV) k ≈ 0.274, so the profile
-/// rises from 6 mm at the centre to the 30 mm cap about 11.1° off axis (head bowtie: 7.2°). Only γ matters: the thickness is the same
-/// for every detector row.
+/// rises from 3.5 mm at the centre to the 14 mm cap about 7.7° off axis (the flatter head bowtie: 2 mm to its 4.5 mm cap at 2.7°): a
+/// partly compensating profile, as real bowties are (a fully compensating one over-flattens the CTDI periphery/centre ratio). Only γ
+/// matters: the thickness is the same for every detector row.
 /// </summary>
 public sealed class BowtieProfile
 {
@@ -76,7 +77,7 @@ public sealed class CtBeam
         int angle = (int)Math.Round(ct.Source.AnodeAngleDeg);
         if (angle != ct.Source.AnodeAngleDeg)
             throw new ArgumentException($"Simulated unit '{unit.KeyAtVersion}': anode angle {ct.Source.AnodeAngleDeg}° has no spectrum table (whole degrees only).", nameof(unit));
-        XraySpectrum before = TungstenSpectra.Unfiltered(kv, angle)
+        XraySpectrum before = TungstenSpectra.Unfiltered(kv, angle).Scale(ct.Source.TubeOutputFactor)
             .Filter(FilterMaterials.Aluminium, ct.Filtration.AluminiumEquivalentMm)
             .Filter(FilterMaterials.Copper, ct.Filtration.CopperMm);
         return new CtBeam(kv, before, new BowtieProfile(ct.Bowtie(bowtie), ct.Geometry.SourceToIsocentreMm), FanBeamGeometry.FromUnit(unit));

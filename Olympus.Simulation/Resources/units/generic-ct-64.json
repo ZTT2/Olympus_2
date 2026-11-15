@@ -3,7 +3,7 @@
   "key": "generic-ct-64",
   "version": 1,
   "name": "Generic 64-slice CT",
-  "description": "A generic third-generation 64 x 0.625 mm CT: 896 channels, about 52 degree fan (500 mm scan field), quarter-detector offset, 1000 views per rotation. Tungsten anode at 7 degrees (SpekPy table), 0.7 mm focal spot, 2.5 mm Al + 0.1 mm Cu before an aluminium body or head bowtie (6 mm at the centre, compensating a 320 or 160 mm water cylinder up to a 30 mm cap). Anode angle, focal spot and bowtie are assumed generic values.",
+  "description": "A generic third-generation 64 x 0.625 mm CT: 896 channels, about 52 degree fan (500 mm scan field), quarter-detector offset, 1000 views per rotation. Tungsten anode at 7 degrees (SpekPy table, tube output factor 1.37), 0.7 mm focal spot, 2.5 mm Al + 0.1 mm Cu before an aluminium body bowtie (3.5 mm at the centre, compensating a 320 mm water cylinder up to a 14 mm cap) or a flatter head bowtie (2 mm at the centre, 160 mm cylinder, 4.5 mm cap). Nominal values, not any vendor's: anode angle, focal spot, bowties and output factor are tuned so the HVL at the isocentre and the CTDI periphery/centre ratios and normalised CTDIw fall inside published ranges.",
   "modality": "CT",
   "ct": {
     "technique": {
@@ -29,7 +29,8 @@
     "source": {
       "target": "W",
       "anodeAngleDeg": 7,
-      "focalSpotFwhmMm": 0.7
+      "focalSpotFwhmMm": 0.7,
+      "tubeOutputFactor": 1.37
     },
     "filtration": {
       "aluminiumEquivalentMm": 2.5,
@@ -39,16 +40,16 @@
       {
         "name": "body",
         "materialKey": "filter-aluminium",
-        "centreThicknessMm": 6,
-        "maxThicknessMm": 30,
+        "centreThicknessMm": 3.5,
+        "maxThicknessMm": 14,
         "compensatedWaterDiameterMm": 320,
         "equivalenceEnergyKeV": 60
       },
       {
         "name": "head",
         "materialKey": "filter-aluminium",
-        "centreThicknessMm": 6,
-        "maxThicknessMm": 30,
+        "centreThicknessMm": 2,
+        "maxThicknessMm": 4.5,
         "compensatedWaterDiameterMm": 160,
         "equivalenceEnergyKeV": 60
       }

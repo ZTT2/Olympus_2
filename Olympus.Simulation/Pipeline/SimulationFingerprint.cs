@@ -20,6 +20,32 @@ namespace Olympus.Simulation.Pipeline;
 public sealed record StageFingerprint(string Stage, string Backend, string Api, string Operator, string OperatorVersion, bool IsPlaceholder,
     string CacheKey, bool CacheHit, bool Skipped);
 
+/// <summary>One rotation of the scatter stage: centre (mm), its slices (mm), sparse views, and per view the smoothing σ actually used (coarse bins), the histories run and the noise proxy at stop (HU).</summary>
+public sealed record RotationScatterFingerprint(double CentreZMm, IReadOnlyList<double> SlicesZMm, int SparseViews, IReadOnlyList<double> SigmaBinsPerView,
+    IReadOnlyList<long> HistoriesPerView, IReadOnlyList<double> ProxyHuPerView);
+
+/// <summary>What the scatter stage and the scatter correction did: model, correction, grid, kernel table and each rotation's Monte Carlo statistics.</summary>
+public sealed record ScatterFingerprint
+{
+    /// <summary>Scatter model.</summary>
+    public required Compute.ScatterModel Model { get; init; }
+
+    /// <summary>True when the kernel scatter correction was applied.</summary>
+    public required bool Correction { get; init; }
+
+    /// <summary>The anti-scatter grid ("none" without one).</summary>
+    public required string Grid { get; init; }
+
+    /// <summary>SHA-256 of the kernel table's key, when a table was used.</summary>
+    public string? KernelTableKeySha256 { get; init; }
+
+    /// <summary>The kernel table's fitted amplitude factor, when a table was used.</summary>
+    public double? KernelAmplitudeFactor { get; init; }
+
+    /// <summary>Rotations of the scatter stage (empty when it was off).</summary>
+    public required IReadOnlyList<RotationScatterFingerprint> Rotations { get; init; }
+}
+
 /// <summary>
 /// The fingerprint of one simulated acquisition, built as the stages run: every input that determines the result plus the platform
 /// it ran on, serialised as JSON (<see cref="ToJson"/>).
@@ -61,6 +87,9 @@ public sealed record SimulationFingerprint
 
     /// <summary>Stages in run order.</summary>
     public required IReadOnlyList<StageFingerprint> Stages { get; init; }
+
+    /// <summary>The scatter stage and correction (null for fingerprints made outside the pipeline).</summary>
+    public ScatterFingerprint? Scatter { get; init; }
 
     /// <summary>System.Numerics.Vector&lt;float&gt;.Count on this machine (SIMD width).</summary>
     public int VectorFloatCount { get; init; } = Vector<float>.Count;

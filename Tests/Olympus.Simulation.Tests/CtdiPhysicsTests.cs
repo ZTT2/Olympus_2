@@ -50,8 +50,8 @@ public class CtdiPhysicsTests
     }
 
     /// <summary>
-    /// Diagnostic (no assertion): the same measurements with the bowtie's cap lowered (6 mm = flat, its centre thickness at every fan
-    /// angle), to show how much of the periphery/centre ratio the generic unit's fully compensating 30 mm bowtie takes away.
+    /// Diagnostic (no assertion): the same measurements with both bowties' caps set to 6, 12 and 18 mm, to show how the periphery/centre
+    /// ratio follows the cap (the Phase 5 retune chose the caps from this trend; see UnitRetuneDiagnosticTests).
     /// </summary>
     [Fact(Explicit = true)]
     public void Diagnostic_periphery_to_centre_against_the_bowtie_cap()

@@ -56,7 +56,7 @@ public class CtScatterPhysicsTests
         FanBeamGeometry g = UnitGeometry(1000);
         var sw = Stopwatch.StartNew();
         ScatterKernelTable table = Table.Value;
-        Log(FormattableString.Invariant($"Kernel table ready in {sw.Elapsed.TotalSeconds:F0} s ({table.WaterEquivalentThicknessMm.Count} thicknesses), amplitude {table.AmplitudeFactor:F4} fitted on the 320 mm cylinder (RMS SPR error there {table.CalibrationRmsError:P1})"));
+        Log(FormattableString.Invariant($"Kernel table ready in {sw.Elapsed.TotalSeconds:F0} s ({table.WaterEquivalentThicknessMm.Count} thicknesses), amplitudes {string.Join("/", table.Amplitudes.Select(x => x.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)))} fitted on the {string.Join("/", table.AmplitudeSizesMm)} mm cylinders (worst RMS SPR error {table.CalibrationRmsError:P1})"));
         sw.Restart();
         CtScatterResult mc = Mc("water-200@1", g, new CtScatterOptions { SparseViews = 4, MinHistoriesPerView = 2_000_000, MaxHistoriesPerView = 2_000_000, FixedSigmaBins = 1.0 }, ct);
         Log(FormattableString.Invariant($"Water-200 MC: 4 views x {mc.HistoriesPerView[0]:N0} in {sw.Elapsed.TotalSeconds:F0} s"));

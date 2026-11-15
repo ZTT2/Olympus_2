@@ -1,4 +1,5 @@
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 
 namespace Olympus.Simulation.Compute;
 
@@ -40,23 +41,45 @@ public sealed class CpuForwardProjector(int maxThreads) : CpuOperator, IForwardP
     }
 }
 
-/// <summary>Placeholder photon transport: no scatter (Phase 5 adds Monte Carlo scatter).</summary>
-public sealed class PassThroughPhotonTransport : CpuOperator, IPhotonTransport
+/// <summary>
+/// The CPU photon transport: builds the coarse <see cref="TransportGrid"/> of the placed phantom and runs the Monte Carlo
+/// (<see cref="CtScatterSimulation.Run"/>) or the kernel estimate (<see cref="CtScatterSimulation.Kernel"/>); kernel tables come from
+/// <paramref name="kernels"/> (generated with <see cref="KernelSeed"/> when missing).
+/// </summary>
+public sealed class CpuPhotonTransport(int maxThreads, IScatterKernelCache kernels) : CpuOperator, IPhotonTransport
 {
-    /// <inheritdoc />
-    public override string Name => "no-scatter";
+    /// <summary>Seed of kernel-table generation (fixed: a table belongs to the unit, beam and field, not to a study).</summary>
+    public const ulong KernelSeed = 1;
 
     /// <inheritdoc />
-    public override string Version => "0";
+    public override string Name => "woodcock-forced-detection-scatter";
 
     /// <inheritdoc />
-    public override bool IsPlaceholder => true;
+    public override string Version => "1";
 
     /// <inheritdoc />
-    public Sinogram AddScatter(Sinogram primary, ForwardProjectionRequest request, IProgress<double>? progress, CancellationToken cancellationToken)
+    public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken cancellationToken)
     {
-        progress?.Report(1.0);
-        return primary;
+        ArgumentNullException.ThrowIfNull(request);
+        TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, maxThreads, cancellationToken);
+        CtScatterOptions o = request.Options with { Transport = request.Options.Transport with { MaxDegreeOfParallelism = maxThreads } };
+        return request.Model switch
+        {
+            ScatterModel.MonteCarlo => CtScatterSimulation.Run(grid, request.Geometry, request.Rows, request.RowWidthMm, request.SpectrumAtFanAngle,
+                request.Response, request.Seed, o, request.Acceptance, progress, cancellationToken),
+            ScatterModel.Kernel => CtScatterSimulation.Kernel(grid, request.Geometry, request.Rows, request.RowWidthMm, request.SpectrumAtFanAngle,
+                request.Response, request.Table ?? throw new ArgumentException("The Kernel model needs a kernel table.", nameof(request)), o,
+                request.Acceptance, progress, cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(request), request.Model, "No scatter to estimate."),
+        };
+    }
+
+    /// <inheritdoc />
+    public ScatterKernelTable KernelTable(ScatterKernelSpec spec, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return KernelScatter.GetOrGenerate(spec with { Transport = spec.Transport with { MaxDegreeOfParallelism = maxThreads } }, kernels, KernelSeed,
+            cancellationToken);
     }
 }
 

@@ -11,13 +11,13 @@ public class BowtieTests
     private static readonly SimulatedUnitDefinition Unit = BuiltInDefinitions.Units.Get("generic-ct-64@1");
 
     [Theory]
-    [InlineData("body", 320.0)]
-    [InlineData("head", 160.0)]
-    public void Profile_compensates_the_water_cylinder_up_to_the_cap(string name, double diameterMm)
+    [InlineData("body", 320.0, 3.5, 14.0)]
+    [InlineData("head", 160.0, 2.0, 4.5)]
+    public void Profile_compensates_the_water_cylinder_up_to_the_cap(string name, double diameterMm, double centreMm, double capMm)
     {
         var profile = new BowtieProfile(Unit.Ct!.Bowtie(name), Unit.Ct.Geometry.SourceToIsocentreMm);
         Assert.Equal(diameterMm, profile.WaterChordMm(0.0), 9);
-        Assert.Equal(6.0, profile.ThicknessMm(0.0), 12);
+        Assert.Equal(centreMm, profile.ThicknessMm(0.0), 12);
         Assert.Same(FilterMaterials.Aluminium, profile.Material);
         // k = mu_water/mu_Al at 60 keV.
         double k = MaterialMixing.LinearAttenuationPerCm(BuiltInMaterials.Water, 60) / MaterialMixing.LinearAttenuationPerCm(FilterMaterials.Aluminium, 60);
@@ -27,11 +27,11 @@ public class BowtieTests
         {
             double g = deg * Math.PI / 180.0;
             double t = profile.ThicknessMm(g);
-            Assert.InRange(t, 6.0, 30.0);
+            Assert.InRange(t, centreMm, capMm);
             Assert.Equal(profile.ThicknessMm(-g), t, 12); // symmetric
-            if (t < 30.0) Assert.Equal(constant, t + k * profile.WaterChordMm(g), 9); // water + bowtie constant until the cap
+            if (t < capMm) Assert.Equal(constant, t + k * profile.WaterChordMm(g), 9); // water + bowtie constant until the cap
         }
-        Assert.Equal(30.0, profile.ThicknessMm(26.0 * Math.PI / 180.0), 12); // the fan edge is at the cap
+        Assert.Equal(capMm, profile.ThicknessMm(26.0 * Math.PI / 180.0), 12); // the fan edge is at the cap
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class BowtieTests
         Assert.True(edge.MeanEnergyKeV > centre.MeanEnergyKeV);
         Assert.True(edge.TotalFluence < centre.TotalFluence);
         Assert.Same(edge, beam.ChannelSpectrum(0)); // cached
-        // Isocentre beam = before-bowtie beam through 6 mm Al.
-        Assert.Equal(beam.BeforeBowtie.Filter(FilterMaterials.Aluminium, 6.0).Fluence, beam.AtIsocentre.Fluence);
+        // Isocentre beam = before-bowtie beam through the body bowtie's 3.5 mm Al centre.
+        Assert.Equal(beam.BeforeBowtie.Filter(FilterMaterials.Aluminium, 3.5).Fluence, beam.AtIsocentre.Fluence);
     }
 }

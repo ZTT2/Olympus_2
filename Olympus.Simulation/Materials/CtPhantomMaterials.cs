@@ -34,13 +34,13 @@ public static class CtPhantomMaterials
     /// Hydroxyapatite mass fraction of the bone mimic, fitted within the brief's 30–50 % together with the density (step 0.001): the
     /// fraction whose HU(80)/HU(140) is closest to <see cref="BoneMimicTargetRatio80To140"/> when the density gives +955 HU at 120 kV.
     /// </summary>
-    public const double BoneMimicHydroxyapatiteFraction = 0.413;
+    public const double BoneMimicHydroxyapatiteFraction = 0.399;
 
-    /// <summary>Density of the bone mimic, g/cm³: fitted to +955 HU at 120 kV (unrounded 1.5323; the brief allows 1.5–1.6).</summary>
-    public const double BoneMimicDensity = 1.5323;
+    /// <summary>Density of the bone mimic, g/cm³: fitted to +955 HU at 120 kV (refitted after the Phase 5 bowtie retune; was 1.5323 at HA 0.413; the brief allows 1.5–1.6).</summary>
+    public const double BoneMimicDensity = 1.5249;
 
-    /// <summary>Density of the Solid Water body, g/cm³: fitted to 0 HU at 120 kV (started at an assumed 1.04).</summary>
-    public const double SolidWaterDensity = 1.0209;
+    /// <summary>Density of the Solid Water body, g/cm³: fitted to 0 HU at 120 kV (started at an assumed 1.04; 1.0209 before the Phase 5 bowtie retune, now 1.02037).</summary>
+    public const double SolidWaterDensity = 1.0204;
 
     /// <summary>
     /// Density of the low-density polyethylene insert, g/cm³: the top of the 0.91–0.94 LDPE grades, equal to NIST ESTAR's polyethylene.
@@ -75,10 +75,10 @@ public static class CtPhantomMaterials
 
     /// <summary>
     /// "Bone tissue equivalent material" of ACR module 1: ≈ 40 % hydroxyapatite Ca10(PO4)6(OH)2 by mass in a bisphenol-A epoxy
-    /// (C21H24O4). Not PTFE: PTFE gives HU(80)/HU(140) ≈ 1.07 against the 1.46 measured. Fraction (41.3 %) and density (1.5323) fitted.
+    /// (C21H24O4). Not PTFE: PTFE gives HU(80)/HU(140) ≈ 1.07 against the 1.46 measured. Fraction (39.9 %) and density (1.5249) fitted.
     /// </summary>
     public static PhantomMaterial BoneMimic { get; } = new("acr-bone-mimic", "Bone mimic (hydroxyapatite in epoxy)",
-        "41.3 % hydroxyapatite in bisphenol-A epoxy (fraction and density fitted)",
+        "39.9 % hydroxyapatite in bisphenol-A epoxy (fraction and density fitted)",
         BoneMimicComposition(BoneMimicHydroxyapatiteFraction),
         SourceId.AssumedStartingValue, new Sourced<double>(BoneMimicDensity, SourceId.FittedCtNumber),
         fit: new MaterialFit($"+955 ± 10 HU {FitAt120}; HU(80 kV)/HU(140 kV) = 1.463 (user's scans 1268.5/867.3)", true));

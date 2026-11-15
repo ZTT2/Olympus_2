@@ -87,7 +87,7 @@ public class OsSartPhysicsTests
     /// <summary>Noisy pipeline SD plus the noise-free edge MTF (high and 30 HU contrast) of one method.</summary>
     private static string Evaluate(Method m, CtAcquisitionPipeline pipeline, FanBeamGeometry g, Sinogram highEdge, Sinogram lowEdge, ReconstructionGrid grid, out double mtf50, out double sd)
     {
-        SimulationRecipe recipe = (SimulationRecipe.Realistic with { Scatter = false, Method = m.Kind, OsSart = m.Settings ?? OsSartSettings.Default });
+        SimulationRecipe recipe = (SimulationRecipe.Realistic with { Scatter = Olympus.Simulation.Compute.ScatterModel.Off, Method = m.Kind, OsSart = m.Settings ?? OsSartSettings.Default });
         var request = new CtAcquisitionRequest
         {
             Phantom = BuiltInDefinitions.Phantoms.Get("water-200@1"), Unit = Unit, Kv = 120, MAs = 110, SliceThicknessMm = 5.0, Recipe = recipe,

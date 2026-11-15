@@ -9,7 +9,7 @@ namespace Olympus.Simulation.Pipeline;
 /// <summary>Per-run state of the pipeline: derived inputs (beam, geometry, spectrum, corrections), stage bookkeeping and the fingerprint.</summary>
 public sealed partial class CtAcquisitionPipeline
 {
-    private sealed class RunContext
+    private sealed partial class RunContext
     {
         private readonly CtAcquisitionPipeline _owner;
         private readonly IProgress<PipelineProgress>? _progress;
@@ -38,6 +38,8 @@ public sealed partial class CtAcquisitionPipeline
             if (request.SliceThicknessMm is { } t && !(t > 0.0)) throw new ArgumentOutOfRangeException(nameof(request), t, "Slice thickness must be positive (mm).");
             SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
             Grid = ct.AntiScatterGrid ? AntiScatterGrid.GenericCt(u.SourceToDetectorMm * u.ChannelPitchRad) : null;
+            Rows = ct.Detector.Rows;
+            RowWidthMm = ct.Detector.RowWidthAtIsocentreMm;
             DetectorText = request.Detector.Description + "|" + (Grid?.Description ?? "no-grid");
             _phantom = new Lazy<CompiledPhantom>(() => CompiledPhantom.Compile(request.Phantom, request.Placement));
         }
@@ -141,6 +143,7 @@ public sealed partial class CtAcquisitionPipeline
             Kernel = Request.Kernel.Name,
             SlicesZMm = SlicesZMm,
             Stages = _stages.ToArray(),
+            Scatter = ScatterFingerprint(),
         };
 
         public void Report(int index, double fraction) =>

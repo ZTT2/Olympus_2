@@ -13,7 +13,10 @@ namespace Olympus.Simulation.Tests;
 /// <summary>Step 3.8: the acquisition pipeline with fake operators: stage order, cache reuse, fingerprint, progress and cancellation.</summary>
 public class PipelineTests
 {
-    private static readonly SimulationRecipe Small = new("Test", 64, 60, true, 1, 1, false, false, true, true);
+    private static readonly SimulationRecipe Small = new("Test", 64, 60, true, 1, 1, false, false, ScatterModel.MonteCarlo, true)
+    {
+        ScatterOptions = new Olympus.Simulation.Physics.Transport.CtScatterOptions { SparseViews = 4 },
+    };
 
     private static CtAcquisitionRequest Request(double mAs = 100, FbpKernel? kernel = null) => new()
     {
@@ -63,11 +66,13 @@ public class PipelineTests
 
         private sealed class Transport(Fakes o) : Fake(o, "fake-transport"), IPhotonTransport
         {
-            public Sinogram AddScatter(Sinogram primary, ForwardProjectionRequest request, IProgress<double>? progress, CancellationToken ct)
+            public Olympus.Simulation.Physics.Transport.CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken ct)
             {
                 Owner.Record("scatter");
-                return primary;
+                return PipelineScatterTests.FakeEstimate(request, 0.0);
             }
+
+            public ScatterKernelTable KernelTable(ScatterKernelSpec spec, CancellationToken ct) => PipelineScatterTests.ZeroKernels(spec);
         }
 
         private sealed class Detector(Fakes o) : Fake(o, "fake-detector"), IDetectorResponse
@@ -208,7 +213,8 @@ public class PipelineTests
         var fakes = new Fakes();
         var pipeline = new CtAcquisitionPipeline(fakes.Set, new InMemoryStageCache());
         CancellationToken ct = TestContext.Current.CancellationToken;
-        CtAcquisitionRequest NoNoise(double mAs) => Request(mAs) with { Recipe = Small with { QuantumNoise = false } };
+        // Kernel scatter: the Monte Carlo's seed is an input of the scatter stage, so a seed change would re-run it
+        CtAcquisitionRequest NoNoise(double mAs) => Request(mAs) with { Recipe = Small with { QuantumNoise = false, Scatter = ScatterModel.Kernel } };
         CtAcquisitionResult first = pipeline.Run(NoNoise(100), cancellationToken: ct);
         fakes.Log.Clear();
         CtAcquisitionResult second = pipeline.Run(NoNoise(250) with { Seed = 99 }, cancellationToken: ct);
@@ -298,7 +304,8 @@ public class PipelineTests
         OperatorSet set = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.Auto, null, 2));
         Assert.Equal(ComputeBackend.Cpu, set.ForwardProjector.Backend);
         Assert.Equal(ComputeBackend.Cpu, set.Backprojector.Backend);
-        Assert.True(set.PhotonTransport.IsPlaceholder);
+        Assert.False(set.PhotonTransport.IsPlaceholder); // the Phase 5 Monte Carlo and kernel scatter (the placeholder is gone)
+        Assert.IsType<CpuPhotonTransport>(set.PhotonTransport);
         Assert.False(set.DetectorResponse.IsPlaceholder || set.Noise.IsPlaceholder);
         Assert.Throws<InvalidOperationException>(() => ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.GpuRequired, null, 0)));
     }

@@ -12,14 +12,17 @@ namespace Olympus.Simulation.Physics.Ct;
 /// </summary>
 public sealed class ScatterKernelTable
 {
-    private const int FormatVersion = 3;
+    private const int FormatVersion = 4;
     private static readonly byte[] Magic = "OSKT"u8.ToArray();
 
     internal ScatterKernelTable(string key, int bins1, int bins2, int channelsPerBin, int rowsPerBin, double[] wetMm, double[][] kernels,
-        double[] waterProjectionStepMm, double[][] waterProjection, double[] blank, double amplitudeFactor)
+        double[] waterProjectionStepMm, double[][] waterProjection, double[] blank, double[] amplitudeSizesMm, double[] amplitudes)
     {
+        if (amplitudeSizesMm.Length == 0 || amplitudeSizesMm.Length != amplitudes.Length)
+            throw new ArgumentException("One amplitude per calibration size is needed.", nameof(amplitudes));
         Blank = blank;
-        AmplitudeFactor = amplitudeFactor;
+        AmplitudeSizesMm = amplitudeSizesMm;
+        Amplitudes = amplitudes;
         Key = key;
         Bins1 = bins1;
         Bins2 = bins2;
@@ -62,13 +65,35 @@ public sealed class ScatterKernelTable
     public IReadOnlyList<double> Blank { get; }
 
     /// <summary>
-    /// Amplitude factor A applied to every kernel: the symmetric cylinder kernels reproduce the shape of the Monte Carlo scatter of a
-    /// water cylinder but overestimate its level (each beamlet's kernel assumes its own symmetric escape paths); A is fitted per table by
-    /// least squares against Monte Carlo on a water cylinder of <see cref="KernelScatter.CalibrationDiameterMm"/>.
+    /// Water-equivalent object sizes (mm, ascending) at which the amplitude is fitted: the diameters of the calibration water cylinders
+    /// (<see cref="KernelScatter.CalibrationDiametersMm"/>).
     /// </summary>
-    public double AmplitudeFactor { get; }
+    public IReadOnlyList<double> AmplitudeSizesMm { get; }
 
-    /// <summary>Calibration result: relative RMS SPR error of the fitted kernels on the calibration cylinder (rays within 80 % of its radius).</summary>
+    /// <summary>
+    /// Amplitude factor A per <see cref="AmplitudeSizesMm"/>: the symmetric cylinder kernels reproduce the shape of the Monte Carlo
+    /// scatter of a water cylinder but not its level (each beamlet's kernel assumes its own symmetric escape paths, and the anti-scatter
+    /// grid's acceptance changes the balance), and the misfit depends on the object's size; each A is fitted by least squares against
+    /// Monte Carlo on a water cylinder of that diameter. A view uses A at its largest water-equivalent thickness (<see cref="AmplitudeFor"/>).
+    /// </summary>
+    public IReadOnlyList<double> Amplitudes { get; }
+
+    /// <summary>The amplitude at the largest calibration size (the body size), for reports.</summary>
+    public double AmplitudeFactor => Amplitudes[^1];
+
+    /// <summary>A for a view whose largest water-equivalent thickness is <paramref name="sizeMm"/>: linear between the calibration sizes, held beyond them.</summary>
+    public double AmplitudeFor(double sizeMm)
+    {
+        IReadOnlyList<double> w = AmplitudeSizesMm;
+        if (sizeMm <= w[0]) return Amplitudes[0];
+        if (sizeMm >= w[^1]) return Amplitudes[^1];
+        int hi = 1;
+        while (w[hi] < sizeMm) hi++;
+        double f = (sizeMm - w[hi - 1]) / (w[hi] - w[hi - 1]);
+        return (1 - f) * Amplitudes[hi - 1] + f * Amplitudes[hi];
+    }
+
+    /// <summary>Calibration result: the largest relative RMS SPR error of the fitted kernels over the calibration cylinders (rays within 80 % of the radius).</summary>
     public double CalibrationRmsError { get; internal set; }
 
     /// <summary>Kernel width along channels (2·Bins1 − 1).</summary>
@@ -123,7 +148,8 @@ public sealed class ScatterKernelTable
                 foreach (double[] p in WaterProjection) { w.Write(p.Length); foreach (double v in p) w.Write(v); }
                 w.Write(Blank.Count);
                 foreach (double v in Blank) w.Write(v);
-                w.Write(AmplitudeFactor);
+                w.Write(Amplitudes.Count);
+                for (int i = 0; i < Amplitudes.Count; i++) { w.Write(AmplitudeSizesMm[i]); w.Write(Amplitudes[i]); }
                 w.Write(CalibrationRmsError);
             }
             payload = ms.ToArray();
@@ -155,8 +181,11 @@ public sealed class ScatterKernelTable
         int nc = p.ReadInt32();
         double[][] water = Enumerable.Range(0, nc).Select(_ => Enumerable.Range(0, p.ReadInt32()).Select(_ => p.ReadDouble()).ToArray()).ToArray();
         double[] blank = Enumerable.Range(0, p.ReadInt32()).Select(_ => p.ReadDouble()).ToArray();
-        double amplitude = p.ReadDouble();
-        return new ScatterKernelTable(key, b1, b2, cpb, rpb, wet, kernels, [step], water, blank, amplitude) { CalibrationRmsError = p.ReadDouble() };
+        int na = p.ReadInt32();
+        var sizes = new double[na];
+        var amplitudes = new double[na];
+        for (int i = 0; i < na; i++) { sizes[i] = p.ReadDouble(); amplitudes[i] = p.ReadDouble(); }
+        return new ScatterKernelTable(key, b1, b2, cpb, rpb, wet, kernels, [step], water, blank, sizes, amplitudes) { CalibrationRmsError = p.ReadDouble() };
     }
 }
 

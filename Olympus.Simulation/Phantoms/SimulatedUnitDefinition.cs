@@ -37,8 +37,9 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': gantry geometry is not physical.");
         if (!(ct.Detector.Rows > 0 && ct.Detector.Channels > 0 && ct.Detector.RowWidthAtIsocentreMm > 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': detector sizes must be positive.");
-        if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0))
-            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle and focal spot.");
+        if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0)
+            || !(ct.Source.TubeOutputFactor > 0) || !double.IsFinite(ct.Source.TubeOutputFactor))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle, focal spot and tube output factor.");
         if (!(ct.Filtration.AluminiumEquivalentMm >= 0 && ct.Filtration.CopperMm >= 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': filtration thicknesses must not be negative.");
         if (ct.Bowties is null || ct.Bowties.Count == 0)
@@ -67,10 +68,13 @@ public sealed record CtUnitParameters(CtTechniqueDefaults Technique, CtGantryGeo
 }
 
 /// <summary>
-/// X-ray source: anode (target) element, anode angle (degrees; selects the spectrum table) and focal-spot size as the full width at half
-/// maximum (mm) of a Gaussian in the scan plane.
+/// X-ray source: anode (target) element, anode angle (degrees; selects the spectrum table), focal-spot size as the full width at half
+/// maximum (mm) of a Gaussian in the scan plane, and the tube output factor: a per-tube scalar on the SpekPy fluence per mAs (same
+/// spectral shape), standing for what the generic tables do not model (a real tube's output differs from them by its anode condition,
+/// generator waveform and inherent filtration; measured outputs of CT tubes differ from tube to tube). It scales photons per mAs, so
+/// dose and quantum noise per mAs, and nothing else.
 /// </summary>
-public sealed record XraySourceParameters(string Target, double AnodeAngleDeg, double FocalSpotFwhmMm)
+public sealed record XraySourceParameters(string Target, double AnodeAngleDeg, double FocalSpotFwhmMm, double TubeOutputFactor = 1.0)
 {
     /// <summary>The only target with spectrum tables: tungsten.</summary>
     public const string TungstenTarget = "W";

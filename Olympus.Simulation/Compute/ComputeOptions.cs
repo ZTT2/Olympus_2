@@ -39,6 +39,9 @@ public interface IGpuDeviceFactory
 /// <param name="MaxThreads">At most this many CPU threads (≤ 0 = all cores); no result depends on it.</param>
 public sealed record ComputeOptions(ComputePolicy Policy, IGpuDeviceFactory? Gpu, int MaxThreads)
 {
+    /// <summary>Where generated scatter kernel tables are kept (e.g. a <see cref="Physics.Ct.DirectoryScatterKernelCache"/>); one per-process memory cache when null.</summary>
+    public Physics.Ct.IScatterKernelCache? ScatterKernels { get; init; }
+
     /// <summary>Auto policy, no GPU, all cores.</summary>
     public static ComputeOptions Default { get; } = new(ComputePolicy.Auto, null, 0);
 }
@@ -53,6 +56,9 @@ public sealed record OperatorSet(IForwardProjector ForwardProjector, IPhotonTran
 /// </summary>
 public static class ComputeResolver
 {
+    /// <summary>The kernel tables of this process when the options name no cache (a table takes about two minutes to generate).</summary>
+    private static readonly Physics.Ct.MemoryScatterKernelCache ProcessKernels = new();
+
     /// <summary>
     /// The operators for <paramref name="options"/>. With no GPU factory (or no device under <see cref="ComputePolicy.Auto"/>) every
     /// operator is the CPU one; <see cref="ComputePolicy.GpuRequired"/> without a device throws. GPU operators arrive in Phase 7, so a
@@ -64,7 +70,8 @@ public static class ComputeResolver
         bool gpu = options.Policy != ComputePolicy.CpuOnly && options.Gpu is { IsAvailable: true };
         if (options.Policy == ComputePolicy.GpuRequired && !gpu)
             throw new InvalidOperationException("A GPU was required but no GPU device is available.");
-        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new PassThroughPhotonTransport(), new CpuDetectorResponse(options.MaxThreads),
+        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new CpuPhotonTransport(options.MaxThreads, options.ScatterKernels ?? ProcessKernels),
+            new CpuDetectorResponse(options.MaxThreads),
             new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
     }
 }

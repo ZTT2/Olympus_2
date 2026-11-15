@@ -104,11 +104,12 @@ public class PhantomModelTests
         Assert.Equal((64, 0.625, 896, true), (ct.Detector.Rows, ct.Detector.RowWidthAtIsocentreMm, ct.Detector.Channels, ct.Detector.QuarterDetectorOffset));
         Assert.Equal((570.0, 1040.0, 1000), (ct.Geometry.SourceToIsocentreMm, ct.Geometry.SourceToDetectorMm, ct.Geometry.ViewsPerRotation));
         Assert.Equal((2.5, 0.1, true), (ct.Filtration.AluminiumEquivalentMm, ct.Filtration.CopperMm, ct.AntiScatterGrid));
-        Assert.Equal(("W", 7.0, 0.7), (ct.Source.Target, ct.Source.AnodeAngleDeg, ct.Source.FocalSpotFwhmMm));
+        Assert.Equal(("W", 7.0, 0.7, 1.37), (ct.Source.Target, ct.Source.AnodeAngleDeg, ct.Source.FocalSpotFwhmMm, ct.Source.TubeOutputFactor));
         Assert.Equal(["body", "head"], ct.Bowties.Select(b => b.Name));
-        Assert.Equal(("filter-aluminium", 6.0, 30.0, 320.0, 60.0), (ct.Bowtie().MaterialKey, ct.Bowtie().CentreThicknessMm, ct.Bowtie().MaxThicknessMm,
+        // Phase 5 retune: a partly compensating body bowtie (3.5 mm centre, 14 mm cap) and a flatter, thinner head bowtie (2 to 4.5 mm)
+        Assert.Equal(("filter-aluminium", 3.5, 14.0, 320.0, 60.0), (ct.Bowtie().MaterialKey, ct.Bowtie().CentreThicknessMm, ct.Bowtie().MaxThicknessMm,
             ct.Bowtie().CompensatedWaterDiameterMm, ct.Bowtie().EquivalenceEnergyKeV));
-        Assert.Equal(160.0, ct.Bowtie("head").CompensatedWaterDiameterMm);
+        Assert.Equal((2.0, 4.5, 160.0), (ct.Bowtie("head").CentreThicknessMm, ct.Bowtie("head").MaxThicknessMm, ct.Bowtie("head").CompensatedWaterDiameterMm));
         Assert.Throws<KeyNotFoundException>(() => ct.Bowtie("cardiac"));
         // The ≈ 52° fan covers the 500 mm scan field at 570 mm: 2 · 570 · sin(26°) = 499.7 mm.
         double field = 2.0 * ct.Geometry.SourceToIsocentreMm * Math.Sin(ct.Geometry.FanAngleDeg / 2.0 * TransformSpec.DegToRad);

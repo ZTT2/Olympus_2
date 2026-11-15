@@ -4,29 +4,32 @@ namespace Olympus.Simulation.Pipeline;
 
 /// <summary>
 /// The library's physics data version, part of every <see cref="StageKey"/>: the hand-bumped <see cref="PhysicsVersion"/> plus the
-/// SHA-256 of the embedded cross-section table (xcom.bin) and of each embedded tube spectrum table. A cached stage result is therefore
+/// SHA-256 of the embedded cross-section table (xcom.bin), of the scattering factors (scattering-factors.bin, used by the Monte Carlo
+/// scatter) and of each embedded tube spectrum table. A cached stage result is therefore
 /// never reused after the physics code or its data change.
 /// </summary>
 public static class PhysicsDataVersion
 {
     /// <summary>
     /// Bump by hand (any new string) whenever a change to the physics code alters a stage's output for the same inputs (projector, FBP,
-    /// BHC, HU calibration, noise, material mixing). Data changes to xcom.bin or the spectra are caught by their hashes without a bump.
+    /// BHC, HU calibration, noise, material mixing, scatter). Data changes to xcom.bin, scattering-factors.bin or the spectra are caught
+    /// by their hashes without a bump.
     /// </summary>
-    public const string PhysicsVersion = "p5a-2";
+    public const string PhysicsVersion = "p5c-1";
 
     private const string XcomResource = "Olympus.Simulation.Resources.xcom.bin";
+    private const string ScatteringFactorsResource = "Olympus.Simulation.Resources.scattering-factors.bin";
     private const string SpectraResourcePrefix = "Olympus.Simulation.Resources.spectra.";
 
     private static readonly Lazy<string> LazyValue = new(Compute, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>The version text: "<see cref="PhysicsVersion"/>;xcom=&lt;sha256&gt;;&lt;spectrum resource&gt;=&lt;sha256&gt;…" (computed once).</summary>
+    /// <summary>The version text: "<see cref="PhysicsVersion"/>;xcom=&lt;sha256&gt;;sf=&lt;sha256&gt;;&lt;spectrum resource&gt;=&lt;sha256&gt;…" (computed once).</summary>
     public static string Value => LazyValue.Value;
 
     private static string Compute()
     {
         var asm = typeof(PhysicsDataVersion).Assembly;
-        var parts = new List<string> { PhysicsVersion, "xcom=" + ResourceSha256(XcomResource) };
+        var parts = new List<string> { PhysicsVersion, "xcom=" + ResourceSha256(XcomResource), "sf=" + ResourceSha256(ScatteringFactorsResource) };
         foreach (string name in asm.GetManifestResourceNames().Where(n => n.StartsWith(SpectraResourcePrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
             parts.Add(name[SpectraResourcePrefix.Length..] + "=" + ResourceSha256(name));
         return string.Join(";", parts);

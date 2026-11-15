@@ -25,7 +25,7 @@ public class NoisePhysicsTests
     private const double ScalingTolerance = 0.03;
     private const int MinimumLatticePixels = 2200;
 
-    private static readonly SimulationRecipe Recipe = SimulationRecipe.Realistic with { UseSpectralQuadrature = true, Scatter = false };
+    private static readonly SimulationRecipe Recipe = SimulationRecipe.Realistic with { UseSpectralQuadrature = true, Scatter = Olympus.Simulation.Compute.ScatterModel.Off };
 
     private static CtAcquisitionRequest Request(double kv, double mAs, double sliceMm, ulong seed, bool noise, bool electronic) => new()
     {

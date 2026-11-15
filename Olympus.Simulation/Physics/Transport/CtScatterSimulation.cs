@@ -46,9 +46,18 @@ public sealed record CtScatterOptions
 /// </summary>
 public sealed class CtScatterResult
 {
-    internal CtScatterResult(int views, int bins1, int bins2, int channelsPerBin, int rowsPerBin, double[][] scatterToBlank, double[][] primaryTransmission,
+    /// <summary>
+    /// A result from its maps: per [view][bin] the scatter-to-blank ratio and the primary transmission, and per view the σ (coarse bins),
+    /// histories and noise proxy (HU) of the run that made it (zeros for a kernel estimate).
+    /// </summary>
+    public CtScatterResult(int views, int bins1, int bins2, int channelsPerBin, int rowsPerBin, double[][] scatterToBlank, double[][] primaryTransmission,
         double[] sigmaBins, long[] histories, double[] proxyHu)
     {
+        ArgumentNullException.ThrowIfNull(scatterToBlank);
+        ArgumentNullException.ThrowIfNull(primaryTransmission);
+        if (views < 1 || scatterToBlank.Length != views || primaryTransmission.Length != views || sigmaBins.Length != views || histories.Length != views
+            || proxyHu.Length != views || scatterToBlank.Any(m => m.Length != bins1 * bins2) || primaryTransmission.Any(m => m.Length != bins1 * bins2))
+            throw new ArgumentException("Every map needs one value per coarse bin and every per-view list one value per view.", nameof(scatterToBlank));
         Views = views;
         Bins1 = bins1;
         Bins2 = bins2;
@@ -93,6 +102,43 @@ public sealed class CtScatterResult
 
     /// <summary>Largest σ used over the views, coarse bins.</summary>
     public double MaxSigmaBins => SigmaBins.Max();
+
+    /// <summary>A copy with the scatter-to-blank maps replaced by <paramref name="scatterToBlank"/> (e.g. a correction's estimate).</summary>
+    public CtScatterResult WithScatter(double[][] scatterToBlank) => new(Views, Bins1, Bins2, ChannelsPerBin, RowsPerBin, scatterToBlank,
+        PrimaryTransmission.ToArray(), SigmaBins.ToArray(), HistoriesPerView.ToArray(), ProxyHu.ToArray());
+
+    /// <summary>
+    /// The scatter-to-blank ratio at every (row, view, channel) of a sinogram of <paramref name="geometry"/> whose rows lie at
+    /// <paramref name="rowZMm"/> (isocentre z relative to the field centre) in a field of rows of <paramref name="rowWidthMm"/>: bilinear
+    /// between coarse bin centres in z and channel (held at the edges) and linear in view angle. Layout as <see cref="Sinogram"/>.
+    /// </summary>
+    public float[] InterpolateAt(FanBeamGeometry geometry, IReadOnlyList<double> rowZMm, double rowWidthMm)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
+        ArgumentNullException.ThrowIfNull(rowZMm);
+        if (geometry.Channels != Bins1 * ChannelsPerBin || rowZMm.Count < 1 || !(rowWidthMm > 0))
+            throw new ArgumentException($"The result covers {Bins1 * ChannelsPerBin} channels and needs at least one row of positive width.", nameof(geometry));
+        int nv = geometry.ViewsPerRotation, nc = geometry.Channels, rows = rowZMm.Count;
+        double binMm = rowWidthMm * RowsPerBin, z0 = -Bins2 * binMm / 2.0;
+        var result = new float[(long)rows * nv * nc];
+        Parallel.For(0, nv, view =>
+        {
+            double sv = (double)view * Views / nv;
+            int v0 = (int)Math.Floor(sv) % Views, v1 = (v0 + 1) % Views;
+            double fv = sv - Math.Floor(sv);
+            for (int row = 0; row < rows; row++)
+            {
+                (int r0, int r1, double fr) = Axis((rowZMm[row] - z0) / binMm - 0.5, Bins2);
+                for (int ch = 0; ch < nc; ch++)
+                {
+                    (int c0, int c1, double fc) = Axis((ch + 0.5) / ChannelsPerBin - 0.5, Bins1);
+                    double a = Bilinear(ScatterToBlank[v0], r0, r1, fr, c0, c1, fc), b = Bilinear(ScatterToBlank[v1], r0, r1, fr, c0, c1, fc);
+                    result[((long)row * nv + view) * nc + ch] = (float)((1 - fv) * a + fv * b);
+                }
+            }
+        });
+        return result;
+    }
 
     /// <summary>Scatter-to-primary ratio per [view][bin].</summary>
     public double[] ScatterToPrimary(int view) => ScatterToBlank[view].Select((s, b) => s / Math.Max(PrimaryTransmission[view][b], 1e-30)).ToArray();
@@ -147,18 +193,19 @@ public sealed class CtScatterResult
 /// σ is the least smoothing (0, 0.25, 0.5 … bins) whose proxy meets the target, capped by the history rule's σ(N); the view stops
 /// once it has the floor of histories and meets the target, or at the cap. Cancellation is checked inside every batch.
 /// </summary>
-public static class CtScatterSimulation
+public static partial class CtScatterSimulation
 {
     /// <summary>Step of the σ search below the history rule's σ, coarse bins.</summary>
     public const double SigmaLadderStepBins = 0.25;
 
     /// <summary>
     /// Scatter of <paramref name="grid"/> for <paramref name="geometry"/> with <paramref name="rows"/> rows of <paramref name="rowWidthMm"/>
-    /// (at isocentre) centred on z = 0; <paramref name="spectrumAtFanAngle"/> gives the spectrum after the bowtie (e.g. CtBeam.AtFanAngle).
+    /// (at isocentre) centred on z = 0; <paramref name="spectrumAtFanAngle"/> gives the spectrum after the bowtie (e.g. CtBeam.AtFanAngle);
+    /// <paramref name="acceptance"/> gives each view's detector its anti-scatter grid (e.g. <see cref="GridAcceptance.For"/>; none when null).
     /// </summary>
     public static CtScatterResult Run(TransportGrid grid, FanBeamGeometry geometry, int rows, double rowWidthMm, Func<double, XraySpectrum> spectrumAtFanAngle,
-        ScatterResponse response, ulong seed, CtScatterOptions? options = null, ScatterAcceptance? acceptance = null, IProgress<double>? progress = null,
-        CancellationToken cancellationToken = default)
+        ScatterResponse response, ulong seed, CtScatterOptions? options = null, Func<ArcScatterDetector, ScatterAcceptance>? acceptance = null,
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(geometry);
@@ -184,7 +231,7 @@ public static class CtScatterSimulation
                 ScatterSource probe = det.Source(ScatterSpectrum.Uniform(spectrumAtFanAngle(0.0)));
                 spectrum = ScatterSpectrum.ByFanAngle(spectrumAtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, n1);
             }
-            var mc = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance);
+            var mc = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance?.Invoke(det));
             (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(mc, det, sparse, o, seed, view, cancellationToken);
             progress?.Report((view + 1.0) / o.SparseViews);
         }

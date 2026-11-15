@@ -38,7 +38,7 @@ public class BeamHardeningPhysicsTests
         Unit = Unit,
         Kv = kv,
         MAs = 110,
-        Recipe = recipe with { QuantumNoise = false, Scatter = false },
+        Recipe = recipe with { QuantumNoise = false, Scatter = Olympus.Simulation.Compute.ScatterModel.Off },
         Kernel = FbpKernel.Standard,
     };
 

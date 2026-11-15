@@ -47,8 +47,8 @@ public class CtPhantomMaterialsTests
         PhantomMaterial bone = CtPhantomMaterials.BoneMimic;
         Assert.InRange(bone.DensityGPerCm3.Value, 1.5, 1.6);
         Assert.False(bone.MassFractions.ContainsKey(9)); // no fluorine
-        // Ca in Ca10(PO4)6(OH)2 with XCOM weights: 10 x 40.078 / 1004.6229 = 0.398936; times the fitted 41.3 % = 0.164761.
-        Assert.Equal(0.164761, bone.MassFractions[20], 1e-6);
+        // Ca in Ca10(PO4)6(OH)2 with XCOM weights: 10 x 40.078 / 1004.6229 = 0.398936; times the fitted 39.9 % = 0.159175 (refitted after the Phase 5 bowtie retune).
+        Assert.Equal(0.159175, bone.MassFractions[20], 1e-6);
         Assert.True(bone.MassFractions[15] > 0.07);
     }
 

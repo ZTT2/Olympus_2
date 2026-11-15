@@ -50,7 +50,8 @@ public class DetectorNoiseTests
         double q0 = q.QuantaPerIncidentPhoton(centre, 0.0), q4 = q.QuantaPerIncidentPhoton(centre, 4.0);
         Assert.InRange(q0, 0.5, 1.0);
         Assert.InRange(q4 / q0, Math.Exp(-4.0) * 0.8, Math.Exp(-4.0) * 1.5);
-        Assert.True(q.IncidentPhotonsPerMasPerMm(centre) > 3.0 * q.IncidentPhotonsPerMasPerMm(0));
+        // the body bowtie: 3.5 mm Al at the centre, 14 mm cap at the fan edge (Phase 5 retune; 3x with the former 6 to 30 mm profile)
+        Assert.True(q.IncidentPhotonsPerMasPerMm(centre) > 1.5 * q.IncidentPhotonsPerMasPerMm(0));
         Assert.True(double.IsFinite(q.QuantaPerIncidentPhoton(centre, 60.0)) && q.QuantaPerIncidentPhoton(centre, 60.0) >= 0.0);
     }
 

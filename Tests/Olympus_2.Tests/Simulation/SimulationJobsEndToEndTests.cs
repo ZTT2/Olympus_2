@@ -16,10 +16,14 @@ namespace Olympus_2.Tests.Simulation;
 /// </summary>
 public class SimulationJobsEndToEndTests
 {
-    /// <summary>The Realistic recipe at Preview size: a 64² matrix, 90 views, one sub-ray each way and spectral quadrature, so the run takes seconds.</summary>
+    /// <summary>
+    /// The Realistic recipe at Preview size: a 64² matrix, 90 views, one sub-ray each way and spectral quadrature, so the run takes seconds;
+    /// scatter off (the Monte Carlo and the unit's scatter kernel tables take minutes; the library's physics tests cover them).
+    /// </summary>
     private static readonly SimulationRecipe SmallRealistic = SimulationRecipe.Realistic with
     {
         Matrix = 64, Views = 90, DetectorSubRays = 1, FocalSpotSubRays = 1, UseSpectralQuadrature = true,
+        Scatter = Olympus.Simulation.Compute.ScatterModel.Off,
     };
 
     [Fact]

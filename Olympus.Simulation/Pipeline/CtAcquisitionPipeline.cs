@@ -2,6 +2,7 @@ using Olympus.Simulation.Compute;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Raster;
 
 namespace Olympus.Simulation.Pipeline;
@@ -24,8 +25,10 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 /// <see cref="IStageCache"/> under the SHA-256 of exactly its inputs (<see cref="StageKey"/>; each key includes the upstream key):
 /// primary, scatter and detector exclude mAs, noise, kernel and reconstruction settings, so a re-run with only mAs changed reuses the
 /// primary projections, and one with only the kernel changed reuses everything up to the reconstruction. Rasterising is skipped for
-/// all-analytic phantoms (every v1 built-in), which the analytic projector traces directly; scatter is a pass-through placeholder
-/// until the Monte Carlo stage lands. The detector's energy weighting (and the grid's primary transmission) is in the projector's
+/// all-analytic phantoms (every v1 built-in), which the analytic projector traces directly. The scatter stage (Monte Carlo, kernel or
+/// off, see <see cref="CtAcquisitionPipeline"/>.Scatter) adds the coarse scatter estimate to the primary in intensity, behind the unit's
+/// anti-scatter grid; the reconstruct stage subtracts the kernel scatter correction before the log when the recipe asks. The
+/// detector's energy weighting (and the grid's primary transmission) is in the projector's
 /// spectrum, so the primary key carries the detector; the detector stage adds the photon and quanta tables (no mAs), and the noise
 /// stage draws quantum and electronic noise from them for the request's mAs, slice thickness and seed, so the noise-free primary stays
 /// cached and noise is regenerated on demand. Cancellation is checked between stages and inside the long ones (per view chunk or image
@@ -42,6 +45,9 @@ public sealed partial class CtAcquisitionPipeline
 
     /// <summary>The water cylinder used for the HU calibration (centred, slice z = 0).</summary>
     public const string CalibrationPhantomKeyAtVersion = "water-200@1";
+
+    /// <summary>Edge of the coarse transport grid of the scatter stage, mm (plan §2.4: ≥ 2 mm; scatter is low-frequency).</summary>
+    public const double ScatterVoxelMm = 2.0;
 
     private readonly OperatorSet _operators;
     private readonly IStageCache _cache;
@@ -73,17 +79,16 @@ public sealed partial class CtAcquisitionPipeline
             .Add("unit", UnitHash(request.Unit)).Add("kv", request.Kv).Add("bowtie", run.BowtieName).Add("views", request.Recipe.Views)
             .Add("detectorSubRays", request.Recipe.DetectorSubRays).Add("focalSubRays", request.Recipe.FocalSpotSubRays)
             .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
-            .Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
-        Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p =>
-            _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, run.SlicesZMm), p, cancellationToken));
+            .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
+        Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 
-        // scatter (placeholder)
-        string scatterKey = new StageKey("scatter").Add("upstream", primaryKey).Add("enabled", request.Recipe.Scatter ? "yes" : "no")
-            .Add("operator", OperatorText(_operators.PhotonTransport)).Hash();
-        Sinogram scattered = request.Recipe.Scatter
-            ? run.Stage(2, _operators.PhotonTransport, scatterKey, p =>
-                _operators.PhotonTransport.AddScatter(primary, run.ProjectionRequest(run.Phantom, run.SlicesZMm), p, cancellationToken))
-            : run.Skip(2, scatterKey, primary);
+        // scatter (no mAs, noise, kernel or reconstruction settings): added to the primary in intensity
+        string scatterKey = ScatterKey(run, primaryKey);
+        ScatterStageResult? scatter = null;
+        if (request.Recipe.Scatter == ScatterModel.Off) run.Skip(2, scatterKey);
+        else scatter = run.Stage(2, _operators.PhotonTransport, scatterKey, p => ComputeScatter(run, primary, p));
+        run.Scatter = scatter;
+        Sinogram scattered = scatter?.Signal ?? primary;
 
         // detector response: photon and quanta tables (the beam, gantry, views, detector and grid; no mAs)
         string detectorKey = new StageKey("detector").Add("upstream", scatterKey).Add("detector", run.DetectorText)
@@ -107,7 +112,7 @@ public sealed partial class CtAcquisitionPipeline
         // reconstruct
         string calibrationKey = CalibrationKey(run);
         string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", KernelText(request.Kernel)).Add("method", MethodText(request.Recipe))
-            .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe))
+            .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
         CtImageVolume volume = run.Stage(5, _operators.Backprojector, reconKey, p =>
@@ -137,7 +142,8 @@ public sealed partial class CtAcquisitionPipeline
     private CtImageVolume Reconstruct(RunContext run, Sinogram noisy, HuCalibration calibration, IProgress<double> progress)
     {
         CtAcquisitionRequest request = run.Request;
-        Sinogram corrected = request.Recipe.WaterBeamHardeningCorrection ? run.Bhc().Apply(noisy, run.CancellationToken) : noisy;
+        Sinogram scatterCorrected = UsesScatterCorrection(run) ? CorrectScatter(run, noisy, run.Scatter!) : noisy;
+        Sinogram corrected = request.Recipe.WaterBeamHardeningCorrection ? run.Bhc().Apply(scatterCorrected, run.CancellationToken) : scatterCorrected;
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(request.Recipe.Matrix, request.FieldOfViewMm);
         bool bone = UsesBoneBhc(request.Recipe);
         IProgress<double> first = bone ? new ScaledProgress(progress, 0.0, 0.5) : progress;

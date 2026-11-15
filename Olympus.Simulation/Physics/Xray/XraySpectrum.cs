@@ -71,6 +71,13 @@ public sealed class XraySpectrum
         return new XraySpectrum(_energies, _fluence.Select(f => f / total).ToArray());
     }
 
+    /// <summary>The spectrum with every bin's fluence multiplied by <paramref name="factor"/> (same shape; e.g. a tube output factor).</summary>
+    public XraySpectrum Scale(double factor)
+    {
+        if (!(factor > 0.0) || !double.IsFinite(factor)) throw new ArgumentOutOfRangeException(nameof(factor), factor, "The scale factor must be finite and positive.");
+        return new XraySpectrum(_energies, _fluence.Select(f => f * factor).ToArray());
+    }
+
     /// <summary>The spectrum after <paramref name="thicknessMm"/> of <paramref name="material"/> at its own density (narrow beam).</summary>
     public XraySpectrum Filter(PhantomMaterial material, double thicknessMm)
     {

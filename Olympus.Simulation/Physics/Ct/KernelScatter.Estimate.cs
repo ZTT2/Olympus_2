@@ -7,10 +7,20 @@ public static partial class KernelScatter
 
     /// <summary>
     /// The scatter-to-blank ratio per coarse bin of one view from the primary transmission per coarse bin (index row bin · Bins1 +
-    /// channel bin). See the type for the model.
+    /// channel bin), with the amplitude of the view's object size (its largest water-equivalent thickness). See the type for the model.
     /// </summary>
     public static double[] EstimateView(ScatterKernelTable table, ReadOnlySpan<double> primaryTransmission) =>
-        EstimateView(table, primaryTransmission, table.AmplitudeFactor);
+        EstimateView(table, primaryTransmission, table.AmplitudeFor(MaxWaterEquivalentMm(table, primaryTransmission)));
+
+    /// <summary>The largest water-equivalent thickness (mm) over the coarse bins of one view (the object's size for <see cref="ScatterKernelTable.AmplitudeFor"/>).</summary>
+    public static double MaxWaterEquivalentMm(ScatterKernelTable table, ReadOnlySpan<double> primaryTransmission)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        double max = 0.0;
+        for (int b = 0; b < primaryTransmission.Length; b++)
+            max = Math.Max(max, table.WaterEquivalentMm(b % table.Bins1, -Math.Log(Math.Clamp(primaryTransmission[b], MinTransmission, 1.0))));
+        return max;
+    }
 
     /// <summary>As <see cref="EstimateView(ScatterKernelTable, ReadOnlySpan{double})"/> with amplitude factor <paramref name="amplitude"/>.</summary>
     internal static double[] EstimateView(ScatterKernelTable table, ReadOnlySpan<double> primaryTransmission, double amplitude)
