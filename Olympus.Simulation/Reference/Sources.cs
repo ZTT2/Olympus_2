@@ -35,6 +35,8 @@ public enum SourceId
     FittedCtNumber,
     /// <summary>A value entered by the user in the data folder's phantom-materials.json, replacing a cited built-in value (D19).</summary>
     UserEntered,
+    /// <summary>Atomic form factors and incoherent scattering functions of Hubbell et al. (1975), as distributed in xraylib (BSD-3-Clause).</summary>
+    Hubbell1975Xraylib,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -123,6 +125,14 @@ public static class Sources
             "Value entered by a user of this installation in phantom-materials.json in the Olympus data folder, replacing the cited "
             + "built-in value; the entry's own Source text, when given, says where it came from.",
             "", "", false),
+        new(SourceId.Hubbell1975Xraylib, "Hubbell et al. 1975 form factors and incoherent scattering functions (xraylib)",
+            "Hubbell, J.H., Veigele, Wm.J., Briggs, E.A., Brown, R.T., Cromer, D.T., and Howerton, R.J. (1975), Atomic form factors, "
+            + "incoherent scattering functions, and photon scattering cross sections. J. Phys. Chem. Ref. Data 4, 471-538. Tabulation as "
+            + "distributed in xraylib (Schoonjans et al., Spectrochim. Acta B 66 (2011) 776-784; BSD-3-Clause, see THIRD-PARTY-NOTICES.md), "
+            + "data/FF.dat (SHA-256 9ACA1801042ADEE51AAC62AB32C9D9445E37CE5C947A7E685B42311F520C530A) and data/SF.dat "
+            + "(SHA-256 45BED1BB58C57F64A969A2485D0305C6AA2A24117BDB263F54B4696AA3ECE154) at commit 17c3e7287a750bdda3e78ba088ad54e56000e69e; "
+            + "converted by tools/FormFactorGen into Resources/scattering-factors.bin.",
+            "https://github.com/tschoonj/xraylib/tree/master/data", "2026-11-15", true),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "key": "ctdi-16",
+  "version": 1,
+  "name": "CTDI head phantom, 160 mm PMMA",
+  "description": "A 160 mm diameter, 150 mm long PMMA cylinder centred on the origin, axis along z, with 12.7 mm air-filled holes at the centre and 10 mm below the surface at the clock positions 12, 3, 6 and 9 (ICRU Report 87 section 4.2.1; AAPM Report 96 section 3.2). The air in a hole is the cavity of a 100 mm pencil chamber.",
+  "modules": [
+    {
+      "name": "CTDI phantom",
+      "regions": [
+        {
+          "id": "body/pmma",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 80,
+            "radiusYMm": 80,
+            "lengthMm": 150
+          },
+          "materialKey": "pmma",
+          "priority": 0,
+          "isGenerated": false
+        },
+        {
+          "id": "hole/centre",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 6.35,
+            "radiusYMm": 6.35,
+            "lengthMm": 150,
+            "transform": {
+              "translationMm": [0, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": false
+        },
+        {
+          "id": "hole/12",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 6.35,
+            "radiusYMm": 6.35,
+            "lengthMm": 150,
+            "transform": {
+              "translationMm": [0, -70, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": false
+        },
+        {
+          "id": "hole/3",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 6.35,
+            "radiusYMm": 6.35,
+            "lengthMm": 150,
+            "transform": {
+              "translationMm": [70, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": false
+        },
+        {
+          "id": "hole/6",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 6.35,
+            "radiusYMm": 6.35,
+            "lengthMm": 150,
+            "transform": {
+              "translationMm": [0, 70, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": false
+        },
+        {
+          "id": "hole/9",
+          "solid": {
+            "type": "cylinder",
+            "radiusXMm": 6.35,
+            "radiusYMm": 6.35,
+            "lengthMm": 150,
+            "transform": {
+              "translationMm": [-70, 0, 0],
+              "rotationAxis": [0, 0, 1],
+              "rotationDeg": 0
+            }
+          },
+          "materialKey": "air-dry",
+          "priority": 10,
+          "isGenerated": false
+        }
+      ]
+    }
+  ],
+  "worldMaterialKey": "air-dry"
+}

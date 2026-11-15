@@ -32,7 +32,15 @@ internal static class SimulationDicomFixture
         new(volume ?? Volume(), "Test Scanner 64", 120, 250, "Standard", patientPosition, "Simulated study", "Simulated CT", FingerprintJson, folder)
         {
             StudyDateTimeUtc = new DateTime(2026, 11, 15, 8, 30, 0, DateTimeKind.Utc),
+            Dose = DoseInfo,
         };
+
+    /// <summary>Axial 64 × 0.625 mm, 250 mA for 1 s (the request's 250 mAs), CTDIvol,32 12.5 mGy; no Spiral Pitch Factor (axial).</summary>
+    public static SimulationDoseInfo DoseInfo { get; } = new()
+    {
+        CtdiVol = new CtdiVolume(12.5, CtdiPhantomSize.Body32), TubeCurrentMa = 250, ExposureTimeMs = 1000,
+        SingleCollimationWidthMm = 0.625, TotalCollimationWidthMm = 40,
+    };
 
     /// <summary>Every tag of the file as "(gggg,eeee)|name|VR|depth|value", with what changes from run to run replaced by a placeholder.</summary>
     public static List<string> Normalised(string file)

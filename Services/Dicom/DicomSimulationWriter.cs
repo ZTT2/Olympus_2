@@ -27,6 +27,37 @@ public sealed record SimulationDicomRequest(
 {
     /// <summary>Study date and time (UTC); null means now.</summary>
     public DateTime? StudyDateTimeUtc { get; init; }
+
+    /// <summary>Dose and acquisition fields for every slice (plan 5.4b); null writes none of them.</summary>
+    public SimulationDoseInfo? Dose { get; init; }
+}
+
+/// <summary>
+/// Dose and acquisition fields of a simulated series, each written only when set: CTDIvol (0018,9345) with its CTDI Phantom Type Code
+/// Sequence (0018,9346: DCM 113690 IEC Head / 113691 IEC Body Dosimetry Phantom, CID 4052), X-Ray Tube Current (0018,1151, mA),
+/// Exposure Time (0018,1150, ms), Single and Total Collimation Width (0018,9306 / 0018,9307, mm) and Spiral Pitch Factor (0018,9311).
+/// Spiral Pitch Factor is for helical scans only: an axial series leaves it out (0 would read as a stationary or a broken value), so
+/// <see cref="SpiralPitchFactor"/> stays null there.
+/// </summary>
+public sealed record SimulationDoseInfo
+{
+    /// <summary>CTDIvol and the phantom it refers to.</summary>
+    public CtdiVolume? CtdiVol { get; init; }
+
+    /// <summary>Tube current, mA.</summary>
+    public double? TubeCurrentMa { get; init; }
+
+    /// <summary>Exposure time, ms.</summary>
+    public double? ExposureTimeMs { get; init; }
+
+    /// <summary>Width of one detector row at the isocentre (N in N × T: T), mm.</summary>
+    public double? SingleCollimationWidthMm { get; init; }
+
+    /// <summary>Total nominal collimation N × T at the isocentre, mm.</summary>
+    public double? TotalCollimationWidthMm { get; init; }
+
+    /// <summary>Table feed per rotation / total collimation, helical scans only (null for axial).</summary>
+    public double? SpiralPitchFactor { get; init; }
 }
 
 /// <summary>The files written and the identifiers generated for them.</summary>
@@ -181,6 +212,7 @@ public static class DicomSimulationWriter
 
         ds.AddOrUpdate(DicomTag.KVP, Ds(r.Kv));
         ds.AddOrUpdate(DicomTag.Exposure, Ds(Math.Round(r.Mas)));
+        if (r.Dose is { } dose) AddDose(ds, dose);
         ds.AddOrUpdate(DicomTag.ConvolutionKernel, string.IsNullOrWhiteSpace(r.Kernel) ? "NONE" : r.Kernel);
         ds.AddOrUpdate(DicomTag.ReconstructionDiameter, Ds(v.FieldOfViewMm));
         ds.AddOrUpdate(DicomTag.PatientPosition, r.PatientPosition);
@@ -203,6 +235,24 @@ public static class DicomSimulationWriter
 
         AddPixels(ds, v, slice);
         return ds;
+    }
+
+    /// <summary>The dose fields of <see cref="SimulationDoseInfo"/> that are set (CT Image module, PS3.3 C.8.2.1).</summary>
+    private static void AddDose(DicomDataset ds, SimulationDoseInfo d)
+    {
+        if (d.TubeCurrentMa is { } ma) ds.AddOrUpdate(DicomTag.XRayTubeCurrent, Math.Round(ma).ToString(CultureInfo.InvariantCulture));
+        if (d.ExposureTimeMs is { } ms) ds.AddOrUpdate(DicomTag.ExposureTime, Math.Round(ms).ToString(CultureInfo.InvariantCulture));
+        if (d.SingleCollimationWidthMm is { } single) ds.AddOrUpdate(DicomTag.SingleCollimationWidth, single);
+        if (d.TotalCollimationWidthMm is { } total) ds.AddOrUpdate(DicomTag.TotalCollimationWidth, total);
+        if (d.SpiralPitchFactor is { } pitch) ds.AddOrUpdate(DicomTag.SpiralPitchFactor, pitch);
+        if (d.CtdiVol is not { } ctdi) return;
+        ds.AddOrUpdate(DicomTag.CTDIvol, ctdi.ValueMGy);
+        // CID 4052 Phantom Devices (PS3.16)
+        (string code, string meaning) = ctdi.Phantom == CtdiPhantomSize.Head16 ? ("113690", "IEC Head Dosimetry Phantom") : ("113691", "IEC Body Dosimetry Phantom");
+        ds.Add(new DicomSequence(DicomTag.CTDIPhantomTypeCodeSequence, new DicomDataset
+        {
+            { DicomTag.CodeValue, code }, { DicomTag.CodingSchemeDesignator, "DCM" }, { DicomTag.CodeMeaning, meaning },
+        }));
     }
 
     private static DicomDataset ContributingEquipment(DateTime whenUtc) => new(

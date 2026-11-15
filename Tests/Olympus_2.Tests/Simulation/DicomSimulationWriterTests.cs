@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FellowOakDicom;
+using Olympus.Simulation.Physics.Ct;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Tests.Imaging;
 
@@ -67,6 +68,44 @@ public class DicomSimulationWriterTests
         Assert.Equal(-1024, (double)ds.GetValue<decimal>(DicomTag.RescaleIntercept, 0));
         Assert.Equal(1, (double)ds.GetValue<decimal>(DicomTag.RescaleSlope, 0));
         Assert.Equal(0, ds.GetSingleValue<ushort>(DicomTag.PixelRepresentation));
+    }
+
+    [Fact]
+    public async Task Dose_fields_are_written_to_every_slice_and_an_axial_series_has_no_spiral_pitch()
+    {
+        var (result, t) = await Write();
+        using var _ = t;
+        foreach (var file in result.Files)
+        {
+            var ds = DicomFile.Open(file).Dataset;
+            Assert.Equal(12.5, ds.GetSingleValue<double>(DicomTag.CTDIvol));
+            var phantom = ds.GetSequence(DicomTag.CTDIPhantomTypeCodeSequence).Items.Single();
+            Assert.Equal("113691", phantom.GetString(DicomTag.CodeValue));
+            Assert.Equal("DCM", phantom.GetString(DicomTag.CodingSchemeDesignator));
+            Assert.Equal("IEC Body Dosimetry Phantom", phantom.GetString(DicomTag.CodeMeaning));
+            Assert.Equal(250, ds.GetSingleValue<int>(DicomTag.XRayTubeCurrent));
+            Assert.Equal(1000, ds.GetSingleValue<int>(DicomTag.ExposureTime));
+            Assert.Equal(250, ds.GetSingleValue<int>(DicomTag.Exposure));
+            Assert.Equal(0.625, ds.GetSingleValue<double>(DicomTag.SingleCollimationWidth));
+            Assert.Equal(40, ds.GetSingleValue<double>(DicomTag.TotalCollimationWidth));
+            Assert.False(ds.Contains(DicomTag.SpiralPitchFactor));
+        }
+    }
+
+    [Fact]
+    public async Task A_request_without_dose_writes_no_dose_fields_and_a_head_ctdi_names_the_head_phantom()
+    {
+        using var t = new TempFolder();
+        var ct = TestContext.Current.CancellationToken;
+        var none = await DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(t.File("none")) with { Dose = null }, null, ct);
+        var plain = DicomFile.Open(none.Files[0]).Dataset;
+        foreach (var tag in new[] { DicomTag.CTDIvol, DicomTag.CTDIPhantomTypeCodeSequence, DicomTag.XRayTubeCurrent, DicomTag.TotalCollimationWidth })
+            Assert.False(plain.Contains(tag));
+        var head = SimulationDicomFixture.DoseInfo with { CtdiVol = new CtdiVolume(40, CtdiPhantomSize.Head16), SpiralPitchFactor = 0.984 };
+        var written = await DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(t.File("head")) with { Dose = head }, null, ct);
+        var ds = DicomFile.Open(written.Files[0]).Dataset;
+        Assert.Equal("113690", ds.GetSequence(DicomTag.CTDIPhantomTypeCodeSequence).Items.Single().GetString(DicomTag.CodeValue));
+        Assert.Equal(0.984, ds.GetSingleValue<double>(DicomTag.SpiralPitchFactor));
     }
 
     [Fact]
