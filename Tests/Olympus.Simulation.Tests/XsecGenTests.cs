@@ -89,6 +89,20 @@ public class XsecGenTests
     }
 
     [Fact]
+    public void Mu_en_parser_reads_every_fixture_row_and_fails_loudly_when_rows_stop_matching()
+    {
+        string pb = File.ReadAllText(Path.Combine(Fixtures, "muen", "z82.html"));
+        var (energy, muEn) = MuEnTable.Parse(pb, "z82.html", TableGenerator.MaxKeV);
+        Assert.Equal(47, energy.Length); // rows of the Pb fixture up to 1 MeV, edge rows included
+        Assert.Equal(energy.Length, muEn.Length);
+        Assert.Equal(25, MuEnTable.Parse(File.ReadAllText(Path.Combine(Fixtures, "muen", "z01.html")), "z01.html", TableGenerator.MaxKeV).EnergyKeV.Length);
+        // A page whose rows no longer match the row pattern (here: a comma as the decimal separator) must not yield a silently thinner table.
+        string broken = pb.Replace(".", ",", StringComparison.Ordinal);
+        var ex = Assert.Throws<InvalidDataException>(() => MuEnTable.Parse(broken, "z82.html", TableGenerator.MaxKeV));
+        Assert.Contains("table rows parsed", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Spline_passes_through_its_nodes_and_handles_both_grid_directions()
     {
         double[] x = [0.0, 1.0, 2.5, 4.0, 7.0];

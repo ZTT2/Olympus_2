@@ -79,7 +79,8 @@ public static class Sources
             "https://www.nndc.bnl.gov/endf-b7.1/zips/ENDF-B-VII.1-photoat.zip", RetrievalDate, false),
         new(SourceId.RadiologicalHealthHandbook1970, "Radiological Health Handbook (1970, test only)",
             "U.S. Department of Health, Education, and Welfare, Public Health Service (1970), Radiological Health Handbook, revised edition; "
-            + "attenuation coefficients from Hubbell, J.H. (1969), NSRDS-NBS 29.",
+            + "attenuation coefficients from Hubbell, J.H. (1969), NSRDS-NBS 29. Water values: January 1970 printing, printed p. 138 "
+            + "(PDF p. 146), H2O column, mass attenuation coefficients 'with coherent'; 3 significant figures, read from a scanned page.",
             "", "", false),
         new(SourceId.Stoichiometry, "Chemical formula (stoichiometry)",
             "Mass fractions computed from the chemical formula stated with the material, using the XCOM 3.1 atomic weights (ATWTS.DAT).",

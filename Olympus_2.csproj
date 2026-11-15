@@ -67,7 +67,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The phantom-simulation library; the DICOM writer in the app uses it. -->
+        <!-- The phantom-simulation library (used by the app's simulation services and DICOM writer from Phase 3). -->
         <ProjectReference Include="Olympus.Simulation\Olympus.Simulation.csproj" />
     </ItemGroup>
 

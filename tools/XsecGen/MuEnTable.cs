@@ -14,6 +14,12 @@ internal static partial class MuEnTable
 
     private const double KeVPerMeV = 1000.0;
 
+    /// <summary>
+    /// Fewest rows a NISTIR 5632 element page yields up to 1 MeV: the standard grid has 25 rows from 1 keV to 1 MeV (H and O fixtures: 25
+    /// each, Pb: 47), and an element with no edge in that range adds none. Hence 25 is the floor.
+    /// </summary>
+    private const int MinPlausibleRows = 25;
+
     /// <summary>Energies (keV, edges repeated) and mu_en/rho (cm²/g), up to and including <paramref name="maxKeV"/>.</summary>
     public static (double[] EnergyKeV, double[] MuEn) Parse(string html, string name, double maxKeV)
     {
@@ -35,8 +41,9 @@ internal static partial class MuEnTable
             energy.Add(kev);
             muEn.Add(double.Parse(m.Groups["muen"].Value, NumberStyles.Float, CultureInfo.InvariantCulture));
         }
-        if (energy.Count < 2)
-            throw new InvalidDataException($"{name}: fewer than two table rows found.");
+        // Rows that do not match Row() are skipped, so a changed page layout would silently thin the table: fail loudly instead.
+        if (energy.Count < MinPlausibleRows)
+            throw new InvalidDataException($"{name}: only {energy.Count} table rows parsed (expected at least {MinPlausibleRows}); the page layout may have changed.");
         return (energy.ToArray(), muEn.ToArray());
     }
 }

@@ -82,7 +82,7 @@ public sealed class EllipticCylinder : ISolid
         {
             SolidMath.AddQuadraticChord(qa, qb, qc, zLo, zHi, into);
         }
-        else if (qc <= 0.0 && zHi > zLo)
+        else if (qc <= 0.0 && zHi > zLo && double.IsFinite(zHi - zLo)) // a zero direction gives an infinite range: no chord
         {
             into.Add(new Interval(zLo, zHi)); // parallel to the axis and inside the elliptical section
         }
@@ -125,7 +125,7 @@ public sealed class Box : ISolid
         if (!SolidMath.Slab(r.Origin.Z, r.Direction.Z, _half.Z, out double lo3, out double hi3)) return;
         lo = Math.Max(lo, Math.Max(lo2, lo3));
         hi = Math.Min(hi, Math.Min(hi2, hi3));
-        if (hi > lo) into.Add(new Interval(lo, hi));
+        if (hi > lo && double.IsFinite(hi - lo)) into.Add(new Interval(lo, hi)); // a zero direction gives an infinite range: no chord
     }
 }
 

@@ -14,7 +14,11 @@ public sealed record RasterOptions
     /// <summary>Second level: each sub-cell still mixed is split again this many times per axis (2 → 8³ overall).</summary>
     public int RefinePerAxis { get; init; } = 2;
 
-    /// <summary>A region whose declared minimum feature or smallest bounds extent is below this many voxel sizes forces supersampling of every voxel its bounds touch.</summary>
+    /// <summary>
+    /// A region whose declared minimum feature or smallest bounds extent is below this many voxel sizes forces supersampling of every voxel its bounds touch.
+    /// The cheap corner-plus-centre purity probe (the voxel's corners and its centre) can miss a region thinner than a voxel that lies between probe points,
+    /// unless the region declares <c>MinFeatureMm</c>: generated regions do; a region built by hand that can be thinner than a voxel must.
+    /// </summary>
     public double SmallFeatureVoxels { get; init; } = 2.0;
 
     /// <summary>Also build the density-scale volume.</summary>
@@ -308,6 +312,11 @@ public sealed class PhantomRasterizer
             return _scratch.ToArray(); // a copy: the scratch list is reused inside the row
         }
 
+        /// <summary>
+        /// Forces supersampling for every voxel touched by a region that is small (by its declared <c>MinFeatureMm</c> or its bounds). The
+        /// corner-plus-centre purity probe in the main loop can miss a region thinner than a voxel, so a user-built thin region must declare
+        /// <c>MinFeatureMm</c> (generated regions do) or it may vanish from voxels whose probe points all fall outside it.
+        /// </summary>
         private void MarkSmallRegions()
         {
             Vec3 s = _g.SpacingMm;

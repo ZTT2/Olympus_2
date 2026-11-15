@@ -43,6 +43,49 @@ public class CrossSectionTablesTests
         Assert.Equal(el.MuOverRho(k.EnergyKeV - 1e-9, PhotonProcess.Incoherent), el.MuOverRho(k.EnergyKeV, PhotonProcess.Incoherent), 1e-6);
     }
 
+    /// <summary>
+    /// K-edge jump values (mu/rho with coherent, cm2/g) from NIST X-ray mass attenuation tables (NISTIR 5632, Hubbell and Seltzer),
+    /// https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z82.html (Pb: 8.80045E-02 MeV, 1.910 below, 7.683 above) and
+    /// .../z74.html (W: 6.9525E-02 MeV, 2.552 below, 11.23 above; checked against NIST on 2026-11-15, it matches the value in the brief).
+    /// </summary>
+    [Theory]
+    [InlineData(82, 88.0045, 1.910, 7.683)]
+    [InlineData(74, 69.525, 2.552, 11.23)]
+    public void K_edge_total_attenuation_matches_nist_below_and_above(int z, double edgeKeV, double nistBelow, double nistAbove)
+    {
+        const double Tolerance = 0.005;
+        var el = Tables.Element(z);
+        Assert.Equal(edgeKeV, Assert.Single(el.Edges, e => e.Shell == "K").EnergyKeV, 1e-4);
+        Assert.Equal(nistBelow, el.Total(edgeKeV - 1e-9), nistBelow * Tolerance);
+        Assert.Equal(nistAbove, el.Total(edgeKeV), nistAbove * Tolerance);
+    }
+
+    /// <summary>Water mu_en/rho at 100 keV: NISTIR 5632, https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/water.html, 2.546E-02 cm2/g.</summary>
+    [Fact]
+    public void Water_mass_energy_absorption_at_100_keV_matches_nistir_5632()
+    {
+        double muEn = MaterialMixing.MassEnergyAbsorption(BuiltInMaterials.Water.MassFractions, 100.0, Tables);
+        Assert.Equal(0.02546, muEn, 0.02546 * 0.01);
+    }
+
+    /// <summary>
+    /// Between-grid check against the NIST XCOM web calculator (https://physics.nist.gov/PhysRefData/Xcom/html/xcom1.html, element mode,
+    /// additional energy entered by hand, standard grid not included; retrieved 2026-11-15 by POST to /cgi-bin/Xcom/xcom3_1). Values are
+    /// cm2/g to 4 significant figures: Sn 35 keV photoelectric 27.50 and total with coherent 28.15; Pb 70 keV total 3.384; W 55 keV total 4.645.
+    /// XCOM interpolates between its grid points with log-log cubic splines, which tools/XsecGen ports, so the shipped tables agree closely.
+    /// </summary>
+    [Theory]
+    [InlineData(50, 35.0, "photoelectric", 27.50)]
+    [InlineData(50, 35.0, "total", 28.15)]
+    [InlineData(82, 70.0, "total", 3.384)]
+    [InlineData(74, 55.0, "total", 4.645)]
+    public void Between_grid_energies_agree_with_the_xcom_web_calculator(int z, double kev, string quantity, double xcom)
+    {
+        var el = Tables.Element(z);
+        double shipped = quantity == "total" ? el.Total(kev) : el.MuOverRho(kev, PhotonProcess.Photoelectric);
+        Assert.True(Math.Abs(shipped / xcom - 1.0) <= 0.005, $"Z={z} {kev} keV {quantity}: shipped {shipped:G5} vs XCOM web {xcom} ({shipped / xcom - 1.0:P3}).");
+    }
+
     [Fact]
     public void Interpolation_never_crosses_an_edge()
     {
@@ -125,8 +168,10 @@ public class CrossSectionTablesTests
     }
 
     /// <summary>
-    /// Water mu/rho (with coherent) against the Radiological Health Handbook (1970; data of NSRDS-NBS 29, 1969, 3 significant figures):
-    /// within 3 % at 30-150 keV and 6 % at 20 keV.
+    /// Water mu/rho (with coherent) against the Radiological Health Handbook, US Public Health Service, January 1970, printed p. 138
+    /// (PDF p. 146), H2O column, mass attenuation coefficients "with coherent"; source NSRDS-NBS 29 (Hubbell 1969); 3 significant
+    /// figures, read from a scanned page. Within 3 % at 30-150 keV and 6 % at 20 keV: the wider 20 keV band is because these are 1969
+    /// data (the modern XCOM value, 0.8096 cm2/g, differs from the Handbook's 0.775 by 4.5 % at 20 keV; 30 keV and above agree within 3 %).
     /// </summary>
     [Theory]
     [InlineData(20.0, 0.775, 0.06)]
