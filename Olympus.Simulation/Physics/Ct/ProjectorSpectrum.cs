@@ -93,6 +93,28 @@ public sealed class ProjectorSpectrum
             all.Select(w => Normalised(keep.Select(i => w[i]).ToArray(), nameof(beam))).ToArray());
     }
 
+    /// <summary>
+    /// Detected weights φ_c(E)·r(E) of each channel's spectrum after the bowtie, for a detector whose mean signal per incident photon of
+    /// energy E is <paramref name="signalPerPhoton"/>(E) (e.g. the grid's primary transmission times the mean deposited energy, see
+    /// <see cref="DetectorQuanta"/>; r(E) = E is <see cref="EnergyIntegrating(CtBeam)"/>); energies with no weight in any channel are dropped.
+    /// </summary>
+    public static ProjectorSpectrum Detected(CtBeam beam, Func<double, double> signalPerPhoton)
+    {
+        ArgumentNullException.ThrowIfNull(beam);
+        ArgumentNullException.ThrowIfNull(signalPerPhoton);
+        IReadOnlyList<double> energies = beam.BeforeBowtie.EnergiesKeV;
+        double[] response = energies.Select(signalPerPhoton).ToArray();
+        int n = beam.Geometry.Channels;
+        double[][] all = Enumerable.Range(0, n).Select(c =>
+        {
+            IReadOnlyList<double> phi = beam.ChannelSpectrum(c).Fluence;
+            return energies.Select((_, i) => phi[i] * response[i]).ToArray();
+        }).ToArray();
+        int[] keep = Enumerable.Range(0, energies.Count).Where(i => all.Any(w => w[i] > 0.0)).ToArray();
+        return new ProjectorSpectrum(keep.Select(i => energies[i]).ToArray(),
+            all.Select(w => Normalised(keep.Select(i => w[i]).ToArray(), nameof(beam))).ToArray());
+    }
+
     private static double[] Normalised(double[] w, string name)
     {
         if (w.Any(x => !(x >= 0.0) || !double.IsFinite(x))) throw new ArgumentException("Weights must be finite and non-negative.", name);

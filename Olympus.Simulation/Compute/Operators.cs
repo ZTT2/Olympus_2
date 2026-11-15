@@ -41,21 +41,27 @@ public interface IPhotonTransport : IComputeOperator
     Sinogram AddScatter(Sinogram primary, ForwardProjectionRequest request, IProgress<double>? progress, CancellationToken cancellationToken);
 }
 
-/// <summary>Detector response (blur, afterglow, cross-talk; Phase 5).</summary>
+/// <summary>Inputs of the detector stage: the beam, the gantry, the detector and the anti-scatter grid (none when null).</summary>
+public sealed record DetectorRequest(CtBeam Beam, FanBeamGeometry Geometry, EnergyIntegratingDetector Detector, AntiScatterGrid? Grid);
+
+/// <summary>The detected signal: the noise-free line integrals and the detector's photon and quanta tables (<see cref="DetectorQuanta"/>).</summary>
+public sealed record DetectedSinogram(Sinogram Mean, DetectorQuanta Quanta);
+
+/// <summary>
+/// Detector response: the energy weighting is already in the projector's spectrum (<see cref="DetectorQuanta.DetectedSpectrum"/>) and
+/// the aperture and focal-spot blur in its sub-rays (<see cref="Blur"/>); this stage adds the photon and quanta tables the noise needs.
+/// </summary>
 public interface IDetectorResponse : IComputeOperator
 {
-    /// <summary>Applies the detector response to <paramref name="signal"/>.</summary>
-    Sinogram Apply(Sinogram signal, CancellationToken cancellationToken);
+    /// <summary>The detected signal of <paramref name="signal"/> for the detector of <paramref name="request"/>.</summary>
+    DetectedSinogram Apply(Sinogram signal, DetectorRequest request, CancellationToken cancellationToken);
 }
 
-/// <summary>Inputs of the noise operator: unattenuated photons per channel per view, and the seed.</summary>
-public sealed record NoiseRequest(IReadOnlyList<double> UnattenuatedPhotonsPerChannel, ulong Seed);
-
-/// <summary>Quantum (and later electronic) noise on line integrals.</summary>
+/// <summary>Quantum and electronic noise on the detected line integrals (<see cref="QuantumNoise"/>).</summary>
 public interface INoiseOperator : IComputeOperator
 {
-    /// <summary>A noisy copy of <paramref name="signal"/>; deterministic for a seed.</summary>
-    Sinogram Apply(Sinogram signal, NoiseRequest request, CancellationToken cancellationToken);
+    /// <summary>A noisy copy of <paramref name="signal"/>'s mean; deterministic for a seed and independent of the thread count.</summary>
+    Sinogram Apply(DetectedSinogram signal, NoiseSettings settings, CancellationToken cancellationToken);
 }
 
 /// <summary>Backprojection of filtered parallel projections onto an image grid (1/mm).</summary>

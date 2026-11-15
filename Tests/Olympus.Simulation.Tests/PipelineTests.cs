@@ -72,20 +72,24 @@ public class PipelineTests
 
         private sealed class Detector(Fakes o) : Fake(o, "fake-detector"), IDetectorResponse
         {
-            public Sinogram Apply(Sinogram signal, CancellationToken ct)
+            public DetectedSinogram Apply(Sinogram signal, DetectorRequest request, CancellationToken ct)
             {
                 Owner.Record("detector");
-                return signal;
+                return new DetectedSinogram(signal, Quanta.Value);
             }
+
+            private static readonly Lazy<DetectorQuanta> Quanta = new(() =>
+                DetectorQuanta.Build(CtBeam.ForUnit(Unit, 120), UnitGeometry(60), EnergyIntegratingDetector.GenericGos, null));
         }
 
         private sealed class Noise(Fakes o) : Fake(o, "fake-noise"), INoiseOperator
         {
-            public Sinogram Apply(Sinogram signal, NoiseRequest request, CancellationToken ct)
+            public Sinogram Apply(DetectedSinogram signal, NoiseSettings settings, CancellationToken ct)
             {
                 Owner.Record("noise");
-                Assert.Equal(signal.Channels, request.UnattenuatedPhotonsPerChannel.Count);
-                return signal.Clone();
+                Assert.Equal(signal.Mean.Channels, signal.Quanta.Channels);
+                Assert.True(settings.MAs > 0 && settings.SliceThicknessMm > 0);
+                return signal.Mean.Clone();
             }
         }
 
@@ -294,22 +298,8 @@ public class PipelineTests
         OperatorSet set = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.Auto, null, 2));
         Assert.Equal(ComputeBackend.Cpu, set.ForwardProjector.Backend);
         Assert.Equal(ComputeBackend.Cpu, set.Backprojector.Backend);
-        Assert.True(set.PhotonTransport.IsPlaceholder && set.DetectorResponse.IsPlaceholder && set.Noise.IsPlaceholder);
+        Assert.True(set.PhotonTransport.IsPlaceholder);
+        Assert.False(set.DetectorResponse.IsPlaceholder || set.Noise.IsPlaceholder);
         Assert.Throws<InvalidOperationException>(() => ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.GpuRequired, null, 0)));
-    }
-
-    [Fact]
-    public void Placeholder_noise_is_deterministic_and_scales_with_counts()
-    {
-        var s = new Sinogram([0.0], 4, 200);
-        Array.Fill(s.Values, 2.0f);
-        var noise = new PlaceholderQuantumNoise(0);
-        double[] n0 = Enumerable.Repeat(1e5, 200).ToArray();
-        Sinogram a = noise.Apply(s, new NoiseRequest(n0, 5), TestContext.Current.CancellationToken);
-        Sinogram b = noise.Apply(s, new NoiseRequest(n0, 5), TestContext.Current.CancellationToken);
-        Assert.Equal(a.Values, b.Values);
-        double sd = Math.Sqrt(a.Values.Select(v => (v - 2.0) * (v - 2.0)).Average());
-        double expected = 1.0 / Math.Sqrt(1e5 * Math.Exp(-2.0)); // σ_p = 1/√N
-        Assert.InRange(sd, 0.85 * expected, 1.15 * expected);
     }
 }

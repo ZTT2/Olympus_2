@@ -1,5 +1,4 @@
 using Olympus.Simulation.Physics.Ct;
-using Olympus.Simulation.Rng;
 
 namespace Olympus.Simulation.Compute;
 
@@ -61,65 +60,39 @@ public sealed class PassThroughPhotonTransport : CpuOperator, IPhotonTransport
     }
 }
 
-/// <summary>Placeholder detector response: ideal detector (Phase 5 adds blur and cross-talk).</summary>
-public sealed class PassThroughDetectorResponse : CpuOperator, IDetectorResponse
+/// <summary>The CPU detector stage: builds the <see cref="DetectorQuanta"/> tables (the mean signal passes through unchanged).</summary>
+public sealed class CpuDetectorResponse(int maxThreads) : CpuOperator, IDetectorResponse
 {
     /// <inheritdoc />
-    public override string Name => "ideal-detector";
+    public override string Name => "energy-integrating-detector";
 
     /// <inheritdoc />
-    public override string Version => "0";
+    public override string Version => "1";
 
     /// <inheritdoc />
-    public override bool IsPlaceholder => true;
-
-    /// <inheritdoc />
-    public Sinogram Apply(Sinogram signal, CancellationToken cancellationToken) => signal;
-}
-
-/// <summary>
-/// Placeholder quantum noise (Phase 5 replaces it): counts N = N₀·exp(−p) with N₀ per channel from the request; the noisy count is
-/// N + √N·z (the Gaussian approximation of Poisson, z standard normal by Box–Muller from a Philox stream per row and view), floored at
-/// <see cref="MinimumCounts"/>, and p' = −ln(N'/N₀). Deterministic for a seed and independent of the thread count.
-/// </summary>
-public sealed class PlaceholderQuantumNoise(int maxThreads) : CpuOperator, INoiseOperator
-{
-    /// <summary>Smallest noisy count kept (avoids the log of zero), photons.</summary>
-    public const double MinimumCounts = 0.5;
-
-    /// <inheritdoc />
-    public override string Name => "placeholder-gaussian-quantum-noise";
-
-    /// <inheritdoc />
-    public override string Version => "0";
-
-    /// <inheritdoc />
-    public override bool IsPlaceholder => true;
-
-    /// <inheritdoc />
-    public Sinogram Apply(Sinogram signal, NoiseRequest request, CancellationToken cancellationToken)
+    public DetectedSinogram Apply(Sinogram signal, DetectorRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(signal);
         ArgumentNullException.ThrowIfNull(request);
-        if (request.UnattenuatedPhotonsPerChannel.Count != signal.Channels)
-            throw new ArgumentException("One unattenuated photon count per channel is needed.", nameof(request));
-        Sinogram output = signal.Clone();
-        int views = signal.Views, channels = signal.Channels;
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
-        Parallel.For(0, signal.RowZMm.Count * views, po, rv =>
-        {
-            var rng = new PhiloxStream(request.Seed, (ulong)rv);
-            long start = (long)rv * channels;
-            for (int c = 0; c < channels; c++)
-            {
-                double n0 = request.UnattenuatedPhotonsPerChannel[c];
-                double n = n0 * Math.Exp(-signal.Values[start + c]);
-                double z = Math.Sqrt(-2.0 * Math.Log(rng.NextDouble())) * Math.Cos(2.0 * Math.PI * rng.NextDouble());
-                double noisy = Math.Max(n + Math.Sqrt(n) * z, MinimumCounts);
-                output.Values[start + c] = (float)-Math.Log(noisy / n0);
-            }
-        });
-        return output;
+        cancellationToken.ThrowIfCancellationRequested();
+        return new DetectedSinogram(signal, DetectorQuanta.Build(request.Beam, request.Geometry, request.Detector, request.Grid, maxThreads));
+    }
+}
+
+/// <summary>The CPU noise operator: <see cref="QuantumNoise"/> (Poisson quantum noise with a Gaussian approximation at high counts, plus electronic noise).</summary>
+public sealed class CpuQuantumNoise(int maxThreads) : CpuOperator, INoiseOperator
+{
+    /// <inheritdoc />
+    public override string Name => "poisson-quantum-electronic-noise";
+
+    /// <inheritdoc />
+    public override string Version => "1";
+
+    /// <inheritdoc />
+    public Sinogram Apply(DetectedSinogram signal, NoiseSettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(signal);
+        return QuantumNoise.Apply(signal.Mean, signal.Quanta, settings, maxThreads, cancellationToken);
     }
 }
 

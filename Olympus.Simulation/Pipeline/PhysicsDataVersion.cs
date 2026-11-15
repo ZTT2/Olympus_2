@@ -13,7 +13,7 @@ public static class PhysicsDataVersion
     /// Bump by hand (any new string) whenever a change to the physics code alters a stage's output for the same inputs (projector, FBP,
     /// BHC, HU calibration, noise, material mixing). Data changes to xcom.bin or the spectra are caught by their hashes without a bump.
     /// </summary>
-    public const string PhysicsVersion = "p3-2";
+    public const string PhysicsVersion = "p5a-1";
 
     private const string XcomResource = "Olympus.Simulation.Resources.xcom.bin";
     private const string SpectraResourcePrefix = "Olympus.Simulation.Resources.spectra.";

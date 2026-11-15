@@ -10,9 +10,10 @@ namespace Olympus.Simulation.Tests;
 
 /// <summary>
 /// Step 3.8 end to end: a real Preview run of the ACR phantom at 120 kV; insert HU within ±15 HU of the reference-spectrum HU
-/// (<see cref="CtNumberReference"/>), except the bone mimic: with only a water beam-hardening correction it reads the harder local
-/// spectrum's value (rays through it cross 150–200 mm of the phantom, the reference assumes 100 mm of water), about 130 HU low, so it is
-/// held to <see cref="BoneToleranceHu"/> until a bone correction exists. Wall times (cold: empty cache; warm: only mAs changed) and per-stage times go to
+/// (<see cref="CtNumberReference"/>), the bone mimic within <see cref="BoneToleranceHu"/>: with only the water beam-hardening correction it
+/// read about 130 HU low (rays through it cross 150–200 mm of the phantom, the reference assumes 100 mm of water); the two-pass bone
+/// correction (step 5.3c, on in Preview: about 0.2 s per run) brings it to about −11 HU, and 20 HU leaves a margin for the noise.
+/// Wall times (cold: empty cache; warm: only mAs changed) and per-stage times go to
 /// %TEMP%/olympus-preview-report.txt.
 /// </summary>
 public class PipelinePreviewTests
@@ -20,7 +21,7 @@ public class PipelinePreviewTests
     private const double Kv = 120.0;
     private const double ToleranceHu = 15.0;
     private const double RoiMm = 6.0;
-    private const double BoneToleranceHu = 150.0;
+    private const double BoneToleranceHu = 20.0;
     private const double ExtraHardeningWaterMm = 100.0; // the reference's 100 mm plus this: the hardening of a ray through the phantom centre
 
     /// <summary>Where the primary stage's time goes (a second, already-JIT-compiled pass of each piece).</summary>

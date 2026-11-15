@@ -64,7 +64,7 @@ public static class ComputeResolver
         bool gpu = options.Policy != ComputePolicy.CpuOnly && options.Gpu is { IsAvailable: true };
         if (options.Policy == ComputePolicy.GpuRequired && !gpu)
             throw new InvalidOperationException("A GPU was required but no GPU device is available.");
-        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new PassThroughPhotonTransport(), new PassThroughDetectorResponse(),
-            new PlaceholderQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
+        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new PassThroughPhotonTransport(), new CpuDetectorResponse(options.MaxThreads),
+            new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
     }
 }

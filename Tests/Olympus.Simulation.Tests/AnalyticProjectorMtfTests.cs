@@ -40,8 +40,6 @@ public class AnalyticProjectorMtfTests
         double y0 = g.SourceToIsocentreMm * Math.Tan(g.ChannelAngleRad(channel)); // where the channel's ray crosses x = 0 (view 0: source on +x)
         int n = (int)Math.Round(2 * HalfRangeMm / StepMm);
         double[] esf = Enumerable.Range(0, n + 1).Select(k => EdgeResponse(g, o, channel, y0 - HalfRangeMm + k * StepMm)).ToArray();
-        double a = g.SourceToIsocentreMm * g.ChannelPitchRad;
-        double sigma = g.FocalSpotFwhmMm / SubRayPattern.FwhmPerSigma * (g.SourceToDetectorMm - g.SourceToIsocentreMm) / g.SourceToDetectorMm;
         double total = esf[^1] - esf[0];
         Assert.True(Math.Abs(total) > 0.0);
         double worst = 0.0;
@@ -55,8 +53,7 @@ public class AnalyticProjectorMtfTests
                 im += de * Math.Sin(2 * Math.PI * f * y);
             }
             double measured = Math.Sqrt(re * re + im * im) / Math.Abs(total);
-            double x = Math.PI * a * f;
-            double analytic = (x == 0.0 ? 1.0 : Math.Sin(x) / x) * Math.Exp(-2 * Math.PI * Math.PI * sigma * sigma * f * f);
+            double analytic = Blur.PresamplingMtf(g, f); // sinc(a·f)·exp(−2π²σ²f²), a and σ at the isocentre
             worst = Math.Max(worst, Math.Abs(measured - analytic));
         }
         return worst;

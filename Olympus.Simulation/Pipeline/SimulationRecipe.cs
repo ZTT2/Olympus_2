@@ -6,7 +6,8 @@ namespace Olympus.Simulation.Pipeline;
 
 /// <summary>
 /// How a CT acquisition is simulated: image matrix, views per rotation, slices, sub-rays, spectrum handling, corrections and which
-/// physics stages run. Scatter and the detector response are pass-through placeholders until Phase 5 in every recipe.
+/// physics stages run. Scatter is a pass-through placeholder until the Monte Carlo stage lands; the detector response and noise are
+/// the Phase 5 models (<see cref="EnergyIntegratingDetector"/>, <see cref="QuantumNoise"/>).
 /// </summary>
 /// <param name="Name">Recipe name ("Preview", "Realistic").</param>
 /// <param name="Matrix">Image matrix (columns = rows).</param>
@@ -21,6 +22,12 @@ namespace Olympus.Simulation.Pipeline;
 public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool CentralSliceOnly, int DetectorSubRays, int FocalSpotSubRays,
     bool UseSpectralQuadrature, bool WaterBeamHardeningCorrection, bool Scatter, bool QuantumNoise)
 {
+    /// <summary>
+    /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
+    /// one; it needs <see cref="WaterBeamHardeningCorrection"/>. False is the teaching case (bone reads low, streaks between dense objects).
+    /// </summary>
+    public bool BoneBeamHardeningCorrection { get; init; } = true;
+
     /// <summary>Preview: 256², 360 views, central slice, 3 × 3 sub-rays, spectral quadrature, water BHC, no scatter, quantum noise.</summary>
     public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, false, true);
 
@@ -69,6 +76,12 @@ public sealed record CtAcquisitionRequest
 
     /// <summary>The phantom-material library.</summary>
     public PhantomMaterialLibrary Materials { get; init; } = PhantomMaterialLibrary.BuiltIn;
+
+    /// <summary>Reconstructed slice thickness at the isocentre, mm (the photons per channel scale with it); the unit's row width when null.</summary>
+    public double? SliceThicknessMm { get; init; }
+
+    /// <summary>The detector (energy weighting, Swank factor, electronic noise).</summary>
+    public EnergyIntegratingDetector Detector { get; init; } = EnergyIntegratingDetector.GenericGos;
 
     /// <summary>The slices the recipe reconstructs (all, or the central requested one), mm.</summary>
     public IReadOnlyList<double> ReconstructedSlicesZMm =>

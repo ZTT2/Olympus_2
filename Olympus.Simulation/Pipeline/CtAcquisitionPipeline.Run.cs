@@ -18,6 +18,7 @@ public sealed partial class CtAcquisitionPipeline
         private CtBeam? _beam;
         private ProjectorSpectrum? _spectrum;
         private WaterBeamHardeningCorrection? _bhc;
+        private BoneBeamHardeningCorrection? _boneBhc;
 
         public RunContext(CtAcquisitionRequest request, CtAcquisitionPipeline owner, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken)
         {
@@ -34,6 +35,10 @@ public sealed partial class CtAcquisitionPipeline
             Geometry = new FanBeamGeometry(u.SourceToIsocentreMm, u.SourceToDetectorMm, u.Channels, u.ChannelPitchRad, u.QuarterDetectorOffset,
                 request.Recipe.Views, u.FocalSpotFwhmMm);
             SlicesZMm = request.ReconstructedSlicesZMm.ToArray();
+            if (request.SliceThicknessMm is { } t && !(t > 0.0)) throw new ArgumentOutOfRangeException(nameof(request), t, "Slice thickness must be positive (mm).");
+            SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
+            Grid = ct.AntiScatterGrid ? AntiScatterGrid.GenericCt(u.SourceToDetectorMm * u.ChannelPitchRad) : null;
+            DetectorText = request.Detector.Description + "|" + (Grid?.Description ?? "no-grid");
             _phantom = new Lazy<CompiledPhantom>(() => CompiledPhantom.Compile(request.Phantom, request.Placement));
         }
 
@@ -47,6 +52,15 @@ public sealed partial class CtAcquisitionPipeline
 
         public double[] SlicesZMm { get; }
 
+        /// <summary>Reconstructed slice thickness, mm.</summary>
+        public double SliceThicknessMm { get; }
+
+        /// <summary>The unit's anti-scatter grid (none when the unit has none).</summary>
+        public AntiScatterGrid? Grid { get; }
+
+        /// <summary>Every parameter of the detector and grid (part of the spectrum, primary, detector and calibration keys).</summary>
+        public string DetectorText { get; }
+
         public CompiledPhantom Phantom => _phantom.Value;
 
         /// <summary>The unit's beam at the request's kV and bowtie (cached across runs).</summary>
@@ -56,7 +70,7 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The detected spectrum (1 keV grid or quadrature nodes; cached across runs).</summary>
         public ProjectorSpectrum Spectrum => _spectrum ??= Cached(SpectrumKey(), () =>
         {
-            ProjectorSpectrum full = ProjectorSpectrum.EnergyIntegrating(Beam);
+            ProjectorSpectrum full = DetectorQuanta.DetectedSpectrum(Beam, Request.Detector, Grid);
             return Request.Recipe.UseSpectralQuadrature ? SpectralQuadrature.Reduce(full) : full;
         });
 
@@ -65,6 +79,17 @@ public sealed partial class CtAcquisitionPipeline
             new WaterBeamHardeningCorrection(Spectrum, CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.Water, CtNumberReference.Spectrum(Request.Kv)) / MmPerCm,
                 Request.Materials.Resolve(Request.Phantom.WorldMaterialKey), _owner._maxThreads));
 
+        /// <summary>The bone BHC (ICRU-44 cortical bone as the reference bone, μ_b,ref under the reference spectrum at the request's kV).</summary>
+        public BoneBeamHardeningCorrection BoneBhc() => _boneBhc ??= Cached(BoneBhcKey(), () =>
+            new BoneBeamHardeningCorrection(Spectrum, Bhc(), BuiltInMaterials.CorticalBone,
+                CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.CorticalBone, CtNumberReference.Spectrum(Request.Kv)) / MmPerCm,
+                Request.Materials.Resolve(Request.Phantom.WorldMaterialKey), _owner._maxThreads));
+
+        /// <summary>The bone BHC's cache key: the water BHC's, the reference bone and the kV of the reference spectrum.</summary>
+        public string BoneBhcKey() => new StageKey("bone-bhc").Add("water", BhcKey()).Add("kv", Request.Kv)
+            .Add("bone", BuiltInMaterials.CorticalBone.Key).Add("boneDensity", BuiltInMaterials.CorticalBone.DensityGPerCm3.Value)
+            .Add("boneComposition", string.Join(",", BuiltInMaterials.CorticalBone.MassFractions.Select(p => FormattableString.Invariant($"{p.Key}:{p.Value:R}")))).Hash();
+
         /// <summary>The water BHC's cache key: the spectrum and the phantom's world material as the request's library resolves it.</summary>
         public string BhcKey() => new StageKey("water-bhc").Add("spectrum", SpectrumKey())
             .Add("world", MaterialsHash(Request.Materials, [Request.Phantom.WorldMaterialKey])).Hash();
@@ -72,14 +97,6 @@ public sealed partial class CtAcquisitionPipeline
         public ForwardProjectionRequest ProjectionRequest(CompiledPhantom phantom, IReadOnlyList<double> rowsZMm) =>
             new(phantom, Request.Materials, Geometry, Spectrum,
                 new ProjectorOptions { DetectorSubRays = Request.Recipe.DetectorSubRays, FocalSpotSubRays = Request.Recipe.FocalSpotSubRays }, rowsZMm);
-
-        /// <summary>Placeholder unattenuated photons per channel per view: the central-ray value scaled by the bowtie's fluence transmission.</summary>
-        public double[] UnattenuatedPhotons()
-        {
-            double perView = PlaceholderPhotonsPerMasPerChannel * Request.MAs / Geometry.ViewsPerRotation;
-            double centre = Beam.AtIsocentre.TotalFluence;
-            return Enumerable.Range(0, Geometry.Channels).Select(c => perView * Beam.ChannelSpectrum(c).TotalFluence / centre).ToArray();
-        }
 
         /// <summary>Runs (or fetches from the cache) stage <paramref name="index"/> and records it in the fingerprint.</summary>
         public T Stage<T>(int index, IComputeOperator op, string key, Func<IProgress<double>, T> compute) where T : class
@@ -130,7 +147,7 @@ public sealed partial class CtAcquisitionPipeline
             _progress?.Report(new PipelineProgress(StageNames[index], index, StageNames.Count, Math.Clamp(fraction, 0.0, 1.0)));
 
         private string SpectrumKey() => new StageKey("spectrum").Add("unit", UnitHash(Request.Unit)).Add("kv", Request.Kv).Add("bowtie", BowtieName)
-            .Add("quadrature", Request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Hash();
+            .Add("quadrature", Request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", DetectorText).Hash();
 
         private T Cached<T>(string key, Func<T> create) where T : class
         {

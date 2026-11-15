@@ -24,23 +24,21 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 /// <see cref="IStageCache"/> under the SHA-256 of exactly its inputs (<see cref="StageKey"/>; each key includes the upstream key):
 /// primary, scatter and detector exclude mAs, noise, kernel and reconstruction settings, so a re-run with only mAs changed reuses the
 /// primary projections, and one with only the kernel changed reuses everything up to the reconstruction. Rasterising is skipped for
-/// all-analytic phantoms (every v1 built-in), which the analytic projector traces directly; scatter and the detector response are
-/// pass-through placeholders until Phase 5. Cancellation is checked between stages and inside the long ones (per view chunk or image
-/// row chunk). The reconstruct stage applies the water beam-hardening correction (when the recipe asks), FBP and the per-recipe HU
-/// calibration, which is itself cached by its inputs (unit, kV, bowtie, views, sub-rays, spectrum handling, BHC, kernel, grid, and the
-/// resolved materials of the water cylinder and the phantom's world). Every key also carries the <see cref="PhysicsDataVersion"/>.
+/// all-analytic phantoms (every v1 built-in), which the analytic projector traces directly; scatter is a pass-through placeholder
+/// until the Monte Carlo stage lands. The detector's energy weighting (and the grid's primary transmission) is in the projector's
+/// spectrum, so the primary key carries the detector; the detector stage adds the photon and quanta tables (no mAs), and the noise
+/// stage draws quantum and electronic noise from them for the request's mAs, slice thickness and seed, so the noise-free primary stays
+/// cached and noise is regenerated on demand. Cancellation is checked between stages and inside the long ones (per view chunk or image
+/// row chunk). The reconstruct stage applies the water beam-hardening correction (when the recipe asks), FBP, the two-pass bone
+/// correction (when the recipe asks; it reconstructs again only when bone is found) and the per-recipe HU calibration, which is itself
+/// cached by its inputs (unit, kV, bowtie, views, sub-rays, spectrum handling, detector, BHC, kernel, grid, and the resolved materials
+/// of the water cylinder and the phantom's world; the calibration water has no bone, so the bone correction never applies to it).
+/// Every key also carries the <see cref="PhysicsDataVersion"/>.
 /// </summary>
 public sealed partial class CtAcquisitionPipeline
 {
     /// <summary>Stage names in run order.</summary>
     public static readonly IReadOnlyList<string> StageNames = ["rasterise", "primary", "scatter", "detector", "noise", "reconstruct"];
-
-    /// <summary>
-    /// Placeholder fluence: unattenuated photons per detector channel per rotation per mAs on the central ray (before the bowtie's
-    /// fan-angle variation). An order-of-magnitude value (2·10⁵ photons per channel per view at 200 mAs and 1000 views); Phase 5
-    /// replaces it with a fluence model from the spectrum and the detector geometry.
-    /// </summary>
-    public const double PlaceholderPhotonsPerMasPerChannel = 1.0e6;
 
     /// <summary>The water cylinder used for the HU calibration (centred, slice z = 0).</summary>
     public const string CalibrationPhantomKeyAtVersion = "water-200@1";
@@ -74,7 +72,7 @@ public sealed partial class CtAcquisitionPipeline
         string primaryKey = new StageKey("primary").Add("upstream", rasterKey).Add("materials", MaterialsHash(request.Materials, PhantomMaterialKeys(request.Phantom)))
             .Add("unit", UnitHash(request.Unit)).Add("kv", request.Kv).Add("bowtie", run.BowtieName).Add("views", request.Recipe.Views)
             .Add("detectorSubRays", request.Recipe.DetectorSubRays).Add("focalSubRays", request.Recipe.FocalSpotSubRays)
-            .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("rowsZMm", run.SlicesZMm)
+            .Add("quadrature", request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText).Add("rowsZMm", run.SlicesZMm)
             .Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p =>
             _operators.ForwardProjector.Project(run.ProjectionRequest(run.Phantom, run.SlicesZMm), p, cancellationToken));
@@ -87,24 +85,29 @@ public sealed partial class CtAcquisitionPipeline
                 _operators.PhotonTransport.AddScatter(primary, run.ProjectionRequest(run.Phantom, run.SlicesZMm), p, cancellationToken))
             : run.Skip(2, scatterKey, primary);
 
-        // detector response (placeholder)
-        string detectorKey = new StageKey("detector").Add("upstream", scatterKey).Add("operator", OperatorText(_operators.DetectorResponse)).Hash();
-        Sinogram detected = run.Stage(3, _operators.DetectorResponse, detectorKey, _ => _operators.DetectorResponse.Apply(scattered, cancellationToken));
+        // detector response: photon and quanta tables (the beam, gantry, views, detector and grid; no mAs)
+        string detectorKey = new StageKey("detector").Add("upstream", scatterKey).Add("detector", run.DetectorText)
+            .Add("operator", OperatorText(_operators.DetectorResponse)).Hash();
+        DetectedSinogram detected = run.Stage(3, _operators.DetectorResponse, detectorKey, _ =>
+            _operators.DetectorResponse.Apply(scattered, new DetectorRequest(run.Beam, run.Geometry, request.Detector, run.Grid), cancellationToken));
 
-        // noise (mAs, seed and fluence only matter when noise is on: with it off an mAs-only change reuses the reconstruction)
+        // noise (mAs, slice thickness, seed and electronic noise only matter when noise is on: with it off an mAs-only change reuses
+        // the reconstruction)
         var noiseKeyParts = new StageKey("noise").Add("upstream", detectorKey).Add("enabled", request.Recipe.QuantumNoise ? "yes" : "no");
+        var noiseSettings = new NoiseSettings(request.MAs, run.SliceThicknessMm, request.Seed, request.Detector.ElectronicNoiseSigmaCounts);
         if (request.Recipe.QuantumNoise)
-            noiseKeyParts.Add("mAs", request.MAs).Add("seed", (long)request.Seed).Add("photonsPerMas", PlaceholderPhotonsPerMasPerChannel)
+            noiseKeyParts.Add("mAs", request.MAs).Add("seed", (long)request.Seed).Add("sliceMm", run.SliceThicknessMm)
+                .Add("electronicCounts", noiseSettings.ElectronicNoiseSigmaCounts).Add("rotation", noiseSettings.Rotation)
                 .Add("operator", OperatorText(_operators.Noise));
         string noiseKey = noiseKeyParts.Hash();
         Sinogram noisy = request.Recipe.QuantumNoise
-            ? run.Stage(4, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, new NoiseRequest(run.UnattenuatedPhotons(), request.Seed), cancellationToken))
-            : run.Skip(4, noiseKey, detected);
+            ? run.Stage(4, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, noiseSettings, cancellationToken))
+            : run.Skip(4, noiseKey, detected.Mean);
 
         // reconstruct
         string calibrationKey = CalibrationKey(run);
         string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", KernelText(request.Kernel))
-            .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", request.Recipe.WaterBeamHardeningCorrection ? "water" : "none")
+            .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
         CtImageVolume volume = run.Stage(5, _operators.Backprojector, reconKey, p =>
@@ -136,14 +139,20 @@ public sealed partial class CtAcquisitionPipeline
         CtAcquisitionRequest request = run.Request;
         Sinogram corrected = request.Recipe.WaterBeamHardeningCorrection ? run.Bhc().Apply(noisy, run.CancellationToken) : noisy;
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(request.Recipe.Matrix, request.FieldOfViewMm);
-        float[] values = Fbp.ReconstructMu(corrected, run.Geometry, request.Kernel, grid, _operators.Backprojector, _maxThreads, progress, run.CancellationToken);
+        bool bone = UsesBoneBhc(request.Recipe);
+        IProgress<double> first = bone ? new ScaledProgress(progress, 0.0, 0.5) : progress;
+        float[] values = Fbp.ReconstructMu(corrected, run.Geometry, request.Kernel, grid, _operators.Backprojector, _maxThreads, first, run.CancellationToken);
+        if (bone && run.BoneBhc().Apply(corrected, values, grid, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected)
+            values = Fbp.ReconstructMu(boneCorrected, run.Geometry, request.Kernel, grid, _operators.Backprojector, _maxThreads,
+                new ScaledProgress(progress, 0.5, 0.5), run.CancellationToken);
+        progress.Report(1.0);
         calibration.ApplyInPlace(values);
         return new CtImageVolume
         {
             Columns = grid.Matrix,
             Rows = grid.Matrix,
             PixelSpacingMm = grid.PixelSpacingMm,
-            SliceThicknessMm = request.Unit.Ct!.Detector.RowWidthAtIsocentreMm,
+            SliceThicknessMm = run.SliceThicknessMm,
             FirstPixelCentreMm = (grid.X(0), grid.Y(0)),
             SliceCentresZMm = run.SlicesZMm.ToArray(),
             Hu = values,
@@ -167,7 +176,7 @@ public sealed partial class CtAcquisitionPipeline
         return new StageKey("hu-calibration").Add("phantom", PhantomHash(CalibrationPhantom)).Add("materials", MaterialsHash(r.Materials, materialKeys))
             .Add("unit", UnitHash(r.Unit)).Add("kv", r.Kv)
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
-            .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV")
+            .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText)
             .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
             .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();
@@ -191,6 +200,11 @@ public sealed partial class CtAcquisitionPipeline
         _cache.Set(key, calibration);
         return calibration;
     }
+
+    /// <summary>True when the recipe asks for the bone correction (it needs the water one).</summary>
+    private static bool UsesBoneBhc(SimulationRecipe r) => r.WaterBeamHardeningCorrection && r.BoneBeamHardeningCorrection;
+
+    private static string BhcText(SimulationRecipe r) => !r.WaterBeamHardeningCorrection ? "none" : UsesBoneBhc(r) ? "water+bone" : "water";
 
     private static string OperatorText(IComputeOperator op) => $"{op.Name}@{op.Version}/{op.Backend}";
 
