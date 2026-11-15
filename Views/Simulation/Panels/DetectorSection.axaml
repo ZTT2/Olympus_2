@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:DataType="vm:StudySetupViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.DetectorSection">
+
+    <!-- Set-up › Detector: the simulated unit's detector (read-only facts) and its electronic noise. Read-only outside Draft. -->
+    <Panel>
+        <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+        <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="DETECTOR" />
+            <Rectangle Classes="HDivider" />
+            <TextBlock x:Name="DetectorText" Classes="Body" TextWrapping="Wrap" Text="{Binding DetectorText}" />
+            <ItemsControl ItemsSource="{Binding DetectorFields}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:UnitNumberField">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="{Binding LabelWithUnit}" AutomationProperties.Name="{Binding LabelWithUnit}"
+                                     Text="{Binding Text}" ToolTip.Tip="{Binding Hint}"
+                                     IsReadOnly="{Binding $parent[UserControl].((vm:StudySetupViewModel)DataContext).IsLocked}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Panel>
+</UserControl>

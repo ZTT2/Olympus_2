@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:DataType="vm:StudySetupViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.TechniqueSection">
+
+    <!-- Set-up › Technique: the scan preset, kV, mAs, rotation time and bowtie. Editable only in Draft; otherwise read-only
+         (full-contrast text inside a dashed outline). Each field's hint says what it changes in one line (plan §3.9). -->
+    <Panel>
+        <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+        <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="TECHNIQUE" />
+            <Rectangle Classes="HDivider" />
+            <ComboBox x:Name="PresetBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scan preset"
+                      AutomationProperties.Name="Scan preset" ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}"
+                      IsHitTestVisible="{Binding IsEditable}"
+                      ToolTip.Tip="Sets kV, mAs, bowtie, kernel, slice thickness and field of view; editable examples, not a site's protocol" />
+            <ItemsControl ItemsSource="{Binding TechniqueFields}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:UnitNumberField">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="{Binding LabelWithUnit}" AutomationProperties.Name="{Binding LabelWithUnit}"
+                                     Text="{Binding Text}" ToolTip.Tip="{Binding Hint}"
+                                     IsReadOnly="{Binding $parent[UserControl].((vm:StudySetupViewModel)DataContext).IsLocked}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ComboBox x:Name="BowtieBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Bowtie filter"
+                      AutomationProperties.Name="Bowtie filter" ItemsSource="{Binding Bowties}" SelectedItem="{Binding Bowtie}"
+                      IsHitTestVisible="{Binding IsEditable}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Body for adult bodies; head for heads and small phantoms (it also picks CTDIvol,16 or ,32)." />
+        </StackPanel>
+    </Panel>
+</UserControl>

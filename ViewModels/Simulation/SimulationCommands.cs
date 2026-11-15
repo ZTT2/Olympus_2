@@ -32,6 +32,12 @@ public sealed class SimulationCommands
             new("Dismiss the workspace hint", study.DismissLayoutHintCommand, Always),
             new("Study browser: expand or collapse", study.ToggleStudyBrowserCommand, Always),
             new("Study browser: open a study", study.OpenBrowserStudyCommand, Always),
+            // Set-up, Preview Image and the job strip (steps 6.5a-6.6a). Acquire, Retry and Acquire Again are the Primary by state
+            // (Ctrl+Enter runs the same AcquireCommand); Duplicate to Change… over a read-only set-up is Duplicate.
+            new("Preview Image", study.PreviewImageCommand, state => state == SimulatedStudyState.Draft),
+            new("Cancel (job strip)", study.CancelJobCommand, state => state == SimulatedStudyState.Running),
+            new("Copy Details", study.CopyDetailsCommand, state => state is SimulatedStudyState.Failed or SimulatedStudyState.Interrupted),
+            new("Reconstruct…", study.ReconstructCommand, Always),
             // The study actions of the ⋯ menu (steps 6.9b, 6.10a); a state that refuses one disables it or says why.
             new("Open in DICOM Viewer", study.OpenInDicomViewerCommand, Always),
             new("Rename", study.StartRenameCommand, Always),

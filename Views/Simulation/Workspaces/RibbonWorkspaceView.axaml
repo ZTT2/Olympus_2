@@ -9,24 +9,31 @@
              x:Class="Olympus_2.Views.Simulation.Workspaces.RibbonWorkspaceView">
 
     <!-- Ribbon console (scaffold, step 6.12a; mockup 2, filled by steps 6.5–6.12b): the study browser left (a rail once a
-         study is open), the viewer centre in the ViewerSlot (the study screen moves its one viewer here), the side panel
-         right with Set-up · Reconstructions · Ground truth · Details. Focus Image hides both side columns. -->
+         study is open), the centre with the preview pane (until a reconstruction exists) beside the viewer in the ViewerSlot
+         (the study screen moves its one viewer here) and the job strip under them, the side panel right with Set-up ·
+         Reconstructions · Ground truth · Details. Focus Image hides both side columns. -->
     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
         <Panel x:Name="BrowserColumn" Grid.Column="0" IsVisible="{Binding Study.ShowsSideColumns}">
             <panels:StudyBrowser DataContext="{Binding Study}" />
         </Panel>
 
-        <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+        <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                    <panels:PreviewImageView DataContext="{Binding Study}" />
+                </Panel>
+                <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+            </Grid>
+            <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
+        </Grid>
 
         <Panel x:Name="SidePanelColumn" Grid.Column="2" IsVisible="{Binding Study.ShowsSideColumns}">
             <Border Classes="Panel" Width="{DynamicResource InspectorWidth}">
-                <TabControl x:Name="SidePanelTabs" Classes="SubTabs">
+                <TabControl x:Name="SidePanelTabs" Classes="SubTabs" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
                     <TabItem Header="Set-up">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="Settings" />
-                            <TextBlock Text="Set-up" />
-                            <TextBlock Text="The phantom, simulated unit, technique and physics of the study will be set here." />
-                        </StackPanel>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <panels:SetupPanel x:Name="SetupPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                        </ScrollViewer>
                     </TabItem>
                     <TabItem Header="Reconstructions">
                         <StackPanel Classes="EmptyState">

@@ -1,0 +1,229 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Olympus.Simulation.Compute;
+using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Pipeline;
+using Olympus_2.Data;
+using LibraryScatterModel = Olympus.Simulation.Compute.ScatterModel;
+
+namespace Olympus_2.Services.Simulation;
+
+/// <summary>A set-up estimate: how long an acquisition takes about, how big its raw data is, and where it runs.</summary>
+/// <param name="Seconds">About how long the acquisition runs on this computer, s.</param>
+/// <param name="RawBytes">The raw data file's size (noise-free projections, float32), bytes.</param>
+/// <param name="Compute">Where it runs, e.g. "CPU · 16 threads".</param>
+public sealed record SetupEstimate(double Seconds, long RawBytes, string Compute);
+
+/// <summary>
+/// The set-up estimate (plan step 6.5b): a CPU micro-benchmark runs once per computer (a small Preview-like pipeline run) and its
+/// result, seconds per unit of work, is kept in the data folder (<see cref="FileName"/>); an estimate scales it by the request's
+/// views, slices, channels, sub-rays and matrix and by the scatter model. The scaling is ours and approximate: the screen says
+/// "about", and the job strip's time left switches to the measured rate once a job runs.
+/// </summary>
+public static class SimulationEstimates
+{
+    /// <summary>The benchmark result's file in the data folder.</summary>
+    public const string FileName = "simulation-benchmark.json";
+
+    /// <summary>
+    /// The weight of one projected ray sample against one backprojected pixel per view. Our assumption: a ray carries the spectral
+    /// quadrature's few energy nodes and traces every region, a backprojected pixel is one interpolation; 8 is of that order.
+    /// </summary>
+    public const double ProjectionWeight = 8.0;
+
+    /// <summary>
+    /// Time factor of kernel scatter over no scatter. Our assumption (the kernel estimate is a few convolutions per sparse view, plus a
+    /// table that is made once per unit and beam).
+    /// </summary>
+    public const double KernelScatterFactor = 1.25;
+
+    /// <summary>
+    /// Time factor of Monte Carlo scatter over no scatter. From Phase 5: the Monte Carlo history floor added about 50 s to the reference
+    /// job of about 59 s (SimulationRecipe.RealisticMinHistoriesPerView), so about twice the time without scatter.
+    /// </summary>
+    public const double MonteCarloScatterFactor = 2.0;
+
+    /// <summary>Seconds per work unit used until the benchmark has run (and in the tests): our order of magnitude for one modern core.</summary>
+    public const double FallbackSecondsPerWork = 2e-9;
+
+    private static double? _secondsPerWork;
+    private static Task<double>? _benchmark;
+    private static readonly Lock Gate = new();
+
+    /// <summary>False in the tests: no benchmark runs and <see cref="FallbackSecondsPerWork"/> is used.</summary>
+    internal static bool RunBenchmark { get; set; } = true;
+
+    /// <summary>The benchmark's result, s per work unit, once known (from the file or a run); null until then.</summary>
+    public static double? SecondsPerWork
+    {
+        get
+        {
+            lock (Gate) return _secondsPerWork;
+        }
+    }
+
+    /// <summary>
+    /// The benchmark's result: read from the data folder, or measured once on the thread pool and saved. Without the benchmark (tests)
+    /// it is <see cref="FallbackSecondsPerWork"/> at once.
+    /// </summary>
+    public static Task<double> EnsureBenchmarkAsync()
+    {
+        lock (Gate)
+        {
+            if (_secondsPerWork is { } known) return Task.FromResult(known);
+            if (!RunBenchmark) return Task.FromResult(FallbackSecondsPerWork);
+            return _benchmark ??= Task.Run(LoadOrMeasure);
+        }
+    }
+
+    /// <summary>The work of a request in benchmark units: views × slices × (channels × sub-rays × <see cref="ProjectionWeight"/> + matrix²).</summary>
+    public static double Work(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var recipe = request.Recipe;
+        double slices = request.ReconstructedSlicesZMm.Count;
+        double channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
+        double rays = channels * recipe.DetectorSubRays * recipe.FocalSpotSubRays * ProjectionWeight;
+        return recipe.Views * slices * (rays + (double)recipe.Matrix * recipe.Matrix);
+    }
+
+    /// <summary>The scatter model's time factor (1 for none).</summary>
+    public static double ScatterFactor(LibraryScatterModel model) => model switch
+    {
+        LibraryScatterModel.Kernel => KernelScatterFactor,
+        LibraryScatterModel.MonteCarlo => MonteCarloScatterFactor,
+        _ => 1.0,
+    };
+
+    /// <summary>The estimate of <paramref name="request"/> at <paramref name="secondsPerWork"/> (pure, for tests).</summary>
+    public static SetupEstimate Estimate(CtAcquisitionRequest request, double secondsPerWork)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var seconds = Work(request) * secondsPerWork * ScatterFactor(request.Recipe.Scatter);
+        return new SetupEstimate(seconds, RawBytes(request), ComputeText());
+    }
+
+    /// <summary>The raw data file's size: views × slices × channels × 4 bytes (float32), as the job writes it.</summary>
+    public static long RawBytes(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        long channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
+        return (long)request.Recipe.Views * request.ReconstructedSlicesZMm.Count * channels * sizeof(float);
+    }
+
+    /// <summary>Where acquisitions run today: the CPU with all its threads (GPU operators arrive in Phase 7).</summary>
+    public static string ComputeText() =>
+        string.Create(CultureInfo.CurrentCulture, $"CPU · {Environment.ProcessorCount} threads");
+
+    /// <summary>"about 3 min", "about 40 s", "under 5 s".</summary>
+    public static string DurationText(double seconds)
+    {
+        const double ShortSeconds = 5, SecondsPerMinute = 60, MinutesPerHour = 60;
+        if (!double.IsFinite(seconds) || seconds < ShortSeconds) return "under 5 s";
+        if (seconds < SecondsPerMinute) return string.Create(CultureInfo.CurrentCulture, $"about {Math.Round(seconds):0} s");
+        var minutes = seconds / SecondsPerMinute;
+        if (minutes < MinutesPerHour) return string.Create(CultureInfo.CurrentCulture, $"about {Math.Round(minutes):0} min");
+        return string.Create(CultureInfo.CurrentCulture, $"about {minutes / MinutesPerHour:0.#} h");
+    }
+
+    /// <summary>"12 MB", "1.4 GB".</summary>
+    public static string SizeText(long bytes)
+    {
+        const double MiB = 1024.0 * 1024, GiB = MiB * 1024;
+        return bytes >= GiB
+            ? string.Create(CultureInfo.CurrentCulture, $"{bytes / GiB:0.0} GB")
+            : string.Create(CultureInfo.CurrentCulture, $"{Math.Max(0.1, bytes / MiB):0.#} MB");
+    }
+
+    // ------------------------------------------------------------------ the benchmark
+
+    /// <summary>Views of the benchmark run (small, so it takes well under a second).</summary>
+    private const int BenchmarkViews = 90;
+
+    /// <summary>Matrix of the benchmark run.</summary>
+    private const int BenchmarkMatrix = 128;
+
+    /// <summary>Runs before the timed one, so the timed one meets warm code and loaded tables.</summary>
+    private const int WarmUpRuns = 1;
+
+    /// <summary>The benchmark's request: the water cylinder on the generic CT, a small Preview recipe, no scatter, one slice.</summary>
+    internal static CtAcquisitionRequest BenchmarkRequest() => new()
+    {
+        Phantom = BuiltInDefinitions.Phantoms.Get("water-200@1"),
+        Unit = BuiltInDefinitions.Units.Get("generic-ct-64@1"),
+        Kv = 120,
+        MAs = 100,
+        Recipe = SimulationRecipe.Preview with { Views = BenchmarkViews, Matrix = BenchmarkMatrix },
+    };
+
+    private static double LoadOrMeasure()
+    {
+        var path = Path.Combine(GlobalConfig.appFolder, FileName);
+        var stored = Load(path);
+        var result = stored ?? Measure();
+        lock (Gate) _secondsPerWork = result;
+        if (stored is null) Save(path, result);
+        return result;
+    }
+
+    private static double? Load(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var file = JsonSerializer.Deserialize<BenchmarkFile>(File.ReadAllText(path));
+            return file is { SecondsPerWork: > 0 } && file.Version == BenchmarkVersion && file.Processors == Environment.ProcessorCount
+                ? file.SecondsPerWork : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            LogService.Warn($"Could not read {FileName}; the benchmark runs again", e);
+            return null;
+        }
+    }
+
+    private static void Save(string path, double secondsPerWork)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, JsonSerializer.Serialize(new BenchmarkFile(BenchmarkVersion, Environment.ProcessorCount, secondsPerWork, DateTime.UtcNow)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not save {FileName}", e);
+        }
+    }
+
+    /// <summary>Times one small CPU pipeline run (after a warm-up) and divides by its work.</summary>
+    private static double Measure()
+    {
+        try
+        {
+            var request = BenchmarkRequest();
+            var operators = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0));
+            for (var i = 0; i < WarmUpRuns; i++) new CtAcquisitionPipeline(operators, new InMemoryStageCache()).Run(request);
+            var clock = Stopwatch.StartNew();
+            new CtAcquisitionPipeline(operators, new InMemoryStageCache()).Run(request);
+            var seconds = clock.Elapsed.TotalSeconds;
+            LogService.Info(string.Create(CultureInfo.InvariantCulture, $"Simulation benchmark: {seconds:0.000} s for the benchmark run."));
+            return Math.Max(seconds / Work(request), double.Epsilon);
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or InvalidDataException or IOException)
+        {
+            LogService.Warn("The simulation benchmark failed; estimates use a default rate", e);
+            return FallbackSecondsPerWork;
+        }
+    }
+
+    /// <summary>Changes when the benchmark or the work model changes, so an old result is measured again.</summary>
+    private const int BenchmarkVersion = 1;
+
+    private sealed record BenchmarkFile(int Version, int Processors, double SecondsPerWork, DateTime MeasuredUtc);
+}

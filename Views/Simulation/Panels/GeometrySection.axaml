@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:DataType="vm:StudySetupViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.GeometrySection">
+
+    <!-- Set-up › Geometry: rows × row width (the collimation), the slices (thickness, count, spacing, centre), the reconstruction
+         field of view and kernel. Read-only outside Draft. -->
+    <Panel>
+        <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+        <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="GEOMETRY" />
+            <Rectangle Classes="HDivider" />
+            <ItemsControl ItemsSource="{Binding GeometryFields}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:UnitNumberField">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="{Binding LabelWithUnit}" AutomationProperties.Name="{Binding LabelWithUnit}"
+                                     Text="{Binding Text}" ToolTip.Tip="{Binding Hint}"
+                                     IsReadOnly="{Binding $parent[UserControl].((vm:StudySetupViewModel)DataContext).IsLocked}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="CollimationText" Classes="Body" TextWrapping="Wrap" Text="{Binding CollimationText}" />
+            <TextBlock x:Name="SliceRangeText" Classes="Body" TextWrapping="Wrap" Text="{Binding SliceRangeText}" />
+            <ComboBox x:Name="KernelBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Reconstruction kernel"
+                      AutomationProperties.Name="Reconstruction kernel" ItemsSource="{Binding Kernels}" SelectedItem="{Binding Kernel}"
+                      IsHitTestVisible="{Binding IsEditable}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Sharper kernels raise noise; Standard is the body kernel, Bone the sharp one." />
+        </StackPanel>
+    </Panel>
+</UserControl>

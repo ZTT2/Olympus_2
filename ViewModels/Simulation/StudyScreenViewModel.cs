@@ -41,10 +41,14 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         _settings = settings ?? UserSimulationSettingsManager.Get();
         _workspace = WorkspaceViewModel.For(_settings.Layout, this);
         _showLayoutHint = !_settings.LayoutHintSeen;
+        _isAutoPreview = _settings.AutoPreview;
+        Setup = new StudySetupViewModel(OnSetupChanged);
         WorkspaceChoices = SimulationLayouts.All.Select(l => new WorkspaceChoice(l, l == _settings.Layout, SwitchWorkspaceCommand)).ToList();
         MoreEntries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasMoreEntries));
         AddActionEntries();
         Commands = new SimulationCommands(this);
+        SubscribeJobs();
+        StartBenchmark();
         _ = Load();
     }
 
@@ -62,6 +66,8 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Chip), nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary), nameof(HasMessage))]
+    [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(SetupLockText), nameof(ShowsDuplicateToChange), nameof(IsDraftStudy))]
+    [NotifyCanExecuteChangedFor(nameof(AcquireCommand), nameof(PreviewImageCommand), nameof(CopyDetailsCommand))]
     private SimulatedStudyState _state = SimulatedStudyState.Draft;
 
     [ObservableProperty] private string _name = string.Empty;
@@ -74,13 +80,21 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>True when the study no longer exists (deleted elsewhere).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary))]
-    [NotifyCanExecuteChangedFor(nameof(StartRenameCommand), nameof(DuplicateCommand), nameof(DeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(IsDraftStudy))]
+    [NotifyCanExecuteChangedFor(nameof(StartRenameCommand), nameof(DuplicateCommand), nameof(DeleteCommand), nameof(AcquireCommand), nameof(PreviewImageCommand))]
     private bool _isMissing;
 
     /// <summary>The Set-up section a recipe part asked for (the Set-up panel, step 6.5a, opens it).</summary>
     [ObservableProperty] private string? _requestedSetupSection;
 
-    public StudyStateChip Chip => StudyStates.ChipFor(State);
+    /// <summary>The side panel's tab in the workspaces that have one (0 Set-up, 1 Reconstructions, 2 Ground truth, 3 Details).</summary>
+    [ObservableProperty] private int _selectedSidePanelTab;
+
+    /// <summary>The status chip: the state's, or while Running "Queued" or "Running n %" from the study's job.</summary>
+    public StudyStateChip Chip => JobChip() ?? StudyStates.ChipFor(State);
+
+    /// <summary>The study's Uid once it has been read (jobs name their study by Uid).</summary>
+    public string? StudyUid => _stored?.Uid;
 
     public StudyPrimary Primary => IsMissing ? StudyPrimary.None : StudyStates.PrimaryFor(State);
 
@@ -115,17 +129,20 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         return Loading.Run("the simulated study", () => Read(id), Apply);
     }
 
-    private sealed record ReadResult(SimulatedStudy? Study, string? Folder, string ReconstructionName, IReadOnlyList<StudyRow> Browser);
+    private sealed record ReadResult(SimulatedStudy? Study, string? Folder, string ReconstructionName, IReadOnlyList<StudyRow> Browser,
+        SimulatedUnitPhysics? UnitPhysics = null);
 
     private static ReadResult Read(int id)
     {
         var browser = SimulationManager.All().Select(StudyRow.From).ToList();
         var study = SimulationManager.Get(id);
-        if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, string.Empty, browser);
+        // A saved simulated unit's physics defaults are what a new study's Physics starts with (a built-in's are the defaults).
+        var physics = study?.SimulatedUnitId is { } unitId && SimulatedUnitManager.Get(unitId) is { } unit ? SimulatedUnitPhysics.FromJson(unit.PhysicsJson) : null;
+        if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, string.Empty, browser, physics);
         var reconstructions = SimulationManager.Reconstructions(id);
         var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();
         var folder = shown is null ? null : SimulationStore.Default.ReconstructionFolder(shown.Uid);
-        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, shown?.Name ?? string.Empty, browser);
+        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, shown?.Name ?? string.Empty, browser, physics);
     }
 
     private void Apply(ReadResult result)
@@ -146,6 +163,11 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         RecipeParts.ReplaceAll(StudyStates.RecipeOf(study));
         RunPrimaryCommand.NotifyCanExecuteChanged();
         ApplyActions(study, result.Folder, result.ReconstructionName);
+        ApplySetup(study, result.UnitPhysics);
+        AcquireCommand.NotifyCanExecuteChanged();
+        PreviewImageCommand.NotifyCanExecuteChanged();
+        RefreshJob();
+        PreviewOnFirstRead();
         if (result.Folder is { } folder) ViewerTask = Viewer.OpenSimulatedAsync([folder]);
     }
 
@@ -156,14 +178,20 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     private void RunPrimary()
     {
         if (!HasPrimary) return;
-        PrimaryRequested?.Invoke(this, Primary);
-        // Export DICOM… is this screen's own action (step 6.10a); the job steps handle the others.
-        if (Primary == StudyPrimary.ExportDicom && ExportDicomCommand.CanExecute(null)) ExportDicomCommand.Execute(null);
+        var primary = Primary;
+        PrimaryRequested?.Invoke(this, primary);
+        // Export DICOM… (step 6.10a); Acquire, Retry and Acquire Again queue the acquisition (step 6.6a).
+        if (primary == StudyPrimary.ExportDicom && ExportDicomCommand.CanExecute(null)) ExportDicomCommand.Execute(null);
+        else if (primary is StudyPrimary.Acquire or StudyPrimary.Retry or StudyPrimary.AcquireAgain && AcquireCommand.CanExecute(null)) AcquireCommand.Execute(null);
     }
 
     /// <summary>A recipe part was chosen: open Set-up at its section.</summary>
     [RelayCommand]
-    private void OpenSetupSection(string? section) => RequestedSetupSection = section;
+    private void OpenSetupSection(string? section)
+    {
+        RequestedSetupSection = section;
+        SelectedSidePanelTab = 0;
+    }
 
     protected override void NotifyUser(string title, string message, bool success = true)
     {
@@ -175,7 +203,10 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         DisposeActions();
+        DisposeSetup();
+        DisposeJob();
         _disposed = true;
+        DisposePreview();
         Viewer.Dispose();
     }
 }

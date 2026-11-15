@@ -3,13 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:InstrumentWorkspaceViewModel"
              x:Class="Olympus_2.Views.Simulation.Workspaces.InstrumentWorkspaceView">
 
     <!-- Instrument console (placeholder until Phase 6B builds its arrangement): a note, then the ViewerSlot that the study screen
          moves its one viewer into, so switching workspaces works. Focus Image hides the note. -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
         <Border x:Name="PlaceholderNote" Grid.Row="0" Classes="Callout" IsVisible="{Binding Study.ShowsSideColumns}">
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <LucideIcon Kind="Gauge" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
@@ -17,6 +18,13 @@
                            Text="The Instrument console arrangement is not built yet. The header, the image and its tools work as in every workspace." />
             </StackPanel>
         </Border>
-        <Decorator x:Name="ViewerSlot" Grid.Row="1" />
+        <!-- Until the arrangement is built: the shared Set-up beside the viewer and the job strip under them (steps 6.5a-6.6a) -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <ScrollViewer Width="{DynamicResource InspectorWidth}" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Study.ShowsSideColumns}">
+                <panels:SetupPanel Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+            </ScrollViewer>
+            <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+        </Grid>
+        <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
     </Grid>
 </UserControl>

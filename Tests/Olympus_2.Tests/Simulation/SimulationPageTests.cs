@@ -144,12 +144,16 @@ public class SimulationPageTests
         Assert.Equal(primary.Length > 0, study.HasPrimary);
         Assert.Equal(primary.Length > 0, study.RunPrimaryCommand.CanExecute(null));
         Assert.Equal(message, study.HasMessage);
-        Assert.Equal(["acr-ct-464@1", "generic-ct-64@1", "Realistic"], study.RecipeParts.Select(p => p.Text));
+        Assert.Equal(["acr-ct-464@1", "generic-ct-64@1", "120 kV", "200 mAs", "Realistic"], study.RecipeParts.Select(p => p.Text));
 
+        var queued = 0;
+        study.EnqueueAcquisition = (_, _, _) => ++queued;
         StudyPrimary? asked = null;
         study.PrimaryRequested += (_, p) => asked = p;
         study.RunPrimaryCommand.Execute(null);
         Assert.Equal(primary.Length > 0 ? StudyStates.PrimaryFor(state) : null, asked);
+        // Acquire, Retry and Acquire Again queue the acquisition (step 6.6a); Export DICOM… does not.
+        Assert.Equal(asked is StudyPrimary.Acquire or StudyPrimary.Retry or StudyPrimary.AcquireAgain ? 1 : 0, queued);
     }
 
     [AvaloniaFact]
@@ -189,13 +193,13 @@ public class SimulationPageTests
             Assert.Equal("ACR CT 120 kV", view.FindControl<TextBlock>("StudyName")!.Text);
             Assert.Contains("Fail", view.FindControl<Border>("StateChip")!.Classes);
             Assert.Contains("Info", view.FindControl<Border>("SimulatedChip")!.Classes);
-            Assert.Equal(3, view.FindControl<ItemsControl>("RecipeLine")!.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("RecipePart")));
+            Assert.Equal(5, view.FindControl<ItemsControl>("RecipeLine")!.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("RecipePart")));
             Assert.Equal("Retry", view.FindControl<Button>("PrimaryButton")!.Content);
             Assert.True(view.FindControl<Border>("StateMessage")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<ToggleButton>("FocusImageButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible);   // the study actions (6.9b)
-            Assert.Equal(["Open in DICOM Viewer", "Rename", "Duplicate", "Delete"], study.MoreEntries.Select(e => e.Header));
+            Assert.Equal(["Reconstruct…", "Open in DICOM Viewer", "Rename", "Duplicate", "Delete"], study.MoreEntries.Select(e => e.Header));
 
             var viewer = view.FindControl<Border>("WorkspaceSlot")!.GetVisualDescendants().OfType<DicomViewerView>().Single();
             Assert.Same(study.Viewer, viewer.DataContext);

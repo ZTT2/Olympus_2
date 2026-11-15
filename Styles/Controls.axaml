@@ -1819,6 +1819,17 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- Read-only Set-up (step 6.5a): a dashed outline around a section that can't change (any state but Draft). The text inside
+         keeps its full contrast (read-only, not disabled). Existing tokens only: the border colour and the medium corner. -->
+    <Style Selector="Rectangle.SetupLockedDash">
+        <Setter Property="Stroke" Value="{DynamicResource BorderColor}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeDashArray" Value="4,3" />
+        <Setter Property="RadiusX" Value="{DynamicResource SiteCardDashRadius}" />
+        <Setter Property="RadiusY" Value="{DynamicResource SiteCardDashRadius}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
     <!-- Jobs indicator: the shell's "Simulation 42 %" pill (Info tone) that opens the jobs flyout. .Compact collapses it
          to the flask icon; its tooltip then carries the text. -->
     <Style Selector="Button.JobsIndicator">

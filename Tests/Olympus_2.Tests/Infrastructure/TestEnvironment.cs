@@ -51,6 +51,12 @@ public static class TestEnvironment
         // No background import behind the tests that open a viewer; the warm-up has its own test.
         Olympus_2.Services.Dicom.DicomImportWarmUp.Enabled = false;
 
+        // No background simulation work behind the study screens the tests open: no CPU benchmark (estimates use the fixed rate),
+        // no CTDI table made, and no Preview Image when a Draft study opens (the Preview tests start their own, with a fake runner).
+        Olympus_2.Services.Simulation.SimulationEstimates.RunBenchmark = false;
+        Olympus_2.Services.Simulation.SimulationDoseTables.ComputeMissing = false;
+        Olympus_2.ViewModels.Simulation.StudyScreenViewModel.PreviewOnOpen = false;
+
         // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
         Db.TestConnectionPragma = "PRAGMA synchronous = OFF";
 

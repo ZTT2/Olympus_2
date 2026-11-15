@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="400"
+             x:DataType="vm:StudySetupViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.PhysicsSection">
+
+    <!-- Set-up › Physics: the quality (Preview | Realistic) and the named toggles, each with a one-line hint (plan §3.4); "approximate
+         model" where it applies. Read-only outside Draft (the toggles keep full contrast and take no clicks). -->
+    <Panel>
+        <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+        <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="PHYSICS" />
+            <Rectangle Classes="HDivider" />
+
+            <TextBlock Classes="FormLabel" Text="Quality" />
+            <Border x:Name="QualitySegments" Classes="Segmented" HorizontalAlignment="Left" IsHitTestVisible="{Binding IsEditable}">
+                <StackPanel>
+                    <RadioButton x:Name="PreviewQualityButton" Classes="Segment" GroupName="SetupQuality" Content="Preview"
+                                 AutomationProperties.Name="Quality: Preview" IsChecked="{Binding IsPreviewQuality}" />
+                    <RadioButton x:Name="RealisticQualityButton" Classes="Segment" GroupName="SetupQuality" Content="Realistic"
+                                 AutomationProperties.Name="Quality: Realistic" IsChecked="{Binding IsRealisticQuality}" />
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Preview is fast and approximate (no scatter, one slice); Realistic is full physics." />
+
+            <ComboBox x:Name="ScatterBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scatter" AutomationProperties.Name="Scatter"
+                      ItemsSource="{Binding ScatterChoices}" SelectedItem="{Binding Scatter}" IsHitTestVisible="{Binding IsEditable}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScatterChoice">
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out. Realistic only." />
+
+            <CheckBox x:Name="ScatterCorrectionBox" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
+                      IsHitTestVisible="{Binding IsEditable}" IsEnabled="{Binding UsesScatter}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Subtracts the estimated scatter before reconstruction, as a scanner does; off leaves the cupping in." />
+
+            <CheckBox x:Name="BoneCorrectionBox" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
+                      IsHitTestVisible="{Binding IsEditable}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off shows bone reading low and streaks between dense objects." />
+
+            <CheckBox x:Name="NoiseBox" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}" IsHitTestVisible="{Binding IsEditable}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off gives noise-free images, to see other effects alone." />
+
+            <CheckBox x:Name="GridBox" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}" IsHitTestVisible="{Binding IsEditable}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A grid in front of the detector removes most scatter and a little primary (approximate model)." />
+        </StackPanel>
+    </Panel>
+</UserControl>

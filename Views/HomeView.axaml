@@ -7,6 +7,7 @@
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -243,7 +244,7 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
                     Padding="{DynamicResource HeaderPadding}">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
@@ -263,8 +264,26 @@
                                Classes="PanelTitle"
                                VerticalAlignment="Center"
                                Text="{Binding ViewTitleName}" />
+                    <!-- The simulation jobs indicator (step 6.6b): on every page while an acquisition exists that is not on screen;
+                         it opens the jobs flyout (each job's stage, progress and time left, Open and Cancel) -->
+                    <Panel x:Name="JobsIndicatorHost" Grid.Column="3" VerticalAlignment="Center" IsVisible="{Binding Jobs.HasJobs}">
+                        <Button x:Name="JobsIndicator" Classes="JobsIndicator" AutomationProperties.Name="{Binding Jobs.IndicatorTip}"
+                                ToolTip.Tip="{Binding Jobs.IndicatorTip}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="FlaskConical" />
+                                <TextBlock Text="{Binding Jobs.IndicatorText}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                    <Border Classes="DropdownSurface">
+                                        <simulation:JobsFlyoutView x:Name="JobsFlyout" DataContext="{Binding Jobs}" />
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Panel>
                     <!-- Search everything (Ctrl+K): sites, units and tests -->
-                    <Panel Grid.Column="3" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center">
+                    <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, serial numbers, tests…  (Ctrl+K)"
                                  Text="{Binding SearchText}"

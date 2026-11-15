@@ -95,6 +95,39 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         SelectedTab = tab;
     }
 
+    /// <summary>Ctrl+N: the New Study dialog, from any tab (not while a study is on screen).</summary>
+    [RelayCommand]
+    private void NewStudyFromKeys()
+    {
+        if (IsStudyOpen) return;
+        NewStudy();
+    }
+
+    /// <summary>F5: reads the study on screen again, or the tab shown.</summary>
+    [RelayCommand]
+    private void Refresh()
+    {
+        if (OpenStudy is { } study)
+        {
+            _ = study.Load();
+            return;
+        }
+        switch (SelectedTab)
+        {
+            case PhantomsTab: Phantoms.Reload(); break;
+            case UnitsTab: Units.Reload(); break;
+            default: Studies.Reload(); break;
+        }
+    }
+
+    /// <summary>Enter on the page: opens the study selected on the Studies tab (nothing on the other tabs).</summary>
+    [RelayCommand]
+    private void OpenSelected()
+    {
+        if (IsStudyOpen || SelectedTab != StudiesTab || !Studies.OpenCommand.CanExecute(null)) return;
+        Studies.OpenCommand.Execute(null);
+    }
+
     private void OnBackRequested(object? sender, EventArgs e) => BackToStudies();
 
     private void OnOpenStudyRequested(object? sender, int studyId) => Open(studyId);

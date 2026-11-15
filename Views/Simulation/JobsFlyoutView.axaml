@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="520"
+             x:DataType="vm:JobsIndicatorViewModel"
+             x:Class="Olympus_2.Views.Simulation.JobsFlyoutView">
+
+    <!-- The jobs flyout (step 6.6b), opened by the shell's jobs indicator: each acquisition's study, stage stepper, stage and
+         progress, elapsed and time left, with Open (the Simulation page with the study on screen) and Cancel (Outline). -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" MinWidth="{DynamicResource FlyoutWidthSm}" MaxWidth="{DynamicResource SidePanelWidth}">
+        <TextBlock Classes="PanelTitle" Text="Simulation jobs" />
+        <ItemsControl x:Name="JobList" ItemsSource="{Binding Jobs}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:JobRow">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding StudyName}" />
+                        <controls:StageStepper Steps="{Binding Steps}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StageText}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TimeText}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" Command="{Binding OpenCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="Show the study on the Simulation page">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ExternalLink" />
+                                    <TextBlock Text="Open" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline" Command="{Binding CancelCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding CancelName}"
+                                    ToolTip.Tip="Stops the simulation; nothing of it is stored and the study goes back to Draft">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CircleStop" />
+                                    <TextBlock Text="Cancel" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

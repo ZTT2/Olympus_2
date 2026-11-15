@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Lucide.Avalonia;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.ViewModels.Simulation;
 
@@ -47,6 +48,7 @@ public static class StudyStates
     public const string PhantomSection = "Phantom";
     public const string UnitSection = "Unit";
     public const string PhysicsSection = "Physics";
+    public const string TechniqueSection = "Technique";
 
     /// <summary>The status chip of a state: the glossary's word, a static icon, and the tone of plan §3.4.</summary>
     public static StudyStateChip ChipFor(SimulatedStudyState state) => state switch
@@ -79,20 +81,39 @@ public static class StudyStates
     };
 
     /// <summary>
-    /// The recipe line of a study: phantom · simulated unit · quality, each opening its Set-up section. Technique parts
-    /// (kV, mAs) join when the Set-up step (6.5a) stores them.
+    /// The recipe line of a study (plan §3.2): phantom · simulated unit · kV · mAs · quality, each opening its Set-up section. The
+    /// technique parts come from the stored set-up (the unit's defaults where it stores none); they are left out when the study's
+    /// simulated unit can't be read.
     /// </summary>
     public static IReadOnlyList<RecipePart> RecipeOf(SimulatedStudy study)
     {
         var phantom = NameIn(study.PhantomSnapshotJson) ?? study.BuiltInPhantomKey ?? "Synthetic phantom";
         var unit = NameIn(study.UnitSnapshotJson) ?? study.BuiltInUnitKey ?? "Simulated unit";
         var quality = study.Quality.ToString();
-        return
-        [
+        var parts = new List<RecipePart>
+        {
             new(phantom, PhantomSection, "Synthetic phantom: open it in Set-up"),
             new(unit, UnitSection, "Simulated unit: open it in Set-up"),
-            new(quality, PhysicsSection, "Simulation quality: open Physics in Set-up"),
-        ];
+        };
+        if (TechniqueOf(study) is { } settings)
+        {
+            parts.Add(new(string.Create(CultureInfo.CurrentCulture, $"{settings.Kv:0.#} kV"), TechniqueSection, "Tube voltage: open Technique in Set-up"));
+            parts.Add(new(string.Create(CultureInfo.CurrentCulture, $"{settings.MAs:0.#} mAs"), TechniqueSection, "Tube current-time product: open Technique in Set-up"));
+        }
+        parts.Add(new(quality, PhysicsSection, "Simulation quality: open Physics in Set-up"));
+        return parts;
+    }
+
+    private static StudySettings? TechniqueOf(SimulatedStudy study)
+    {
+        try
+        {
+            return SimulationRequestMapper.Settings(study);
+        }
+        catch (System.InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The detail line of a study row: "phantom · simulated unit".</summary>

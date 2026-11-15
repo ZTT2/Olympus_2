@@ -16,6 +16,14 @@
         <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
         <KeyBinding Gesture="Meta+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding ToggleFocusImageCommand}" CommandParameter="{x:Static vm:StudyScreenViewModel.LeaveFocusImage}" />
+        <!-- Step 6.9c: Ctrl+Enter Acquire, Ctrl+P Preview Image, Ctrl+R Reconstruct… (disabled until it exists); the viewer's own keys
+             take no modifier, so they never meet these. Esc never cancels a job. -->
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding AcquireCommand}" />
+        <KeyBinding Gesture="Meta+Enter" Command="{Binding AcquireCommand}" />
+        <KeyBinding Gesture="Ctrl+P" Command="{Binding PreviewImageCommand}" />
+        <KeyBinding Gesture="Meta+P" Command="{Binding PreviewImageCommand}" />
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding ReconstructCommand}" />
+        <KeyBinding Gesture="Meta+R" Command="{Binding ReconstructCommand}" />
     </UserControl.KeyBindings>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
@@ -153,11 +161,18 @@
         <!-- Failed and Interrupted: the study's message under the header, the same in every workspace -->
         <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning" Margin="{DynamicResource UnitTabInset}"
                 IsVisible="{Binding HasMessage}">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
                             Foreground="{DynamicResource WarningForegroundColor}" />
-                <TextBlock Classes="Body" Text="{Binding Message}" />
-            </StackPanel>
+                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" />
+                <Button x:Name="CopyDetailsButton" Grid.Column="2" Classes="Outline" Command="{Binding CopyDetailsCommand}"
+                        ToolTip.Tip="Copies the error, the study and its recipe, for a support note">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Copy Details" />
+                    </StackPanel>
+                </Button>
+            </Grid>
         </Border>
 
         <!-- Export DICOM… progress, and the study's notes (autosaved; the same in every workspace) -->

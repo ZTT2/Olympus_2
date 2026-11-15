@@ -24,7 +24,28 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
+        Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
+        Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         ShowStartPage();
+    }
+
+    /// <summary>The top bar's simulation jobs indicator and its flyout (on every page while an acquisition exists).</summary>
+    public Simulation.JobsIndicatorViewModel Jobs { get; }
+
+    /// <summary>
+    /// Open on a job's flyout row or its completion toast: the Simulation page with the study on screen (the page is kept when it is
+    /// already shown). A study that no longer exists says so.
+    /// </summary>
+    internal void OpenSimulationStudy(string studyUid)
+    {
+        if (!CanOpenPhysicistApplications) return;
+        if (Models.Simulation.SimulationManager.GetByUid(studyUid) is not { } study)
+        {
+            Services.UserNotices.Warn("Open", Models.Simulation.SimulationManager.NotFoundMessage);
+            return;
+        }
+        if (CurrentView is not Simulation.SimulationViewModel) GoToSimulation();
+        if (CurrentView is Simulation.SimulationViewModel page) page.Open(study.Id);
     }
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
@@ -182,7 +203,16 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left.</summary>
     partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
     {
+        if (oldValue is Simulation.SimulationViewModel oldSimulation) oldSimulation.PropertyChanged -= OnSimulationPageChanged;
         if (!ReferenceEquals(oldValue, newValue) && oldValue is IDisposable disposable) disposable.Dispose();
+        // The jobs indicator leaves out the study on screen, so it follows the page and the study it shows.
+        if (newValue is Simulation.SimulationViewModel simulation) simulation.PropertyChanged += OnSimulationPageChanged;
+        Jobs?.Refresh();
+    }
+
+    private void OnSimulationPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Simulation.SimulationViewModel.OpenStudy)) Jobs.Refresh();
     }
 
     [RelayCommand]

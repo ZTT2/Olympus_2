@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="500"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.PreviewImageView">
+
+    <!-- The shared preview pane (glossary: Preview Image), the same in every workspace: the Preview Image slice through a chosen
+         window, the SIMULATED corner text, "Preview — not stored" under it, and the state of the run (making, paused while an
+         acquisition runs, or why there is none). Never the viewer: the viewer takes over once a reconstruction exists. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
+                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Preview Image" />
+                <ComboBox x:Name="PreviewWindowBox" Grid.Column="1" AutomationProperties.Name="Preview window"
+                          ItemsSource="{x:Static vm:StudyScreenViewModel.PreviewWindows}" SelectedItem="{Binding SelectedPreviewWindow}"
+                          ToolTip.Tip="Window of the preview, HU" />
+            </Grid>
+            <Border Grid.Row="1" Background="{DynamicResource ImageViewportBackgroundColor}" ClipToBounds="True">
+                <Panel>
+                    <Image x:Name="PreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform"
+                           AutomationProperties.Name="Preview Image of the set-up (not stored)" />
+                    <TextBlock Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource InsetRowPadding}"
+                               Foreground="{DynamicResource InfoForegroundColor}" Text="SIMULATED" IsVisible="{Binding PreviewBitmap, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding HasPreviewStatus}">
+                        <LucideIcon Kind="Eye" />
+                        <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Text="{Binding PreviewStatus}" />
+                    </StackPanel>
+                </Panel>
+            </Border>
+            <TextBlock Grid.Row="2" x:Name="PreviewCaption" Classes="Hint" Margin="{DynamicResource InsetRowPadding}"
+                       Text="{x:Static vm:StudyScreenViewModel.PreviewLabel}" />
+        </Grid>
+    </Border>
+</UserControl>

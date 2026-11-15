@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus.Simulation.Phantoms;
+using Olympus_2.Models.Simulation;
+using Olympus_2.Services.Simulation;
+
+namespace Olympus_2.ViewModels.Simulation;
+
+/// <summary>A row of the scan preset picker: a preset, or "Custom technique" when the values match none.</summary>
+public sealed record ScanPresetChoice(string Label, ScanPreset? Preset)
+{
+    public const string CustomLabel = "Custom technique";
+
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// The Set-up sections of a study (plan §3.4, step 6.5a): Technique (scan preset, kV, mAs, rotation time, bowtie), Geometry
+/// (rows × row width, slices, field of view, kernel), Detector, Physics (quality and the named toggles) and Placement. Each
+/// workspace places the section controls (<c>Views/Simulation/Panels/*Section</c>) where it wants them. The values are editable
+/// only while <see cref="IsEditable"/> (a Draft study); otherwise they are shown read-only. Every change calls the owner's
+/// callback, which autosaves (<see cref="DraftAutosave{T}"/>) and re-runs Preview Image. A child view model (D52).
+/// </summary>
+public sealed partial class StudySetupViewModel : ObservableObject
+{
+    private readonly Action _changed;
+    private bool _loading;
+    private StudySettings? _loaded;
+    private SimulatedUnitDefinition? _unit;
+
+    /// <param name="changed">Called after every change the user makes (not while values are loaded).</param>
+    public StudySetupViewModel(Action changed) => _changed = changed ?? throw new ArgumentNullException(nameof(changed));
+
+    /// <summary>True once a set-up is shown (false when the study's simulated unit can't be read).</summary>
+    [ObservableProperty] private bool _isLoaded;
+
+    /// <summary>The values can change (a Draft study); otherwise the sections are read-only.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLocked))]
+    private bool _isEditable;
+
+    /// <summary>The sections are read-only (dashed outline, full-contrast text).</summary>
+    public bool IsLocked => !IsEditable;
+
+    // ------------------------------------------------------------------ the fields (made again for each unit, whose ranges they use)
+
+    public UnitNumberField Kv { get; private set; } = Placeholder();
+    public UnitNumberField MAs { get; private set; } = Placeholder();
+    public UnitNumberField RotationTime { get; private set; } = Placeholder();
+    public UnitNumberField Rows { get; private set; } = Placeholder();
+    public UnitNumberField RowWidth { get; private set; } = Placeholder();
+    public UnitNumberField SliceThickness { get; private set; } = Placeholder();
+    public UnitNumberField SliceCount { get; private set; } = Placeholder();
+    public UnitNumberField SliceSpacing { get; private set; } = Placeholder();
+    public UnitNumberField SliceCentre { get; private set; } = Placeholder();
+    public UnitNumberField FieldOfView { get; private set; } = Placeholder();
+    public UnitNumberField ElectronicNoise { get; private set; } = Placeholder();
+    public UnitNumberField OffsetX { get; private set; } = Placeholder();
+    public UnitNumberField OffsetY { get; private set; } = Placeholder();
+    public UnitNumberField OffsetZ { get; private set; } = Placeholder();
+    public UnitNumberField Rotation { get; private set; } = Placeholder();
+
+    /// <summary>Technique's number fields: kV, mAs, rotation time.</summary>
+    public IReadOnlyList<UnitNumberField> TechniqueFields => [Kv, MAs, RotationTime];
+
+    /// <summary>Geometry's number fields: rows, row width, slice thickness, count, spacing, centre, field of view.</summary>
+    public IReadOnlyList<UnitNumberField> GeometryFields => [Rows, RowWidth, SliceThickness, SliceCount, SliceSpacing, SliceCentre, FieldOfView];
+
+    /// <summary>Detector's number field: electronic noise.</summary>
+    public IReadOnlyList<UnitNumberField> DetectorFields => [ElectronicNoise];
+
+    /// <summary>Placement's number fields: offsets x, y, z and the rotation.</summary>
+    public IReadOnlyList<UnitNumberField> PlacementFields => [OffsetX, OffsetY, OffsetZ, Rotation];
+
+    private IEnumerable<UnitNumberField> AllFields => TechniqueFields.Concat(GeometryFields).Concat(DetectorFields).Concat(PlacementFields);
+
+    // ------------------------------------------------------------------ the choices
+
+    public IReadOnlyList<ScanPresetChoice> PresetChoices { get; } =
+        ScanPreset.All.Select(p => new ScanPresetChoice(p.Name, p)).Append(new ScanPresetChoice(ScanPresetChoice.CustomLabel, null)).ToList();
+
+    [ObservableProperty] private ScanPresetChoice? _selectedPreset;
+
+    [ObservableProperty] private IReadOnlyList<string> _bowties = [];
+    [ObservableProperty] private string? _bowtie;
+
+    public IReadOnlyList<string> Kernels => SimulationRequestMapper.Kernels;
+    [ObservableProperty] private string? _kernel;
+
+    public IReadOnlyList<ScatterChoice> ScatterChoices { get; } =
+    [
+        new(ScatterModel.MonteCarlo, "Monte Carlo"), new(ScatterModel.Kernel, "Kernel"), new(ScatterModel.Off, "Off"),
+    ];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesScatter))]
+    private ScatterChoice? _scatter;
+
+    /// <summary>Scatter correction applies only when scatter is simulated.</summary>
+    public bool UsesScatter => Scatter is { Model: not ScatterModel.Off };
+
+    [ObservableProperty] private bool _scatterCorrection;
+    [ObservableProperty] private bool _boneCorrection;
+    [ObservableProperty] private bool _noise;
+    [ObservableProperty] private bool _antiScatterGrid;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPreviewQuality))]
+    private bool _isRealisticQuality = true;
+
+    public bool IsPreviewQuality
+    {
+        get => !IsRealisticQuality;
+        set => IsRealisticQuality = !value;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFeetFirst))]
+    private bool _isHeadFirst = true;
+
+    public bool IsFeetFirst
+    {
+        get => !IsHeadFirst;
+        set => IsHeadFirst = !value;
+    }
+
+    // ------------------------------------------------------------------ read-only facts
+
+    /// <summary>"Collimation 64 × 0.625 mm = 40 mm".</summary>
+    [ObservableProperty] private string _collimationText = string.Empty;
+
+    /// <summary>"1 slice at z 0 mm" or "8 slices from −17.5 to +17.5 mm".</summary>
+    [ObservableProperty] private string _sliceRangeText = string.Empty;
+
+    /// <summary>The unit's detector: scintillator, channels, quarter-detector offset.</summary>
+    [ObservableProperty] private string _detectorText = string.Empty;
+
+    /// <summary>A problem of the values as a whole (a field's own problem shows under it).</summary>
+    [ObservableProperty] private string? _problem;
+
+    /// <summary>True when every field holds a value in its range.</summary>
+    public bool HasErrors => AllFields.Any(f => f.HasError);
+
+    /// <summary>Shows <paramref name="settings"/> for <paramref name="unit"/> (no change is reported).</summary>
+    public void Load(StudySettings settings, SimulatedUnitDefinition unit, bool editable)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(unit);
+        var ct = unit.Ct ?? throw new ArgumentException("Not a CT unit.", nameof(unit));
+        _loading = true;
+        try
+        {
+            foreach (var field in AllFields) field.PropertyChanged -= OnFieldChanged;
+            _unit = unit;
+            Kv = new UnitNumberField("Tube voltage", "kV", "Higher kV: less noise and contrast, harder beam", ct.Technique.KvMin, ct.Technique.KvMax, settings.Kv);
+            MAs = new UnitNumberField("Tube current-time", "mAs", "Noise ∝ 1/√mAs; dose ∝ mAs", MinMAs, MaxMAs, settings.MAs);
+            RotationTime = new UnitNumberField("Rotation time", "s", "Time for one rotation of the gantry", MinRotationS, MaxRotationS, settings.RotationTimeS);
+            Rows = new UnitNumberField("Detector rows", "", "Rows used; the beam is rows × row width wide", 1, ct.Detector.Rows, settings.Rows, whole: true);
+            RowWidth = new UnitNumberField("Row width", "mm", "Width of one row at the isocentre", MinRowWidthMm, MaxRowWidthMm, settings.RowWidthMm);
+            SliceThickness = new UnitNumberField("Slice thickness", "mm", "Thinner slices: more noise, less partial volume", MinSliceMm, MaxSliceMm, settings.SliceThicknessMm);
+            SliceCount = new UnitNumberField("Slices", "", "How many slices are reconstructed", 1, MaxSlices, settings.SliceCount, whole: true);
+            SliceSpacing = new UnitNumberField("Slice spacing", "mm", "Distance between slice centres", MinSliceMm, MaxSpacingMm, settings.SliceSpacingMm);
+            SliceCentre = new UnitNumberField("Centre of the range", "mm", "Scanner z of the middle slice", -MaxZMm, MaxZMm, settings.SliceCentreZMm);
+            FieldOfView = new UnitNumberField("Field of view", "mm", "Reconstructed width; smaller gives finer pixels", MinFovMm, ct.Geometry.ScanFieldDiameterMm, settings.FieldOfViewMm);
+            ElectronicNoise = new UnitNumberField("Electronic noise", "counts", "Detector noise added to every reading (0 = none)", 0, MaxElectronicNoise, settings.ElectronicNoiseCounts);
+            OffsetX = new UnitNumberField("Offset x", "mm", "Moves the phantom to the patient's left", -MaxOffsetMm, MaxOffsetMm, settings.Placement.OffsetXMm);
+            OffsetY = new UnitNumberField("Offset y", "mm", "Moves the phantom towards the back (posterior)", -MaxOffsetMm, MaxOffsetMm, settings.Placement.OffsetYMm);
+            OffsetZ = new UnitNumberField("Offset z", "mm", "Moves the phantom along the table", -MaxZMm, MaxZMm, settings.Placement.OffsetZMm);
+            Rotation = new UnitNumberField("Rotation", "°", "Turns the phantom about the scanner axis", -MaxRotationDeg, MaxRotationDeg, settings.Placement.RotationZDeg);
+            foreach (var field in AllFields) field.PropertyChanged += OnFieldChanged;
+            OnPropertyChanged(string.Empty);
+
+            Bowties = SimulationDoseTables.BowtiesOf(unit);
+            Bowtie = settings.Bowtie;
+            Kernel = Kernels.FirstOrDefault(k => string.Equals(k, settings.Kernel, StringComparison.OrdinalIgnoreCase)) ?? settings.Kernel;
+            Scatter = ScatterChoices.First(c => c.Model == settings.Physics.Scatter);
+            ScatterCorrection = settings.Physics.ScatterCorrection;
+            BoneCorrection = settings.Physics.BoneCorrection;
+            Noise = settings.Physics.Noise;
+            AntiScatterGrid = settings.Physics.AntiScatterGrid;
+            IsRealisticQuality = settings.Quality == SimulationQuality.Realistic;
+            IsHeadFirst = settings.Placement.Orientation == PatientOrientation.HeadFirst;
+            DetectorText = string.Create(CultureInfo.CurrentCulture,
+                $"Energy-integrating GOS scintillator · {ct.Detector.Channels} channels{(ct.Detector.QuarterDetectorOffset ? " · quarter-detector offset" : string.Empty)}");
+            _loaded = settings;
+            IsEditable = editable;
+            IsLoaded = true;
+            Refresh();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// <summary>The set-up as shown, or null while a field is out of range (or nothing is loaded).</summary>
+    public StudySettings? Current()
+    {
+        if (_loaded is not { } loaded || HasErrors) return null;
+        return loaded with
+        {
+            Kv = Kv.Value, MAs = MAs.Value, RotationTimeS = RotationTime.Value, Bowtie = Bowtie ?? loaded.Bowtie, Rows = (int)Rows.Value,
+            RowWidthMm = RowWidth.Value, SliceThicknessMm = SliceThickness.Value, SliceCount = (int)SliceCount.Value, SliceSpacingMm = SliceSpacing.Value,
+            SliceCentreZMm = SliceCentre.Value, FieldOfViewMm = FieldOfView.Value, Kernel = Kernel ?? loaded.Kernel, ElectronicNoiseCounts = ElectronicNoise.Value,
+            Physics = new StudyPhysics(Scatter?.Model ?? loaded.Physics.Scatter, ScatterCorrection, BoneCorrection, Noise, AntiScatterGrid),
+            Quality = IsRealisticQuality ? SimulationQuality.Realistic : SimulationQuality.Preview,
+            Placement = new PhantomPlacement(OffsetX.Value, OffsetY.Value, OffsetZ.Value, Rotation.Value,
+                IsHeadFirst ? PatientOrientation.HeadFirst : PatientOrientation.FeetFirst),
+        };
+    }
+
+    private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(UnitNumberField.Text)) return;
+        OnPropertyChanged(nameof(HasErrors));
+        Changed();
+    }
+
+    partial void OnSelectedPresetChanged(ScanPresetChoice? value)
+    {
+        if (_loading || value?.Preset is not { } preset || Current() is not { } current) return;
+        var applied = preset.ApplyTo(current, Bowties);
+        _loading = true;
+        try
+        {
+            Kv.Text = Format(applied.Kv);
+            MAs.Text = Format(applied.MAs);
+            Bowtie = applied.Bowtie;
+            Kernel = applied.Kernel;
+            SliceThickness.Text = Format(applied.SliceThicknessMm);
+            SliceSpacing.Text = Format(applied.SliceSpacingMm);
+            FieldOfView.Text = Format(applied.FieldOfViewMm);
+        }
+        finally
+        {
+            _loading = false;
+        }
+        Changed();
+    }
+
+    partial void OnBowtieChanged(string? value) => Changed();
+    partial void OnKernelChanged(string? value) => Changed();
+    partial void OnScatterChanged(ScatterChoice? value) => Changed();
+    partial void OnScatterCorrectionChanged(bool value) => Changed();
+    partial void OnBoneCorrectionChanged(bool value) => Changed();
+    partial void OnNoiseChanged(bool value) => Changed();
+    partial void OnAntiScatterGridChanged(bool value) => Changed();
+    partial void OnIsRealisticQualityChanged(bool value) => Changed();
+    partial void OnIsHeadFirstChanged(bool value) => Changed();
+
+    /// <summary>A user change: the facts and the preset follow; a change while read-only puts the shown values back.</summary>
+    private void Changed()
+    {
+        if (_loading || !IsLoaded) return;
+        if (!IsEditable)
+        {
+            if (_loaded is { } loaded && _unit is { } unit) Load(loaded, unit, editable: false);
+            return;
+        }
+        Refresh();
+        _changed();
+    }
+
+    /// <summary>The read-only facts and the preset picker from the values shown.</summary>
+    private void Refresh()
+    {
+        var wasLoading = _loading;
+        _loading = true;
+        try
+        {
+            CollimationText = Rows.HasError || RowWidth.HasError ? string.Empty
+                : string.Create(CultureInfo.CurrentCulture, $"Collimation {Rows.Value:0} × {RowWidth.Value:0.###} mm = {Rows.Value * RowWidth.Value:0.#} mm");
+            if (Current() is { } current)
+            {
+                SliceRangeText = RangeText(current.SliceCentresMm());
+                SelectedPreset = ScanPreset.Matching(current) is { } preset
+                    ? PresetChoices.First(c => c.Preset == preset)
+                    : PresetChoices[^1];
+            }
+            else SliceRangeText = string.Empty;
+        }
+        finally
+        {
+            _loading = wasLoading;
+        }
+    }
+
+    internal static string RangeText(IReadOnlyList<double> slices) => slices.Count == 1
+        ? string.Create(CultureInfo.CurrentCulture, $"1 slice at z {slices[0]:0.##} mm")
+        : string.Create(CultureInfo.CurrentCulture, $"{slices.Count} slices from z {slices[0]:0.##} to {slices[^1]:0.##} mm");
+
+    private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private static UnitNumberField Placeholder() => new(string.Empty, string.Empty, string.Empty, 0, 1, 0);
+
+    // Ranges of the fields. Ours: wide enough for any CT technique a physicist sets up, narrow enough to catch a typing slip.
+    public const double MinMAs = 1, MaxMAs = 2000, MinRotationS = 0.25, MaxRotationS = 2.0;
+    public const double MinRowWidthMm = 0.25, MaxRowWidthMm = 10, MinSliceMm = 0.5, MaxSliceMm = 10, MaxSpacingMm = 40;
+    public const int MaxSlices = 64;
+    public const double MaxZMm = 500, MinFovMm = 50, MaxElectronicNoise = 50, MaxOffsetMm = 200, MaxRotationDeg = 180;
+}

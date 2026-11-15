@@ -128,7 +128,7 @@ public class StudiesTabTests
         SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "Done");
         using var tab = Tab();
         tab.SelectedStudy = tab.Studies.Single();
-        Assert.Equal("acr-ct-464@1 · generic-ct-64@1 · Realistic", tab.SelectedStudy.RecipeText);
+        Assert.Equal("acr-ct-464@1 · generic-ct-64@1 · 120 kV · 200 mAs · Realistic", tab.SelectedStudy.RecipeText);
         Assert.Equal(["Quality", "Seed", "Duration", "Raw data", "Reconstructions", "Created by", "Created"],
             tab.SelectedStudy.Facts.Select(f => f.Label));
         Assert.Equal("42", tab.SelectedStudy.Facts[1].Value);
@@ -198,7 +198,7 @@ public class StudiesTabTests
         Assert.Equal("acr-ct-464", PhantomJson.Read(study.PhantomSnapshotJson).Key);
         Assert.Equal("generic-ct-64", SimulatedUnitJson.Read(study.UnitSnapshotJson).Key);
         Assert.True(study.Seed > 0);
-        Assert.Equal(["ACR-style CT phantom (464 geometry)", "Generic 64-slice CT", "Realistic"],
+        Assert.Equal(["ACR-style CT phantom (464 geometry)", "Generic 64-slice CT", "120 kV", "200 mAs", "Realistic"],
             StudyStates.RecipeOf(study).Select(p => p.Text));
     }
 
