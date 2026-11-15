@@ -18,5 +18,6 @@ public enum ApplicationPageNames
     FollowUps,
     DicomViewer,
     ReportTemplates,
-    Boards
+    Boards,
+    Simulation
 }

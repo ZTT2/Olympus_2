@@ -231,8 +231,8 @@ public class ThemeServiceTests
             var variant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
             var resources = ThemeService.Build(app, theme, variant);
 
-            // Same 111 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
-            Assert.Equal(111, resources.Count);
+            // Same 114 keys as Styles/Theme.axaml's set, with the Fluent accents as Colors and the rest as brushes.
+            Assert.Equal(114, resources.Count);
             Assert.IsType<Color>(resources["SystemAccentColor"]);
             Assert.IsAssignableFrom<ISolidColorBrush>(resources["PrimaryColor"]);
         }

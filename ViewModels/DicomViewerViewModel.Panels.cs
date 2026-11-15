@@ -115,6 +115,7 @@ public sealed partial class DicomViewerViewModel
         OnPropertyChanged(nameof(IsSidePanelDocked));
         OnPropertyChanged(nameof(IsSidePanelExpanded));
         OnPropertyChanged(nameof(IsSidePanelPoppedOut));
+        OnPropertyChanged(nameof(ShowsPopOut));
     }
 
     /// <summary>Expands the side panel in place, or restores its docked width. Has no effect while it is popped out.</summary>
@@ -142,7 +143,7 @@ public sealed partial class DicomViewerViewModel
     [RelayCommand]
     private void PopOutSidePanel()
     {
-        if (IsDisposed || SidePanelMode == SidePanelMode.PoppedOut) return;
+        if (IsDisposed || !CanPopOutSidePanel || SidePanelMode == SidePanelMode.PoppedOut) return;
         SidePanelMode = SidePanelMode.PoppedOut;
         SidePanelWindowRequested?.Invoke(this, EventArgs.Empty);
     }

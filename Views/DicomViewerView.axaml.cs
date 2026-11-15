@@ -18,13 +18,15 @@ public partial class DicomViewerView : UserControl
     public DicomViewerView()
     {
         InitializeComponent();
+        ViewerRibbonTabs.ShareNames(this);
+        RibbonTabs.PaneFocusRequested += (_, _) => FocusActivePane();
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnAnyPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ViewerFileDrop.Attach(this, () => Vm);
         // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
         PageBody.SizeChanged += (_, _) => UpdateSidePanelWidth();
         // The status line takes the room right of the ribbon tabs: it follows the ribbon's size and its tabs.
-        Ribbon.LayoutUpdated += (_, _) => UpdateStatusLineWidth();
+        RibbonTabs.Ribbon.LayoutUpdated += (_, _) => UpdateStatusLineWidth();
     }
 
     private const double StatusLineMinWidth = 60;
@@ -37,44 +39,20 @@ public partial class DicomViewerView : UserControl
     /// </summary>
     internal void UpdateStatusLineWidth()
     {
+        var ribbon = RibbonTabs.Ribbon;
         double tabsRight = 0;
-        foreach (var tab in Ribbon.GetVisualDescendants().OfType<TabItem>())
+        foreach (var tab in ribbon.GetVisualDescendants().OfType<TabItem>())
         {
             if (!tab.IsVisible || tab.Bounds.Width <= 0) continue;
-            if (tab.TranslatePoint(new Point(tab.Bounds.Width, 0), Ribbon) is { } p) tabsRight = Math.Max(tabsRight, p.X);
+            if (tab.TranslatePoint(new Point(tab.Bounds.Width, 0), ribbon) is { } p) tabsRight = Math.Max(tabsRight, p.X);
         }
         // The margin right of the line is the hide-ribbon button.
-        var available = Ribbon.Bounds.Width - tabsRight - StatusLine.Margin.Right - StatusLineGap;
+        var available = ribbon.Bounds.Width - tabsRight - StatusLine.Margin.Right - StatusLineGap;
         var visible = available >= StatusLineMinWidth;
         var maxWidth = visible ? Math.Min(StatusLineMaxWidth, available) : StatusLineMaxWidth;
         if (StatusLine.IsVisible != visible) StatusLine.IsVisible = visible;
         if (Math.Abs(StatusLine.MaxWidth - maxWidth) > 0.5) StatusLine.MaxWidth = maxWidth;
     }
-
-    /// <summary>Clicking a ribbon tab while the ribbon is hidden shows it again (also when the tab is already selected).</summary>
-    private void OnRibbonTapped(object? sender, TappedEventArgs e)
-    {
-        if (Vm is { IsRibbonMinimised: true } vm && (e.Source as Visual)?.FindAncestorOfType<TabItem>(includeSelf: true) is not null)
-            vm.IsRibbonMinimised = false;
-    }
-
-    /// <summary>Choosing a preset in the preset dropdown applies it, closes the dropdown and gives the active pane focus.</summary>
-    private void OnPresetChosen(object? sender, RoutedEventArgs e)
-    {
-        if (Vm is not { } vm || (sender as Control)?.DataContext is not PresetChoice choice) return;
-        vm.ApplyPresetCommand.Execute(choice.Preset);
-        PresetButton.Flyout?.Hide();
-        FocusActivePane();
-    }
-
-    /// <summary>Deleting a custom window/level preset keeps the dropdown open.</summary>
-    private void OnPresetDeleteClick(object? sender, RoutedEventArgs e)
-    {
-        if (Vm is { } vm && (sender as Control)?.DataContext is PresetChoice choice) vm.DeletePresetCommand.Execute(choice.Preset);
-    }
-
-    /// <summary>After a tool is chosen, the active pane takes focus, so arrows, the wheel and 1–6 work without another click.</summary>
-    private void OnToolTapped(object? sender, TappedEventArgs e) => FocusActivePane();
 
     internal void FocusActivePane()
     {
@@ -101,6 +79,7 @@ public partial class DicomViewerView : UserControl
             _watchedVm.SidePanelWindowRequested += OnSidePanelWindowRequested;
             _watchedVm.SidePanelWindowCloseRequested += OnSidePanelWindowCloseRequested;
         }
+        SidePanelHost.IsVisible = SidePanelWindow is null && (Vm?.ShowsSidePanel ?? true);
         UpdateSidePanelWidth();
     }
 
@@ -140,7 +119,7 @@ public partial class DicomViewerView : UserControl
         window.SidePanel = null;
         if (ReferenceEquals(SidePanelWindow, window)) SidePanelWindow = null;
         SidePanelHost.Child = SidePanel;
-        SidePanelHost.IsVisible = true;
+        SidePanelHost.IsVisible = Vm?.ShowsSidePanel ?? true;
         if (Vm is { SidePanelMode: SidePanelMode.PoppedOut } vm) vm.SidePanelMode = SidePanelMode.Docked;
         UpdateSidePanelWidth();
     }
@@ -189,18 +168,20 @@ public partial class DicomViewerView : UserControl
     {
         if (Vm is not { } vm || e.Source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown) return;
         var pane = vm.ActivePane;
+        // Arrows and digits act only without a modifier, so Ctrl+1/2/3 (a hosting page's tabs) and Ctrl+arrows pass through.
+        var plain = e.KeyModifiers == KeyModifiers.None;
         switch (e.Key)
         {
-            case Key.Up: pane.Step(-1); break;
-            case Key.Down: pane.Step(1); break;
-            case Key.PageUp: pane.Step(-10); break;
-            case Key.PageDown: pane.Step(10); break;
+            case Key.Up when plain: pane.Step(-1); break;
+            case Key.Down when plain: pane.Step(1); break;
+            case Key.PageUp when plain: pane.Step(-10); break;
+            case Key.PageDown when plain: pane.Step(10); break;
             case Key.Space: pane.ToggleCine(); break;
             case Key.T: vm.ShowImageText = !vm.ShowImageText; break;
             case Key.Escape: vm.Tool = ViewerTool.Pointer; break;
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;
-            case >= Key.D1 and <= Key.D6: pane.ApplyPreset(e.Key - Key.D0); break;
-            case >= Key.NumPad1 and <= Key.NumPad6: pane.ApplyPreset(e.Key - Key.NumPad0); break;
+            case >= Key.D1 and <= Key.D6 when plain: pane.ApplyPreset(e.Key - Key.D0); break;
+            case >= Key.NumPad1 and <= Key.NumPad6 when plain: pane.ApplyPreset(e.Key - Key.NumPad0); break;
             default:
                 // A tool's own key (P, Z, D, A, E, R, F, L, X; see ViewerShortcuts.ToolKeys), never with Ctrl, Alt, Shift or Win.
                 if (ViewerShortcuts.ToolFor(e.Key, e.KeyModifiers) is not { } tool) return;

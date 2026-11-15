@@ -68,7 +68,7 @@
                     Command="{Binding ToggleExpandSidePanelCommand}">
                 <LucideIcon Kind="ChevronRight" />
             </Button>
-            <Button Classes="Ghost IconButton" ToolTip.Tip="Pop out into its own window" IsVisible="{Binding !IsSidePanelPoppedOut}"
+            <Button Classes="Ghost IconButton" ToolTip.Tip="Pop out into its own window" IsVisible="{Binding ShowsPopOut}"
                     Command="{Binding PopOutSidePanelCommand}">
                 <LucideIcon Kind="ExternalLink" />
             </Button>

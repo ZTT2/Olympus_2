@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -114,5 +115,20 @@ public partial class DicomViewerWindow : ShadUI.Window
         await vm.OpenSavedAsync(series);
         if (sliceIndex is { } i) vm.ActivePane.ShowSlice(i, notify: false);
         if (compareWithBaseline) await vm.CompareWithBaselineCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>The options of a viewer that shows simulated images: read-only, nothing saved, for every account.</summary>
+    public static ViewerHostOptions SimulatedOptions => new(ReadOnly: true, SaveAnnotations: false);
+
+    /// <summary>
+    /// Opens simulated images (a reconstruction's folder or files) in a new read-only viewer window over the main
+    /// window (Open in DICOM Viewer, a unit's Simulated images). The window disposes its view model when it closes.
+    /// </summary>
+    public static async Task OpenSimulatedAsync(IReadOnlyList<string> paths)
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner }) return;
+        var vm = new DicomViewerViewModel(SimulatedOptions);
+        Show(owner, vm);
+        await vm.OpenSimulatedAsync(paths);
     }
 }

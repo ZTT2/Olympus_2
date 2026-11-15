@@ -171,6 +171,14 @@ public partial class HomeViewModel : PageViewModel
         Open(ApplicationPageNames.DicomViewer, "DICOM Viewer");
     }
 
+    /// <summary>Simulation: synthetic phantoms and simulated imaging (physicists and administrators; hidden from clients).</summary>
+    [RelayCommand]
+    private void GoToSimulation()
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open(ApplicationPageNames.Simulation, "Simulation");
+    }
+
     /// <summary>Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left.</summary>
     partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
     {

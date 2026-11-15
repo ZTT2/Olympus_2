@@ -146,6 +146,14 @@
             <SolidColorBrush x:Key="TabItemSelectedColor">#FF0E1416</SolidColorBrush>
             <SolidColorBrush x:Key="TabItemsBackgroundColor">#FF1F2B2E</SolidColorBrush>
 
+            <!-- Simulation: the ends and middle of the A − B difference map's diverging scale (blue, white, orange: colour-blind
+                 safe; ColorBrewer RdBu and PuOr ends). Colours, not brushes, so the colour bar's gradient and the image renderer
+                 can use them. No text sits on them (the colour bar's labels are MutedColor on the card); each end is >= 3:1 on
+                 the card, the inset surface and the window (ThemeSimulationTokenTests). The SIMULATED chip uses the Info pair. -->
+            <Color x:Key="DivergingLowColor">#FF4B9AD6</Color>
+            <Color x:Key="DivergingMidColor">#FFF2F2F2</Color>
+            <Color x:Key="DivergingHighColor">#FFE8903A</Color>
+
             <!-- Fluent accent (used by TreeDataGrid selection, focus rings, etc.). Without this Fluent
                  picks up the OS accent colour (blue on Windows) and breaks the theme. -->
             <Color x:Key="SystemAccentColor">#FF3F5357</Color>
@@ -293,6 +301,14 @@
             <SolidColorBrush x:Key="TabItemSelectedColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="TabItemsBackgroundColor">#FFE9EEEE</SolidColorBrush>
 
+            <!-- Simulation: the ends and middle of the A − B difference map's diverging scale (blue, white, orange: colour-blind
+                 safe; ColorBrewer RdBu and PuOr ends). Colours, not brushes, so the colour bar's gradient and the image renderer
+                 can use them. No text sits on them (the colour bar's labels are MutedColor on the card); each end is >= 3:1 on
+                 the card, the inset surface and the window (ThemeSimulationTokenTests). The SIMULATED chip uses the Info pair. -->
+            <Color x:Key="DivergingLowColor">#FF2166AC</Color>
+            <Color x:Key="DivergingMidColor">#FFF7F7F7</Color>
+            <Color x:Key="DivergingHighColor">#FFB35806</Color>
+
             <!-- Fluent accent (used by TreeDataGrid selection, focus rings, etc.). Without this Fluent
                  picks up the OS accent colour (blue on Windows) and breaks the theme. -->
             <Color x:Key="SystemAccentColor">#FF9AAAAD</Color>
@@ -331,6 +347,9 @@
     <!-- Line height of Body text in inputs (1.45 x FontSizeBody) and the least height of a text box or drop-down -->
     <x:Double x:Key="LineHeightBody">28</x:Double>
     <x:Double x:Key="InputMinHeight">44</x:Double>
+    <!-- The Teaching notebook's prose (Simulation, Phase 6B). The UI family for now, so the Notebook can move to a reading face
+    by changing this token alone. "Reading" here is reading text, not a test reading. -->
+    <FontFamily x:Key="FontFamilyReading">fonts:IBMPlexSans#IBM Plex Sans</FontFamily>
 
     <!-- ================= Spacing ================= -->
     <x:Double x:Key="SpaceXs">4</x:Double>
@@ -418,6 +437,22 @@
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- ===== Simulation (design task, steps 6.0a-6.0b) ===== -->
+    <!-- Thumbnail of a simulation worklist row (Border.WorklistThumbnail): about 40 px at the laptop size (0.6 scale), the mockup's 40 px -->
+    <x:Double x:Key="WorklistThumbnailSize">64</x:Double>
+    <!-- Least height of a worklist row: the thumbnail and its padding -->
+    <x:Double x:Key="WorklistRowMinHeight">80</x:Double>
+    <!-- One segment of a segmented control (RadioButton.Segment) -->
+    <Thickness x:Key="SegmentPadding">16,6</Thickness>
+    <x:Double x:Key="SegmentMinWidth">96</x:Double>
+    <!-- Inset of a Border.Segmented around its segments -->
+    <Thickness x:Key="SegmentedPadding">4</Thickness>
+    <!-- A recipe line part's padding and the gap around the dot between parts -->
+    <Thickness x:Key="RecipePartPadding">2,0</Thickness>
+    <Thickness x:Key="RecipeSeparatorMargin">8,0</Thickness>
+    <!-- The colour bar of a difference map (controls:ColourBar): the gradient strip's height and the narrowest bar -->
+    <x:Double x:Key="ColourBarHeight">20</x:Double>
+    <x:Double x:Key="ColourBarMinWidth">240</x:Double>
     <!-- Accent edge on the left of a selected grid row or list item (same width as the current sidebar page) -->
     <Thickness x:Key="SelectedRowEdgeThickness">3,0,0,0</Thickness>
     <!-- Gap either side of a divider between groups of toolbar buttons -->

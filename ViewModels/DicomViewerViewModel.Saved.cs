@@ -26,6 +26,27 @@ public sealed record ViewerHostOptions(bool ReadOnly, bool SaveAnnotations)
 {
     /// <summary>The DICOM Viewer page: everything allowed.</summary>
     public static readonly ViewerHostOptions Page = new(false, true);
+
+    /// <summary>
+    /// Hosted inside a page (the Simulation study screen) rather than in a viewer window: on top of what every hosted
+    /// viewer hides (the Series tab and import), the side panel's Pop out is hidden, also after a pop-out closes.
+    /// </summary>
+    public bool InPage { get; init; }
+
+    /// <summary>The viewer's own chrome: its ribbon and side panel (<see cref="ViewerChrome.Full"/>, the default) or neither.</summary>
+    public ViewerChrome Chrome { get; init; } = ViewerChrome.Full;
+}
+
+/// <summary>How much of its own chrome a hosted viewer shows.</summary>
+public enum ViewerChrome
+{
+    /// <summary>The ribbon (Home, Layout, Image), the status line and the side panel, as on the DICOM Viewer page.</summary>
+    Full,
+    /// <summary>
+    /// Panes only (the status line over them): a Simulation workspace places its own small toolbar and puts the side
+    /// panel in its drawer, so no node, cell or gantry shows a full viewer ribbon.
+    /// </summary>
+    Compact
 }
 
 // Saved image series in the viewer: opening them, saving their annotations, key images and baselines.
@@ -55,6 +76,18 @@ public sealed partial class DicomViewerViewModel
     public bool IsReadOnly => Options.ReadOnly;
 
     public bool CanEdit => !Options.ReadOnly;
+
+    /// <summary>The viewer's ribbon row (and its status line) is shown: the Full chrome.</summary>
+    public bool ShowsRibbon => Options.Chrome == ViewerChrome.Full;
+
+    /// <summary>The side panel sits beside the panes: the Full chrome (a Compact host places it itself).</summary>
+    public bool ShowsSidePanel => Options.Chrome == ViewerChrome.Full;
+
+    /// <summary>The side panel may pop out into its own window: everywhere but inside a page (<see cref="ViewerHostOptions.InPage"/>).</summary>
+    public bool CanPopOutSidePanel => !Options.InPage;
+
+    /// <summary>Pop out is offered: it may pop out and it is not out now. Stays hidden in a page, also after a pop-out closes.</summary>
+    public bool ShowsPopOut => CanPopOutSidePanel && !IsSidePanelPoppedOut;
 
     private bool CanSaveAnnotations => CanEdit && Options.SaveAnnotations;
 
@@ -93,6 +126,32 @@ public sealed partial class DicomViewerViewModel
         StatusText = missing > 0 ? MissingFilesMessage : null;
     }
 
+
+    /// <summary>The status line when the simulated images given to <see cref="OpenSimulatedAsync"/> hold no series.</summary>
+    public const string NoSimulatedImagesMessage = "No simulated images to show.";
+
+    /// <summary>
+    /// Shows simulated images (a reconstruction's folder or files) read-only in <paramref name="pane"/> (the active pane by
+    /// default): the series with the most frames. It goes around the DICOM Viewer page's refusal of simulated series, which
+    /// stays for the page's own import; so it is only for a read-only hosted viewer (the Simulation page, a viewer window).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The viewer can edit (simulated images are never edited).</exception>
+    public async Task OpenSimulatedAsync(IReadOnlyList<string> paths, ViewerPaneViewModel? pane = null)
+    {
+        if (!IsReadOnly || !IsHosted) throw new InvalidOperationException("Simulated images open only in a read-only hosted viewer.");
+        pane ??= ActivePane;
+        var scan = await DicomSeriesLoader.ScanAsync(paths, null, CancellationToken.None);
+        _tempFolders.AddRange(scan.TempFolders);
+        var series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+        if (series is null)
+        {
+            StatusText = NoSimulatedImagesMessage;
+            return;
+        }
+        if (ReferenceEquals(pane, ActivePane)) HostTitle = $"{series.Modality} · {series.Description} · SIMULATED";
+        pane.Load(series);
+        StatusText = null;
+    }
 
     private static string TitleFor(ImageSeries s)
     {

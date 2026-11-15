@@ -33,7 +33,7 @@ public class HomeSidebarTests
         ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
-        ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
+        ("DicomViewer", "DICOM Viewer"), ("Simulation", "Simulation"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
         ("ReportTemplates", "Report Templates"),
         ("ClientReportViewer", "Client Report Viewer"),
     ];
@@ -80,6 +80,7 @@ public class HomeSidebarTests
             (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
             (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),
             (home.GoToDicomViewerCommand, ApplicationPageNames.DicomViewer, "DICOM Viewer"),
+            (home.GoToSimulationCommand, ApplicationPageNames.Simulation, "Simulation"),
             (home.GoToResourcesCommand, ApplicationPageNames.Resource, "Resources"),
             (home.GoToTestSuitesCommand, ApplicationPageNames.TestSuites, "Test Suites"),
             (home.GoToReportTemplatesCommand, ApplicationPageNames.ReportTemplates, "Report Templates"),
@@ -137,6 +138,7 @@ public class HomeSidebarTests
         home.GoToEquipmentManagerCommand.Execute(null);
         home.GoToShieldingCommand.Execute(null);
         home.GoToDicomViewerCommand.Execute(null);
+        home.GoToSimulationCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
     }
 
@@ -174,7 +176,7 @@ public class HomeSidebarTests
         Assert.Single(items, i => i.IsChecked == true);
 
         // Every sidebar item's own command opens the page its route names.
-        Assert.Equal(13, items.Count);
+        Assert.Equal(14, items.Count);
         foreach (var item in items)
         {
             item.Command!.Execute(null);
@@ -247,7 +249,7 @@ public class HomeSidebarTests
     }
 
     [AvaloniaFact]
-    public void A_physicist_sees_eleven_pages_and_an_account_menu_without_Administration()
+    public void A_physicist_sees_twelve_pages_and_an_account_menu_without_Administration()
     {
         using var db = TestDatabase.Create();
         UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
@@ -260,7 +262,7 @@ public class HomeSidebarTests
         Assert.Equal(new[]
         {
             "Dashboard", "Boards", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
-            "DICOM Viewer", "Resources", "Client Report Viewer",
+            "DICOM Viewer", "Simulation", "Resources", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);

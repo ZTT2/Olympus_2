@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.StudyScreenView">
+
+    <!-- The study screen: the shared header (the same in every workspace, plan §3.4), the message of a Failed or
+         Interrupted study under it, then the WorkspaceSlot (the hosted viewer until step 6.12a puts a workspace there). -->
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
+        <KeyBinding Gesture="Meta+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
+    </UserControl.KeyBindings>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <Border x:Name="StudyHeader" Grid.Row="0" Classes="ScreenHeader">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Button x:Name="BackButton" Classes="Ghost" VerticalAlignment="Top" Command="{Binding BackCommand}"
+                        ToolTip.Tip="Back to the list of studies">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock Text="Back to Studies" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Name, status chip and SIMULATED chip; under them the recipe line -->
+                <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
+                        <TextBlock x:Name="StudyName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                        <Border x:Name="StateChip" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
+                                Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
+                                Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
+                                IsVisible="{Binding !IsMissing}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="{Binding Chip.Icon}" />
+                                <TextBlock Text="{Binding Chip.Label}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="SimulatedChip" Classes="StatusBadge Info"
+                                ToolTip.Tip="Simulated data: synthetic phantom images, not a clinical image">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="FlaskConical" />
+                                <TextBlock Text="SIMULATED" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <ItemsControl x:Name="RecipeLine" Classes="RecipeLine" ItemsSource="{Binding RecipeParts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecipePart">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="RecipeSeparator" Text="·" />
+                                    <Button Classes="Ghost RecipePart" ToolTip.Tip="{Binding Tip}"
+                                            Command="{Binding $parent[UserControl].((vm:StudyScreenViewModel)DataContext).OpenSetupSectionCommand}"
+                                            CommandParameter="{Binding Section}">
+                                        <TextBlock Text="{Binding Text}" />
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Focus Image · the Primary by state · the Workspace menu (step 6.12a) · ⋯ -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceSm}">
+                    <ToggleButton x:Name="FocusImageButton" Classes="Outline" IsChecked="{Binding IsFocusImage, Mode=TwoWay}"
+                                  ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Maximize2" />
+                            <TextBlock Text="Focus Image" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <Button x:Name="PrimaryButton" Classes="Primary" Content="{Binding PrimaryLabel}"
+                            Command="{Binding RunPrimaryCommand}" IsVisible="{Binding HasPrimary}" />
+                    <ContentControl x:Name="WorkspaceMenuSlot" />
+                    <Button x:Name="MoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
+                            IsVisible="{Binding HasMoreEntries}">
+                        <LucideIcon Kind="Ellipsis" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <ItemsControl ItemsSource="{Binding MoreEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StudyMenuEntry">
+                                                <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"
+                                                        Command="{Binding Command}" Content="{Binding Header}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+
+        <!-- Failed and Interrupted: the study's message under the header, the same in every workspace -->
+        <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning" Margin="{DynamicResource UnitTabInset}"
+                IsVisible="{Binding HasMessage}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                            Foreground="{DynamicResource WarningForegroundColor}" />
+                <TextBlock Classes="Body" Text="{Binding Message}" />
+            </StackPanel>
+        </Border>
+
+        <!-- WorkspaceSlot: the study's workspace; until step 6.12a, the hosted viewer (ViewLocator picks the view) -->
+        <ContentControl x:Name="WorkspaceSlot" Grid.Row="3" Margin="{DynamicResource UnitTabInset}" Content="{Binding Workspace}" />
+    </Grid>
+</UserControl>

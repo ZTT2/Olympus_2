@@ -113,6 +113,9 @@
     "FormulaNumberColor": "#FF5CE0A0",
     "FormulaStringColor": "#FFA8B5A0",
     "FormulaCommentColor": "#FF728E9C",
-    "FormulaErrorColor": "#FFF0607A"
+    "FormulaErrorColor": "#FFF0607A",
+    "DivergingLowColor": "#FF4B9AD6",
+    "DivergingMidColor": "#FFF2F2F2",
+    "DivergingHighColor": "#FFE8903A"
   }
 }

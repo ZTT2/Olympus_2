@@ -46,6 +46,7 @@ public partial class App : Application
         collection.AddTransient<FollowUpsViewModel>();
         collection.AddTransient<DicomViewerViewModel>();
         collection.AddTransient<Olympus_2.ViewModels.Boards.BoardsViewModel>();
+        collection.AddTransient<Olympus_2.ViewModels.Simulation.SimulationViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
@@ -66,6 +67,7 @@ public partial class App : Application
             ApplicationPageNames.DicomViewer => x.GetRequiredService<DicomViewerViewModel>(),
             ApplicationPageNames.ReportTemplates => x.GetRequiredService<ReportTemplatesViewModel>(),
             ApplicationPageNames.Boards => x.GetRequiredService<Olympus_2.ViewModels.Boards.BoardsViewModel>(),
+            ApplicationPageNames.Simulation => x.GetRequiredService<Olympus_2.ViewModels.Simulation.SimulationViewModel>(),
            
             _ => throw new InvalidOperationException()
             

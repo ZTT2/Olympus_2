@@ -1658,4 +1658,233 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+
+    <!-- ===== Simulation (design task, steps 6.0a-6.0b) =====
+         Nothing here is smaller than FontSizeCaption; long labels wrap (to a second line) or collapse to an icon with a
+         tooltip, never trim. Nothing animates. Each class renders in SimulationClassesRenderTests. -->
+
+    <!-- StatusBadge.Info: the SIMULATED chip (FlaskConical + "SIMULATED") and the Running state chip. The Info pair, no own
+         token: InfoForegroundColor on InfoBackgroundColor is >= 4.5:1 in every theme (ThemeContrastTests). -->
+    <Style Selector="Border.StatusBadge.Info">
+        <Setter Property="Background" Value="{DynamicResource InfoBackgroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Info TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Info LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+
+    <!-- Segmented control: a Border.Segmented around a horizontal StackPanel of RadioButton.Segment of one GroupName
+         (Physics quality "Preview | Realistic", Studies' modality chips). The checked segment takes the selected-row look
+         (AccentColor20 with an AccentColor edge); a long label wraps inside its segment. -->
+    <Style Selector="Border.Segmented">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource SegmentedPadding}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.Segmented > StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+    </Style>
+    <Style Selector="RadioButton.Segment">
+        <Setter Property="Padding" Value="{DynamicResource SegmentPadding}" />
+        <Setter Property="MinWidth" Value="{DynamicResource SegmentMinWidth}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_SegmentFace" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource SmCornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                      TextWrapping="Wrap" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.Segment:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+    </Style>
+    <Style Selector="RadioButton.Segment:checked">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="RadioButton.Segment TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <!-- Stage stepper (controls:StageStepper, an ItemsControl with the class StageStepper): each stage an icon and its
+         name (and percent while it runs), a chevron between stages, wrapping to a second line when narrow. Static icons
+         only; the state is in the icon and the tooltip as well as the colour. The items are hidden from screen readers:
+         the stepper's own name announces the current stage. -->
+    <Style Selector="ItemsControl.StageStepper">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <DataTemplate x:DataType="controls:StageStep">
+                <StackPanel Classes="StageStep" Classes.Done="{Binding IsDone}" Classes.Running="{Binding IsRunning}"
+                            Classes.Failed="{Binding IsFailed}" ToolTip.Tip="{Binding Tip}"
+                            AutomationProperties.AccessibilityView="Raw">
+                    <LucideIcon Classes="StageSeparator" Kind="ChevronRight" />
+                    <LucideIcon Classes="StageIcon" Kind="{Binding Icon}" />
+                    <TextBlock Text="{Binding Text}" />
+                </StackPanel>
+            </DataTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="StackPanel.StageStep">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+    </Style>
+    <Style Selector="StackPanel.StageStep TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.StageStep LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Done TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Done LucideIcon.StageIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Running TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Running LucideIcon.StageIcon">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Failed TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+    <Style Selector="StackPanel.StageStep.Failed LucideIcon.StageIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+    <Style Selector="ItemsControl.StageStepper ContentPresenter:nth-child(1) LucideIcon.StageSeparator">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Recipe line: the study header's sub-line naming what made the image (phantom · simulated unit · technique · quality).
+         An ItemsControl.RecipeLine of Button.Ghost.RecipePart, each part a link that opens Set-up at its section, a
+         TextBlock.RecipeSeparator before every part but the first; parts wrap to the next line, never trim. -->
+    <Style Selector="ItemsControl.RecipeLine">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" LineSpacing="{DynamicResource SpaceXs}" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.RecipePart">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource RecipePartPadding}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.RecipePart TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.RecipePart:pointerover TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="TextBlock.RecipeSeparator">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource RecipeSeparatorMargin}" />
+    </Style>
+    <Style Selector="ItemsControl.RecipeLine ContentPresenter:nth-child(1) TextBlock.RecipeSeparator">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Jobs indicator: the shell's "Simulation 42 %" pill (Info tone) that opens the jobs flyout. .Compact collapses it
+         to the flask icon; its tooltip then carries the text. -->
+    <Style Selector="Button.JobsIndicator">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="Background" Value="{DynamicResource InfoBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InfoColor60}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.JobsIndicator TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.JobsIndicator LucideIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+    <Style Selector="Button.JobsIndicator.Compact TextBlock">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- Worklist row (Studies, Phantoms, Simulated Units): Border.WorklistRow around a grid of a Border.WorklistThumbnail,
+         the name (ItemTitle) over its detail (Secondary), the status chip and the date; text wraps, never trims. -->
+    <Style Selector="Border.WorklistRow">
+        <Setter Property="MinHeight" Value="{DynamicResource WorklistRowMinHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.WorklistRow TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextTrimming" Value="None" />
+    </Style>
+    <Style Selector="Border.WorklistThumbnail">
+        <Setter Property="Width" Value="{DynamicResource WorklistThumbnailSize}" />
+        <Setter Property="Height" Value="{DynamicResource WorklistThumbnailSize}" />
+        <Setter Property="Background" Value="{DynamicResource ImageViewportBackgroundColor}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Colour bar (controls:ColourBar) of an A − B map: the diverging strip (drawn by the control from the Diverging*
+         colours) over its low, middle and high labels in Caption muted text on the card; no text sits on the colours. -->
+    <Style Selector="controls|ColourBar">
+        <Setter Property="MinWidth" Value="{DynamicResource ColourBarMinWidth}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*" RowSpacing="{DynamicResource SpaceXs}">
+                    <Border Name="PART_Bar" Grid.ColumnSpan="3" Height="{DynamicResource ColourBarHeight}"
+                            CornerRadius="{DynamicResource SmCornerRadius}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="ColourBarLabel" TextAlignment="Left" Text="{TemplateBinding LowLabel}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="ColourBarLabel" TextAlignment="Center" Text="{TemplateBinding MidLabel}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="ColourBarLabel" TextAlignment="Right" Text="{TemplateBinding HighLabel}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TextBlock.ColourBarLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
 </Styles>
