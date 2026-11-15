@@ -56,7 +56,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:StudyRow">
                                 <Border Classes="WorklistRow">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding ThumbnailName}">
                                             <Panel>
                                                 <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeMd}"
@@ -78,7 +78,15 @@
                                                 <TextBlock Text="{Binding Chip.Label}" />
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Created}" />
+                                        <Border Grid.Column="3" Classes="StatusBadge Neutral" IsVisible="{Binding RawDataNotOnThisComputer}"
+                                                AutomationProperties.Name="{x:Static vm:StudyRow.RawDataNotOnThisComputerText}"
+                                                ToolTip.Tip="Its reconstructions open; a new reconstruction needs Acquire Again">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CloudOff" />
+                                                <TextBlock Text="{x:Static vm:StudyRow.RawDataNotOnThisComputerText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Grid.Column="4" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Created}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -126,7 +134,16 @@
                     <!-- Storage footer and the quota warning -->
                     <Border x:Name="StorageFooter" Grid.Row="2" Classes="SectionFooter">
                         <StackPanel Spacing="{DynamicResource SpaceSm}">
-                            <TextBlock x:Name="StorageLine" Classes="Hint" TextWrapping="Wrap" Text="{Binding StorageText}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock x:Name="StorageLine" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StorageText}" />
+                                <Button x:Name="DeleteRawDataButton" Grid.Column="1" Classes="Outline" Command="{Binding DeleteRawDataCommand}"
+                                        ToolTip.Tip="Delete the selected study's raw data from this computer; its reconstructions stay">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="HardDrive" />
+                                        <TextBlock Text="Delete Raw Data…" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                             <Border x:Name="QuotaWarningCallout" Classes="Callout Warning" IsVisible="{Binding HasQuotaWarning}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"

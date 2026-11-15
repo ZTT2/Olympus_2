@@ -54,7 +54,7 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     public BulkObservableCollection<StudyRow> Studies { get; } = new();
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(DeleteCommand), nameof(DeleteRawDataCommand))]
     [NotifyPropertyChangedFor(nameof(HasSelectedStudy))]
     private StudyRow? _selectedStudy;
 
@@ -95,7 +95,13 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     /// <summary>The thumbnails being drawn after the last read (tests await it).</summary>
     public Task ThumbnailsTask { get; private set; } = Task.CompletedTask;
 
-    private sealed record ReadResult(List<StudyRow> Rows, string Storage, string? QuotaWarning);
+    /// <summary>The footer's folder sizes being worked out off the UI thread after the last read (tests await it).</summary>
+    public Task SizesTask { get; private set; } = Task.CompletedTask;
+
+    private int _sizesVersion;
+
+    /// <summary>The list and the sizes the database knows (reconstructions, raw data); the folder walk is <see cref="SizesTask"/>.</summary>
+    private sealed record ReadResult(List<StudyRow> Rows, long ReconstructionBytes, long RawBytes);
 
     /// <summary>Reads the studies again (F5), keeping the selected one selected.</summary>
     [RelayCommand]
@@ -113,12 +119,49 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
             rawBytes += study.RawBytes;
             var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();
             var folder = shown is null ? null : store.ReconstructionFolder(shown.Uid);
-            rows.Add(new StudyRow(study, reconstructions, folder is not null && Directory.Exists(folder) ? folder : null));
+            var rawHere = study.State != SimulatedStudyState.Complete || !store.RawDataNotOnThisComputer(study.Uid);
+            rows.Add(new StudyRow(study, reconstructions, folder is not null && Directory.Exists(folder) ? folder : null, rawHere));
         }
-        var count = rows.Count == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{rows.Count} studies");
-        var total = store.CacheSizeBytes() + reconstructionBytes;
-        var storage = $"{count} · {SimulationSizes.Size(total)} · raw data {SimulationSizes.Size(rawBytes)} (not backed up)";
-        return new ReadResult(rows, storage, store.QuotaWarning(GlobalConfig.simulationCacheQuotaBytes));
+        return new ReadResult(rows, reconstructionBytes, rawBytes);
+    }
+
+    /// <summary>"14 studies · 3.2 GB · raw data 1.1 GB (not backed up)": size = simulation cache plus reconstructions.</summary>
+    internal static string StorageLine(int studies, long cacheBytes, long reconstructionBytes, long rawBytes)
+    {
+        var count = studies == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{studies} studies");
+        return $"{count} · {SimulationSizes.Size(cacheBytes + reconstructionBytes)} · raw data {SimulationSizes.Size(rawBytes)} (not backed up)";
+    }
+
+    /// <summary>
+    /// Walks the simulation cache on the thread pool (it can hold tens of thousands of stage files) and then shows the footer and
+    /// the quota warning; a later read wins.
+    /// </summary>
+    private async Task RefreshSizesAsync(int studies, long reconstructionBytes, long rawBytes)
+    {
+        var version = ++_sizesVersion;
+        var store = SimulationStore.Default;
+        var quota = GlobalConfig.simulationCacheQuotaBytes;
+        var (cache, warning) = await Task.Run(() => CacheSizes(store, quota));
+        if (_disposed || version != _sizesVersion) return;
+        StorageText = StorageLine(studies, cache, reconstructionBytes, rawBytes);
+        QuotaWarning = warning;
+    }
+
+    private static (long Cache, string? Warning) CacheSizes(SimulationStore store, long quota)
+    {
+        try
+        {
+            return (store.CacheSizeBytes(), store.QuotaWarning(quota));
+        }
+        catch (IOException e)
+        {
+            LogService.Warn("Could not work out the size of the simulation cache", e);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            LogService.Warn("Could not work out the size of the simulation cache", e);
+        }
+        return (0L, null);
     }
 
     private void ApplyStudies(ReadResult result)
@@ -131,8 +174,9 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         var selected = SelectedStudy?.Id;
         var old = _all;
         _all = result.Rows;
-        StorageText = result.Storage;
-        QuotaWarning = result.QuotaWarning;
+        var count = _all.Count == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{_all.Count} studies");
+        if (string.IsNullOrEmpty(StorageText)) StorageText = $"{count} · working out the size…";
+        SizesTask = RefreshSizesAsync(_all.Count, result.ReconstructionBytes, result.RawBytes);
         ApplyFilter(selected);
         foreach (var row in old) row.Dispose();
         ThumbnailsTask = DrawThumbnailsAsync(_all);
@@ -200,6 +244,40 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
             .WithCancelButton("Cancel", () => _dialog.Close(false))
             .Dismissible()
             .Show();
+    }
+
+    private bool CanDeleteRawData() => SelectedStudy is { CanDeleteRawData: true };
+
+    /// <summary>
+    /// Delete Raw Data… (the footer): the selected Complete study's raw data leaves this computer after asking; its reconstructions
+    /// stay and open, and it shows "Raw data not on this computer".
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDeleteRawData))]
+    private void DeleteRawData()
+    {
+        if (SelectedStudy is not { CanDeleteRawData: true } row) return;
+        if (_dialog is null)
+        {
+            DeleteRawDataNow(row);
+            return;
+        }
+        var size = row.Study.RawBytes > 0 ? $" It frees about {SimulationSizes.Size(row.Study.RawBytes)}." : string.Empty;
+        _dialog.CreateDialog($"Delete the raw data of \"{row.Name}\"?",
+                "Its reconstructions stay and still open. A new reconstruction will need Acquire Again." + size)
+            .WithPrimaryButton("Delete Raw Data", () =>
+            {
+                DeleteRawDataNow(row);
+                _dialog.Close(true);
+            }, DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => _dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    private void DeleteRawDataNow(StudyRow row)
+    {
+        if (Try("Simulation", () => SimulationManager.DeleteRawData(row.Id), "Raw data deleted. The reconstructions stay.",
+                "Could not delete the raw data.")) Reload();
     }
 
     private void DeleteNow(StudyRow row)

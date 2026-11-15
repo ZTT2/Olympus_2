@@ -1,0 +1,240 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus.Simulation.Phantoms;
+using Olympus_2.Models.Simulation;
+using Olympus_2.Services;
+using Olympus_2.Services.Simulation;
+using ShadUI;
+
+namespace Olympus_2.ViewModels.Simulation;
+
+/// <summary>
+/// The Simulation page's Phantoms tab (plan §3.5): the built-in synthetic phantoms (read-only, "Built-in") and your own, as worklist
+/// rows with an axial thumbnail; a preview pane with three slices (axial, coronal, sagittal) and facts; the Primary by selection —
+/// Edit a Copy (a built-in) or Open (yours), both opening the generator parameters form — and Delete for your own. A child view
+/// model (D52): its dialogs go through the page's <see cref="DialogManager"/>, its toasts through <c>notify</c>.
+/// </summary>
+public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
+{
+    public const string BuiltInHint = "Built-in phantoms can't be changed. Edit a Copy saves your own phantom.";
+
+    private readonly Action<string, string, bool>? _notify;
+    private readonly DialogManager? _dialog;
+    private int _previewVersion;
+    private bool _disposed;
+
+    /// <param name="notify">Where toasts go.</param>
+    /// <param name="dialog">The page's dialogs (the generator parameters form, Delete); without one, Delete deletes at once (tests).</param>
+    public PhantomsTabViewModel(Action<string, string, bool>? notify = null, DialogManager? dialog = null)
+    {
+        _notify = notify;
+        _dialog = dialog;
+        Reload();
+    }
+
+    /// <summary>Built-ins first (registry order), then your own (by name).</summary>
+    public BulkObservableCollection<PhantomRow> Phantoms { get; } = new();
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PrimaryCommand), nameof(DeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedPhantom), nameof(PrimaryLabel), nameof(PrimaryTip), nameof(IsBuiltInSelected))]
+    private PhantomRow? _selectedPhantom;
+
+    public bool HasSelectedPhantom => SelectedPhantom is not null;
+
+    public bool IsBuiltInSelected => SelectedPhantom?.IsBuiltIn ?? false;
+
+    /// <summary>The Primary by selection: Edit a Copy for a built-in, Open for your own.</summary>
+    public string PrimaryLabel => SelectedPhantom is { IsBuiltIn: false } ? "Open" : "Edit a Copy";
+
+    public string PrimaryTip => SelectedPhantom is { IsBuiltIn: false }
+        ? "Open the phantom's generator parameters (Enter)"
+        : "Save a copy of the built-in phantom with your own generator parameters (Enter)";
+
+    public string PhantomSummary => Phantoms.Count == 1 ? "1 phantom" : $"{Phantoms.Count} phantoms";
+
+    /// <summary>The three slices of the selected phantom (axial, coronal, sagittal), or null until drawn.</summary>
+    [ObservableProperty] private Bitmap? _axialImage;
+
+    [ObservableProperty] private Bitmap? _coronalImage;
+
+    [ObservableProperty] private Bitmap? _sagittalImage;
+
+    /// <summary>The thumbnails being drawn after the last read and the preview of the selection (tests await them).</summary>
+    public Task ThumbnailsTask { get; private set; } = Task.CompletedTask;
+
+    public Task PreviewTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>A phantom the generator parameters form saved (the page's New Study offers it next).</summary>
+    public event EventHandler<int>? PhantomSaved;
+
+    /// <summary>Reads the phantoms again (F5), keeping the selected one selected.</summary>
+    [RelayCommand]
+    public void Reload() => _ = Loading.Run("synthetic phantoms", ReadPhantoms, ApplyPhantoms);
+
+    private static List<PhantomRow> ReadPhantoms()
+    {
+        var registry = BuiltInDefinitions.Phantoms;
+        var rows = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal).Select(registry.Latest)
+            .Select(p => new PhantomRow(p, PhantomJson.Write(p))).ToList();
+        foreach (var saved in PhantomManager.All())
+        {
+            if (Readable(saved) is { } definition) rows.Add(new PhantomRow(definition, saved.DefinitionJson, saved));
+        }
+        return rows;
+    }
+
+    private static PhantomDefinition? Readable(Phantom saved)
+    {
+        try
+        {
+            return PhantomJson.Read(saved.DefinitionJson);
+        }
+        catch (InvalidDataException e)
+        {
+            return NotListed(saved.Name, e);
+        }
+        catch (JsonException e)
+        {
+            return NotListed(saved.Name, e);
+        }
+        catch (SchemaVersionException e)
+        {
+            return NotListed(saved.Name, e);
+        }
+    }
+
+    private static PhantomDefinition? NotListed(string name, Exception e)
+    {
+        LogService.Warn($"The saved phantom '{name}' can't be read by this version and is not listed", e);
+        return null;
+    }
+
+    private void ApplyPhantoms(List<PhantomRow> rows)
+    {
+        if (_disposed)
+        {
+            foreach (var row in rows) row.Dispose();
+            return;
+        }
+        var keep = SelectedPhantom is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
+        var old = Phantoms.ToList();
+        Phantoms.ReplaceAll(rows);
+        SelectedPhantom = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2));
+        OnPropertyChanged(nameof(PhantomSummary));
+        foreach (var row in old) row.Dispose();
+        ThumbnailsTask = DrawThumbnailsAsync(rows);
+    }
+
+    /// <summary>Selects the saved phantom <paramref name="phantomId"/>.</summary>
+    public void Select(int phantomId) => SelectedPhantom = Phantoms.FirstOrDefault(r => r.Saved?.Id == phantomId) ?? SelectedPhantom;
+
+    private bool CanRunPrimary() => SelectedPhantom?.Parametric is not null;
+
+    /// <summary>Edit a Copy (a built-in) or Open (yours): the generator parameters form; Save makes or changes your phantom.</summary>
+    [RelayCommand(CanExecute = nameof(CanRunPrimary))]
+    private void Primary()
+    {
+        if (SelectedPhantom is not { Parametric: { } model } row || _dialog is null) return;
+        var form = new GeneratorParametersViewModel(_dialog, model, row.Definition, row.Saved);
+        _dialog.CreateDialog(form)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                if (form.SavedPhantomId is not { } id) return;
+                Reload();
+                Select(id);
+                PhantomSaved?.Invoke(this, id);
+            })
+            .Show();
+    }
+
+    private bool CanDelete() => SelectedPhantom is { IsBuiltIn: false };
+
+    /// <summary>Deletes your selected phantom after asking (Delete key, the toolbar's Delete); a built-in can't be deleted.</summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private void Delete()
+    {
+        if (SelectedPhantom is not { Saved: { } saved }) return;
+        if (_dialog is null)
+        {
+            DeleteNow(saved);
+            return;
+        }
+        _dialog.CreateDialog($"Delete the phantom \"{saved.Name}\"?",
+                "Studies that used it keep their own copy of it, so they still open and can be acquired again. This can't be undone.")
+            .WithPrimaryButton("Delete", () =>
+            {
+                DeleteNow(saved);
+                _dialog.Close(true);
+            }, DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => _dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    private void DeleteNow(Phantom saved)
+    {
+        if (Try("Phantoms", () => PhantomManager.Delete(saved.Id), "Phantom deleted", "Could not delete the phantom.")) Reload();
+    }
+
+    partial void OnSelectedPhantomChanged(PhantomRow? value) => PreviewTask = ShowPreviewAsync(value);
+
+    /// <summary>Draws the selection's three slices on the thread pool (from the cache when there); a later selection wins.</summary>
+    private async Task ShowPreviewAsync(PhantomRow? row)
+    {
+        var version = ++_previewVersion;
+        SetPreview(null, null, null);
+        if (row is null) return;
+        var store = SimulationStore.Default;
+        var axial = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Axial);
+        var coronal = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Coronal);
+        var sagittal = await SimulationThumbnails.PhantomSliceAsync(store, row.Json, PhantomSliceOrientation.Sagittal);
+        if (_disposed || version != _previewVersion) return;
+        SetPreview(Load(axial), Load(coronal), Load(sagittal));
+    }
+
+    private static Bitmap? Load(string? path) => path is null ? null : StudiesTabViewModel.LoadBitmap(path);
+
+    private void SetPreview(Bitmap? axial, Bitmap? coronal, Bitmap? sagittal)
+    {
+        var old = new[] { AxialImage, CoronalImage, SagittalImage };
+        AxialImage = axial;
+        CoronalImage = coronal;
+        SagittalImage = sagittal;
+        foreach (var bitmap in old) bitmap?.Dispose();
+    }
+
+    private async Task DrawThumbnailsAsync(IReadOnlyList<PhantomRow> rows)
+    {
+        var store = SimulationStore.Default;
+        foreach (var row in rows)
+        {
+            var path = await SimulationThumbnails.PhantomThumbnailAsync(store, row.Json);
+            if (_disposed || !Phantoms.Contains(row)) return;
+            if (path is not null) row.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
+        }
+    }
+
+    protected override void NotifyUser(string title, string message, bool success = true)
+    {
+        if (_notify is not null) _notify(title, message, success);
+        else base.NotifyUser(title, message, success);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _previewVersion++;
+        foreach (var row in Phantoms) row.Dispose();
+        SetPreview(null, null, null);
+    }
+}

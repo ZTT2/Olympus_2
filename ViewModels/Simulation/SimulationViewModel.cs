@@ -27,7 +27,11 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         PageName = ApplicationPageNames.Simulation;
         Dialog = new DialogManager();
         Dialog.Register<NewStudyView, NewStudyViewModel>();
+        Dialog.Register<GeneratorParametersView, GeneratorParametersViewModel>();
+        Dialog.Register<EditSimulatedUnitView, EditSimulatedUnitViewModel>();
         Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog);
+        Phantoms = new PhantomsTabViewModel(NotifyUser, Dialog);
+        Units = new SimulatedUnitsTabViewModel(NewStudy, NotifyUser, Dialog);
     }
 
     [ObservableProperty] private ToastManager _toast = new();
@@ -43,6 +47,12 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     /// <summary>The Studies tab: the list, its preview pane and its storage footer.</summary>
     public StudiesTabViewModel Studies { get; }
 
+    /// <summary>The Phantoms tab: built-in and your own synthetic phantoms, Edit a Copy and the generator parameters form.</summary>
+    public PhantomsTabViewModel Phantoms { get; }
+
+    /// <summary>The Simulated Units tab: built-in and your own simulated units and the Edit Simulated Unit dialog.</summary>
+    public SimulatedUnitsTabViewModel Units { get; }
+
     /// <summary>The study on screen, or null while the tabs are shown.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStudyOpen))]
@@ -54,7 +64,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     public void Open(int studyId)
     {
         CloseStudy();
-        var study = new StudyScreenViewModel(studyId, NotifyUser);
+        var study = new StudyScreenViewModel(studyId, NotifyUser, dialog: Dialog);
         study.BackRequested += OnBackRequested;
         study.OpenStudyRequested += OnOpenStudyRequested;
         OpenStudy = study;
@@ -113,5 +123,6 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     {
         CloseStudy();
         Studies.Dispose();
+        Phantoms.Dispose();
     }
 }

@@ -79,7 +79,14 @@ public static class CtdiPhantoms
         };
     }
 
-    private static PhantomDefinition Build(string key, string name, double diameterMm, double lengthMm)
+    private static PhantomDefinition Build(string key, string name, double diameterMm, double lengthMm) =>
+        Build(key, name, diameterMm, lengthMm, HoleDiameterMm);
+
+    /// <summary>
+    /// A CTDI-style phantom of any size (the generator parameters form): <paramref name="diameterMm"/> and <paramref name="lengthMm"/>
+    /// of PMMA with five air holes of <paramref name="holeDiameterMm"/> placed as in the built-ins.
+    /// </summary>
+    public static PhantomDefinition Build(string key, string name, double diameterMm, double lengthMm, double holeDiameterMm)
     {
         var regions = new List<PhantomRegion>
         {
@@ -88,11 +95,11 @@ public static class CtdiPhantoms
         for (int h = 0; h < HoleNames.Count; h++)
         {
             (double x, double y) = HoleCentreMm(h, diameterMm);
-            regions.Add(new PhantomRegion("hole/" + HoleNames[h], CylinderSpec.Circular(HoleDiameterMm, lengthMm, TransformSpec.At(x, y, 0.0)),
+            regions.Add(new PhantomRegion("hole/" + HoleNames[h], CylinderSpec.Circular(holeDiameterMm, lengthMm, TransformSpec.At(x, y, 0.0)),
                 BuiltInMaterials.Air.Key, HolePriority));
         }
         string description = FormattableString.Invariant(
-            $"A {diameterMm:0} mm diameter, {lengthMm:0} mm long PMMA cylinder centred on the origin, axis along z, with {HoleDiameterMm} mm air-filled holes at the centre and {PeripheralDepthMm:0} mm below the surface at the clock positions 12, 3, 6 and 9 (ICRU Report 87 section 4.2.1; AAPM Report 96 section 3.2). The air in a hole is the cavity of a {ChamberLengthMm:0} mm pencil chamber.");
+            $"A {diameterMm:0} mm diameter, {lengthMm:0} mm long PMMA cylinder centred on the origin, axis along z, with {holeDiameterMm} mm air-filled holes at the centre and {PeripheralDepthMm:0} mm below the surface at the clock positions 12, 3, 6 and 9 (ICRU Report 87 section 4.2.1; AAPM Report 96 section 3.2). The air in a hole is the cavity of a {ChamberLengthMm:0} mm pencil chamber.");
         return new PhantomDefinition(PhantomJson.CurrentSchemaVersion, key, 1, name, description, [new PhantomModule("CTDI phantom", regions)]);
     }
 }

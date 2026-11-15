@@ -32,6 +32,11 @@ public sealed class SimulationCommands
             new("Dismiss the workspace hint", study.DismissLayoutHintCommand, Always),
             new("Study browser: expand or collapse", study.ToggleStudyBrowserCommand, Always),
             new("Study browser: open a study", study.OpenBrowserStudyCommand, Always),
+            // The study actions of the ⋯ menu (steps 6.9b, 6.10a); a state that refuses one disables it or says why.
+            new("Open in DICOM Viewer", study.OpenInDicomViewerCommand, Always),
+            new("Rename", study.StartRenameCommand, Always),
+            new("Duplicate", study.DuplicateCommand, Always),
+            new("Delete", study.DeleteCommand, Always),
         ];
     }
 

@@ -23,6 +23,12 @@ public sealed record PhantomRegion(string Id, SolidSpec Solid, string MaterialKe
     public double EffectiveDensityScale => DensityScale ?? 1.0;
 }
 
+/// <summary>
+/// How a synthetic phantom was made with the generator parameters form: the <c>key@version</c> of the built-in it is based on and the
+/// parameter values as invariant text, keyed by parameter id (<see cref="Generators.GeneratorParameter.Id"/>).
+/// </summary>
+public sealed record PhantomGeneratorRecipe(string BasedOn, IReadOnlyDictionary<string, string> Values);
+
 /// <summary>A named group of phantom regions, e.g. one 40 mm module of the ACR CT phantom.</summary>
 public sealed record PhantomModule(string Name, IReadOnlyList<PhantomRegion> Regions);
 
@@ -34,6 +40,12 @@ public sealed record PhantomDefinition(int SchemaVersion, string Key, int Versio
 {
     /// <summary>Material outside every region.</summary>
     public string WorldMaterialKey { get; init; } = "air-dry";
+
+    /// <summary>
+    /// For a synthetic phantom made with the generator parameters form: the built-in it was copied from and the values entered
+    /// (<see cref="Generators.ParametricPhantoms"/>), so the form can open it again; null for a built-in (and left out of its JSON).
+    /// </summary>
+    public PhantomGeneratorRecipe? Generator { get; init; }
 
     /// <summary>The registry key, <c>key@version</c>.</summary>
     [JsonIgnore]

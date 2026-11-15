@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Services.Simulation;
 using Olympus_2.ViewModels.Simulation.Workspaces;
+using ShadUI;
 
 namespace Olympus_2.ViewModels.Simulation;
 
@@ -29,16 +30,20 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <param name="studyId">The simulated study shown.</param>
     /// <param name="notify">Where toasts go (the page's toast host).</param>
     /// <param name="settings">The signed-in account's simulation settings; read from <see cref="UserSimulationSettingsManager"/> when null.</param>
-    public StudyScreenViewModel(int studyId, Action<string, string, bool>? notify = null, UserSimulationSettings? settings = null)
+    /// <param name="dialog">The page's dialogs (Delete asks first); without one, Delete deletes at once (tests).</param>
+    public StudyScreenViewModel(int studyId, Action<string, string, bool>? notify = null, UserSimulationSettings? settings = null,
+        DialogManager? dialog = null)
     {
         StudyId = studyId;
         _notify = notify;
+        _dialog = dialog;
         Viewer = new DicomViewerViewModel(HostedViewerOptions);
         _settings = settings ?? UserSimulationSettingsManager.Get();
         _workspace = WorkspaceViewModel.For(_settings.Layout, this);
         _showLayoutHint = !_settings.LayoutHintSeen;
         WorkspaceChoices = SimulationLayouts.All.Select(l => new WorkspaceChoice(l, l == _settings.Layout, SwitchWorkspaceCommand)).ToList();
         MoreEntries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasMoreEntries));
+        AddActionEntries();
         Commands = new SimulationCommands(this);
         _ = Load();
     }
@@ -69,6 +74,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>True when the study no longer exists (deleted elsewhere).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary))]
+    [NotifyCanExecuteChangedFor(nameof(StartRenameCommand), nameof(DuplicateCommand), nameof(DeleteCommand))]
     private bool _isMissing;
 
     /// <summary>The Set-up section a recipe part asked for (the Set-up panel, step 6.5a, opens it).</summary>
@@ -109,17 +115,17 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         return Loading.Run("the simulated study", () => Read(id), Apply);
     }
 
-    private sealed record ReadResult(SimulatedStudy? Study, string? Folder, IReadOnlyList<StudyRow> Browser);
+    private sealed record ReadResult(SimulatedStudy? Study, string? Folder, string ReconstructionName, IReadOnlyList<StudyRow> Browser);
 
     private static ReadResult Read(int id)
     {
         var browser = SimulationManager.All().Select(StudyRow.From).ToList();
         var study = SimulationManager.Get(id);
-        if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, browser);
+        if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, string.Empty, browser);
         var reconstructions = SimulationManager.Reconstructions(id);
         var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();
         var folder = shown is null ? null : SimulationStore.Default.ReconstructionFolder(shown.Uid);
-        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, browser);
+        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, shown?.Name ?? string.Empty, browser);
     }
 
     private void Apply(ReadResult result)
@@ -139,6 +145,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         Message = study.Error;
         RecipeParts.ReplaceAll(StudyStates.RecipeOf(study));
         RunPrimaryCommand.NotifyCanExecuteChanged();
+        ApplyActions(study, result.Folder, result.ReconstructionName);
         if (result.Folder is { } folder) ViewerTask = Viewer.OpenSimulatedAsync([folder]);
     }
 
@@ -150,6 +157,8 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     {
         if (!HasPrimary) return;
         PrimaryRequested?.Invoke(this, Primary);
+        // Export DICOM… is this screen's own action (step 6.10a); the job steps handle the others.
+        if (Primary == StudyPrimary.ExportDicom && ExportDicomCommand.CanExecute(null)) ExportDicomCommand.Execute(null);
     }
 
     /// <summary>A recipe part was chosen: open Set-up at its section.</summary>
@@ -165,6 +174,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         if (_disposed) return;
+        DisposeActions();
         _disposed = true;
         Viewer.Dispose();
     }

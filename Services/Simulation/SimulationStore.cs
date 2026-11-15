@@ -227,6 +227,37 @@ public sealed class SimulationStore
         foreach (var uid in reconstructionUids) DeleteReconstructionFolder(uid);
     }
 
+    /// <summary>The size of the reconstructions under Assets (<see cref="StudiesRoot"/>, backed up with the assets), bytes.</summary>
+    public long ReconstructionsSizeBytes() => FolderBytes(StudiesRoot);
+
+    /// <summary>The sentence Clear Cache refuses with while a simulation job is queued or running (it holds stage results).</summary>
+    public const string ClearCacheBusyMessage = "A simulation is running. Wait for it to finish, or cancel it, then clear the cache.";
+
+    /// <summary>
+    /// Clear Cache (Settings › Simulation): deletes the stage results, thumbnails and stage previews, all of which are made again
+    /// when needed. Raw data (Delete Raw Data… per study) and the reconstructions under Assets are never touched. Refused while a
+    /// simulation job exists. Returns the bytes freed; a file that can't be deleted is logged and left.
+    /// </summary>
+    /// <exception cref="SimulationStorageException">A simulation job is queued or running.</exception>
+    public long ClearCache()
+    {
+        if (SimulationJobs.Jobs.Count > 0) throw new SimulationStorageException(ClearCacheBusyMessage);
+        var before = CacheSizeBytes();
+        TryDelete(StagesRoot, "stage cache");
+        TryDelete(ThumbnailsRoot, "thumbnails folder");
+        TryDelete(Path.Combine(CacheRoot, PreviewsFolderName), "stage previews folder");
+        var freed = before - CacheSizeBytes();
+        LogService.Info($"Simulation cache cleared: {Gb(freed)} freed.");
+        return freed;
+    }
+
+    /// <summary>After Delete Raw Data… committed: the study's raw data folder and stage previews. Failures are logged.</summary>
+    public void DeleteRawData(string studyUid)
+    {
+        TryDelete(RawDataFolder(studyUid), "raw data folder");
+        TryDelete(PreviewsFolder(studyUid), "stage previews folder");
+    }
+
     /// <summary>After a reconstruction's row was deleted: its folder. A failure is logged.</summary>
     public void DeleteReconstructionFolder(string reconstructionUid) => TryDelete(ReconstructionFolder(reconstructionUid), "reconstruction folder");
 

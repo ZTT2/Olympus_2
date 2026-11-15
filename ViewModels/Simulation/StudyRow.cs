@@ -14,10 +14,13 @@ namespace Olympus_2.ViewModels.Simulation;
 /// </summary>
 public sealed partial class StudyRow : ObservableObject, IDisposable
 {
-    public StudyRow(SimulatedStudy study, IReadOnlyList<SimulationReconstruction>? reconstructions = null, string? reconstructionFolder = null)
+    /// <param name="rawDataOnComputer">The study's raw data file is in this computer's simulation cache (read with the list).</param>
+    public StudyRow(SimulatedStudy study, IReadOnlyList<SimulationReconstruction>? reconstructions = null, string? reconstructionFolder = null,
+        bool rawDataOnComputer = true)
     {
         ArgumentNullException.ThrowIfNull(study);
         Study = study;
+        RawDataOnComputer = rawDataOnComputer;
         Reconstructions = reconstructions ?? [];
         ReconstructionFolder = reconstructionFolder;
         Detail = StudyStates.DetailOf(study);
@@ -45,6 +48,18 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
 
     public IReadOnlyList<SimulationReconstruction> Reconstructions { get; }
 
+    /// <summary>The raw data file is in this computer's simulation cache.</summary>
+    public bool RawDataOnComputer { get; }
+
+    /// <summary>
+    /// A Complete study whose raw data is not in this computer's cache (glossary: Raw data not on this computer): its
+    /// reconstructions open, a new reconstruction needs Acquire Again. Shown as a chip beside the state.
+    /// </summary>
+    public bool RawDataNotOnThisComputer => Study.State == SimulatedStudyState.Complete && !RawDataOnComputer;
+
+    /// <summary>Delete Raw Data… applies: a Complete study with its raw data on this computer.</summary>
+    public bool CanDeleteRawData => Study.State == SimulatedStudyState.Complete && RawDataOnComputer;
+
     /// <summary>The default reconstruction's DICOM folder when it is on this computer (the thumbnail and the live pane read it).</summary>
     public string? ReconstructionFolder { get; }
 
@@ -70,7 +85,8 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
         new("Quality", Study.Quality.ToString()),
         new("Seed", Study.Seed.ToString(CultureInfo.CurrentCulture)),
         new("Duration", Study.DurationSeconds is { } s ? DurationText(s) : "Not acquired yet"),
-        new("Raw data", Study.RawBytes > 0 ? SimulationSizes.Size(Study.RawBytes) : "None"),
+        new("Raw data", RawDataNotOnThisComputer ? RawDataNotOnThisComputerText
+            : Study.RawBytes > 0 ? SimulationSizes.Size(Study.RawBytes) : "None"),
         new("Reconstructions", Reconstructions.Count.ToString(CultureInfo.CurrentCulture)),
         new("Created by", string.IsNullOrWhiteSpace(Study.CreatedBy) ? "Unknown" : Study.CreatedBy),
         new("Created", Created),
@@ -81,6 +97,9 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
         Reconstructions.Select(r => r.IsDefault ? $"{r.Name} (default)" : r.Name).ToList();
 
     public bool HasReconstructions => Reconstructions.Count > 0;
+
+    /// <summary>The chip's and the fact's words (glossary: Raw data not on this computer).</summary>
+    public const string RawDataNotOnThisComputerText = "Raw data not on this computer";
 
     /// <summary>The recipe line as text: phantom · simulated unit · quality.</summary>
     public string RecipeText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text));

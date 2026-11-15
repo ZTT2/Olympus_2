@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1200"
+             x:DataType="vm:SimulatedUnitsTabViewModel"
+             x:Class="Olympus_2.Views.Simulation.SimulatedUnitsTabView">
+
+    <!-- The Simulated Units tab (plan §3.6): the list grouped Built-in · Mine (toolbar New Simulated Unit · Edit or Edit a Copy ·
+         divider · Delete) and the preview pane (key parameters, physics defaults, Primary New Study). Ctrl+N New Simulated Unit,
+         Enter Edit, Delete, F5 (ListShortcuts). -->
+    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Border x:Name="UnitsPanel" Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.AddCommand="{Binding NewUnitCommand}"
+                    controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
+                    controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                    controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Simulated Units" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding UnitSummary}" />
+                            <Button x:Name="NewUnitButton" Grid.Column="3" Classes="Primary" Command="{Binding NewUnitCommand}"
+                                    ToolTip.Tip="Make a simulated unit of your own, starting from the selected one (Ctrl+N)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="New Simulated Unit" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="EditUnitButton" Grid.Column="4" Classes="Outline" Command="{Binding EditCommand}"
+                                    ToolTip.Tip="{Binding EditTip}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Pencil" />
+                                    <TextBlock Text="{Binding EditLabel}" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Rectangle Classes="VDivider Toolbar" />
+                                <Button x:Name="DeleteUnitButton" Classes="Outline IconButton" Command="{Binding DeleteCommand}"
+                                        ToolTip.Tip="Delete your selected simulated unit (Delete)">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <ListBox x:Name="UnitList" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Units}"
+                             SelectedItem="{Binding SelectedUnit, Mode=TwoWay}" AutomationProperties.Name="Simulated units">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SimulatedUnitRow">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="GroupLabel" Text="{Binding GroupHeading}" IsVisible="{Binding StartsGroup}" />
+                                    <Border Classes="WorklistRow">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding Modality, StringFormat='{}{0} simulated unit'}">
+                                                <LucideIcon Kind="ScanLine" Size="{DynamicResource IconSizeMd}" Foreground="{DynamicResource MutedColor}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Classes="StatusBadge" Classes.Neutral="{Binding IsBuiltIn}" Classes.Accent="{Binding !IsBuiltIn}"
+                                                    VerticalAlignment="Center" AutomationProperties.Name="{Binding Source, StringFormat='Source: {0}'}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="Lock" IsVisible="{Binding IsBuiltIn}" />
+                                                    <LucideIcon Kind="User" IsVisible="{Binding !IsBuiltIn}" />
+                                                    <TextBlock Text="{Binding Source}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- The preview pane: key parameters and physics defaults -->
+            <Border x:Name="UnitPreviewPane" Grid.Column="1" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
+                <Panel>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSelectedUnit}">
+                        <LucideIcon Kind="MousePointerClick" />
+                        <TextBlock Text="No simulated unit selected" />
+                        <TextBlock Text="Select a simulated unit to see its parameters." />
+                    </StackPanel>
+
+                    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasSelectedUnit}">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock x:Name="UnitPreviewName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SelectedUnit.Name, FallbackValue=''}" />
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SelectedUnit.Detail, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="GroupLabel" Text="KEY PARAMETERS" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl x:Name="UnitParameters" ItemsSource="{Binding SelectedUnit.Parameters, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StudyFact">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="GroupLabel" Text="PHYSICS DEFAULTS" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl ItemsSource="{Binding SelectedUnit.PhysicsFacts, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StudyFact">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedUnit.Definition.Description, FallbackValue=''}" />
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Grid.Row="2" Classes="SectionFooter">
+                            <Button x:Name="UnitNewStudyButton" Classes="Primary" HorizontalAlignment="Right" Command="{Binding NewStudyCommand}"
+                                    ToolTip.Tip="Make a new simulated study">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="New Study" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </Grid>
+                </Panel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

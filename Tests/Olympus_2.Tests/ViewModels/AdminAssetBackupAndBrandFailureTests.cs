@@ -64,6 +64,8 @@ public class AdminAssetBackupAndBrandFailureTests
             await page.RefreshAssetStorageAsync();
             Assert.False(page.Loading.HasError);
             Assert.Contains("Image series", page.AssetStorageText);
+            Assert.Contains("Simulation ", page.AssetStorageText);   // shown separately, its cache marked not backed up (6.10b)
+            Assert.Contains("not backed up", page.AssetStorageText);
             var shown = page.AssetStorageText;
 
             db.RenameTable("ImageSeries", "ImageSeries_x");

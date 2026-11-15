@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.Simulation.GeneratorParametersView"
+             x:DataType="vm:GeneratorParametersViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+
+    <!-- The generator parameters form (plan §3.5, until the Phase 11 editor): a name, then the test-pattern generators'
+         parameters grouped by module, each a typed field with its unit, a one-line hint and its problem; Save makes your phantom. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBox x:Name="PhantomNameBox" shadUi:ControlAssist.Label="Name" AutomationProperties.Name="Name" Text="{Binding Name}" />
+
+                <ItemsControl x:Name="ParameterGroups" ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GeneratorFieldGroup">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Fields}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:GeneratorField">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <TextBox IsVisible="{Binding IsText}" shadUi:ControlAssist.Label="{Binding LabelWithUnit}"
+                                                         AutomationProperties.Name="{Binding LabelWithUnit}" Text="{Binding Text}" />
+                                                <ComboBox IsVisible="{Binding IsMaterial}" HorizontalAlignment="Stretch"
+                                                          shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
+                                                          ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:MaterialChoice">
+                                                            <TextBlock Text="{Binding Name}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button x:Name="ResetValuesButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding ResetValuesCommand}"
+                        ToolTip.Tip="Put every parameter back to the built-in phantom's value">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="RotateCcw" />
+                        <TextBlock Text="Reset to Built-in Values" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

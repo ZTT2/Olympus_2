@@ -251,7 +251,7 @@ public static partial class SimulationManager
                 r => (Uid: r.Str(0) ?? string.Empty, Name: r.Str(1), CreatedBy: r.Str(2), State: r.Str(3)), ("$id", id)).FirstOrDefault();
             if (row.Name is null) return;
             if (!CanDelete(GlobalConfig.currentUser, row.CreatedBy)) throw new UnauthorizedAccessException(DeleteOwnMessage);
-            if (row.State == nameof(SimulatedStudyState.Running)) throw new InvalidOperationException(DeleteRunningMessage);
+            if (DeleteRefusal(tx, id, row.State) is { } refusal) throw new InvalidOperationException(refusal);
             reconstructionUids = Db.Query(tx, "SELECT Uid FROM SimulationReconstructions WHERE StudyID = $id", r => r.GetString(0), ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE StudyID = $id", ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulatedStudies WHERE ID = $id", ("$id", id));

@@ -221,6 +221,43 @@
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DefaultWorkspaceDescription}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                                            Text="Studies open in this workspace. The Workspace menu in a study's header changes it too (Ctrl+Shift+L)." />
+
+                                <!-- Storage: this computer's simulation cache (never backed up) -->
+                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGap}" Text="SIMULATION CACHE" />
+                                <Rectangle Classes="HDivider" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBox x:Name="SimulationCacheFolderBox" IsReadOnly="True" shadUi:ControlAssist.Label="Cache location"
+                                             AutomationProperties.Name="Cache location" Text="{Binding SimulationCacheFolder, Mode=OneWay}" />
+                                    <Button x:Name="OpenSimulationCacheButton" Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom"
+                                            Command="{Binding OpenSimulationCacheFolderCommand}"
+                                            CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                                            ToolTip.Tip="Open the simulation cache folder">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FolderOpen" />
+                                            <TextBlock Text="Open Folder" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock x:Name="SimulationCacheSize" Classes="Hint" TextWrapping="Wrap" Text="{Binding SimulationCacheSizeText}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <NumericUpDown x:Name="SimulationQuotaBox" shadUi:ControlAssist.Label="Quota (GB)" AutomationProperties.Name="Quota (GB)"
+                                                   Minimum="{Binding SimulationLimitMinimumGb}" Maximum="{Binding SimulationLimitMaximumGb}"
+                                                   Increment="1" FormatString="0.#" Value="{Binding SimulationQuotaGb}" />
+                                    <NumericUpDown x:Name="SimulationStageCapBox" Grid.Column="1" shadUi:ControlAssist.Label="Stage cache cap (GB)"
+                                                   AutomationProperties.Name="Stage cache cap (GB)"
+                                                   Minimum="{Binding SimulationLimitMinimumGb}" Maximum="{Binding SimulationLimitMaximumGb}"
+                                                   Increment="1" FormatString="0.#" Value="{Binding SimulationStageCapGb}" />
+                                </Grid>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Above the quota the Studies tab warns; above the cap the least recently used stage results are deleted. For this computer only." />
+                                <Button x:Name="ClearSimulationCacheButton" Classes="Outline" HorizontalAlignment="Left"
+                                        Command="{Binding ClearSimulationCacheCommand}"
+                                        ToolTip.Tip="Delete the stage results, thumbnails and stage previews; raw data and reconstructions are kept">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Eraser" />
+                                        <TextBlock Text="Clear Cache" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -267,6 +304,7 @@
             </Grid>
         </ScrollViewer>
 
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding SimulationDialog}" />
         <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

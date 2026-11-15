@@ -18,7 +18,7 @@
         <KeyBinding Gesture="Escape" Command="{Binding ToggleFocusImageCommand}" CommandParameter="{x:Static vm:StudyScreenViewModel.LeaveFocusImage}" />
     </UserControl.KeyBindings>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
         <Border x:Name="StudyHeader" Grid.Row="0" Classes="ScreenHeader">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <Button x:Name="BackButton" Classes="Ghost" VerticalAlignment="Top" Command="{Binding BackCommand}"
@@ -32,7 +32,15 @@
                 <!-- Name, status chip and SIMULATED chip; under them the recipe line -->
                 <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
                     <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
-                        <TextBlock x:Name="StudyName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                        <TextBlock x:Name="StudyName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" IsVisible="{Binding !IsRenaming}" />
+                        <!-- Rename (⋯): the name as a text box; Enter keeps it, Esc puts it back, leaving the box keeps it -->
+                        <TextBox x:Name="RenameBox" MinWidth="{DynamicResource FormFieldWidth}" IsVisible="{Binding IsRenaming}"
+                                 AutomationProperties.Name="Study name" Text="{Binding RenameText}">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding CommitRenameCommand}" />
+                                <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
                         <Border x:Name="StateChip" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
                                 Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
                                 Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
@@ -152,8 +160,22 @@
             </StackPanel>
         </Border>
 
+        <!-- Export DICOM… progress, and the study's notes (autosaved; the same in every workspace) -->
+        <StackPanel Grid.Row="3" Margin="{DynamicResource UnitTabInset}" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel x:Name="ExportProgress" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsExporting}">
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding ExportPercent}" AutomationProperties.Name="Export DICOM progress" />
+                <TextBlock Classes="Hint" Text="{Binding ExportProgressText}" />
+            </StackPanel>
+            <Expander x:Name="NotesExpander" Header="Notes" HorizontalAlignment="Stretch" IsExpanded="{Binding IsNotesExpanded}"
+                      IsVisible="{Binding !IsMissing}">
+                <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                         AutomationProperties.Name="Notes" PlaceholderText="What to look for in this study (saved as you type)"
+                         Text="{Binding Notes}" />
+            </Expander>
+        </StackPanel>
+
         <!-- The one-time workspace hint, under the Workspace menu (LayoutHintSeen) -->
-        <Border x:Name="LayoutHint" Grid.Row="3" Classes="Callout" HorizontalAlignment="Right" Margin="{DynamicResource UnitTabInset}"
+        <Border x:Name="LayoutHint" Grid.Row="4" Classes="Callout" HorizontalAlignment="Right" Margin="{DynamicResource UnitTabInset}"
                 IsVisible="{Binding ShowLayoutHint}">
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                 <LucideIcon Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
@@ -166,6 +188,6 @@
         </Border>
 
         <!-- WorkspaceSlot: the workspace's view (set by the code-behind) -->
-        <Border x:Name="WorkspaceSlot" Grid.Row="4" Margin="{DynamicResource UnitTabInset}" />
+        <Border x:Name="WorkspaceSlot" Grid.Row="5" Margin="{DynamicResource UnitTabInset}" />
     </Grid>
 </UserControl>

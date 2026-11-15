@@ -36,24 +36,14 @@
                     <simulation:StudiesTabView x:Name="StudiesTab" DataContext="{Binding Studies}" />
                 </TabItem>
 
-                <!-- Phantoms and Simulated Units: their lists arrive with steps 6.8 and 6.9 -->
+                <!-- Phantoms: built-in and your own synthetic phantoms (PhantomsTabView) -->
                 <TabItem Header="Phantoms">
-                    <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="Shapes" />
-                            <TextBlock Text="Synthetic phantoms" />
-                            <TextBlock Text="The built-in and your own synthetic phantoms will be listed here." />
-                        </StackPanel>
-                    </Border>
+                    <simulation:PhantomsTabView x:Name="PhantomsTab" DataContext="{Binding Phantoms}" />
                 </TabItem>
+
+                <!-- Simulated Units: built-in and your own simulated units (SimulatedUnitsTabView) -->
                 <TabItem Header="Simulated Units">
-                    <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}">
-                        <StackPanel Classes="EmptyState">
-                            <LucideIcon Kind="ScanLine" />
-                            <TextBlock Text="Simulated units" />
-                            <TextBlock Text="The built-in and your own simulated units will be listed here." />
-                        </StackPanel>
-                    </Border>
+                    <simulation:SimulatedUnitsTabView x:Name="UnitsTab" DataContext="{Binding Units}" />
                 </TabItem>
             </TabControl>
         </Grid>

@@ -27,6 +27,7 @@ public partial class StudyScreenView : UserControl
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         if (WorkspaceButton.Flyout is { } flyout) flyout.Opened += (_, _) => _vm?.DismissLayoutHintCommand.Execute(null);
+        RenameBox.LostFocus += (_, _) => _vm?.CommitRenameCommand.Execute(null);
     }
 
     /// <summary>The one viewer view of the study on screen (null before a study is shown).</summary>
@@ -52,6 +53,16 @@ public partial class StudyScreenView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(StudyScreenViewModel.IsRenaming) && _vm is { IsRenaming: true })
+        {
+            // Rename (⋯): the name's text box takes the focus with its text selected.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                RenameBox.Focus();
+                RenameBox.SelectAll();
+            });
+            return;
+        }
         if (e.PropertyName != nameof(StudyScreenViewModel.Workspace)) return;
         WorkspaceButton.Flyout?.Hide();
         ShowWorkspace();

@@ -39,6 +39,7 @@ public partial class SettingsViewModel
     private void LoadSimulationSettings()
     {
         if (!CanUseSimulation) return;
+        LoadSimulationStorage();
         _ = Loading.Run("the simulation settings", UserSimulationSettingsManager.Get, settings =>
         {
             _loadingWorkspace = true;

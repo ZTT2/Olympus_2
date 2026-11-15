@@ -36,7 +36,7 @@ public partial class AdminViewModel
 
     [ObservableProperty] private string _assetBackupProgressText = string.Empty;
 
-    /// <summary>"Image series 12.4 MB · asset folder 1.3 GB".</summary>
+    /// <summary>"Image series 12.4 MB · Simulation 2.1 MB (cache 3.0 GB, not backed up) · asset folder 1.3 GB".</summary>
     [ObservableProperty] private string _assetStorageText = "Working out the storage used…";
 
     public bool HasAssetBackupFolder => !string.IsNullOrWhiteSpace(AssetBackupFolder);
@@ -88,12 +88,18 @@ public partial class AdminViewModel
     /// <summary>The storage refresh the page started on its own (tests wait on it instead of a delay).</summary>
     internal Task AssetStorageRefresh { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Works out the storage used by image series and the whole asset folder (folder walk off the UI thread).</summary>
+    /// <summary>
+    /// Works out the storage used by image series, the simulation (its reconstructions under Assets, which the asset backup copies,
+    /// and its cache beside Assets, which it never copies) and the whole asset folder (folder walks off the UI thread).
+    /// </summary>
     public async Task RefreshAssetStorageAsync()
     {
-        var assets = await Task.Run(() => FolderSize(GlobalConfig.assetsRoot));
+        var store = Services.Simulation.SimulationStore.Default;
+        var (assets, reconstructions, cache) = await Task.Run(() =>
+            (FolderSize(GlobalConfig.assetsRoot), FolderSize(store.StudiesRoot), FolderSize(store.CacheRoot)));
         await Loading.Run("the image storage used", () => ImageSeriesManager.TotalSizeBytes(),
-            images => AssetStorageText = $"Image series {ImageSeries.FormatSize(images)} · asset folder {ImageSeries.FormatSize(assets)}");
+            images => AssetStorageText = $"Image series {ImageSeries.FormatSize(images)} · Simulation {ImageSeries.FormatSize(reconstructions)} " +
+                                         $"(cache {ImageSeries.FormatSize(cache)}, not backed up) · asset folder {ImageSeries.FormatSize(assets)}");
     }
 
     private static long FolderSize(string folder)

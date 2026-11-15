@@ -29,7 +29,7 @@ public sealed record StagePreviewSource(string StudyUid, string? PhantomJson, st
 /// (<see cref="WriteStagePreview"/>); the others are made again from the phantom snapshot, the raw data (the detector
 /// stage's output) and the default reconstruction.
 /// </summary>
-public static class SimulationThumbnails
+public static partial class SimulationThumbnails
 {
     /// <summary>The longest side of a thumbnail or stage preview, pixels (plan §3.0: previews ≤ 256²).</summary>
     public const int MaxPreviewSize = 256;

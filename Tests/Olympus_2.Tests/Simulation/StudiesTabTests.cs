@@ -29,7 +29,7 @@ public class StudiesTabTests
         new(id => opened?.Add(id), newStudy ?? (() => { }));
 
     [AvaloniaFact]
-    public void Rows_carry_the_name_detail_state_chip_and_date_and_the_footer_counts_the_storage()
+    public async Task Rows_carry_the_name_detail_state_chip_and_date_and_the_footer_counts_the_storage()
     {
         using var db = TestDatabase.Create();
         SimulationPageTests.StudyIn(SimulatedStudyState.Draft, "Draft one");
@@ -40,6 +40,8 @@ public class StudiesTabTests
         Assert.Equal("Complete", tab.Studies[0].Chip.Label);
         Assert.Equal("acr-ct-464@1 · generic-ct-64@1", tab.Studies[0].Detail);
         Assert.Equal("2 studies", tab.StudySummary);
+        // The folder sizes are worked out off the UI thread (6.10b): first a placeholder, then the line.
+        await tab.SizesTask;
         Assert.StartsWith("2 studies · ", tab.StorageText);
         Assert.EndsWith("(not backed up)", tab.StorageText);
         Assert.False(tab.HasNoStudies);

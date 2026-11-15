@@ -140,6 +140,9 @@ public partial class App : Application
                 try { Services.Simulation.SimulationStore.Default.SweepStaging(); }
                 catch (Exception e) { Services.LogService.Error("Simulation staging sweep did not run", e); }
             }
+
+            // This computer's simulation cache quota and stage-cache cap (Settings › Simulation), read once before any job.
+            Services.Simulation.SimulationStorageSettings.LoadAndApply();
         }
         catch (Exception e)
         {
