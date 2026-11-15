@@ -35,7 +35,7 @@ public sealed partial class CtAcquisitionPipeline
 
     private Sinogram ProjectPrimary(RunContext run, IProgress<double> progress)
     {
-        int samples = run.Request.Recipe.SliceProfileSamples;
+        int samples = SliceProfileSamples(run);
         if (samples < 1) throw new ArgumentOutOfRangeException(nameof(run), samples, "SliceProfileSamples must be at least 1.");
         if (samples == 1) return ProjectSharingZInvariantRows(run, run.SlicesZMm, progress);
         double t = run.SliceThicknessMm;
@@ -72,8 +72,15 @@ public sealed partial class CtAcquisitionPipeline
         return result;
     }
 
-    private static string SliceProfileText(RunContext run) => run.Request.Recipe.SliceProfileSamples <= 1 ? "centre-row"
-        : FormattableString.Invariant($"{run.Request.Recipe.SliceProfileSamples}x{run.SliceThicknessMm:R}");
+    /// <summary>
+    /// Rows averaged per slice: the recipe's count, or (null) the detector rows the slice covers, round(thickness / row width), at least 1
+    /// (see <see cref="SimulationRecipe.SliceProfileSamples"/>).
+    /// </summary>
+    private static int SliceProfileSamples(RunContext run) =>
+        run.Request.Recipe.SliceProfileSamples ?? Math.Max(1, (int)Math.Round(run.SliceThicknessMm / run.RowWidthMm, MidpointRounding.AwayFromZero));
+
+    private static string SliceProfileText(RunContext run) => SliceProfileSamples(run) <= 1 ? "centre-row"
+        : FormattableString.Invariant($"{SliceProfileSamples(run)}x{run.SliceThicknessMm:R}");
 
     /// <summary>
     /// Groups slices into rotations: each takes the next slices (by z) whose span is at most <paramref name="fieldMm"/> −

@@ -58,7 +58,7 @@ public partial class Phase5ValidationPhysicsTests
             double predicted = sd[80].PredictedP / sd[120].PredictedP * sd[120].Scale / sd[80].Scale;
             Log($"  {name}: SD(80)/SD(120) image {F(sd[80].Noisy / sd[120].Noisy, "F3")}, pure noise {F(sd[80].Pure / sd[120].Pure, "F3")}, centre-ray prediction {F(predicted, "F3")} (SD(p) ratio {F(sd[80].PredictedP / sd[120].PredictedP, "F3")} x HU-scale ratio {F(sd[120].Scale / sd[80].Scale, "F3")}); user 2.043");
         }
-        // noise-free structure in the uniformity ROI: the bead plane (z = 80, beads cut at full strength by the central row) against z = 90
+        // noise-free structure in the uniformity ROI: the bead plane (z = 80; the slice's 8 row centres miss the beads) against z = 90
         CtImageVolume reference = Run(Request(120, [80.0, 90.0], ReferenceRecipe));
         CtImageVolume realistic = Run(Request(120, [80.0, 90.0], SimulationRecipe.Realistic with { QuantumNoise = false }));
         Log($"  noise-free 120 kV, 400 mm² centre ROI pixel SD: reference z = 80 (bead plane) {F(Roi(reference, 80, 0, 0, roi).Sd, "F2")} HU, z = 90 {F(Roi(reference, 90, 0, 0, roi).Sd, "F2")} HU; "
@@ -68,8 +68,7 @@ public partial class Phase5ValidationPhysicsTests
     /// <summary>
     /// Diagnostic (explicit, no assertion): the noise-free structure the Monte Carlo scatter leaves in the Realistic image (module-1
     /// inserts minus the scatter-free reference at z = 0, and the pixel SD of the module-3 centre ROI at z = 90, which has no beads) for the
-    /// stopping rule from 2 × 10⁵ and 10⁶ histories per view, 4 × 10⁶ (all with the least σ that meets the noise proxy), and Realistic
-    /// (10⁶ with the history rule's σ).
+    /// transport defaults' stopping rule, 10⁶ and 4 × 10⁶ histories per view unsmoothed, and the Realistic recipe's stopping rule.
     /// </summary>
     [Fact(Explicit = true)]
     public void Scatter_noise_structure_diagnostics()
@@ -81,10 +80,10 @@ public partial class Phase5ValidationPhysicsTests
         Log("== Scatter noise structure (120 kV, noise off, MC + correction; insert minus reference at z = 0; ROI SD at z = 90) ==");
         foreach ((string name, CtScatterOptions options) in new[]
         {
-            ("floor 2e5, least sigma (the transport default)", o with { MinHistoriesPerView = 200_000, FixedSigmaBins = null }),
-            ("floor 1e6, least sigma", o with { FixedSigmaBins = null }),
-            ("4e6, least sigma", o with { MinHistoriesPerView = 4_000_000, MaxHistoriesPerView = 4_000_000, FixedSigmaBins = null }),
-            ("1e6, the history rule's sigma (Realistic)", o),
+            ("the transport default (floor 2e5, target 0.5 HU)", new CtScatterOptions()),
+            ("1e6, sigma 0", o with { MinHistoriesPerView = 1_000_000, MaxHistoriesPerView = 1_000_000, FixedSigmaBins = 0.0 }),
+            ("4e6, sigma 0", o with { MinHistoriesPerView = 4_000_000, MaxHistoriesPerView = 4_000_000, FixedSigmaBins = 0.0 }),
+            ($"Realistic (floor 1e6, target {F(SimulationRecipe.RealisticScatterTargetHu, "F2")} HU, its stopping rule)", o),
         })
         {
             var r = Shared.Run(Request(120, slices, SimulationRecipe.Realistic with { QuantumNoise = false, ScatterOptions = options }), null, TestContext.Current.CancellationToken);

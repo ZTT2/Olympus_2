@@ -35,10 +35,14 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public ScatterCorrectionOptions ScatterCorrection { get; init; } = new();
 
     /// <summary>
-    /// Rows projected across each reconstructed slice's thickness and averaged in intensity (the slice sensitivity profile; 1 = a single
-    /// row at the slice centre, which models no slice width).
+    /// Rows projected across each reconstructed slice's thickness and averaged in intensity (the slice sensitivity profile). Null (the
+    /// default) = the detector rows the slice covers, round(thickness / row width) at the isocentre (5 mm on 0.625 mm rows → 8), each
+    /// sampled at its row centre, as a real scanner sums the rows of a thick slice; rows that cut the same z-invariant cross-section share
+    /// one projection (<see cref="Physics.Ct.ZInvariantRows"/>), so it costs extra only near z-varying features (ramps, beads, BBs). 1 = a
+    /// single row at the slice centre (no slice width: a 0.28 mm bead or a 1 mm BB is cut at full strength); a larger count samples the
+    /// profile more finely (the slice-width check uses 50).
     /// </summary>
-    public int SliceProfileSamples { get; init; } = 1;
+    public int? SliceProfileSamples { get; init; }
 
     /// <summary>
     /// True (the default) to add the two-pass bone beam-hardening correction (<see cref="BoneBeamHardeningCorrection"/>) after the water
@@ -48,7 +52,10 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
 
     /// <summary>
     /// True to project with the two-material basis lookup (<see cref="ProjectorOptions.UseBasisLookup"/>; step 5.6) instead of the
-    /// per-energy sum where it applies; materials with a K-edge in the beam fall back to the sum automatically.
+    /// per-energy sum where it applies; materials with a K-edge in the beam fall back to the sum automatically. Opt-in, off in every
+    /// built-in recipe: it meets its gate (inserts within 1 HU of the exact sum) only marginally, polyethylene at 80 kV reading 0.98–1.00 HU off
+    /// (a water/bone basis fits a hydrocarbon poorly at low kV), for 38 % of the quadrature primary of one slice (at most 56 %, the
+    /// monoenergetic bound; step 5.6).
     /// </summary>
     public bool UseBasisLookup { get; init; }
 
@@ -58,33 +65,50 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     /// <summary>OS-SART subsets, iterations, relaxation and TV settings (used when <see cref="Method"/> is <see cref="ReconstructionMethod.OsSart"/>).</summary>
     public OsSartSettings OsSart { get; init; } = OsSartSettings.Default;
 
-    /// <summary>Preview: 256², 360 views, central slice, 3 × 3 sub-rays, spectral quadrature, water BHC, no scatter, quantum noise.</summary>
-    public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, ScatterModel.Off, true);
+    /// <summary>
+    /// Preview: 256², 360 views, central slice, 3 × 3 sub-rays, spectral quadrature, water BHC, no scatter, quantum noise; the slice from
+    /// its centre row only (<see cref="SliceProfileSamples"/> = 1: a slice through the ACR ramps would otherwise cast 8 rows and miss the
+    /// 2 s budget).
+    /// </summary>
+    public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, ScatterModel.Off, true) { SliceProfileSamples = 1 };
 
     /// <summary>
     /// Realistic: 512², 1000 views, every requested slice, 5 × 5 sub-rays, spectral quadrature (step 5.6: the ACR inserts within
     /// 0.01 HU of the 1 keV sum at 80–140 kV, gate 0.5 HU; 58 % less primary time), water and bone BHC, Monte Carlo scatter with the
-    /// kernel scatter correction (at least <see cref="RealisticMinHistoriesPerView"/> histories per sparse view, smoothed with the
-    /// history rule's σ for that count), and quantum noise.
+    /// kernel scatter correction (the stopping rule from <see cref="RealisticMinHistoriesPerView"/> histories per sparse view to the
+    /// noise target <see cref="RealisticScatterTargetHu"/>, σ the least that meets it up to the history rule's), the slice profile from
+    /// the slice thickness, and quantum noise.
     /// </summary>
     public static SimulationRecipe Realistic { get; } = new("Realistic", 512, 1000, false, 5, 5, true, true, ScatterModel.MonteCarlo, true)
     {
         ScatterOptions = new CtScatterOptions
         {
-            MinHistoriesPerView = RealisticMinHistoriesPerView, FixedSigmaBins = ScatterSmoothing.AdaptiveSigmaBins(RealisticMinHistoriesPerView),
+            MinHistoriesPerView = RealisticMinHistoriesPerView, MaxHistoriesPerView = RealisticMaxHistoriesPerView, TargetHu = RealisticScatterTargetHu,
         },
     };
 
     /// <summary>
-    /// Realistic's floor of Monte Carlo histories per sparse view (smoothed with σ = <see cref="ScatterSmoothing.AdaptiveSigmaBins"/> of
-    /// it, ≈ 1.5 coarse bins). Phase 5: with the transport defaults (2 × 10⁵ and the least σ whose noise proxy meets 0.5 HU) the proxy,
-    /// which treats each bin's error as a low-frequency error over the central chord, read 0.2 HU and chose σ = 0, while the noise-free
-    /// image kept ≈ 6 HU of Monte Carlo structure (pixel SD of the uniformity ROI) and the off-centre ACR inserts ≈ 2 HU of noise; at 10⁶
-    /// with the history rule's σ the structure is 0.1 HU and every insert within 1.3 HU of the reference except bone (+2.6), for ≈ 50 s
-    /// more on the reference job. The smoothing bias scales as σ²: ≈ 0.2 HU central and 0.7 HU at the edge from the 5.2 check's 0.36 and
-    /// 1.17 HU at σ = 2.
+    /// Realistic's floor of Monte Carlo histories per sparse view. It fixes the history rule's cap on σ at ≈ 1.5 coarse bins
+    /// (<see cref="ScatterSmoothing.AdaptiveSigmaBins"/>), which bounds the smoothing bias (∝ σ²) at ≈ 0.2 HU central and 0.7 HU at the
+    /// edge (the 5.2 check's 0.36 and 1.17 HU at σ = 2); at the floor and that σ the scatter noise of the uniformity ROI measured
+    /// 0.24 HU (two independent runs, Phase 5), so the views run on to <see cref="RealisticScatterTargetHu"/>. The transport default
+    /// (2 × 10⁵) left 6 HU of structure when the old proxy chose σ = 0.
     /// </summary>
     public const long RealisticMinHistoriesPerView = 1_000_000;
+
+    /// <summary>
+    /// Realistic's cap of histories per sparse view: 8 × the floor (noise at most 1/√8 of the floor's at the same σ), so a phantom much
+    /// larger than the ACR cannot keep a view running for the transport default's 10⁸.
+    /// </summary>
+    public const long RealisticMaxHistoriesPerView = 8_000_000;
+
+    /// <summary>
+    /// Realistic's scatter noise target, HU: the noise proxy (<see cref="ScatterSmoothing.NoiseProxyHu"/>) read 0.87–1.19× the scatter
+    /// noise measured on two independent runs reconstructed through FBP (Phase 5 validation, 2 × 10⁵ to 10⁶ histories, σ 0–1.5 bins), so
+    /// 0.18 HU keeps the Monte Carlo structure of the uniformity ROI at about 0.21 HU at most, under plan 5.2's 0.25 HU. (0.15 HU took
+    /// the reference job to 250 s, 223 s of it scatter.)
+    /// </summary>
+    public const double RealisticScatterTargetHu = 0.18;
 }
 
 /// <summary>One simulated CT acquisition and its reconstruction.</summary>

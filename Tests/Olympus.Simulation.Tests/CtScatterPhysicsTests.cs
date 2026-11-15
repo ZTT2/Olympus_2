@@ -3,6 +3,7 @@ using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Transport;
+using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Raster;
 using static Olympus.Simulation.Tests.CtTestHelpers;
 
@@ -11,7 +12,7 @@ namespace Olympus.Simulation.Tests;
 /// <summary>
 /// Explicit CT scatter checks on the generic 64-slice unit (120 kV, body bowtie, 64 × 0.625 mm, energy-integrating, no anti-scatter
 /// grid): 5.2b kernel vs Monte Carlo SPR on the 200 mm water cylinder (15 %); 5.2 check 4 smoothing bias; 5.3b end-to-end correction
-/// (cupping and ACR inserts, after the existing water beam-hardening correction). HU conversion of a scatter-map error δs: δHU = 1000·δs/(t·p_c) (see <see cref="ScatterSmoothing"/>).
+/// (cupping and ACR inserts, after the existing water beam-hardening correction). HU conversion of a low-frequency scatter-map error δs (a bias, which reaches ROI means): δHU = 1000·δs/(t·p_c) (the stopping rule's noise proxy is ramp-weighted instead, see <see cref="ScatterSmoothing"/>).
 /// Results to %TEMP%/olympus-ct-scatter-report.txt (appended).
 /// </summary>
 public class CtScatterPhysicsTests
@@ -21,16 +22,19 @@ public class CtScatterPhysicsTests
     private const double RowWidthMm = 0.625;
     private static readonly string Report = Path.Combine(Path.GetTempPath(), "olympus-ct-scatter-report.txt");
     private static readonly CtBeam Beam = CtBeam.ForUnit(Unit, 120);
-    private static readonly Lazy<ScatterKernelTable> Table = new(() => KernelScatter.GetOrGenerate(Spec(UnitGeometry(1000)),
-        new DirectoryScatterKernelCache(Path.Combine(Path.GetTempPath(), "olympus-scatter-kernels")), Seed));
+    private static readonly Lazy<ScatterKernelTable> Table = new(() => TableFor("water-200@1"));
 
     private static void Log(string line) => File.AppendAllLines(Report, [line]);
 
-    /// <summary>The kernel spec for the water-200 cylinder: its own length along z (100 mm each side of the field centre).</summary>
-    private static ScatterKernelSpec Spec(FanBeamGeometry g)
+    /// <summary>The length-aware kernel table of <paramref name="phantom"/> at the default placement (generated once, cached on disk).</summary>
+    private static ScatterKernelTable TableFor(string phantom) => KernelScatter.GetOrGenerate(Spec(UnitGeometry(1000), phantom),
+        new DirectoryScatterKernelCache(Path.Combine(Path.GetTempPath(), "olympus-scatter-kernels")), Seed);
+
+    /// <summary>The kernel spec for <paramref name="phantom"/>: its own length along z either side of the field centre (water-200: 100 mm each side).</summary>
+    private static ScatterKernelSpec Spec(FanBeamGeometry g, string phantom = "water-200@1")
     {
         (double below, double above) = KernelScatter.ObjectExtent(
-            CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get("water-200@1"), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn);
+            CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn);
         return new(g, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponses.EnergyIntegrating, "generic-ct-64@1;120kV;body;energy-integrating")
         {
             ObjectBelowMm = below,
@@ -106,8 +110,11 @@ public class CtScatterPhysicsTests
         CtScatterResult run = Mc("water-200@1", g, new CtScatterOptions { SparseViews = 1, NoiseAveragingViews = 36, MinHistoriesPerView = 600_000, MaxHistoriesPerView = 600_000 }, ct);
         int n1 = reference.Bins1, n2 = reference.Bins2, centre = (n2 / 2) * n1 + n1 / 2;
         double[] t = reference.PrimaryTransmission[0].ToArray(), sRef = reference.ScatterToBlank[0];
-        // asserted at the σ the stopping rule chose for the 6 × 10⁵-history run (36 views); the history rule's cap σ(6e5) = 2 is reported
-        double pc = -Math.Log(t[centre]), sigma = run.SigmaBins[0], cap = ScatterSmoothing.AdaptiveSigmaBins(600_000);
+        // asserted at the largest σ the Realistic recipe can use, the history rule's σ at its floor (1.53 bins). The 6 × 10⁵-history run
+        // (36 views) is reported: with the ramp-weighted noise proxy its stopping rule needs the cap σ(6e5) = 2 to meet 0.5 HU, whose bias
+        // (0.36 HU central) misses the 0.25 HU of plan 5.2; that is why Realistic's floor is 10⁶ (the old proxy chose σ = 0 there)
+        double pc = -Math.Log(t[centre]), sigma = ScatterSmoothing.AdaptiveSigmaBins(SimulationRecipe.RealisticMinHistoriesPerView),
+            cap = ScatterSmoothing.AdaptiveSigmaBins(600_000);
         double[] smoothedRef = ScatterSmoothing.Gaussian(sRef, n1, n2, sigma), cappedRef = ScatterSmoothing.Gaussian(sRef, n1, n2, cap);
         double Hu(double ds, int b) => 1000.0 * ds / (t[b] * pc);
         // The bias is what reaches an ROI mean: the central region's mean, and at the edge the worst channel column (rows averaged).
@@ -124,8 +131,8 @@ public class CtScatterPhysicsTests
         double binRms = Math.Sqrt(central.Average(b => Math.Pow(Hu(smoothedRef[b] - sRef[b], b), 2)));
         double runC = central.Average(b => Hu(run.ScatterToBlank[0][b] - sRef[b], b));
         double rmsC = Math.Sqrt(central.Average(b => Math.Pow(Hu(run.ScatterToBlank[0][b] - sRef[b], b), 2)));
-        Log(FormattableString.Invariant($"Smoothing bias at the history cap sigma {cap:F2}: central {capC:F3} HU, edge {capE:F3} HU"));
-        Log(FormattableString.Invariant($"Smoothing bias (sigma {sigma:F2} bins chosen at 6e5/view; reference {reference.HistoriesPerView[0]:N0} unsmoothed at {rate:N0}/s): central rows, rays within 50 mm: mean {biasC:F3} HU (all 16 rows: {biasAllRows:+0.000;-0.000} HU), rays 80-100 mm worst column {biasE:F3} HU (per-bin RMS incl. reference noise {binRms:F3} HU); a 6e5 smoothed run vs reference: central mean {runC:+0.000;-0.000} HU, per-bin RMS {rmsC:F3} HU per view; proxy at stop {run.ProxyHu[0]:F3} HU, sigma chosen {run.SigmaBins[0]:F2} bins"));
+        Log(FormattableString.Invariant($"Smoothing bias at the history cap sigma(6e5) {cap:F2}: central {capC:F3} HU, edge {capE:F3} HU"));
+        Log(FormattableString.Invariant($"Smoothing bias (sigma {sigma:F2} bins, the cap at the Realistic floor; reference {reference.HistoriesPerView[0]:N0} unsmoothed at {rate:N0}/s): central rows, rays within 50 mm: mean {biasC:F3} HU (all 16 rows: {biasAllRows:+0.000;-0.000} HU), rays 80-100 mm worst column {biasE:F3} HU (per-bin RMS incl. reference noise {binRms:F3} HU); a 6e5 smoothed run vs reference: central mean {runC:+0.000;-0.000} HU, per-bin RMS {rmsC:F3} HU per view; proxy at stop {run.ProxyHu[0]:F3} HU, sigma chosen {run.SigmaBins[0]:F2} bins"));
         Assert.True(biasC < 0.25, $"central bias {biasC:F3} HU");
         Assert.True(biasE < 1.0, $"edge bias {biasE:F3} HU");
     }
@@ -135,7 +142,6 @@ public class CtScatterPhysicsTests
     {
         CancellationToken ct = TestContext.Current.CancellationToken;
         FanBeamGeometry g = UnitGeometry(500);
-        ScatterKernelTable table = Table.Value;
         double[] rowZ = Enumerable.Range(0, CoarseRows).Select(r => (r + 0.5) * Rows / CoarseRows * RowWidthMm - Rows * RowWidthMm / 2).ToArray();
         var grid = ReconstructionGrid.ForFieldOfView(256, Fbp.DefaultFieldOfViewMm);
         var options = new ProjectorOptions { DetectorSubRays = 1, FocalSpotSubRays = 1 };
@@ -151,7 +157,8 @@ public class CtScatterPhysicsTests
                 PhantomMaterialLibrary.BuiltIn, g, spectrum, options).Project(rowZ, ct);
             CtScatterResult mc = Mc(phantom, g, new CtScatterOptions { SparseViews = 24 }, ct);
             Sinogram measured = ScatterCorrection.AddScatter(primary, mc.Interpolate(g, CoarseRows));
-            Sinogram corrected = ScatterCorrection.Apply(measured, table, cancellationToken: ct);
+            // each phantom's own length-aware table, as the pipeline uses (the ACR at z = 0 ends 20 mm below the field centre)
+            Sinogram corrected = ScatterCorrection.Apply(measured, TableFor(phantom), cancellationToken: ct);
             float[] Recon(Sinogram s) => Fbp.ReconstructMu(bhc.Apply(CentralRow(s), ct), g, FbpKernel.Standard, grid, cancellationToken: ct);
             images[phantom] = [Recon(primary), Recon(measured), Recon(corrected)];
             lines.Add(FormattableString.Invariant($"{phantom}: MC {mc.HistoriesPerView.Sum():N0} histories over 24 views (max sigma {mc.MaxSigmaBins:F2} bins, proxy max {mc.ProxyHu.Max():F3} HU), centre SPR {mc.ScatterToPrimary(0)[(mc.Bins2 / 2) * mc.Bins1 + mc.Bins1 / 2]:F3}; total {sw.Elapsed.TotalSeconds:F0} s"));

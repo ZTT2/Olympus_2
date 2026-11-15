@@ -15,7 +15,7 @@ namespace Olympus.Simulation.Tests;
 /// </summary>
 public partial class Phase5ValidationPhysicsTests
 {
-    private const double QuadratureGateHu = 0.5, SprGate = 0.03, ScatterErrorGateHu = 1.0, CorrelatedGate = 1.2;
+    private const double QuadratureGateHu = 0.5, SprGate = 0.03, ScatterErrorGateHu = 1.0, CorrelatedPlanGate = 1.2;
 
     private static AntiScatterGrid UnitGrid(FanBeamGeometry g) => AntiScatterGrid.GenericCt(g.SourceToDetectorMm * g.ChannelPitchRad);
 

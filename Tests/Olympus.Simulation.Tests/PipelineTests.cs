@@ -33,6 +33,7 @@ public class PipelineTests
     private sealed class Fakes
     {
         public readonly List<string> Log = [];
+        public readonly List<int> ProjectedRows = [];
         public Action<string>? OnCall;
 
         public OperatorSet Set => new(new Projector(this), new Transport(this), new Detector(this), new Noise(this), new Backprojector(this));
@@ -58,9 +59,13 @@ public class PipelineTests
             public Sinogram Project(ForwardProjectionRequest r, IProgress<double>? progress, CancellationToken ct)
             {
                 Owner.Record("primary:" + r.Phantom.Labels[1].RegionId);
+                lock (Owner.ProjectedRows) Owner.ProjectedRows.Add(r.RowZMm.Count);
                 progress?.Report(0.5);
                 ct.ThrowIfCancellationRequested();
-                return FanSinogram(r.Geometry, new Disc(0, 0, 100, 0.02));
+                Sinogram one = FanSinogram(r.Geometry, new Disc(0, 0, 100, 0.02));
+                var all = new Sinogram(r.RowZMm, one.Views, one.Channels);
+                for (int row = 0; row < r.RowZMm.Count; row++) Array.Copy(one.Values, 0, all.Values, all.Index(row, 0, 0), one.Values.Length);
+                return all;
             }
         }
 
@@ -176,6 +181,26 @@ public class PipelineTests
         PhantomMaterial m = PhantomMaterialLibrary.BuiltIn.Resolve(key);
         return new PhantomMaterial(m.Key, m.DisplayName, m.VariantName, m.MassFractions, m.CompositionSource,
             m.DensityGPerCm3 with { Value = m.DensityGPerCm3.Value * factor });
+    }
+
+    [Fact]
+    public void Slice_profile_defaults_to_the_detector_rows_the_slice_covers()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var fakes = new Fakes();
+        var pipeline = new CtAcquisitionPipeline(fakes.Set);
+        CtAcquisitionRequest thick = Request() with { SliceThicknessMm = 5.0 }; // 5 mm on 0.625 mm rows: 8 rows
+        string Key(CtAcquisitionRequest r) => pipeline.Run(r, cancellationToken: ct).Fingerprint.Stages[1].CacheKey;
+        string auto = Key(thick);
+        // the slice at z = 0 cuts the module-1 wire ramps: 8 rows, of which those that cut no wire share one projection (7 cast)
+        Assert.InRange(fakes.ProjectedRows.Max(), 2, 8);
+        Assert.Equal(auto, Key(thick with { Recipe = Small with { SliceProfileSamples = 8 } }));
+        Assert.NotEqual(auto, Key(thick with { Recipe = Small with { SliceProfileSamples = 1 } }));
+        fakes.ProjectedRows.Clear();
+        new CtAcquisitionPipeline(fakes.Set).Run(Request(), cancellationToken: ct); // a slice one row thick: its centre row only (a fresh cache)
+        Assert.Equal(1, fakes.ProjectedRows.Max());
+        Assert.Equal(1, SimulationRecipe.Preview.SliceProfileSamples);
+        Assert.Null(SimulationRecipe.Realistic.SliceProfileSamples);
     }
 
     [Fact]

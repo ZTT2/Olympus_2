@@ -18,8 +18,8 @@ namespace Olympus.Simulation.Tests;
 /// image, and the pattern is not aliased (its profile's dominant frequency is within <see cref="AliasToleranceLpPerCm"/> of its own);
 /// a fixed modulation threshold (5 %) failed the Standard kernel at 6 lp/cm with a ±45 HU bar amplitude against 3.6 HU of noise,
 /// which any observer sees. The slice width is read from the wire ramps on a dedicated noise-free run that samples the 5 mm slice
-/// profile every 0.1 mm (the pipeline otherwise reconstructs a slice from its central row). Every number goes to
-/// %TEMP%/olympus-phase5-report.txt (appended).
+/// profile every 0.1 mm (the pipeline otherwise averages the 8 detector rows a 5 mm slice covers, each at its row centre, which
+/// resolves the 0.25 mm wires only where a row centre falls on one). Every number goes to %TEMP%/olympus-phase5-report.txt (appended).
 /// </summary>
 public partial class Phase5ValidationPhysicsTests
 {
@@ -102,10 +102,10 @@ public partial class Phase5ValidationPhysicsTests
     /// so a 0.8 HU acrylic tolerance is not swamped by the ROI's noise) must be within 3 % of the reference's 80–140 kV change; the noisy
     /// run's change is logged. Noise: the module-3 (uniformity) centre ROI of 400 mm² at 110 mAs, 5 mm, Standard, where the user's
     /// 9.4/6.4/4.6/4.1 HU were measured, as the SD of the noisy-minus-noise-free difference image (the quantum and electronic noise
-    /// alone). The plain pixel SD there is logged but not used: the slice is reconstructed from its central row, which cuts the 0.28 mm
-    /// distance beads at full strength (a real 5 mm slice dilutes them about 18 times), and their streaks add ≈ 2.6 HU of noise-free
-    /// structure to the ROI at every kV, which compresses the ratio (1.59 against 1.93 for the noise alone, scatter off; the module-1
-    /// centre has the BBs' streaks the same way: 1.52 there before).
+    /// alone). The plain pixel SD there is logged too: while the slice was reconstructed from its central row, which cut the 0.28 mm
+    /// distance beads at full strength (a real 5 mm slice dilutes them about 18 times), their streaks added ≈ 2.6 HU of noise-free
+    /// structure to the ROI at every kV and compressed the ratio (1.59 against 1.93 for the noise alone, scatter off); the slice now
+    /// averages the 8 detector rows it covers, whose centres (± 0.31 mm and further from the bead plane) miss the 0.14 mm-radius beads.
     /// </summary>
     [Fact(Explicit = true)]
     public void Ct_numbers_and_noise_follow_the_spectrum_from_80_to_140_kV()

@@ -1,3 +1,4 @@
+using Olympus.Simulation.Materials;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Xray;
 
@@ -15,7 +16,7 @@ public sealed record CtScatterOptions
     /// <summary>Detector rows per coarse bin.</summary>
     public int RowsPerBin { get; init; } = 4;
 
-    /// <summary>Stop when the noise proxy (<see cref="ScatterSmoothing"/>) is at or below this, HU.</summary>
+    /// <summary>Stop when the noise proxy (<see cref="ScatterSmoothing"/>: the reconstructed pixel SD the Monte Carlo error adds) is at or below this, HU.</summary>
     public double TargetHu { get; init; } = 0.5;
 
     /// <summary>Fewest histories per view.</summary>
@@ -109,8 +110,9 @@ public sealed class CtScatterResult
 
     /// <summary>
     /// The scatter-to-blank ratio at every (row, view, channel) of a sinogram of <paramref name="geometry"/> whose rows lie at
-    /// <paramref name="rowZMm"/> (isocentre z relative to the field centre) in a field of rows of <paramref name="rowWidthMm"/>: bilinear
-    /// between coarse bin centres in z and channel (held at the edges) and linear in view angle. Layout as <see cref="Sinogram"/>.
+    /// <paramref name="rowZMm"/> (isocentre z relative to the field centre) in a field of rows of <paramref name="rowWidthMm"/>: linear
+    /// between coarse row centres in z, cubic (Catmull-Rom) between coarse channel-bin centres (held at the edges) and between sparse
+    /// views (periodic). Layout as <see cref="Sinogram"/>.
     /// </summary>
     public float[] InterpolateAt(FanBeamGeometry geometry, IReadOnlyList<double> rowZMm, double rowWidthMm)
     {
@@ -118,26 +120,8 @@ public sealed class CtScatterResult
         ArgumentNullException.ThrowIfNull(rowZMm);
         if (geometry.Channels != Bins1 * ChannelsPerBin || rowZMm.Count < 1 || !(rowWidthMm > 0))
             throw new ArgumentException($"The result covers {Bins1 * ChannelsPerBin} channels and needs at least one row of positive width.", nameof(geometry));
-        int nv = geometry.ViewsPerRotation, nc = geometry.Channels, rows = rowZMm.Count;
         double binMm = rowWidthMm * RowsPerBin, z0 = -Bins2 * binMm / 2.0;
-        var result = new float[(long)rows * nv * nc];
-        Parallel.For(0, nv, view =>
-        {
-            double sv = (double)view * Views / nv;
-            int v0 = (int)Math.Floor(sv) % Views, v1 = (v0 + 1) % Views;
-            double fv = sv - Math.Floor(sv);
-            for (int row = 0; row < rows; row++)
-            {
-                (int r0, int r1, double fr) = Axis((rowZMm[row] - z0) / binMm - 0.5, Bins2);
-                for (int ch = 0; ch < nc; ch++)
-                {
-                    (int c0, int c1, double fc) = Axis((ch + 0.5) / ChannelsPerBin - 0.5, Bins1);
-                    double a = Bilinear(ScatterToBlank[v0], r0, r1, fr, c0, c1, fc), b = Bilinear(ScatterToBlank[v1], r0, r1, fr, c0, c1, fc);
-                    result[((long)row * nv + view) * nc + ch] = (float)((1 - fv) * a + fv * b);
-                }
-            }
-        });
-        return result;
+        return InterpolateRows(geometry, rowZMm.Select(z => (z - z0) / binMm - 0.5).ToArray());
     }
 
     /// <summary>Scatter-to-primary ratio per [view][bin].</summary>
@@ -145,38 +129,63 @@ public sealed class CtScatterResult
 
     /// <summary>
     /// The scatter-to-blank ratio interpolated to every (row, view, channel) of a sinogram of <paramref name="geometry"/> with
-    /// <paramref name="rows"/> rows: bilinear between coarse bin centres (held at the edges) and linear in view angle between sparse views.
-    /// Layout as <see cref="Sinogram"/>: index = (row · Views + view) · Channels + channel.
+    /// <paramref name="rows"/> rows spanning the same field, as <see cref="InterpolateAt"/>. Layout as <see cref="Sinogram"/>: index =
+    /// (row · Views + view) · Channels + channel.
     /// </summary>
     public float[] Interpolate(FanBeamGeometry geometry, int rows)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         if (geometry.Channels != Bins1 * ChannelsPerBin || rows < 1)
             throw new ArgumentException($"The result covers {Bins1 * ChannelsPerBin} channels and needs at least one row.", nameof(geometry));
-        int nv = geometry.ViewsPerRotation, nc = geometry.Channels;
         double rowsPerCoarse = (double)rows / Bins2; // the sinogram's rows span the same field (e.g. 64 rows, or 16 at the coarse-bin centres)
+        return InterpolateRows(geometry, Enumerable.Range(0, rows).Select(row => (row + 0.5) / rowsPerCoarse - 0.5).ToArray());
+    }
+
+    /// <summary>The interpolation of <see cref="InterpolateAt"/> at coarse row coordinates <paramref name="rowCoordinates"/> (0 = the first row bin's centre).</summary>
+    private float[] InterpolateRows(FanBeamGeometry geometry, double[] rowCoordinates)
+    {
+        int nv = geometry.ViewsPerRotation, nc = geometry.Channels, rows = rowCoordinates.Length;
+        var channelTaps = new (int[] Index, double[] Weight)[nc];
+        for (int ch = 0; ch < nc; ch++) channelTaps[ch] = CubicTaps((ch + 0.5) / ChannelsPerBin - 0.5, Bins1, periodic: false);
         var result = new float[(long)rows * nv * nc];
         Parallel.For(0, nv, view =>
         {
-            double sv = (double)view * Views / nv;
-            int v0 = (int)Math.Floor(sv) % Views, v1 = (v0 + 1) % Views;
-            double fv = sv - Math.Floor(sv);
+            (int[] vi, double[] vw) = CubicTaps((double)view * Views / nv, Views, periodic: true);
+            var line = new double[Bins1];
             for (int row = 0; row < rows; row++)
             {
-                (int r0, int r1, double fr) = Axis((row + 0.5) / rowsPerCoarse - 0.5, Bins2);
+                (int r0, int r1, double fr) = Axis(rowCoordinates[row], Bins2);
+                // the coarse channel line at this row and view: linear in z, cubic over the sparse views
+                Array.Clear(line);
+                for (int k = 0; k < 4; k++)
+                {
+                    double[] m = ScatterToBlank[vi[k]];
+                    for (int i = 0; i < Bins1; i++) line[i] += vw[k] * ((1 - fr) * m[r0 * Bins1 + i] + fr * m[r1 * Bins1 + i]);
+                }
                 for (int ch = 0; ch < nc; ch++)
                 {
-                    (int c0, int c1, double fc) = Axis((ch + 0.5) / ChannelsPerBin - 0.5, Bins1);
-                    double a = Bilinear(ScatterToBlank[v0], r0, r1, fr, c0, c1, fc), b = Bilinear(ScatterToBlank[v1], r0, r1, fr, c0, c1, fc);
-                    result[((long)row * nv + view) * nc + ch] = (float)((1 - fv) * a + fv * b);
+                    (int[] ci, double[] cw) = channelTaps[ch];
+                    result[((long)row * nv + view) * nc + ch] = (float)(cw[0] * line[ci[0]] + cw[1] * line[ci[1]] + cw[2] * line[ci[2]] + cw[3] * line[ci[3]]);
                 }
             }
         });
         return result;
     }
 
-    private double Bilinear(double[] m, int r0, int r1, double fr, int c0, int c1, double fc) =>
-        (1 - fr) * ((1 - fc) * m[r0 * Bins1 + c0] + fc * m[r0 * Bins1 + c1]) + fr * ((1 - fc) * m[r1 * Bins1 + c0] + fc * m[r1 * Bins1 + c1]);
+    /// <summary>
+    /// The four Catmull-Rom taps (Keys' cubic convolution, a = −½) at <paramref name="x"/> on samples 0 … n − 1: indices wrapped when
+    /// <paramref name="periodic"/>, otherwise clamped (x itself clamped to [0, n − 1], so the edges are held).
+    /// </summary>
+    private static (int[] Index, double[] Weight) CubicTaps(double x, int n, bool periodic)
+    {
+        if (!periodic) x = Math.Clamp(x, 0.0, n - 1.0);
+        int i = (int)Math.Floor(x);
+        double t = x - i, t2 = t * t, t3 = t2 * t;
+        double[] w = [0.5 * (-t3 + 2 * t2 - t), 0.5 * (3 * t3 - 5 * t2 + 2), 0.5 * (-3 * t3 + 4 * t2 + t), 0.5 * (t3 - t2)];
+        var index = new int[4];
+        for (int k = 0; k < 4; k++) index[k] = periodic ? ((i - 1 + k) % n + n) % n : Math.Clamp(i - 1 + k, 0, n - 1);
+        return (index, w);
+    }
 
     private static (int Lo, int Hi, double F) Axis(double x, int n)
     {
@@ -190,7 +199,8 @@ public sealed class CtScatterResult
 /// <summary>
 /// Runs the Monte Carlo scatter of a CT acquisition at sparse views with the stopping rule: per view, batches run in rounds; after
 /// each round the two seed-halves (even / odd batches) are smoothed and the noise proxy is computed (<see cref="ScatterSmoothing"/>).
-/// σ is the least smoothing (0, 0.25, 0.5 … bins) whose proxy meets the target, capped by the history rule's σ(N); the view stops
+/// σ is the least smoothing (0, 0.25, 0.5 … bins) whose proxy meets the target, capped by the history rule's σ(N) (N held at the floor
+/// once past it, so more histories always lower the proxy at the cap); the view stops
 /// once it has the floor of histories and meets the target, or at the cap. Cancellation is checked inside every batch.
 /// </summary>
 public static partial class CtScatterSimulation
@@ -215,6 +225,7 @@ public static partial class CtScatterSimulation
         var sparse = new FanBeamGeometry(geometry.SourceToIsocentreMm, geometry.SourceToDetectorMm, geometry.Channels, geometry.ChannelPitchRad,
             geometry.QuarterDetectorOffset, o.SparseViews, geometry.FocalSpotFwhmMm);
         ScatterSpectrum? spectrum = null;
+        double waterMuPerMm = WaterMuPerMm(spectrumAtFanAngle);
         var maps = new double[o.SparseViews][];
         var transmissions = new double[o.SparseViews][];
         var sigmas = new double[o.SparseViews];
@@ -232,23 +243,33 @@ public static partial class CtScatterSimulation
                 spectrum = ScatterSpectrum.ByFanAngle(spectrumAtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, n1);
             }
             var mc = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance?.Invoke(det));
-            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(mc, det, sparse, o, seed, view, cancellationToken);
+            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(mc, det, sparse, o, seed, view, waterMuPerMm, cancellationToken);
             progress?.Report((view + 1.0) / o.SparseViews);
         }
         return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas, histories, proxies);
     }
 
+    /// <summary>
+    /// μ_w (1/mm) of the noise proxy's HU scale: water's effective attenuation for the central beam hardened by
+    /// <see cref="CtNumberReference.HardeningWaterMm"/> of water (the reference spectrum's convention; within a few % of the image's own
+    /// water calibration, which is all a stopping rule needs).
+    /// </summary>
+    private static double WaterMuPerMm(Func<double, XraySpectrum> spectrumAtFanAngle) => CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.Water,
+        spectrumAtFanAngle(0.0).Filter(BuiltInMaterials.Water, CtNumberReference.HardeningWaterMm)) / MmPerCm;
+
+    /// <summary>Millimetres per centimetre.</summary>
+    private const double MmPerCm = 10.0;
+
     private static (double[] Map, double[] Transmission, double Sigma, long Histories, double ProxyHu) RunView(MonteCarloScatter mc, ArcScatterDetector det,
-        FanBeamGeometry g, CtScatterOptions o, ulong seed, int view, CancellationToken ct)
+        FanBeamGeometry g, CtScatterOptions o, ulong seed, int view, double waterMuPerMm, CancellationToken ct)
     {
         int bins = det.BinCount;
         double[] blank = mc.BlankSignal(), primary = mc.AnalyticPrimary();
         double[] t = primary.Select((p, b) => blank[b] > 0 ? p / blank[b] : 1.0).ToArray();
-        var central = new List<int>();
-        for (int b = 0; b < bins; b++)
-            if (Math.Abs(g.SourceToIsocentreMm * Math.Sin(det.BinGammaRad(b % det.Count1))) <= o.CentralRadiusMm) central.Add(b);
-        int centreBin = (det.Count2 / 2) * det.Count1 + det.Count1 / 2;
-        double pc = Math.Max(-Math.Log(Math.Max(t[centreBin], 1e-30)), 1e-3);
+        int[] central = Enumerable.Range(0, det.Count1)
+            .Where(i => Math.Abs(g.SourceToIsocentreMm * Math.Sin(det.BinGammaRad(i))) <= o.CentralRadiusMm).ToArray();
+        if (central.Length == 0) central = [det.Count1 / 2];
+        double tauMm = g.SourceToIsocentreMm * g.ChannelPitchRad;
         var a = new ScatterTally(bins);
         var bTally = new ScatterTally(bins);
         int next = 0;
@@ -262,14 +283,18 @@ public static partial class CtScatterSimulation
             next += o.BatchesPerRound;
             long n = a.Histories + bTally.Histories;
             double[] rawA = Ratio(a.MeanScatter(), blank), rawB = Ratio(bTally.MeanScatter(), blank);
-            double cap = o.FixedSigmaBins ?? ScatterSmoothing.AdaptiveSigmaBins(n);
-            // the least smoothing that meets the target, up to the history rule's σ (a fixed σ is used as given)
+            // the history rule's σ at the histories so far, but not below its value at the floor: σ(N) ∝ N^−¼ holds the per-bin noise
+            // about constant, and the ramp-weighted reconstructed noise at the cap does not fall with N either, so a cap that kept falling
+            // past the floor could keep the proxy above the target until the history cap; at a fixed σ it falls as N^−½
+            double cap = o.FixedSigmaBins ?? ScatterSmoothing.AdaptiveSigmaBins(Math.Min(n, o.MinHistoriesPerView));
+            // the least smoothing that meets the target, up to the cap (a fixed σ is used as given)
             for (double trial = o.FixedSigmaBins is null ? 0.0 : cap; ; trial = Math.Min(cap, trial + SigmaLadderStepBins))
             {
                 sigma = trial;
                 mapA = ScatterSmoothing.Gaussian(rawA, det.Count1, det.Count2, sigma);
                 mapB = ScatterSmoothing.Gaussian(rawB, det.Count1, det.Count2, sigma);
-                proxy = ScatterSmoothing.NoiseProxyHu(mapA, mapB, t, central, pc, o.NoiseAveragingViews ?? o.SparseViews);
+                proxy = ScatterSmoothing.NoiseProxyHu(mapA, mapB, t, det.Count1, det.Count2, o.ChannelsPerBin, tauMm, central, waterMuPerMm,
+                    o.NoiseAveragingViews ?? o.SparseViews);
                 if (proxy <= o.TargetHu || trial >= cap) break;
             }
             if (n >= o.MinHistoriesPerView && proxy <= o.TargetHu) break;
