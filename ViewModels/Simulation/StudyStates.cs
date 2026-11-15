@@ -126,9 +126,3 @@ public static class StudyStates
     }
 }
 
-/// <summary>A row of the Studies list.</summary>
-public sealed record StudyRow(int Id, string Name, string Detail, StudyStateChip Chip, string Created)
-{
-    public static StudyRow From(SimulatedStudy study) =>
-        new(study.Id, study.Name, StudyStates.DetailOf(study), StudyStates.ChipFor(study.State), StudyStates.CreatedText(study));
-}

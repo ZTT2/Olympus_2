@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
+             x:DataType="ws:InstrumentWorkspaceViewModel"
+             x:Class="Olympus_2.Views.Simulation.Workspaces.InstrumentWorkspaceView">
+
+    <!-- Instrument console (placeholder until Phase 6B builds its arrangement): a note, then the ViewerSlot that the study screen
+         moves its one viewer into, so switching workspaces works. Focus Image hides the note. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <Border x:Name="PlaceholderNote" Grid.Row="0" Classes="Callout" IsVisible="{Binding Study.ShowsSideColumns}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <LucideIcon Kind="Gauge" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="The Instrument console arrangement is not built yet. The header, the image and its tools work as in every workspace." />
+            </StackPanel>
+        </Border>
+        <Decorator x:Name="ViewerSlot" Grid.Row="1" />
+    </Grid>
+</UserControl>

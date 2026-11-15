@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
-             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimulationViewModel"
@@ -21,79 +21,22 @@
     </UserControl.KeyBindings>
 
     <Grid>
-        <Grid x:Name="ListScreen" RowDefinitions="Auto,Auto,*" IsVisible="{Binding !IsStudyOpen}">
+        <Grid x:Name="ListScreen" RowDefinitions="Auto,*" IsVisible="{Binding !IsStudyOpen}">
             <Border Grid.Row="0" Classes="ScreenHeader Large">
                 <StackPanel Classes="StackSm">
                     <TextBlock Classes="PageTitle" Text="Simulation" />
                     <TextBlock x:Name="PageLead" Classes="ScreenLead" Text="{x:Static vm:SimulationViewModel.Lead}" />
                 </StackPanel>
             </Border>
-            <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
 
-            <TabControl x:Name="Tabs" Grid.Row="2" Classes="SubTabs" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+            <TabControl x:Name="Tabs" Grid.Row="1" Classes="SubTabs" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
 
-                <!-- Studies: the simulated studies; Open (or Enter, or a double-click) shows one full width -->
+                <!-- Studies: the worklist, its preview pane and storage footer (StudiesTabView) -->
                 <TabItem Header="Studies">
-                    <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}"
-                            controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
-                            controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
-                        <Grid RowDefinitions="Auto,*">
-                            <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Classes="PanelTitle" Text="Studies" />
-                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding StudySummary}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Classes="Primary" Command="{Binding OpenCommand}"
-                                            ToolTip.Tip="Open the selected study (Enter)">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="FolderOpen" />
-                                            <TextBlock Text="Open" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-                            </Border>
-
-                            <ListBox x:Name="StudyList" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Studies}"
-                                     SelectedItem="{Binding SelectedStudy, Mode=TwoWay}" IsVisible="{Binding !HasNoStudies}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:StudyRow">
-                                        <Border Classes="WorklistRow">
-                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding Name}">
-                                                    <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeMd}"
-                                                                Foreground="{DynamicResource MutedColor}"
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
-                                                </StackPanel>
-                                                <Border Grid.Column="2" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
-                                                        Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
-                                                        Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                        <LucideIcon Kind="{Binding Chip.Icon}" />
-                                                        <TextBlock Text="{Binding Chip.Label}" />
-                                                    </StackPanel>
-                                                </Border>
-                                                <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Created}" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoStudies}">
-                                <LucideIcon Kind="FlaskConical" />
-                                <TextBlock Text="No simulated studies yet." />
-                                <TextBlock Text="Make a simulated image in three steps: pick a phantom, pick a simulated unit, acquire." />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                    <simulation:StudiesTabView x:Name="StudiesTab" DataContext="{Binding Studies}" />
                 </TabItem>
 
-                <!-- Phantoms and Simulated Units: their lists arrive with steps 6.3 and 6.3b -->
+                <!-- Phantoms and Simulated Units: their lists arrive with steps 6.8 and 6.9 -->
                 <TabItem Header="Phantoms">
                     <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}">
                         <StackPanel Classes="EmptyState">
@@ -118,6 +61,7 @@
         <!-- The study screen, full width (ViewLocator: StudyScreenViewModel to StudyScreenView) -->
         <ContentControl x:Name="StudyHost" Content="{Binding OpenStudy}" IsVisible="{Binding IsStudyOpen}" />
 
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
         <shadUi:ToastHost Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

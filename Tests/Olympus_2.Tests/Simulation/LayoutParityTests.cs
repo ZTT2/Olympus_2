@@ -1,0 +1,144 @@
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Models.Simulation;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels.Simulation;
+using Olympus_2.ViewModels.Simulation.Workspaces;
+using Olympus_2.Views;
+using Olympus_2.Views.Simulation;
+using Olympus_2.Views.Simulation.Workspaces;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Simulation;
+
+/// <summary>
+/// Workspace parity and the viewer's re-parenting (step 6.12a2, plan §3.0): every workspace built so far reaches exactly
+/// the study screen's commands (<see cref="SimulationCommands"/>) through visible controls, the ⋯ menu and the Workspace
+/// menu in every state; the one viewer moves between workspaces without a workspace view staying alive.
+/// </summary>
+public class LayoutParityTests
+{
+    /// <summary>The workspaces whose arrangement is built (6A: the Ribbon console; Phase 6B adds the other three).</summary>
+    public static TheoryData<SimulationLayout, SimulatedStudyState> Cases()
+    {
+        var data = new TheoryData<SimulationLayout, SimulatedStudyState>();
+        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state);
+        return data;
+    }
+
+    private static Window Show(Control content)
+    {
+        var window = new Window { Width = 1920, Height = 1080, Content = content };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    /// <summary>
+    /// The commands of the visible buttons outside the hosted viewer (its own ribbon is the viewer's, not the study
+    /// screen's), plus the item view models of the two menus, whose flyouts are not in the headless visual tree.
+    /// </summary>
+    private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study)
+    {
+        var reached = new HashSet<ICommand>(ReferenceEqualityComparer.Instance);
+        foreach (var button in view.GetVisualDescendants().OfType<Button>())
+        {
+            if (button.Command is not { } command || !button.IsEffectivelyVisible) continue;
+            if (button.FindAncestorOfType<DicomViewerView>() is not null) continue;
+            reached.Add(command);
+        }
+        if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
+            foreach (var entry in study.MoreEntries) reached.Add(entry.Command);
+        if (view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible)
+            foreach (var choice in study.WorkspaceChoices) reached.Add(choice.Command);
+        return reached;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Cases))]
+    public void Every_command_of_the_study_screen_has_a_visible_control_in_every_state(SimulationLayout layout, SimulatedStudyState state)
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(state), settings: UserSimulationSettings.Default with { Layout = layout });
+        // The study browser open and the first-run hint showing, so their commands have their controls.
+        study.IsStudyBrowserExpanded = true;
+        Assert.True(study.ShowLayoutHint);
+        var view = new StudyScreenView { DataContext = study };
+        var window = Show(view);
+        try
+        {
+            Assert.IsType<RibbonWorkspaceView>(view.WorkspaceView);
+            var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
+            var reached = Reached(view, study);
+
+            var missing = study.Commands.All.Where(c => expected.Contains(c.Command) && !reached.Contains(c.Command)).Select(c => c.Name).ToList();
+            var extra = reached.Where(c => !expected.Contains(c)).ToList();
+            Assert.True(missing.Count == 0, $"{layout} in {state}: no visible control for " + string.Join(", ", missing));
+            Assert.True(extra.Count == 0, $"{layout} in {state}: {extra.Count} visible command(s) not listed in SimulationCommands");
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Every_listed_command_is_shown_in_some_state()
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
+        var states = Enum.GetValues<SimulatedStudyState>();
+        Assert.All(study.Commands.All, c => Assert.Contains(states, s => c.ShownIn(s)));
+        Assert.Equal(study.Commands.All.Count, study.Commands.All.Select(c => c.Command).Distinct().Count());
+    }
+
+    [AvaloniaFact]
+    public void The_one_viewer_moves_into_each_workspace_and_no_workspace_view_outlives_20_switches()
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
+        var view = new StudyScreenView { DataContext = study };
+        var window = Show(view);
+        try
+        {
+            var viewer = view.ViewerView!;
+            Assert.Same(study.Viewer, viewer.DataContext);
+            var gone = Switch20Times(view, study, viewer);
+
+            Assert.Same(viewer, view.ViewerView);
+            Assert.Same(study.Viewer, viewer.DataContext);
+            Assert.Single(view.GetVisualDescendants().OfType<DicomViewerView>());
+            for (var i = 0; i < 5 && gone.Any(w => w.TryGetTarget(out _)); i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+            Assert.DoesNotContain(gone, w => w.TryGetTarget(out _));
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Switches through all four workspaces 20 times; returns weak references to every workspace view no longer on screen.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static List<WeakReference<Control>> Switch20Times(StudyScreenView view, StudyScreenViewModel study, DicomViewerView viewer)
+    {
+        var gone = new List<WeakReference<Control>>();
+        var order = SimulationLayouts.All;
+        for (var i = 1; i <= 20; i++)
+        {
+            var before = view.WorkspaceView!;
+            study.SwitchWorkspaceCommand.Execute(order[i % order.Count]);
+            Dispatcher.UIThread.RunJobs();
+            var now = view.WorkspaceView!;
+            Assert.NotSame(before, now);
+            Assert.Equal(order[i % order.Count], ((WorkspaceViewModel)now.DataContext!).Layout);
+            Assert.Same(now.FindControl<Decorator>(StudyScreenView.ViewerSlotName), viewer.Parent);
+            Assert.True(viewer.IsEffectivelyVisible);
+            gone.Add(new WeakReference<Control>(before));
+        }
+        return gone;
+    }
+}

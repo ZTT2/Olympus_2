@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Models.Simulation;
+
+namespace Olympus_2.ViewModels.Simulation;
+
+/// <summary>
+/// A row of the Studies list and the study browser (glossary: Worklist row): the study, its reconstructions, the folder of
+/// its default reconstruction (null until it has one on this computer) and its thumbnail once drawn.
+/// </summary>
+public sealed partial class StudyRow : ObservableObject, IDisposable
+{
+    public StudyRow(SimulatedStudy study, IReadOnlyList<SimulationReconstruction>? reconstructions = null, string? reconstructionFolder = null)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        Study = study;
+        Reconstructions = reconstructions ?? [];
+        ReconstructionFolder = reconstructionFolder;
+        Detail = StudyStates.DetailOf(study);
+        Chip = StudyStates.ChipFor(study.State);
+        Created = StudyStates.CreatedText(study);
+    }
+
+    /// <summary>A row without its reconstructions (the study browser, tests).</summary>
+    public static StudyRow From(SimulatedStudy study) => new(study);
+
+    public SimulatedStudy Study { get; }
+
+    public int Id => Study.Id;
+
+    public string Uid => Study.Uid;
+
+    public string Name => Study.Name;
+
+    /// <summary>"phantom · simulated unit".</summary>
+    public string Detail { get; }
+
+    public StudyStateChip Chip { get; }
+
+    public string Created { get; }
+
+    public IReadOnlyList<SimulationReconstruction> Reconstructions { get; }
+
+    /// <summary>The default reconstruction's DICOM folder when it is on this computer (the thumbnail and the live pane read it).</summary>
+    public string? ReconstructionFolder { get; }
+
+    /// <summary>The thumbnail's accessible name: what the picture is of.</summary>
+    public string ThumbnailName => HasThumbnail ? $"Middle slice of {Name}" : $"{Name}: no image yet";
+
+    /// <summary>The middle slice of the default reconstruction (40 px in the row), or null (the row shows the flask icon).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasThumbnail), nameof(ThumbnailName))]
+    private Bitmap? _thumbnail;
+
+    public bool HasThumbnail => Thumbnail is not null;
+
+    /// <summary>Text the Studies filter matches: the name, phantom, simulated unit and state.</summary>
+    public bool Matches(string filter) =>
+        Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+        || Detail.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+        || Chip.Label.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
+
+    /// <summary>The preview pane's key facts (plan §3.3): quality, seed, duration, raw data size, reconstructions, made by.</summary>
+    public IReadOnlyList<StudyFact> Facts =>
+    [
+        new("Quality", Study.Quality.ToString()),
+        new("Seed", Study.Seed.ToString(CultureInfo.CurrentCulture)),
+        new("Duration", Study.DurationSeconds is { } s ? DurationText(s) : "Not acquired yet"),
+        new("Raw data", Study.RawBytes > 0 ? SimulationSizes.Size(Study.RawBytes) : "None"),
+        new("Reconstructions", Reconstructions.Count.ToString(CultureInfo.CurrentCulture)),
+        new("Created by", string.IsNullOrWhiteSpace(Study.CreatedBy) ? "Unknown" : Study.CreatedBy),
+        new("Created", Created),
+    ];
+
+    /// <summary>The reconstructions' names, the default one marked.</summary>
+    public IReadOnlyList<string> ReconstructionNames =>
+        Reconstructions.Select(r => r.IsDefault ? $"{r.Name} (default)" : r.Name).ToList();
+
+    public bool HasReconstructions => Reconstructions.Count > 0;
+
+    /// <summary>The recipe line as text: phantom · simulated unit · quality.</summary>
+    public string RecipeText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text));
+
+    private static string DurationText(double seconds) =>
+        seconds < 60
+            ? string.Create(CultureInfo.CurrentCulture, $"{seconds:0} s")
+            : string.Create(CultureInfo.CurrentCulture, $"{Math.Floor(seconds / 60):0} min {seconds % 60:0} s");
+
+    /// <summary>Lets the thumbnail's bitmap go (the list was replaced or the page left).</summary>
+    public void Dispose()
+    {
+        var bitmap = Thumbnail;
+        Thumbnail = null;
+        bitmap?.Dispose();
+    }
+}
+
+/// <summary>A label and value of the Studies preview pane's key facts.</summary>
+public sealed record StudyFact(string Label, string Value);
+
+/// <summary>Sizes as the Simulation page shows them: GB (binary) with one decimal from 1 GB, otherwise MB.</summary>
+public static class SimulationSizes
+{
+    private const double BytesPerMiB = 1024.0 * 1024;
+    private const double BytesPerGiB = BytesPerMiB * 1024;
+
+    public static string Size(long bytes) =>
+        bytes >= BytesPerGiB
+            ? (bytes / BytesPerGiB).ToString("0.0", CultureInfo.CurrentCulture) + " GB"
+            : (bytes / BytesPerMiB).ToString(bytes < BytesPerMiB / 10 && bytes > 0 ? "0.00" : "0.0", CultureInfo.CurrentCulture) + " MB";
+}

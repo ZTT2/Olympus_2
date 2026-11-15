@@ -12,7 +12,7 @@
     <Grid RowDefinitions="Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
 
 
                     <!-- Appearance: Mode (segments), Colours (swatch cards) and one Text size slider -->
@@ -197,6 +197,30 @@
                                         </StackPanel>
                                     </Button>
                                 </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Simulation (physicists and administrators): the workspace studies open in -->
+                    <Border x:Name="SimulationPanel" Grid.Row="2" Grid.Column="0" Classes="Panel" VerticalAlignment="Top"
+                            IsVisible="{Binding CanUseSimulation}">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="Simulation" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                <ComboBox x:Name="DefaultWorkspaceBox" HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                                          shadUi:ControlAssist.Label="Workspace" ItemsSource="{Binding WorkspaceOptions}"
+                                          SelectedItem="{Binding DefaultWorkspace}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:WorkspaceOption">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DefaultWorkspaceDescription}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Studies open in this workspace. The Workspace menu in a study's header changes it too (Ctrl+Shift+L)." />
                             </StackPanel>
                         </Grid>
                     </Border>

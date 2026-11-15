@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
+             x:DataType="ws:RibbonWorkspaceViewModel"
+             x:Class="Olympus_2.Views.Simulation.Workspaces.RibbonWorkspaceView">
+
+    <!-- Ribbon console (scaffold, step 6.12a; mockup 2, filled by steps 6.5–6.12b): the study browser left (a rail once a
+         study is open), the viewer centre in the ViewerSlot (the study screen moves its one viewer here), the side panel
+         right with Set-up · Reconstructions · Ground truth · Details. Focus Image hides both side columns. -->
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Panel x:Name="BrowserColumn" Grid.Column="0" IsVisible="{Binding Study.ShowsSideColumns}">
+            <panels:StudyBrowser DataContext="{Binding Study}" />
+        </Panel>
+
+        <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+
+        <Panel x:Name="SidePanelColumn" Grid.Column="2" IsVisible="{Binding Study.ShowsSideColumns}">
+            <Border Classes="Panel" Width="{DynamicResource InspectorWidth}">
+                <TabControl x:Name="SidePanelTabs" Classes="SubTabs">
+                    <TabItem Header="Set-up">
+                        <StackPanel Classes="EmptyState">
+                            <LucideIcon Kind="Settings" />
+                            <TextBlock Text="Set-up" />
+                            <TextBlock Text="The phantom, simulated unit, technique and physics of the study will be set here." />
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Reconstructions">
+                        <StackPanel Classes="EmptyState">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Reconstructions" />
+                            <TextBlock Text="The study's reconstructions will be listed here." />
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Ground truth">
+                        <StackPanel Classes="EmptyState">
+                            <LucideIcon Kind="Crosshair" />
+                            <TextBlock Text="Ground truth" />
+                            <TextBlock Text="The phantom's true values beside the measured ones will be shown here." />
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Header="Details">
+                        <StackPanel Classes="EmptyState">
+                            <LucideIcon Kind="Info" />
+                            <TextBlock Text="Details" />
+                            <TextBlock Text="The study's recipe, notes and provenance will be shown here." />
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Panel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,220 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1200"
+             x:DataType="vm:StudiesTabViewModel"
+             x:Class="Olympus_2.Views.Simulation.StudiesTabView">
+
+    <!-- The Studies tab (plan §3.3): the list (toolbar New Study · filter · divider · Delete; worklist rows; the storage
+         footer) and the preview pane (one live pane, recipe, key facts, reconstructions, Open). First run, filtered
+         empty and load error are separate states. Ctrl+N New Study, Enter Open, Delete, F5, Ctrl+F (ListShortcuts). -->
+    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+            <!-- The list -->
+            <Border x:Name="StudiesPanel" Grid.Column="0" Classes="Panel"
+                    controls:ListShortcuts.AddCommand="{Binding NewStudyCommand}"
+                    controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
+                    controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                    controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #StudyFilter}">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Studies" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding StudySummary}" />
+                            <Button x:Name="NewStudyButton" Grid.Column="3" Classes="Primary" Command="{Binding NewStudyCommand}"
+                                    ToolTip.Tip="Make a new simulated study (Ctrl+N)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="New Study" />
+                                </StackPanel>
+                            </Button>
+                            <TextBox x:Name="StudyFilter" Grid.Column="4" MinWidth="{DynamicResource FilterBoxMinWidth}"
+                                     MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
+                                     PlaceholderText="Filter by name, phantom, simulated unit or state" Text="{Binding FilterText, Mode=TwoWay}">
+                                <TextBox.InnerRightContent>
+                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Rectangle Classes="VDivider Toolbar" />
+                                <Button x:Name="DeleteStudyButton" Classes="Outline IconButton" Command="{Binding DeleteCommand}"
+                                        ToolTip.Tip="Delete the selected study (Delete)">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <ListBox x:Name="StudyList" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Studies}"
+                             SelectedItem="{Binding SelectedStudy, Mode=TwoWay}" AutomationProperties.Name="Simulated studies">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StudyRow">
+                                <Border Classes="WorklistRow">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding ThumbnailName}">
+                                            <Panel>
+                                                <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeMd}"
+                                                            Foreground="{DynamicResource MutedColor}" IsVisible="{Binding !HasThumbnail}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
+                                            </Panel>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                            <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
+                                                Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
+                                                Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
+                                                AutomationProperties.Name="{Binding Chip.Label, StringFormat='Status: {0}'}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="{Binding Chip.Icon}" />
+                                                <TextBlock Text="{Binding Chip.Label}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Created}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- First run: no studies yet -->
+                    <StackPanel x:Name="FirstRun" Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoStudies}">
+                        <Border Classes="WorklistThumbnail" Width="{DynamicResource InspectorWidth}" Height="{DynamicResource InspectorWidth}"
+                                HorizontalAlignment="Center" AutomationProperties.Name="Axial slice of the ACR-style CT phantom">
+                            <Panel>
+                                <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource MutedColor}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasHeroImage}" />
+                                <Image Source="{Binding HeroImage}" Stretch="Uniform" IsVisible="{Binding HasHeroImage}" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Text="No simulated studies yet" />
+                        <TextBlock Text="{x:Static vm:StudiesTabViewModel.FirstRunText}" />
+                        <Button x:Name="FirstRunNewStudyButton" Classes="Primary" HorizontalAlignment="Center" Command="{Binding NewStudyCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="New Study" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Filtered empty: studies exist, the filter hides them -->
+                    <StackPanel x:Name="NoMatchesState" Grid.Row="1" Classes="EmptyState">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="NoMatches" />
+                                <Binding Path="!Loading.HasError" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="No studies match the filter" />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="X" />
+                                <TextBlock Text="Clear Filter" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Storage footer and the quota warning -->
+                    <Border x:Name="StorageFooter" Grid.Row="2" Classes="SectionFooter">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock x:Name="StorageLine" Classes="Hint" TextWrapping="Wrap" Text="{Binding StorageText}" />
+                            <Border x:Name="QuotaWarningCallout" Classes="Callout Warning" IsVisible="{Binding HasQuotaWarning}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                                                Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding QuotaWarning}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- The preview pane: the selected study -->
+            <Border x:Name="PreviewPane" Grid.Column="1" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
+                <Panel>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSelectedStudy}">
+                        <LucideIcon Kind="MousePointerClick" />
+                        <TextBlock Text="No study selected" />
+                        <TextBlock Text="Select a study to see its images and recipe." />
+                    </StackPanel>
+
+                    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasSelectedStudy}">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock x:Name="PreviewName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SelectedStudy.Name, FallbackValue=''}" />
+                                <TextBlock x:Name="PreviewRecipe" Classes="Secondary" TextWrapping="Wrap" Text="{Binding SelectedStudy.RecipeText, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                                <!-- One live pane: the default reconstruction (wheel through the slices, drag for window/level) -->
+                                <Border Classes="WorklistThumbnail" Width="NaN" Height="{DynamicResource InspectorWidth}">
+                                    <Panel>
+                                        <controls:DicomImageCanvas x:Name="PreviewCanvas" Pane="{Binding Pane}" ShowImageText="False"
+                                                                   IsVisible="{Binding HasPreviewImages}"
+                                                                   AutomationProperties.Name="Images of the selected study" />
+                                        <StackPanel Classes="EmptyState" IsVisible="{Binding !HasPreviewImages}">
+                                            <LucideIcon Kind="Images" />
+                                            <TextBlock Text="No images yet" />
+                                            <TextBlock Text="Acquire the study to see its images here." />
+                                        </StackPanel>
+                                    </Panel>
+                                </Border>
+
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="GroupLabel" Text="KEY FACTS" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl x:Name="PreviewFacts" ItemsSource="{Binding SelectedStudy.Facts, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StudyFact">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="GroupLabel" Text="RECONSTRUCTIONS" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl ItemsSource="{Binding SelectedStudy.ReconstructionNames, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="Hint" Text="None yet: Acquire makes the first one."
+                                               IsVisible="{Binding !SelectedStudy.HasReconstructions, FallbackValue=False}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Grid.Row="2" Classes="SectionFooter">
+                            <Button x:Name="PreviewOpenButton" Classes="Primary" HorizontalAlignment="Right" Command="{Binding OpenCommand}"
+                                    ToolTip.Tip="Open the selected study (Enter)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Open" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </Grid>
+                </Panel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

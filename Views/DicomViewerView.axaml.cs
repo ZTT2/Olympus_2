@@ -124,10 +124,16 @@ public partial class DicomViewerView : UserControl
         UpdateSidePanelWidth();
     }
 
-    /// <summary>Leaving the page (navigation, or its window closing) closes the side panel window with it.</summary>
+    /// <summary>
+    /// True while a host moves this view from one parent to another (the Simulation study screen switching workspaces):
+    /// the detach that comes with the move keeps the side panel window open.
+    /// </summary>
+    internal bool KeepSidePanelWindowOnDetach { get; set; }
+
+    /// <summary>Leaving the page (navigation, or its window closing) closes the side panel window with it, unless the view is only being moved.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        CloseSidePanelWindow();
+        if (!KeepSidePanelWindowOnDetach) CloseSidePanelWindow();
         base.OnDetachedFromVisualTree(e);
     }
 

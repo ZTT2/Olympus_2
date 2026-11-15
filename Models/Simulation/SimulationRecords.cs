@@ -2,18 +2,6 @@ using System;
 
 namespace Olympus_2.Models.Simulation;
 
-/// <summary>The four workspaces of the simulation study screen (glossary: Workspace (simulation)); stored by name.</summary>
-public enum SimulationLayout
-{
-    /// <summary>Ribbon console (the default).</summary>
-    Ribbon,
-    /// <summary>Pipeline canvas.</summary>
-    Pipeline,
-    /// <summary>Instrument console.</summary>
-    Instrument,
-    /// <summary>Teaching notebook.</summary>
-    Notebook
-}
 
 /// <summary>Simulation quality (glossary): Preview is fast and approximate, Realistic is full physics; stored by name.</summary>
 public enum SimulationQuality

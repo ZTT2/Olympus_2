@@ -34,7 +34,7 @@ public class SimulationPageTests
     }
 
     /// <summary>A study in <paramref name="state"/>, moved there through the manager as the app does.</summary>
-    private static int StudyIn(SimulatedStudyState state, string name = "ACR CT 120 kV") => As(() =>
+    internal static int StudyIn(SimulatedStudyState state, string name = "ACR CT 120 kV") => As(() =>
     {
         var id = SimulationManager.CreateStudy(Study(name));
         if (state == SimulatedStudyState.Draft) return id;
@@ -63,12 +63,12 @@ public class SimulationPageTests
 
         Assert.Equal(ApplicationPageNames.Simulation, page.PageName);
         Assert.Equal(SimulationViewModel.StudiesTab, page.SelectedTab);
-        Assert.Equal(["Second", "First"], page.Studies.Select(s => s.Name));
-        Assert.Equal("2 studies", page.StudySummary);
-        Assert.False(page.HasNoStudies);
-        Assert.False(page.OpenCommand.CanExecute(null));
-        Assert.Equal("acr-ct-464@1 · generic-ct-64@1", page.Studies[0].Detail);
-        Assert.Equal("Draft", page.Studies[0].Chip.Label);
+        Assert.Equal(["Second", "First"], page.Studies.Studies.Select(s => s.Name));
+        Assert.Equal("2 studies", page.Studies.StudySummary);
+        Assert.False(page.Studies.HasNoStudies);
+        Assert.False(page.Studies.OpenCommand.CanExecute(null));
+        Assert.Equal("acr-ct-464@1 · generic-ct-64@1", page.Studies.Studies[0].Detail);
+        Assert.Equal("Draft", page.Studies.Studies[0].Chip.Label);
     }
 
     [AvaloniaFact]
@@ -78,9 +78,9 @@ public class SimulationPageTests
         var id = StudyIn(SimulatedStudyState.Draft);
         using var page = As(() => new SimulationViewModel());
         page.SelectedTab = SimulationViewModel.PhantomsTab;
-        page.SelectedStudy = page.Studies.Single();
+        page.Studies.SelectedStudy = page.Studies.Studies.Single();
 
-        page.OpenCommand.Execute(null);
+        page.Studies.OpenCommand.Execute(null);
         var study = page.OpenStudy!;
         Assert.True(page.IsStudyOpen);
         Assert.Equal(id, study.StudyId);
@@ -90,7 +90,7 @@ public class SimulationPageTests
         Assert.False(page.IsStudyOpen);
         Assert.True(study.Viewer.IsDisposed);
         Assert.Equal(SimulationViewModel.StudiesTab, page.SelectedTab);
-        Assert.Equal(id, page.SelectedStudy?.Id);
+        Assert.Equal(id, page.Studies.SelectedStudy?.Id);
     }
 
     [AvaloniaFact]
@@ -104,8 +104,8 @@ public class SimulationPageTests
         page.ShowTabCommand.Execute("7");
         Assert.Equal(SimulationViewModel.UnitsTab, page.SelectedTab);
 
-        page.SelectedStudy = page.Studies.Single();
-        page.OpenCommand.Execute(null);
+        page.Studies.SelectedStudy = page.Studies.Studies.Single();
+        page.Studies.OpenCommand.Execute(null);
         page.ShowTabCommand.Execute("1");
         Assert.False(page.IsStudyOpen);
         Assert.Equal(SimulationViewModel.PhantomsTab, page.SelectedTab);
@@ -117,8 +117,8 @@ public class SimulationPageTests
         using var db = TestDatabase.Create();
         StudyIn(SimulatedStudyState.Draft);
         var page = As(() => new SimulationViewModel());
-        page.SelectedStudy = page.Studies.Single();
-        page.OpenCommand.Execute(null);
+        page.Studies.SelectedStudy = page.Studies.Studies.Single();
+        page.Studies.OpenCommand.Execute(null);
         var viewer = page.OpenStudy!.Viewer;
 
         page.Dispose();
@@ -193,10 +193,10 @@ public class SimulationPageTests
             Assert.Equal("Retry", view.FindControl<Button>("PrimaryButton")!.Content);
             Assert.True(view.FindControl<Border>("StateMessage")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<ToggleButton>("FocusImageButton")!.IsEffectivelyVisible);
-            Assert.NotNull(view.FindControl<ContentControl>("WorkspaceMenuSlot"));
+            Assert.True(view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible);
             Assert.False(view.FindControl<Button>("MoreButton")!.IsVisible);   // no ⋯ entries yet
 
-            var viewer = view.FindControl<ContentControl>("WorkspaceSlot")!.GetVisualDescendants().OfType<DicomViewerView>().Single();
+            var viewer = view.FindControl<Border>("WorkspaceSlot")!.GetVisualDescendants().OfType<DicomViewerView>().Single();
             Assert.Same(study.Viewer, viewer.DataContext);
         }
         finally { window.Close(); }
@@ -215,10 +215,10 @@ public class SimulationPageTests
             Assert.Equal(SimulationViewModel.Lead, view.FindControl<TextBlock>("PageLead")!.Text);
             var tabs = view.FindControl<TabControl>("Tabs")!;
             Assert.Equal(["Studies", "Phantoms", "Simulated Units"], tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
-            Assert.True(view.FindControl<ListBox>("StudyList")!.IsEffectivelyVisible);
+            Assert.True(view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "StudyList").IsEffectivelyVisible);
 
-            page.SelectedStudy = page.Studies.Single();
-            page.OpenCommand.Execute(null);
+            page.Studies.SelectedStudy = page.Studies.Studies.Single();
+            page.Studies.OpenCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.False(view.FindControl<Grid>("ListScreen")!.IsVisible);
             Assert.Single(view.FindControl<ContentControl>("StudyHost")!.GetVisualDescendants().OfType<StudyScreenView>());

@@ -40,6 +40,7 @@ public partial class SettingsViewModel : PageViewModel
         _startFullScreen = settings.StartFullScreen;
         RebuildSwatches();
         LoadProfile();
+        LoadSimulationSettings();
     }
 
     // ------------------------------------------------------------- appearance

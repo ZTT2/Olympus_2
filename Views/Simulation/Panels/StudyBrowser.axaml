@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="900"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.StudyBrowser">
+
+    <!-- The study browser (Ribbon and Instrument workspaces, plan §3.4): every simulated study, the one on screen marked;
+         another opens in its place. It starts as a rail once a study is open, so the image keeps its budget (plan §3.2). -->
+    <Panel>
+        <Border x:Name="BrowserRail" Classes="Panel" IsVisible="{Binding !IsStudyBrowserExpanded}">
+            <Button x:Name="ExpandBrowserButton" Classes="Ghost IconButton" VerticalAlignment="Top"
+                    Command="{Binding ToggleStudyBrowserCommand}" ToolTip.Tip="Show the study browser">
+                <LucideIcon Kind="ChevronRight" />
+            </Button>
+        </Border>
+
+        <Border x:Name="BrowserPanel" Classes="Panel" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding IsStudyBrowserExpanded}">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Studies" />
+                        <Button x:Name="CollapseBrowserButton" Grid.Column="1" Classes="Ghost IconButton"
+                                Command="{Binding ToggleStudyBrowserCommand}" ToolTip.Tip="Collapse the study browser to a rail">
+                            <LucideIcon Kind="ChevronLeft" />
+                        </Button>
+                    </Grid>
+                </Border>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="BrowserList" ItemsSource="{Binding BrowserStudies}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StudyBrowserRow">
+                                <Button Classes="Ghost" Height="NaN" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Padding="{DynamicResource InsetRowPadding}" ToolTip.Tip="{Binding Tip}"
+                                        Command="{Binding $parent[UserControl].((vm:StudyScreenViewModel)DataContext).OpenBrowserStudyCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                            <TextBlock Classes="Hint" Text="On screen" IsVisible="{Binding IsCurrent}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Top"
+                                                Classes.Neutral="{Binding Chip.IsNeutral}" Classes.Info="{Binding Chip.IsInfo}"
+                                                Classes.Pass="{Binding Chip.IsPass}" Classes.Warning="{Binding Chip.IsWarning}"
+                                                Classes.Fail="{Binding Chip.IsFail}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="{Binding Chip.Icon}" />
+                                                <TextBlock Text="{Binding Chip.Label}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

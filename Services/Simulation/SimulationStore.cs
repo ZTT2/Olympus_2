@@ -29,6 +29,12 @@ public sealed class SimulationStore
     public const string RawFolderName = "raw";
     public const string ReconstructionsFolderName = "reconstructions";
 
+    /// <summary>Thumbnails of the Simulation page's lists (study and phantom), under the cache root.</summary>
+    public const string ThumbnailsFolderName = "thumbnails";
+
+    /// <summary>Stage previews, one folder per study, under the cache root (kept apart from the raw data, which a publish replaces).</summary>
+    public const string PreviewsFolderName = "previews";
+
     /// <summary>The reconstruction folders under Assets (portable, '/'-separated).</summary>
     public const string StudiesFolder = "Simulation/Studies";
 
@@ -133,6 +139,12 @@ public sealed class SimulationStore
     /// <summary>The stage cache's folder (<see cref="DiskStageCache"/>).</summary>
     public string StagesRoot => Path.Combine(CacheRoot, DiskStageCache.FolderName);
 
+    /// <summary>The thumbnails' folder (<see cref="SimulationThumbnails"/>).</summary>
+    public string ThumbnailsRoot => Path.Combine(CacheRoot, ThumbnailsFolderName);
+
+    /// <summary>The folder of a study's stage previews (<see cref="SimulationThumbnails"/>).</summary>
+    public string PreviewsFolder(string studyUid) => Path.Combine(CacheRoot, PreviewsFolderName, CheckUid(studyUid));
+
     /// <summary>
     /// Start-up, before any job exists: deletes everything left in the staging folder by a run that did not finish, and the
     /// stage cache's half-written <c>*.tmp</c> files. Returns how many entries went.
@@ -207,6 +219,9 @@ public sealed class SimulationStore
         {
             TryDelete(RawDataFolder(studyUid), "raw data folder");
             DiscardStaged(studyUid);
+            TryDelete(PreviewsFolder(studyUid), "stage previews folder");
+            var thumbnail = SimulationThumbnails.StudyThumbnailPath(this, studyUid);
+            if (File.Exists(thumbnail)) TryDeleteFile(thumbnail);
         }
 
         foreach (var uid in reconstructionUids) DeleteReconstructionFolder(uid);

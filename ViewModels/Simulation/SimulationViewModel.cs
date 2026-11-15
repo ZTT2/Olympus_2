@@ -1,18 +1,17 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
-using Olympus_2.Models.Simulation;
+using Olympus_2.Views.Simulation;
 using ShadUI;
 
 namespace Olympus_2.ViewModels.Simulation;
 
 /// <summary>
 /// The Simulation page (PHYSICS TOOLS; physicists and administrators): the Studies, Phantoms and Simulated Units tabs,
-/// and the full-width study screen that Open leads to and Back to Studies leaves. The tabs' contents are filled by later
-/// steps (6.2, 6.3); the Studies tab lists the simulated studies so a study can be opened.
+/// and the full-width study screen that Open leads to and Back to Studies leaves. The Studies tab is its own child view
+/// model (<see cref="StudiesTab"/>); the page owns the dialog host (New Study) and the study screen.
 /// </summary>
 public sealed partial class SimulationViewModel : PageViewModel, IDisposable
 {
@@ -26,30 +25,23 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
     public SimulationViewModel()
     {
         PageName = ApplicationPageNames.Simulation;
-        Studies.CollectionChanged += (_, _) => RaiseListState();
-        Reload();
+        Dialog = new DialogManager();
+        Dialog.Register<NewStudyView, NewStudyViewModel>();
+        Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog);
     }
 
     [ObservableProperty] private ToastManager _toast = new();
 
     protected override ToastManager? Toasts => Toast;
 
+    /// <summary>The page's dialogs (New Study, Delete).</summary>
+    public DialogManager Dialog { get; }
+
     /// <summary>The tab shown: Studies (the default), Phantoms or Simulated Units.</summary>
     [ObservableProperty] private int _selectedTab = StudiesTab;
 
-    public BulkObservableCollection<StudyRow> Studies { get; } = new();
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
-    [NotifyPropertyChangedFor(nameof(HasSelectedStudy))]
-    private StudyRow? _selectedStudy;
-
-    public bool HasSelectedStudy => SelectedStudy is not null;
-
-    /// <summary>No simulated study exists (the first-run state of step 6.2 replaces this placeholder).</summary>
-    public bool HasNoStudies => Studies.Count == 0 && !Loading.IsLoading;
-
-    public string StudySummary => Studies.Count == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{Studies.Count} studies");
+    /// <summary>The Studies tab: the list, its preview pane and its storage footer.</summary>
+    public StudiesTabViewModel Studies { get; }
 
     /// <summary>The study on screen, or null while the tabs are shown.</summary>
     [ObservableProperty]
@@ -58,33 +50,30 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
 
     public bool IsStudyOpen => OpenStudy is not null;
 
-    private void RaiseListState()
+    /// <summary>Opens a study full width (from the Studies tab, the study browser or after New Study).</summary>
+    public void Open(int studyId)
     {
-        OnPropertyChanged(nameof(HasNoStudies));
-        OnPropertyChanged(nameof(StudySummary));
+        CloseStudy();
+        var study = new StudyScreenViewModel(studyId, NotifyUser);
+        study.BackRequested += OnBackRequested;
+        study.OpenStudyRequested += OnOpenStudyRequested;
+        OpenStudy = study;
     }
 
-    /// <summary>Reads the studies again (F5), keeping the selected one selected.</summary>
-    [RelayCommand]
-    private void Reload() =>
-        _ = Loading.Run("simulated studies", () => SimulationManager.All().Select(StudyRow.From).ToList(), rows =>
-        {
-            var selected = SelectedStudy?.Id;
-            Studies.ReplaceAll(rows);
-            SelectedStudy = Studies.FirstOrDefault(r => r.Id == selected);
-            RaiseListState();
-        });
-
-    /// <summary>Opens a study full width (Enter, double-click or Open); the tabs come back with Back to Studies.</summary>
-    [RelayCommand(CanExecute = nameof(HasSelectedStudy))]
-    private void Open(StudyRow? row = null)
+    /// <summary>New Study (the Studies tab's Primary, Ctrl+N): the dialog; Create opens the new Draft study.</summary>
+    public void NewStudy()
     {
-        row ??= SelectedStudy;
-        if (row is null) return;
-        CloseStudy();
-        var study = new StudyScreenViewModel(row.Id, NotifyUser);
-        study.BackRequested += OnBackRequested;
-        OpenStudy = study;
+        var dialog = new NewStudyViewModel(Dialog);
+        Dialog.CreateDialog(dialog)
+            .Dismissible()
+            .WithSuccessCallback(_ =>
+            {
+                if (dialog.CreatedStudyId is not { } id) return;
+                Studies.Reload();
+                Studies.Select(id);
+                Open(id);
+            })
+            .Show();
     }
 
     /// <summary>Ctrl+1, Ctrl+2, Ctrl+3: a tab (from a study, back to the tabs first).</summary>
@@ -98,24 +87,31 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
 
     private void OnBackRequested(object? sender, EventArgs e) => BackToStudies();
 
+    private void OnOpenStudyRequested(object? sender, int studyId) => Open(studyId);
+
     /// <summary>Leaves the study screen for the Studies tab, with the study that was open selected.</summary>
     private void BackToStudies()
     {
         var id = OpenStudy?.StudyId;
         CloseStudy();
         SelectedTab = StudiesTab;
-        Reload();
-        if (id is { } shown) SelectedStudy = Studies.FirstOrDefault(r => r.Id == shown) ?? SelectedStudy;
+        Studies.Reload();
+        if (id is { } shown) Studies.Select(shown);
     }
 
     private void CloseStudy()
     {
         if (OpenStudy is not { } study) return;
         study.BackRequested -= OnBackRequested;
+        study.OpenStudyRequested -= OnOpenStudyRequested;
         OpenStudy = null;
         study.Dispose();
     }
 
-    /// <summary>The page is left (pages are disposed on navigation): the open study and its viewer go with it.</summary>
-    public void Dispose() => CloseStudy();
+    /// <summary>The page is left (pages are disposed on navigation): the open study, its viewer and the Studies tab's preview go with it.</summary>
+    public void Dispose()
+    {
+        CloseStudy();
+        Studies.Dispose();
+    }
 }

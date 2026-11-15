@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Input;
+using Olympus_2.Models.Simulation;
+
+namespace Olympus_2.ViewModels.Simulation;
+
+/// <summary>One command of the study screen: its name, the command, and the states in which a workspace must show a control for it.</summary>
+public sealed record SimulationCommand(string Name, ICommand Command, Func<SimulatedStudyState, bool> ShownIn);
+
+/// <summary>
+/// The command surface of the study screen (plan §3.0): every command a workspace must reach through a visible control or
+/// the ⋯ menu (a shortcut alone does not count), and the states in which each is shown. <c>LayoutParityTests</c> render
+/// every workspace in every state and check that the commands bound to its visible controls, the ⋯ menu's entries and the
+/// Workspace menu's rows are exactly <see cref="ShownIn"/>. A command that a state refuses is disabled by its own
+/// CanExecute, not hidden, unless the plan hides it (the Primary while Running).
+/// </summary>
+public sealed class SimulationCommands
+{
+    public SimulationCommands(StudyScreenViewModel study)
+    {
+        ArgumentNullException.ThrowIfNull(study);
+        _study = study;
+        All =
+        [
+            new("Back to Studies", study.BackCommand, Always),
+            new("Primary by state", study.RunPrimaryCommand, state => StudyStates.PrimaryFor(state) != StudyPrimary.None),
+            new("Recipe part (open Set-up at its section)", study.OpenSetupSectionCommand, Always),
+            new("Focus Image", study.ToggleFocusImageCommand, Always),
+            new("Workspace menu row", study.SwitchWorkspaceCommand, Always),
+            new("Dismiss the workspace hint", study.DismissLayoutHintCommand, Always),
+            new("Study browser: expand or collapse", study.ToggleStudyBrowserCommand, Always),
+            new("Study browser: open a study", study.OpenBrowserStudyCommand, Always),
+        ];
+    }
+
+    private readonly StudyScreenViewModel _study;
+
+    private static bool Always(SimulatedStudyState state) => true;
+
+    /// <summary>Every command of the study screen.</summary>
+    public IReadOnlyList<SimulationCommand> All { get; }
+
+    /// <summary>The commands shown in <paramref name="state"/>, plus each ⋯ menu entry's command (later steps add them).</summary>
+    public IReadOnlyList<ICommand> ShownIn(SimulatedStudyState state) =>
+        All.Where(c => c.ShownIn(state)).Select(c => c.Command).Concat(_study.MoreEntries.Select(e => (ICommand)e.Command)).Distinct().ToList();
+}

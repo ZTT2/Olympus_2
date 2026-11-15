@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Services.Simulation;
+using Olympus_2.ViewModels.Simulation.Workspaces;
 
 namespace Olympus_2.ViewModels.Simulation;
 
@@ -15,22 +17,29 @@ public sealed record StudyMenuEntry(string Header, IRelayCommand Command, bool I
 
 /// <summary>
 /// The study screen of the Simulation page: one simulated study, full width, opened from the Studies tab. It owns every
-/// state and command of the screen; a workspace (step 6.12a) is a thin wrapper placed in <see cref="Workspace"/>. A child
-/// view model (D52): no reference to the page; Back and the Primary leave through events, toasts through a delegate.
-/// It owns and disposes the hosted viewer.
+/// state and command of the screen (listed by <see cref="Commands"/>); a workspace is a thin wrapper placed in
+/// <see cref="Workspace"/> (plan §3.0). A child view model (D52): no reference to the page; Back, the Primary and opening
+/// another study leave through events, toasts through a delegate. It owns and disposes the hosted viewer.
 /// </summary>
 public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
 {
     private readonly Action<string, string, bool>? _notify;
     private bool _disposed;
 
-    public StudyScreenViewModel(int studyId, Action<string, string, bool>? notify = null)
+    /// <param name="studyId">The simulated study shown.</param>
+    /// <param name="notify">Where toasts go (the page's toast host).</param>
+    /// <param name="settings">The signed-in account's simulation settings; read from <see cref="UserSimulationSettingsManager"/> when null.</param>
+    public StudyScreenViewModel(int studyId, Action<string, string, bool>? notify = null, UserSimulationSettings? settings = null)
     {
         StudyId = studyId;
         _notify = notify;
         Viewer = new DicomViewerViewModel(HostedViewerOptions);
-        _workspace = Viewer;
+        _settings = settings ?? UserSimulationSettingsManager.Get();
+        _workspace = WorkspaceViewModel.For(_settings.Layout, this);
+        _showLayoutHint = !_settings.LayoutHintSeen;
+        WorkspaceChoices = SimulationLayouts.All.Select(l => new WorkspaceChoice(l, l == _settings.Layout, SwitchWorkspaceCommand)).ToList();
         MoreEntries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasMoreEntries));
+        Commands = new SimulationCommands(this);
         _ = Load();
     }
 
@@ -43,11 +52,8 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>The study's reconstructions are shown here: the one viewer of the screen, owned and disposed by it.</summary>
     public DicomViewerViewModel Viewer { get; }
 
-    /// <summary>
-    /// What the WorkspaceSlot shows: the hosted viewer until the workspace plumbing (step 6.12a) puts a workspace wrapper
-    /// view model here.
-    /// </summary>
-    [ObservableProperty] private object? _workspace;
+    /// <summary>Every command of the study screen and where it may be shown (the parity tests read it).</summary>
+    public SimulationCommands Commands { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Chip), nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary), nameof(HasMessage))]
@@ -64,9 +70,6 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary))]
     private bool _isMissing;
-
-    /// <summary>Focus Image (Ctrl+Shift+F): the workspace gives the image most of the space.</summary>
-    [ObservableProperty] private bool _isFocusImage;
 
     /// <summary>The Set-up section a recipe part asked for (the Set-up panel, step 6.5a, opens it).</summary>
     [ObservableProperty] private string? _requestedSetupSection;
@@ -99,29 +102,32 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>The header's Primary was chosen (Acquire, Export DICOM…, Retry, Acquire Again); the job steps handle it.</summary>
     public event EventHandler<StudyPrimary>? PrimaryRequested;
 
-    /// <summary>Reads the study again (after a state change elsewhere, F5).</summary>
+    /// <summary>Reads the study again (after a state change elsewhere, F5), and the study browser's list with it.</summary>
     public Task Load()
     {
         var id = StudyId;
         return Loading.Run("the simulated study", () => Read(id), Apply);
     }
 
-    private static (SimulatedStudy? Study, string? Folder) Read(int id)
+    private sealed record ReadResult(SimulatedStudy? Study, string? Folder, IReadOnlyList<StudyRow> Browser);
+
+    private static ReadResult Read(int id)
     {
+        var browser = SimulationManager.All().Select(StudyRow.From).ToList();
         var study = SimulationManager.Get(id);
-        if (study is not { State: SimulatedStudyState.Complete }) return (study, null);
+        if (study is not { State: SimulatedStudyState.Complete }) return new(study, null, browser);
         var reconstructions = SimulationManager.Reconstructions(id);
         var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();
         var folder = shown is null ? null : SimulationStore.Default.ReconstructionFolder(shown.Uid);
-        return (study, folder is not null && Directory.Exists(folder) ? folder : null);
+        return new(study, folder is not null && Directory.Exists(folder) ? folder : null, browser);
     }
 
-    private void Apply((SimulatedStudy? Study, string? Folder) result)
+    private void Apply(ReadResult result)
     {
         if (_disposed) return;
-        var (study, folder) = result;
-        IsMissing = study is null;
-        if (study is null)
+        ApplyBrowser(result.Browser);
+        IsMissing = result.Study is null;
+        if (result.Study is not { } study)
         {
             Name = "Study not found";
             RecipeParts.ReplaceAll(Array.Empty<RecipePart>());
@@ -133,7 +139,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         Message = study.Error;
         RecipeParts.ReplaceAll(StudyStates.RecipeOf(study));
         RunPrimaryCommand.NotifyCanExecuteChanged();
-        if (folder is not null) ViewerTask = Viewer.OpenSimulatedAsync([folder]);
+        if (result.Folder is { } folder) ViewerTask = Viewer.OpenSimulatedAsync([folder]);
     }
 
     [RelayCommand]
@@ -145,9 +151,6 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         if (!HasPrimary) return;
         PrimaryRequested?.Invoke(this, Primary);
     }
-
-    [RelayCommand]
-    private void ToggleFocusImage() => IsFocusImage = !IsFocusImage;
 
     /// <summary>A recipe part was chosen: open Set-up at its section.</summary>
     [RelayCommand]

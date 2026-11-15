@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.Simulation.NewStudyView"
+             x:DataType="vm:NewStudyViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CreateCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+
+    <!-- New Study (plan §3.8): name, synthetic phantom (thumbnails, built-ins first), simulated unit (by modality), Create -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBox x:Name="StudyNameBox" shadUi:ControlAssist.Label="Name" Text="{Binding Name}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <!-- Synthetic phantom -->
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FormLabel" Text="Synthetic phantom" />
+                        <ListBox x:Name="PhantomList" ItemsSource="{Binding Phantoms}" SelectedItem="{Binding SelectedPhantom, Mode=TwoWay}"
+                                 AutomationProperties.Name="Synthetic phantom">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PhantomChoice">
+                                    <Border Classes="WorklistRow">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding ThumbnailName}">
+                                                <Panel>
+                                                    <LucideIcon Kind="Shapes" Size="{DynamicResource IconSizeMd}" Foreground="{DynamicResource MutedColor}"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
+                                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" IsVisible="{Binding HasThumbnail}" />
+                                                </Panel>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Source}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+
+                    <!-- Simulated unit, by modality (the filter shows once more than one modality exists) -->
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FormLabel" Text="Simulated unit" />
+                        <Border Classes="Segmented" IsVisible="{Binding HasModalityChoice}">
+                            <ItemsControl x:Name="ModalityFilter" ItemsSource="{Binding Modalities}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ModalityOption">
+                                        <RadioButton Classes="Segment" GroupName="NewStudyModality" Content="{Binding Name}"
+                                                     IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <ListBox x:Name="UnitList" ItemsSource="{Binding VisibleUnits}" SelectedItem="{Binding SelectedUnit, Mode=TwoWay}"
+                                 AutomationProperties.Name="Simulated unit">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:UnitChoice">
+                                    <Border Classes="WorklistRow">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding Modality, StringFormat='{}{0} simulated unit'}">
+                                                <LucideIcon Kind="ScanLine" Size="{DynamicResource IconSizeMd}" Foreground="{DynamicResource MutedColor}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Create" PrimaryIcon="Plus" PrimaryCommand="{Binding CreateCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

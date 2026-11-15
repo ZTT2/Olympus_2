@@ -9,13 +9,16 @@
              x:Class="Olympus_2.Views.Simulation.StudyScreenView">
 
     <!-- The study screen: the shared header (the same in every workspace, plan §3.4), the message of a Failed or
-         Interrupted study under it, then the WorkspaceSlot (the hosted viewer until step 6.12a puts a workspace there). -->
+         Interrupted study under it, the one-time workspace hint, then the WorkspaceSlot. The code-behind puts the
+         workspace's view (ViewLocator) in the WorkspaceSlot and moves the one hosted viewer into that view's ViewerSlot.
+         Ctrl+Shift+L opens the Workspace menu (code-behind); the viewer's own keys act first (they take no modifier). -->
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
         <KeyBinding Gesture="Meta+Shift+F" Command="{Binding ToggleFocusImageCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding ToggleFocusImageCommand}" CommandParameter="{x:Static vm:StudyScreenViewModel.LeaveFocusImage}" />
     </UserControl.KeyBindings>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
         <Border x:Name="StudyHeader" Grid.Row="0" Classes="ScreenHeader">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <Button x:Name="BackButton" Classes="Ghost" VerticalAlignment="Top" Command="{Binding BackCommand}"
@@ -33,13 +36,13 @@
                         <Border x:Name="StateChip" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
                                 Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
                                 Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
-                                IsVisible="{Binding !IsMissing}">
+                                IsVisible="{Binding !IsMissing}" AutomationProperties.Name="{Binding Chip.Label, StringFormat='Status: {0}'}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <LucideIcon Kind="{Binding Chip.Icon}" />
                                 <TextBlock Text="{Binding Chip.Label}" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="SimulatedChip" Classes="StatusBadge Info"
+                        <Border x:Name="SimulatedChip" Classes="StatusBadge Info" AutomationProperties.Name="Simulated data"
                                 ToolTip.Tip="Simulated data: synthetic phantom images, not a clinical image">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <LucideIcon Kind="FlaskConical" />
@@ -63,9 +66,10 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- Focus Image · the Primary by state · the Workspace menu (step 6.12a) · ⋯ -->
+                <!-- Focus Image · the Primary by state · the Workspace menu · ⋯ -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceSm}">
-                    <ToggleButton x:Name="FocusImageButton" Classes="Outline" IsChecked="{Binding IsFocusImage, Mode=TwoWay}"
+                    <ToggleButton x:Name="FocusImageButton" Classes="Outline" IsChecked="{Binding IsFocusImage, Mode=OneWay}"
+                                  Command="{Binding ToggleFocusImageCommand}"
                                   ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Maximize2" />
@@ -74,7 +78,46 @@
                     </ToggleButton>
                     <Button x:Name="PrimaryButton" Classes="Primary" Content="{Binding PrimaryLabel}"
                             Command="{Binding RunPrimaryCommand}" IsVisible="{Binding HasPrimary}" />
-                    <ContentControl x:Name="WorkspaceMenuSlot" />
+
+                    <!-- The Workspace menu: the four workspaces with a line drawing and a one-line description each -->
+                    <Button x:Name="WorkspaceButton" Classes="Outline" AutomationProperties.Name="Workspace menu"
+                            ToolTip.Tip="Workspace: how the study screen is arranged (Ctrl+Shift+L)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LayoutGrid" />
+                            <TextBlock x:Name="WorkspaceLabel" Text="{Binding WorkspaceLabel}" />
+                            <LucideIcon Kind="ChevronDown" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <ItemsControl x:Name="WorkspaceChoiceList" ItemsSource="{Binding WorkspaceChoices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WorkspaceChoice">
+                                                <Button Classes="Ghost" Height="NaN" HorizontalAlignment="Stretch"
+                                                        HorizontalContentAlignment="Stretch" Padding="{DynamicResource InsetRowPadding}"
+                                                        Command="{Binding Command}"
+                                                        CommandParameter="{Binding Layout}" ToolTip.Tip="{Binding Description}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <controls:WorkspaceGlyph Layout="{Binding Layout}" Width="{DynamicResource WorklistThumbnailSize}"
+                                                                                 Height="{DynamicResource IconSizeLg}"
+                                                                                 Foreground="{DynamicResource MutedColor}" />
+                                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                            <TextBlock Classes="ItemTitle" Text="{Binding Label}" />
+                                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxWidth="{DynamicResource FilterBoxWidthWide}"
+                                                                       Text="{Binding Description}" />
+                                                        </StackPanel>
+                                                        <LucideIcon Grid.Column="2" Kind="Check" VerticalAlignment="Center"
+                                                                    Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsCurrent}" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
                     <Button x:Name="MoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
                             IsVisible="{Binding HasMoreEntries}">
                         <LucideIcon Kind="Ellipsis" />
@@ -109,7 +152,20 @@
             </StackPanel>
         </Border>
 
-        <!-- WorkspaceSlot: the study's workspace; until step 6.12a, the hosted viewer (ViewLocator picks the view) -->
-        <ContentControl x:Name="WorkspaceSlot" Grid.Row="3" Margin="{DynamicResource UnitTabInset}" Content="{Binding Workspace}" />
+        <!-- The one-time workspace hint, under the Workspace menu (LayoutHintSeen) -->
+        <Border x:Name="LayoutHint" Grid.Row="3" Classes="Callout" HorizontalAlignment="Right" Margin="{DynamicResource UnitTabInset}"
+                IsVisible="{Binding ShowLayoutHint}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                <LucideIcon Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                <TextBlock Classes="Body" VerticalAlignment="Center" Text="{x:Static vm:StudyScreenViewModel.LayoutHintText}" />
+                <Button x:Name="DismissHintButton" Classes="Ghost" Command="{Binding DismissLayoutHintCommand}"
+                        ToolTip.Tip="Don't show this hint again">
+                    <TextBlock Text="Dismiss" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- WorkspaceSlot: the workspace's view (set by the code-behind) -->
+        <Border x:Name="WorkspaceSlot" Grid.Row="4" Margin="{DynamicResource UnitTabInset}" />
     </Grid>
 </UserControl>
