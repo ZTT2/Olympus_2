@@ -26,5 +26,12 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Olympus.Simulation\Olympus.Simulation.csproj" />
         <ProjectReference Include="..\..\Olympus.Simulation.Gpu\Olympus.Simulation.Gpu.csproj" />
+        <!-- The cross-section generator (a tool, not part of the app): tested for byte-for-byte determinism on a small fixture. -->
+        <ProjectReference Include="..\..\tools\XsecGen\XsecGen.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Raw XCOM / NISTIR 5632 files for 3 elements and the cited EPDL97 cross-check values. -->
+        <None Update="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

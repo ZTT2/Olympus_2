@@ -1,0 +1,84 @@
+namespace Olympus.Simulation.Reference;
+
+/// <summary>Identifies the published source of a reference value (cross-section, composition, density, constant).</summary>
+public enum SourceId
+{
+    /// <summary>NIST XCOM photon cross sections (shipped in xcom.bin).</summary>
+    NistXcom,
+    /// <summary>Standard atomic weights as distributed with XCOM 3.1 (ATWTS.DAT).</summary>
+    XcomAtomicWeights,
+    /// <summary>NIST X-Ray Mass Attenuation Coefficients, NISTIR 5632: element tables of mu_en/rho (Z 1-92).</summary>
+    NistXrayMassCoefElements,
+    /// <summary>NISTIR 5632 Table 2: compositions and densities of compounds and mixtures (human tissues from ICRU Report 44).</summary>
+    NistXrayMassCoefTable2,
+    /// <summary>NIST ESTAR material composition table (used where Table 2 does not list the wanted density).</summary>
+    NistEstarComposition,
+    /// <summary>CODATA 2018 / SI 2019 exact value of the Avogadro constant.</summary>
+    Codata2018,
+    /// <summary>EPDL97 (test-only cross-check, not shipped).</summary>
+    Epdl97,
+    /// <summary>Radiological Health Handbook, 1970 (test-only cross-check, not shipped).</summary>
+    RadiologicalHealthHandbook1970,
+}
+
+/// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
+public sealed record SourceInfo(SourceId Id, string ShortName, string Citation, string Url, string Retrieved, bool Shipped);
+
+/// <summary>Citations for every <see cref="SourceId"/>; reference values carry one of these ids.</summary>
+public static class Sources
+{
+    /// <summary>Retrieval date of the downloaded tables (yyyy-MM-dd, local date on the generating PC).</summary>
+    public const string RetrievalDate = "2026-11-14";
+
+    /// <summary>Source id string written into the xcom.bin header by tools/XsecGen.</summary>
+    public const string XcomSourceTag = "NIST XCOM 3.1 data (web version 1.5), retrieved 2026-11-14";
+
+    /// <summary>Source id string written into the xcom.bin header for the mu_en/rho tables.</summary>
+    public const string MuEnSourceTag = "NIST NISTIR 5632 v1.4 element tables, retrieved 2026-11-14";
+
+    private static readonly SourceInfo[] All =
+    [
+        new(SourceId.NistXcom, "NIST XCOM 1.5 (data of XCOM 3.1)",
+            "Berger, M.J., Hubbell, J.H., Seltzer, S.M., Chang, J., Coursey, J.S., Sukumar, R., Zucker, D.S., and Olsen, K. (2010), "
+            + "XCOM: Photon Cross Section Database (version 1.5). National Institute of Standards and Technology, Gaithersburg, MD. "
+            + "Originally published as Berger, M.J. and Hubbell, J.H., NBSIR 87-3597 (1987). Data files MDATX3.001-100 of the "
+            + "standalone XCOM 3.1 (M.J. Berger and S.M. Seltzer, 23 June 1999), archive SHA-256 "
+            + "B2BDD0608BBECE4809A337B7264C85B7997F608A1F8E2181CE5201421EFCC0DE. Shipped with permission of NIST (granted 2026-11-14).",
+            "https://physics.nist.gov/PhysRefData/Xcom/XCOM.tar.gz", RetrievalDate, true),
+        new(SourceId.XcomAtomicWeights, "XCOM 3.1 atomic weights (ATWTS.DAT)",
+            "Atomic weights table ATWTS.DAT distributed with XCOM 3.1 (Berger and Seltzer, 1999); the values XCOM itself uses to convert barns/atom to cm2/g.",
+            "https://physics.nist.gov/PhysRefData/Xcom/XCOM.tar.gz", RetrievalDate, true),
+        new(SourceId.NistXrayMassCoefElements, "NISTIR 5632 element tables (mu_en/rho)",
+            "Hubbell, J.H. and Seltzer, S.M. (2004), Tables of X-Ray Mass Attenuation Coefficients and Mass Energy-Absorption "
+            + "Coefficients (version 1.4). National Institute of Standards and Technology, Gaithersburg, MD. Originally published as NISTIR 5632 (1995). "
+            + "Element pages ElemTab/z01.html-z92.html.",
+            "https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z01.html", RetrievalDate, true),
+        new(SourceId.NistXrayMassCoefTable2, "NISTIR 5632 Table 2 (compositions; tissues per ICRU Report 44)",
+            "Hubbell, J.H. and Seltzer, S.M. (2004), NISTIR 5632 version 1.4, Table 2: material constants and composition assumed for compounds and "
+            + "mixtures. Human-tissue compositions taken from ICRU Report 44, Tissue Substitutes in Radiation Dosimetry and Measurement (1989).",
+            "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab2.html", RetrievalDate, true),
+        new(SourceId.NistEstarComposition, "NIST ESTAR composition table",
+            "Berger, M.J., Coursey, J.S., Zucker, M.A., and Chang, J. (2005), ESTAR, PSTAR, and ASTAR (version 1.2.3), NIST; "
+            + "material composition page (matno 221, polyethylene).",
+            "https://physics.nist.gov/cgi-bin/Star/compos.pl?matno=221", RetrievalDate, true),
+        new(SourceId.Codata2018, "CODATA 2018",
+            "Tiesinga, E., Mohr, P.J., Newell, D.B., and Taylor, B.N. (2021), CODATA recommended values of the fundamental physical "
+            + "constants: 2018. Rev. Mod. Phys. 93, 025010.",
+            "https://physics.nist.gov/cuu/Constants/", "", true),
+        new(SourceId.Epdl97, "EPDL97 (test only)",
+            "Cullen, D.E., Hubbell, J.H., and Kissel, L. (1997), EPDL97: the Evaluated Photon Data Library, '97 Version. UCRL-50400 Vol. 6 Rev. 5, "
+            + "Lawrence Livermore National Laboratory. Read from the ENDF/B-VII.1 photo-atomic sublibrary (MF23/MT501), which is EPDL97 in ENDF-6 format.",
+            "https://www.nndc.bnl.gov/endf-b7.1/zips/ENDF-B-VII.1-photoat.zip", RetrievalDate, false),
+        new(SourceId.RadiologicalHealthHandbook1970, "Radiological Health Handbook (1970, test only)",
+            "U.S. Department of Health, Education, and Welfare, Public Health Service (1970), Radiological Health Handbook, revised edition; "
+            + "attenuation coefficients from Hubbell, J.H. (1969), NSRDS-NBS 29.",
+            "", "", false),
+    ];
+
+    /// <summary>The citation record for <paramref name="id"/>.</summary>
+    public static SourceInfo Get(SourceId id) =>
+        Array.Find(All, s => s.Id == id) ?? throw new ArgumentOutOfRangeException(nameof(id), id, "No citation recorded for this source.");
+
+    /// <summary>Every recorded source, shipped and test-only.</summary>
+    public static IReadOnlyList<SourceInfo> List => All;
+}

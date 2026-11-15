@@ -10,5 +10,13 @@
     <ItemGroup>
         <!-- Lets the test project use internal helpers (e.g. the 16-bit-halves multiply). -->
         <InternalsVisibleTo Include="Olympus.Simulation.Tests" />
+        <!-- The cross-section generator writes xcom.bin with the library's own format code (Reference/CrossSectionFormat.cs). -->
+        <InternalsVisibleTo Include="XsecGen" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Photon cross-sections generated from NIST XCOM by tools/XsecGen; the loader verifies the SHA-256 in its header. -->
+        <None Remove="Resources\xcom.bin" />
+        <EmbeddedResource Include="Resources\xcom.bin" LogicalName="Olympus.Simulation.Resources.xcom.bin" />
     </ItemGroup>
 </Project>
