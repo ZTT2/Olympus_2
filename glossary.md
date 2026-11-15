@@ -557,7 +557,14 @@ Planned in `claude/phantom-simulation-implementation-plan*.md` (project docs); r
 | Workspace (simulation) | One of four arrangements of the same study screen and phantom editor: Ribbon console (default), Pipeline canvas, Instrument console, Teaching notebook; remembered per user. Not the DICOM Viewer's Layout (pane grid). | Workspace menu | `SimulationLayout`, `*WorkspaceViewModel`; table `UserSimulationSettings.Layout` |
 | Focus Image | A study-screen mode that gives the image most of the space in any workspace. | Focus Image (Ctrl+Shift+F) | `StudyScreenViewModel.Focus` |
 | 3D view | A ray-marched preview of a synthetic phantom that can be orbited. | 3D | `Phantom3DView` |
-| SIMULATED marker | Any of the markers that identify a simulated image (Synthetic Data (0008,001C) = YES, ImageType SIMULATED, burned-in band and others); detection matches any one. | SIMULATED chip | `DicomSimulationWriter`, `DicomSeriesLoader` (`IsSimulated`) |
+| SIMULATED marker | Any of the markers that identify a simulated image (Synthetic Data (0008,001C) = YES, ImageType SIMULATED, burned-in band and others); detection matches any one. | SIMULATED chip | `DicomSimulationWriter`, `DicomSeriesLoader` (`IsSimulated`), `SimulationMarkers` |
+| Scanner frame | The coordinate frame of a simulated acquisition: DICOM patient LPS for the study's patient position (x to the patient's left, y posterior, z towards the head). The only flip from phantom coordinates to the scanner happens in `PhantomPlacement`; the DICOM writer copies geometry unchanged. | | `PhantomPlacement`, `CtImageVolume` |
+| CT acquisition pipeline | The stage graph that simulates one CT acquisition: rasterise → primary → scatter → detector → noise → reconstruct; each stage's result is cached under a hash of exactly its inputs. *Avoid:* workflow, chain. | Pipeline canvas | `Pipeline/*` (`CtAcquisitionPipeline`) |
+| Simulation recipe | How a CT acquisition is simulated: Preview (fast, approximate) or Realistic (full physics): matrix, views, sub-rays, spectrum handling, corrections and which stages run. *Avoid:* protocol (a test protocol), preset (a window/level or block preset). | Quality | `SimulationRecipe` |
+| Stage cache | The content-addressed store of pipeline stage results: each is keyed by the SHA-256 of exactly its inputs, so changing only mAs reuses the primary projections. | | `IStageCache`, `InMemoryStageCache`, `StageKey` |
+| Fingerprint | The JSON record of everything that determines a simulated study's images (phantom, unit, technique, recipe, kernel, seed, operator versions); stored in the DICOM private block and with the study. | | `SimulationFingerprint`, `FingerprintJson` |
+| Spectral quadrature | A few energy nodes (Gauss-type) chosen per detector channel that stand in for the full 1 keV spectrum in the Preview recipe's projections. | | `SpectralQuadrature` (`Physics/Ct`) |
+| Simulation markers helper | The one place that defines the markers of a simulated image and the check that finds them; `SimulatedSeriesGuard` filters simulated series out of places that would make them a real record. | | `SimulationMarkers`, `SimulatedSeriesGuard` |
 
 ## Overloaded words
 
@@ -607,6 +614,8 @@ Words that mean several things. Always qualify them.
 | home | suite home (the suite's card screen) · Home (the sidebar page; `HomeViewModel`) |
 | page | sidebar page (Test Suites page, Report Templates page) · PDF page (a page of a report: the "Page N" marker, `{page.number}`) · input page (`SuitePage`) · page-break block (a block that starts a new page; see Page-break marker) |
 | palette | Colour LUT (DICOM Viewer; the DICOM standard's own "color palette" wording only) · report designer palette (the block list on the Report Designer) |
+| stage | pipeline stage (Simulation: rasterise, primary, scatter, detector, noise, reconstruct) · inspection stage (Shielding: Before drywall, During construction, Final) |
+| preset | block preset (report designer) · window/level preset (DICOM Viewer); a simulation recipe is never a preset |
 | phantom | physical phantom (test equipment) · synthetic phantom (Simulation); always qualify in Simulation text |
 | study | simulated study (Simulation); a DICOM study is "DICOM study"; never a test session |
 | region | phantom region (Simulation) · ROI (a measurement); never bare "region" |
