@@ -106,7 +106,7 @@ public sealed partial class CtAcquisitionPipeline
 
         // reconstruct
         string calibrationKey = CalibrationKey(run);
-        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", KernelText(request.Kernel))
+        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", KernelText(request.Kernel)).Add("method", MethodText(request.Recipe))
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
@@ -141,10 +141,9 @@ public sealed partial class CtAcquisitionPipeline
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(request.Recipe.Matrix, request.FieldOfViewMm);
         bool bone = UsesBoneBhc(request.Recipe);
         IProgress<double> first = bone ? new ScaledProgress(progress, 0.0, 0.5) : progress;
-        float[] values = Fbp.ReconstructMu(corrected, run.Geometry, request.Kernel, grid, _operators.Backprojector, _maxThreads, first, run.CancellationToken);
+        float[] values = ReconstructMu(run, corrected, grid, first);
         if (bone && run.BoneBhc().Apply(corrected, values, grid, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected)
-            values = Fbp.ReconstructMu(boneCorrected, run.Geometry, request.Kernel, grid, _operators.Backprojector, _maxThreads,
-                new ScaledProgress(progress, 0.5, 0.5), run.CancellationToken);
+            values = ReconstructMu(run, boneCorrected, grid, new ScaledProgress(progress, 0.5, 0.5));
         progress.Report(1.0);
         calibration.ApplyInPlace(values);
         return new CtImageVolume
@@ -156,8 +155,8 @@ public sealed partial class CtAcquisitionPipeline
             FirstPixelCentreMm = (grid.X(0), grid.Y(0)),
             SliceCentresZMm = run.SlicesZMm.ToArray(),
             Hu = values,
-            Method = "FBP",
-            Kernel = request.Kernel.Name,
+            Method = MethodName(request.Recipe),
+            Kernel = request.Recipe.Method == ReconstructionMethod.Fbp ? request.Kernel.Name : "",
         };
     }
 
@@ -177,7 +176,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("unit", UnitHash(r.Unit)).Add("kv", r.Kv)
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
             .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", run.DetectorText)
-            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("matrix", r.Recipe.Matrix)
+            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("method", MethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
             .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();
     }
@@ -195,7 +194,7 @@ public sealed partial class CtAcquisitionPipeline
         if (r.Recipe.WaterBeamHardeningCorrection) sino = run.Bhc().Apply(sino, run.CancellationToken);
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(r.Recipe.Matrix, CalibrationFieldOfViewMm(r));
         IProgress<double>? second = progress is null ? null : new ScaledProgress(progress, 0.8, 0.2);
-        float[] mu = Fbp.ReconstructMu(sino, run.Geometry, r.Kernel, grid, _operators.Backprojector, _maxThreads, second, run.CancellationToken);
+        float[] mu = ReconstructMu(run, sino, grid, second);
         HuCalibration calibration = HuCalibration.Measure(mu, grid);
         _cache.Set(key, calibration);
         return calibration;

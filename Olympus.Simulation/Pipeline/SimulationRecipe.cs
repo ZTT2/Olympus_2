@@ -28,6 +28,12 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     /// </summary>
     public bool BoneBeamHardeningCorrection { get; init; } = true;
 
+    /// <summary>The reconstruction method: FBP (the default, with the request's kernel) or OS-SART (<see cref="Physics.Ct.OsSart"/>, which uses <see cref="OsSart"/> and no kernel).</summary>
+    public ReconstructionMethod Method { get; init; } = ReconstructionMethod.Fbp;
+
+    /// <summary>OS-SART subsets, iterations, relaxation and TV settings (used when <see cref="Method"/> is <see cref="ReconstructionMethod.OsSart"/>).</summary>
+    public OsSartSettings OsSart { get; init; } = OsSartSettings.Default;
+
     /// <summary>Preview: 256², 360 views, central slice, 3 × 3 sub-rays, spectral quadrature, water BHC, no scatter, quantum noise.</summary>
     public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, false, true);
 

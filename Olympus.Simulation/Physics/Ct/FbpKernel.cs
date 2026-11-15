@@ -31,15 +31,18 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
     public const double MmPerCm = 10.0;
 
     /// <summary>
-    /// Provisional f½ of <see cref="Standard"/>, lp/cm. Chosen so that, with the estimated blur of the generic unit's detector aperture,
-    /// focal spot and the two linear interpolations (rebinning, backprojection), the system MTF lands near the user's Br38f target
-    /// (50 % at 3.3 lp/cm, 10 % at 5.7 lp/cm): the window must be about 0.67 at 3.3 and 0.25 at 5.7 lp/cm. To be calibrated against
-    /// a measured MTF later (a parameter change only).
+    /// f½ of <see cref="Standard"/>, lp/cm, calibrated (step 5.5) so the system MTF matches the user's Siemens Br38f constancy values,
+    /// 50 % at 3.3 lp/cm and 10 % at 5.7 lp/cm. Measurement: the edge of a 40 mm radius water cylinder in air (70 keV, centred), the
+    /// Realistic geometry (1000 views, quarter-offset interleaving, default 5 × 5 sub-rays, noise off), reconstructed on 512² over
+    /// 250 mm; edge spread binned by radius at 0.08 mm, differentiated, Hann-windowed over ±8 mm and Fourier-transformed (EdgeMtf in
+    /// the tests). The unwindowed Ram-Lak system MTF is 0.854 at 3.3 and 0.617 at 5.7 lp/cm, so the window must be 0.586 and 0.162
+    /// there; four refinement passes on the measured MTF of the windowed image gave 50 % at 3.300 and 10 % at 5.701 lp/cm.
+    /// FbpKernelCalibrationPhysicsTests re-derives and asserts both points (± 15 %).
     /// </summary>
-    public const double StandardHalfAmplitudeLpPerCm = 4.2;
+    public const double StandardHalfAmplitudeLpPerCm = 3.642;
 
-    /// <summary>Provisional shape a of <see cref="Standard"/> (see <see cref="StandardHalfAmplitudeLpPerCm"/>).</summary>
-    public const double StandardShape = 2.3;
+    /// <summary>Shape a of <see cref="Standard"/> (see <see cref="StandardHalfAmplitudeLpPerCm"/>).</summary>
+    public const double StandardShape = 2.322;
 
     /// <summary>f½ of <see cref="Bone"/>, lp/cm (a sharp kernel: near-unity gain to about 6 lp/cm).</summary>
     public const double BoneHalfAmplitudeLpPerCm = 8.0;
@@ -56,7 +59,7 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
     /// <summary>Ramp × Shepp-Logan.</summary>
     public static FbpKernel SheppLogan { get; } = new("SheppLogan", ApodisationWindow.SheppLogan);
 
-    /// <summary>The soft standard (body) kernel; provisional parameters, see <see cref="StandardHalfAmplitudeLpPerCm"/>.</summary>
+    /// <summary>The soft standard (body) kernel, calibrated to the Br38f constancy MTF, see <see cref="StandardHalfAmplitudeLpPerCm"/>.</summary>
     public static FbpKernel Standard { get; } = new("Standard", ApodisationWindow.GeneralisedGaussian, StandardHalfAmplitudeLpPerCm, StandardShape);
 
     /// <summary>The sharp bone kernel.</summary>
