@@ -116,7 +116,7 @@ public sealed partial class CtAcquisitionPipeline
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
         });
         calibration ??= Calibration(run, calibrationKey, null);
-        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected };
+        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected.Mean };
     }
 
     /// <summary>True when every region of <paramref name="phantom"/> is an analytic solid the projector can trace (all v1 solid types).</summary>

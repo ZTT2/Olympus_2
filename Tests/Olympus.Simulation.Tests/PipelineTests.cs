@@ -123,7 +123,7 @@ public class PipelineTests
         CtAcquisitionResult r = new CtAcquisitionPipeline(new Fakes().Set, cache).Run(Request(), cancellationToken: TestContext.Current.CancellationToken);
         Sinogram raw = Assert.IsType<Sinogram>(r.NoiseFreeProjections);
         Assert.True(cache.TryGet(r.Fingerprint.Stages[3].CacheKey, out object? detector));
-        Assert.Same(detector, raw);   // the detector stage's output, before noise
+        Assert.Same(Assert.IsType<DetectedSinogram>(detector).Mean, raw);   // the detector stage's mean signal, before noise
         Assert.Equal(Small.Views, raw.Views);
     }
 
