@@ -68,7 +68,7 @@ public sealed partial class AnalyticProjector
         if (_options.ViewsPerChunk < 1) throw new ArgumentOutOfRangeException(nameof(options), "ViewsPerChunk must be positive.");
         Geometry = geometry;
         _spectrum = spectrum;
-        _pattern = new SubRayPattern(_options.DetectorSubRays, _options.FocalSpotSubRays, geometry.ChannelPitchRad, geometry.FocalSpotFwhmMm);
+        _pattern = new SubRayPattern(_options.DetectorSubRays, _options.FocalSpotSubRays, geometry.DetectorApertureRad, geometry.FocalSpotFwhmMm);
         _subRayWeights = new double[_pattern.FocalCount * _pattern.DetectorCount];
         for (int f = 0; f < _pattern.FocalCount; f++)
             for (int d = 0; d < _pattern.DetectorCount; d++)

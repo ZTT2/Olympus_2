@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "key": "siemens-style",
+  "version": 1,
+  "description": "Siemens-style reconstruction kernels (plan decisions P14 names, P15 index meaning): Siemens' published resolution index to 50 % MTF table, the measured-scanner factor eta, the resolution-index ranges per kernel family, the target image MTF shapes (chosen, not sourced) and the older-name mapping. Olympus approximations, not Siemens' filters.",
+  "resolutionTable": {
+    "source": "Siemens syngo CT VB20 job aid (Siemens Healthineers Academy): 'Kernel resolution rho50 [1/cm]' against 'ResolutionIndex'. Between entries log rho50 is interpolated linearly in the index; outside them the fit index = 5 + 17.7 * log2(rho50) (max error < 0.5 index on the table).",
+    "rho50LpPerCm": [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0],
+    "index": [5, 15, 23, 28, 33, 37, 40, 43, 46, 48, 51, 53, 55, 56, 58, 60, 61, 62, 64, 65, 66, 67, 68],
+    "fitIndexOffset": 5,
+    "fitIndexPerDoubling": 17.7
+  },
+  "measuredFactor": {
+    "source": "eta = min(1, atReference - slope * (index - referenceIndex)), the target rho50 over the table's. Body and quantitative: through the user's Definition AS Br38f (3.29-3.33 lp/cm against the table's 3.66) and a NAEOTOM Br60 (6.5 against 8.5; Maddaloni et al., JINST 21 C01018, 2026). Head: fitted to the user's go.Top head noise ratios (Hr60/Hr40 3.9, Hr56/Hr40 3.0).",
+    "referenceIndex": 38,
+    "atReference": 0.905,
+    "bodySlopePerIndex": 0.00636,
+    "headSlopePerIndex": 0.0042,
+    "vascularTargetFactor": 1.15,
+    "vascularSource": "Vascular kernels aim at 1.15 x eta x table: a NAEOTOM Bv40 measured 4.7 lp/cm against Br40's 4.0 (Maddaloni et al. 2026)."
+  },
+  "familiesSource": "Resolution-index ranges: Siemens Healthineers Academy VB10/VB20 job aids. A family without a shape is recognised but not modelled yet.",
+  "families": [
+    { "family": "Br", "minIndex": 32, "maxIndex": 69, "shape": "regular" },
+    { "family": "Bf", "minIndex": 32, "maxIndex": 44, "shape": "fine-noise" },
+    { "family": "Bv", "minIndex": 36, "maxIndex": 59, "shape": "vascular" },
+    { "family": "Bl", "minIndex": 57, "maxIndex": 64, "shape": "lung" },
+    { "family": "Hr", "minIndex": 32, "maxIndex": 69, "shape": "regular" },
+    { "family": "Hf", "minIndex": 38, "maxIndex": 40, "shape": "fine-noise" },
+    { "family": "Hv", "minIndex": 36, "maxIndex": 56, "shape": "vascular" },
+    { "family": "Qr", "minIndex": 32, "maxIndex": 69, "shape": "quantitative" },
+    { "family": "Hc", "minIndex": 40, "maxIndex": 44 },
+    { "family": "Hp", "minIndex": 38, "maxIndex": 38 }
+  ],
+  "shapesSource": "Target in-plane image MTF at the isocentre, T(f) = (1 + b g(f)) / ((1 + b g(0)) sqrt(1 + (f/c)^(2n))), g(f) = exp(-((f - 0.8 rho50)/(0.35 rho50))^2), c set so T(rho50) = 0.5; the quantitative shape is exp(-ln 2 (f/rho50)^2). Shape parameters are chosen, not sourced (no public source gives Siemens' MTF curve shapes), constrained by rho50, rho10 and the VA40 noise bands.",
+  "bumpCentreOverRho50": 0.8,
+  "bumpWidthOverRho50": 0.35,
+  "shapes": [
+    { "name": "regular", "form": "butterworth", "order": 3.25, "bump": 0, "bumpRiseFromIndex": 40, "bumpRiseToIndex": 69, "bumpAtRiseEnd": 0.15 },
+    { "name": "fine-noise", "form": "butterworth", "order": 2.8, "bump": 0 },
+    { "name": "vascular", "form": "butterworth", "order": 3, "bump": 0.25 },
+    { "name": "lung", "form": "butterworth", "order": 3, "bump": 0.6 },
+    { "name": "quantitative", "form": "gaussian", "order": 0, "bump": 0 }
+  ],
+  "olderNamesSource": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): each older kernel's visual-resolution band rho10; mapped nominal against nominal (table rho50 x the shape's own MTF10/MTF50 ratio inside the band, whole indices only). Iterative letters I, J, Q, V map through their FBP twins B, H, D, U.",
+  "olderNames": [
+    { "older": "B20", "current": "Br35" },
+    { "older": "B30", "current": "Br38" },
+    { "older": "B40", "current": "Br41" },
+    { "older": "B50", "current": "Br47" },
+    { "older": "H30", "current": "Hr39" },
+    { "older": "H40", "current": "Hr41" },
+    { "older": "B31", "current": "Bf37" }
+  ]
+}

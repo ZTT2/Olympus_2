@@ -37,6 +37,8 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': gantry geometry is not physical.");
         if (!(ct.Detector.Rows > 0 && ct.Detector.Channels > 0 && ct.Detector.RowWidthAtIsocentreMm > 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': detector sizes must be positive.");
+        if (ct.Detector.ApertureMm is { } aperture && !(aperture > 0 && double.IsFinite(aperture)))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the detector aperture (apertureMm) must be positive when set.");
         if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0)
             || !(ct.Source.TubeOutputFactor > 0) || !double.IsFinite(ct.Source.TubeOutputFactor))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle, focal spot and tube output factor.");
@@ -96,8 +98,13 @@ public sealed record CtTechniqueDefaults(double KvDefault, double KvMin, double 
 public sealed record CtGantryGeometry(double SourceToIsocentreMm, double SourceToDetectorMm, double FanAngleDeg, double ScanFieldDiameterMm,
     int ViewsPerRotation);
 
-/// <summary>Detector layout: rows and their width projected to the isocentre (mm), channels per row, quarter-detector offset.</summary>
-public sealed record CtDetectorLayout(int Rows, double RowWidthAtIsocentreMm, int Channels, bool QuarterDetectorOffset);
+/// <summary>
+/// Detector layout: rows and their width projected to the isocentre (mm), channels per row, quarter-detector offset, and optionally the
+/// channel aperture: the width of a channel's box response in the scan plane, projected to the isocentre (mm). Left out (null), the
+/// aperture equals the channel pitch at the isocentre, SID·Δγ (fill factor 1). Optional, so units written before it keep their text and
+/// hash; the schema version stays 1.
+/// </summary>
+public sealed record CtDetectorLayout(int Rows, double RowWidthAtIsocentreMm, int Channels, bool QuarterDetectorOffset, double? ApertureMm = null);
 
 /// <summary>Total beam filtration before the bowtie (inherent + added), as aluminium-equivalent and copper thicknesses (mm).</summary>
 public sealed record BeamFiltration(double AluminiumEquivalentMm, double CopperMm);

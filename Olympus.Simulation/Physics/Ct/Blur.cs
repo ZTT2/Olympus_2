@@ -2,8 +2,8 @@ namespace Olympus.Simulation.Physics.Ct;
 
 /// <summary>
 /// The analytic presampling blur of the projector, referred to the isocentre. The blur itself is made by the projector's sub-rays
-/// (<see cref="SubRayPattern"/>): a box detector aperture of width a = SID·Δγ (the channel pitch at the isocentre; the aperture equals
-/// the pitch) and a Gaussian focal spot of FWHM F in the scan plane, which at the isocentre blurs with σ = (F/2.355)·(SDD − SID)/SDD
+/// (<see cref="SubRayPattern"/>): a box detector aperture of width a = SID·Δγ_a (the unit's apertureMm at the isocentre, by default the
+/// channel pitch SID·Δγ) and a Gaussian focal spot of FWHM F in the scan plane, which at the isocentre blurs with σ = (F/2.355)·(SDD − SID)/SDD
 /// (an object at the isocentre is magnified SDD/SID; the focal spot's shadow by (SDD − SID)/SID, so referred back to the isocentre
 /// σ_F·(SDD − SID)/SDD). The presampling MTF is the product sinc(a·f)·exp(−2π²σ²f²) (f in cycles/mm at the isocentre);
 /// AnalyticProjectorMtfTests checks the projector against it. The reconstructed MTF adds the interpolations of the rebinning and
@@ -15,7 +15,7 @@ public static class Blur
     public static double ApertureAtIsocentreMm(FanBeamGeometry geometry)
     {
         ArgumentNullException.ThrowIfNull(geometry);
-        return geometry.SourceToIsocentreMm * geometry.ChannelPitchRad;
+        return geometry.SourceToIsocentreMm * geometry.DetectorApertureRad;
     }
 
     /// <summary>σ of the focal-spot blur at the isocentre, mm.</summary>
