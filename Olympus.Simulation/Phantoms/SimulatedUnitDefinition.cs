@@ -11,8 +11,8 @@ public enum SimulatedUnitModality
 }
 
 /// <summary>
-/// A modelled imaging unit (minimal record for now): identity (<c>key@version</c>), modality and the CT parameters. Bowtie and
-/// spectrum data come with the x-ray source steps and are not part of this record yet.
+/// A modelled imaging unit: identity (<c>key@version</c>), modality and the CT parameters (technique, gantry, detector, x-ray source,
+/// filtration and bowtie filters).
 /// </summary>
 public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int Version, string Name, string Description,
     SimulatedUnitModality Modality, CtUnitParameters? Ct)
@@ -37,12 +37,53 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': gantry geometry is not physical.");
         if (!(ct.Detector.Rows > 0 && ct.Detector.Channels > 0 && ct.Detector.RowWidthAtIsocentreMm > 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': detector sizes must be positive.");
+        if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle and focal spot.");
+        if (!(ct.Filtration.AluminiumEquivalentMm >= 0 && ct.Filtration.CopperMm >= 0))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': filtration thicknesses must not be negative.");
+        if (ct.Bowties is null || ct.Bowties.Count == 0)
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}' has no bowtie filter.");
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (BowtieFilter b in ct.Bowties)
+        {
+            if (string.IsNullOrWhiteSpace(b.Name) || !names.Add(b.Name))
+                throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': bowtie names must be present and unique.");
+            if (!(b.CentreThicknessMm >= 0 && b.MaxThicknessMm >= b.CentreThicknessMm && b.CompensatedWaterDiameterMm > 0 && b.EquivalenceEnergyKeV > 0))
+                throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': bowtie '{b.Name}' has a non-physical profile.");
+        }
+        if (!names.Contains(ct.DefaultBowtie))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': default bowtie '{ct.DefaultBowtie}' is not defined.");
     }
 }
 
-/// <summary>CT parameters of a simulated unit.</summary>
+/// <summary>CT parameters of a simulated unit; <see cref="DefaultBowtie"/> names one of <see cref="Bowties"/>.</summary>
 public sealed record CtUnitParameters(CtTechniqueDefaults Technique, CtGantryGeometry Geometry, CtDetectorLayout Detector,
-    BeamFiltration Filtration, bool AntiScatterGrid);
+    XraySourceParameters Source, BeamFiltration Filtration, IReadOnlyList<BowtieFilter> Bowties, string DefaultBowtie, bool AntiScatterGrid)
+{
+    /// <summary>The bowtie named <paramref name="name"/> (the default when null); throws <see cref="KeyNotFoundException"/> naming it.</summary>
+    public BowtieFilter Bowtie(string? name = null) =>
+        Bowties.FirstOrDefault(b => b.Name == (name ?? DefaultBowtie))
+        ?? throw new KeyNotFoundException($"Unknown bowtie '{name}'. Known: {string.Join(", ", Bowties.Select(b => b.Name))}.");
+}
+
+/// <summary>
+/// X-ray source: anode (target) element, anode angle (degrees; selects the spectrum table) and focal-spot size as the full width at half
+/// maximum (mm) of a Gaussian in the scan plane.
+/// </summary>
+public sealed record XraySourceParameters(string Target, double AnodeAngleDeg, double FocalSpotFwhmMm)
+{
+    /// <summary>The only target with spectrum tables: tungsten.</summary>
+    public const string TungstenTarget = "W";
+}
+
+/// <summary>
+/// A bowtie filter: <see cref="MaterialKey"/> (a filter material) with a path thickness that depends on the fan angle γ only:
+/// T(γ) = min(T_centre + k·(L(0) − L(γ)), T_max), where L(γ) is the chord of a centred water cylinder of
+/// <see cref="CompensatedWaterDiameterMm"/> along the ray at γ and k = μ_water/μ_filter at <see cref="EquivalenceEnergyKeV"/>. So
+/// water path + bowtie path (in water-equivalent mm at that energy) is constant across the cylinder, until the cap.
+/// </summary>
+public sealed record BowtieFilter(string Name, string MaterialKey, double CentreThicknessMm, double MaxThicknessMm,
+    double CompensatedWaterDiameterMm, double EquivalenceEnergyKeV);
 
 /// <summary>Technique defaults: tube voltage (kV) with its allowed range, tube current-time product (mAs) and rotation time (s).</summary>
 public sealed record CtTechniqueDefaults(double KvDefault, double KvMin, double KvMax, double MAs, double RotationTimeS);
@@ -54,7 +95,7 @@ public sealed record CtGantryGeometry(double SourceToIsocentreMm, double SourceT
 /// <summary>Detector layout: rows and their width projected to the isocentre (mm), channels per row, quarter-detector offset.</summary>
 public sealed record CtDetectorLayout(int Rows, double RowWidthAtIsocentreMm, int Channels, bool QuarterDetectorOffset);
 
-/// <summary>Total beam filtration as aluminium-equivalent and copper thicknesses (mm).</summary>
+/// <summary>Total beam filtration before the bowtie (inherent + added), as aluminium-equivalent and copper thicknesses (mm).</summary>
 public sealed record BeamFiltration(double AluminiumEquivalentMm, double CopperMm);
 
 /// <summary>Reads and writes simulated unit definitions.</summary>

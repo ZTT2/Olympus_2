@@ -104,6 +104,12 @@ public class PhantomModelTests
         Assert.Equal((64, 0.625, 896, true), (ct.Detector.Rows, ct.Detector.RowWidthAtIsocentreMm, ct.Detector.Channels, ct.Detector.QuarterDetectorOffset));
         Assert.Equal((570.0, 1040.0, 1000), (ct.Geometry.SourceToIsocentreMm, ct.Geometry.SourceToDetectorMm, ct.Geometry.ViewsPerRotation));
         Assert.Equal((2.5, 0.1, true), (ct.Filtration.AluminiumEquivalentMm, ct.Filtration.CopperMm, ct.AntiScatterGrid));
+        Assert.Equal(("W", 7.0, 0.7), (ct.Source.Target, ct.Source.AnodeAngleDeg, ct.Source.FocalSpotFwhmMm));
+        Assert.Equal(["body", "head"], ct.Bowties.Select(b => b.Name));
+        Assert.Equal(("filter-aluminium", 6.0, 30.0, 320.0, 60.0), (ct.Bowtie().MaterialKey, ct.Bowtie().CentreThicknessMm, ct.Bowtie().MaxThicknessMm,
+            ct.Bowtie().CompensatedWaterDiameterMm, ct.Bowtie().EquivalenceEnergyKeV));
+        Assert.Equal(160.0, ct.Bowtie("head").CompensatedWaterDiameterMm);
+        Assert.Throws<KeyNotFoundException>(() => ct.Bowtie("cardiac"));
         // The ≈ 52° fan covers the 500 mm scan field at 570 mm: 2 · 570 · sin(26°) = 499.7 mm.
         double field = 2.0 * ct.Geometry.SourceToIsocentreMm * Math.Sin(ct.Geometry.FanAngleDeg / 2.0 * TransformSpec.DegToRad);
         Assert.Equal(ct.Geometry.ScanFieldDiameterMm, field, 1.0);
@@ -158,14 +164,33 @@ public class PhantomModelTests
     public void Placement_transform_offsets_rotates_and_flips()
     {
         Vec3 p = new(1, 2, 3);
-        Assert.Equal(p, PhantomPlacement.Default.ToTransform().TransformPoint(p));
+        Assert.Equal(new Vec3(1, -2, 3), PhantomPlacement.Default.ToTransform().TransformPoint(p)); // HFS: phantom +y (anterior) is scanner −y
         Vec3 q = new PhantomPlacement(10, 20, 30, 90, PatientOrientation.HeadFirst).ToTransform().TransformPoint(new Vec3(1, 0, 0));
         Assert.Equal(10.0, q.X, 12);
         Assert.Equal(21.0, q.Y, 12);
         Assert.Equal(30.0, q.Z, 12);
         Vec3 f = new PhantomPlacement(0, 0, 0, 0, PatientOrientation.FeetFirst).ToTransform().TransformPoint(p);
         Assert.Equal(-1.0, f.X, 12);
-        Assert.Equal(2.0, f.Y, 12);
+        Assert.Equal(-2.0, f.Y, 12);
         Assert.Equal(-3.0, f.Z, 12);
+    }
+
+    [Fact]
+    public void Head_first_supine_puts_the_upper_inserts_anterior_in_the_scanner_frame()
+    {
+        // ACR module 1: bone at phantom upper right (+x, +y), polyethylene at upper left (−x, +y). In LPS anterior is −y, so with HFS and
+        // no offset the bone lands at scanner (+x, −y) (patient's anterior left = display upper right) and polyethylene at (−x, −y).
+        PhantomDefinition acr = BuiltInDefinitions.Phantoms.Get("acr-ct-464@1");
+        Transform3 hfs = PhantomPlacement.Default.ToTransform();
+        Vec3 Centre(string id) => hfs.TransformPoint(acr.AllRegions.Single(r => r.Id == id).Solid.Transform!.TranslationMm);
+        Vec3 bone = Centre("m1/insert-bone"), poly = Centre("m1/insert-polyethylene");
+        Assert.True(bone.X > 40 && bone.Y < -40, $"bone at {bone}");
+        Assert.True(poly.X < -40 && poly.Y < -40, $"polyethylene at {poly}");
+        var raster = Raster.CompiledPhantom.Compile(acr, PhantomPlacement.Default);
+        Assert.Equal("acr-bone-mimic", raster.Labels[raster.LabelAt(new Vec3(44.3, -44.3, 0))].MaterialKey);
+        // FFS turns the phantom end for end: x and z change sign as well, so the bone is at scanner (−x, −y, −z).
+        Transform3 ffs = new PhantomPlacement(0, 0, 0, 0, PatientOrientation.FeetFirst).ToTransform();
+        Vec3 boneFfs = ffs.TransformPoint(acr.AllRegions.Single(r => r.Id == "m1/insert-bone").Solid.Transform!.TranslationMm);
+        Assert.True(boneFfs.X < -40 && boneFfs.Y < -40, $"bone (FFS) at {boneFfs}");
     }
 }

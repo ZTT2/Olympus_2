@@ -27,6 +27,12 @@ public enum SourceId
     AtsdrTungsten2005,
     /// <summary>Aalco data sheet for aluminium alloy 6061 (composition limits per BS EN 573-3:2009, density).</summary>
     Aalco6061,
+    /// <summary>NISTIR 5632 Table 1: element densities (used for the pure aluminium and copper beam filters).</summary>
+    NistXrayMassCoefTable1,
+    /// <summary>SpekPy 2.5.4 tungsten-anode x-ray spectra (MIT licence), tabulated by tools/SpectraGen/gen.py.</summary>
+    SpekPy254,
+    /// <summary>A density fitted so the reference-spectrum CT number of a phantom material meets a measured or nominal target.</summary>
+    FittedCtNumber,
 }
 
 /// <summary>Bibliographic record of one source: citation, where it was obtained, when, and whether it ships in the app.</summary>
@@ -97,6 +103,20 @@ public static class Sources
             "Aalco Metals Ltd, Aluminium Alloy - Commercial Alloy - 6061 - T6 Extrusions, data sheet 145: chemical composition limits "
             + "per BS EN 573-3:2009 and density 2.70 g/cm3.",
             "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx", "2026-11-15", true),
+        new(SourceId.NistXrayMassCoefTable1, "NISTIR 5632 Table 1 (element densities)",
+            "Hubbell, J.H. and Seltzer, S.M. (2004), NISTIR 5632 version 1.4, Table 1: material constants for elemental media "
+            + "(density of aluminium 2.699 g/cm3, copper 8.960 g/cm3).",
+            "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html", RetrievalDate, true),
+        new(SourceId.SpekPy254, "SpekPy 2.5.4",
+            "Poludniowski, G., Omar, A., Bujila, R., and Andreo, P. (2021), Technical Note: SpekPy v2.0 - a software toolkit for modeling "
+            + "x-ray tube spectra. Med. Phys. 48(7), 3630-3637. Version 2.5.4 (MIT licence), default 'casim' physics model; tungsten anode "
+            + "spectra at 7, 10, 12 and 16 degrees, 40-150 kVp, no added filtration, tabulated by tools/SpectraGen/gen.py.",
+            "https://bitbucket.org/spekpy/spekpy_release", "2026-11-15", true),
+        new(SourceId.FittedCtNumber, "Fitted to a CT number (Olympus Phase 3)",
+            "Density fitted (composition fixed) so that the material's CT number under the Phase 3 reference spectrum "
+            + "(Physics/Ct/CtNumberReference.cs: generic-ct-64@1 beam at the body-bowtie centre, hardened by 100 mm of water, "
+            + "energy-integrating weights) meets the target stated in the material's Fit record.",
+            "", "", true),
     ];
 
     /// <summary>The citation record for <paramref name="id"/>.</summary>

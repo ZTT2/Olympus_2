@@ -1,6 +1,6 @@
 namespace Olympus.Simulation.Geometry;
 
-/// <summary>Rigid transform p' = R p + t (R orthonormal, row-major).</summary>
+/// <summary>Rigid transform p' = R p + t (R orthogonal, row-major: a rotation, or a rotation with a reflection for the patient-frame flips).</summary>
 public readonly struct Transform3
 {
     private readonly double _m00, _m01, _m02, _m10, _m11, _m12, _m20, _m21, _m22;
@@ -8,7 +8,7 @@ public readonly struct Transform3
     /// <summary>Translation part (mm).</summary>
     public Vec3 Translation { get; }
 
-    /// <summary>Builds a transform from a row-major rotation matrix and a translation; the caller guarantees R is a rotation.</summary>
+    /// <summary>Builds a transform from a row-major orthogonal matrix and a translation; the caller guarantees R is orthogonal (Rᵀ = R⁻¹).</summary>
     public Transform3(double m00, double m01, double m02, double m10, double m11, double m12,
         double m20, double m21, double m22, Vec3 translation)
     {

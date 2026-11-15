@@ -551,6 +551,9 @@ Planned in `claude/phantom-simulation-implementation-plan*.md` (project docs); r
 | Raw data (simulated) | The noise-free projections and seed of a simulated study, in `.osim` files in the simulation cache. | Raw data | `Io/Osim*` |
 | Compute backend | Where a simulation operator runs: CPU or GPU (WebGPU). | Settings › Compute | `ComputeOptions`, `ComputeSetup`, `IGpuDevice` |
 | Voxel grid | A regular 3D grid of labels (and optional density scale) rasterised from a synthetic phantom for transport or non-analytic solids. *Avoid:* volume (alone). | | `Raster/*` |
+| X-ray spectrum | Photon fluence per 1 keV bin of an x-ray beam; built-in tungsten spectra come from SpekPy tables and are filtered, normalised and characterised (HVL, homogeneity coefficient) in code. | | `XraySpectrum`, `TungstenSpectra` (`Physics/Xray`) |
+| Bowtie filter | The shaped filter of a CT simulated unit that thickens towards the fan edge; a thickness profile by fan angle that makes each channel's spectrum differ. *Avoid:* wedge (a radiography filter). | | `BowtieFilter`, `BowtieProfile`, `CtBeam` (`Physics/Ct`) |
+| Analytic projector | The noise-free CT projector that traces exact rays through a synthetic phantom's solids (per-material chord lengths, region priority, sub-rays, per-channel spectra) and gives a sinogram. | | `AnalyticProjector`, `Sinogram` (`Physics/Ct`) |
 | Workspace (simulation) | One of four arrangements of the same study screen and phantom editor: Ribbon console (default), Pipeline canvas, Instrument console, Teaching notebook; remembered per user. Not the DICOM Viewer's Layout (pane grid). | Workspace menu | `SimulationLayout`, `*WorkspaceViewModel`; table `UserSimulationSettings.Layout` |
 | Focus Image | A study-screen mode that gives the image most of the space in any workspace. | Focus Image (Ctrl+Shift+F) | `StudyScreenViewModel.Focus` |
 | 3D view | A ray-marched preview of a synthetic phantom that can be orbited. | 3D | `Phantom3DView` |

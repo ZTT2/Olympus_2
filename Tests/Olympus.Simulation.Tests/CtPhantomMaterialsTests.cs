@@ -23,17 +23,22 @@ public class CtPhantomMaterialsTests
     }
 
     [Fact]
-    public void Vendor_materials_wait_for_their_fit_at_120_kV()
+    public void Vendor_materials_are_fitted_at_120_kV_and_say_so()
     {
-        PhantomMaterial[] toFit = [CtPhantomMaterials.SolidWater, CtPhantomMaterials.BoneMimic, CtPhantomMaterials.AcrModule2Background, CtPhantomMaterials.AcrModule2Rod];
-        Assert.All(toFit, m =>
+        PhantomMaterial[] fitted = [CtPhantomMaterials.SolidWater, CtPhantomMaterials.BoneMimic, CtPhantomMaterials.AcrModule2Background, CtPhantomMaterials.AcrModule2Rod];
+        Assert.All(fitted, m =>
         {
-            Assert.True(m.NeedsFit);
-            Assert.False(m.Fit!.IsFitted);
-            Assert.Equal(SourceId.AssumedStartingValue, m.DensityGPerCm3.Source);
+            Assert.False(m.NeedsFit);
+            Assert.True(m.Fit!.IsFitted);
+            Assert.Contains("120 kV", m.Fit.Target);
+            Assert.Contains("reference spectrum", m.Fit.Target);
+            Assert.Equal(SourceId.FittedCtNumber, m.DensityGPerCm3.Source);
         });
-        Assert.Equal(toFit.Select(m => m.Key).Order(), CtPhantomMaterials.All.Where(m => m.NeedsFit).Select(m => m.Key).Order());
+        Assert.Equal(fitted.Select(m => m.Key).Order(), CtPhantomMaterials.All.Where(m => m.Fit is not null).Select(m => m.Key).Order());
+        Assert.DoesNotContain(CtPhantomMaterials.All, m => m.NeedsFit);
         Assert.Null(BuiltInMaterials.Water.Fit);
+        Assert.Null(BuiltInMaterials.Pmma.Fit); // acrylic and polyethylene keep real densities, not fitted
+        Assert.Null(CtPhantomMaterials.Ldpe.Fit);
     }
 
     [Fact]
@@ -42,8 +47,8 @@ public class CtPhantomMaterialsTests
         PhantomMaterial bone = CtPhantomMaterials.BoneMimic;
         Assert.InRange(bone.DensityGPerCm3.Value, 1.5, 1.6);
         Assert.False(bone.MassFractions.ContainsKey(9)); // no fluorine
-        // Ca in Ca10(PO4)6(OH)2 with XCOM weights: 10 x 40.078 / 1004.6229 = 0.398936; times 40 % = 0.159575.
-        Assert.Equal(0.159575, bone.MassFractions[20], 1e-6);
+        // Ca in Ca10(PO4)6(OH)2 with XCOM weights: 10 x 40.078 / 1004.6229 = 0.398936; times the fitted 41.3 % = 0.164761.
+        Assert.Equal(0.164761, bone.MassFractions[20], 1e-6);
         Assert.True(bone.MassFractions[15] > 0.07);
     }
 
@@ -61,7 +66,7 @@ public class CtPhantomMaterialsTests
     }
 
     [Fact]
-    public void Module_2_rods_start_six_hu_above_the_background()
+    public void Module_2_rods_are_six_hu_above_the_background()
     {
         // Same water composition, so a density ratio of 1.006 is +6 HU: 1.096 vs 1.090 g/cm³.
         Assert.Equal(1.090, CtPhantomMaterials.AcrModule2Background.DensityGPerCm3.Value, 9);
