@@ -34,6 +34,7 @@
         <!-- Frozen schema dumps and hand-written rows for the sync migration tests (design OLY-19 §16.6). -->
         <Content Include="Fixtures\*.sql" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="Fixtures\simulation\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Fixtures\simulation" />
         <Content Include="Fixtures\reports\*.txt" CopyToOutputDirectory="PreserveNewest" LinkBase="Fixtures\reports" />
         <Content Include="Fixtures\reports\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Fixtures\reports" />
     </ItemGroup>

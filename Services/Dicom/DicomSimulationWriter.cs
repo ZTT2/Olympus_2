@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using FellowOakDicom;
+using FellowOakDicom.Imaging;
+using FellowOakDicom.IO.Buffer;
+using Olympus.Simulation.Physics.Ct;
+
+namespace Olympus_2.Services.Dicom;
+
+/// <summary>What to write: a reconstructed volume, how it was made and where the files go.</summary>
+public sealed record SimulationDicomRequest(
+    CtImageVolume Volume,
+    string UnitModelName,
+    double Kv,
+    double Mas,
+    string Kernel,
+    string PatientPosition,
+    string StudyDescription,
+    string SeriesDescription,
+    string FingerprintJson,
+    string OutputFolder)
+{
+    /// <summary>Study date and time (UTC); null means now.</summary>
+    public DateTime? StudyDateTimeUtc { get; init; }
+}
+
+/// <summary>The files written and the identifiers generated for them.</summary>
+public sealed record SimulationDicomResult(string Folder, IReadOnlyList<string> Files, string StudyUid, string SeriesUid, string PatientId, string DeviceSerial);
+
+/// <summary>
+/// Writes a <see cref="CtImageVolume"/> as a CT Image Storage series, one file per slice, a slice at a time. The ONLY
+/// class that writes the simulation markers (<see cref="SimulationMarkers"/>; phantom-simulation plan, section 2.7):
+/// Synthetic Data = YES, Image Type DERIVED\SECONDARY\SIMULATED, patient SIMULATED^PHANTOM / OLYMPUS-SIM-xxxxxxxx,
+/// manufacturer "Olympus simulation", a SIM- device serial, a Contributing Equipment Sequence, fresh 2.25. UIDs, the
+/// burned-in band and a private block (creator "OLYMPUS SIMULATION") with the study fingerprint JSON.
+/// </summary>
+/// <remarks>
+/// Pixels are unsigned 16-bit (Pixel Representation 0, 16 bits stored) with Rescale Slope 1 and Rescale Intercept -1024,
+/// so stored = HU + 1024 rounded and clamped to 0..65535 (HU below -1024 are clipped). The first
+/// <see cref="BurnedInBandRows"/> rows of every slice are overwritten by the burned-in band: full-width stored value 65535
+/// with the word SIMULATED in stored value 0, 5x7 letters, a 6-pixel pitch, starting at column <see cref="BandTextColumn"/>
+/// and clipped at the right edge. Burned In Annotation (0028,0301) is YES. Images need at least
+/// <see cref="MinimumSize"/> rows and columns.
+/// </remarks>
+public static class DicomSimulationWriter
+{
+    /// <summary>Rows at the top of each slice taken by the burned-in band (7 rows of letters with 1 row above and 1 below).</summary>
+    public const int BurnedInBandRows = 9;
+
+    /// <summary>Column of the first letter's left edge.</summary>
+    public const int BandTextColumn = 2;
+
+    /// <summary>Smallest image the band fits on, rows and columns.</summary>
+    public const int MinimumSize = 12;
+
+    /// <summary>Rescale intercept: stored 0 is -1024 HU (the usual CT convention).</summary>
+    public const double RescaleInterceptHu = -1024;
+
+    /// <summary>Default window centre and width, HU (a soft-tissue window).</summary>
+    public const double DefaultWindowCentreHu = 40, DefaultWindowWidthHu = 400;
+
+    public const string PrivateBlockCreator = SimulationMarkers.PrivateCreator;
+
+    /// <summary>The fingerprint JSON element, in private block (0033,10xx).</summary>
+    public static readonly DicomTag FingerprintTag = new(0x0033, 0x1001);
+
+    private const string CtImageStorage = "1.2.840.10008.5.1.4.1.1.2";
+    private const int GlyphRows = 7, GlyphColumns = 5, GlyphPitch = 6;
+    private const ushort Saturated = ushort.MaxValue;
+    private static readonly string[] PatientPositions = { "HFS", "HFP", "HFDR", "HFDL", "FFS", "FFP", "FFDR", "FFDL" };
+
+    /// <summary>5x7 glyphs of SIMULATED, one string of 7 row bit-patterns ('1' = ink) per letter.</summary>
+    private static readonly string[][] Glyphs =
+    {
+        new[] { "01111", "10000", "10000", "01110", "00001", "00001", "11110" },   // S
+        new[] { "01110", "00100", "00100", "00100", "00100", "00100", "01110" },   // I
+        new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" },   // M
+        new[] { "10001", "10001", "10001", "10001", "10001", "10001", "01110" },   // U
+        new[] { "10000", "10000", "10000", "10000", "10000", "10000", "11111" },   // L
+        new[] { "01110", "10001", "10001", "11111", "10001", "10001", "10001" },   // A
+        new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" },   // T
+        new[] { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },   // E
+        new[] { "11110", "10001", "10001", "10001", "10001", "10001", "11110" },   // D
+    };
+
+    /// <summary>Writes the series into <see cref="SimulationDicomRequest.OutputFolder"/> (created; it must be empty if it exists).</summary>
+    public static async Task<SimulationDicomResult> WriteAsync(SimulationDicomRequest r, IProgress<int>? slicesDone, CancellationToken ct)
+    {
+        Validate(r);
+        DicomSetup.EnsureInitialised();
+        var v = r.Volume;
+        Directory.CreateDirectory(r.OutputFolder);
+        if (Directory.EnumerateFileSystemEntries(r.OutputFolder).Any())
+            throw new IOException("The output folder is not empty; simulated images are never mixed with other files: " + r.OutputFolder);
+
+        var shortId = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+        var ids = new Identifiers(Uid(), Uid(), Uid(), SimulationMarkers.PatientIdPrefix + shortId, SimulationMarkers.SerialPrefix + shortId);
+        var when = r.StudyDateTimeUtc ?? DateTime.UtcNow;
+        var files = new List<string>();
+        for (var i = 0; i < v.SliceCount; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var ds = BuildSlice(r, ids, when, i);
+            var path = Path.Combine(r.OutputFolder, (i + 1).ToString("0000", CultureInfo.InvariantCulture) + ".dcm");
+            await new DicomFile(ds).SaveAsync(path).ConfigureAwait(false);
+            files.Add(path);
+            slicesDone?.Report(i + 1);
+        }
+        return new SimulationDicomResult(r.OutputFolder, files, ids.Study, ids.Series, ids.PatientId, ids.Serial);
+    }
+
+    private sealed record Identifiers(string Study, string Series, string FrameOfReference, string PatientId, string Serial);
+
+    private static string Uid() => DicomUIDGenerator.GenerateDerivedFromUUID().UID;   // 2.25.<uuid as a decimal integer>
+
+    private static void Validate(SimulationDicomRequest r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var v = r.Volume;
+        if (v.SliceCount < 1) throw new ArgumentException("The volume has no slices.", nameof(r));
+        if (v.Columns < MinimumSize || v.Rows < MinimumSize || v.Columns > ushort.MaxValue || v.Rows > ushort.MaxValue)
+            throw new ArgumentException($"Images must be {MinimumSize} to {ushort.MaxValue} pixels in each direction.", nameof(r));
+        if ((long)v.Columns * v.Rows * v.SliceCount != v.Hu.LongLength) throw new ArgumentException("The pixel count does not match the volume size.", nameof(r));
+        if (!PatientPositions.Contains(r.PatientPosition)) throw new ArgumentException("Unknown patient position: " + r.PatientPosition, nameof(r));
+        if (string.IsNullOrWhiteSpace(r.OutputFolder)) throw new ArgumentException("No output folder.", nameof(r));
+    }
+
+    private static DicomDataset BuildSlice(SimulationDicomRequest r, Identifiers ids, DateTime whenUtc, int slice)
+    {
+        var v = r.Volume;
+        var ds = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian);
+        var date = whenUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var time = whenUtc.ToString("HHmmss", CultureInfo.InvariantCulture);
+
+        ds.AddOrUpdate(DicomTag.ImageType, "DERIVED", "SECONDARY", SimulationMarkers.ImageTypeToken);
+        ds.AddOrUpdate(DicomTag.SOPClassUID, CtImageStorage);
+        ds.AddOrUpdate(DicomTag.SOPInstanceUID, Uid());
+        ds.AddOrUpdate(DicomTag.StudyDate, date);
+        ds.AddOrUpdate(DicomTag.SeriesDate, date);
+        ds.AddOrUpdate(DicomTag.ContentDate, date);
+        ds.AddOrUpdate(DicomTag.AcquisitionDate, date);
+        ds.AddOrUpdate(DicomTag.StudyTime, time);
+        ds.AddOrUpdate(DicomTag.SeriesTime, time);
+        ds.AddOrUpdate(DicomTag.ContentTime, time);
+        ds.AddOrUpdate(DicomTag.AcquisitionTime, time);
+        ds.AddOrUpdate(DicomTag.AccessionNumber, string.Empty);
+        ds.AddOrUpdate(DicomTag.Modality, "CT");
+        ds.Add(new DicomCodeString(SimulationMarkers.SyntheticData, SimulationMarkers.SyntheticDataYes));
+        ds.AddOrUpdate(DicomTag.Manufacturer, SimulationMarkers.Manufacturer);
+        ds.AddOrUpdate(DicomTag.ReferringPhysicianName, string.Empty);
+        ds.AddOrUpdate(DicomTag.StudyDescription, r.StudyDescription);
+        ds.AddOrUpdate(DicomTag.SeriesDescription, r.SeriesDescription);
+        ds.AddOrUpdate(DicomTag.ManufacturerModelName, "Simulated " + r.UnitModelName);
+        ds.AddOrUpdate(DicomTag.DeviceSerialNumber, ids.Serial);
+        ds.AddOrUpdate(DicomTag.SoftwareVersions, ProgramVersion());
+        ds.AddOrUpdate(DicomTag.PatientName, SimulationMarkers.PatientName);
+        ds.AddOrUpdate(DicomTag.PatientID, ids.PatientId);
+        ds.AddOrUpdate(DicomTag.PatientBirthDate, string.Empty);
+        ds.AddOrUpdate(DicomTag.PatientSex, string.Empty);
+        ds.AddOrUpdate(DicomTag.StudyInstanceUID, ids.Study);
+        ds.AddOrUpdate(DicomTag.SeriesInstanceUID, ids.Series);
+        ds.AddOrUpdate(DicomTag.StudyID, "1");
+        ds.AddOrUpdate(DicomTag.SeriesNumber, "1");
+        ds.AddOrUpdate(DicomTag.InstanceNumber, (slice + 1).ToString(CultureInfo.InvariantCulture));
+        ds.AddOrUpdate(DicomTag.FrameOfReferenceUID, ids.FrameOfReference);
+        ds.AddOrUpdate(DicomTag.PositionReferenceIndicator, string.Empty);
+        ds.AddOrUpdate(DicomTag.BurnedInAnnotation, "YES");
+
+        ds.AddOrUpdate(DicomTag.KVP, Ds(r.Kv));
+        ds.AddOrUpdate(DicomTag.Exposure, Ds(Math.Round(r.Mas)));
+        ds.AddOrUpdate(DicomTag.ConvolutionKernel, string.IsNullOrWhiteSpace(r.Kernel) ? "NONE" : r.Kernel);
+        ds.AddOrUpdate(DicomTag.ReconstructionDiameter, Ds(v.FieldOfViewMm));
+        ds.AddOrUpdate(DicomTag.PatientPosition, r.PatientPosition);
+        ds.AddOrUpdate(DicomTag.SliceThickness, Ds(v.SliceThicknessMm));
+        if (v.SliceCount > 1) ds.AddOrUpdate(DicomTag.SpacingBetweenSlices, Ds(Math.Abs(v.SliceCentresZMm[1] - v.SliceCentresZMm[0])));
+        ds.AddOrUpdate(DicomTag.PixelSpacing, Ds(v.PixelSpacingMm), Ds(v.PixelSpacingMm));
+        // Image Position (Patient) is the centre of the first pixel; rows run along +y, columns along +x (no flip needed).
+        ds.AddOrUpdate(DicomTag.ImagePositionPatient, Ds(v.FirstPixelCentreMm.X), Ds(v.FirstPixelCentreMm.Y), Ds(v.SliceCentresZMm[slice]));
+        ds.AddOrUpdate(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
+        ds.AddOrUpdate(DicomTag.SliceLocation, Ds(v.SliceCentresZMm[slice]));
+        ds.AddOrUpdate(DicomTag.RescaleIntercept, Ds(RescaleInterceptHu));
+        ds.AddOrUpdate(DicomTag.RescaleSlope, "1");
+        ds.AddOrUpdate(DicomTag.RescaleType, "HU");
+        ds.AddOrUpdate(DicomTag.WindowCenter, Ds(DefaultWindowCentreHu));
+        ds.AddOrUpdate(DicomTag.WindowWidth, Ds(DefaultWindowWidthHu));
+
+        ds.Add(new DicomSequence(DicomTag.ContributingEquipmentSequence, ContributingEquipment(whenUtc)));
+        ds.Add(new DicomLongString(new DicomTag(0x0033, 0x0010), PrivateBlockCreator));
+        ds.Add(new DicomUnlimitedText(FingerprintTag, r.FingerprintJson ?? string.Empty));
+
+        AddPixels(ds, v, slice);
+        return ds;
+    }
+
+    private static DicomDataset ContributingEquipment(DateTime whenUtc) => new(
+        new DicomSequence(DicomTag.PurposeOfReferenceCodeSequence, new DicomDataset
+        {
+            { DicomTag.CodeValue, "109103" }, { DicomTag.CodingSchemeDesignator, "DCM" }, { DicomTag.CodeMeaning, "Modifying Equipment" },
+        }),
+        new DicomLongString(DicomTag.Manufacturer, "Olympus"),
+        new DicomLongString(DicomTag.ManufacturerModelName, SimulationMarkers.Manufacturer),
+        new DicomLongString(DicomTag.SoftwareVersions, ProgramVersion()),
+        new DicomShortText(DicomTag.ContributionDescription, "Simulated CT image formation from a synthetic phantom; not a patient or a real scanner."),
+        new DicomDateTime(DicomTag.ContributionDateTime, whenUtc.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture)));
+
+    private static string ProgramVersion() =>
+        typeof(DicomSimulationWriter).Assembly.GetName().Version?.ToString(3) is { } version ? "Olympus " + version : "Olympus";
+
+    private static void AddPixels(DicomDataset ds, CtImageVolume v, int slice)
+    {
+        ds.AddOrUpdate(DicomTag.SamplesPerPixel, (ushort)1);
+        ds.AddOrUpdate(DicomTag.PhotometricInterpretation, "MONOCHROME2");
+        ds.AddOrUpdate(DicomTag.Rows, (ushort)v.Rows);
+        ds.AddOrUpdate(DicomTag.Columns, (ushort)v.Columns);
+        ds.AddOrUpdate(DicomTag.BitsAllocated, (ushort)16);
+        ds.AddOrUpdate(DicomTag.BitsStored, (ushort)16);
+        ds.AddOrUpdate(DicomTag.HighBit, (ushort)15);
+        ds.AddOrUpdate(DicomTag.PixelRepresentation, (ushort)0);
+
+        var stored = new ushort[v.Rows * v.Columns];
+        var offset = slice * stored.Length;
+        for (var i = 0; i < stored.Length; i++)
+        {
+            var hu = v.Hu[offset + i];
+            // NaN would round to an undefined integer; show it as the lowest stored value.
+            stored[i] = float.IsNaN(hu) ? (ushort)0 : (ushort)Math.Clamp(Math.Round(hu - RescaleInterceptHu), 0, Saturated);
+        }
+        BurnBand(stored, v.Columns);
+
+        var bytes = new byte[stored.Length * sizeof(ushort)];
+        for (var i = 0; i < stored.Length; i++)
+        {
+            bytes[2 * i] = (byte)(stored[i] & 0xFF);   // little endian
+            bytes[2 * i + 1] = (byte)(stored[i] >> 8);
+        }
+        DicomPixelData.Create(ds, true).AddFrame(new MemoryByteBuffer(bytes));
+    }
+
+    /// <summary>Overwrites the top <see cref="BurnedInBandRows"/> rows with the saturated band and the word SIMULATED.</summary>
+    private static void BurnBand(ushort[] stored, int columns)
+    {
+        Array.Fill(stored, Saturated, 0, BurnedInBandRows * columns);
+        for (var letter = 0; letter < Glyphs.Length; letter++)
+        for (var row = 0; row < GlyphRows; row++)
+        for (var col = 0; col < GlyphColumns; col++)
+        {
+            var x = BandTextColumn + letter * GlyphPitch + col;
+            if (x < columns && Glyphs[letter][row][col] == '1') stored[(1 + row) * columns + x] = 0;
+        }
+    }
+
+    /// <summary>A DICOM decimal string: at most 16 characters, invariant culture.</summary>
+    private static string Ds(double value)
+    {
+        var text = value.ToString("0.######", CultureInfo.InvariantCulture);
+        return text.Length <= 16 ? text : value.ToString("G10", CultureInfo.InvariantCulture);
+    }
+}

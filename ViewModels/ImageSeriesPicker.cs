@@ -70,7 +70,18 @@ public static class ImageSeriesPicker
             notify("Images", scan.Skipped.Count == 0 ? "No DICOM images found." : $"No DICOM images found ({scan.Skipped.Count} file(s) skipped).", false);
             return;
         }
-        var editor = new SaveSeriesViewModel(dialog, scan.Series, context);
+        // A simulated series is never added as a real image series of a unit.
+        var (allowed, refused) = SimulatedSeriesGuard.Partition(scan.Series);
+        if (refused > 0)
+        {
+            notify("Images", ImportedSeries.SimulatedSaveRefusal, false);
+            if (allowed.Count == 0)
+            {
+                DeleteFolders(scan.TempFolders);
+                return;
+            }
+        }
+        var editor = new SaveSeriesViewModel(dialog, allowed, context);
         dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {

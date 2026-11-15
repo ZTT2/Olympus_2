@@ -27,6 +27,15 @@ public sealed record ImportedSeries(
     int FrameCount,
     IReadOnlyList<string> Warnings)
 {
+    /// <summary>True when ANY image of the series carries a simulation marker (<see cref="SimulationMarkers"/>). Only a flag: the loader still reads it.</summary>
+    public bool IsSimulated { get; init; }
+
+    /// <summary>What the user is told when a simulated series is turned away from a place that would make it a real record.</summary>
+    public const string SimulatedRefusal = "Simulated images can't be imported into the DICOM Viewer page; open them from the Simulation page.";
+
+    /// <summary>The refusal for saving or adding a simulated series to a unit.</summary>
+    public const string SimulatedSaveRefusal = "Simulated images can't be saved to a unit or added as image series; open them from the Simulation page.";
+
     /// <summary>The file and frame shown at viewer index <paramref name="index"/> (0-based).</summary>
     public (DicomHeader Header, int Frame) FrameAt(int index)
     {
@@ -187,7 +196,7 @@ public static class DicomSeriesLoader
         var description = !string.IsNullOrWhiteSpace(first.SeriesDescription) ? first.SeriesDescription!
             : first.SeriesNumber is { } n ? $"Series {n}" : "Series";
         return new ImportedSeries(first.SeriesUid, first.Modality, description, first.PatientName, first.StudyDescription,
-            first.StudyDate, sorted, sorted.Sum(h => Math.Max(1, h.FrameCount)), warnings);
+            first.StudyDate, sorted, sorted.Sum(h => Math.Max(1, h.FrameCount)), warnings) { IsSimulated = sorted.Any(h => h.IsSimulated) };
     }
 
     private static bool PositionsUsable(List<DicomHeader> slices)

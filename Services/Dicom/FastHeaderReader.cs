@@ -76,7 +76,7 @@ internal static class FastHeaderReader
             if (parsed.Items is null || parsed.Syntax is null) return null;
 
             var header = DicomFileReader.BuildHeader(path, new DicomDataset().NotValidated().Add(parsed.Items), parsed.MetaSopClass, parsed.Syntax,
-                hasPixelData: true, parsed.PixelOffset, parsed.PixelLength);
+                hasPixelData: true, parsed.PixelOffset, parsed.PixelLength, parsed.SimulationCreator);
             if (header.Kind != "Image" || header.Image is not { } info) return null;   // reports and the like: fo-dicom decides
 
             if (decode && header.FrameCount == 1) frame = DicomPixelLoader.TryLoadFast(header, info, handle);
@@ -108,7 +108,7 @@ internal static class FastHeaderReader
     }
 
     private readonly record struct Parsed(List<DicomItem>? Items, DicomTransferSyntax? Syntax, string? MetaSopClass,
-        long PixelOffset, long PixelLength, bool NeedMore);
+        long PixelOffset, long PixelLength, bool NeedMore, bool SimulationCreator = false);
 
     private static readonly Parsed GiveUp = default;
     private static readonly Parsed More = new(null, null, null, 0, 0, NeedMore: true);
@@ -140,6 +140,7 @@ internal static class FastHeaderReader
         var syntax = DicomTransferSyntax.Parse(transferSyntax);
 
         var items = new List<DicomItem>(96);
+        var simulationCreator = false;
         while (true)
         {
             // Running off the end of the file without meeting pixel data: not an ordinary image.
@@ -151,7 +152,7 @@ internal static class FastHeaderReader
             }
 
             if (tag == PixelData)
-                return new Parsed(items, syntax, metaSopClass, start, length == Undefined ? -1 : length, NeedMore: false);
+                return new Parsed(items, syntax, metaSopClass, start, length == Undefined ? -1 : length, NeedMore: false, simulationCreator);
             if (tag >> 16 >= 0x7FE0 || tag >> 16 == 0xFFFE) return GiveUp;   // float pixel data, or a stray item tag
 
             if (length == Undefined)
@@ -174,6 +175,9 @@ internal static class FastHeaderReader
             }
 
             var group = (ushort)(tag >> 16);
+            // Private elements are never read into the header, except to learn whether the simulation block is there.
+            if (vr == Vr('L', 'O') && SimulationMarkers.IsCreatorSlot(group, (ushort)tag)
+                && SimulationMarkers.IsSimulationCreator(Ascii(data.Slice(start, (int)length)))) simulationCreator = true;
             if ((group & 1) == 1 || (tag & 0xFFFF) == 0) continue;   // private elements and group lengths are never read
             var item = Create(new DicomTag(group, (ushort)tag), vr, data.Slice(start, (int)length), out var unsure);
             if (unsure) return GiveUp;

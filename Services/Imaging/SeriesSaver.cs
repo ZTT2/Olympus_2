@@ -50,6 +50,8 @@ public static class SeriesSaver
     public static async Task<SaveSeriesResult> SaveAsync(SaveSeriesRequest r, IProgress<int>? filesDone, CancellationToken ct, DateTime? now = null)
     {
         ClientAccess.EnsureCanEdit();
+        // The backstop: whatever page asked, a simulated series never becomes a real record of a unit.
+        if (r.Series.IsSimulated) throw new InvalidOperationException(ImportedSeries.SimulatedSaveRefusal);
         if (!SeriesKinds.IsKnown(r.Kind)) throw new ArgumentException($"Unknown series kind: {r.Kind}", nameof(r));
         if (string.IsNullOrWhiteSpace(r.ScanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(r));
         if (r.Series.Slices.Count == 0) throw new ArgumentException("The series has no images.", nameof(r));

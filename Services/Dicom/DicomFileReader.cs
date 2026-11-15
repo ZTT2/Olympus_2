@@ -135,10 +135,11 @@ public static class DicomFileReader
     /// <summary>
     /// The header from a data set, however it was read (fo-dicom, or <see cref="FastHeaderReader"/>).
     /// <paramref name="pixelOffset"/> and <paramref name="pixelLength"/> say where uncompressed pixel data is
-    /// in the file; negative when that is not known.
+    /// in the file; negative when that is not known. <paramref name="simulationCreatorSeen"/> is set by the fast reader,
+    /// which never puts private elements in the data set, when it met the simulation private creator.
     /// </summary>
     internal static DicomHeader BuildHeader(string path, DicomDataset ds, string? metaSopClass, DicomTransferSyntax syntax, bool hasPixelData,
-        long pixelOffset, long pixelLength)
+        long pixelOffset, long pixelLength, bool simulationCreatorSeen = false)
     {
         var sop = Text(ds, DicomTag.SOPClassUID) ?? metaSopClass ?? string.Empty;
         var hasImage = hasPixelData || ds.Contains(DicomTag.Rows);
@@ -163,6 +164,7 @@ public static class DicomFileReader
             SeriesDescription = Text(ds, DicomTag.SeriesDescription),
             BurnedInAnnotation = Text(ds, DicomTag.BurnedInAnnotation),
             ImageType = Text(ds, DicomTag.ImageType),
+            IsSimulated = simulationCreatorSeen || SimulationMarkers.IsSimulated(ds),
             StudyDescription = Text(ds, DicomTag.StudyDescription),
             StudyDate = Date(ds, DicomTag.StudyDate),
             SeriesNumber = Int(ds, DicomTag.SeriesNumber),

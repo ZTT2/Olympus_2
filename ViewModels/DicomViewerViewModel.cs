@@ -165,8 +165,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             }
             _tempFolders.AddRange(result.TempFolders);
 
+            // The page's own import makes real viewer entries, so simulated series are turned away (the hosted viewer opens them).
+            var (series, refused) = IsHosted ? (result.Series, 0) : SimulatedSeriesGuard.Partition(result.Series);
             var added = new List<ImportedSeriesItem>();
-            foreach (var s in result.Series)
+            foreach (var s in series)
             {
                 var item = new ImportedSeriesItem(s);
                 var existing = Series.FirstOrDefault(x => x.Series.SeriesUid == s.SeriesUid && !string.IsNullOrEmpty(s.SeriesUid));
@@ -177,17 +179,18 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             foreach (var skip in result.Skipped) Skipped.Add(skip);
             OnPropertyChanged(nameof(HasSkipped));
             OnPropertyChanged(nameof(SkippedHeader));
-            if (result.Series.Count > 0) SelectedSideTab = SidePanelTab.Series;
+            if (series.Count > 0) SelectedSideTab = SidePanelTab.Series;
 
-            var images = result.Series.Sum(s => s.FrameCount);
+            var images = series.Sum(s => s.FrameCount);
             var skippedText = result.Skipped.Count == 0 ? string.Empty
                 : $" {result.Skipped.Count} file{(result.Skipped.Count == 1 ? "" : "s")} skipped.";
-            StatusText = result.Series.Count == 0
-                ? "No DICOM images found." + skippedText
-                : $"Imported {result.Series.Count} series ({images} image{(images == 1 ? "" : "s")}).{skippedText}";
+            StatusText = refused > 0 && series.Count == 0 ? ImportedSeries.SimulatedRefusal + skippedText
+                : series.Count == 0 ? "No DICOM images found." + skippedText
+                : $"Imported {series.Count} series ({images} image{(images == 1 ? "" : "s")}).{skippedText}"
+                  + (refused > 0 ? " " + ImportedSeries.SimulatedRefusal : string.Empty);
             // Most frames were decoded during the scan; the rest (compressed, multi-frame) are decoded now, on all
             // cores, so the panes and the thumbnails never wait for a slice.
-            var preload = SeriesPreloader.PreloadAsync(result.Series, budget, _preloadCts.Token);
+            var preload = SeriesPreloader.PreloadAsync(series, budget, _preloadCts.Token);
             PreloadTask = Task.WhenAll(PreloadTask, preload);
             ThumbnailsTask = RenderThumbnailsAsync(added);
             if (ActivePane.Series is null && added.Count > 0) OpenInPane(added[0]);

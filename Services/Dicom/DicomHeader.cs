@@ -38,6 +38,9 @@ public sealed record DicomHeader
     /// <summary>Image Type (0008,0008) values joined with a backslash, e.g. "ORIGINAL\PRIMARY\AXIAL".</summary>
     public string? ImageType { get; init; }
     public string? StudyDescription { get; init; }
+
+    /// <summary>True when any simulation marker is present (<see cref="SimulationMarkers"/>); the file is only flagged, never changed.</summary>
+    public bool IsSimulated { get; init; }
     public DateTime? StudyDate { get; init; }
     public int? SeriesNumber { get; init; }
     public int? InstanceNumber { get; init; }
