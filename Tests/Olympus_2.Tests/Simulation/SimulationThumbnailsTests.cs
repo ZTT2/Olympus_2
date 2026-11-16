@@ -107,6 +107,31 @@ public sealed class SimulationThumbnailsTests : IDisposable
     }
 
     [Fact]
+    public async Task An_acquisitions_primary_scatter_and_noise_projections_become_the_stage_previews_of_the_stages_it_ran()
+    {
+        const string uid = "study-2";
+        var token = TestContext.Current.CancellationToken;
+        Sinogram Ramp(double scale)
+        {
+            var s = new Sinogram([-1.0, 0.0, 1.0], 12, 24);
+            for (var i = 0; i < s.Values.Length; i++) s.Values[i] = (float)(scale * (i % 24));
+            return s;
+        }
+        // scatter off: no scatter projections, so no scatter preview
+        var written = SimulationThumbnails.WriteStagePreviews(_store, uid, new Dictionary<string, Sinogram> { ["primary"] = Ramp(1), ["noise"] = Ramp(2) });
+        Assert.Equal(["primary", "noise"], written);
+        var source = new StagePreviewSource(uid, PhantomJson: null, ReconstructionFolder: null);
+        foreach (var stage in written)
+        {
+            var path = await SimulationThumbnails.StagePreviewAsync(_store, source, stage, token);
+            Assert.Equal(SimulationThumbnails.StagePreviewPath(_store, uid, stage), path);
+            using var bitmap = Decode(await File.ReadAllBytesAsync(path!, token));
+            Assert.Equal((24, 12), (bitmap.Width, bitmap.Height));   // the middle row: channels across, views down
+        }
+        Assert.Null(await SimulationThumbnails.StagePreviewAsync(_store, source, "scatter", token));
+    }
+
+    [Fact]
     public async Task Stage_previews_are_drawn_again_from_what_the_study_keeps()
     {
         const string uid = "study-1";

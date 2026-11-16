@@ -23,6 +23,9 @@ public sealed class NotebookCell : StackPanel
     public static readonly StyledProperty<string?> TitleProperty =
         AvaloniaProperty.Register<NotebookCell, string?>(nameof(Title));
 
+    public static readonly StyledProperty<bool> ShowsHeadingProperty =
+        AvaloniaProperty.Register<NotebookCell, bool>(nameof(ShowsHeading), defaultValue: true);
+
     /// <summary>The level of a cell's heading (the study's name in the header is the page's first level).</summary>
     public const int HeadingLevel = 2;
 
@@ -32,19 +35,20 @@ public sealed class NotebookCell : StackPanel
     private readonly TextBlock _number = new() { Classes = { "Hint" }, VerticalAlignment = VerticalAlignment.Bottom };
     private readonly TextBlock _kind = new() { Classes = { "GroupLabel" } };
     private readonly TextBlock _title = new() { Classes = { "PanelTitle" }, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+    private readonly Rectangle _divider = new() { Classes = { "HDivider" } };
+    private readonly Grid _heading = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
 
     public NotebookCell()
     {
         this.Bind(SpacingProperty, this.GetResourceObservable(SpacingKey));
         var titles = new StackPanel { Children = { _kind, _title } };
-        var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-        heading.Bind(Grid.ColumnSpacingProperty, heading.GetResourceObservable(SpacingKey));
+        _heading.Bind(Grid.ColumnSpacingProperty, _heading.GetResourceObservable(SpacingKey));
         Grid.SetColumn(titles, 1);
-        heading.Children.Add(_number);
-        heading.Children.Add(titles);
+        _heading.Children.Add(_number);
+        _heading.Children.Add(titles);
         AutomationProperties.SetHeadingLevel(_title, HeadingLevel);
-        Children.Add(new Rectangle { Classes = { "HDivider" } });
-        Children.Add(heading);
+        Children.Add(_divider);
+        Children.Add(_heading);
         UpdateHeading();
     }
 
@@ -69,6 +73,13 @@ public sealed class NotebookCell : StackPanel
         set => SetValue(TitleProperty, value);
     }
 
+    /// <summary>The divider and the heading are shown (the Notebook's Result cell drops them under Focus Image, so the image has the room).</summary>
+    public bool ShowsHeading
+    {
+        get => GetValue(ShowsHeadingProperty);
+        set => SetValue(ShowsHeadingProperty, value);
+    }
+
     /// <summary>The heading's text block (its accessible name reads the number, the kind and the title).</summary>
     public TextBlock Heading => _title;
 
@@ -76,6 +87,7 @@ public sealed class NotebookCell : StackPanel
     {
         base.OnPropertyChanged(change);
         if (change.Property == NumberProperty || change.Property == KindProperty || change.Property == TitleProperty) UpdateHeading();
+        if (change.Property == ShowsHeadingProperty) _divider.IsVisible = _heading.IsVisible = change.GetNewValue<bool>();
     }
 
     private void UpdateHeading()

@@ -21,6 +21,13 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
     /// can start from); null when the result was not made by <see cref="CtAcquisitionPipeline.Run"/>. Shared with the stage cache: do not change it.
     /// </summary>
     public Sinogram? NoiseFreeProjections { get; init; }
+
+    /// <summary>
+    /// The projections of the stages that leave nothing on disk, for their previews (the Pipeline canvas's nodes), by stage name: primary
+    /// always, scatter when the run models it (primary plus scatter) and noise when the run adds it; empty when the result was not made by
+    /// <see cref="CtAcquisitionPipeline.Run"/>. Shared with the stage cache: do not change them.
+    /// </summary>
+    public IReadOnlyDictionary<string, Sinogram> StageProjections { get; init; } = new Dictionary<string, Sinogram>();
 }
 
 /// <summary>
@@ -146,7 +153,10 @@ public sealed partial class CtAcquisitionPipeline
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
         });
         calibration ??= Calibration(run, calibrationKey, null);
-        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected.Mean };
+        var stageProjections = new Dictionary<string, Sinogram>(StringComparer.Ordinal) { ["primary"] = primary };
+        if (scatter is not null) stageProjections["scatter"] = scattered;
+        if (request.Recipe.QuantumNoise) stageProjections["noise"] = noisy;
+        return new CtAcquisitionResult(volume, run.Fingerprint(), calibration) { NoiseFreeProjections = detected.Mean, StageProjections = stageProjections };
     }
 
     /// <summary>True when every region of <paramref name="phantom"/> is an analytic solid the projector can trace (all v1 solid types).</summary>

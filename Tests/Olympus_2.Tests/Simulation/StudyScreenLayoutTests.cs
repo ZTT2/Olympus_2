@@ -1,0 +1,216 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Olympus_2.Models.Simulation;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels.Simulation;
+using Olympus_2.ViewModels.Simulation.Workspaces;
+using Olympus_2.Views;
+using Olympus_2.Views.Simulation;
+using Olympus_2.Views.Simulation.Panels;
+using Window = Avalonia.Controls.Window;
+
+namespace Olympus_2.Tests.Simulation;
+
+/// <summary>
+/// The study screen's layout render test (step 6.10c with the Siemens-kernels amendment): every built workspace rendered headless at the
+/// laptop's logical sizes, 1366 × 768 at scale 1 and 2277 × 1280 (the app's clamped 0.6 scale on that screen), in every state: the image
+/// (the viewer, with the preview pane while there is no reconstruction) keeps at least 45 % of the width and 55 % of the height measured
+/// on screen (the Pipeline canvas and the Teaching notebook in Focus Image, plan 6.10c), no text is smaller than Caption or cut off, and
+/// the KernelPicker is whole where a workspace shows it whole, its decode line on at most two lines.
+/// </summary>
+public class StudyScreenLayoutTests
+{
+    /// <summary>The image's share of the window, at least (plan 6.10c): 45 % of the width and 55 % of the height.</summary>
+    private const double MinImageWidthShare = 0.45, MinImageHeightShare = 0.55;
+
+    /// <summary>The laptop screen (1366 × 768) in logical px at scale 1 and at the app's clamped 0.6 scale.</summary>
+    public static TheoryData<SimulationLayout, SimulatedStudyState, double, double> Cases()
+    {
+        var data = new TheoryData<SimulationLayout, SimulatedStudyState, double, double>();
+        foreach (var layout in LayoutParityTests.BuiltLayouts)
+        foreach (var state in Enum.GetValues<SimulatedStudyState>())
+        foreach (var (width, height) in new[] { (1366.0, 768.0), (2277.0, 1280.0) })
+            data.Add(layout, state, width, height);
+        return data;
+    }
+
+    private static UserSimulationSettings Settings(SimulationLayout layout) =>
+        UserSimulationSettings.Default with { Layout = layout, AutoPreview = false, LayoutHintSeen = true };
+
+    /// <summary>A study in <paramref name="state"/> (Complete with its files here), on screen in <paramref name="layout"/>; Running with its job's stepper at Scatter.</summary>
+    private static (StudyScreenViewModel Study, StudyScreenView View, Window Window) Open(SimulationLayout layout, SimulatedStudyState state, double width, double height)
+    {
+        var id = state == SimulatedStudyState.Complete ? ReconstructionsTests.CompleteStudy(ReconstructionsTests.FilesHere) : SimulationPageTests.StudyIn(state);
+        var study = new StudyScreenViewModel(id, settings: Settings(layout));
+        study.GroundTruth.ReadVolume = (_, token) =>
+        {
+            token.WaitHandle.WaitOne();
+            throw new OperationCanceledException(token);
+        };
+        if (state == SimulatedStudyState.Running) study.StageSteps = StudyScreenViewModel.StepsFor("scatter", 0.5);
+        var view = new StudyScreenView { DataContext = study };
+        var window = new Window { Width = width, Height = height, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        return (study, view, window);
+    }
+
+    private static Rect BoundsIn(Control control, Visual root) => new(control.TranslatePoint(default, root)!.Value, control.Bounds.Size);
+
+    /// <summary>The part of <paramref name="control"/> that is on screen: inside the window and inside every scroll viewer around it.</summary>
+    private static Rect OnScreen(Control control, Window window)
+    {
+        var rect = BoundsIn(control, window).Intersect(new Rect(window.Bounds.Size));
+        foreach (var scroll in control.GetVisualAncestors().OfType<ScrollViewer>())
+            rect = rect.Intersect(new Rect(scroll.TranslatePoint(default, window)!.Value, scroll.Viewport));
+        return rect;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Cases))]
+    public void The_image_keeps_its_budget_and_no_text_is_too_small_or_cut_off(SimulationLayout layout, SimulatedStudyState state, double width, double height)
+    {
+        using var db = TestDatabase.Create();
+        var (study, view, window) = Open(layout, state, width, height);
+        using (study)
+        try
+        {
+            Assert.IsType(LayoutParityTests.ViewOf(layout), view.WorkspaceView);
+            Assert.Equal(state == SimulatedStudyState.Running, study.ShowsJobStrip);
+            Assert.NotNull(window.CaptureRenderedFrame());
+            AssertTextWholeAndReadable(window, $"{layout} {state} {width:0}");
+
+            // the Pipeline canvas and the Teaching notebook give the image its budget in Focus Image (plan 6.10c)
+            if (layout is SimulationLayout.Pipeline or SimulationLayout.Notebook)
+            {
+                study.ToggleFocusImageCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Dispatcher.UIThread.RunJobs();
+            }
+            var workspace = view.WorkspaceView!;
+            var image = OnScreen(workspace.FindControl<Decorator>(StudyScreenView.ViewerSlotName)!, window);
+            if (workspace.FindControl<Panel>("PreviewColumn") is { IsEffectivelyVisible: true } preview) image = image.Union(OnScreen(preview, window));
+            string Parts() => string.Join(", ", window.GetVisualDescendants().OfType<Control>()
+                .Where(c => c.IsEffectivelyVisible && c.Name is "StudyHeader" or "StateMessage" or "MissingFilesMessage" or "NotesBox" or "LayoutHint"
+                    or "WorkspaceSlot" or "FilmstripRow" or "StripBorder" or "ViewerToolsBar" or "GraphPanel" or "Drawer" or "ResultCell" or "SliceRow")
+                .Select(c => $"{c.Name} {c.Bounds.Height:0}"));
+            Assert.True(image.Width >= MinImageWidthShare * width, $"{layout} {state} at {width:0} × {height:0}: the image is {image.Width:0} wide; {Parts()}");
+            Assert.True(image.Height >= MinImageHeightShare * height, $"{layout} {state} at {width:0} × {height:0}: the image is {image.Height:0} high; {Parts()}");
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>
+    /// Every visible text outside the image (the viewer draws its own) is at least Caption (16), button labels apart (the shared button
+    /// theme's size), and not cut: a line that does not wrap fits its box, and a trimmed one has a tooltip with the whole text.
+    /// </summary>
+    private static void AssertTextWholeAndReadable(Window window, string where)
+    {
+        Assert.True(Application.Current!.TryGetResource("FontSizeCaption", null, out var caption));
+        var minimum = Assert.IsType<double>(caption);
+        foreach (var text in window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)
+                     && t.Bounds.Width > 0 && t.FindAncestorOfType<DicomViewerView>() is null))
+        {
+            // (a button's label and a control template's text, such as a field's label, keep the shared theme's size app-wide: not this
+            // screen's to change)
+            if (text.FindAncestorOfType<Button>() is null && text.TemplatedParent is null)
+                Assert.True(text.FontSize >= minimum - 0.01, $"{where}: \"{text.Text}\" is {text.FontSize:0.#} px, under Caption {minimum:0}");
+            var lines = text.TextLayout.TextLines;
+            var trimmed = lines.Any(l => l.HasCollapsed);
+            if (trimmed)
+                Assert.True(ToolTip.GetTip(text) is not null || ToolTip.GetTip(text.FindAncestorOfType<Control>()!) is not null,
+                    $"{where}: \"{text.Text}\" is trimmed with no tooltip");
+            else if (text.TextWrapping == TextWrapping.NoWrap)
+                Assert.True(text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 1 || text.TextLayout.Width <= text.Bounds.Width + 1,
+                    $"{where}: \"{text.Text}\" needs {text.TextLayout.Width:0} px in a {text.Bounds.Width:0} px box");
+        }
+    }
+
+    public static TheoryData<SimulationLayout, double, double> PickerCases()
+    {
+        var data = new TheoryData<SimulationLayout, double, double>();
+        foreach (var layout in LayoutParityTests.BuiltLayouts)
+        foreach (var (width, height) in new[] { (1366.0, 768.0), (2277.0, 1280.0) })
+            data.Add(layout, width, height);
+        return data;
+    }
+
+    /// <summary>
+    /// Where each workspace shows the whole KernelPicker in Draft (the Ribbon's and the Instrument console's Set-up, the Pipeline's
+    /// Reconstruct inspector, the Notebook's kernel tray): every part of it inside the picker and the picker inside its scroll viewer
+    /// across, and the decode line on at most two lines (Siemens-kernels amendment).
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(PickerCases))]
+    public async Task The_KernelPicker_is_whole_where_it_is_shown_whole_and_its_decode_line_takes_at_most_two_lines(SimulationLayout layout, double width, double height)
+    {
+        using var db = TestDatabase.Create();
+        var (study, view, window) = Open(layout, SimulatedStudyState.Draft, width, height);
+        using (study)
+        try
+        {
+            await StudyPreviewTests.PumpUntil(() => study.HasSetup, "the set-up did not load");
+            Flyout? flyout = null;
+            switch (view.WorkspaceView!.DataContext)
+            {
+                case InstrumentWorkspaceViewModel:
+                    // the console's kernel readout opens the whole KernelPicker in a flyout (one named click)
+                    var readout = view.WorkspaceView!.GetVisualDescendants().OfType<Olympus_2.Controls.ReadoutStepper>().Single(s => s.Name == "KernelStepper")
+                        .GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ReadoutButton");
+                    flyout = Assert.IsType<Flyout>(readout.Flyout);
+                    flyout.ShowAt(readout);
+                    break;
+                case PipelineWorkspaceViewModel pipeline:
+                    pipeline.SelectedNode = pipeline.Nodes.Single(n => n.Stage == PipelineStage.Reconstruct);
+                    pipeline.IsInspectorOpen = true;
+                    break;
+                case NotebookWorkspaceViewModel notebook:
+                    notebook.IsKernelTrayOpen = true;
+                    break;
+                default:
+                    study.SelectedSidePanelTab = 0;   // Set-up
+                    break;
+            }
+            Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs();
+            List<KernelPicker> pickers = flyout is not null ? [Assert.IsType<KernelPicker>(((flyout.Content as Border)?.Child as ScrollViewer)?.Content)]
+                : view.WorkspaceView!.GetVisualDescendants().OfType<KernelPicker>().Where(p => p.IsEffectivelyVisible).ToList();
+            Assert.True(pickers.Count == 1, $"{layout}: {pickers.Count} KernelPickers shown");
+            var picker = pickers[0];
+            picker.BringIntoView();
+            Dispatcher.UIThread.RunJobs();
+            var where = $"{layout} at {width:0} × {height:0}";
+
+            if (picker.FindAncestorOfType<ScrollViewer>() is { } scroll)
+            {
+                var left = picker.TranslatePoint(default, scroll)!.Value.X;
+                Assert.True(left >= -0.5 && left + picker.Bounds.Width <= scroll.Viewport.Width + 0.5,
+                    $"{where}: the KernelPicker spans {left:0}–{left + picker.Bounds.Width:0} in a {scroll.Viewport.Width:0} wide scroll viewer");
+            }
+            if (flyout is null)
+            {
+                var pickerRight = picker.TranslatePoint(default, window)!.Value.X + picker.Bounds.Width;
+                Assert.True(pickerRight <= width + 0.5, $"{where}: the KernelPicker ends at {pickerRight:0} of {width:0}");
+            }
+            foreach (var part in picker.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0
+                         && c is not Avalonia.Controls.Primitives.Popup && (c.FindAncestorOfType<ScrollViewer>() is not { } inner || !picker.IsVisualAncestorOf(inner))))
+            {
+                var x = part.TranslatePoint(default, picker)!.Value.X;
+                Assert.True(x >= -0.5 && x + part.Bounds.Width <= picker.Bounds.Width + 0.5,
+                    $"{where}: {part.GetType().Name} {part.Name} spans {x:0}–{x + part.Bounds.Width:0} in a {picker.Bounds.Width:0} wide KernelPicker");
+            }
+            var decode = new[] { "DecodeLine1", "DecodeLine2" }.Select(name => picker.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name))
+                .Where(t => t.IsEffectivelyVisible).ToList();
+            var lines = decode.Sum(t => t.TextLayout.TextLines.Count);
+            Assert.True(lines is >= 1 and <= 2, $"{where}: the decode line takes {lines} lines: " + string.Join(" / ", decode.Select(t => t.Text)));
+            flyout?.Hide();
+        }
+        finally { window.Close(); }
+    }
+}

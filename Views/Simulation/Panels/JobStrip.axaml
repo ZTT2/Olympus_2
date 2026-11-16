@@ -10,19 +10,24 @@
 
     <!-- The job strip (step 6.6a), the same in every workspace while the study is Running (queued or running): the stage stepper
          (rasterise → primary → scatter → detector → noise → reconstruct), the progress, the stage, elapsed and time left, and Cancel
-         (Outline; the only Cancel of the screen, always visible while running; Esc never cancels). -->
-    <Border Classes="Panel" IsVisible="{Binding ShowsJobStrip}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource InsetRowPadding}">
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <controls:StageStepper x:Name="JobStepper" Steps="{Binding StageSteps}" />
-                <ProgressBar x:Name="JobProgress" Minimum="0" Maximum="100" Value="{Binding JobPercent}"
-                             AutomationProperties.Name="Simulation progress" />
-                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}">
-                    <TextBlock x:Name="JobStageText" Classes="Body" TextWrapping="Wrap" Text="{Binding JobStageText}" />
-                    <TextBlock x:Name="JobTimeText" Classes="Hint" TextWrapping="Wrap" Text="{Binding JobTimeText}" />
-                </WrapPanel>
-            </StackPanel>
-            <Button x:Name="CancelJobButton" Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding CancelJobCommand}"
+         (Outline; the only Cancel of the screen, always visible while running; Esc never cancels). In a short window (T3, below
+         JobStrip.CompactBelowHeight) it is one line: the stage, the progress bar, the time and Cancel; the stepper then shows no steps
+         but still tells a screen reader each new stage. The code-behind places the parts for each arrangement. -->
+    <Border x:Name="StripBorder" Classes="Panel" IsVisible="{Binding ShowsJobStrip}">
+        <Border.Styles>
+            <Style Selector="Border.Compact controls|StageStepper StackPanel.StageStep">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Border.Styles>
+        <Grid x:Name="StripGrid" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+              RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
+            <controls:StageStepper x:Name="JobStepper" Grid.ColumnSpan="3" Steps="{Binding StageSteps}" />
+            <ProgressBar x:Name="JobProgress" Grid.Row="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" Value="{Binding JobPercent}"
+                         VerticalAlignment="Center" AutomationProperties.Name="Simulation progress" />
+            <TextBlock x:Name="JobStageText" Grid.Row="2" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding JobStageText}" />
+            <TextBlock x:Name="JobTimeText" Grid.Row="2" Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="{Binding JobTimeText}" ToolTip.Tip="{Binding JobTimeText}" />
+            <Button x:Name="CancelJobButton" Grid.Column="3" Grid.RowSpan="3" Classes="Outline" VerticalAlignment="Center" Command="{Binding CancelJobCommand}"
                     ToolTip.Tip="Stops the simulation; nothing of it is stored and the study goes back to Draft">
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="CircleStop" />

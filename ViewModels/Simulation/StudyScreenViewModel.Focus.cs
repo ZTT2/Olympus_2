@@ -14,7 +14,7 @@ public sealed partial class StudyScreenViewModel
     /// button, or Esc when the viewer did not use it, restores.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsSideColumns))]
+    [NotifyPropertyChangedFor(nameof(ShowsSideColumns), nameof(ShowsHeaderNotes))]
     [NotifyCanExecuteChangedFor(nameof(ToggleFocusImageCommand))]
     private bool _isFocusImage;
 

@@ -29,11 +29,13 @@
                 <notebook:NotebookSetupCells x:Name="SetupCells" IsVisible="{Binding Study.ShowsSideColumns}" />
 
                 <!-- §3 Result: the image cell -->
-                <controls:NotebookCell x:Name="ResultCell" Number="§3" Kind="Result" Title="What came out">
+                <controls:NotebookCell x:Name="ResultCell" Number="§3" Kind="Result" Title="What came out" ShowsHeading="{Binding Study.ShowsSideColumns}">
                     <WrapPanel x:Name="ImageToolbar" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                         <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
                         <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
-                        <ItemsControl x:Name="NotebookWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
+                        <!-- (under Focus Image only the viewer's tools stay, so the image has the room; the viewer has its own presets) -->
+                        <ItemsControl x:Name="NotebookWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center"
+                                      IsVisible="{Binding Study.ShowsSideColumns}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
@@ -48,26 +50,33 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button x:Name="NotebookReconstruct" Classes="Outline" Command="{Binding Study.ReconstructCommand}" ToolTip.Tip="A new reconstruction from the raw data (Ctrl+R)">
+                        <Button x:Name="NotebookReconstruct" Classes="Outline" IsVisible="{Binding Study.ShowsSideColumns}" Command="{Binding Study.ReconstructCommand}" ToolTip.Tip="A new reconstruction from the raw data (Ctrl+R)">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Layers" />
                                 <TextBlock Text="Reconstruct…" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NotebookExport" Classes="Outline" Command="{Binding Study.ExportDicomCommand}" ToolTip.Tip="Copy the default reconstruction's DICOM files to a folder">
+                        <Button x:Name="NotebookExport" Classes="Outline" IsVisible="{Binding Study.ShowsSideColumns}" Command="{Binding Study.ExportDicomCommand}" ToolTip.Tip="Copy the default reconstruction's DICOM files to a folder">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="FolderOutput" />
                                 <TextBlock Text="Export DICOM…" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="NotebookOpenInViewer" Classes="Outline" Command="{Binding Study.OpenInDicomViewerCommand}" ToolTip.Tip="The default reconstruction in a read-only viewer window">
+                        <Button x:Name="NotebookOpenInViewer" Classes="Outline" IsVisible="{Binding Study.ShowsSideColumns}" Command="{Binding Study.OpenInDicomViewerCommand}" ToolTip.Tip="The default reconstruction in a read-only viewer window">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="ScanLine" />
                                 <TextBlock Text="Open in DICOM Viewer" />
                             </StackPanel>
                         </Button>
                     </WrapPanel>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Study.ReconstructUnavailableReason}" IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Study.ReconstructUnavailableReason}">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="Study.HasReconstructUnavailableReason" />
+                                <Binding Path="Study.ShowsSideColumns" />
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
                     <Grid x:Name="ImageArea" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                         <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
                             <panels:PreviewImageView DataContext="{Binding Study}" />

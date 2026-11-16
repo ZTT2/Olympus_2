@@ -28,7 +28,7 @@
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
         <Border x:Name="StudyHeader" Grid.Row="0" Classes="ScreenHeader">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                 <Button x:Name="BackButton" Classes="Ghost" VerticalAlignment="Top" Command="{Binding BackCommand}"
                         ToolTip.Tip="Back to the list of studies">
                     <StackPanel Classes="ButtonContent">
@@ -37,7 +37,7 @@
                     </StackPanel>
                 </Button>
 
-                <!-- Name, status chip and SIMULATED chip; under them the recipe line -->
+                <!-- Name, status chip and SIMULATED chip (the recipe line is the next row) -->
                 <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
                     <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
                         <TextBlock x:Name="StudyName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" IsVisible="{Binding !IsRenaming}" />
@@ -74,21 +74,34 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
-                    <ItemsControl x:Name="RecipeLine" Classes="RecipeLine" ItemsSource="{Binding RecipeParts}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RecipePart">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Classes="RecipeSeparator" Text="·" />
-                                    <Button Classes="Ghost RecipePart" ToolTip.Tip="{Binding Tip}"
-                                            Command="{Binding $parent[UserControl].((vm:StudyScreenViewModel)DataContext).OpenSetupSectionCommand}"
-                                            CommandParameter="{Binding Section}">
-                                        <TextBlock Text="{Binding Text}" />
-                                    </Button>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
                 </StackPanel>
+
+                <!-- Notes: the study's notes open under the header (the room under Back is free, so the closed notes take no row) -->
+                <ToggleButton x:Name="NotesToggle" Grid.Row="1" Classes="Ghost" Height="NaN" MinHeight="0" Padding="{DynamicResource RecipePartPadding}"
+                              HorizontalAlignment="Left" VerticalAlignment="Center" IsChecked="{Binding IsNotesExpanded}"
+                              IsVisible="{Binding ShowsHeaderNotes}" AutomationProperties.Name="Notes"
+                              ToolTip.Tip="The study's notes: what to look for (saved as you type)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="StickyNote" />
+                        <TextBlock Text="Notes" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <!-- The recipe line under the name and the buttons, so a wide Primary never wraps it -->
+                <ItemsControl x:Name="RecipeLine" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="RecipeLine" ItemsSource="{Binding RecipeParts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecipePart">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="RecipeSeparator" Text="·" />
+                                <Button Classes="Ghost RecipePart" ToolTip.Tip="{Binding Tip}"
+                                        Command="{Binding $parent[UserControl].((vm:StudyScreenViewModel)DataContext).OpenSetupSectionCommand}"
+                                        CommandParameter="{Binding Section}">
+                                    <TextBlock Text="{Binding Text}" />
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Focus Image · the Primary by state · the Workspace menu · ⋯ -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceSm}">
@@ -167,8 +180,14 @@
         <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
 
         <!-- Failed and Interrupted: the study's message under the header, the same in every workspace -->
-        <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning" Margin="{DynamicResource UnitTabInset}"
-                IsVisible="{Binding HasMessage}">
+        <!-- (Focus Image gives the image this room: the status chip still says Failed or Interrupted) -->
+        <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning" Margin="{DynamicResource UnitTabInset}">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasMessage" />
+                    <Binding Path="ShowsSideColumns" />
+                </MultiBinding>
+            </Border.IsVisible>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
                             Foreground="{DynamicResource WarningForegroundColor}" />
@@ -184,7 +203,13 @@
         </Border>
 
         <!-- Raw data not on this computer, Reconstruction files missing: what is gone and what brings it back -->
-        <Border x:Name="MissingFilesMessage" Grid.Row="2" Classes="Callout" Margin="{DynamicResource UnitTabInset}" IsVisible="{Binding HasMissingFilesText}">
+        <Border x:Name="MissingFilesMessage" Grid.Row="2" Classes="Callout" Margin="{DynamicResource UnitTabInset}">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasMissingFilesText" />
+                    <Binding Path="ShowsSideColumns" />
+                </MultiBinding>
+            </Border.IsVisible>
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <LucideIcon Kind="FileX" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
                 <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding MissingFilesText}" />
@@ -197,12 +222,16 @@
                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding ExportPercent}" AutomationProperties.Name="Export DICOM progress" />
                 <TextBlock Classes="Hint" Text="{Binding ExportProgressText}" />
             </StackPanel>
-            <Expander x:Name="NotesExpander" Header="Notes" HorizontalAlignment="Stretch" IsExpanded="{Binding IsNotesExpanded}"
-                      IsVisible="{Binding ShowsHeaderNotes}">
-                <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                         AutomationProperties.Name="Notes" PlaceholderText="What to look for in this study (saved as you type)"
-                         Text="{Binding Notes}" />
-            </Expander>
+            <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                     AutomationProperties.Name="Notes" PlaceholderText="What to look for in this study (saved as you type)"
+                     Text="{Binding Notes}">
+                <TextBox.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="ShowsHeaderNotes" />
+                        <Binding Path="IsNotesExpanded" />
+                    </MultiBinding>
+                </TextBox.IsVisible>
+            </TextBox>
         </StackPanel>
 
         <!-- The one-time workspace hint, under the Workspace menu (LayoutHintSeen) -->

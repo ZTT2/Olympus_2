@@ -76,7 +76,7 @@ public class InstrumentWorkspaceTests
             var image = preview.IsVisible ? viewer.Union(BoundsIn(preview, window)) : viewer;
             Assert.True(image.Width >= MinImageWidthShare * window.Bounds.Width, $"{state}: the image is {image.Width:0} of {window.Bounds.Width:0} wide");
             string Heights() => string.Join(", ", window.GetVisualDescendants().OfType<Control>()
-                .Where(c => c.Name is "StudyHeader" or "StateMessage" or "MissingFilesMessage" or "NotesExpander" or "LayoutHint" or "WorkspaceSlot"
+                .Where(c => c.Name is "StudyHeader" or "StateMessage" or "MissingFilesMessage" or "NotesBox" or "LayoutHint" or "WorkspaceSlot"
                     or "FilmstripRow" or "JobStrip")
                 .Select(c => $"{c.Name} {c.Bounds.Height:0}{(c.IsEffectivelyVisible ? "" : " hidden")}"));
             Assert.True(image.Height >= MinImageHeightShare * window.Bounds.Height, $"{state}: the image is {image.Height:0} of {window.Bounds.Height:0} high; {Heights()}");

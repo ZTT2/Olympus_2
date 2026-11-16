@@ -10,6 +10,7 @@ using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Io;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Raster;
 using Olympus_2.Services.Dicom;
@@ -198,6 +199,27 @@ public static partial class SimulationThumbnails
         var path = StagePreviewPath(store, studyUid, stage);
         Save(path, RenderPng(values, width, height, centre, windowWidth));
         return path;
+    }
+
+    /// <summary>
+    /// Writes the previews of the stages that leave nothing on disk (primary, scatter, noise) from an acquisition's
+    /// <see cref="CtAcquisitionResult.StageProjections"/>: each stage's middle detector row, views down, channels across, auto-windowed
+    /// (as the detector stage's preview); returns the stages written. A stage the run did not make (scatter off, noise off) gets none.
+    /// </summary>
+    public static IReadOnlyList<string> WriteStagePreviews(SimulationStore store, string studyUid, IReadOnlyDictionary<string, Sinogram> projections)
+    {
+        ArgumentNullException.ThrowIfNull(projections);
+        var written = new List<string>();
+        foreach (var (stage, sinogram) in projections)
+        {
+            if (!StageNames.Contains(stage)) continue;
+            var count = sinogram.Views * sinogram.Channels;
+            var row = sinogram.Values.AsSpan(sinogram.RowZMm.Count / 2 * count, count);
+            var (centre, window) = AutoWindow(row);
+            WriteStagePreview(store, studyUid, stage, row, sinogram.Channels, sinogram.Views, centre, window);
+            written.Add(stage);
+        }
+        return written;
     }
 
     /// <summary>

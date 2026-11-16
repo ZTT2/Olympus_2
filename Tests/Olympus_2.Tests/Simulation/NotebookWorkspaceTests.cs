@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -171,11 +172,15 @@ public class NotebookWorkspaceTests
         var (view, window) = Show(study, 1366, 768);
         try
         {
-            Assert.False(view.FindControl<Expander>("NotesExpander")!.IsEffectivelyVisible);   // T6: one place for the notes here
+            Assert.False(view.FindControl<ToggleButton>("NotesToggle")!.IsEffectivelyVisible);   // T6: one place for the notes here
+            study.IsNotesExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(view.FindControl<TextBox>("NotesBox")!.IsEffectivelyVisible);
             Assert.True(Named<TextBox>(view.WorkspaceView!, "NotebookNotesBox").IsEffectivelyVisible);
             study.SwitchWorkspaceCommand.Execute(SimulationLayout.Ribbon);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(view.FindControl<Expander>("NotesExpander")!.IsEffectivelyVisible);
+            Assert.True(view.FindControl<ToggleButton>("NotesToggle")!.IsEffectivelyVisible);
+            Assert.True(view.FindControl<TextBox>("NotesBox")!.IsEffectivelyVisible);
         }
         finally { window.Close(); }
     }

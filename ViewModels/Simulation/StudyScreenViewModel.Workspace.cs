@@ -64,8 +64,11 @@ public sealed partial class StudyScreenViewModel
         if (hosted) Viewer.IsRibbonMinimised = Workspace.StartsViewerRibbonMinimised;
     }
 
-    /// <summary>The header's Notes box: shown for a study that exists, unless the workspace edits the notes itself (the Notebook's §7, T6).</summary>
-    public bool ShowsHeaderNotes => !IsMissing && Workspace.ShowsHeaderNotes;
+    /// <summary>
+    /// The header's Notes box: shown for a study that exists, unless the workspace edits the notes itself (the Notebook's §7, T6) or
+    /// Focus Image gives the image the room (6.10c).
+    /// </summary>
+    public bool ShowsHeaderNotes => !IsMissing && Workspace.ShowsHeaderNotes && !IsFocusImage;
 
     /// <summary>The Workspace menu button's text: the name of the workspace on screen.</summary>
     public string WorkspaceLabel => Workspace.Label;

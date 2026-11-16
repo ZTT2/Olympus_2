@@ -11,7 +11,11 @@ public class PageLayoutGuardTests
     public static TheoryData<string> Pages => new()
     {
         "EquipmentManagerView", "ClientReportViewerView", "ShieldingView", "DosimetryView", "TestEquipmentView",
-        "QualityControlView", "ResourceView", "FollowUpsView"
+        "QualityControlView", "ResourceView", "FollowUpsView",
+        // the Simulation page (6.10c): its tabs, the study screen and the four workspaces
+        "Simulation/SimulationView", "Simulation/StudiesTabView", "Simulation/PhantomsTabView", "Simulation/SimulatedUnitsTabView",
+        "Simulation/StudyScreenView", "Simulation/Workspaces/RibbonWorkspaceView", "Simulation/Workspaces/PipelineWorkspaceView",
+        "Simulation/Workspaces/InstrumentWorkspaceView", "Simulation/Workspaces/NotebookWorkspaceView"
     };
 
     private static string Markup(string page)

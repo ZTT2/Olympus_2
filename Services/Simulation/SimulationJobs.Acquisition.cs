@@ -55,6 +55,19 @@ public static partial class SimulationJobs
         return SinogramCopies * sinogram + volume;
     }
 
+    /// <summary>
+    /// The Pipeline canvas's Primary, Scatter and Noise previews of the stages this acquisition ran (they keep nothing on disk but the stage
+    /// cache); a preview that can't be written is logged and skipped (the study is stored either way).
+    /// </summary>
+    private static void WritePreviews(Job job, CtAcquisitionResult result)
+    {
+        try { SimulationThumbnails.WriteStagePreviews(job.Store, job.StudyUid, result.StageProjections); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            LogService.Warn($"Could not write the stage previews of study {job.StudyUid}", e);
+        }
+    }
+
     private static async Task<Outcome> RunAcquisitionAsync(Job job, CancellationToken token)
     {
         var store = job.Store;
@@ -93,6 +106,7 @@ public static partial class SimulationJobs
             // The last point at which Cancel stores nothing: after this the rows commit and the files move into place.
             token.ThrowIfCancellationRequested();
             var reconstructionId = SimulationManager.CompleteAcquisition(job.StudyId, rawBytes, fingerprint, clock.Elapsed.TotalSeconds, reconstruction, job.By);
+            WritePreviews(job, result);
             return Publish(job, reconstructionId, reconstruction.Uid) ?? Outcome.Done(result);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

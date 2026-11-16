@@ -138,6 +138,17 @@ public class PipelineTests
     }
 
     [Fact]
+    public void The_result_carries_the_projections_of_the_stages_that_keep_nothing_on_disk_for_their_previews()
+    {
+        var cache = new InMemoryStageCache();
+        CtAcquisitionResult r = new CtAcquisitionPipeline(new Fakes().Set, cache).Run(Request(), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["noise", "primary", "scatter"], r.StageProjections.Keys.Order(StringComparer.Ordinal));
+        Assert.True(cache.TryGet(r.Fingerprint.Stages[1].CacheKey, out object? primary));
+        Assert.Same(primary, r.StageProjections["primary"]);
+        Assert.All(r.StageProjections.Values, s => Assert.Equal(Small.Views, s.Views));
+    }
+
+    [Fact]
     public void Changing_only_mAs_reuses_the_primary_and_changing_only_the_kernel_reuses_everything_before_reconstruction()
     {
         var fakes = new Fakes();
