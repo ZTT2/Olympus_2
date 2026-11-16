@@ -10,7 +10,7 @@
 
     <!-- Set-up › Placement: the phantom's offset (x, y, z), rotation about the scanner axis and head first or feet first (glossary:
          Phantom placement). Read-only outside Draft. -->
-    <Panel>
+    <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="PLACEMENT" />

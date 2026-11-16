@@ -43,9 +43,13 @@
                             </TextBox>
                             <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <Rectangle Classes="VDivider Toolbar" />
-                                <Button x:Name="DeleteStudyButton" Classes="Outline IconButton" Command="{Binding DeleteCommand}"
-                                        ToolTip.Tip="Delete the selected study (Delete)">
-                                    <LucideIcon Kind="Trash" />
+                                <!-- The toolbar's Delete (plan §3.3: create · search · divider · Delete), labelled so it is not mistaken for clearing the filter -->
+                                <Button x:Name="DeleteStudyButton" Classes="Outline" Command="{Binding DeleteCommand}"
+                                        AutomationProperties.Name="Delete the selected study" ToolTip.Tip="Delete the selected study (Delete)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Trash" />
+                                        <TextBlock Text="Delete Study" />
+                                    </StackPanel>
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -169,7 +173,7 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock x:Name="PreviewName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SelectedStudy.Name, FallbackValue=''}" />
-                                <TextBlock x:Name="PreviewRecipe" Classes="Secondary" TextWrapping="Wrap" Text="{Binding SelectedStudy.RecipeText, FallbackValue=''}" />
+                                <TextBlock x:Name="PreviewRecipe" Classes="Secondary" TextWrapping="Wrap" Text="{Binding SelectedStudy.SubtitleText, FallbackValue=''}" />
                             </StackPanel>
                         </Border>
 
@@ -220,14 +224,35 @@
                             </StackPanel>
                         </ScrollViewer>
 
+                        <!-- Open (Primary) · ⋯ (Reconstruct…, Export DICOM…, Open in DICOM Viewer, Duplicate, Delete; plan §3.3) -->
                         <Border Grid.Row="2" Classes="SectionFooter">
-                            <Button x:Name="PreviewOpenButton" Classes="Primary" HorizontalAlignment="Right" Command="{Binding OpenCommand}"
-                                    ToolTip.Tip="Open the selected study (Enter)">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="FolderOpen" />
-                                    <TextBlock Text="Open" />
-                                </StackPanel>
-                            </Button>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}">
+                                <Button x:Name="PreviewOpenButton" Classes="Primary" Command="{Binding OpenCommand}"
+                                        ToolTip.Tip="Open the selected study (Enter)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Open" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="PreviewMoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
+                                        AutomationProperties.Name="More actions for the selected study">
+                                    <LucideIcon Kind="Ellipsis" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                            <Border Classes="DropdownSurface">
+                                                <ItemsControl x:Name="PreviewMoreEntries" ItemsSource="{Binding MoreEntries}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:StudyMenuEntry">
+                                                            <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"
+                                                                    Command="{Binding Command}" Content="{Binding Header}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Border>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Panel>

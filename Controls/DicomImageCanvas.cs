@@ -110,6 +110,9 @@ public partial class DicomImageCanvas : Control
                 _bitmapStale = true;
                 InvalidateVisual();
                 break;
+            case nameof(ViewerPaneViewModel.EmptyText):
+                InvalidateVisual();
+                break;
             case nameof(ViewerPaneViewModel.Zoom) or nameof(ViewerPaneViewModel.PanX) or nameof(ViewerPaneViewModel.PanY)
                 or nameof(ViewerPaneViewModel.FrameError) or nameof(ViewerPaneViewModel.SliceText) or nameof(ViewerPaneViewModel.IsActive)
                 or nameof(ViewerPaneViewModel.Annotations) or nameof(ViewerPaneViewModel.IsFrameCurrent)
@@ -190,7 +193,7 @@ public partial class DicomImageCanvas : Control
         }
         else if (pane.Series is null)
         {
-            DrawCenteredMessage(context, "Drag a series here from the Series tab, or double-click it.", OverlayPalette.HintText);
+            DrawCenteredMessage(context, pane.EmptyText, OverlayPalette.HintText);
         }
 
         DrawImageText(context, pane);

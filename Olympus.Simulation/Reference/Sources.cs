@@ -122,8 +122,8 @@ public static class Sources
             + "x-ray tube spectra. Med. Phys. 48(7), 3630-3637. Version 2.5.4 (MIT licence), default 'casim' physics model; tungsten anode "
             + "spectra at 7, 10, 12 and 16 degrees, 40-150 kVp, no added filtration, tabulated by tools/SpectraGen/gen.py.",
             "https://bitbucket.org/spekpy/spekpy_release", "2026-11-15", true),
-        new(SourceId.FittedCtNumber, "Fitted to a CT number (Olympus Phase 3)",
-            "Density fitted (composition fixed) so that the material's CT number under the Phase 3 reference spectrum "
+        new(SourceId.FittedCtNumber, "Fitted to a CT number (Olympus reference spectrum)",
+            "Density fitted (composition fixed) so that the material's CT number under the reference CT spectrum "
             + "(Physics/Ct/CtNumberReference.cs: generic-ct-64@1 beam at the body-bowtie centre, hardened by 100 mm of water, "
             + "energy-integrating weights) meets the target stated in the material's Fit record.",
             "", "", true),

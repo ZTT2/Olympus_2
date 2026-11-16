@@ -43,7 +43,9 @@ public class SimulationRequestMapperTests
         Assert.Equal(64, settings.Rows);
         Assert.Equal(0.625, settings.RowWidthMm);
         Assert.Equal(StudySettings.DefaultSliceThicknessMm, settings.SliceThicknessMm);
-        Assert.Equal([0.0], settings.SliceCentresMm());
+        // One slice per module centre of the study's phantom (the ACR CT phantom: z 0, 40, 80, 120 mm), so every ACR metric is measured.
+        Assert.Equal([0.0, 40.0, 80.0, 120.0], settings.SliceCentresMm());
+        Assert.Equal([0.0], StudySettings.Defaults(Unit).SliceCentresMm());   // without a phantom: one slice at z 0
         Assert.Equal(new StudyPhysics(ScatterModel.Off, false, true, false, AntiScatterGrid: true), settings.Physics);
         Assert.Equal(PhantomPlacement.Default, settings.Placement);
     }
@@ -68,7 +70,18 @@ public class SimulationRequestMapperTests
         study.PhysicsJson = "not json";
         var settings = SimulationRequestMapper.Settings(study);
 
-        Assert.Equal(StudySettings.Defaults(Unit) with { Kv = 80 }, settings);
+        Assert.Equal(StudySettings.Defaults(Unit, phantom: SimulationRequestMapper.Phantom(study)) with { Kv = 80 }, settings);
+    }
+
+    [Fact]
+    public void A_scan_preset_keeps_one_slice_per_module_centre()
+    {
+        var study = StudyWithSnapshots();
+        var phantom = SimulationRequestMapper.Phantom(study);
+        var applied = ScanPreset.All[^1].ApplyTo(SimulationRequestMapper.Settings(study), ["body", "head"], phantom);
+        Assert.Equal(1.0, applied.SliceThicknessMm);                    // the preset's thickness
+        Assert.Equal([0.0, 40.0, 80.0, 120.0], applied.SliceCentresMm());  // still one slice per module centre
+        Assert.Equal(applied.SliceThicknessMm, ScanPreset.All[^1].ApplyTo(SimulationRequestMapper.Settings(study), ["body"]).SliceSpacingMm); // no phantom: contiguous
     }
 
     [Fact]

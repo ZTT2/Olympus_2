@@ -22,8 +22,12 @@ using Olympus_2.Views;
 
 namespace Olympus_2.ViewModels.Simulation;
 
-/// <summary>What the Ground truth tab measures: the reconstruction's folder, the request that made it, its phantom and the nominal slice.</summary>
-public sealed record GroundTruthSource(string Folder, CtAcquisitionRequest Request, PhantomDefinition Phantom, string? PresetName);
+/// <summary>
+/// What the Ground truth tab measures: the reconstruction's folder, the request that made it, its phantom and the scan preset's name; the
+/// study's Uid and name name the reference image's simulation job.
+/// </summary>
+public sealed record GroundTruthSource(string Folder, CtAcquisitionRequest Request, PhantomDefinition Phantom, string? PresetName,
+    string StudyUid = "", string StudyName = "");
 
 /// <summary>
 /// The Ground truth tab (steps 6.7b, 6.7c): the reconstruction on screen read back from its DICOM files, the expected value of every ROI
@@ -37,7 +41,9 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
     public const string NotAcrText = "Ground truth needs the ACR-style CT phantom's inserts, rods and uniformity module.";
     public const string NoFilesText = "The reconstruction's files are not on this computer.";
     public const string ReadingText = "Reading the images…";
-    public const string ReferenceText = "Working out the true values (a noise-free reconstruction)… The values marked \"estimate\" come from the spectrum until then.";
+    public const string ReferenceText = "Working out the true values… Until then the values marked \"estimate\" come from the spectrum.";
+    public const string CancelledText = "The true values were not worked out: the work was cancelled.";
+    public const string FailedPrefix = "The true values could not be worked out: ";
 
     private readonly Action<string, string, bool>? _notify;
     private CancellationTokenSource? _work;
@@ -56,7 +62,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Makes the noise-free reference volume of a reference request (the pipeline over the disk stage cache by default; tests set their own).</summary>
-    public Func<CtAcquisitionRequest, CancellationToken, CtImageVolume> RunReference { get; set; } = DefaultRunReference;
+    public Func<CtAcquisitionRequest, IProgress<PipelineProgress>?, CancellationToken, CtImageVolume> RunReference { get; set; } = DefaultRunReference;
 
     /// <summary>Reads a reconstruction's DICOM folder (tests set their own).</summary>
     public Func<string, CancellationToken, CtImageVolume> ReadVolume { get; set; } = SimulationVolumeReader.Read;
@@ -120,7 +126,42 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedPresetChanged(RoiPresetChoice value)
     {
-        if (_measured is not null && _source is not null) WorkTask = MeasureAsync(_source, _measured, _reference, CurrentToken());
+        if (_measured is not null && _source is not null) WorkTask = Guarded(MeasureAsync(_source, _measured, _reference, CurrentToken()));
+    }
+
+    /// <summary>The reference image is being made: the tab shows "Working out the true values…" with its progress and Cancel.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelReferenceCommand))]
+    private bool _isWorkingOutTruth;
+
+    /// <summary>"42 %" while the reference image is made.</summary>
+    [ObservableProperty] private string _referenceProgressText = string.Empty;
+
+    /// <summary>Why the true values are missing (a failure or a cancel), shown with Retry; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyCanExecuteChangedFor(nameof(RetryCommand))]
+    private string? _errorText;
+
+    public bool HasError => ErrorText is not null;
+
+    private CancellationTokenSource? _referenceCancel;
+    private int _measureVersion, _lastPercent = -1;
+
+    /// <summary>Tests: runs before a measurement's results are shown (to hold an older one back).</summary>
+    internal Func<RoiPreset, Task>? BeforeMeasurementShown { get; set; }
+
+    /// <summary>Cancel (beside "Working out the true values…"): the reference image's job stops; Retry starts it again.</summary>
+    [RelayCommand(CanExecute = nameof(IsWorkingOutTruth))]
+    private void CancelReference() => _referenceCancel?.Cancel();
+
+    /// <summary>Retry (beside a failure or a cancel): the work starts again from what is still missing.</summary>
+    [RelayCommand(CanExecute = nameof(HasError))]
+    private void Retry()
+    {
+        if (_source is not { } source) return;
+        ErrorText = null;
+        WorkTask = LoadAsync(source, CurrentToken());
     }
 
     partial void OnSelectedLineChanged(GroundTruthLine? value)
@@ -163,6 +204,8 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         Lines.Clear();
         HasResults = false;
         StatusText = string.Empty;
+        ErrorText = null;
+        IsWorkingOutTruth = false;
         if (source is null)
         {
             EmptyText = emptyText;
@@ -186,41 +229,115 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
 
     private CancellationToken CurrentToken() => (_work ??= new CancellationTokenSource()).Token;
 
+    /// <summary>
+    /// Reads the reconstruction and measures it (estimates first), then has the reference image made as a "Reference image" simulation
+    /// job and measures again with the true values. What is already known is kept (Retry starts from what is missing). Every failure is
+    /// logged and shown with Retry; this task never faults.
+    /// </summary>
     private async Task LoadAsync(GroundTruthSource source, CancellationToken token)
+    {
+        // Reading DICOM, the pipeline and the measures can fail in many ways; whatever it is, it is logged and the tab offers Retry.
+        if (await AttemptAsync(() => LoadCoreAsync(source, token), FailedFallback) is { } message) Fail(message);
+    }
+
+    private async Task LoadCoreAsync(GroundTruthSource source, CancellationToken token)
     {
         try
         {
-            StatusText = ReadingText;
-            var measured = await Task.Run(() => ReadVolume(source.Folder, token), token);
-            if (token.IsCancellationRequested) return;
-            _measured = measured;
-            await MeasureAsync(source, measured, null, token);
-            StatusText = ReferenceText;
-            var reference = await Task.Run(() => RunReference(GroundTruth.ReferenceRequest(source.Request), token), token);
-            if (token.IsCancellationRequested) return;
-            _reference = reference;
-            await MeasureAsync(source, measured, reference, token);
+            if (_measured is not { } measured)
+            {
+                StatusText = ReadingText;
+                measured = await Task.Run(() => ReadVolume(source.Folder, token), token);
+                if (token.IsCancellationRequested) return;
+                _measured = measured;
+                await MeasureAsync(source, measured, null, token);
+            }
+            if (_reference is null && !await MakeReferenceAsync(source, measured, token)) return;
             StatusText = string.Empty;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // a newer reconstruction, or the screen closed
         }
-        catch (InvalidDataException e) { Fail(e); }
-        catch (IOException e) { Fail(e); }
-        catch (InvalidOperationException e) { Fail(e); }
-        catch (ArgumentException e) { Fail(e); }
-        catch (UnauthorizedAccessException e) { Fail(e); }
     }
 
-    private void Fail(Exception e)
+    /// <summary>What the tab says after its prefix when a failure has no plainer message.</summary>
+    private const string FailedFallback = "the details are in the log.";
+
+    /// <summary>The reference image as a background job, with its progress and Cancel; false when it was cancelled (Retry offered).</summary>
+    private async Task<bool> MakeReferenceAsync(GroundTruthSource source, CtImageVolume measured, CancellationToken token)
     {
-        LogService.Warn("The Ground truth tab could not measure the reconstruction", e);
-        StatusText = "The true values could not be worked out: " + e.Message;
+        StatusText = ReferenceText;
+        ReferenceProgressText = string.Empty;
+        _lastPercent = -1;
+        IsWorkingOutTruth = true;
+        _referenceCancel?.Dispose();
+        _referenceCancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+        try
+        {
+            var request = GroundTruth.ReferenceRequest(source.Request);
+            var reference = await SimulationJobs.RunBackground<CtImageVolume>(SimulationJobKind.ReferenceImage, source.StudyUid, source.StudyName,
+                (progress, t) => RunReference(request, new CallbackProgress<PipelineProgress>(p =>
+                {
+                    progress.Report(p);
+                    ShowProgress(p);
+                }), t), _referenceCancel.Token);
+            if (token.IsCancellationRequested) return false;
+            if (reference is null)
+            {
+                StatusText = string.Empty;
+                ErrorText = CancelledText;
+                return false;
+            }
+            _reference = reference;
+            await MeasureAsync(source, measured, reference, token);
+            return true;
+        }
+        finally
+        {
+            IsWorkingOutTruth = false;
+        }
+    }
+
+    /// <summary>The reference job's progress, posted to the UI thread when its whole percent changes.</summary>
+    private void ShowProgress(PipelineProgress p)
+    {
+        var percent = (int)Math.Round(100.0 * (p.StageIndex + p.Fraction) / Math.Max(1, p.StageCount));
+        if (Interlocked.Exchange(ref _lastPercent, percent) == percent) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (IsWorkingOutTruth) ReferenceProgressText = string.Create(CultureInfo.CurrentCulture, $"{percent} %");
+        });
+    }
+
+    /// <summary>A measurement that is not part of a load (another ROI preset): a failure is shown with Retry, never left unobserved.</summary>
+    private async Task Guarded(Task work)
+    {
+        if (await AttemptAsync(() => IgnoringCancel(work), FailedFallback) is { } message) Fail(message);
+    }
+
+    private static async Task IgnoringCancel(Task work)
+    {
+        try
+        {
+            await work;
+        }
+        catch (OperationCanceledException)
+        {
+            // a newer reconstruction, or the screen closed
+        }
+    }
+
+    /// <summary>A failure (already logged by <see cref="ViewModelBase.AttemptAsync"/>): the tab says what went wrong and offers Retry.</summary>
+    private void Fail(string message)
+    {
+        StatusText = string.Empty;
+        ErrorText = FailedPrefix + message;
     }
 
     private async Task MeasureAsync(GroundTruthSource source, CtImageVolume measured, CtImageVolume? reference, CancellationToken token)
     {
+        var version = ++_measureVersion;
         var preset = SelectedPreset.Preset;
         var request = source.Request;
         var (rois, rows, metrics) = await Task.Run(() =>
@@ -232,7 +349,9 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
                 request.SliceThicknessMm ?? measured.SliceThicknessMm, preset, request.Recipe.SliceProfileSamples > 1));
             return (r, t, m);
         }, token);
-        if (token.IsCancellationRequested) return;
+        if (BeforeMeasurementShown is { } hold) await hold(preset);
+        // Only the latest measurement lands: an older one (another ROI preset chosen meanwhile) is dropped.
+        if (token.IsCancellationRequested || version != _measureVersion) return;
         (_rois, _rows, _metrics) = (rois, rows, metrics);
         Rejudge();
         HasResults = true;
@@ -303,10 +422,10 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         else base.NotifyUser(title, message, success);
     }
 
-    private static CtImageVolume DefaultRunReference(CtAcquisitionRequest request, CancellationToken token)
+    private static CtImageVolume DefaultRunReference(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken token)
     {
         using var runner = new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(SimulationStore.Default).Hold());
-        return runner.Run(request, null, token).Volume;
+        return runner.Run(request, progress, token).Volume;
     }
 
     private static async Task<string?> PickCsvAsync(string suggested)
@@ -325,5 +444,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         _work?.Cancel();
         _work?.Dispose();
         _work = null;
+        _referenceCancel?.Dispose();
+        _referenceCancel = null;
     }
 }

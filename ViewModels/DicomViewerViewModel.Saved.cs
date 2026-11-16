@@ -77,11 +77,14 @@ public sealed partial class DicomViewerViewModel
 
     public bool CanEdit => !Options.ReadOnly;
 
-    /// <summary>The viewer's ribbon row (and its status line) is shown: the Full chrome.</summary>
-    public bool ShowsRibbon => Options.Chrome == ViewerChrome.Full;
+    /// <summary>The viewer's ribbon row (and its status line) is shown: the Full chrome, unless its host carries the ribbon tabs itself.</summary>
+    public bool ShowsRibbon => Options.Chrome == ViewerChrome.Full && !IsRibbonHostedOutside;
 
-    /// <summary>The side panel sits beside the panes: the Full chrome (a Compact host places it itself).</summary>
-    public bool ShowsSidePanel => Options.Chrome == ViewerChrome.Full;
+    /// <summary>
+    /// The side panel sits beside the panes: the Full chrome (a Compact host places it itself); a host that carries the ribbon also
+    /// carries the side panel's toggle (<see cref="IsSidePanelOpen"/>).
+    /// </summary>
+    public bool ShowsSidePanel => Options.Chrome == ViewerChrome.Full && (!IsRibbonHostedOutside || IsSidePanelOpen);
 
     /// <summary>The side panel may pop out into its own window: everywhere but inside a page (<see cref="ViewerHostOptions.InPage"/>).</summary>
     public bool CanPopOutSidePanel => !Options.InPage;

@@ -165,8 +165,10 @@ public sealed partial class StudyScreenViewModel
     /// <summary>An acquisition of this study ended (stored or failed): the study is read again (the viewer opens the reconstruction).</summary>
     private void AfterJob(SimulationJobInfo info)
     {
-        if (_disposed || info.Kind == SimulationJobKind.Preview || _stored?.Uid != info.StudyUid) return;
+        // Previews, reference images and dose tables change nothing stored: reading the study again would start its ground truth again.
+        if (_disposed || info.Kind is not (SimulationJobKind.Acquisition or SimulationJobKind.Reconstruction) || _stored?.Uid != info.StudyUid) return;
         _hadJob = false;
+        _queuedReconstructionNames.Clear();
         Job = null;
         AcquireTask = Load();
     }
@@ -186,6 +188,7 @@ public sealed partial class StudyScreenViewModel
             if (_hadJob)
             {
                 _hadJob = false;
+                _queuedReconstructionNames.Clear();
                 AcquireTask = Load();
             }
             return;
@@ -210,6 +213,8 @@ public sealed partial class StudyScreenViewModel
     {
         if (job.State == SimulationJobState.Queued)
             return job.QueuePosition is > 1 ? string.Create(CultureInfo.CurrentCulture, $"Queued: {Ordinal(job.QueuePosition.Value)} in line") : "Queued: next in line";
+        if (job.State == SimulationJobState.Paused) return PreviewPausedText;
+        if (job.Kind == SimulationJobKind.DoseTable) return "Calculating (a few minutes)…";
         if (job.Kind == SimulationJobKind.Reconstruction && job.State == SimulationJobState.Running)
             return string.Create(CultureInfo.CurrentCulture, $"Reconstructing · {Math.Round(job.Progress * 100):0} %");
         if (job.Stage is null) return "Starting…";

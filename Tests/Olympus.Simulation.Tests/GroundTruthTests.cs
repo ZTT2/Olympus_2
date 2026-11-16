@@ -31,10 +31,12 @@ public class GroundTruthTests
         Assert.Equal(rois[TruthRois.Rod].RadiusMm, rois[TruthRois.RodBackground].RadiusMm);
         double u = Math.Sqrt(400.0 / Math.PI);
         Assert.Equal(u, rois[TruthRois.UniformityCentre].RadiusMm, 6);
-        // 12 o'clock is anterior: scanner −y (display up), one ROI diameter in from the 100 mm edge
+        // 12 o'clock is anterior: scanner −y (display up); the 2017 manual leaves one ROI diameter (2u) between the ROI and the 100 mm
+        // edge, so the ROI's centre is 3u in (the 2004 rule put the centre 2u in)
         Assert.Equal(0.0, rois[TruthRois.Edge("12")].XMm, 6);
-        Assert.Equal(-(100 - 2 * u), rois[TruthRois.Edge("12")].YMm, 6);
-        Assert.Equal(100 - 2 * u, rois[TruthRois.Edge("3")].XMm, 6);
+        Assert.Equal(-(100 - 3 * u), rois[TruthRois.Edge("12")].YMm, 6);
+        Assert.Equal(100 - 3 * u, rois[TruthRois.Edge("3")].XMm, 6);
+        Assert.Equal(2 * u, 100 - (rois[TruthRois.Edge("3")].XMm + u), 6);
         Assert.Equal(80.0, rois[TruthRois.UniformityCentre].ZMm, 6);
         // the background ROI sits on the rod ring, as far from the centre as the rod
         double Radius(TruthRoi r) => Math.Sqrt(r.XMm * r.XMm + r.YMm * r.YMm);
@@ -48,6 +50,49 @@ public class GroundTruthTests
         Assert.Equal(8.75, rois["acrylic"].RadiusMm, 6);
         Assert.Equal(17.5, rois["water"].RadiusMm, 6);
         Assert.Equal(8.75, rois[TruthRois.Rod].RadiusMm, 6);
+        // the 70 % preset keeps the 2004 testing instructions' edge ROI: its centre one ROI diameter from the edge
+        double u = Math.Sqrt(400.0 / Math.PI);
+        Assert.Equal(100 - 2 * u, rois[TruthRois.Edge("3")].XMm, 6);
+    }
+
+    [Fact]
+    public void True_values_come_from_a_reference_whose_spacing_was_rounded_through_DICOM()
+    {
+        // The reconstruction is read back from DICOM, whose pixel spacing keeps six decimals (0.48828125 → 0.488281): the
+        // reference made in memory is still the same grid, so the true values are there (checkpoint B: they stayed "—").
+        CtImageVolume reference = Paint(noise: 0), measured = Paint(noise: NoiseSd);
+        measured = measured with { PixelSpacingMm = Math.Round(measured.PixelSpacingMm, 6) };
+        Assert.NotEqual(reference.PixelSpacingMm, measured.PixelSpacingMm);
+        var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, measured, reference, SliceMm)).ToDictionary(m => m.Test);
+        Assert.NotNull(metrics["water"].True);
+        Assert.NotNull(metrics["noise"].True);
+        Assert.NotNull(metrics["uniformity"].True);
+        Assert.NotNull(metrics["ct-number:bone"].True);
+    }
+
+    [Fact]
+    public void A_noise_free_image_has_no_CNR_and_no_verdict()
+    {
+        CtImageVolume image = Paint(noise: 0);
+        var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, image, image, SliceMm)).ToDictionary(m => m.Test);
+        Assert.Null(metrics["cnr"].Measured);
+        Assert.Null(metrics["cnr"].Judged);
+        Assert.Equal(AcrCtMetrics.NotMeasurableNoNoise, metrics["cnr"].Missing);
+    }
+
+    [Fact]
+    public void The_water_CT_number_is_one_row_per_measurement()
+    {
+        // With module 3 reconstructed the daily water CT number is its centre ROI; the module-1 insert is "CT number: Water".
+        CtImageVolume image = Paint(noise: NoiseSd);
+        var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, image, null, SliceMm));
+        Assert.Equal(TruthRois.UniformityCentre, metrics.Single(m => m.Test == "water").RoiId);
+        Assert.Equal("water", metrics.Single(m => m.Test == "ct-number:water").RoiId);
+        // Without a module-3 slice there is no second water row that repeats the insert
+        var module1Only = image with { SliceCentresZMm = [0.0], Hu = image.Hu[..(image.Rows * image.Columns)] };
+        var only = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, module1Only, null, SliceMm));
+        Assert.DoesNotContain(only, m => m.Test == "water");
+        Assert.Single(only, m => m.RoiId == "water");
     }
 
     [Fact]
@@ -160,7 +205,7 @@ public class GroundTruthTests
         var rod = CtImageMeasure.RegionCentre(Acr, "m2/rod-25mm", placement);
         var wires = Acr.AllRegions.Where(r => r.Id.Contains("-wire-", StringComparison.Ordinal))
             .Select(r => (Xy: CtImageMeasure.RegionCentre(Acr, r.Id, placement), Z: r.Solid.Transform!.TranslationMm.Z)).ToList();
-        double edgeFrom = 100 - 2 * Math.Sqrt(400.0 / Math.PI) - Math.Sqrt(400.0 / Math.PI) - 1;
+        double edgeFrom = 100 - TruthRois.Acr2017EdgeInsetRadii * Math.Sqrt(400.0 / Math.PI) - Math.Sqrt(400.0 / Math.PI) - 1;
         for (int s = 0; s < zs.Length; s++)
             for (int row = 0; row < n; row++)
                 for (int col = 0; col < n; col++)

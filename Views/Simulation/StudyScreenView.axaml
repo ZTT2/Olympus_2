@@ -143,12 +143,12 @@
                     </Button>
 
                     <Button x:Name="MoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
-                            IsVisible="{Binding HasMoreEntries}">
+                            AutomationProperties.Name="More actions for this study" IsVisible="{Binding HasMoreEntries}">
                         <LucideIcon Kind="Ellipsis" />
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
                                 <Border Classes="DropdownSurface">
-                                    <ItemsControl ItemsSource="{Binding MoreEntries}">
+                                    <ItemsControl x:Name="MoreEntriesList" ItemsSource="{Binding MoreEntries}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:StudyMenuEntry">
                                                 <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"

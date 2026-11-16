@@ -150,7 +150,9 @@ public sealed partial class StudyScreenViewModel
     [RelayCommand(CanExecute = nameof(IsPresent))]
     private void Duplicate()
     {
+        // The copy is made from the stored study: what was just typed into Set-up and Notes is saved first.
         FlushNotes();
+        if (!FlushSetup()) return;
         int copy = 0;
         var id = StudyId;
         if (Try("Duplicate", () => copy = SimulationManager.Duplicate(id), "A copy of the study was made as a Draft.", "Could not copy the study."))
@@ -165,7 +167,8 @@ public sealed partial class StudyScreenViewModel
     private void Delete()
     {
         if (IsMissing) return;
-        if (State == SimulatedStudyState.Running)
+        // Refused while any acquisition or reconstruction of the study is queued or running (a reconstruction leaves it Complete).
+        if (State == SimulatedStudyState.Running || HasJob || SimulationJobs.HasAcquisitionOrReconstruction(_stored?.Uid))
         {
             NotifyUser("Delete", SimulationManager.DeleteRunningMessage, success: false);
             return;
@@ -189,7 +192,10 @@ public sealed partial class StudyScreenViewModel
 
     private void DeleteNow()
     {
+        // Nothing waiting to be saved may write to a study that is gone.
         _notesAutosave?.Cancel();
+        _setupAutosave?.Cancel();
+        _setupTimer?.Stop();
         var id = StudyId;
         if (Try("Delete", () => SimulationManager.Delete(id), "Study deleted", "Could not delete the study.")) Back();
     }

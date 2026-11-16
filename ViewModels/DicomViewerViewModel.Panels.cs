@@ -177,6 +177,7 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Starts listening to a pane so the side tabs follow the active one.</summary>
     private void Attach(ViewerPaneViewModel pane)
     {
+        pane.EmptyText = EmptyPaneText;
         pane.PropertyChanged += OnPanePropertyChanged;
         pane.FrameChanged += OnPaneFrameChanged;
         pane.ViewChanged += OnPaneViewChanged;

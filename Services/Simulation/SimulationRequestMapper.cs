@@ -47,7 +47,17 @@ public static class SimulationRequestMapper
     public static StudySettings Settings(SimulatedStudy study, SimulatedUnitPhysics? unitPhysics = null)
     {
         ArgumentNullException.ThrowIfNull(study);
-        var defaults = StudySettings.Defaults(Unit(study), unitPhysics);
+        // A new study's slices: one per module centre of its phantom (when the phantom can be read; Acquire says so when it can't).
+        PhantomDefinition? phantom;
+        try
+        {
+            phantom = Phantom(study);
+        }
+        catch (InvalidOperationException)
+        {
+            phantom = null;
+        }
+        var defaults = StudySettings.Defaults(Unit(study), unitPhysics, phantom);
         return StudySettings.Read(study.ParametersJson, study.PhysicsJson, study.PlacementJson, study.Quality, defaults);
     }
 

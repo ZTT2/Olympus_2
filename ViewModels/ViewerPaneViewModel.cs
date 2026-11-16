@@ -163,7 +163,15 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         set => SetWindow(new WindowLevel((double)value, Window.Width), notify: true);
     }
 
-    public string Title => Series is null ? "Drag a series here from the Series tab, or double-click it." : $"{Series.Modality} · {Series.Description}";
+    /// <summary>What an empty pane says (the DICOM Viewer page's drag hint; a host such as the Simulation study screen sets its own).</summary>
+    public const string DefaultEmptyText = "Drag a series here from the Series tab, or double-click it.";
+
+    /// <summary>What the pane says while it shows no series.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title))]
+    private string _emptyText = DefaultEmptyText;
+
+    public string Title => Series is null ? EmptyText : $"{Series.Modality} · {Series.Description}";
 
     public bool HasSeries => Series is not null;
 

@@ -58,7 +58,11 @@ public static class SimulationDoseTables
         return Cache(store).TryGet(key);
     }
 
-    /// <summary>The unit's table: from the cache, or made once on the thread pool and stored; null when it can't be made (logged) or in the tests.</summary>
+    /// <summary>
+    /// The unit's table: from the cache, or made once as a "Dose table" simulation job (queued after the acquisitions, paused while one
+    /// uses the CPU, shown in the jobs indicator, cancellable) and stored; null when it can't be made (logged), was cancelled, or in the
+    /// tests. The task never faults.
+    /// </summary>
     public static Task<NormalisedCtdiTable?> GetAsync(SimulatedUnitDefinition unit, SimulationStore store)
     {
         if (Cached(unit, store) is { } table) return Task.FromResult<NormalisedCtdiTable?>(table);
@@ -68,9 +72,33 @@ public static class SimulationDoseTables
         lock (Gate)
         {
             if (Running.TryGetValue(key, out var running)) return running;
-            var task = Task.Run(() => Make(unit, kvs, store, key));
-            Running[key] = task;
+            var task = Observed(MakeTask(unit, kvs, store), key);
+            // A job that already ended (cancelled at once) has left Running in Observed's finally: don't put it back.
+            if (!task.IsCompleted) Running[key] = task;
             return task;
+        }
+    }
+
+    /// <summary>How the table is made (a Dose table job by default; tests set their own).</summary>
+    internal static Func<SimulatedUnitDefinition, IReadOnlyList<double>, SimulationStore, Task<NormalisedCtdiTable?>> MakeTask { get; set; } =
+        (unit, kvs, store) => SimulationJobs.RunBackground(SimulationJobKind.DoseTable, string.Empty, unit.Name, (_, _) => Make(unit, kvs, store));
+
+    /// <summary>The job's table, or null (logged) when it failed; the key leaves <see cref="Running"/> however the job ended, so a cancelled table is asked for again.</summary>
+    private static async Task<NormalisedCtdiTable?> Observed(Task<NormalisedCtdiTable?> job, string key)
+    {
+        try
+        {
+            return await job.ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // The job already logged its failure; the set-up says the dose is not available.
+            LogService.Warn("A dose table could not be made", e);
+            return null;
+        }
+        finally
+        {
+            lock (Gate) Running.Remove(key);
         }
     }
 
@@ -81,7 +109,7 @@ public static class SimulationDoseTables
     /// <summary>"CTDIvol,32 13.4 mGy".</summary>
     public static string Text(CtdiVolume volume) => string.Create(CultureInfo.CurrentCulture, $"{volume.Label} {volume.ValueMGy:0.0} mGy");
 
-    private static NormalisedCtdiTable? Make(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, SimulationStore store, string key)
+    private static NormalisedCtdiTable? Make(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, SimulationStore store)
     {
         try
         {
@@ -91,10 +119,6 @@ public static class SimulationDoseTables
         {
             LogService.Warn($"The CTDI table of simulated unit {unit.KeyAtVersion} could not be made", e);
             return null;
-        }
-        finally
-        {
-            lock (Gate) Running.Remove(key);
         }
     }
 

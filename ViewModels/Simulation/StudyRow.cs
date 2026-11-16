@@ -104,6 +104,13 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
     /// <summary>The recipe line as text: phantom · simulated unit · quality.</summary>
     public string RecipeText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text));
 
+    /// <summary>
+    /// The preview pane's subtitle: the recipe parts the study's name does not already say (a new study is named after its phantom and
+    /// simulated unit, so this is usually the technique and quality; checkpoint B 12).
+    /// </summary>
+    public string SubtitleText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text)
+        .Where(text => !Name.Contains(text, System.StringComparison.OrdinalIgnoreCase)));
+
     private static string DurationText(double seconds) =>
         seconds < 60
             ? string.Create(CultureInfo.CurrentCulture, $"{seconds:0} s")

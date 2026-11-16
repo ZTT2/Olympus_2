@@ -53,6 +53,33 @@
         <Rectangle Classes="HDivider" />
         <TextBlock x:Name="CriteriaText" Classes="Body" TextWrapping="Wrap" Text="{Binding CriteriaText}" />
         <TextBlock x:Name="GroundTruthStatus" Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+        <!-- The reference image (a simulation job): progress and Cancel while it is made -->
+        <StackPanel x:Name="ReferenceProgress" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsWorkingOutTruth}">
+            <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Working out the true values" />
+            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ReferenceProgressText}" />
+                <Button x:Name="CancelReferenceButton" Classes="Outline" Command="{Binding CancelReferenceCommand}"
+                        ToolTip.Tip="Stops working out the true values; Retry starts again">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CircleStop" />
+                        <TextBlock Text="Cancel" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </StackPanel>
+        <!-- A failure or a cancel: what happened and Retry (never an endless "working out") -->
+        <Border x:Name="GroundTruthError" Classes="Callout Warning" IsVisible="{Binding HasError}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ErrorText}" />
+                <Button x:Name="RetryGroundTruthButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding RetryCommand}"
+                        ToolTip.Tip="Work out the true values again">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="RotateCw" />
+                        <TextBlock Text="Retry" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
         <StackPanel Classes="EmptyState" IsVisible="{Binding HasEmptyText}">
             <LucideIcon Kind="Crosshair" />
             <TextBlock Text="Ground truth" />

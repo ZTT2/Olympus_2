@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -29,7 +30,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         Dialog.Register<NewStudyView, NewStudyViewModel>();
         Dialog.Register<GeneratorParametersView, GeneratorParametersViewModel>();
         Dialog.Register<EditSimulatedUnitView, EditSimulatedUnitViewModel>();
-        Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog);
+        Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog, OpenAndRun);
         Phantoms = new PhantomsTabViewModel(NotifyUser, Dialog);
         Units = new SimulatedUnitsTabViewModel(NewStudy, NotifyUser, Dialog);
     }
@@ -69,6 +70,28 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         study.OpenStudyRequested += OnOpenStudyRequested;
         OpenStudy = study;
     }
+
+    /// <summary>The Studies tab's ⋯ Reconstruct… and Export DICOM…: the study opens and, once read, its own command runs.</summary>
+    public void OpenAndRun(int studyId, StudyScreenAction action)
+    {
+        Open(studyId);
+        if (OpenStudy is { } study) RunTask = RunWhenLoadedAsync(study, action);
+    }
+
+    /// <summary>The command <see cref="OpenAndRun"/> runs once the study is read (tests await it).</summary>
+    public Task RunTask { get; private set; } = Task.CompletedTask;
+
+    // Observed: whatever goes wrong is logged and told (TryAsync), never an unobserved task.
+    private Task RunWhenLoadedAsync(StudyScreenViewModel study, StudyScreenAction action) => TryAsync("Simulation", async () =>
+    {
+        await study.LoadTask;
+        if (!ReferenceEquals(study, OpenStudy)) return;
+        System.Windows.Input.ICommand command = action == StudyScreenAction.Reconstruct ? study.ReconstructCommand : study.ExportDicomCommand;
+        if (command.CanExecute(null)) command.Execute(null);
+        else NotifyUser("Simulation", action == StudyScreenAction.Reconstruct
+            ? study.ReconstructUnavailableReason ?? "Reconstruct… is not available for this study."
+            : "The default reconstruction's files are not on this computer.", false);
+    }, failure: "Could not run that for the study.");
 
     /// <summary>New Study (the Studies tab's Primary, Ctrl+N): the dialog; Create opens the new Draft study.</summary>
     public void NewStudy()

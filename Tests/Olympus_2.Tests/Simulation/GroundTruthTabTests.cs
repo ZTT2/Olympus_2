@@ -4,6 +4,7 @@ using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Truth;
+using Olympus_2.Services.Simulation;
 using Olympus_2.ViewModels.Simulation;
 using static Olympus_2.Tests.Simulation.StudyPreviewTests;
 
@@ -44,7 +45,7 @@ public class GroundTruthTabTests
         using var tab = new GroundTruthTabViewModel
         {
             ReadVolume = (_, _) => Flat(),
-            RunReference = (request, token) =>
+            RunReference = (request, _, token) =>
             {
                 asked = request;
                 reference.Wait(token);
@@ -74,7 +75,7 @@ public class GroundTruthTabTests
         Assert.Equal(string.Empty, tab.StatusText);
 
         GroundTruthLine Line(string label) => tab.Lines.Single(l => l.Label == label);
-        Assert.Equal("Pass", Line("Water CT number").Verdict!.Label);
+        Assert.Equal("Pass", Line(AcrCtMetrics.WaterCentreLabel).Verdict!.Label);
         Assert.Equal("Fail", Line("CT number: Bone").Verdict!.Label);          // 0 HU is not bone
         Assert.Equal("Not measured", Line("Limiting resolution").Verdict!.Label);   // no slice at z 120
         Assert.Equal("No limit", Line("Noise SD").Verdict!.Label);
@@ -112,6 +113,95 @@ public class GroundTruthTabTests
         }
         finally { File.Delete(file); }
         await work;
+    }
+
+    [AvaloniaFact]
+    public async Task The_reference_image_is_a_cancellable_simulation_job_and_Retry_makes_it_again()
+    {
+        using var gate = new SemaphoreSlim(0);
+        var runs = 0;
+        using var tab = new GroundTruthTabViewModel
+        {
+            ReadVolume = (_, _) => Flat(),
+            RunReference = (_, _, token) =>
+            {
+                runs++;
+                gate.Wait(token);
+                return Flat();
+            },
+            IsActive = true,
+        };
+        _ = tab.Load(Source() with { StudyUid = "study-gt", StudyName = "ACR study" });
+        await PumpUntil(() => SimulationJobs.Jobs.Any(j => j.Kind == SimulationJobKind.ReferenceImage && j.StudyUid == "study-gt"),
+            "the reference image did not become a simulation job");
+        Assert.True(tab.IsWorkingOutTruth);
+        Assert.Equal("ACR study", SimulationJobs.Jobs.Single(j => j.Kind == SimulationJobKind.ReferenceImage).StudyName);
+
+        // Cancel: the job stops, the tab says so and offers Retry (no endless "working out")
+        tab.CancelReferenceCommand.Execute(null);
+        await tab.WorkTask;
+        Assert.False(tab.IsWorkingOutTruth);
+        Assert.Equal(GroundTruthTabViewModel.CancelledText, tab.ErrorText);
+        Assert.True(tab.RetryCommand.CanExecute(null));
+        Assert.True(SimulationJobs.WaitForIdle(TimeSpan.FromSeconds(10)));
+
+        // Retry: the job runs again and the true values arrive
+        gate.Release();
+        tab.RetryCommand.Execute(null);
+        await tab.WorkTask;
+        Assert.Null(tab.ErrorText);
+        Assert.Equal(2, runs);
+        Assert.DoesNotContain(tab.Lines, l => l.TrueText.EndsWith("(estimate)", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task A_failing_reference_image_shows_the_error_with_Retry_not_an_endless_spinner()
+    {
+        var fail = true;
+        using var tab = new GroundTruthTabViewModel
+        {
+            ReadVolume = (_, _) => Flat(),
+            RunReference = (_, _, _) => fail ? throw new NotSupportedException("no GPU adapter") : Flat(),
+            IsActive = true,
+        };
+        await tab.Load(Source());
+        await tab.WorkTask;
+        Assert.False(tab.IsWorkingOutTruth);
+        Assert.StartsWith(GroundTruthTabViewModel.FailedPrefix, tab.ErrorText);
+        Assert.Equal(string.Empty, tab.StatusText);
+        Assert.True(tab.HasResults);   // the measured values and the estimates stay
+
+        fail = false;
+        tab.RetryCommand.Execute(null);
+        await tab.WorkTask;
+        Assert.Null(tab.ErrorText);
+        Assert.DoesNotContain(tab.Lines, l => l.TrueText.EndsWith("(estimate)", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task A_failing_read_is_shown_with_Retry()
+    {
+        using var tab = new GroundTruthTabViewModel { ReadVolume = (_, _) => throw new NullReferenceException("bad file"), IsActive = true };
+        await tab.Load(Source());
+        Assert.StartsWith(GroundTruthTabViewModel.FailedPrefix, tab.ErrorText);
+        Assert.True(tab.RetryCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task Only_the_latest_ROI_preset_measurement_lands()
+    {
+        using var tab = new GroundTruthTabViewModel { ReadVolume = (_, _) => Flat(), RunReference = (_, _, _) => Flat(), IsActive = true };
+        await tab.Load(Source());
+        var older = new TaskCompletionSource();
+        tab.BeforeMeasurementShown = preset => preset == RoiPreset.SeventyPercentOfDiameter ? older.Task : Task.CompletedTask;
+        tab.SelectedPreset = RoiPresetChoice.All[1];   // 70 %: held back
+        var first = tab.WorkTask;
+        tab.SelectedPreset = RoiPresetChoice.All[0];   // ACR 2017: lands first
+        await tab.WorkTask;
+        older.SetResult();
+        await first;                                    // the older one finishes last and must not land
+        Assert.Contains("\"ROI preset\",\"ACR 2017\"", tab.Csv());
+        Assert.Contains(tab.Lines, l => l.Label == "CT number: Bone" && l.Detail == "ROI 314 mm²");   // 80 % of 25 mm
     }
 
     [AvaloniaFact]

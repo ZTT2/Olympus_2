@@ -23,7 +23,17 @@ public sealed partial class StudiesTabViewModel
     /// <summary>The loading of the selected study's images into the pane (tests await it).</summary>
     public Task PreviewTask { get; private set; } = Task.CompletedTask;
 
-    partial void OnSelectedStudyChanged(StudyRow? value) => PreviewTask = ShowPreviewAsync(value);
+    partial void OnSelectedStudyChanged(StudyRow? value)
+    {
+        PreviewTask = ShowPreviewObservedAsync(value);
+        RaiseRowActions();
+    }
+
+    /// <summary>The preview's load, observed: a failure is logged and toasted and the pane shows its empty state.</summary>
+    private async Task ShowPreviewObservedAsync(StudyRow? row)
+    {
+        if (!await TryAsync("Preview", () => ShowPreviewAsync(row), failure: "Could not show the study's images.")) HasPreviewImages = false;
+    }
 
     /// <summary>Loads the selected study's default reconstruction into the pane; a later selection wins.</summary>
     private async Task ShowPreviewAsync(StudyRow? row)

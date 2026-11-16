@@ -40,6 +40,8 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         Viewer = new DicomViewerViewModel(HostedViewerOptions);
         _settings = settings ?? UserSimulationSettingsManager.Get();
         _workspace = WorkspaceViewModel.For(_settings.Layout, this);
+        ApplyViewerChrome();
+        Viewer.EmptyPaneText = EmptyViewerDraftText;
         _showLayoutHint = !_settings.LayoutHintSeen;
         _isAutoPreview = _settings.AutoPreview;
         Setup = new StudySetupViewModel(OnSetupChanged);
@@ -51,8 +53,11 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         Commands = new SimulationCommands(this);
         SubscribeJobs();
         StartBenchmark();
-        _ = Load();
+        LoadTask = Load();
     }
+
+    /// <summary>The first read of the study (a caller that opens the screen to run one of its commands awaits it).</summary>
+    public Task LoadTask { get; }
 
     /// <summary>The hosted viewer's options: read-only, nothing saved, inside the page (no Pop out), its full chrome.</summary>
     public static ViewerHostOptions HostedViewerOptions =>
@@ -175,7 +180,8 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         PreviewImageCommand.NotifyCanExecuteChanged();
         RefreshJob();
         PreviewOnFirstRead();
-        if (result.Folder is { } folder) ViewerTask = OpenInHostedViewer(folder);
+        // Observed: a reconstruction that can't be read is logged and toasted, never an unobserved task.
+        if (result.Folder is { } folder) ViewerTask = TryAsync("Open the reconstruction", () => OpenInHostedViewer(folder), failure: "Could not open the reconstruction.");
     }
 
     [RelayCommand]
@@ -195,13 +201,26 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         else if (primary is StudyPrimary.Acquire or StudyPrimary.Retry or StudyPrimary.AcquireAgain && AcquireCommand.CanExecute(null)) AcquireCommand.Execute(null);
     }
 
-    /// <summary>A recipe part was chosen: open Set-up at its section.</summary>
+    /// <summary>
+    /// A recipe part or a ribbon button was chosen: Focus Image is left (the side panel is hidden under it), the Set-up tab opens and
+    /// the Set-up panel scrolls to the section (asked again even when it is the same one).
+    /// </summary>
     [RelayCommand]
     private void OpenSetupSection(string? section)
     {
-        RequestedSetupSection = section;
+        IsFocusImage = false;
         SelectedSidePanelTab = 0;
+        RequestedSetupSection = null;
+        RequestedSetupSection = section;
     }
+
+    /// <summary>The Set-up panel's control of a recipe part's section (the phantom card sits with Placement, the unit with Technique).</summary>
+    public static string SetupSectionControlName(string section) => section switch
+    {
+        StudyStates.PhantomSection => "PlacementSection",
+        StudyStates.UnitSection or StudyStates.TechniqueSection => "TechniqueSection",
+        _ => section + "Section",
+    };
 
     protected override void NotifyUser(string title, string message, bool success = true)
     {

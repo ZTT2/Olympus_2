@@ -10,7 +10,7 @@
 
     <!-- Set-up › Technique: the scan preset, kV, mAs, rotation time and bowtie. Editable only in Draft; otherwise read-only
          (full-contrast text inside a dashed outline). Each field's hint says what it changes in one line (plan §3.9). -->
-    <Panel>
+    <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="TECHNIQUE" />

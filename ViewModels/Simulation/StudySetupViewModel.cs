@@ -31,6 +31,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
     private bool _loading;
     private StudySettings? _loaded;
     private SimulatedUnitDefinition? _unit;
+    private PhantomDefinition? _phantom;
 
     /// <param name="changed">Called after every change the user makes (not while values are loaded).</param>
     public StudySetupViewModel(Action changed) => _changed = changed ?? throw new ArgumentNullException(nameof(changed));
@@ -145,8 +146,11 @@ public sealed partial class StudySetupViewModel : ObservableObject
     /// <summary>True when every field holds a value in its range.</summary>
     public bool HasErrors => AllFields.Any(f => f.HasError);
 
-    /// <summary>Shows <paramref name="settings"/> for <paramref name="unit"/> (no change is reported).</summary>
-    public void Load(StudySettings settings, SimulatedUnitDefinition unit, bool editable)
+    /// <summary>
+    /// Shows <paramref name="settings"/> for <paramref name="unit"/> (no change is reported); a scan preset then puts one slice on each
+    /// module centre of <paramref name="phantom"/>, as a new study's slices are.
+    /// </summary>
+    public void Load(StudySettings settings, SimulatedUnitDefinition unit, bool editable, PhantomDefinition? phantom = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(unit);
@@ -156,6 +160,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
         {
             foreach (var field in AllFields) field.PropertyChanged -= OnFieldChanged;
             _unit = unit;
+            _phantom = phantom ?? _phantom;
             Kv = new UnitNumberField("Tube voltage", "kV", "Higher kV: less noise and contrast, harder beam", ct.Technique.KvMin, ct.Technique.KvMax, settings.Kv);
             MAs = new UnitNumberField("Tube current-time", "mAs", "Noise ∝ 1/√mAs; dose ∝ mAs", MinMAs, MaxMAs, settings.MAs);
             RotationTime = new UnitNumberField("Rotation time", "s", "Time for one rotation of the gantry", MinRotationS, MaxRotationS, settings.RotationTimeS);
@@ -223,7 +228,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
     partial void OnSelectedPresetChanged(ScanPresetChoice? value)
     {
         if (_loading || value?.Preset is not { } preset || Current() is not { } current) return;
-        var applied = preset.ApplyTo(current, Bowties);
+        var applied = preset.ApplyTo(current, Bowties, _phantom);
         _loading = true;
         try
         {
@@ -232,7 +237,9 @@ public sealed partial class StudySetupViewModel : ObservableObject
             Bowtie = applied.Bowtie;
             Kernel = applied.Kernel;
             SliceThickness.Text = Format(applied.SliceThicknessMm);
+            SliceCount.Text = Format(applied.SliceCount);
             SliceSpacing.Text = Format(applied.SliceSpacingMm);
+            SliceCentre.Text = Format(applied.SliceCentreZMm);
             FieldOfView.Text = Format(applied.FieldOfViewMm);
         }
         finally
@@ -276,7 +283,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
                 : string.Create(CultureInfo.CurrentCulture, $"Collimation {Rows.Value:0} × {RowWidth.Value:0.###} mm = {Rows.Value * RowWidth.Value:0.#} mm");
             if (Current() is { } current)
             {
-                SliceRangeText = RangeText(current.SliceCentresMm());
+                SliceRangeText = current.Quality == SimulationQuality.Preview ? PreviewRangeText(current.SliceCentresMm()) : RangeText(current.SliceCentresMm());
                 SelectedPreset = ScanPreset.Matching(current) is { } preset
                     ? PresetChoices.First(c => c.Preset == preset)
                     : PresetChoices[^1];
@@ -292,6 +299,17 @@ public sealed partial class StudySetupViewModel : ObservableObject
     internal static string RangeText(IReadOnlyList<double> slices) => slices.Count == 1
         ? string.Create(CultureInfo.CurrentCulture, $"1 slice at z {slices[0]:0.##} mm")
         : string.Create(CultureInfo.CurrentCulture, $"{slices.Count} slices from z {slices[0]:0.##} to {slices[^1]:0.##} mm");
+
+    /// <summary>
+    /// Preview quality reconstructs only the middle slice of the range (the Preview recipe's central slice): "Preview makes one slice, at
+    /// z 80 mm. Realistic makes 4 slices from z 0 to 120 mm."
+    /// </summary>
+    internal static string PreviewRangeText(IReadOnlyList<double> slices)
+    {
+        var middle = slices[slices.Count / 2];
+        var preview = string.Create(CultureInfo.CurrentCulture, $"Preview makes one slice, at z {middle:0.##} mm.");
+        return slices.Count == 1 ? preview : preview + " Realistic makes " + RangeText(slices) + ".";
+    }
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 

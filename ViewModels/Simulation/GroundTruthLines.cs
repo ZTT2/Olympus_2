@@ -83,7 +83,8 @@ public static class GroundTruthLines
         {
             var lines = new List<GroundTruthLine>();
             foreach (AcrMetric metric in metrics.Where(m => m.Group == test)) lines.Add(Line(metric, byRoi, table, family));
-            var merged = metrics.Where(m => m.Test.StartsWith("ct-number:", System.StringComparison.Ordinal)).Select(m => m.RoiId).ToHashSet();
+            // One row per measurement: an ROI that a CT number metric reads (the inserts, the module-3 centre's water) is that metric's row.
+            var merged = metrics.Where(m => m.Group == TruthTest.CtNumber).Select(m => m.RoiId).ToHashSet();
             foreach (TruthRow row in rows.Where(r => r.Roi.Test == test && !merged.Contains(r.Roi.Id))) lines.Add(Line(row));
             if (lines.Count > 0) groups.Add(new GroundTruthGroup(name, lines.Select((l, i) => l with { Group = name, StartsGroup = i == 0 }).ToList()));
         }
@@ -92,6 +93,8 @@ public static class GroundTruthLines
 
     private static GroundTruthLine Line(AcrMetric m, IReadOnlyDictionary<string, TruthRow> rows, CriteriaTable table, ProtocolFamily family)
     {
+        if (m.Missing == AcrCtMetrics.NotMeasurableNoNoise)
+            return new GroundTruthLine(m.Label, m.Missing, Dash, Dash, string.Empty, string.Empty, m.RoiId, m.Window, null);
         if (m.Missing is { } why)
             return new GroundTruthLine(m.Label, NotMeasured, Dash, Dash, string.Empty, why, m.RoiId, m.Window,
                 new StudyStateChip(NotMeasured, LucideIconKind.Ban, StudyStates.Neutral));

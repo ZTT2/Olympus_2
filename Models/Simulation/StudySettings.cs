@@ -70,14 +70,15 @@ public sealed record StudySettings
     /// <summary>
     /// What a study starts with on <paramref name="unit"/>: its technique defaults, default bowtie, all its rows, the physics defaults
     /// of the simulated unit (<paramref name="unitPhysics"/>, the grid from the unit), Realistic quality, centred head first, and our
-    /// choice of one 5 mm slice at z = 0 over a 250 mm field with the Standard kernel (the reference job's slice thickness, plan §2.8).
+    /// choice of 5 mm slices over a 250 mm field with the Standard kernel (the reference job's slice thickness, plan §2.8): one slice per
+    /// module centre of <paramref name="phantom"/> (<see cref="WithModuleSlices"/>), or one slice at z = 0 without a phantom.
     /// </summary>
-    public static StudySettings Defaults(SimulatedUnitDefinition unit, SimulatedUnitPhysics? unitPhysics = null)
+    public static StudySettings Defaults(SimulatedUnitDefinition unit, SimulatedUnitPhysics? unitPhysics = null, PhantomDefinition? phantom = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
         var ct = unit.Ct ?? throw new ArgumentException($"Simulated unit '{unit.KeyAtVersion}' is not a CT unit.", nameof(unit));
         var physics = unitPhysics ?? SimulatedUnitPhysics.Default;
-        return new StudySettings
+        var defaults = new StudySettings
         {
             Kv = ct.Technique.KvDefault, MAs = ct.Technique.MAs, RotationTimeS = ct.Technique.RotationTimeS, Bowtie = ct.DefaultBowtie,
             Rows = ct.Detector.Rows, RowWidthMm = ct.Detector.RowWidthAtIsocentreMm, SliceThicknessMm = DefaultSliceThicknessMm, SliceCount = 1,
@@ -86,6 +87,44 @@ public sealed record StudySettings
             Physics = new StudyPhysics(physics.Scatter, physics.ScatterCorrection, physics.BoneCorrection, physics.Noise, ct.AntiScatterGrid),
             Quality = SimulationQuality.Realistic, Placement = PhantomPlacement.Default,
         };
+        return phantom is null ? defaults : defaults.WithModuleSlices(phantom);
+    }
+
+    /// <summary>
+    /// One slice at the centre of each of <paramref name="phantom"/>'s modules (scanner z under this placement), at this slice thickness:
+    /// for the ACR CT phantom the four module centres 40 mm apart, so every ACR-style metric has its slice. The slices are evenly spaced
+    /// (count, spacing and centre of the range); a phantom whose modules are not evenly spaced gets the even spacing between its first and
+    /// last module centres. A spacing beyond <see cref="MaxModuleSpacingMm"/> keeps the settings as they are.
+    /// </summary>
+    public StudySettings WithModuleSlices(PhantomDefinition phantom)
+    {
+        ArgumentNullException.ThrowIfNull(phantom);
+        var centres = ModuleCentresZMm(phantom, Placement);
+        if (centres.Count == 0) return this;
+        var spacing = centres.Count > 1 ? (centres[^1] - centres[0]) / (centres.Count - 1) : SliceThicknessMm;
+        if (spacing > MaxModuleSpacingMm || spacing <= 0) return this;
+        return this with { SliceCount = centres.Count, SliceSpacingMm = spacing, SliceCentreZMm = (centres[0] + centres[^1]) / 2 };
+    }
+
+    /// <summary>The widest slice spacing the set-up accepts, mm (the Geometry section's range).</summary>
+    public const double MaxModuleSpacingMm = 40.0;
+
+    /// <summary>The scanner z of each module's centre (the middle of its regions' extent along z), lowest first, mm.</summary>
+    public static IReadOnlyList<double> ModuleCentresZMm(PhantomDefinition phantom, PhantomPlacement placement)
+    {
+        ArgumentNullException.ThrowIfNull(phantom);
+        ArgumentNullException.ThrowIfNull(placement);
+        var toScanner = placement.ToTransform();
+        var centres = new List<double>();
+        foreach (var module in phantom.Modules)
+        {
+            var bounds = module.Regions.Select(r => r.Solid.Build().Bounds).Aggregate(Olympus.Simulation.Geometry.Box3.Empty, (a, b) => a.Union(b));
+            if (bounds.IsEmpty) continue;
+            var z = (bounds.Min.Z + bounds.Max.Z) / 2;
+            centres.Add(toScanner.TransformPoint(new Olympus.Simulation.Geometry.Vec3(0, 0, z)).Z);
+        }
+        centres.Sort();
+        return centres;
     }
 
     /// <summary>A new study's slice thickness, mm (the reference job's 5 mm reconstructions, plan §2.8).</summary>
@@ -222,12 +261,19 @@ public sealed record ScanPreset(string Name, double Kv, double MAs, string Bowti
         new("High-Resolution Chest 140 kV", 140, 150, "body", "Bone", 1, 250),
     ];
 
-    /// <summary>The settings with this preset's values (a bowtie the unit doesn't have keeps the current one).</summary>
-    public StudySettings ApplyTo(StudySettings settings, IReadOnlyCollection<string> bowties) => settings with
+    /// <summary>
+    /// The settings with this preset's values (a bowtie the unit doesn't have keeps the current one); the slices are one per module centre
+    /// of <paramref name="phantom"/> as a new study's are (<see cref="StudySettings.WithModuleSlices"/>), or contiguous without one.
+    /// </summary>
+    public StudySettings ApplyTo(StudySettings settings, IReadOnlyCollection<string> bowties, PhantomDefinition? phantom = null)
     {
-        Kv = Kv, MAs = MAs, Bowtie = bowties.Contains(Bowtie) ? Bowtie : settings.Bowtie, Kernel = Kernel, SliceThicknessMm = SliceThicknessMm,
-        SliceSpacingMm = SliceThicknessMm, FieldOfViewMm = FieldOfViewMm,
-    };
+        var applied = settings with
+        {
+            Kv = Kv, MAs = MAs, Bowtie = bowties.Contains(Bowtie) ? Bowtie : settings.Bowtie, Kernel = Kernel, SliceThicknessMm = SliceThicknessMm,
+            SliceSpacingMm = SliceThicknessMm, FieldOfViewMm = FieldOfViewMm,
+        };
+        return phantom is null ? applied : applied.WithModuleSlices(phantom);
+    }
 
     /// <summary>True when <paramref name="settings"/> has this preset's values.</summary>
     public bool Matches(StudySettings settings) =>

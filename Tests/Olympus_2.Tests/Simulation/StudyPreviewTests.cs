@@ -116,8 +116,8 @@ public class StudyPreviewTests
         using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
 
         Assert.StartsWith("about", study.EstimateTimeText.Replace("under 5 s", "about"));
-        // Realistic: 1000 views × 1 slice × 896 channels × 4 bytes.
-        Assert.Equal(SimulationEstimates.SizeText(1000L * 896 * 4), study.EstimateRawText);
+        // Realistic: 1000 views × 4 slices (one per ACR module, the default) × 896 channels × 4 bytes.
+        Assert.Equal(SimulationEstimates.SizeText(1000L * 4 * 896 * 4), study.EstimateRawText);
         Assert.Equal(SimulationEstimates.ComputeText(), study.EstimateComputeText);
         Assert.Equal(StudyScreenViewModel.CtdiUnavailableText, study.CtdiText);
     }

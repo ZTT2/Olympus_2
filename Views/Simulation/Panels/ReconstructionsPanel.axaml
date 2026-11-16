@@ -22,18 +22,27 @@
                     <TextBlock Text="Reconstruct…" />
                 </StackPanel>
             </Button>
-            <Button x:Name="OpenReconstructionButton" Classes="Outline IconButton" Command="{Binding OpenReconstructionCommand}"
-                    ToolTip.Tip="Open in Viewer: show the selected reconstruction">
-                <LucideIcon Kind="Eye" />
+            <Button x:Name="OpenReconstructionButton" Classes="Outline" Command="{Binding OpenReconstructionCommand}"
+                    AutomationProperties.Name="Open in Viewer" ToolTip.Tip="Show the selected reconstruction in the viewer">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock Text="Open in Viewer" />
+                </StackPanel>
             </Button>
-            <Button x:Name="SetDefaultButton" Classes="Outline IconButton" Command="{Binding SetDefaultReconstructionCommand}"
-                    ToolTip.Tip="Set as Default: the selected reconstruction opens first and is the one Export DICOM… exports">
-                <LucideIcon Kind="Star" />
+            <Button x:Name="SetDefaultButton" Classes="Outline" Command="{Binding SetDefaultReconstructionCommand}"
+                    AutomationProperties.Name="Set as Default" ToolTip.Tip="The selected reconstruction opens first and is the one Export DICOM… exports">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Star" />
+                    <TextBlock Text="Set as Default" />
+                </StackPanel>
             </Button>
             <Rectangle Classes="VDivider Toolbar" />
-            <Button x:Name="DeleteReconstructionButton" Classes="Outline IconButton" Command="{Binding DeleteReconstructionCommand}"
-                    ToolTip.Tip="Delete the selected reconstruction (a study keeps at least one)">
-                <LucideIcon Kind="Trash" />
+            <Button x:Name="DeleteReconstructionButton" Classes="Outline" Command="{Binding DeleteReconstructionCommand}"
+                    AutomationProperties.Name="Delete the reconstruction" ToolTip.Tip="Delete the selected reconstruction (a study keeps at least one)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Trash" />
+                    <TextBlock Text="Delete" />
+                </StackPanel>
             </Button>
         </WrapPanel>
         <TextBlock x:Name="ReconstructReason" Classes="Hint" TextWrapping="Wrap" Text="{Binding ReconstructUnavailableReason}"
@@ -44,8 +53,11 @@
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ReconstructionRow">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" AutomationProperties.Name="{Binding AccessibleName}">
-                        <LucideIcon Kind="Star" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" IsVisible="{Binding IsDefault}"
-                                    ToolTip.Tip="Default reconstruction" />
+                        <!-- The default's star, filled (Lucide's star is an outline): a five-point star path in the accent colour -->
+                        <PathIcon x:Name="DefaultStar" Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
+                                  Foreground="{DynamicResource AccentColor}" IsVisible="{Binding IsDefault}" ToolTip.Tip="Default reconstruction"
+                                  AutomationProperties.Name="Default reconstruction"
+                                  Data="M12,1 L15.1,8.3 L23,9 L17,14.3 L18.8,22 L12,18 L5.2,22 L7,14.3 L1,9 L8.9,8.3 Z" />
                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
                             <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Detail}" />

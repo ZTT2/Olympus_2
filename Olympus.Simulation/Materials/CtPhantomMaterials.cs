@@ -7,7 +7,7 @@ namespace Olympus.Simulation.Materials;
 /// aluminium, tungsten carbide, low-density polyethylene) carry cited or stoichiometric values. The vendor materials whose make-up is not
 /// published (Solid Water, the bone mimic, the module-2 low-contrast materials) and the steel of the BBs are labelled assumed: the CT
 /// ones carry a <see cref="MaterialFit"/>: their densities (and the bone mimic's hydroxyapatite fraction) were fitted at 120 kV with the
-/// Phase 3 reference spectrum (<c>Physics/Ct/CtNumberReference</c>; fit code <c>CtNumberFit</c>), compositions fixed. Air and cast
+/// reference CT spectrum (<c>Physics/Ct/CtNumberReference</c>; fit code <c>CtNumberFit</c>), compositions fixed. Air and cast
 /// acrylic are the <see cref="BuiltInMaterials"/> entries.
 /// </summary>
 public static class CtPhantomMaterials
@@ -62,7 +62,7 @@ public static class CtPhantomMaterials
     /// <summary>Density of tungsten carbide, g/cm³ (ATSDR 2005, Table 4-2).</summary>
     private const double TungstenCarbideDensity = 15.6;
 
-    private const string FitAt120 = "at 120 kV, Phase 3 reference spectrum (generic-ct-64@1 body-bowtie centre + 100 mm water, E·φ weights)";
+    private const string FitAt120 = "at 120 kV, CT reference spectrum (generic-ct-64@1 body-bowtie centre + 100 mm water, E·φ weights)";
 
     /// <summary>
     /// Solid Water body (modules 1, 3, 4): an epoxy water-equivalent of the published Solid Water kind. The Gammex 457 composition

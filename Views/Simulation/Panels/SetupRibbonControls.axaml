@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="120"
+             x:DataType="vm:StudySetupViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.SetupRibbonControls">
+    <!-- The Ribbon console's Acquire tab: the most-used Set-up controls (mockup 2): kV, mAs, Quality, scan preset and scatter model. They
+         bind to the same StudySetupViewModel as the Set-up tab (no state of their own), so a change here is a change there, autosaved and
+         read-only outside Draft in the same way. -->
+    <StackPanel Classes="RibbonGroups">
+        <controls:RibbonGroup Header="Technique">
+            <StackPanel Classes="RibbonControls">
+                <TextBox x:Name="RibbonKv" MinWidth="{DynamicResource FilterBoxMinWidth}" VerticalAlignment="Center" Text="{Binding Kv.Text}"
+                         AutomationProperties.Name="{Binding Kv.LabelWithUnit}" ToolTip.Tip="{Binding Kv.Hint}" InnerRightContent="kV"
+                         IsReadOnly="{Binding IsLocked}" />
+                <TextBox x:Name="RibbonMAs" MinWidth="{DynamicResource FilterBoxMinWidth}" VerticalAlignment="Center" Text="{Binding MAs.Text}"
+                         AutomationProperties.Name="{Binding MAs.LabelWithUnit}" ToolTip.Tip="{Binding MAs.Hint}" InnerRightContent="mAs"
+                         IsReadOnly="{Binding IsLocked}" />
+                <ComboBox x:Name="RibbonPreset" VerticalAlignment="Center" AutomationProperties.Name="Scan preset"
+                          ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" IsHitTestVisible="{Binding IsEditable}"
+                          ToolTip.Tip="Sets kV, mAs, bowtie, kernel, slice thickness and field of view; editable examples, not a site's protocol" />
+            </StackPanel>
+        </controls:RibbonGroup>
+        <controls:RibbonGroup Header="Physics">
+            <StackPanel Classes="RibbonControls">
+                <Border Classes="Segmented" VerticalAlignment="Center" IsHitTestVisible="{Binding IsEditable}">
+                    <StackPanel>
+                        <RadioButton x:Name="RibbonPreviewQuality" Classes="Segment" GroupName="RibbonQuality" Content="Preview"
+                                     AutomationProperties.Name="Quality: Preview" IsChecked="{Binding IsPreviewQuality}" />
+                        <RadioButton x:Name="RibbonRealisticQuality" Classes="Segment" GroupName="RibbonQuality" Content="Realistic"
+                                     AutomationProperties.Name="Quality: Realistic" IsChecked="{Binding IsRealisticQuality}" />
+                    </StackPanel>
+                </Border>
+                <ComboBox x:Name="RibbonScatter" VerticalAlignment="Center" AutomationProperties.Name="Scatter" ItemsSource="{Binding ScatterChoices}"
+                          SelectedItem="{Binding Scatter}" IsHitTestVisible="{Binding IsEditable}"
+                          ToolTip.Tip="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScatterChoice">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </controls:RibbonGroup>
+    </StackPanel>
+</UserControl>

@@ -46,6 +46,7 @@
         <StackPanel x:Name="Sections" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasSetup}">
             <panels:TechniqueSection x:Name="TechniqueSection" DataContext="{Binding Setup}" />
             <panels:GeometrySection x:Name="GeometrySection" DataContext="{Binding Setup}" />
+            <panels:ReconstructionSection x:Name="ReconstructionSection" DataContext="{Binding Setup}" />
             <panels:DetectorSection x:Name="DetectorSection" DataContext="{Binding Setup}" />
             <panels:PhysicsSection x:Name="PhysicsSection" DataContext="{Binding Setup}" />
             <panels:PlacementSection x:Name="PlacementSection" DataContext="{Binding Setup}" />

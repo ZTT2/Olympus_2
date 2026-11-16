@@ -64,7 +64,7 @@ public sealed partial class StudyScreenViewModel
         try
         {
             _unit = SimulationRequestMapper.Unit(study);
-            Setup.Load(SimulationRequestMapper.Settings(study, unitPhysics), _unit, editable: State == SimulatedStudyState.Draft);
+            Setup.Load(SimulationRequestMapper.Settings(study, unitPhysics), _unit, editable: State == SimulatedStudyState.Draft, PhantomOrNull(study));
         }
         catch (InvalidOperationException)
         {
@@ -73,6 +73,19 @@ public sealed partial class StudyScreenViewModel
         }
         OnPropertyChanged(nameof(HasSetup));
         RefreshEstimate();
+    }
+
+    /// <summary>The study's synthetic phantom, or null when its snapshot can't be read (Acquire says so).</summary>
+    private static PhantomDefinition? PhantomOrNull(SimulatedStudy study)
+    {
+        try
+        {
+            return SimulationRequestMapper.Phantom(study);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A section changed: autosave, the recipe line, the estimate and (with Auto Preview) Preview Image after 600 ms.</summary>

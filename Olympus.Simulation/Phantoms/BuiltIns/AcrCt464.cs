@@ -86,7 +86,7 @@ public static class AcrCt464
             "200 mm Solid-Water-equivalent cylinder of four 40 mm modules: CT number inserts, BBs and wire ramps (1), low contrast (2), "
             + "uniformity with two distance beads (3), bar patterns (4). Geometry from the ACR 464 data sheet and testing instructions; "
             + "insert centres measured on real scans. Wire ramp size, rod and bar ring radii and the bead diagonal are assumed. "
-            + "Densities of the Solid Water, bone mimic and module-2 materials are fitted to their 120 kV CT numbers (Phase 3 reference spectrum).",
+            + "Densities of the Solid Water, bone mimic and module-2 materials are fitted to their 120 kV CT numbers (the reference CT spectrum at 120 kV).",
             [Module1(options), Module2(options), Module3(), Module4(options)]);
     }
 

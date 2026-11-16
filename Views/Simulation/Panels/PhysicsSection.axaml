@@ -10,7 +10,7 @@
 
     <!-- Set-up › Physics: the quality (Preview | Realistic) and the named toggles, each with a one-line hint (plan §3.4); "approximate
          model" where it applies. Read-only outside Draft (the toggles keep full contrast and take no clicks). -->
-    <Panel>
+    <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="PHYSICS" />

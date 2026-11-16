@@ -23,7 +23,7 @@ public enum TruthTest
 /// <summary>The ROI sizes of the Ground truth tab.</summary>
 public enum RoiPreset
 {
-    /// <summary>ACR 2017: inserts 80 % of their diameter, low contrast 100 mm², uniformity 400 mm² at the centre and one ROI diameter in at 12, 3, 6, 9.</summary>
+    /// <summary>ACR 2017: inserts 80 % of their diameter, low contrast 100 mm², uniformity 400 mm² at the centre and at 12, 3, 6, 9 with one ROI diameter between each and the phantom edge.</summary>
     Acr2017,
     /// <summary>Inserts and the 25 mm rod at 70 % of their diameter (the plan's first choice); uniformity keeps 400 mm².</summary>
     SeventyPercentOfDiameter,
@@ -50,6 +50,15 @@ public static class TruthRois
 
     /// <summary>Uniformity and noise ROI area, mm² (ACR 2017 manual p77; 2004 §7.1).</summary>
     public const double UniformityRoiAreaMm2 = 400.0;
+
+    /// <summary>
+    /// The ACR 2017 edge ROI's centre lies this many ROI radii in from the phantom edge: one ROI diameter of gap plus its own radius
+    /// (2017 manual p77, "about one ROI diameter between the ROI and the phantom edge"; the lead's digest A).
+    /// </summary>
+    public const double Acr2017EdgeInsetRadii = 3.0;
+
+    /// <summary>The 2004 testing instructions' edge ROI: its centre one ROI diameter (two radii) from the edge (PTI §7.1; the 70 % preset).</summary>
+    public const double Acr2004EdgeInsetRadii = 2.0;
 
     /// <summary>The module-1 inserts measured for CT number, in the order the tab lists them.</summary>
     public static IReadOnlyList<string> Inserts { get; } = ["water", "air", "polyethylene", "acrylic", "bone"];
@@ -103,7 +112,10 @@ public static class TruthRois
 
         PhantomRegion body = phantom.AllRegions.First(r => r.Id == UniformityBody);
         double bodyRadius = body.Solid is CylinderSpec c ? Math.Min(c.RadiusXMm, c.RadiusYMm) : 0;
-        double u = Math.Sqrt(UniformityRoiAreaMm2 / Math.PI), at = bodyRadius - 2 * u;
+        // ACR 2017 manual p77: one ROI diameter (2u) between the edge ROI and the phantom edge, so its centre is 3u in; the
+        // 70 % preset keeps the 2004 testing instructions' placement (the ROI centre one ROI diameter from the edge, 2u in).
+        double u = Math.Sqrt(UniformityRoiAreaMm2 / Math.PI);
+        double at = bodyRadius - (preset == RoiPreset.Acr2017 ? Acr2017EdgeInsetRadii : Acr2004EdgeInsetRadii) * u;
         Vec3 bodyCentre = body.Solid.Transform?.TranslationMm ?? Vec3.Zero;
         (double cx, double cy, double cz) = ToScanner(placement, bodyCentre);
         rois.Add(new TruthRoi(UniformityCentre, "Centre", TruthTest.Uniformity, cz, cx, cy, u, UniformityBody));

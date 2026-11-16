@@ -141,6 +141,9 @@ public partial class DicomViewerView : UserControl
     {
         if (e.PropertyName is nameof(DicomViewerViewModel.SidePanelMode) or nameof(DicomViewerViewModel.IsSidePanelExpanded))
             UpdateSidePanelWidth();
+        // A host that carries the ribbon opens and closes the side panel (the Simulation Ribbon console's View tab).
+        if (e.PropertyName == nameof(DicomViewerViewModel.ShowsSidePanel) && SidePanelWindow is null)
+            SidePanelHost.IsVisible = Vm?.ShowsSidePanel ?? true;
     }
 
     /// <summary>

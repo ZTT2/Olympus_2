@@ -9,7 +9,7 @@
              x:Class="Olympus_2.Views.Simulation.Panels.DetectorSection">
 
     <!-- Set-up › Detector: the simulated unit's detector (read-only facts) and its electronic noise. Read-only outside Draft. -->
-    <Panel>
+    <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="DETECTOR" />

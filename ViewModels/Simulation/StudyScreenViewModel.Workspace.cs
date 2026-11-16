@@ -41,6 +41,25 @@ public sealed partial class StudyScreenViewModel
     /// <summary>The workspace on screen.</summary>
     public SimulationLayout Layout => Workspace.Layout;
 
+    // After the switch has moved the viewer into the new workspace view: changing its chrome while it still sat in the old view queued
+    // the old view for layout, which kept it alive (the 20-switch WeakReference test).
+    partial void OnWorkspaceChanged(WorkspaceViewModel value) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        if (!_disposed) ApplyViewerChrome();
+    });
+
+    /// <summary>
+    /// The Ribbon console carries the viewer's ribbon tabs in its View tab (plan decision P10), so the viewer shows no ribbon of its own
+    /// there and its side panel starts closed (the View tab opens it); the other workspaces, placeholders until Phase 6B, keep the
+    /// viewer's own chrome.
+    /// </summary>
+    private void ApplyViewerChrome()
+    {
+        var ribbon = Layout == SimulationLayout.Ribbon;
+        Viewer.IsRibbonHostedOutside = ribbon;
+        if (ribbon) Viewer.IsRibbonMinimised = false;
+    }
+
     /// <summary>The Workspace menu button's text: the name of the workspace on screen.</summary>
     public string WorkspaceLabel => Workspace.Label;
 

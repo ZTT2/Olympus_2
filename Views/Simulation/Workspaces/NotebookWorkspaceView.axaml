@@ -15,14 +15,12 @@
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <LucideIcon Kind="NotebookPen" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
                 <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="The Teaching notebook arrangement is not built yet. The header, the image and its tools work as in every workspace." />
+                           Text="Layout in progress: the header, the image, Set-up, Reconstructions, Ground truth and Details work here as in every workspace." />
             </StackPanel>
         </Border>
-        <!-- Until the arrangement is built: the shared Set-up beside the viewer and the job strip under them (steps 6.5a-6.6a) -->
+        <!-- Until the arrangement is built: the study's four side tabs beside the viewer and the job strip under them -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-            <ScrollViewer Width="{DynamicResource InspectorWidth}" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Study.ShowsSideColumns}">
-                <panels:SetupPanel Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
-            </ScrollViewer>
+            <panels:StudySideTabs x:Name="SideTabs" Width="{DynamicResource SidePanelWidth}" DataContext="{Binding Study}" IsVisible="{Binding ShowsSideColumns}" />
             <Decorator x:Name="ViewerSlot" Grid.Column="1" />
         </Grid>
         <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />

@@ -231,13 +231,22 @@ public static partial class SimulationJobs
         }
 
         var cpuBusy = acquisition is not null && acquisition.Runner.Backend == ComputeBackend.Cpu;
-        var waitingPreviews = Active.Where(j => j.Kind == SimulationJobKind.Preview && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList();
-        if (Active.FirstOrDefault(j => j.Kind == SimulationJobKind.Preview && j.State == SimulationJobState.Running) is { } preview)
+        // Two light lanes, each one job at a time: Preview Image, and the background work (reference images, dose tables), so a dose
+        // table of a few minutes never holds up a Preview. Both pause while an acquisition or reconstruction uses the CPU.
+        PumpLaneLocked(j => j.Kind == SimulationJobKind.Preview, cpuBusy);
+        PumpLaneLocked(j => IsBackground(j.Kind), cpuBusy);
+    }
+
+    /// <summary>Starts the next waiting job of a light lane, or pauses the lane's jobs while the CPU is busy.</summary>
+    private static void PumpLaneLocked(Func<Job, bool> inLane, bool cpuBusy)
+    {
+        var waiting = Active.Where(j => inLane(j) && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList();
+        if (Active.FirstOrDefault(j => inLane(j) && j.State == SimulationJobState.Running) is { } running)
         {
-            if (cpuBusy && !preview.PauseRequested && !preview.CancelRequested)
+            if (cpuBusy && !running.PauseRequested && !running.CancelRequested)
             {
-                preview.PauseRequested = true;
-                preview.Cancellation.Cancel();
+                running.PauseRequested = true;
+                running.Cancellation.Cancel();
             }
 
             return;
@@ -245,11 +254,11 @@ public static partial class SimulationJobs
 
         if (cpuBusy)
         {
-            foreach (var waiting in waitingPreviews) waiting.State = SimulationJobState.Paused;
+            foreach (var job in waiting) job.State = SimulationJobState.Paused;
             return;
         }
 
-        if (waitingPreviews.FirstOrDefault() is { } first) StartLocked(first);
+        if (waiting.FirstOrDefault() is { } first) StartLocked(first);
     }
 
     private static void StartLocked(Job job)
@@ -277,6 +286,7 @@ public static partial class SimulationJobs
         if (job.Kind == SimulationJobKind.Acquisition) ReturnToDraft(job);
         job.ReleaseRunner();
         job.PreviewResult.TrySetResult(null);
+        job.WorkResult.TrySetResult(null);
     }
 
     private static SimulationJobInfo InfoLocked(Job job)
@@ -285,7 +295,7 @@ public static partial class SimulationJobs
         if (job.State is SimulationJobState.Queued or SimulationJobState.Paused)
             position = Active.Where(j => j.Kind == job.Kind && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList().IndexOf(job) + 1;
         return new SimulationJobInfo(job.Id, job.StudyUid, job.StudyName, job.Kind, job.State, job.Stage, job.Progress, job.StartedUtc,
-            position is > 0 ? position : null);
+            position is > 0 ? position : null, job.Reconstruction?.Name);
     }
 
     // ------------------------------------------------------------------ running
@@ -299,6 +309,7 @@ public static partial class SimulationJobs
             {
                 SimulationJobKind.Acquisition => await RunAcquisitionAsync(job, token).ConfigureAwait(false),
                 SimulationJobKind.Reconstruction => await RunReconstructionAsync(job, token).ConfigureAwait(false),
+                SimulationJobKind.ReferenceImage or SimulationJobKind.DoseTable => RunWork(job, token),
                 _ => RunPreview(job, token),
             };
         }
@@ -360,6 +371,7 @@ public static partial class SimulationJobs
         {
             case SimulationJobState.Completed:
                 job.PreviewResult.TrySetResult(outcome.Result);
+                job.WorkResult.TrySetResult(outcome.Value);
                 Raise(() => Completed?.Invoke(info));
                 if (job.Kind == SimulationJobKind.Acquisition)
                     Notify(job, FinishedTitle, string.Format(CultureInfo.CurrentCulture, FinishedMessage, job.StudyName));
@@ -369,6 +381,7 @@ public static partial class SimulationJobs
             case SimulationJobState.Failed:
                 // Only a preview's caller awaits the result; an acquisition's failure is told by the event and the notice.
                 if (job.Kind == SimulationJobKind.Preview) job.PreviewResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
+                if (IsBackground(job.Kind)) job.WorkResult.TrySetException(outcome.Error ?? new InvalidOperationException(outcome.ErrorText));
                 Raise(() => Failed?.Invoke(info, outcome.ErrorText));
                 if (job.Kind == SimulationJobKind.Acquisition)
                     Notify(job, FailedTitle, string.Format(CultureInfo.CurrentCulture, FailedMessage, job.StudyName, outcome.ErrorText));
@@ -377,6 +390,7 @@ public static partial class SimulationJobs
                 break;
             default:
                 job.PreviewResult.TrySetResult(null);
+                job.WorkResult.TrySetResult(null);
                 break;
         }
     }
@@ -464,21 +478,37 @@ public static partial class SimulationJobs
         CancelWait = cancelWait ?? DefaultCancelWait;
     }
 
-    /// <summary>One job and its mutable state (changed under <see cref="Gate"/>).</summary>
-    private sealed class Job(long id, SimulationJobKind kind, SimulatedStudy study, CtAcquisitionRequest request, User? by, SimulationStore store,
-        ISimulationRunner runner, Action? open)
+    /// <summary>
+    /// One job and its mutable state (changed under <see cref="Gate"/>). An acquisition, reconstruction or preview has a study, a request
+    /// and a runner; a background job (<see cref="SimulationJobKind.ReferenceImage"/>, <see cref="SimulationJobKind.DoseTable"/>) has
+    /// its <see cref="Work"/> instead.
+    /// </summary>
+    private sealed class Job(long id, SimulationJobKind kind, int studyId, string studyUid, string studyName, CtAcquisitionRequest? request, User? by,
+        SimulationStore store, ISimulationRunner? runner, Action? open)
     {
+        public Job(long id, SimulationJobKind kind, SimulatedStudy study, CtAcquisitionRequest request, User? by, SimulationStore store,
+            ISimulationRunner runner, Action? open)
+            : this(id, kind, study.Id, study.Uid, study.Name, request, by, store, runner, open)
+        {
+        }
+
         public long Id { get; } = id;
         public SimulationJobKind Kind { get; } = kind;
-        public int StudyId { get; } = study.Id;
-        public string StudyUid { get; } = study.Uid;
-        public string StudyName { get; } = study.Name;
-        public CtAcquisitionRequest Request { get; } = request;
+        public int StudyId { get; } = studyId;
+        public string StudyUid { get; } = studyUid;
+        public string StudyName { get; } = studyName;
+        public CtAcquisitionRequest Request => request ?? throw new InvalidOperationException("A background job has no acquisition request.");
         public User? By { get; } = by;
         public SimulationStore Store { get; } = store;
-        public ISimulationRunner Runner { get; } = runner;
+        public ISimulationRunner Runner => runner ?? throw new InvalidOperationException("A background job has no runner.");
         public Action? Open { get; } = open;
         public TaskCompletionSource<CtAcquisitionResult?> PreviewResult { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>What a background job does (its progress and token); null for the other kinds.</summary>
+        public Func<IProgress<PipelineProgress>, CancellationToken, object?>? Work { get; init; }
+
+        /// <summary>A background job's result: its value, null when cancelled, or its exception.</summary>
+        public TaskCompletionSource<object?> WorkResult { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public CancellationTokenSource Cancellation { get; private set; } = new();
         public SimulationJobState State { get; set; } = SimulationJobState.Queued;
         public string? Stage { get; set; }
@@ -498,7 +528,7 @@ public static partial class SimulationJobs
         }
 
         /// <summary>The job ended: a disposable runner lets go of what it holds (its hold on the disk stage cache).</summary>
-        public void ReleaseRunner() => (Runner as IDisposable)?.Dispose();
+        public void ReleaseRunner() => (runner as IDisposable)?.Dispose();
 
         /// <summary>Pipeline progress mapped onto the first <paramref name="share"/> of the job's progress.</summary>
         public IProgress<PipelineProgress> PipelineProgress(double share) =>
@@ -508,9 +538,14 @@ public static partial class SimulationJobs
     /// <summary>How a run ended.</summary>
     private sealed record Outcome(SimulationJobState State, CtAcquisitionResult? Result, Exception? Error, string ErrorText)
     {
+        /// <summary>A background job's result.</summary>
+        public object? Value { get; init; }
+
         public static Outcome Cancel { get; } = new(SimulationJobState.Cancelled, null, null, string.Empty);
 
         public static Outcome Done(CtAcquisitionResult? result) => new(SimulationJobState.Completed, result, null, string.Empty);
+
+        public static Outcome DoneWith(object? value) => new(SimulationJobState.Completed, null, null, string.Empty) { Value = value };
 
         public static Outcome Fail(Exception e) => new(SimulationJobState.Failed, null, e, e.Message);
 

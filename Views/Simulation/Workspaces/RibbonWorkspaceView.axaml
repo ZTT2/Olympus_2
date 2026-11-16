@@ -5,6 +5,7 @@
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:RibbonWorkspaceViewModel"
@@ -87,6 +88,7 @@
                                        Text="{Binding Study.SetupLockText}" IsVisible="{Binding !Study.IsDraftStudy}" />
                         </StackPanel>
                     </controls:RibbonGroup>
+                    <panels:SetupRibbonControls x:Name="RibbonSetupControls" DataContext="{Binding Study.Setup}" IsVisible="{Binding IsLoaded}" />
                     <controls:RibbonGroup Header="Set-up">
                         <StackPanel Classes="RibbonControls">
                             <Button x:Name="RibbonTechnique" Classes="Outline RibbonTile" Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Technique" ToolTip.Tip="kV, mAs, rotation and bowtie in Set-up">
@@ -136,52 +138,67 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <!-- View: the hosted viewer's own ribbon tabs (Home, Layout, Image; the shared ViewerRibbonTabs, plan decision P10: one
+                 ribbon, not two) beside the study's window presets, Focus Image, the viewer's side panel and Ground Truth. -->
             <TabItem Header="View">
-                <ScrollViewer Classes="RibbonRow">
-                    <StackPanel Classes="RibbonGroups">
-                    <controls:RibbonGroup Header="Window">
-                        <ItemsControl x:Name="RibbonWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="truth:AcrWindow">
-                                    <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
-                                            Command="{Binding $parent[UserControl].((ws:RibbonWorkspaceViewModel)DataContext).Study.ApplyWindowPresetCommand}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </controls:RibbonGroup>
-                    <controls:RibbonGroup Header="Image">
-                        <StackPanel Classes="RibbonControls">
-                            <Button x:Name="RibbonFocus" Classes="Outline RibbonTile" Command="{Binding Study.ToggleFocusImageCommand}" ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
-                                <StackPanel Classes="RibbonTileContent">
-                                    <LucideIcon Kind="Maximize2" />
-                                    <TextBlock Text="Focus Image" />
-                                </StackPanel>
-                            </Button>
+                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <views:ViewerRibbonTabs x:Name="ViewerTools" DataContext="{Binding Study.Viewer}" />
+                    <ScrollViewer Grid.Column="1" Classes="RibbonRow" VerticalAlignment="Bottom">
+                        <StackPanel Classes="RibbonGroups">
+                        <controls:RibbonGroup Header="Window">
+                            <ItemsControl x:Name="RibbonWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="truth:AcrWindow">
+                                        <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
+                                                AutomationProperties.Name="{Binding Name, StringFormat='{}{0} window'}"
+                                                Command="{Binding $parent[UserControl].((ws:RibbonWorkspaceViewModel)DataContext).Study.ApplyWindowPresetCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </controls:RibbonGroup>
+                        <controls:RibbonGroup Header="Image">
+                            <StackPanel Classes="RibbonControls">
+                                <Button x:Name="RibbonFocus" Classes="Outline RibbonTile" Command="{Binding Study.ToggleFocusImageCommand}" ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
+                                    <StackPanel Classes="RibbonTileContent">
+                                        <LucideIcon Kind="Maximize2" />
+                                        <TextBlock Text="Focus Image" />
+                                    </StackPanel>
+                                </Button>
+                                <ToggleButton x:Name="RibbonViewerPanel" Classes="Outline RibbonTile" IsChecked="{Binding Study.Viewer.IsSidePanelOpen, Mode=TwoWay}"
+                                              ToolTip.Tip="The viewer's Measurements, Header and Profile panel beside the image">
+                                    <StackPanel Classes="RibbonTileContent">
+                                        <LucideIcon Kind="PanelRight" />
+                                        <TextBlock Text="Measurements" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </StackPanel>
+                        </controls:RibbonGroup>
+                        <controls:RibbonGroup Header="Check">
+                            <StackPanel Classes="RibbonControls">
+                                <Button x:Name="RibbonViewGroundTruth" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2" ToolTip.Tip="The true values beside the measured ones">
+                                    <StackPanel Classes="RibbonTileContent">
+                                        <LucideIcon Kind="Crosshair" />
+                                        <TextBlock Text="Ground Truth" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </controls:RibbonGroup>
                         </StackPanel>
-                    </controls:RibbonGroup>
-                    <controls:RibbonGroup Header="Check">
-                        <StackPanel Classes="RibbonControls">
-                            <Button x:Name="RibbonViewGroundTruth" Classes="Outline RibbonTile" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2" ToolTip.Tip="The true values beside the measured ones">
-                                <StackPanel Classes="RibbonTileContent">
-                                    <LucideIcon Kind="Crosshair" />
-                                    <TextBlock Text="Ground Truth" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </controls:RibbonGroup>
-                    </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
             </TabControl>
         </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <!-- The side panel's column is resizable (the splitter; its width starts at SidePanelWidth and never goes below SidePanelMinWidth,
+             set by the code-behind from those tokens) and its tab strip scrolls sideways, so no tab is ever hidden. -->
+        <Grid x:Name="WorkspaceBody" Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <Panel x:Name="BrowserColumn" Grid.Column="0" IsVisible="{Binding Study.ShowsSideColumns}">
                 <panels:StudyBrowser DataContext="{Binding Study}" />
             </Panel>
@@ -196,9 +213,12 @@
                 <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
             </Grid>
 
-            <Panel x:Name="SidePanelColumn" Grid.Column="2" IsVisible="{Binding Study.ShowsSideColumns}">
-                <Border Classes="Panel" Width="{DynamicResource InspectorWidth}">
-                    <TabControl x:Name="SidePanelTabs" Classes="SubTabs" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
+            <GridSplitter x:Name="SidePanelSplitter" Grid.Column="2" ResizeDirection="Columns" IsVisible="{Binding Study.ShowsSideColumns}"
+                          AutomationProperties.Name="Resize the side panel" ToolTip.Tip="Drag to make the side panel wider or narrower" />
+
+            <Panel x:Name="SidePanelColumn" Grid.Column="3" IsVisible="{Binding Study.ShowsSideColumns}">
+                <Border Classes="Panel">
+                    <TabControl x:Name="SidePanelTabs" Classes="SubTabs Strip" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
                         <TabItem Header="Set-up">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:SetupPanel x:Name="SetupPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />

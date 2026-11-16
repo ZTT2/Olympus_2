@@ -13,12 +13,13 @@
          acquisition runs, or why there is none). Never the viewer: the viewer takes over once a reconstruction exists. -->
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
-                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Preview Image" />
-                <ComboBox x:Name="PreviewWindowBox" Grid.Column="1" AutomationProperties.Name="Preview window"
+            <!-- The title over the window picker (side by side the picker squeezed the title to "P" in the 320 dp column) -->
+            <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
+                <TextBlock x:Name="PreviewTitle" Classes="PanelTitle" TextWrapping="Wrap" Text="Preview Image" />
+                <ComboBox x:Name="PreviewWindowBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Preview window"
                           ItemsSource="{x:Static vm:StudyScreenViewModel.PreviewWindows}" SelectedItem="{Binding SelectedPreviewWindow}"
                           ToolTip.Tip="Window of the preview, HU" />
-            </Grid>
+            </StackPanel>
             <Border Grid.Row="1" Background="{DynamicResource ImageViewportBackgroundColor}" ClipToBounds="True">
                 <Panel>
                     <Image x:Name="PreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform"

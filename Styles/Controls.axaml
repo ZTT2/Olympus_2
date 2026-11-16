@@ -1829,6 +1829,24 @@
         <Setter Property="RadiusY" Value="{DynamicResource SiteCardDashRadius}" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
+    <!-- Inside a read-only section the fields drop their own box (border and fill), so the section reads as values inside the dashed
+         outline, not as editable fields (checkpoint B 7). Full-contrast text stays: read-only, not disabled. -->
+    <Style Selector="Panel.SetupLocked TextBox">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Panel.SetupLocked ComboBox">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Panel.SetupLocked TextBox /template/ Border">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Panel.SetupLocked ComboBox /template/ Border">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
 
     <!-- Jobs indicator: the shell's "Simulation 42 %" pill (Info tone) that opens the jobs flyout. .Compact collapses it
          to the flask icon; its tooltip then carries the text. -->

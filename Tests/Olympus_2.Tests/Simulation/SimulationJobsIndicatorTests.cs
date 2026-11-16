@@ -63,7 +63,8 @@ public class SimulationJobsIndicatorTests
         Assert.Equal("Indicator study", row.StudyName);
         Assert.StartsWith("Simulation", indicator.IndicatorText);
         Assert.Contains("Open the list of jobs", indicator.IndicatorTip);
-        Assert.Equal("Cancel the simulation of Indicator study", row.CancelName);
+        Assert.Equal("Cancel the acquisition of Indicator study", row.CancelName);
+        Assert.Equal("Acquisition", row.KindLabel);
 
         onScreen = study.Uid;
         indicator.Refresh();
@@ -74,6 +75,54 @@ public class SimulationJobsIndicatorTests
         indicator.CancelCommand.Execute(indicator.Jobs.Single());
         await PumpUntil(() => !indicator.HasJobs, "the indicator did not clear after Cancel");
         Assert.Equal(SimulatedStudyState.Draft, SimulationManager.Get(study.Id)!.State);
+    }
+
+    [AvaloniaFact]
+    public async Task The_indicator_lists_every_kind_of_job_labelled_and_background_work_waits_for_a_CPU_acquisition()
+    {
+        using var db = TestDatabase.Create();
+        var runner = new GatedRunner();
+        using var jobs = new JobsScope(acquisitions: runner);
+        using var indicator = new JobsIndicatorViewModel(() => null);
+        var study = JobFixtures.NewStudy("Kinds study");
+        SimulationJobs.EnqueueAcquisition(study, JobFixtures.Request());
+        Assert.True(await runner.StartedWithin());
+
+        // A reference image and a dose table queued while a CPU acquisition runs: they wait (paused), listed with their kind
+        using var stop = new CancellationTokenSource();
+        var ran = 0;
+        var reference = SimulationJobs.RunBackground<string>(SimulationJobKind.ReferenceImage, study.Uid, study.Name, (_, _) =>
+        {
+            Interlocked.Increment(ref ran);
+            return "reference";
+        }, stop.Token);
+        var table = SimulationJobs.RunBackground<string>(SimulationJobKind.DoseTable, string.Empty, "Generic 64-slice CT", (_, _) => "table");
+        await PumpUntil(() => indicator.Jobs.Count == 3, "the indicator did not list the three jobs");
+        Assert.Equal(["Acquisition", "Reference image", "Dose table"], indicator.Jobs.Select(r => r.KindLabel));
+        Assert.All(indicator.Jobs.Skip(1), r => Assert.Equal(SimulationJobState.Paused, r.Info.State));
+        Assert.Equal(0, ran);
+        Assert.False(indicator.Jobs[2].CanOpen);   // a unit's dose table has no study to open
+        Assert.True(indicator.Jobs[1].CanOpen);
+
+        // Clear Cache is refused while background work waits
+        Assert.Throws<SimulationStorageException>(() => SimulationStore.Default.ClearCache());
+
+        // The acquisition ends: the background work runs, one at a time, and delivers
+        runner.Release.Release();
+        Assert.Equal("reference", await reference.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Equal("table", await table.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        await PumpUntil(() => !indicator.HasJobs, "the indicator did not clear");
+
+        // Cancel through the caller's token: the job delivers nothing
+        using var gate = new SemaphoreSlim(0);
+        var cancelled = SimulationJobs.RunBackground<string>(SimulationJobKind.ReferenceImage, study.Uid, study.Name, (_, token) =>
+        {
+            gate.Wait(token);
+            return "late";
+        }, stop.Token);
+        await PumpUntil(() => indicator.HasJobs, "the reference image did not show");
+        await stop.CancelAsync();
+        Assert.Null(await cancelled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
     }
 
     [AvaloniaFact]

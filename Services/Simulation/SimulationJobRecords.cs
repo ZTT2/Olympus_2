@@ -13,7 +13,11 @@ public enum SimulationJobKind
     /// <summary>Preview Image: a fast run that is shown and never stored.</summary>
     Preview,
     /// <summary>Reconstruct…: a new reconstruction of a Complete study, queued with the acquisitions; the study stays Complete.</summary>
-    Reconstruction
+    Reconstruction,
+    /// <summary>The Ground truth tab's noise-free, scatter-free reference reconstruction (background work; never stored as a reconstruction).</summary>
+    ReferenceImage,
+    /// <summary>A simulated unit's table of normalised CTDIw for the instant CTDIvol (background work; kept in the simulation cache).</summary>
+    DoseTable
 }
 
 /// <summary>Where a simulation job is (glossary: Simulation job state).</summary>
@@ -43,8 +47,9 @@ public enum SimulationJobState
 /// <param name="Progress">Progress of the whole job, 0–1.</param>
 /// <param name="StartedUtc">When it first started running; null while queued.</param>
 /// <param name="QueuePosition">1 for the next job of its kind to run, and so on; null unless Queued or Paused.</param>
+/// <param name="ReconstructionName">The name of the reconstruction a reconstruction job makes; null for the other kinds.</param>
 public sealed record SimulationJobInfo(long Id, string StudyUid, string StudyName, SimulationJobKind Kind, SimulationJobState State, string? Stage,
-    double Progress, DateTime? StartedUtc, int? QueuePosition);
+    double Progress, DateTime? StartedUtc, int? QueuePosition, string? ReconstructionName = null);
 
 /// <summary>Runs one CT acquisition for a simulation job: the pipeline in the app, a fake in tests.</summary>
 public interface ISimulationRunner

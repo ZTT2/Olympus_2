@@ -12,7 +12,7 @@
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
 
     <!-- New Study (plan §3.8): name, synthetic phantom (thumbnails, built-ins first), simulated unit (by modality), Create -->
-    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
@@ -40,8 +40,8 @@
                                                 </Panel>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                                <TextBlock Classes="Secondary" Text="{Binding Source}" />
+                                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Source}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -79,8 +79,8 @@
                                                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                                <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Detail}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>

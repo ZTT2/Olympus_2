@@ -92,7 +92,9 @@ public static partial class SimulationManager
                 r => (Uid: r.Str(0), CreatedBy: r.Str(1), State: r.Str(2), Raw: r.IsDBNull(3) ? 0 : r.GetInt64(3)), ("$id", id)).FirstOrDefault();
             if (row.Uid is null) throw new InvalidOperationException(NotFoundMessage);
             if (!CanDelete(GlobalConfig.currentUser, row.CreatedBy)) throw new UnauthorizedAccessException(DeleteOwnMessage);
-            if (row.State == nameof(SimulatedStudyState.Running)) throw new InvalidOperationException(RawDataRunningMessage);
+            // A reconstruction job reads the raw data while the study stays Complete: refused too, as for an acquisition.
+            if (row.State == nameof(SimulatedStudyState.Running) || SimulationJobs.HasAcquisitionOrReconstruction(row.Uid))
+                throw new InvalidOperationException(RawDataRunningMessage);
             Db.Execute(tx, "UPDATE SimulatedStudies SET RawBytes = 0 WHERE ID = $id", ("$id", id));
             AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "RawData",
                 AuditSizes.Text(row.Raw), "Deleted from this computer");
@@ -109,8 +111,8 @@ public static partial class SimulationManager
     /// Why a study can't be deleted now, or null: Running (its job would write to a row that is gone). Phase 13 adds "shared with a
     /// client" here (the delete-while-shared refusal), so the study screen and the Studies tab refuse it with the same sentence.
     /// </summary>
-    internal static string? DeleteRefusal(SqliteTransaction tx, int id, string? state) =>
-        state == nameof(SimulatedStudyState.Running) ? DeleteRunningMessage : SharedRefusal?.Invoke(tx, id);
+    internal static string? DeleteRefusal(SqliteTransaction tx, int id, string? state, string? uid) =>
+        state == nameof(SimulatedStudyState.Running) || SimulationJobs.HasAcquisitionOrReconstruction(uid) ? DeleteRunningMessage : SharedRefusal?.Invoke(tx, id);
 
     /// <summary>The Phase 13 hook: a refusal while the study is shared with a client (null until sharing exists).</summary>
     internal static Func<SqliteTransaction, int, string?>? SharedRefusal { get; set; }

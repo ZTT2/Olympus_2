@@ -39,12 +39,15 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     /// <param name="newStudy">Shows the New Study dialog (the page owns the dialog host).</param>
     /// <param name="notify">Where toasts go.</param>
     /// <param name="dialog">Where Delete asks first; without one, Delete deletes at once (tests).</param>
-    public StudiesTabViewModel(Action<int> open, Action newStudy, Action<string, string, bool>? notify = null, DialogManager? dialog = null)
+    /// <param name="openAndRun">Opens a study and runs one of its screen's commands (the ⋯ menu's Reconstruct… and Export DICOM…); without one they are off.</param>
+    public StudiesTabViewModel(Action<int> open, Action newStudy, Action<string, string, bool>? notify = null, DialogManager? dialog = null,
+        Action<int, StudyScreenAction>? openAndRun = null)
     {
         _open = open;
         _newStudy = newStudy;
         _notify = notify;
         _dialog = dialog;
+        InitRowActions(openAndRun);
         Pane = new ViewerPaneViewModel { IsActive = true };
         Loading.PropertyChanged += (_, _) => RaiseListState();
         Reload();

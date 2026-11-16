@@ -114,8 +114,25 @@ public sealed partial class StudyScreenViewModel
 
     partial void OnShownReconstructionChanged(ReconstructionRow? value) => RaiseReconstructionState();
 
+    /// <summary>The hosted viewer's empty text by state (glossary: Empty viewer, study screen); never the DICOM Viewer page's drag hint.</summary>
+    public string EmptyViewerText => ShowsFilesMissing ? EmptyViewerFilesMissingText : State switch
+    {
+        SimulatedStudyState.Draft => EmptyViewerDraftText,
+        SimulatedStudyState.Running => EmptyViewerRunningText,
+        SimulatedStudyState.Complete => EmptyViewerOpeningText,
+        _ => EmptyViewerNotAcquiredText,
+    };
+
+    public const string EmptyViewerDraftText = "Acquire to make images. The preview is on the left.";
+    public const string EmptyViewerRunningText = "The images appear here when the acquisition finishes.";
+    public const string EmptyViewerOpeningText = "Opening the reconstruction…";
+    public const string EmptyViewerNotAcquiredText = "No images: the acquisition did not finish.";
+    public const string EmptyViewerFilesMissingText = "The reconstruction's images are not on this computer.";
+
     private void RaiseReconstructionState()
     {
+        Viewer.EmptyPaneText = EmptyViewerText;
+        OnPropertyChanged(nameof(EmptyViewerText));
         OnPropertyChanged(nameof(ShowsFilesMissing));
         OnPropertyChanged(nameof(ShowsRawDataChip));
         OnPropertyChanged(nameof(MissingFilesText));
@@ -216,18 +233,32 @@ public sealed partial class StudyScreenViewModel
             var request = SimulationRequestMapper.WithReconstruction(stored, settings, reconstruction);
             EnqueueReconstruction(stored, request, new ReconstructionJobSpec(name, reconstruction), SimulationNavigator.OpenAction(stored.Uid));
         }, $"{name} is queued. The study's other reconstructions stay as they are.", "The reconstruction could not be queued.");
-        if (queued) RefreshJob();
+        if (!queued) return false;
+        _queuedReconstructionNames.Add(name);
+        RefreshJob();
         return queued;
     }
 
-    /// <summary>The name, with " (2)", " (3)"… when the study already has one of that name.</summary>
+    /// <summary>The name, with " (2)", " (3)"… when the study already has one of that name or a queued or running reconstruction makes one.</summary>
     private string UniqueName(string name)
     {
-        var taken = Reconstructions.Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var taken = Reconstructions.Select(r => r.Name).Concat(PendingReconstructionNames()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!taken.Contains(name)) return name;
         for (var i = 2; ; i++)
             if (!taken.Contains($"{name} ({i})")) return $"{name} ({i})";
     }
+
+    /// <summary>The names this screen queued that are not in the list yet (forgotten when a job of the study ends).</summary>
+    private readonly HashSet<string> _queuedReconstructionNames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The names of the study's queued or running reconstructions: those this screen queued and those the jobs know of.</summary>
+    private IEnumerable<string> PendingReconstructionNames() =>
+        _queuedReconstructionNames.Concat(SimulationJobs.Jobs
+            .Where(j => j.Kind == SimulationJobKind.Reconstruction && j.StudyUid == _stored?.Uid && j.ReconstructionName is not null)
+            .Select(j => j.ReconstructionName!));
+
+    /// <summary>The study's job came or went: Reconstruct… and its reason follow at once (it waits for a queued reconstruction).</summary>
+    partial void OnJobChanged(SimulationJobInfo? value) => RaiseReconstructionState();
 
     // ------------------------------------------------------------------ the list
 
@@ -306,8 +337,10 @@ public sealed partial class StudyScreenViewModel
     [RelayCommand]
     private void ShowSidePanelTab(string? index)
     {
-        if (int.TryParse(index, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var tab) && tab is >= 0 and <= 3)
-            SelectedSidePanelTab = tab;
+        if (!int.TryParse(index, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var tab) || tab is < 0 or > 3) return;
+        // The side panel is hidden under Focus Image: a button that asks for one of its tabs leaves Focus Image first.
+        IsFocusImage = false;
+        SelectedSidePanelTab = tab;
     }
 
     /// <summary>Copy (Details): the recipe and the readable fingerprint lines, then the fingerprint's JSON.</summary>
@@ -353,7 +386,7 @@ public sealed partial class StudyScreenViewModel
         try
         {
             var request = SimulationRequestMapper.WithReconstruction(stored, settings, recon);
-            _ = GroundTruth.Load(new GroundTruthSource(shown.Folder, request, request.Phantom, ScanPreset.Matching(settings)?.Name));
+            _ = GroundTruth.Load(new GroundTruthSource(shown.Folder, request, request.Phantom, ScanPreset.Matching(settings)?.Name, stored.Uid, Name));
         }
         catch (InvalidOperationException)
         {

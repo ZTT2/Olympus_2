@@ -7,7 +7,14 @@ using Olympus_2.Models.Simulation;
 namespace Olympus_2.ViewModels.Simulation;
 
 /// <summary>One command of the study screen: its name, the command, and the states in which a workspace must show a control for it.</summary>
-public sealed record SimulationCommand(string Name, ICommand Command, Func<SimulatedStudyState, bool> ShownIn);
+public sealed record SimulationCommand(string Name, ICommand Command, Func<SimulatedStudyState, bool> ShownIn)
+{
+    /// <summary>
+    /// A further condition on the study screen (missing files, a reconstruction job): the command is shown only when both hold. Null:
+    /// the state alone decides.
+    /// </summary>
+    public Func<StudyScreenViewModel, bool>? When { get; init; }
+}
 
 /// <summary>
 /// The command surface of the study screen (plan §3.0): every command a workspace must reach through a visible control or
@@ -35,7 +42,16 @@ public sealed class SimulationCommands
             // Set-up, Preview Image and the job strip (steps 6.5a-6.6a). Acquire, Retry and Acquire Again are the Primary by state
             // (Ctrl+Enter runs the same AcquireCommand); Duplicate to Change… over a read-only set-up is Duplicate.
             new("Preview Image", study.PreviewImageCommand, state => state == SimulatedStudyState.Draft),
-            new("Cancel (job strip)", study.CancelJobCommand, state => state == SimulatedStudyState.Running),
+            // The job strip shows while the study is Running and while a reconstruction of a Complete study waits or runs.
+            new("Cancel (job strip)", study.CancelJobCommand, state => state is SimulatedStudyState.Running or SimulatedStudyState.Complete)
+            {
+                When = s => s.ShowsJobStrip,
+            },
+            // ⋯ only: Acquire Again of a Complete study whose raw data or reconstruction files are not on this computer.
+            new("Acquire Again (⋯)", study.AcquireAgainCommand, state => state == SimulatedStudyState.Complete)
+            {
+                When = s => s.ShowsRawDataChip || s.ShowsFilesMissing,
+            },
             new("Copy Details", study.CopyDetailsCommand, state => state is SimulatedStudyState.Failed or SimulatedStudyState.Interrupted),
             new("Reconstruct…", study.ReconstructCommand, Always),
             // Reconstructions, Ground truth and Details (steps 6.7-6.7c): toolbars that stay in every state (disabled until they apply),
@@ -65,7 +81,11 @@ public sealed class SimulationCommands
     /// <summary>Every command of the study screen.</summary>
     public IReadOnlyList<SimulationCommand> All { get; }
 
-    /// <summary>The commands shown in <paramref name="state"/>, plus each ⋯ menu entry's command (later steps add them).</summary>
+    /// <summary>
+    /// The commands the study screen must show in <paramref name="state"/> as it is now (each command's <see cref="SimulationCommand.When"/>
+    /// too). The ⋯ menu's entries are not added here: the parity tests read them from the menu itself, so an entry that is missing is
+    /// reported, not assumed.
+    /// </summary>
     public IReadOnlyList<ICommand> ShownIn(SimulatedStudyState state) =>
-        All.Where(c => c.ShownIn(state)).Select(c => c.Command).Concat(_study.MoreEntries.Select(e => (ICommand)e.Command)).Distinct().ToList();
+        All.Where(c => c.ShownIn(state) && (c.When?.Invoke(_study) ?? true)).Select(c => c.Command).Distinct().ToList();
 }

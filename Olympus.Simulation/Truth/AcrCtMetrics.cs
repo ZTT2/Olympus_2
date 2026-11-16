@@ -57,6 +57,21 @@ public static class AcrCtMetrics
 
     private const string Hu = "HU", LpPerCm = "lp/cm", Mm = "mm", None = "";
 
+    /// <summary>The label of the module-3 centre's water CT number (the module-1 insert is "CT number: Water").</summary>
+    public const string WaterCentreLabel = "CT number: Water (module 3 centre)";
+
+    /// <summary>Why the CNR has no value on a noise-free image (its background SD is 0).</summary>
+    public const string NotMeasurableNoNoise = "Not measurable — noise is off";
+
+    /// <summary>A background SD at or below this (HU) counts as no noise: the CNR would divide by (almost) zero.</summary>
+    public const double NoNoiseSdHu = 1e-6;
+
+    /// <summary>
+    /// Two grids are the same when their pixel spacing agrees within this (mm): a volume read back from DICOM carries the spacing
+    /// as a decimal string of at most six decimals (DicomSimulationWriter), so 250/256 mm comes back as 0.976563 mm.
+    /// </summary>
+    public const double SameGridSpacingToleranceMm = 1e-4;
+
     /// <summary>Computes every metric; one that its module's slice does not hold says so in <see cref="AcrMetric.Missing"/>.</summary>
     public static IReadOnlyList<AcrMetric> Compute(AcrMetricInputs inputs)
     {
@@ -75,13 +90,12 @@ public static class AcrCtMetrics
         string Needs(TruthRoi roi) => string.Create(CultureInfo.CurrentCulture,
             $"Needs a reconstructed slice within {GroundTruth.ModuleSliceToleranceMm:0} mm of z {roi.ZMm:0.#} mm");
 
-        // water: module-3 centre (400 mm²), else the module-1 water insert
+        // water (the 2017 manual's daily water CT number, p34): the module-3 centre ROI (400 mm²). Without a module-3 slice there is
+        // no such row: the module-1 water insert is "CT number: Water" below, one row per measurement.
         TruthRoi centre = R(TruthRois.UniformityCentre), waterInsert = R("water");
-        TruthRoi waterRoi = Slice(m, centre) is not null ? centre : waterInsert;
-        string waterWhere = ReferenceEquals(waterRoi, centre) ? "Module 3 centre ROI" : "Module 1 water insert";
-        metrics.Add(Slice(m, waterRoi) is null
-            ? Missing("water", TruthTest.CtNumber, "Water CT number", Hu, Needs(centre), centre.Id, AcrWindows.Uniformity)
-            : Value("water", TruthTest.CtNumber, "Water CT number", Hu, Read(m, waterRoi).MeanHu, TrueMean(waterRoi), waterWhere, waterRoi.Id, AcrWindows.Uniformity));
+        if (Slice(m, centre) is not null)
+            metrics.Add(Value("water", TruthTest.CtNumber, WaterCentreLabel, Hu, Read(m, centre).MeanHu, TrueMean(centre), "Module 3 centre ROI, 400 mm²",
+                centre.Id, AcrWindows.Uniformity));
 
         foreach (string insert in TruthRois.Inserts)
         {
@@ -119,6 +133,9 @@ public static class AcrCtMetrics
         // CNR: (rod − background) / SD of the background
         TruthRoi rod = R(TruthRois.Rod), background = R(TruthRois.RodBackground);
         if (Slice(m, rod) is null) metrics.Add(Missing("cnr", TruthTest.LowContrast, "CNR (25 mm rod)", None, Needs(rod), rod.Id, AcrWindows.LowContrast));
+        else if (!(Read(m, background).SdHu > NoNoiseSdHu))
+            // A noise-free image has no CNR to judge (SD 0): no number and no verdict.
+            metrics.Add(Missing("cnr", TruthTest.LowContrast, "CNR (25 mm rod)", None, NotMeasurableNoNoise, rod.Id, AcrWindows.LowContrast));
         else
         {
             RoiReading rr = Read(m, rod), bg = Read(m, background);
@@ -187,5 +204,6 @@ public static class AcrCtMetrics
     private static string RoiText(TruthRoi roi) => string.Create(CultureInfo.CurrentCulture, $"ROI {Math.PI * roi.RadiusMm * roi.RadiusMm:0} mm²");
 
     private static bool SameGrid(CtImageVolume a, CtImageVolume b) =>
-        a.Rows == b.Rows && a.Columns == b.Columns && Math.Abs(a.PixelSpacingMm - b.PixelSpacingMm) < 1e-9 && a.SliceCount == b.SliceCount;
+        a.Rows == b.Rows && a.Columns == b.Columns && Math.Abs(a.PixelSpacingMm - b.PixelSpacingMm) < SameGridSpacingToleranceMm
+        && a.SliceCount == b.SliceCount;
 }

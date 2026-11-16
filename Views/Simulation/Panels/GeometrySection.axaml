@@ -10,7 +10,7 @@
 
     <!-- Set-up › Geometry: rows × row width (the collimation), the slices (thickness, count, spacing, centre), the reconstruction
          field of view and kernel. Read-only outside Draft. -->
-    <Panel>
+    <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="GEOMETRY" />
@@ -35,10 +35,6 @@
             </ItemsControl>
             <TextBlock x:Name="CollimationText" Classes="Body" TextWrapping="Wrap" Text="{Binding CollimationText}" />
             <TextBlock x:Name="SliceRangeText" Classes="Body" TextWrapping="Wrap" Text="{Binding SliceRangeText}" />
-            <ComboBox x:Name="KernelBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Reconstruction kernel"
-                      AutomationProperties.Name="Reconstruction kernel" ItemsSource="{Binding Kernels}" SelectedItem="{Binding Kernel}"
-                      IsHitTestVisible="{Binding IsEditable}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Sharper kernels raise noise; Standard is the body kernel, Bone the sharp one." />
         </StackPanel>
     </Panel>
 </UserControl>

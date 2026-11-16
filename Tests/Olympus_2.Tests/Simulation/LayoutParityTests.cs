@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.ViewModels.Simulation.Workspaces;
@@ -31,9 +32,43 @@ public class LayoutParityTests
     {
         var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
         foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state, string.Empty);
-        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing })
+        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
             data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Complete, condition);
+        data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Running, Queued);
         return data;
+    }
+
+    /// <summary>Conditions with a job: a Running study whose acquisition waits its turn; a Complete study with a reconstruction running.</summary>
+    public const string Queued = "queued", ReconstructionJob = "with a reconstruction job";
+
+    /// <summary>The study's job for a condition with one (set on the screen as the jobs would report it).</summary>
+    private static SimulationJobInfo? JobFor(string condition, string uid) => condition switch
+    {
+        Queued => new SimulationJobInfo(1, uid, "Study", SimulationJobKind.Acquisition, SimulationJobState.Queued, null, 0, null, 2),
+        ReconstructionJob => new SimulationJobInfo(2, uid, "Study", SimulationJobKind.Reconstruction, SimulationJobState.Running, "reconstruct", 0.5,
+            DateTime.UtcNow, null, "FBP Bone"),
+        _ => null,
+    };
+
+    /// <summary>The ⋯ menu's entries as the view binds them: the flyout is opened and its list's ItemsSource read (not the view model's list).</summary>
+    private static IReadOnlyList<ICommand> MoreMenuCommands(StudyScreenView view)
+    {
+        var button = view.FindControl<Button>("MoreButton")!;
+        var flyout = (Flyout)button.Flyout!;
+        flyout.ShowAt(button);
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var list = ((flyout.Content as Border)?.Child as ItemsControl) ?? throw new InvalidOperationException("The ⋯ menu has no list.");
+            Assert.Equal("MoreEntriesList", list.Name);
+            var items = Assert.IsAssignableFrom<IEnumerable<StudyMenuEntry>>(list.ItemsSource);
+            return items.Select(e => (ICommand)e.Command).ToList();
+        }
+        finally
+        {
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     private static Window Show(Control content)
@@ -57,12 +92,14 @@ public class LayoutParityTests
             foreach (var button in view.GetVisualDescendants().OfType<Button>())
             {
                 if (button.Command is not { } command || !button.IsEffectivelyVisible) continue;
-                if (button.FindAncestorOfType<DicomViewerView>() is not null) continue;
+                // The viewer's own tools (in the viewer, or its ribbon tabs hosted in the View tab) are the viewer's, not the study screen's.
+                if (button.FindAncestorOfType<DicomViewerView>() is not null || button.FindAncestorOfType<ViewerRibbonTabs>() is not null) continue;
                 reached.Add(command);
             }
         }
         Collect();
-        var tabs = view.WorkspaceView!.GetVisualDescendants().OfType<TabControl>().Where(t => t.FindAncestorOfType<DicomViewerView>() is null).ToList();
+        var tabs = view.WorkspaceView!.GetVisualDescendants().OfType<TabControl>()
+            .Where(t => t.FindAncestorOfType<DicomViewerView>() is null && t.FindAncestorOfType<ViewerRibbonTabs>(includeSelf: true) is null).ToList();
         foreach (var tabControl in tabs)
         {
             var before = tabControl.SelectedIndex;
@@ -76,7 +113,7 @@ public class LayoutParityTests
             Dispatcher.UIThread.RunJobs();
         }
         if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
-            foreach (var entry in study.MoreEntries) reached.Add(entry.Command);
+            foreach (var command in MoreMenuCommands(view)) reached.Add(command);
         if (view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible)
             foreach (var choice in study.WorkspaceChoices) reached.Add(choice.Command);
         return reached;
@@ -84,12 +121,23 @@ public class LayoutParityTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Cases))]
-    public void Every_command_of_the_study_screen_has_a_visible_control_in_every_state(SimulationLayout layout, SimulatedStudyState state, string condition)
+    public async Task Every_command_of_the_study_screen_has_a_visible_control_in_every_state(SimulationLayout layout, SimulatedStudyState state, string condition)
     {
         using var db = TestDatabase.Create();
-        var id = condition.Length == 0 ? SimulationPageTests.StudyIn(state) : ReconstructionsTests.CompleteStudy(condition);
+        var id = condition is "" or Queued ? SimulationPageTests.StudyIn(state)
+            : ReconstructionsTests.CompleteStudy(condition == ReconstructionJob ? ReconstructionsTests.FilesHere : condition);
         using var study = new StudyScreenViewModel(id, settings: UserSimulationSettings.Default with { Layout = layout });
-        study.GroundTruth.ReadVolume = (_, _) => throw new InvalidDataException("not read in the parity tests");
+        // The ground truth's read never ends here (until the screen closes): its transient Cancel and Retry stay hidden.
+        study.GroundTruth.ReadVolume = (_, token) =>
+        {
+            token.WaitHandle.WaitOne();
+            throw new OperationCanceledException(token);
+        };
+        if (JobFor(condition, "pending") is not null)
+        {
+            await StudyPreviewTests.PumpUntil(() => study.StudyUid is not null, "the study did not load");
+            study.Job = JobFor(condition, study.StudyUid!);
+        }
         // The study browser open and the first-run hint showing, so their commands have their controls.
         study.IsStudyBrowserExpanded = true;
         Assert.True(study.ShowLayoutHint);

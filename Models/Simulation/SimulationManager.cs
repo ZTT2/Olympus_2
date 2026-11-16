@@ -251,7 +251,7 @@ public static partial class SimulationManager
                 r => (Uid: r.Str(0) ?? string.Empty, Name: r.Str(1), CreatedBy: r.Str(2), State: r.Str(3)), ("$id", id)).FirstOrDefault();
             if (row.Name is null) return;
             if (!CanDelete(GlobalConfig.currentUser, row.CreatedBy)) throw new UnauthorizedAccessException(DeleteOwnMessage);
-            if (DeleteRefusal(tx, id, row.State) is { } refusal) throw new InvalidOperationException(refusal);
+            if (DeleteRefusal(tx, id, row.State, row.Uid) is { } refusal) throw new InvalidOperationException(refusal);
             reconstructionUids = Db.Query(tx, "SELECT Uid FROM SimulationReconstructions WHERE StudyID = $id", r => r.GetString(0), ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE StudyID = $id", ("$id", id));
             Db.Execute(tx, "DELETE FROM SimulatedStudies WHERE ID = $id", ("$id", id));
@@ -260,6 +260,8 @@ public static partial class SimulationManager
             studyUid = row.Uid;
         }
 
+        // Its Preview Image or reference image may still run: they would show a study that is gone.
+        SimulationJobs.CancelLightJobsOf(studyUid);
         SimulationStore.Default.DeleteStudyFiles(studyUid, reconstructionUids);
     }
 

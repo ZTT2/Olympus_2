@@ -23,6 +23,9 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     /// <summary>Slice thickness and increment limits, mm (our choice).</summary>
     public const double MinSliceMm = 0.5, MaxSliceMm = 20;
 
+    /// <summary>The widest increment, mm: the Set-up's widest slice spacing, so a study with one slice per ACR module (40 mm apart) reconstructs as acquired.</summary>
+    public const double MaxIncrementMm = StudySetupViewModel.MaxSpacingMm;
+
     public const string FbpLabel = "FBP", OsSartLabel = "OS-SART";
 
     private readonly DialogManager? _dialog;
@@ -119,8 +122,8 @@ public sealed partial class ReconstructViewModel : ViewModelBase
             problem = string.Create(CultureInfo.CurrentCulture, $"The field of view must be from {MinFieldOfViewMm:0} to {MaxFieldOfViewMm:0} mm.");
         else if (!TryDouble(SliceThickness, MinSliceMm, MaxSliceMm, out thickness))
             problem = string.Create(CultureInfo.CurrentCulture, $"The slice thickness must be from {MinSliceMm} to {MaxSliceMm:0} mm.");
-        else if (!TryDouble(SliceIncrement, MinSliceMm, MaxSliceMm, out increment))
-            problem = string.Create(CultureInfo.CurrentCulture, $"The increment must be from {MinSliceMm} to {MaxSliceMm:0} mm.");
+        else if (!TryDouble(SliceIncrement, MinSliceMm, MaxIncrementMm, out increment))
+            problem = string.Create(CultureInfo.CurrentCulture, $"The increment must be from {MinSliceMm} to {MaxIncrementMm:0} mm.");
         Current = problem is not null ? null : new ReconstructionSettings
         {
             Method = IsOsSart ? ReconstructionMethod.OsSart : ReconstructionMethod.Fbp, Kernel = Kernel,

@@ -10,14 +10,20 @@ using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.ViewModels.Simulation;
 
-/// <summary>One acquisition in the jobs flyout: its study, stage stepper, progress and time left, with Cancel and Open.</summary>
+/// <summary>One job in the jobs flyout: its kind, its study, stage stepper, progress and time left, with Cancel and Open.</summary>
 public sealed record JobRow(SimulationJobInfo Info, IReadOnlyList<StageStep> Steps, string StageText, string TimeText,
     IRelayCommand<JobRow> CancelCommand, IRelayCommand<JobRow> OpenCommand)
 {
     public string StudyName => Info.StudyName;
 
-    /// <summary>"Cancel the simulation of ACR CT 120 kV" (the button's accessible name).</summary>
-    public string CancelName => $"Cancel the simulation of {Info.StudyName}";
+    /// <summary>"Acquisition", "Reconstruction", "Preview Image", "Reference image" or "Dose table".</summary>
+    public string KindLabel => SimulationJobs.KindLabel(Info.Kind);
+
+    /// <summary>Open is offered for a job of a study (a unit's dose table has none).</summary>
+    public bool CanOpen => Info.StudyUid.Length > 0;
+
+    /// <summary>"Cancel the acquisition of ACR CT 120 kV" (the button's accessible name).</summary>
+    public string CancelName => $"Cancel the {KindLabel.ToLowerInvariant()} of {Info.StudyName}";
 
     /// <summary>"Open ACR CT 120 kV" (the button's accessible name).</summary>
     public string OpenName => $"Open {Info.StudyName}";
@@ -63,7 +69,8 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
         if (_disposed) return;
         var onScreen = _studyOnScreen();
         var now = DateTime.UtcNow;
-        var jobs = SimulationJobs.Jobs.Where(j => j.Kind == SimulationJobKind.Acquisition && j.StudyUid != onScreen).ToList();
+        // Every kind of job (labelled in the flyout), except those of the study on screen, which shows its own.
+        var jobs = SimulationJobs.Jobs.Where(j => j.StudyUid.Length == 0 || j.StudyUid != onScreen).ToList();
         Jobs.ReplaceAll(jobs.Select(j => new JobRow(j, StudyScreenViewModel.StepsFor(j.State == SimulationJobState.Queued ? null : j.Stage, j.Progress),
             StudyScreenViewModel.StageText(j), StudyScreenViewModel.TimeText(j, null, now), CancelCommand, OpenCommand)).ToList());
         HasJobs = jobs.Count > 0;
@@ -94,7 +101,7 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
     [RelayCommand]
     private void Open(JobRow? row)
     {
-        if (row is null) return;
+        if (row is not { CanOpen: true }) return;
         SimulationNavigator.Open(row.Info.StudyUid);
     }
 
