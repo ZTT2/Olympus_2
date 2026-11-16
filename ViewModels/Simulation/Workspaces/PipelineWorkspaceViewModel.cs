@@ -39,6 +39,12 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
 
     public override SimulationLayout Layout => SimulationLayout.Pipeline;
 
+    /// <summary>The viewer's ribbon tabs sit in the canvas toolbar over the image, the row of tool groups hidden at first.</summary>
+    public override bool HostsViewerRibbon => true;
+
+    /// <inheritdoc />
+    public override bool StartsViewerRibbonMinimised => true;
+
     /// <summary>The stage graph's nodes in graph order.</summary>
     public IReadOnlyList<PipelineNode> Nodes { get; }
 

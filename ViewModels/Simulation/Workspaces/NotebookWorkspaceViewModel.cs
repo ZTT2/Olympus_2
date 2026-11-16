@@ -19,6 +19,15 @@ public sealed partial class NotebookWorkspaceViewModel(StudyScreenViewModel stud
 
     public override SimulationLayout Layout => SimulationLayout.Notebook;
 
+    /// <summary>The viewer's ribbon tabs sit in the Result cell's toolbar, the row of tool groups hidden at first.</summary>
+    public override bool HostsViewerRibbon => true;
+
+    /// <inheritdoc />
+    public override bool StartsViewerRibbonMinimised => true;
+
+    /// <summary>The §7 Notes cell edits the study's notes, so the header's Notes box is hidden here (T6).</summary>
+    public override bool ShowsHeaderNotes => false;
+
     /// <summary>The edit tray open under the Acquisition cell's sentences (one at a time), or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsKernelTrayOpen), nameof(IsPhysicsTrayOpen))]

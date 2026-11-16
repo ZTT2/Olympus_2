@@ -7,7 +7,7 @@
       "older": false,
       "decode": [
         "Br38f · body, regular, index 38",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -18,7 +18,7 @@
       "older": false,
       "decode": [
         "Br40f · body, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -29,7 +29,7 @@
       "older": false,
       "decode": [
         "Bl57s · body, lung, index 57",
-        "50 % MTF 6.1 lp/cm (Siemens table 7.7) · s: scan mode"
+        "50 % MTF 6.1 lp/cm (table 7.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -40,7 +40,7 @@
       "older": false,
       "decode": [
         "Bl60f · body, lung, index 60",
-        "50 % MTF 6.5 lp/cm (Siemens table 8.5) · f: scan mode"
+        "50 % MTF 6.5 lp/cm (table 8.5)"
       ],
       "warning": null,
       "notOffered": null
@@ -51,7 +51,7 @@
       "older": false,
       "decode": [
         "Hr38s · head, regular, index 38",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · s: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -62,7 +62,7 @@
       "older": false,
       "decode": [
         "Hr40f · head, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -73,7 +73,7 @@
       "older": false,
       "decode": [
         "Hr56f · head, regular, index 56",
-        "50 % MTF 6.2 lp/cm (Siemens table 7.5) · f: scan mode"
+        "50 % MTF 6.2 lp/cm (table 7.5)"
       ],
       "warning": null,
       "notOffered": null
@@ -84,7 +84,7 @@
       "older": false,
       "decode": [
         "Hr60f · head, regular, index 60",
-        "50 % MTF 6.8 lp/cm (Siemens table 8.5) · f: scan mode"
+        "50 % MTF 6.8 lp/cm (table 8.5)"
       ],
       "warning": null,
       "notOffered": null
@@ -117,7 +117,7 @@
       "older": false,
       "decode": [
         "Bf40 · body, fine noise, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0)"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -128,7 +128,7 @@
       "older": false,
       "decode": [
         "Bv40 · body, vascular, index 40",
-        "50 % MTF 4.1 lp/cm (Siemens table 4.0)"
+        "50 % MTF 4.1 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -139,7 +139,7 @@
       "older": false,
       "decode": [
         "Hv40 · head, vascular, index 40",
-        "50 % MTF 4.1 lp/cm (Siemens table 4.0)"
+        "50 % MTF 4.1 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -150,7 +150,7 @@
       "older": false,
       "decode": [
         "Qr40 · quantitative, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0)"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -161,7 +161,7 @@
       "older": false,
       "decode": [
         "Hf38 · head, fine noise, index 38",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7)"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -172,7 +172,7 @@
       "older": false,
       "decode": [
         "Br70 · body, regular, index 70",
-        "50 % MTF 8.9 lp/cm (Siemens table 12.7)"
+        "50 % MTF 8.9 lp/cm (table 12.7)"
       ],
       "warning": "Br70 is outside Siemens' Br range 32–69.",
       "notOffered": null
@@ -216,7 +216,7 @@
       "older": true,
       "decode": [
         "B20f (older Siemens name) ≈ Br35, approximate",
-        "50 % MTF 3.0 lp/cm (Siemens table 3.2) · f: scan mode"
+        "50 % MTF 3.0 lp/cm (table 3.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -227,7 +227,7 @@
       "older": true,
       "decode": [
         "B30f (older Siemens name) ≈ Br38, approximate",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -238,7 +238,7 @@
       "older": true,
       "decode": [
         "B40f (older Siemens name) ≈ Br41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+        "50 % MTF 3.7 lp/cm (table 4.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -249,7 +249,7 @@
       "older": true,
       "decode": [
         "B50f (older Siemens name) ≈ Br47, approximate",
-        "50 % MTF 4.4 lp/cm (Siemens table 5.2) · f: scan mode"
+        "50 % MTF 4.4 lp/cm (table 5.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -260,7 +260,7 @@
       "older": true,
       "decode": [
         "H30s (older Siemens name) ≈ Hr39, approximate",
-        "50 % MTF 3.4 lp/cm (Siemens table 3.8) · s: scan mode"
+        "50 % MTF 3.4 lp/cm (table 3.8)"
       ],
       "warning": null,
       "notOffered": null
@@ -271,7 +271,7 @@
       "older": true,
       "decode": [
         "H40s (older Siemens name) ≈ Hr41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · s: scan mode"
+        "50 % MTF 3.7 lp/cm (table 4.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -282,7 +282,7 @@
       "older": true,
       "decode": [
         "B31f (older Siemens name) ≈ Bf37, approximate",
-        "50 % MTF 3.2 lp/cm (Siemens table 3.5) · f: scan mode"
+        "50 % MTF 3.2 lp/cm (table 3.5)"
       ],
       "warning": null,
       "notOffered": null
@@ -293,7 +293,7 @@
       "older": true,
       "decode": [
         "I30f (older Siemens iterative name, body) ≈ Br38, approximate",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -304,7 +304,7 @@
       "older": true,
       "decode": [
         "J40f (older Siemens iterative name, head) ≈ Hr41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+        "50 % MTF 3.7 lp/cm (table 4.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -315,7 +315,7 @@
       "older": true,
       "decode": [
         "Q30f (older Siemens iterative name, dual energy) ≈ Qr38, approximate",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -337,7 +337,7 @@
       "older": true,
       "decode": [
         "B60f (older Siemens name) ≈ Br56, approximate",
-        "50 % MTF 5.9 lp/cm (Siemens table 7.5) · f: scan mode"
+        "50 % MTF 5.9 lp/cm (table 7.5)"
       ],
       "warning": null,
       "notOffered": null
@@ -348,7 +348,7 @@
       "older": true,
       "decode": [
         "B41f (older Siemens name) ≈ Bf41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+        "50 % MTF 3.7 lp/cm (table 4.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -359,7 +359,7 @@
       "older": true,
       "decode": [
         "H31s (older Siemens name) ≈ Hf39, approximate",
-        "50 % MTF 3.4 lp/cm (Siemens table 3.8) · s: scan mode"
+        "50 % MTF 3.4 lp/cm (table 3.8)"
       ],
       "warning": null,
       "notOffered": null
@@ -370,7 +370,7 @@
       "older": true,
       "decode": [
         "H41s (older Siemens name) ≈ Hf40, approximate",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · s: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -381,7 +381,7 @@
       "older": true,
       "decode": [
         "D30f (older Siemens name) ≈ Qr38, approximate",
-        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+        "50 % MTF 3.3 lp/cm (table 3.7)"
       ],
       "warning": null,
       "notOffered": null
@@ -392,7 +392,7 @@
       "older": true,
       "decode": [
         "B80f (older Siemens name) ≈ Bv41, approximate",
-        "50 % MTF 4.2 lp/cm (Siemens table 4.2) · f: scan mode"
+        "50 % MTF 4.2 lp/cm (table 4.2)"
       ],
       "warning": null,
       "notOffered": null
@@ -414,7 +414,7 @@
       "older": false,
       "decode": [
         "Br40f · body, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -425,7 +425,7 @@
       "older": false,
       "decode": [
         "Br40f · body, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null
@@ -436,7 +436,7 @@
       "older": false,
       "decode": [
         "Br40f · body, regular, index 40",
-        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+        "50 % MTF 3.6 lp/cm (table 4.0)"
       ],
       "warning": null,
       "notOffered": null

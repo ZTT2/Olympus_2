@@ -22,7 +22,7 @@ namespace Olympus_2.Tests.Simulation;
 /// The Pipeline canvas (step 6.12c with the Siemens-kernels amendment): the stage graph's nodes follow the job, are a keyboard list in
 /// graph order with their stage, status and key value as names, and open their inspector; the Reconstruct node's inspector holds the
 /// whole KernelPicker (every kernel field one named click away in every state), unclipped at InspectorWidth at the laptop size (the
-/// decode line's two-line check is written but skipped: it fails in the shared KernelPicker today); Focus Image gives the image the canvas.
+/// decode line takes at most two lines there); Focus Image gives the image the canvas.
 /// </summary>
 public class PipelineWorkspaceTests
 {
@@ -211,13 +211,13 @@ public class PipelineWorkspaceTests
     }
 
     /// <summary>
-    /// The Siemens-kernels addendum's check (6.10c amended): the decode line on at most two lines at InspectorWidth. Measured here with
-    /// the app's fonts: line 1 "Br40f · body, regular, index 40" takes one line (Body, 20 px), line 2 "50 % MTF 3.6 lp/cm (Siemens table
-    /// 4.0) · f: scan mode" wraps to two (Hint, 16 px) at 320, so three in all. The text and its class belong to the shared KernelPicker
-    /// (the addendum pins the text in 5.7a's fixture after this check), not to the Pipeline layout: skipped until the lead decides.
+    /// The Siemens-kernels addendum's check (6.10c amended): the decode line on at most two lines at InspectorWidth, with the app's fonts:
+    /// line 1 "Br40f · body, regular, index 40" (Body) and line 2 "50 % MTF 3.6 lp/cm (table 4.0)" (Hint) take one line each (the
+    /// lead's decision: the shorter line 2; "Siemens table" and the scan mode's meaning are in the tooltip and Details).
     /// </summary>
-    [AvaloniaTheory(Skip = "Fails today: the shared KernelPicker's decode line takes 3 lines at InspectorWidth (line 2 wraps); see the doc comment")]
+    [AvaloniaTheory]
     [InlineData(1366, 768)]
+    [InlineData(2277, 1280)]
     public async Task The_decode_line_takes_at_most_two_lines_at_InspectorWidth(double width, double height)
     {
         using var db = TestDatabase.Create();

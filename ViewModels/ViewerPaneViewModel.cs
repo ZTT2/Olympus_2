@@ -30,8 +30,8 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     private bool _windowChosen;
 
     [ObservableProperty] private ImportedSeries? _series;
-    [ObservableProperty] private int _sliceIndex;
-    [ObservableProperty] private int _sliceCount;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SliderSlice))] private int _sliceIndex;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LastSliceIndex), nameof(HasManySlices))] private int _sliceCount;
     [ObservableProperty] private ImageFrame? _frame;
     [ObservableProperty] private WindowLevel _window = new(40, 400);
     [ObservableProperty] private bool _invert;

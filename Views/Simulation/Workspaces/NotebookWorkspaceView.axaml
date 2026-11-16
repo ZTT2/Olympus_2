@@ -16,8 +16,8 @@
          in the ViewerSlot with its own tools, the preview pane beside it until a reconstruction exists, the study's windows and image actions), §4
          Reconstructions, §5 Ground truth, §6 Details and §7 Notes; the outline in the right margin; the study browser as a rail on the left;
          the job strip under the document. In the image cell the wheel scrolls the page (Ctrl+wheel steps slices). Focus Image pins the
-         Result cell full-width and hides the rest. The viewer keeps its own ribbon here for now: hiding it while the viewer sat in this
-         view left the hidden ribbon's composition visuals pointing at this view after a switch (the 20-switch WeakReference test). -->
+         Result cell full-width and hides the rest. The viewer's ribbon tabs sit in the Result cell's toolbar (the study screen hides the
+         viewer's own ribbon before the viewer joins this view: StudyScreenViewModel.ApplyViewerChrome). -->
     <Grid x:Name="NotebookBody" RowDefinitions="*,Auto" ColumnDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}"
           ColumnSpacing="{DynamicResource SpaceMd}">
         <Panel x:Name="BrowserColumn" IsVisible="{Binding Study.ShowsSideColumns}">
@@ -31,6 +31,8 @@
                 <!-- §3 Result: the image cell -->
                 <controls:NotebookCell x:Name="ResultCell" Number="§3" Kind="Result" Title="What came out">
                     <WrapPanel x:Name="ImageToolbar" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
+                        <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
                         <ItemsControl x:Name="NotebookWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -72,7 +74,18 @@
                         </Panel>
                         <Decorator x:Name="ViewerSlot" Grid.Column="1" controls:DicomImageCanvas.WheelStepsSlices="False" />
                     </Grid>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                    <!-- The slice slider under the image (plan row): the viewer's active pane's slice; arrows, Page Up / Down, Home and End move it -->
+                    <Grid x:Name="SliceRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                          IsVisible="{Binding Study.Viewer.ActivePane.HasManySlices, FallbackValue=False}">
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Slice" />
+                        <Slider x:Name="SliceSlider" Grid.Column="1" Minimum="0" Maximum="{Binding Study.Viewer.ActivePane.LastSliceIndex, FallbackValue=0}"
+                                Value="{Binding Study.Viewer.ActivePane.SliderSlice, Mode=TwoWay, FallbackValue=0}"
+                                TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1"
+                                AutomationProperties.Name="Slice" ToolTip.Tip="The slice the image shows (the arrow keys step it)" />
+                        <TextBlock x:Name="SliceText" Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
+                                   Text="{Binding Study.Viewer.ActivePane.SliceText, FallbackValue={x:Null}}" />
+                    </Grid>
+                    <TextBlock x:Name="WheelHint" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding Study.ShowsSideColumns}"
                                Text="Over the image the wheel scrolls the notebook; Ctrl+wheel, the arrow keys and Page Up / Page Down step through the slices." />
                 </controls:NotebookCell>
 

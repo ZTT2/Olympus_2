@@ -37,6 +37,7 @@ public partial class NotebookWorkspaceView : UserControl
         // The hosted viewer asks to be brought into view as it sets itself up (its panes and ribbon); in a scrolling notebook that would
         // jump the page to the image while the reader is elsewhere. The outline's "§3 Result" and Focus Image bring the image into view.
         ViewerSlot.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled = true);
+        ViewerToolsBar.PaneFocusRequested += (_, _) => (ViewerSlot.Child as DicomViewerView)?.FocusActivePane();
     }
 
     /// <summary>The control the outline, a recipe part or a panel request scrolls to: a cell or a sentence, by name.</summary>

@@ -99,14 +99,16 @@
             <Panel x:Name="BrowserColumn" IsVisible="{Binding Study.ShowsSideColumns}">
                 <panels:StudyBrowser DataContext="{Binding Study}" />
             </Panel>
-            <Grid x:Name="ImageColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Grid x:Name="ImageColumn" Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
+                <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
                         <panels:PreviewImageView DataContext="{Binding Study}" />
                     </Panel>
                     <Decorator x:Name="ViewerSlot" Grid.Column="1" />
                 </Grid>
-                <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
+                <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
             </Grid>
             <Panel x:Name="InspectorColumn" Grid.Column="2">
                 <Panel.IsVisible>

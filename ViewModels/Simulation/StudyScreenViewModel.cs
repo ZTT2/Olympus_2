@@ -87,7 +87,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>True when the study no longer exists (deleted elsewhere).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary))]
-    [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(IsDraftStudy))]
+    [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(IsDraftStudy), nameof(ShowsHeaderNotes))]
     [NotifyCanExecuteChangedFor(nameof(StartRenameCommand), nameof(DuplicateCommand), nameof(DeleteCommand), nameof(AcquireCommand), nameof(PreviewImageCommand))]
     private bool _isMissing;
 

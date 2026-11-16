@@ -27,7 +27,7 @@
         <TextBox x:Name="KernelNameBox" shadUi:ControlAssist.Label="Kernel name" AutomationProperties.Name="Kernel name"
                  AutomationProperties.HelpText="{Binding NameError}" Text="{Binding NameText}" IsReadOnly="{Binding !IsEditable}"
                  PlaceholderText="Br40f" ToolTip.Tip="Type a kernel name, e.g. Br40f, Hr56 or Standard; it fills the pickers" />
-        <StackPanel x:Name="DecodeLine" Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding DecodeInfo}">
+        <StackPanel x:Name="DecodeLine" Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding DecodeInfo}" AutomationProperties.HelpText="{Binding DecodeInfo}">
             <TextBlock x:Name="DecodeLine1" Classes="Body" TextWrapping="Wrap" Text="{Binding DecodeLine1}" IsVisible="{Binding HasDecodeLine1}" />
             <TextBlock x:Name="DecodeLine2" Classes="Hint" TextWrapping="Wrap" Text="{Binding DecodeLine2}" IsVisible="{Binding HasDecodeLine2}" />
             <TextBlock x:Name="NameErrorText" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding NameError}" IsVisible="{Binding HasNameError}" />

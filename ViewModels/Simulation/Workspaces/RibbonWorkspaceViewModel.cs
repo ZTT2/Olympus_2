@@ -6,4 +6,7 @@ namespace Olympus_2.ViewModels.Simulation.Workspaces;
 public sealed class RibbonWorkspaceViewModel(StudyScreenViewModel study) : WorkspaceViewModel(study)
 {
     public override SimulationLayout Layout => SimulationLayout.Ribbon;
+
+    /// <summary>The View tab holds the viewer's ribbon tabs, open (plan decision P10).</summary>
+    public override bool HostsViewerRibbon => true;
 }

@@ -30,6 +30,7 @@ public partial class PipelineWorkspaceView : UserControl
             if (e.Property == IsVisibleProperty) SizeDrawerRow();
         };
         StageGraph.NodeActivated += (_, _) => ShowInspector();
+        ViewerToolsBar.PaneFocusRequested += (_, _) => (ViewerSlot.Child as DicomViewerView)?.FocusActivePane();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

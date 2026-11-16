@@ -35,31 +35,37 @@ public sealed partial class StudyScreenViewModel
     /// moved into that view's ViewerSlot). Starts as the account's saved workspace.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Layout), nameof(WorkspaceLabel))]
+    [NotifyPropertyChangedFor(nameof(Layout), nameof(WorkspaceLabel), nameof(ShowsHeaderNotes))]
     private WorkspaceViewModel _workspace;
 
     /// <summary>The workspace on screen.</summary>
     public SimulationLayout Layout => Workspace.Layout;
 
-    // After the switch has moved the viewer into the new workspace view: changing its chrome while it still sat in the old view queued
-    // the old view for layout, which kept it alive (the 20-switch WeakReference test).
+    // The study screen's view applies the chrome while the viewer is between two workspace views (ApplyViewerChrome); this posted call
+    // covers a screen without a view (and changes nothing when the view has already applied it).
     partial void OnWorkspaceChanged(WorkspaceViewModel value) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         if (!_disposed) ApplyViewerChrome();
     });
 
     /// <summary>
-    /// The Ribbon console carries the viewer's ribbon tabs in its View tab (plan decision P10) and the Instrument console above the image
-    /// (step 6.12d), so the viewer shows no ribbon of its own there and its side panel starts closed (the workspace's Measurements opens
-    /// it); the other workspaces, placeholders until Phase 6B, keep the viewer's own chrome. The Instrument console starts the tabs
-    /// minimised (plan §3.2, the image keeps its height; a tab opens them).
+    /// The one place the viewer's chrome follows the workspace (T5): a workspace that hosts the viewer's ribbon tabs in its own layout
+    /// (<see cref="WorkspaceViewModel.HostsViewerRibbon"/>: all four built workspaces) hides the viewer's own ribbon, and the viewer's
+    /// side panel starts closed (the workspace's Measurements opens it); the tool groups start hidden where the workspace says so.
+    /// The study screen's view calls this while the viewer is in no workspace view (after it left the old one, before it joins the new
+    /// one): the viewer's ribbon hidden while it sat in a workspace view kept that view alive after the move (a hidden visual keeps its
+    /// stale composition parent until it is shown again: the 20-switch and every-pair WeakReference tests). Setting a value the
+    /// viewer already has changes nothing.
     /// </summary>
-    private void ApplyViewerChrome()
+    internal void ApplyViewerChrome()
     {
-        var hosted = Layout is SimulationLayout.Ribbon or SimulationLayout.Instrument;
+        var hosted = Workspace.HostsViewerRibbon;
         Viewer.IsRibbonHostedOutside = hosted;
-        if (hosted) Viewer.IsRibbonMinimised = Layout == SimulationLayout.Instrument;
+        if (hosted) Viewer.IsRibbonMinimised = Workspace.StartsViewerRibbonMinimised;
     }
+
+    /// <summary>The header's Notes box: shown for a study that exists, unless the workspace edits the notes itself (the Notebook's §7, T6).</summary>
+    public bool ShowsHeaderNotes => !IsMissing && Workspace.ShowsHeaderNotes;
 
     /// <summary>The Workspace menu button's text: the name of the workspace on screen.</summary>
     public string WorkspaceLabel => Workspace.Label;

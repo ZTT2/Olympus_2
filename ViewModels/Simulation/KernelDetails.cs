@@ -68,6 +68,7 @@ public static class KernelDetails
         rows.Add(new("Kernel", $"{k.Name} (Siemens-style)"));
         var parsed = SiemensName.Parse(k.Name);
         if (parsed.DecodeLines.Count > 0) rows.Add(new("Decode line", string.Join(" / ", parsed.DecodeLines)));
+        if (parsed.Kernel?.ScanMode is not null) rows.Add(new("Scan mode", SiemensName.ScanModeNote));
         rows.Add(new("50 % MTF", string.Create(c, $"nominal {k.Nominal50:0.0} (Siemens table) · target {k.Target50:0.0} · reached {k.Reached50:0.0} lp/cm at the isocentre")));
         var target10 = parsed.Kernel is { } name && SiemensStyleKernels.IsOffered(name) ? SiemensStyleKernels.Target(name).Rho10LpPerCm : double.NaN;
         rows.Add(new("10 % MTF", double.IsFinite(target10)

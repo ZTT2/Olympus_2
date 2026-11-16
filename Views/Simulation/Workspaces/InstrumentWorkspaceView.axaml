@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
-             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:InstrumentWorkspaceViewModel"
@@ -23,29 +22,8 @@
             </Panel>
 
             <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                <!-- The viewer's own ribbon tabs (the shared ViewerRibbonTabs, one ribbon, plan decision P10) and its side panel's toggle -->
-                <Border x:Name="ViewerToolsBar" Classes="Panel">
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <views:ViewerRibbonTabs x:Name="ViewerTools" DataContext="{Binding Study.Viewer}" />
-                        <ToggleButton x:Name="ViewerPanelToggle" Grid.Column="1" Classes="Outline" VerticalAlignment="Top"
-                                      IsChecked="{Binding Study.Viewer.IsSidePanelOpen, Mode=TwoWay}"
-                                      ToolTip.Tip="The viewer's Measurements, Header and Profile panel beside the image">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="PanelRight" />
-                                <TextBlock Text="Measurements" />
-                            </StackPanel>
-                        </ToggleButton>
-                        <!-- Hide or show the row of tool groups (the tabs stay; it starts hidden so the image keeps its height) -->
-                        <ToggleButton x:Name="ViewerRibbonToggle" Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Top"
-                                      IsChecked="{Binding Study.Viewer.IsRibbonMinimised, Mode=TwoWay}"
-                                      ToolTip.Tip="{Binding Study.Viewer.RibbonToggleTip}" AutomationProperties.Name="{Binding Study.Viewer.RibbonToggleTip}">
-                            <Panel>
-                                <LucideIcon Kind="ChevronUp" IsVisible="{Binding !Study.Viewer.IsRibbonMinimised}" />
-                                <LucideIcon Kind="ChevronDown" IsVisible="{Binding Study.Viewer.IsRibbonMinimised}" />
-                            </Panel>
-                        </ToggleButton>
-                    </Grid>
-                </Border>
+                <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
+                <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
                 <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
                         <panels:PreviewImageView DataContext="{Binding Study}" />

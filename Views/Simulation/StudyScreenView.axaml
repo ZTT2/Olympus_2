@@ -198,7 +198,7 @@
                 <TextBlock Classes="Hint" Text="{Binding ExportProgressText}" />
             </StackPanel>
             <Expander x:Name="NotesExpander" Header="Notes" HorizontalAlignment="Stretch" IsExpanded="{Binding IsNotesExpanded}"
-                      IsVisible="{Binding !IsMissing}">
+                      IsVisible="{Binding ShowsHeaderNotes}">
                 <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                          AutomationProperties.Name="Notes" PlaceholderText="What to look for in this study (saved as you type)"
                          Text="{Binding Notes}" />

@@ -107,30 +107,38 @@ public class StudyFlowTests
     }
 
     [AvaloniaFact]
-    public void The_Ribbon_console_has_one_ribbon_the_View_tab_carries_the_viewer_tools_and_the_placeholders_keep_the_viewer_chrome()
+    public void Every_built_workspace_has_one_ribbon_and_hosts_the_viewer_tools_in_its_own_layout()
     {
         using var db = TestDatabase.Create();
         using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft),
-            settings: UserSimulationSettings.Default with { Layout = SimulationLayout.Ribbon });
+            settings: UserSimulationSettings.Default with { Layout = SimulationLayout.Ribbon, AutoPreview = false });
         var view = new Olympus_2.Views.Simulation.StudyScreenView { DataContext = study };
         var window = new Avalonia.Controls.Window { Width = 1920, Height = 1080, Content = view };
         window.Show();
         try
         {
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.False(study.Viewer.ShowsRibbon);        // no second ribbon under the workspace's
             Assert.False(study.Viewer.ShowsSidePanel);     // the viewer's side panel starts closed
-            var tools = view.WorkspaceView!.FindControl<Olympus_2.Views.ViewerRibbonTabs>("ViewerTools")!;
-            Assert.Same(study.Viewer, tools.DataContext);   // the View tab hosts the viewer's own ribbon tabs
-            study.Viewer.IsSidePanelOpen = true;            // the View tab's Measurements
+            study.Viewer.IsSidePanelOpen = true;            // the workspace's Measurements
             Assert.True(study.Viewer.ShowsSidePanel);
-
-            study.SwitchWorkspaceCommand.Execute(SimulationLayout.Pipeline);
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.True(study.Viewer.ShowsRibbon);          // the Pipeline canvas (6.12c) keeps the viewer's own chrome
-            // ... and places the side panel's tabs in its drawer, not the placeholders' side tabs
-            Assert.Empty(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view.WorkspaceView!).OfType<Olympus_2.Views.Simulation.Panels.StudySideTabs>());
-            Assert.NotNull(view.WorkspaceView!.FindControl<Avalonia.Controls.TabControl>("DrawerTabs"));
+            foreach (var layout in LayoutParityTests.BuiltLayouts)
+            {
+                study.SwitchWorkspaceCommand.Execute(layout);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.False(study.Viewer.ShowsRibbon);    // no second ribbon under the workspace's
+                Assert.Equal(study.Workspace.StartsViewerRibbonMinimised, study.Viewer.IsRibbonMinimised);
+                // the workspace hosts the viewer's own ribbon tabs (the Ribbon's View tab; a toolbar over the image elsewhere)
+                if (layout == SimulationLayout.Ribbon)
+                    Assert.Same(study.Viewer, view.WorkspaceView!.FindControl<Olympus_2.Views.ViewerRibbonTabs>("ViewerTools")!.DataContext);
+                else
+                {
+                    var bar = view.WorkspaceView!.FindControl<Olympus_2.Views.Simulation.Panels.HostedViewerToolbar>("ViewerToolsBar")!;
+                    Assert.True(bar.IsEffectivelyVisible, $"{layout}: the viewer's tools are not shown");
+                    Assert.Same(study.Viewer, bar.Tools.DataContext);
+                }
+                // the viewer's own ribbon is hidden
+                Assert.False(view.ViewerView!.FindControl<Olympus_2.Views.ViewerRibbonTabs>("RibbonTabs")!.IsEffectivelyVisible);
+            }
         }
         finally { window.Close(); }
     }

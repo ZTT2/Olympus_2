@@ -5,6 +5,7 @@ using Olympus_2.Models.Simulation;
 using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
+using Olympus_2.ViewModels.Simulation.Workspaces;
 using static Olympus_2.Tests.Simulation.StudyPreviewTests;
 
 namespace Olympus_2.Tests.Simulation;
@@ -169,5 +170,25 @@ public class StudyJobTests
         Assert.Equal("Queued: 3rd in line", StudyScreenViewModel.StageText(info with { State = SimulationJobState.Queued, QueuePosition = 3 }));
         // 30 s for half the job: about 30 s left.
         Assert.Equal("30 s elapsed · about 30 s left", StudyScreenViewModel.TimeText(info, null, info.StartedUtc!.Value.AddSeconds(30)));
+    }
+
+    [Fact]
+    public void A_slow_kernel_calibration_is_its_own_step_before_Reconstruct_only_while_it_runs()
+    {
+        // the calibration reports in Reconstruct's slot (index 6 of 7): halfway through it the job is at (6 + 0.5) / 7 of the pipeline's share
+        const double pipelineShare = 0.9;
+        var steps = StudyScreenViewModel.StepsFor(CtAcquisitionPipeline.KernelCalibrationStage, (6 + 0.5) / 7 * pipelineShare);
+        Assert.Equal(["Rasterise", "Primary", "Calibrate scatter correction", "Scatter", "Detector", "Noise", "Calibrate kernel", "Reconstruct"],
+            steps.Select(s => s.Name));
+        Assert.Equal(6, steps.Count(s => s.IsDone));
+        Assert.True(steps[6].IsRunning);
+        Assert.Equal(50, steps[6].Percent);
+        Assert.Equal(StageStepState.Pending, steps[7].State);
+        Assert.Equal("Calibrate kernel, stage 7 of 8", StageStepper.AnnouncementFor(steps));
+        // the Pipeline's Reconstruct node runs meanwhile (not every node "waiting")
+        var job = new PipelineJobView(SimulatedStudyState.Running, false, false, false, 0.84, steps, false);
+        Assert.StartsWith("Running ", PipelineNode.StatusFor(PipelineStage.Reconstruct, PipelineNode.CreateAll()[(int)PipelineStage.Reconstruct].PipelineStages, job).Label);
+        // once Reconstruct runs, the step is gone again
+        Assert.DoesNotContain(StudyScreenViewModel.StepsFor("reconstruct", 0.85), s => s.Name == "Calibrate kernel");
     }
 }

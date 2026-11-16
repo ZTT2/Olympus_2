@@ -23,6 +23,17 @@ public class TestDatabaseTests
     }
 
     [Fact]
+    public void Each_test_has_its_own_simulation_cache_folder()
+    {
+        string first;
+        using (TestDatabase.Create()) first = Olympus_2.Services.Simulation.SimulationStore.Default.CacheRoot;
+        using var db = TestDatabase.Create();
+        var second = Olympus_2.Services.Simulation.SimulationStore.Default.CacheRoot;
+        Assert.NotEqual(first, second);   // a CTDI table or preview another test made never shows here (T1)
+        Assert.StartsWith(db.SimulationCacheParent, second, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Each_database_starts_signed_out_with_the_seeded_administrator()
     {
         GlobalConfig.currentUser = new User { Username = "left.signed.in", AccessLevel = AccessLevels.Physicist };

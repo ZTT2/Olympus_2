@@ -12,6 +12,7 @@ using Olympus.Simulation.Pipeline;
 using Olympus_2.Controls;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Services.Simulation;
+using Olympus_2.ViewModels.Simulation.Workspaces;
 
 namespace Olympus_2.ViewModels.Simulation;
 
@@ -241,19 +242,30 @@ public sealed partial class StudyScreenViewModel
             : string.Create(CultureInfo.CurrentCulture, $"{t.Seconds} s");
     }
 
-    /// <summary>The stepper's steps for a job at <paramref name="stage"/> with whole-job progress <paramref name="progress"/>.</summary>
+    /// <summary>
+    /// The stepper's steps for a job at <paramref name="stage"/> with whole-job progress <paramref name="progress"/>. A Siemens-style kernel's
+    /// calibration ("Calibrate kernel", <see cref="CtAcquisitionPipeline.KernelCalibrationStage"/>) is a step only while the job reports it
+    /// (the pipeline reports it only when it is slow), just before Reconstruct, whose slot of the progress it shares.
+    /// </summary>
     internal static IReadOnlyList<StageStep> StepsFor(string? stage, double progress)
     {
-        var names = CtAcquisitionPipeline.StageNames;
+        var pipeline = CtAcquisitionPipeline.StageNames;
+        var calibrating = stage == CtAcquisitionPipeline.KernelCalibrationStage;
+        var names = calibrating ? pipeline.Take(ReconstructIndex).Append(stage!).Concat(pipeline.Skip(ReconstructIndex)).ToList() : pipeline.ToList();
         var saving = stage is SimulationJobs.RawDataStage or SimulationJobs.ImagesStage;
-        var current = stage is null ? -1 : saving ? names.Count : names.ToList().IndexOf(stage);
+        var current = stage is null ? -1 : saving ? names.Count : names.IndexOf(stage);
+        // the share of the progress of the stage's slot in the pipeline's own list (the calibration reports in Reconstruct's slot)
+        var slot = calibrating ? ReconstructIndex : current;
         var withinStage = current >= 0 && current < names.Count
-            ? Math.Clamp(progress / PipelineShare * names.Count - current, 0, 1) : 0;
+            ? Math.Clamp(progress / PipelineShare * pipeline.Count - slot, 0, 1) : 0;
         return names.Select((n, i) =>
             i < current ? new StageStep(StageLabel(n), StageStepState.Done)
             : i == current ? new StageStep(StageLabel(n), StageStepState.Running, (int)Math.Round(withinStage * 100))
             : new StageStep(StageLabel(n), StageStepState.Pending)).ToList();
     }
+
+    /// <summary>Where Reconstruct sits in the pipeline's stage list (the kernel calibration runs just before it).</summary>
+    private static readonly int ReconstructIndex = CtAcquisitionPipeline.StageNames.ToList().IndexOf(SimulationStageNames.Reconstruct);
 
     /// <summary>A pipeline stage's name as the stepper shows it ("rasterise" → "Rasterise").</summary>
     internal static string StageLabel(string stage) =>

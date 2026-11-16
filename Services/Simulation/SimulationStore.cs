@@ -60,7 +60,13 @@ public sealed class SimulationStore
     }
 
     /// <summary>The store of the current data folder (read each time, so a changed data folder is followed).</summary>
-    public static SimulationStore Default => new(GlobalConfig.appFolder, GlobalConfig.assetsRoot);
+    public static SimulationStore Default => new(CacheParentOverride ?? GlobalConfig.appFolder, GlobalConfig.assetsRoot);
+
+    /// <summary>
+    /// The folder <see cref="Default"/> keeps its cache in instead of the data folder; null in the app. Each test gets its own (T1), so
+    /// a CTDI table, stage result or preview another test made never shows in it; a job keeps the store it started with.
+    /// </summary>
+    internal static string? CacheParentOverride { get; set; }
 
     public string CacheRoot { get; }
 

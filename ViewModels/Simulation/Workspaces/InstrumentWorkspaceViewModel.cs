@@ -12,6 +12,12 @@ public sealed class InstrumentWorkspaceViewModel(StudyScreenViewModel study) : W
 {
     public override SimulationLayout Layout => SimulationLayout.Instrument;
 
+    /// <summary>The viewer's ribbon tabs sit above the image, the row of tool groups hidden at first (plan §3.2).</summary>
+    public override bool HostsViewerRibbon => true;
+
+    /// <inheritdoc />
+    public override bool StartsViewerRibbonMinimised => true;
+
     /// <summary>Tube voltage step, kV (CT tube voltages are offered in 10 kV steps, e.g. 70–150 kV on current scanners).</summary>
     public const double KvStep = 10;
 

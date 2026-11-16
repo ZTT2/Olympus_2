@@ -45,7 +45,9 @@ public class KernelPickerTests
         Assert.Equal("Hr56f", picker.KernelName);
         Assert.Equal("Hr56f · head, regular, index 56", picker.DecodeLine1);
         Assert.StartsWith("50 % MTF ", picker.DecodeLine2);
-        Assert.EndsWith("f: scan mode", picker.DecodeLine2);
+        Assert.Matches(@"^50 % MTF \d+\.\d lp/cm \(table \d+\.\d\)$", picker.DecodeLine2);   // short: two lines at the inspector's width
+        Assert.Contains("table", picker.DecodeInfo);                            // what "table" and the scan-mode letter mean: in the tooltip
+        Assert.Contains(Olympus.Simulation.Physics.Ct.ReconKernels.KernelName.ScanModeNote, picker.DecodeInfo);
         Assert.Equal(1, changes);
         Assert.False(picker.HasNameError);
     }

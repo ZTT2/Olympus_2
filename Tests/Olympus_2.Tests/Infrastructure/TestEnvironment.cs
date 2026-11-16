@@ -56,6 +56,8 @@ public static class TestEnvironment
         Olympus_2.Services.Simulation.SimulationEstimates.RunBenchmark = false;
         Olympus_2.Services.Simulation.SimulationDoseTables.ComputeMissing = false;
         Olympus_2.ViewModels.Simulation.StudyScreenViewModel.PreviewOnOpen = false;
+        // ... nor after a set-up change (T2): a Draft test's change would start a real Preview job that a cache test could see.
+        Olympus_2.ViewModels.Simulation.StudyScreenViewModel.AutoPreviewAllowed = false;
 
         // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
         Db.TestConnectionPragma = "PRAGMA synchronous = OFF";
@@ -96,8 +98,12 @@ public static class TestEnvironment
 public sealed class TestDatabase : IDisposable
 {
     private readonly string _previous;
+    private readonly string? _previousCacheParent;
 
     public string Path { get; }
+
+    /// <summary>The folder this test's simulation cache lives in (T1: its own, so no other test's CTDI table, stage or preview shows).</summary>
+    public string SimulationCacheParent { get; }
 
     private TestDatabase(bool includeSuites, bool fromEmpty)
     {
@@ -107,6 +113,9 @@ public sealed class TestDatabase : IDisposable
         Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
         GlobalConfig.appState = "Design";
         GlobalConfig.dbLocation_test = Path;
+        _previousCacheParent = Olympus_2.Services.Simulation.SimulationStore.CacheParentOverride;
+        SimulationCacheParent = System.IO.Path.Combine(TestEnvironment.Root, $"sim_{Guid.NewGuid():N}");
+        Olympus_2.Services.Simulation.SimulationStore.CacheParentOverride = SimulationCacheParent;
         if (!fromEmpty) File.Copy(EnsureTemplate(), Path);
         if (includeSuites)
         {
@@ -226,6 +235,7 @@ public sealed class TestDatabase : IDisposable
     public void Dispose()
     {
         GlobalConfig.dbLocation_test = _previous;
+        Olympus_2.Services.Simulation.SimulationStore.CacheParentOverride = _previousCacheParent;
         SuiteSeeder.ResetState();
         SqliteConnection.ClearAllPools();
         // About half a megabyte per test otherwise stays in the temp folder until the run ends (or for good,

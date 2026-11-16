@@ -71,20 +71,24 @@ public class StudyPreviewTests
         var fake = new FakePreview();
         study.RequestPreview = fake.Run;
         Assert.True(study.IsAutoPreview);
+        StudyScreenViewModel.AutoPreviewAllowed = true;   // off in the tests by default (T2); this test's previews go to its fake
+        try
+        {
+            study.Setup.MAs.Text = "120";
+            study.Setup.MAs.Text = "130";
+            Assert.Empty(fake.Requests);   // debounced: nothing at once
+            await StudyPreviewTests.PumpUntil(() => fake.Requests.Count > 0, "Auto Preview did not run");
+            await Task.Delay(StudyScreenViewModel.AutoPreviewDelay * 2, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(130, Assert.Single(fake.Requests).MAs);
 
-        study.Setup.MAs.Text = "120";
-        study.Setup.MAs.Text = "130";
-        Assert.Empty(fake.Requests);   // debounced: nothing at once
-        await StudyPreviewTests.PumpUntil(() => fake.Requests.Count > 0, "Auto Preview did not run");
-        await Task.Delay(StudyScreenViewModel.AutoPreviewDelay * 2, TestContext.Current.CancellationToken);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal(130, Assert.Single(fake.Requests).MAs);
-
-        study.IsAutoPreview = false;
-        study.Setup.MAs.Text = "140";
-        await Task.Delay(StudyScreenViewModel.AutoPreviewDelay * 2, TestContext.Current.CancellationToken);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Single(fake.Requests);
+            study.IsAutoPreview = false;
+            study.Setup.MAs.Text = "140";
+            await Task.Delay(StudyScreenViewModel.AutoPreviewDelay * 2, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(fake.Requests);
+        }
+        finally { StudyScreenViewModel.AutoPreviewAllowed = false; }
     }
 
     [AvaloniaFact]
@@ -128,26 +132,18 @@ public class StudyPreviewTests
         using var db = TestDatabase.Create();
         var unit = BuiltInDefinitions.Units.Get("generic-ct-64@1");
         // Made-up entries of the one CTDI cache (checkpoint B, F4): body 0.09 mGy/mAs at 120 kV, head twice that.
-        var folder = SimulationStore.Default.CtdiRoot;
-        var before = Directory.Exists(folder) ? Directory.GetFiles(folder).ToHashSet() : [];
-        var cache = new DirectoryNormalisedCtdiCache(folder);
+        // (in this test's own cache folder: TestDatabase gives every test one, T1)
+        var cache = new DirectoryNormalisedCtdiCache(SimulationStore.Default.CtdiRoot);
         cache.Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, 120, "body"), unit.KeyAtVersion, 40, [new(120, "body", CtdiPhantomSize.Body32, 0.09, 0, 0, 0)]));
         cache.Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, 120, "head"), unit.KeyAtVersion, 40, [new(120, "head", CtdiPhantomSize.Head16, 0.18, 0, 0, 0)]));
-        try
-        {
-            using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
 
-            // 120 kV is on the grid: 0.09 mGy/mAs × 200 mAs / pitch 1.
-            Assert.Equal("CTDIvol,32 18.0 mGy", study.CtdiText);
-            study.Setup.Bowtie = "head";
-            Assert.Equal("CTDIvol,16 36.0 mGy", study.CtdiText);
-            study.Setup.MAs.Text = "100";
-            Assert.Equal("CTDIvol,16 18.0 mGy", study.CtdiText);
-        }
-        finally
-        {
-            foreach (var file in Directory.GetFiles(folder).Where(f => !before.Contains(f))) File.Delete(file);   // the folder is shared by every test of the run
-        }
+        // 120 kV is on the grid: 0.09 mGy/mAs × 200 mAs / pitch 1.
+        Assert.Equal("CTDIvol,32 18.0 mGy", study.CtdiText);
+        study.Setup.Bowtie = "head";
+        Assert.Equal("CTDIvol,16 36.0 mGy", study.CtdiText);
+        study.Setup.MAs.Text = "100";
+        Assert.Equal("CTDIvol,16 18.0 mGy", study.CtdiText);
     }
 
     [Fact]

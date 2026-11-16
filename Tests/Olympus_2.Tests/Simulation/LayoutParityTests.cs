@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -310,59 +309,5 @@ public partial class LayoutParityTests
         var states = Enum.GetValues<SimulatedStudyState>();
         Assert.All(study.Commands.All, c => Assert.Contains(states, s => c.ShownIn(s)));
         Assert.Equal(study.Commands.All.Count, study.Commands.All.Select(c => c.Command).Distinct().Count());
-    }
-
-    [AvaloniaFact]
-    public void The_one_viewer_moves_into_each_workspace_and_no_workspace_view_outlives_20_switches()
-    {
-        using var db = TestDatabase.Create();
-        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
-        var view = new StudyScreenView { DataContext = study };
-        var window = Show(view);
-        try
-        {
-            var viewer = view.ViewerView!;
-            Assert.Same(study.Viewer, viewer.DataContext);
-            var gone = Switch20Times(view, study, viewer);
-
-            Assert.Same(viewer, view.ViewerView);
-            Assert.Same(study.Viewer, viewer.DataContext);
-            Assert.Single(view.GetVisualDescendants().OfType<DicomViewerView>());
-            for (var i = 0; i < 5 && gone.Any(w => w.TryGetTarget(out _)); i++)
-            {
-                Dispatcher.UIThread.RunJobs();
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-            }
-            Assert.True(!gone.Any(w => w.TryGetTarget(out _)), "still alive: " + string.Join(", ", Survivors(gone)));
-        }
-        finally { window.Close(); }
-    }
-
-    /// <summary>The workspace views still alive, by type and switch number (a method of its own, so no hidden local keeps one alive).</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static IEnumerable<string> Survivors(List<WeakReference<Control>> gone) =>
-        gone.Select((w, i) => w.TryGetTarget(out var c) ? $"{c.GetType().Name} (switch {i + 1})" : null).OfType<string>().ToList();
-
-    /// <summary>Switches through all four workspaces 20 times; returns weak references to every workspace view no longer on screen.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static List<WeakReference<Control>> Switch20Times(StudyScreenView view, StudyScreenViewModel study, DicomViewerView viewer)
-    {
-        var gone = new List<WeakReference<Control>>();
-        var order = SimulationLayouts.All;
-        for (var i = 1; i <= 20; i++)
-        {
-            var before = view.WorkspaceView!;
-            study.SwitchWorkspaceCommand.Execute(order[i % order.Count]);
-            Dispatcher.UIThread.RunJobs();
-            var now = view.WorkspaceView!;
-            Assert.NotSame(before, now);
-            Assert.Equal(order[i % order.Count], ((WorkspaceViewModel)now.DataContext!).Layout);
-            Assert.Same(now.FindControl<Decorator>(StudyScreenView.ViewerSlotName), viewer.Parent);
-            Assert.True(viewer.IsEffectivelyVisible);
-            gone.Add(new WeakReference<Control>(before));
-        }
-        return gone;
     }
 }

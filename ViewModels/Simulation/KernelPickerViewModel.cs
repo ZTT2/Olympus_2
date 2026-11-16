@@ -163,7 +163,7 @@ public sealed partial class KernelPickerViewModel : ObservableObject
 
     public bool HasDecodeLine1 => DecodeLine1.Length > 0;
 
-    /// <summary>Decode line 2 ("50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode").</summary>
+    /// <summary>Decode line 2 ("50 % MTF 3.6 lp/cm (table 4.0)"; the tooltip, <see cref="DecodeInfo"/>, says what "table" and the scan-mode letter mean).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDecodeLine2))]
     private string _decodeLine2 = string.Empty;
@@ -185,7 +185,7 @@ public sealed partial class KernelPickerViewModel : ObservableObject
     public bool HasWarning => Warning is not null;
 
     /// <summary>The decode line's info tooltip: why the target sits below Siemens' table and what the scan-mode letter means.</summary>
-    public string DecodeInfo => SiemensName.MeasuredScannersNote + " " + SiemensName.ScanModeNote;
+    public string DecodeInfo => SiemensName.TableNote + " " + SiemensName.MeasuredScannersNote + " " + SiemensName.ScanModeNote;
 
     partial void OnIsSiemensStyleChanged(bool value)
     {

@@ -122,7 +122,7 @@ public sealed partial class PipelineNode : ObservableObject
         new(PipelineStage.Noise, "Noise", "STAGE", "Quantum and electronic noise from the photon count at this technique",
             [SimulationStageNames.Noise], SimulationStageNames.Noise),
         new(PipelineStage.Reconstruct, "Reconstruct", "STAGE", "The default reconstruction: method and kernel",
-            [SimulationStageNames.Reconstruct], SimulationStageNames.Reconstruct),
+            [CtAcquisitionPipeline.KernelCalibrationStage, SimulationStageNames.Reconstruct], SimulationStageNames.Reconstruct),
         new(PipelineStage.Image, "Image", "RESULT", "The images: saved with the raw data, shown in the viewer", [], null),
     ];
 

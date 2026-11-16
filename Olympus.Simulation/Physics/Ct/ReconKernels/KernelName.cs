@@ -39,6 +39,10 @@ public sealed record KernelName
     /// <summary>Shown beside the decode line (tooltip, Details): why the target sits below Siemens' table.</summary>
     public const string MeasuredScannersNote = "Measured scanners read below Siemens' table.";
 
+    /// <summary>Shown beside the decode line (tooltip, Details): what its "(table …)" value is.</summary>
+    public const string TableNote =
+        "In the decode line, \u201ctable\u201d is the 50 % MTF Siemens' table gives for the index (nominal); the first value is the target the kernel is fitted to.";
+
     /// <summary>Shown beside the decode line (tooltip, Details): the scan-mode letter (Siemens VA40 kernel descriptions).</summary>
     public const string ScanModeNote =
         "The last letter is the scan mode, part of the acquisition, not the kernel (VA40: f = no flying focal spot, s and h = with it, u = UHR comb). The simulated unit has none.";
@@ -207,7 +211,8 @@ public sealed record KernelNameError(int Position, string Message);
 /// The result of <see cref="KernelName.Parse(string?, SiemensStyleTable?)"/>. <see cref="Kernel"/> is the current-scheme kernel the text
 /// names or maps to (null on an error or an older name without a mapping); <see cref="Older"/> is set for older names.
 /// <see cref="DecodeLines"/> is the decode line shown under the name box: two lines for a valid name ("Br40f · body, regular, index 40" /
-/// "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"), the error message otherwise. <see cref="Warning"/> names a Siemens range the
+/// "50 % MTF 3.6 lp/cm (table 4.0)", short enough for two lines at the inspector's width; the tooltip says what "table" and the
+/// scan-mode letter mean), the error message otherwise. <see cref="Warning"/> names a Siemens range the
 /// index lies outside (allowed); <see cref="NotOfferedReason"/> says why a recognised kernel cannot be used.
 /// </summary>
 public sealed record ParsedKernelName(string Text, KernelName? Kernel, OlderKernelName? Older, KernelNameError? Error, string? Warning,
@@ -291,12 +296,14 @@ internal static class KernelNameParser
         return new ParsedKernelName(older.Text, kernel, older, null, RangeWarning(kernel, table), null, [line1, ResolutionLine(kernel, table)]);
     }
 
-    /// <summary>"50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode": target and nominal ρ50, one decimal.</summary>
+    /// <summary>
+    /// "50 % MTF 3.6 lp/cm (table 4.0)": target and nominal (Siemens table) ρ50, one decimal. The scan-mode letter's meaning is in the tooltip
+    /// and Details only (<see cref="KernelName.ScanModeNote"/>): with it the line wrapped at the inspector's width (lead's decision).
+    /// </summary>
     private static string ResolutionLine(KernelName kernel, SiemensStyleTable table)
     {
-        string line = string.Create(CultureInfo.InvariantCulture,
-            $"50 % MTF {ResolutionIndex.TargetRho50LpPerCm(kernel, table):0.0} lp/cm (Siemens table {ResolutionIndex.NominalRho50LpPerCm(kernel.Index, table):0.0})");
-        return kernel.ScanMode is { } m ? $"{line} · {m}: scan mode" : line;
+        return string.Create(CultureInfo.InvariantCulture,
+            $"50 % MTF {ResolutionIndex.TargetRho50LpPerCm(kernel, table):0.0} lp/cm (table {ResolutionIndex.NominalRho50LpPerCm(kernel.Index, table):0.0})");
     }
 
     private static string? RangeWarning(KernelName kernel, SiemensStyleTable table)

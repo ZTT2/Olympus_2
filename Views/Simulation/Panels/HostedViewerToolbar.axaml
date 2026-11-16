@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1400"
+             x:DataType="vm:DicomViewerViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.HostedViewerToolbar">
+
+    <!-- The hosted viewer's tools in a workspace's own layout (T5; the Instrument console, the Pipeline canvas and the Teaching notebook):
+         the viewer's ribbon tabs (the shared ViewerRibbonTabs, one ribbon, plan decision P10), its side panel's toggle (Measurements)
+         and the toggle that hides or shows the row of tool groups (the tabs stay). The study screen hides the viewer's own ribbon in
+         these workspaces (StudyScreenViewModel.ApplyViewerChrome). -->
+    <Border x:Name="ViewerToolsBar" Classes="Panel">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <views:ViewerRibbonTabs x:Name="ViewerTools" />
+            <ToggleButton x:Name="ViewerPanelToggle" Grid.Column="1" Classes="Outline" VerticalAlignment="Top"
+                          IsChecked="{Binding IsSidePanelOpen, Mode=TwoWay}"
+                          ToolTip.Tip="The viewer's Measurements, Header and Profile panel beside the image">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="PanelRight" />
+                    <TextBlock Text="Measurements" />
+                </StackPanel>
+            </ToggleButton>
+            <!-- Hide or show the row of tool groups (the tabs stay; it starts hidden so the image keeps its height) -->
+            <ToggleButton x:Name="ViewerRibbonToggle" Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Top"
+                          IsChecked="{Binding IsRibbonMinimised, Mode=TwoWay}"
+                          ToolTip.Tip="{Binding RibbonToggleTip}" AutomationProperties.Name="{Binding RibbonToggleTip}">
+                <Panel>
+                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding !IsRibbonMinimised}" />
+                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsRibbonMinimised}" />
+                </Panel>
+            </ToggleButton>
+        </Grid>
+    </Border>
+</UserControl>

@@ -12,6 +12,6 @@ public partial class InstrumentWorkspaceView : UserControl
     public InstrumentWorkspaceView()
     {
         InitializeComponent();
-        ViewerTools.PaneFocusRequested += (_, _) => (ViewerSlot.Child as DicomViewerView)?.FocusActivePane();
+        ViewerToolsBar.PaneFocusRequested += (_, _) => (ViewerSlot.Child as DicomViewerView)?.FocusActivePane();
     }
 }

@@ -44,6 +44,10 @@ public sealed partial class StudyScreenViewModel
     /// <summary>False in the tests: a Draft study does not start Preview Image when it opens.</summary>
     internal static bool PreviewOnOpen { get; set; } = true;
 
+    /// <summary>Auto Preview may run a preview after a change (false in the tests by default, T2: a set-up change in a test must not start
+    /// a real Preview job another test would see; the Auto Preview test turns it on).</summary>
+    internal static bool AutoPreviewAllowed { get; set; } = true;
+
     /// <summary>The windows of the preview pane (soft tissue first: the usual CT window; then the ACR uniformity and a wide window).</summary>
     public static IReadOnlyList<PreviewWindow> PreviewWindows { get; } =
     [
@@ -114,7 +118,7 @@ public sealed partial class StudyScreenViewModel
     /// <summary>After a change: with Auto Preview on, Preview Image runs once nothing has changed for <see cref="AutoPreviewDelay"/>.</summary>
     private void SchedulePreview()
     {
-        if (!IsAutoPreview || _disposed) return;
+        if (!IsAutoPreview || !AutoPreviewAllowed || _disposed) return;
         if (_previewTimer is null)
         {
             _previewTimer = new DispatcherTimer { Interval = AutoPreviewDelay };

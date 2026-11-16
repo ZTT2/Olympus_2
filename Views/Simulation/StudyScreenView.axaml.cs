@@ -79,6 +79,8 @@ public partial class StudyScreenView : UserControl
             WorkspaceSlot.Child = null;
             old.DataContext = null;
         }
+        // The chrome changes while the viewer is in no view: hiding its ribbon inside a view kept that view alive after the next move.
+        _vm.ApplyViewerChrome();
         var view = _locator.Build(_vm.Workspace);
         if (view is not null) view.DataContext = _vm.Workspace;
         WorkspaceSlot.Child = view;
