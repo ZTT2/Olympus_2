@@ -41,7 +41,7 @@ public static class SimulationDoseTables
     private const double DoseKeyRotationS = 1.0;
 
     private static readonly Lock Gate = new();
-    private static readonly Dictionary<string, Task<bool>> Running = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (Task<bool> Task, DoseJobControl Control)> Running = new(StringComparer.Ordinal);
 
     /// <summary>False in the tests: a missing entry is not made (the set-up says the dose is not available).</summary>
     internal static bool ComputeMissing { get; set; } = true;
@@ -140,7 +140,7 @@ public static class SimulationDoseTables
 
     /// <summary>As the public overload, with <paramref name="make"/> making a missing entry (null: nothing is made); the tests' seam.</summary>
     internal static Task<bool> EnsureAsync(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store,
-        Func<SimulatedUnitDefinition, double, string, SimulationStore, Task<bool>>? make)
+        Func<SimulatedUnitDefinition, double, string, SimulationStore, DoseJobControl, Task<bool>>? make)
     {
         var cache = Cache(store);
         var missing = GridKvs(unit, kv).Where(g => cache.TryGet(EntryKey(unit, g, bowtie)) is null).ToList();
@@ -152,13 +152,15 @@ public static class SimulationDoseTables
             foreach (var g in missing)
             {
                 var key = EntryKey(unit, g, bowtie);
-                if (!Running.TryGetValue(key, out var task))
+                // a dropped job still ending is not waited for: the entry is asked for again
+                if (!Running.TryGetValue(key, out var running) || running.Control.IsDropped)
                 {
-                    task = Observed(make(unit, g, bowtie, store), key);
+                    var control = new DoseJobControl();
+                    running = (Observed(make(unit, g, bowtie, store, control), key, control), control);
                     // A job that already ended (cancelled at once) has left Running in Observed's finally: don't put it back.
-                    if (!task.IsCompleted) Running[key] = task;
+                    if (!running.Task.IsCompleted) Running[key] = running;
                 }
-                tasks.Add(task);
+                tasks.Add(running.Task);
             }
         }
         return AllMade(tasks);
@@ -166,10 +168,64 @@ public static class SimulationDoseTables
         static async Task<bool> AllMade(List<Task<bool>> tasks) => (await Task.WhenAll(tasks).ConfigureAwait(false)).All(made => made);
     }
 
-    /// <summary>How an entry is made (a Dose table job by default; tests set their own): the unit, the grid voltage, the bowtie and the store.</summary>
-    internal static Func<SimulatedUnitDefinition, double, string, SimulationStore, Task<bool>> MakeTask { get; set; } =
-        (unit, kv, bowtie, store) => MadeAsync(SimulationJobs.RunBackground(SimulationJobKind.DoseTable, string.Empty, JobName(unit, kv, bowtie),
-            (_, token) => Make(unit, kv, bowtie, store, token)));
+    /// <summary>
+    /// How an entry is made (a Dose table job by default; tests set their own): the unit, the grid voltage, the bowtie, the store and the
+    /// job's control (marked started when the work runs; its token drops the job while it waits, <see cref="DropWaiting"/>).
+    /// </summary>
+    internal static Func<SimulatedUnitDefinition, double, string, SimulationStore, DoseJobControl, Task<bool>> MakeTask { get; set; } =
+        (unit, kv, bowtie, store, control) => MadeAsync(SimulationJobs.RunBackground(SimulationJobKind.DoseTable, string.Empty, JobName(unit, kv, bowtie),
+            (_, token) =>
+            {
+                control.Start();
+                return Make(unit, kv, bowtie, store, token);
+            }, control.Token));
+
+    /// <summary>
+    /// Drops the dose table jobs of the entries <paramref name="keys"/> that still wait their turn (review finding 8 of 6B: a set-up whose kV
+    /// moved on no longer needs them); a job already running goes on, so its entry is kept. The set-up asks again if it needs one later.
+    /// </summary>
+    public static void DropWaiting(IEnumerable<string> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        List<DoseJobControl> waiting;
+        lock (Gate) waiting = keys.Select(k => Running.TryGetValue(k, out var r) ? r.Control : null).OfType<DoseJobControl>().ToList();
+        foreach (var control in waiting) control.DropIfWaiting();
+    }
+
+    /// <summary>A dose table job's handle: started once its work runs; dropped (its job cancelled) only while it waits.</summary>
+    internal sealed class DoseJobControl
+    {
+        private readonly CancellationTokenSource _drop = new();
+        private int _started;
+
+        /// <summary>Cancelled when the job is dropped while it waits.</summary>
+        public CancellationToken Token => _drop.Token;
+
+        public bool HasStarted => Volatile.Read(ref _started) == 1;
+
+        public bool IsDropped => _drop.IsCancellationRequested;
+
+        /// <summary>The job's work runs (from now on <see cref="DropIfWaiting"/> leaves it be; a drop cancels a waiting job before it starts).</summary>
+        public void Start() => Interlocked.Exchange(ref _started, 1);
+
+        /// <summary>Cancels the job unless its work already runs; true when it was dropped.</summary>
+        public bool DropIfWaiting()
+        {
+            if (HasStarted) return false;
+            try
+            {
+                _drop.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;   // the job already ended
+            }
+            return true;
+        }
+
+        /// <summary>The job ended: its token is let go.</summary>
+        public void End() => _drop.Dispose();
+    }
 
     /// <summary>"Generic 64-slice CT · 120 kV · body bowtie": a dose table job's name in the jobs indicator.</summary>
     public static string JobName(SimulatedUnitDefinition unit, double kv, string bowtie) =>
@@ -178,7 +234,7 @@ public static class SimulationDoseTables
     private static async Task<bool> MadeAsync(Task<NormalisedCtdiTable?> job) => await job.ConfigureAwait(false) is not null;
 
     /// <summary>The job's outcome (false, logged, when it failed); the key leaves <see cref="Running"/> however it ended, so a cancelled entry is asked for again.</summary>
-    private static async Task<bool> Observed(Task<bool> job, string key)
+    private static async Task<bool> Observed(Task<bool> job, string key, DoseJobControl control)
     {
         try
         {
@@ -192,7 +248,12 @@ public static class SimulationDoseTables
         }
         finally
         {
-            lock (Gate) Running.Remove(key);
+            lock (Gate)
+            {
+                // only this job's own entry (a dropped job's key may already hold the job asked for after it)
+                if (Running.TryGetValue(key, out var running) && ReferenceEquals(running.Control, control)) Running.Remove(key);
+            }
+            control.End();
         }
     }
 

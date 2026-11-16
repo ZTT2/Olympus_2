@@ -69,9 +69,10 @@ public sealed class SimulationDoseTests : IDisposable
         public int Runs;
         public readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public async Task<bool> Make(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store)
+        public async Task<bool> Make(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store, SimulationDoseTables.DoseJobControl control)
         {
             Interlocked.Increment(ref Runs);
+            control.Start();
             await Gate.Task;
             SimulationDoseTables.Cache(store).Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, kv, bowtie), unit.KeyAtVersion, 40,
                 [new NormalisedCtdiEntry(kv, bowtie, SimulationDoseTables.PhantomFor(bowtie), kv / 1000.0, 0, 0, 0)]));
@@ -129,5 +130,49 @@ public sealed class SimulationDoseTests : IDisposable
         Assert.NotEqual(key, SimulationDoseTables.EntryKey(Unit, 120, "head"));
         Assert.Equal([100.0, 120.0], SimulationDoseTables.GridKvs(Unit, 110));
         Assert.Equal([120.0], SimulationDoseTables.GridKvs(Unit, 120));
+    }
+
+    /// <summary>
+    /// Review finding 8 of 6B: a dose table job that still waits its turn is dropped when the set-up no longer needs its entry (its job is
+    /// cancelled and the entry asked for again later makes a new job); a job whose work already runs goes on.
+    /// </summary>
+    [Fact]
+    public async Task A_waiting_dose_job_is_dropped_and_a_running_one_goes_on()
+    {
+        var store = new SimulationStore(_root, Path.Combine(_root, "Assets"), _ => null);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var made = new List<double>();
+        // 100 kV runs at once; 140 kV waits its turn (as the jobs' one-at-a-time lane would hold it) until the gate opens
+        async Task<bool> Make(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore s, SimulationDoseTables.DoseJobControl control)
+        {
+            if (kv == 140)
+            {
+                var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                await using var registration = control.Token.Register(() => dropped.TrySetResult());
+                if (await Task.WhenAny(gate.Task, dropped.Task) == dropped.Task) return false;
+            }
+            control.Start();
+            started.TrySetResult();
+            await gate.Task;
+            lock (made) made.Add(kv);
+            SimulationDoseTables.Cache(s).Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, kv, bowtie), unit.KeyAtVersion, 40,
+                [new NormalisedCtdiEntry(kv, bowtie, SimulationDoseTables.PhantomFor(bowtie), kv / 1000.0, 0, 0, 0)]));
+            return true;
+        }
+
+        var running = SimulationDoseTables.EnsureAsync(Unit, 100, "body", store, Make);
+        var waiting = SimulationDoseTables.EnsureAsync(Unit, 140, "body", store, Make);
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        SimulationDoseTables.DropWaiting([SimulationDoseTables.EntryKey(Unit, 100, "body"), SimulationDoseTables.EntryKey(Unit, 140, "body")]);
+        Assert.False(await waiting.WaitAsync(TestContext.Current.CancellationToken));   // dropped: nothing made
+        gate.SetResult();
+        Assert.True(await running.WaitAsync(TestContext.Current.CancellationToken));     // already running: it goes on
+        Assert.Equal([100.0], made);
+        Assert.Null(SimulationDoseTables.Cached(Unit, 140, "body", 100, store));
+
+        // asked for again, the dropped entry gets a new job
+        Assert.True(await SimulationDoseTables.EnsureAsync(Unit, 140, "body", store, Make).WaitAsync(TestContext.Current.CancellationToken));
+        Assert.Equal([100.0, 140.0], made);
     }
 }

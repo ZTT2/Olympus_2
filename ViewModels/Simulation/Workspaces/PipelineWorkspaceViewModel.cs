@@ -129,6 +129,8 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
         Study.Reconstructions.CollectionChanged -= OnListChanged;
         _previewGeneration++;
         _previewKey = null;
+        // the previews are drawn again when the view comes back; their bitmaps are let go now
+        foreach (var node in Nodes) node.ShowPreview(null);
     }
 
     private void OnStudyChanged(object? sender, PropertyChangedEventArgs e)
@@ -176,7 +178,8 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
     }
 
     /// <summary>
-    /// The value a node shows under its status: "ACR CT 464 (simulated)", "120 kV · 200 mAs", "Monte Carlo · corrected", "Kernel Br40f".
+    /// The value a node shows under its status: "ACR CT 464 (simulated)", "120 kV · 200 mAs", "Monte Carlo · corrected", and the
+    /// Reconstruct node's kernel with the method and IR strength, "Br40f · SAFIRE-style 3" (review finding 7 of 6B).
     /// Primary, Scatter and Noise say what the recipe actually ran for a Complete study (its fingerprint) and what the set-up will run
     /// otherwise ("Off in Preview" for a Preview-quality study's scatter).
     /// </summary>
@@ -195,7 +198,7 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
                 : RunValues().ScatterText(model => setup.ScatterChoices.FirstOrDefault(c => c.Model == model)?.Label ?? model.ToString()),
             PipelineStage.Detector => setup.DetectorText,
             PipelineStage.Noise => RunValues().NoiseText,
-            _ => setup.Kernel is { Length: > 0 } kernel ? "Kernel " + kernel : string.Empty,
+            _ => setup.Kernel is { Length: > 0 } kernel ? Join(kernel, setup.MethodText) : string.Empty,
         };
     }
 
@@ -248,7 +251,7 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
             // The picture is shown on the UI thread, whatever thread the continuation ran on.
             dispatcher.Post(() =>
             {
-                if (_active && generation == _previewGeneration) node.Preview = path is null ? null : StudiesTabViewModel.LoadBitmap(path);
+                if (_active && generation == _previewGeneration) node.ShowPreview(path is null ? null : StudiesTabViewModel.LoadBitmap(path));
             });
         }
     }

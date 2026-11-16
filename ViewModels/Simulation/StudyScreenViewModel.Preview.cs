@@ -201,12 +201,19 @@ public sealed partial class StudyScreenViewModel
     // ------------------------------------------------------------------ the estimate
 
     /// <summary>The estimate and the CTDIvol of the set-up as shown (empty while a field is out of range).</summary>
-    private void RefreshEstimate()
+    private void RefreshEstimate() => RefreshEstimate(settled: true);
+
+    /// <summary>
+    /// As <see cref="RefreshEstimate()"/>; <paramref name="settled"/> false for an edit of the set-up, whose missing dose entries are asked
+    /// for only once the edit settles (<see cref="CtdiFor"/>).
+    /// </summary>
+    private void RefreshEstimate(bool settled)
     {
         if (_disposed) return;
         if (_stored is not { } stored || Setup.Current() is not { } settings)
         {
             EstimateTimeText = EstimateRawText = EstimateComputeText = CtdiText = string.Empty;
+            _ctdiQueue?.Cancel();   // a field out of range: the edit's dose entries are not asked for
             return;
         }
         try
@@ -224,57 +231,8 @@ public sealed partial class StudyScreenViewModel
             EstimateTimeText = e.Message;
             EstimateRawText = EstimateComputeText = string.Empty;
         }
-        CtdiText = CtdiFor(settings);
+        CtdiText = CtdiFor(settings, settled);
     }
-
-    /// <summary>
-    /// The instant CTDIvol of the set-up from the one CTDI cache (<see cref="SimulationDoseTables"/>); a missing entry is asked for once per
-    /// unit, kV and bowtie (a Dose table job) and the estimate is made again when it is there.
-    /// </summary>
-    private string CtdiFor(StudySettings settings)
-    {
-        if (_unit is not { } baseUnit) return CtdiUnavailableText;
-        try
-        {
-            var unit = SimulationRequestMapper.WithSetup(baseUnit, settings);
-            var store = SimulationStore.Default;
-            if (SimulationDoseTables.Cached(unit, settings.Kv, settings.Bowtie, settings.MAs, store) is { } ready) return SimulationDoseTables.Text(ready);
-            var key = string.Join("|", SimulationDoseTables.GridKvs(unit, settings.Kv).Select(kv => SimulationDoseTables.EntryKey(unit, kv, settings.Bowtie)));
-            if (_ctdiRequestedKey == key) return _ctdiDone ? CtdiUnavailableText : CtdiCalculatingText;
-            _ctdiRequestedKey = key;
-            _ctdiDone = false;
-            var task = SimulationDoseTables.EnsureAsync(unit, settings.Kv, settings.Bowtie, store);
-            if (task.IsCompleted)
-            {
-                _ctdiDone = true;
-                return SimulationDoseTables.Cached(unit, settings.Kv, settings.Bowtie, settings.MAs, store) is { } made ? SimulationDoseTables.Text(made) : CtdiUnavailableText;
-            }
-            _ = task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
-            {
-                if (_disposed || _ctdiRequestedKey != key) return;
-                _ctdiDone = true;
-                RefreshEstimate();
-            }), TaskScheduler.Default);
-            return CtdiCalculatingText;
-        }
-        catch (InvalidOperationException)
-        {
-            return CtdiUnavailableText;
-        }
-        catch (KeyNotFoundException)
-        {
-            return CtdiUnavailableText;
-        }
-        catch (ArgumentException)
-        {
-            return CtdiUnavailableText;
-        }
-    }
-
-    /// <summary>The cache entries the last missing CTDIvol asked for, and whether that request has ended.</summary>
-    private string? _ctdiRequestedKey;
-
-    private bool _ctdiDone;
 
     /// <summary>The benchmark (once per computer) is read or run; the estimate is made again when it is known.</summary>
     private void StartBenchmark()

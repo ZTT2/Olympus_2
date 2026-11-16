@@ -148,4 +148,28 @@ public class PipelineNodeValuesTests
         }
         finally { window.Close(); }
     }
+
+    /// <summary>Review finding 7 of 6B: the Reconstruct node's key value and accessible name carry the kernel, the method and the strength.</summary>
+    [AvaloniaFact]
+    public async Task The_Reconstruct_node_says_the_kernel_method_and_strength()
+    {
+        using var db = TestDatabase.Create();
+        var (study, pipeline, window) = await Show(StudyAt(SimulationQuality.Realistic, fingerprint: null));
+        using (study)
+        try
+        {
+            var node = pipeline.Node(PipelineStage.Reconstruct);
+            Assert.Equal(study.Setup.Kernel + " · FBP", node.KeyValue);
+            var methods = study.Setup.MethodPicker;
+            methods.SelectedMethod = methods.Methods.Single(m => m.Method == Olympus.Simulation.Physics.Ct.ReconstructionMethod.SafireStyle);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(study.Setup.Kernel + " · SAFIRE-style 3", node.KeyValue);
+            methods.SelectedStrength = methods.Strengths.Single(s => s.Strength == 4);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Br40f · SAFIRE-style 4", node.KeyValue);
+            Assert.StartsWith("Reconstruct: ", node.AccessibleName);
+            Assert.EndsWith(", Br40f · SAFIRE-style 4", node.AccessibleName);
+        }
+        finally { window.Close(); }
+    }
 }

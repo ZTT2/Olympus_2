@@ -95,7 +95,7 @@ public sealed partial class StudyScreenViewModel
     private void OnSetupChanged()
     {
         if (_disposed || IsMissing || State != SimulatedStudyState.Draft || _stored is not { } stored) return;
-        RefreshEstimate();
+        RefreshEstimate(settled: false);
         if (Setup.Current() is not { } settings) return;
         var copy = Copy(stored);
         SimulationRequestMapper.Apply(settings, copy);
@@ -106,7 +106,12 @@ public sealed partial class StudyScreenViewModel
         if (_setupTimer is null)
         {
             _setupTimer = new DispatcherTimer { Interval = SetupTick };
-            _setupTimer.Tick += (_, _) => _setupAutosave?.Tick();
+            _setupTimer.Tick += (_, _) =>
+            {
+                // the dose entries first: the set-up's save stops the timer
+                _ctdiQueue?.Tick();
+                _setupAutosave?.Tick();
+            };
         }
         _setupTimer.Start();
         SchedulePreview();
@@ -144,6 +149,7 @@ public sealed partial class StudyScreenViewModel
 
     private void DisposeSetup()
     {
+        _ctdiQueue?.Cancel();
         FlushSetup();
         _setupTimer?.Stop();
         _setupTimer = null;

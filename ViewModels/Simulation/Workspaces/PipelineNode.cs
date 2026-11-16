@@ -102,6 +102,14 @@ public sealed partial class PipelineNode : ObservableObject
 
     public bool HasPreview => Preview is not null;
 
+    /// <summary>Shows <paramref name="bitmap"/> as the stage preview and disposes the one it replaces (review finding 8 of 6B).</summary>
+    internal void ShowPreview(Bitmap? bitmap)
+    {
+        var old = Preview;
+        Preview = bitmap;
+        if (!ReferenceEquals(old, bitmap)) old?.Dispose();
+    }
+
     /// <summary>What a screen reader hears for the node: "Scatter: Running 42 %, Monte Carlo".</summary>
     public string AccessibleName => KeyValue.Length == 0 ? $"{Title}: {Status.Label}" : $"{Title}: {Status.Label}, {KeyValue}";
 
