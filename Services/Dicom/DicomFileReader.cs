@@ -135,11 +135,13 @@ public static class DicomFileReader
     /// <summary>
     /// The header from a data set, however it was read (fo-dicom, or <see cref="FastHeaderReader"/>).
     /// <paramref name="pixelOffset"/> and <paramref name="pixelLength"/> say where uncompressed pixel data is
-    /// in the file; negative when that is not known. <paramref name="simulationCreatorSeen"/> is set by the fast reader,
-    /// which never puts private elements in the data set, when it met the simulation private creator.
+    /// in the file; negative when that is not known. <paramref name="simulationCreatorSeen"/> and <paramref name="reconstruction"/> are
+    /// set by the fast reader, which never puts private elements in the data set: it met the simulation private creator, and the
+    /// reconstruction it found in a private block (<see cref="PrivateReconstruction"/>). A data set read by fo-dicom has its private
+    /// elements, so both are found in it.
     /// </summary>
     internal static DicomHeader BuildHeader(string path, DicomDataset ds, string? metaSopClass, DicomTransferSyntax syntax, bool hasPixelData,
-        long pixelOffset, long pixelLength, bool simulationCreatorSeen = false)
+        long pixelOffset, long pixelLength, bool simulationCreatorSeen = false, string? reconstruction = null)
     {
         var sop = Text(ds, DicomTag.SOPClassUID) ?? metaSopClass ?? string.Empty;
         var hasImage = hasPixelData || ds.Contains(DicomTag.Rows);
@@ -183,7 +185,7 @@ public static class DicomFileReader
             BodyPartThickness = DicomTagMap.Number(ds, DicomTag.BodyPartThickness),
             Radionuclide = Radionuclide(ds),
             AdministeredActivity = DicomTagMap.Read(ds, "Administered activity"),
-            Image = hasImage ? ImageInfo(ds) : null,
+            Image = hasImage ? ImageInfo(ds, reconstruction ?? PrivateReconstruction.Of(ds)) : null,
             NativePixels = hasImage ? NativePixelsOf(ds, syntax, pixelOffset, pixelLength) : null,
         };
     }
@@ -214,7 +216,7 @@ public static class DicomFileReader
             SamplesPerPixel: Int(ds, DicomTag.SamplesPerPixel) ?? 1);
     }
 
-    private static DicomImageInfo ImageInfo(DicomDataset ds)
+    private static DicomImageInfo ImageInfo(DicomDataset ds, string? reconstruction)
     {
         var spacing = Doubles(ds, DicomTag.PixelSpacing) ?? Doubles(ds, DicomTag.ImagerPixelSpacing);
         return new DicomImageInfo(
@@ -235,13 +237,16 @@ public static class DicomFileReader
             WindowCentre: DicomTagMap.Number(ds, DicomTag.WindowCenter),
             WindowWidth: DicomTagMap.Number(ds, DicomTag.WindowWidth),
             BurnedInAnnotation: Text(ds, DicomTag.BurnedInAnnotation),
-            Technique: Technique(ds))
+            Technique: Technique(ds, reconstruction))
         {
             PatientOrientation = Text(ds, DicomTag.PatientOrientation),
         };
     }
 
-    /// <summary>Technique values shown in the viewer and kept by <see cref="DicomAnonymiser"/>.</summary>
+    /// <summary>
+    /// Technique values shown in the viewer and kept by <see cref="DicomAnonymiser"/>. <see cref="Technique"/> adds one more,
+    /// <see cref="PrivateReconstruction.TechniqueName"/>, from a private block.
+    /// </summary>
     internal static readonly (string Name, DicomTag Tag)[] TechniqueTags =
     {
         ("kVp", DicomTag.KVP),
@@ -261,11 +266,13 @@ public static class DicomFileReader
         ("Field strength", DicomTag.MagneticFieldStrength),
     };
 
-    private static IReadOnlyDictionary<string, string> Technique(DicomDataset ds)
+    /// <summary>The technique values of <paramref name="ds"/>, plus the private-block reconstruction ("SAFIRE2 3") when there is one.</summary>
+    private static IReadOnlyDictionary<string, string> Technique(DicomDataset ds, string? reconstruction)
     {
         var d = new Dictionary<string, string>();
         foreach (var (name, tag) in TechniqueTags)
             if (Text(ds, tag) is { Length: > 0 } v) d[name] = v;
+        if (reconstruction is { Length: > 0 }) d[PrivateReconstruction.TechniqueName] = reconstruction;
         return d;
     }
 

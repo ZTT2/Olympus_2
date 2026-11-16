@@ -167,4 +167,78 @@ public class DicomFileReaderTests
         Assert.False(h.IsLossy);
         Assert.False(string.IsNullOrEmpty(h.TransferSyntaxName));
     }
+
+    // ------------------------------------------------------------------ reconstruction in a private block (plan step 5.9h)
+
+    private static string WriteSiemens(TempFolder t, string name = "siemens.dcm", byte block = 0x10, bool withMethod = true,
+        bool withStrength = true, DicomTransferSyntax? syntax = null)
+    {
+        var ds = SiemensReconstructionFixture.With(SyntheticDicom.CtSlice(size: 16, spacing: 0.5), block, withMethod, withStrength);
+        if (syntax is not null) ds = new FellowOakDicom.Imaging.Codec.DicomTranscoder(ds.InternalTransferSyntax, syntax).Transcode(ds);
+        var path = t.File(name);
+        new DicomFile(ds).Save(path);
+        return path;
+    }
+
+    private static IReadOnlyDictionary<string, string> TechniqueOf(string path) => DicomFileReader.Read(path).Header!.Image!.Technique;
+
+    [Fact]
+    public void A_siemens_image_reads_its_reconstruction_method_and_strength_by_creator_and_offset()
+    {
+        using var t = new TempFolder();
+        var technique = TechniqueOf(WriteSiemens(t));
+        Assert.Equal(SiemensReconstructionFixture.Kernel, technique["Kernel"]);
+        Assert.Equal(SiemensReconstructionFixture.Expected, technique[PrivateReconstruction.TechniqueName]);
+        // Any creator slot: the block in (0029,0012), with another Siemens block (offset 0x11 too) in (0029,0010).
+        Assert.Equal(SiemensReconstructionFixture.Expected, TechniqueOf(WriteSiemens(t, "slot-12.dcm", block: 0x12))[PrivateReconstruction.TechniqueName]);
+        Assert.Equal(SiemensReconstructionFixture.Method, TechniqueOf(WriteSiemens(t, "no-strength.dcm", withStrength: false))[PrivateReconstruction.TechniqueName]);
+    }
+
+    [Fact]
+    public void An_fbp_image_has_no_reconstruction_value()
+    {
+        using var t = new TempFolder();
+        // The go.Top's topogram: the creator and nothing at the two offsets.
+        Assert.False(TechniqueOf(WriteSiemens(t, withMethod: false, withStrength: false)).ContainsKey(PrivateReconstruction.TechniqueName));
+        // A strength without a method says nothing.
+        Assert.False(TechniqueOf(WriteSiemens(t, "strength-only.dcm", withMethod: false)).ContainsKey(PrivateReconstruction.TechniqueName));
+        Assert.False(TechniqueOf(WriteCt(t)).ContainsKey(PrivateReconstruction.TechniqueName));
+    }
+
+    [Fact]
+    public void An_implicit_vr_siemens_image_read_by_fo_dicom_gives_the_same_reconstruction()
+    {
+        using var t = new TempFolder();
+        var path = WriteSiemens(t, "implicit.dcm", syntax: DicomTransferSyntax.ImplicitVRLittleEndian);
+        Assert.Null(FastHeaderReader.TryRead(path, decode: false, out _));
+        Assert.Equal(SiemensReconstructionFixture.Expected, TechniqueOf(path)[PrivateReconstruction.TechniqueName]);
+    }
+
+    [Theory]
+    [InlineData("UL", new byte[] { 3, 0, 0, 0 }, "3")]
+    [InlineData("US", new byte[] { 2, 0 }, "2")]
+    [InlineData("UN", new byte[] { 5, 0, 0, 0 }, "5")]
+    [InlineData("UN", new byte[] { (byte)'4', (byte)' ' }, "4")]
+    [InlineData("OB", new byte[] { 3, 0, 0, 0 }, null)]
+    public void The_strength_is_read_from_a_binary_number(string vr, byte[] value, string? expected) =>
+        Assert.Equal(expected, PrivateReconstruction.StrengthText(vr, value));
+
+    [Theory]
+    [InlineData("IS", "3 ", "3")]
+    [InlineData("DS", "2.5", "2.5")]
+    [InlineData("PN", "3", null)]
+    public void The_strength_is_read_from_text(string vr, string text, string? expected) =>
+        Assert.Equal(expected, PrivateReconstruction.StrengthText(vr, text));
+
+    [Theory]
+    [InlineData("LO", "SAFIRE2 ", "SAFIRE2")]
+    [InlineData("LO", "", null)]
+    [InlineData("LO", "SAF\u00cdRE", null)]
+    [InlineData("UL", "SAFIRE2", null)]
+    public void The_method_is_plain_ascii_text(string vr, string text, string? expected) =>
+        Assert.Equal(expected, PrivateReconstruction.MethodText(vr, text));
+
+    [Fact]
+    public void A_method_whose_vr_was_lost_is_read_from_its_bytes() =>
+        Assert.Equal("ADMIRE", PrivateReconstruction.MethodText("UN", "ADMIRE\0\0"u8));
 }

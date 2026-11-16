@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Olympus_2.Services.Dicom;
 using Xunit;
 
@@ -83,8 +84,18 @@ public class TechniqueFormatTests
     {
         Assert.Equal("kVp", TechniqueFormat.CornerOrder[0]);
         Assert.Equal(
-            new[] { "kVp", "mA", "Exposure (mAs)", "Sequence", "TR", "TE", "TI", "Flip angle", "Kernel", "Slice thickness", "CTDIvol", "Pitch", "FOV", "Field strength", "Coil" },
+            new[] { "kVp", "mA", "Exposure (mAs)", "Sequence", "TR", "TE", "TI", "Flip angle", "Kernel", "Reconstruction", "Slice thickness", "CTDIvol", "Pitch", "FOV", "Field strength", "Coil" },
             TechniqueFormat.CornerOrder);
+    }
+
+    [Fact]
+    public void The_reconstruction_is_the_line_after_the_kernel_with_no_caption()
+    {
+        var order = TechniqueFormat.CornerOrder.ToList();
+        Assert.Equal(order.IndexOf("Kernel") + 1, order.IndexOf("Reconstruction"));
+        Assert.Equal("SAFIRE2 3", TechniqueFormat.Corner("Reconstruction", "SAFIRE2 3"));
+        Assert.Equal("SAFIRE2 3", TechniqueFormat.Value("Reconstruction", "SAFIRE2 3"));
+        Assert.Equal("Br40f", TechniqueFormat.Corner("Kernel", "Br40f"));
     }
 
     private static void WithCulture(CultureInfo culture, Action body)

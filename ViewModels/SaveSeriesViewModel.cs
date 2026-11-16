@@ -137,8 +137,8 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     public string DialogTitle => _context is null ? "Save to unit" : "Add image series";
 
     public string Subtitle =>
-        "Each series is anonymised before it is saved: patient details, institution and private tags are removed; dates, " +
-        "technique and device are kept. Imported files are not changed.";
+        "Each series is anonymised before it is saved: patient details, institution and private tags are removed (except the " +
+        "scanner's reconstruction method and strength); dates, technique and device are kept. Imported files are not changed.";
 
     public ObservableCollection<SaveSeriesRow> Rows { get; } = new();
     public IReadOnlyList<Sites> Sites { get; }

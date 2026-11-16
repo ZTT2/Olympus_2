@@ -112,7 +112,7 @@ public class AnonymiserTests
     }
 
     [Fact]
-    public void Private_tags_are_removed()
+    public void Private_tags_are_removed_except_siemens_reconstruction_method_and_strength()
     {
         var source = Identified();
         var creator = DicomDictionary.Default.GetPrivateCreator("ACME 1.0");
@@ -121,7 +121,44 @@ public class AnonymiserTests
         Assert.Contains(source, i => i.Tag.IsPrivate);
         var result = new DicomAnonymiser("PHANTOM").Anonymise(source);
         Assert.DoesNotContain(result, i => i.Tag.IsPrivate);
+
+        // D102 (Q22): Siemens' creator, method and strength are kept, in whichever slot; nothing else of that block or any other.
+        foreach (var block in new byte[] { 0x10, 0x12 })
+        {
+            var siemens = new DicomAnonymiser("PHANTOM").Anonymise(SiemensReconstructionFixture.With(Identified(), block));
+            Assert.Equal(new[] { Tag(block, 0), Tag(block, SiemensReconstructionFixture.MethodOffset), Tag(block, SiemensReconstructionFixture.StrengthOffset) },
+                PrivateTags(siemens));
+            Assert.Equal(SiemensReconstructionFixture.Expected, PrivateReconstruction.Of(siemens));
+        }
     }
+
+    [Fact]
+    public void A_kept_siemens_method_that_holds_patient_text_is_removed_and_reported()
+    {
+        var anonymiser = new DicomAnonymiser("PHANTOM");
+        var result = anonymiser.Anonymise(SiemensReconstructionFixture.With(Identified(), method: "SAFIRE2 " + SyntheticDicom.PatientId));
+        Assert.Equal(new[] { Tag(0x10, 0), Tag(0x10, SiemensReconstructionFixture.StrengthOffset) }, PrivateTags(result));
+        Assert.Contains(anonymiser.LeftoverHits, h => h.Contains("(0029,1011)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Preview_lists_siemens_reconstruction_elements_as_kept_and_the_rest_of_the_block_as_removed()
+    {
+        var changes = new DicomAnonymiser("PHANTOM").Preview(SiemensReconstructionFixture.With(Identified())).Changes;
+        Assert.Contains(changes, c => c.Field == "Private creator (0029,0010)" && c.Action == "Kept");
+        Assert.Contains(changes, c => c.Field == "Reconstruction method (0029,1011)" && c.Action == "Kept");
+        Assert.Contains(changes, c => c.Field == "Reconstruction strength (0029,1043)" && c.Action == "Kept");
+        Assert.Contains(changes, c => c.Field.Contains("(0029,1010", StringComparison.OrdinalIgnoreCase) && c.Action == "Removed");
+        Assert.Contains(changes, c => c.Field.Contains("(0029,1111", StringComparison.OrdinalIgnoreCase) && c.Action == "Removed");
+        Assert.Contains(changes, c => c.Field.Contains("(0009,1011", StringComparison.OrdinalIgnoreCase) && c.Action == "Removed");
+    }
+
+    /// <summary>"(0029,bboo)" for offset <paramref name="offset"/> of block <paramref name="block"/>; offset 0 is the creator slot.</summary>
+    private static string Tag(byte block, byte offset) =>
+        offset == 0 ? $"(0029,{block:X4})" : $"(0029,{SiemensReconstructionFixture.Element(block, offset):X4})";
+
+    private static string[] PrivateTags(DicomDataset ds) =>
+        ds.Where(i => i.Tag.IsPrivate).Select(i => $"({i.Tag.Group:X4},{i.Tag.Element:X4})").Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
     public void Test_series_name_is_PHANTOM_and_artifact_is_ANON()
