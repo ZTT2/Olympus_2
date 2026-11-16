@@ -58,6 +58,8 @@ public static class TestEnvironment
         Olympus_2.ViewModels.Simulation.StudyScreenViewModel.PreviewOnOpen = false;
         // ... nor after a set-up change (T2): a Draft test's change would start a real Preview job that a cache test could see.
         Olympus_2.ViewModels.Simulation.StudyScreenViewModel.AutoPreviewAllowed = false;
+        // No real GPU behind the default tests (Settings › Compute and acquisitions probe it): "no adapter"; ComputeSetupTests swap in fakes.
+        Olympus_2.Services.Simulation.ComputeSetup.Probe = () => null;
 
         // A test database is thrown away, so a commit need not wait for the disk (SQLite's default does).
         Db.TestConnectionPragma = "PRAGMA synchronous = OFF";

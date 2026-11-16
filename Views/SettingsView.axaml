@@ -222,6 +222,29 @@
                                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                                            Text="Studies open in this workspace. The Workspace menu in a study's header changes it too (Ctrl+Shift+L)." />
 
+                                <!-- Compute: where acquisitions run on this computer, and the GPU's state -->
+                                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGap}" Text="COMPUTE" />
+                                <Rectangle Classes="HDivider" />
+                                <ComboBox x:Name="ComputeChoiceBox" HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                                          shadUi:ControlAssist.Label="Compute" AutomationProperties.Name="Compute"
+                                          ItemsSource="{Binding ComputeChoices}" SelectedItem="{Binding ComputeChoice}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ComputeOption">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ComputeChoiceDescription}" />
+                                <TextBlock x:Name="GpuStatus" Classes="Body" TextWrapping="Wrap" Text="{Binding GpuStatusText}" />
+                                <Button x:Name="TryGpuAgainButton" Classes="Outline" HorizontalAlignment="Left"
+                                        IsVisible="{Binding CanTryGpuAgain}" Command="{Binding TryGpuAgainCommand}"
+                                        ToolTip.Tip="Check the GPU again and use it under Auto if it works">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="RefreshCw" />
+                                        <TextBlock Text="Try the GPU Again" />
+                                    </StackPanel>
+                                </Button>
+
                                 <!-- Storage: this computer's simulation cache (never backed up) -->
                                 <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGap}" Text="SIMULATION CACHE" />
                                 <Rectangle Classes="HDivider" />

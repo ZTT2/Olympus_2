@@ -69,6 +69,8 @@
     <ItemGroup>
         <!-- The phantom-simulation library (used by the app's simulation services and DICOM writer from Phase 3). -->
         <ProjectReference Include="Olympus.Simulation\Olympus.Simulation.csproj" />
+        <!-- Its GPU back end (Phase 7): the app builds the session's GPU in Services/Simulation/ComputeSetup.cs. -->
+        <ProjectReference Include="Olympus.Simulation.Gpu\Olympus.Simulation.Gpu.csproj" />
     </ItemGroup>
 
 

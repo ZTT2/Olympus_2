@@ -82,14 +82,22 @@ public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache
     /// <inheritdoc />
     public void Dispose() => (cache as IDisposable)?.Dispose();
 
-    private readonly OperatorSet _operators = ComputeResolver.Resolve(options);
+    /// <summary>
+    /// The operators, resolved on the first run (on the job's thread: resolving may probe the GPU, which must not block the UI);
+    /// until then the run counts as a CPU one, so a Preview waits rather than competing with it.
+    /// </summary>
+    private OperatorSet? _operators;
 
     /// <inheritdoc />
-    public ComputeBackend Backend => _operators.ForwardProjector.Backend;
+    public ComputeBackend Backend => Volatile.Read(ref _operators)?.ForwardProjector.Backend ?? ComputeBackend.Cpu;
 
     /// <inheritdoc />
-    public CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken) =>
-        new CtAcquisitionPipeline(_operators, cache, options.MaxThreads).Run(request, progress, cancellationToken);
+    public CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken)
+    {
+        OperatorSet operators = Volatile.Read(ref _operators) ?? ComputeResolver.Resolve(options);
+        Volatile.Write(ref _operators, operators);
+        return new CtAcquisitionPipeline(operators, cache, options.MaxThreads).Run(request, progress, cancellationToken);
+    }
 }
 
 /// <summary>An <see cref="IProgress{T}"/> that calls back on the reporting thread (System.Progress posts to a captured context instead).</summary>

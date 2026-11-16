@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <!-- GPU back end of the phantom simulation (real members arrive in a later phase). -->
+    <!-- GPU back end of the phantom simulation: IGpuDevice on WebGPU (Dawn via WebGPUSharp, plan decision P11), WGSL shaders, GPU operators. -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
@@ -9,5 +9,21 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Olympus.Simulation\Olympus.Simulation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Dawn (pinned, P11); its natives come from runtimes/<rid>/native in the app folder (GPU on win-x64 and osx-arm64). -->
+        <PackageReference Include="WebGPUSharp" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Lets the test project drive internal seams (the shader loader, the operators' fallback). -->
+        <InternalsVisibleTo Include="Olympus.Simulation.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- WGSL compute shaders, loaded by name (ShaderSource). -->
+        <None Remove="Shaders\*.wgsl" />
+        <EmbeddedResource Include="Shaders\*.wgsl" LogicalName="Olympus.Simulation.Gpu.Shaders.%(Filename)%(Extension)" />
     </ItemGroup>
 </Project>
