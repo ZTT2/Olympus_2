@@ -14,9 +14,10 @@
          Primary → Scatter → Detector → Noise → Reconstruct → Image), each node with its status (icon + word), key value and stage preview,
          and job progress on the nodes during a run; under it the study browser rail, the image (the preview pane beside the viewer
          until a reconstruction exists, the job strip under them) over the drawer (Reconstructions · Ground truth · Details, resizable,
-         under the image's column only), and the selected node's inspector beside the graph and the canvas at the workspace's full height.
+         under the image's column only), and the selected node's inspector beside them at the canvas's full height (the graph keeps the
+         window's width: eight nodes in less would break their titles at 1366 × 768).
          Focus Image hides everything but the image, which then fills the canvas. -->
-    <Grid x:Name="WorkspaceBody" RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}" ColumnSpacing="{DynamicResource SpaceMd}">
+    <Grid x:Name="WorkspaceBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
         <Border x:Name="GraphPanel" Classes="Panel" IsVisible="{Binding Study.ShowsSideColumns}">
             <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource InsetRowPadding}" RowSpacing="{DynamicResource SpaceSm}">
                 <!-- The canvas toolbar: Preview Image (Outline, Draft only), Auto Preview, and the Inspector toggle -->
@@ -95,8 +96,8 @@
             </Grid>
         </Border>
 
-        <!-- The study browser rail · the image (the Image node at full size) over the drawer (the drawer under the image only) -->
-        <Grid x:Name="CanvasBody" Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <!-- The study browser rail · the image (the Image node at full size) over the drawer (under the image only) · the inspector -->
+        <Grid x:Name="CanvasBody" Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <Panel x:Name="BrowserColumn" IsVisible="{Binding Study.ShowsSideColumns}">
                 <panels:StudyBrowser DataContext="{Binding Study}" />
             </Panel>
@@ -137,17 +138,16 @@
                     </TabControl>
                 </Border>
             </Grid>
+            <!-- The inspector beside the image and the drawer, the canvas's full height -->
+            <Panel x:Name="InspectorColumn" Grid.Column="2">
+                <Panel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsInspectorOpen" />
+                        <Binding Path="Study.ShowsSideColumns" />
+                    </MultiBinding>
+                </Panel.IsVisible>
+                <local:PipelineInspector x:Name="Inspector" />
+            </Panel>
         </Grid>
-
-        <!-- The inspector beside the graph and the canvas, the workspace's full height -->
-        <Panel x:Name="InspectorColumn" Grid.Column="1" Grid.RowSpan="2">
-            <Panel.IsVisible>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsInspectorOpen" />
-                    <Binding Path="Study.ShowsSideColumns" />
-                </MultiBinding>
-            </Panel.IsVisible>
-            <local:PipelineInspector x:Name="Inspector" />
-        </Panel>
     </Grid>
 </UserControl>

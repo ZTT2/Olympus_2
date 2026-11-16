@@ -215,8 +215,8 @@ public class StudyScreenLayoutTests
     }
 
     /// <summary>
-    /// The Pipeline inspector (lead check W1): beside the graph and the canvas at the workspace's full height (the drawer sits under the
-    /// image only), its scroll viewer ends inside the window, and the Reconstruct node's KernelPicker is whole across and reachable with
+    /// The Pipeline inspector (lead check W1): beside the image and the drawer at the canvas's full height under the graph (the drawer
+    /// sits under the image only), its scroll viewer ends inside the window, and the Reconstruct node's KernelPicker is whole across and reachable with
     /// the inspector's own scroll bar, never cut off by the window. (The Siemens-style picker is taller than the inspector at both sizes,
     /// so it scrolls at 2277 × 1280 too.)
     /// </summary>
@@ -241,9 +241,9 @@ public class StudyScreenLayoutTests
             var column = BoundsIn(workspace.GetVisualDescendants().OfType<Panel>().Single(c => c.Name == "InspectorColumn"), window);
             var drawer = BoundsIn(workspace.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "Drawer"), window);
             var graph = BoundsIn(workspace.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "GraphPanel"), window);
-            Assert.True(column.Top <= graph.Top + 1, $"{where}: the inspector starts at {column.Top:0}, below the graph's top {graph.Top:0}");
+            var canvas = BoundsIn(workspace.GetVisualDescendants().OfType<Grid>().Single(c => c.Name == "ImageAndDrawer"), window);
+            Assert.True(column.Top >= graph.Bottom - 0.5 && column.Top <= canvas.Top + 1, $"{where}: the inspector starts at {column.Top:0}, not beside the image ({canvas.Top:0})");
             Assert.True(column.Bottom >= drawer.Bottom - 1, $"{where}: the inspector ends at {column.Bottom:0}, above the drawer's bottom {drawer.Bottom:0}");
-            Assert.True(graph.Right <= column.Left + 0.5, $"{where}: the graph ({graph.Left:0}–{graph.Right:0}) runs under the inspector ({column.Left:0})");
             Assert.True(drawer.Right <= column.Left + 0.5, $"{where}: the drawer ({drawer.Left:0}–{drawer.Right:0}) runs under the inspector ({column.Left:0})");
 
             var scroll = workspace.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "InspectorScroll");
