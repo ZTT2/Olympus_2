@@ -81,16 +81,16 @@ public static class FanToParallelRebinning
     /// <summary>One merged sample in γ (radians) and the fan rays it is read from.</summary>
     private sealed record Sample(double GammaRad, List<Tap> Taps);
 
-    /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>.</summary>
-    public static ParallelSinogram Rebin(Sinogram fan, FanBeamGeometry geometry, int maxThreads = 0, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// The rebinner's linear weights for <paramref name="geometry"/> (its channels, pitch, offset and views): the one place they are
+    /// built, so <see cref="Rebin"/> and any model of its noise or blur read the same taps.
+    /// </summary>
+    public static FanToParallelTaps Taps(FanBeamGeometry geometry)
     {
-        ArgumentNullException.ThrowIfNull(fan);
         ArgumentNullException.ThrowIfNull(geometry);
-        if (fan.Channels != geometry.Channels || fan.Views != geometry.ViewsPerRotation)
-            throw new ArgumentException("The sinogram does not match the geometry's views and channels.", nameof(fan));
-        double r = geometry.SourceToIsocentreMm, dGamma = geometry.ChannelPitchRad, dBeta = 2.0 * Math.PI / fan.Views;
+        double r = geometry.SourceToIsocentreMm, dGamma = geometry.ChannelPitchRad, dBeta = 2.0 * Math.PI / geometry.ViewsPerRotation;
         List<Sample> merged = MergedSamples(geometry, dBeta);
-        bool interleaved = merged.Count > fan.Channels;
+        bool interleaved = merged.Count > geometry.Channels;
         double ds = interleaved ? r * dGamma / 2.0 : r * dGamma;
         double gammaEdge = Math.Min(Math.Abs(merged[0].GammaRad), Math.Abs(merged[^1].GammaRad));
         int half = (int)Math.Floor(r * Math.Sin(gammaEdge) / ds);
@@ -111,13 +111,26 @@ public static class FanToParallelRebinning
             foreach (Tap t in merged[k0 + 1].Taps) taps.Add(t with { Weight = t.Weight * f });
         }
         tapStart[bins] = taps.Count;
-        int[] tapChannel = taps.Select(t => t.Channel).ToArray();
-        double[] tapAddend = taps.Select(t => t.ViewAddend).ToArray();
-        double[] tapWeight = taps.Select(t => t.Weight).ToArray();
+        return new FanToParallelTaps(bins, ds, geometry.ViewsPerRotation, geometry.Channels, tapStart,
+            taps.Select(t => t.Channel).ToArray(), taps.Select(t => t.ViewAddend).ToArray(), taps.Select(t => t.Weight).ToArray());
+    }
 
-        int views = fan.Views, parViews = views % 2 == 0 ? views / 2 : views;
-        double viewStep = Math.PI / parViews / dBeta; // fan views per parallel view (1 for an even view count)
-        var par = new ParallelSinogram(fan.RowZMm, parViews, bins, ds, Math.PI / 2.0);
+    /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>.</summary>
+    public static ParallelSinogram Rebin(Sinogram fan, FanBeamGeometry geometry, int maxThreads = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fan);
+        ArgumentNullException.ThrowIfNull(geometry);
+        if (fan.Channels != geometry.Channels || fan.Views != geometry.ViewsPerRotation)
+            throw new ArgumentException("The sinogram does not match the geometry's views and channels.", nameof(fan));
+        FanToParallelTaps w = Taps(geometry);
+        int bins = w.Bins;
+        double ds = w.BinSpacingMm;
+        int[] tapStart = w.Start, tapChannel = w.Channel;
+        double[] tapAddend = w.ViewAddend, tapWeight = w.Weight;
+
+        int views = fan.Views, parViews = w.ParallelViews;
+        double viewStep = w.ViewStep; // fan views per parallel view (1 for an even view count)
+        var par = new ParallelSinogram(fan.RowZMm, parViews, bins, ds, FanToParallelTaps.FirstAngleRad);
         var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
         Parallel.For(0, fan.RowZMm.Count * parViews, po, rv =>
         {
@@ -170,4 +183,71 @@ public static class FanToParallelRebinning
     }
 
     private static int Mod(int a, int n) => ((a % n) + n) % n;
+}
+
+/// <summary>
+/// The linear weights of <see cref="FanToParallelRebinning"/> for one geometry (<see cref="FanToParallelRebinning.Taps"/>): parallel
+/// sample (view j, bin i) = Σ over taps t of bin i of weight_t · fan(row, β, channel_t), with the fan read linearly in β at fan-view
+/// position j·<see cref="ViewStep"/> + addend_t (wrapping over the turn). Each bin's taps are <see cref="TapStart"/>[i] up to
+/// <see cref="TapStart"/>[i + 1].
+/// </summary>
+public sealed class FanToParallelTaps
+{
+    /// <summary>θ of parallel view 0, radians (the half turn starts at π/2).</summary>
+    public const double FirstAngleRad = Math.PI / 2.0;
+
+    internal FanToParallelTaps(int bins, double binSpacingMm, int fanViews, int channels, int[] start, int[] channel, double[] viewAddend, double[] weight)
+    {
+        Bins = bins;
+        BinSpacingMm = binSpacingMm;
+        FanViews = fanViews;
+        Channels = channels;
+        ParallelViews = fanViews % 2 == 0 ? fanViews / 2 : fanViews;
+        ViewStep = Math.PI / ParallelViews / (2.0 * Math.PI / fanViews);
+        Start = start;
+        Channel = channel;
+        ViewAddend = viewAddend;
+        Weight = weight;
+    }
+
+    /// <summary>Bins per parallel view.</summary>
+    public int Bins { get; }
+
+    /// <summary>Parallel bin spacing Δs at the isocentre, mm (half the channel pitch there with a quarter-detector offset).</summary>
+    public double BinSpacingMm { get; }
+
+    /// <summary>Fan views per rotation.</summary>
+    public int FanViews { get; }
+
+    /// <summary>Channels per fan view.</summary>
+    public int Channels { get; }
+
+    /// <summary>Parallel views over the half turn: N/2 for an even number N of fan views, else N.</summary>
+    public int ParallelViews { get; }
+
+    /// <summary>Fan views per parallel view (1 for an even fan view count, ½ for an odd one).</summary>
+    public double ViewStep { get; }
+
+    /// <summary>Index of each bin's first tap (length <see cref="Bins"/> + 1).</summary>
+    public IReadOnlyList<int> TapStart => Start;
+
+    /// <summary>Fan channel of each tap.</summary>
+    public IReadOnlyList<int> TapChannel => Channel;
+
+    /// <summary>Fan-view position addend of each tap, in fan views.</summary>
+    public IReadOnlyList<double> TapViewAddend => ViewAddend;
+
+    /// <summary>Weight of each tap (a bin's weights sum to 1).</summary>
+    public IReadOnlyList<double> TapWeight => Weight;
+
+    /// <summary>s of bin 0, mm.</summary>
+    public double FirstBinMm => -(Bins - 1) / 2.0 * BinSpacingMm;
+
+    internal int[] Start { get; }
+
+    internal int[] Channel { get; }
+
+    internal double[] ViewAddend { get; }
+
+    internal double[] Weight { get; }
 }

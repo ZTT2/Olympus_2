@@ -80,7 +80,10 @@ public static partial class SimulationJobs
             var fingerprint = result.Fingerprint.ToJson();
             var slices = result.Volume.SliceCount;
             var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
-                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder) { Dose = dose };
+                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder)
+            {
+                Dose = dose, ImageComments = result.Fingerprint.ReconKernel?.ImageComments,
+            };
             var written = await DicomSimulationWriter.WriteAsync(request,
                 new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
                 token).ConfigureAwait(false);

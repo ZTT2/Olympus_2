@@ -1,4 +1,5 @@
 using Olympus.Simulation.Numerics;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
 
 namespace Olympus.Simulation.Physics.Ct;
 
@@ -24,7 +25,7 @@ public static class RampFilter
     }
 
     /// <summary>The real frequency response Δs·H(f)·W(f) on the padded FFT grid (length <see cref="PaddedLength"/>).</summary>
-    public static double[] Response(int bins, double binSpacingMm, FbpKernel kernel)
+    public static double[] Response(int bins, double binSpacingMm, IKernelWindow kernel)
     {
         ArgumentNullException.ThrowIfNull(kernel);
         int n = PaddedLength(bins);
@@ -51,7 +52,7 @@ public static class RampFilter
     }
 
     /// <summary>Filters every view of <paramref name="projections"/> with <paramref name="kernel"/>; returns a new sinogram (1/mm).</summary>
-    public static ParallelSinogram Apply(ParallelSinogram projections, FbpKernel kernel, int maxThreads = 0, CancellationToken cancellationToken = default)
+    public static ParallelSinogram Apply(ParallelSinogram projections, IKernelWindow kernel, int maxThreads = 0, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(projections);
         int bins = projections.Bins, n = PaddedLength(bins);

@@ -30,6 +30,12 @@ public sealed record SimulationDicomRequest(
 
     /// <summary>Dose and acquisition fields for every slice (plan 5.4b); null writes none of them.</summary>
     public SimulationDoseInfo? Dose { get; init; }
+
+    /// <summary>
+    /// Image Comments (0020,4000) for every slice, ASCII; null or blank writes none. A limited Siemens-style kernel puts its note here
+    /// (plan step 5.7e), e.g. "Br69 limited to MTF50 7.5 of 8.7 lp/cm".
+    /// </summary>
+    public string? ImageComments { get; init; }
 }
 
 /// <summary>
@@ -167,7 +173,16 @@ public static class DicomSimulationWriter
         if ((long)v.Columns * v.Rows * v.SliceCount != v.Hu.LongLength) throw new ArgumentException("The pixel count does not match the volume size.", nameof(r));
         if (!PatientPositions.Contains(r.PatientPosition)) throw new ArgumentException("Unknown patient position: " + r.PatientPosition, nameof(r));
         if (string.IsNullOrWhiteSpace(r.OutputFolder)) throw new ArgumentException("No output folder.", nameof(r));
+        // The writer sets no Specific Character Set, so the kernel name and the comments must be ASCII (the default repertoire).
+        if (!IsAscii(r.Kernel) || r.Kernel.Length > MaxShortStringLength)
+            throw new ArgumentException($"The kernel name must be ASCII and at most {MaxShortStringLength} characters (SH): {r.Kernel}", nameof(r));
+        if (r.ImageComments is { } comments && !IsAscii(comments)) throw new ArgumentException("Image Comments must be ASCII: " + comments, nameof(r));
     }
+
+    /// <summary>Longest Short String (SH) value, characters (PS3.5 6.2): Convolution Kernel is SH.</summary>
+    private const int MaxShortStringLength = 16;
+
+    private static bool IsAscii(string? s) => s is null || s.All(c => c is >= ' ' and <= '~');
 
     private static DicomDataset BuildSlice(SimulationDicomRequest r, Identifiers ids, DateTime whenUtc, int slice)
     {
@@ -214,6 +229,7 @@ public static class DicomSimulationWriter
         ds.AddOrUpdate(DicomTag.Exposure, Ds(Math.Round(r.Mas)));
         if (r.Dose is { } dose) AddDose(ds, dose);
         ds.AddOrUpdate(DicomTag.ConvolutionKernel, string.IsNullOrWhiteSpace(r.Kernel) ? "NONE" : r.Kernel);
+        if (!string.IsNullOrWhiteSpace(r.ImageComments)) ds.AddOrUpdate(DicomTag.ImageComments, r.ImageComments);
         ds.AddOrUpdate(DicomTag.ReconstructionDiameter, Ds(v.FieldOfViewMm));
         ds.AddOrUpdate(DicomTag.PatientPosition, r.PatientPosition);
         ds.AddOrUpdate(DicomTag.SliceThickness, Ds(v.SliceThicknessMm));

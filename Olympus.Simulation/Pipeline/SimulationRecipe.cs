@@ -145,8 +145,8 @@ public sealed record CtAcquisitionRequest
     /// <summary>The simulation recipe.</summary>
     public required SimulationRecipe Recipe { get; init; }
 
-    /// <summary>The reconstruction kernel.</summary>
-    public FbpKernel Kernel { get; init; } = FbpKernel.Standard;
+    /// <summary>The reconstruction kernel: a generic <see cref="FbpKernel"/> or a <see cref="Physics.Ct.ReconKernels.SiemensStyleKernel"/> (calibrated to the unit by the pipeline).</summary>
+    public Physics.Ct.ReconKernels.IReconKernel Kernel { get; init; } = FbpKernel.Standard;
 
     /// <summary>Display field of view, mm.</summary>
     public double FieldOfViewMm { get; init; } = Fbp.DefaultFieldOfViewMm;
