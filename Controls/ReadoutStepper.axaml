@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="320"
+             x:Class="Olympus_2.Controls.ReadoutStepper"
+             Focusable="True" IsTabStop="True">
+
+    <!-- A readout stepper (Instrument console, plan §3.0 and §3.10): a labelled spin control showing one set-up value as a large
+         readout with − and + beside it. The control itself takes the keyboard (arrows step, Page Up/Down step ×10, Home/End go to the
+         ends, Enter opens the readout's flyout when it has one); the two buttons are for the mouse and stay out of the Tab order. The
+         readout is a button when the stepper has a flyout (the kernel's opens the full KernelPicker). Read-only: the buttons hide, the
+         readout stays readable and reachable. The focus ring follows the keyboard focus. -->
+    <UserControl.Styles>
+        <Style Selector="controls|ReadoutStepper:focus-within Border#Frame">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border x:Name="Frame" BorderBrush="Transparent" BorderThickness="{DynamicResource TileActiveBorderThickness}"
+            CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource InsetRowPadding}">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBlock x:Name="LabelBlock" Grid.ColumnSpan="2" Classes="GroupLabel" TextWrapping="Wrap" />
+
+            <!-- The readout: plain, or a button that opens the flyout -->
+            <StackPanel x:Name="ReadoutPlain" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                <TextBlock x:Name="ReadoutValue" Classes="TileValue" VerticalAlignment="Bottom" />
+                <TextBlock x:Name="ReadoutUnit" Classes="Secondary" VerticalAlignment="Bottom" />
+            </StackPanel>
+            <Button x:Name="ReadoutButton" Grid.Row="1" Classes="Ghost" Height="NaN" IsTabStop="False" IsVisible="False"
+                    HorizontalAlignment="Left" HorizontalContentAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock x:Name="ButtonValue" Classes="TileValue" VerticalAlignment="Bottom" />
+                    <TextBlock x:Name="ButtonUnit" Classes="Secondary" VerticalAlignment="Bottom" />
+                    <LucideIcon Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <StackPanel x:Name="StepButtons" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                        VerticalAlignment="Center">
+                <Button x:Name="DecreaseButton" Classes="Outline IconButton" IsTabStop="False">
+                    <LucideIcon Kind="Minus" />
+                </Button>
+                <Button x:Name="IncreaseButton" Classes="Outline IconButton" IsTabStop="False">
+                    <LucideIcon Kind="Plus" />
+                </Button>
+            </StackPanel>
+
+            <TextBlock x:Name="DetailBlock" Grid.Row="2" Grid.ColumnSpan="2" Classes="Hint" TextWrapping="Wrap" IsVisible="False" />
+        </Grid>
+    </Border>
+</UserControl>

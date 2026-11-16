@@ -21,20 +21,26 @@ namespace Olympus_2.Tests.Simulation;
 /// the study screen's commands (<see cref="SimulationCommands"/>) through visible controls, the ⋯ menu and the Workspace
 /// menu in every state; the one viewer moves between workspaces without a workspace view staying alive.
 /// </summary>
-public class LayoutParityTests
+public partial class LayoutParityTests
 {
+    /// <summary>The workspaces whose arrangement is built (6A: the Ribbon console; 6B: the Instrument console, step 6.12d, and the others).</summary>
+    public static IReadOnlyList<SimulationLayout> BuiltLayouts { get; } = [SimulationLayout.Ribbon, SimulationLayout.Instrument];
+
     /// <summary>
-    /// The workspaces whose arrangement is built (6A: the Ribbon console; Phase 6B adds the other three) in every state, Complete
+    /// The workspaces whose arrangement is built (<see cref="BuiltLayouts"/>) in every state, Complete
     /// also with its files on this computer, without its raw data ("Raw data not on this computer") and without its reconstruction's
     /// folder ("Reconstruction files missing").
     /// </summary>
     public static TheoryData<SimulationLayout, SimulatedStudyState, string> Cases()
     {
         var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
-        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state, string.Empty);
-        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
-            data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Complete, condition);
-        data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Running, Queued);
+        foreach (var layout in BuiltLayouts)
+        {
+            foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(layout, state, string.Empty);
+            foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
+                data.Add(layout, SimulatedStudyState.Complete, condition);
+            data.Add(layout, SimulatedStudyState.Running, Queued);
+        }
         return data;
     }
 
@@ -81,9 +87,13 @@ public class LayoutParityTests
 
     /// <summary>
     /// The commands of the visible buttons outside the hosted viewer (its own ribbon is the viewer's, not the study
-    /// screen's) in every tab of the workspace's ribbon and side panel (a tab is one click away, as the ⋯ menu is), plus the
-    /// item view models of the two menus, whose flyouts are not in the headless visual tree.
+    /// screen's) in every tab of the workspace's ribbon and side panel (a tab is one click away, as the ⋯ menu is) and with each
+    /// of the study's side-panel tabs shown (the Instrument console's drawer opens on Ground Truth or Details: one named click),
+    /// plus the item view models of the two menus, whose flyouts are not in the headless visual tree.
     /// </summary>
+    /// <summary>The study's last side-panel tab (0 Set-up, 1 Reconstructions, 2 Ground truth, 3 Details).</summary>
+    private const int LastSidePanelTab = 3;
+
     private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study)
     {
         var reached = new HashSet<ICommand>(ReferenceEqualityComparer.Instance);
@@ -112,6 +122,15 @@ public class LayoutParityTests
             tabControl.SelectedIndex = before;
             Dispatcher.UIThread.RunJobs();
         }
+        var shownTab = study.SelectedSidePanelTab;
+        for (var tab = 0; tab <= LastSidePanelTab; tab++)
+        {
+            study.SelectedSidePanelTab = tab;
+            Dispatcher.UIThread.RunJobs();
+            Collect();
+        }
+        study.SelectedSidePanelTab = shownTab;
+        Dispatcher.UIThread.RunJobs();
         if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
             foreach (var command in MoreMenuCommands(view)) reached.Add(command);
         if (view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible)
@@ -145,7 +164,7 @@ public class LayoutParityTests
         var window = Show(view);
         try
         {
-            Assert.IsType<RibbonWorkspaceView>(view.WorkspaceView);
+            Assert.Equal(layout, Assert.IsAssignableFrom<WorkspaceViewModel>(view.WorkspaceView!.DataContext).Layout);
             var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
             var reached = Reached(view, study);
 

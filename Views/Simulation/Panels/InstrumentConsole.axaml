@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="1600"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.InstrumentConsole">
+
+    <!-- The Instrument console's Set-up (step 6.12d, plan §3.4 "Set-up as the console column"): Preview Image and Auto Preview, the
+         read-only note, the gantry schematic (ring stepper, scan plane), then readout steppers for the key values — kV, mAs, rotation
+         time (Technique), the default reconstruction's kernel (its readout opens the full KernelPicker, the Siemens-kernels addendum §3),
+         slice thickness and the scan plane — all bound to the study's own Set-up (no state here), then the shared Geometry, Detector,
+         Physics and Placement sections and the estimate. The blocks a recipe part names keep the Set-up panel's names, so a recipe part
+         scrolls to them. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}">
+        <StackPanel x:Name="PreviewControls" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsDraftStudy}">
+            <Button x:Name="PreviewImageButton" Classes="Outline" Command="{Binding PreviewImageCommand}"
+                    ToolTip.Tip="A fast, approximate slice of the set-up in about 2 s; never stored (Ctrl+P)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock Text="Preview Image" />
+                </StackPanel>
+            </Button>
+            <CheckBox x:Name="AutoPreviewBox" Content="Auto Preview" VerticalAlignment="Center" IsChecked="{Binding IsAutoPreview}"
+                      ToolTip.Tip="Runs Preview Image again 600 ms after each change (saved for your account)" />
+        </StackPanel>
+
+        <Border x:Name="SetupLockNote" Classes="Callout" IsVisible="{Binding IsSetupLocked}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding SetupLockText}" />
+                </Grid>
+                <Button x:Name="DuplicateToChangeButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding DuplicateCommand}"
+                        IsVisible="{Binding ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Duplicate to Change…" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="NoSetupText" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !HasSetup}"
+                   Text="{x:Static vm:StudyScreenViewModel.NoSetupText}" />
+
+        <StackPanel x:Name="Sections" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasSetup}">
+            <controls:GantrySchematic x:Name="Gantry" Steps="{Binding StageSteps}" StateText="{Binding Chip.Label}"
+                                      ScanPlaneZ="{Binding Setup.SliceCentre.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                      SliceThickness="{Binding Setup.SliceThickness.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                      LineBrush="{DynamicResource BorderColor}" AccentBrush="{DynamicResource AccentColor}"
+                                      DoneBrush="{DynamicResource SuccessColor}" FailedBrush="{DynamicResource ErrorColor}"
+                                      TextBrush="{DynamicResource ForegroundLeadColor}" RangeBrush="{DynamicResource AccentColor20}"
+                                      FontSize="{DynamicResource FontSizeCaption}" />
+
+            <!-- Technique as readouts (the Set-up panel's TechniqueSection: a recipe part's kV and mAs scroll here) -->
+            <Panel x:Name="TechniqueSection" Classes.SetupLocked="{Binding Setup.IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding Setup.IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="TECHNIQUE" />
+                    <Rectangle Classes="HDivider" />
+                    <ComboBox x:Name="PresetBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scan preset"
+                              AutomationProperties.Name="Scan preset" ItemsSource="{Binding Setup.PresetChoices}" SelectedItem="{Binding Setup.SelectedPreset}"
+                              IsHitTestVisible="{Binding Setup.IsEditable}" ToolTip.Tip="{Binding Setup.PresetTip}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ScanPresetChoice">
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" ToolTip.Tip="{Binding Tip}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <controls:ReadoutStepper x:Name="KvStepper" Label="{Binding Setup.Kv.Label}" Unit="{Binding Setup.Kv.Unit}"
+                                             Value="{Binding Setup.Kv.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                             Minimum="{Binding Setup.Kv.Min}" Maximum="{Binding Setup.Kv.Max}" IsReadOnly="{Binding Setup.IsLocked}"
+                                             SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.KvStep}" ToolTip.Tip="{Binding Setup.Kv.Hint}" />
+                    <controls:ReadoutStepper x:Name="MAsStepper" Label="{Binding Setup.MAs.Label}" Unit="{Binding Setup.MAs.Unit}"
+                                             Value="{Binding Setup.MAs.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                             Minimum="{Binding Setup.MAs.Min}" Maximum="{Binding Setup.MAs.Max}" IsReadOnly="{Binding Setup.IsLocked}"
+                                             SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.MAsStep}" ToolTip.Tip="{Binding Setup.MAs.Hint}" />
+                    <controls:ReadoutStepper x:Name="RotationStepper" Label="{Binding Setup.RotationTime.Label}" Unit="{Binding Setup.RotationTime.Unit}"
+                                             Value="{Binding Setup.RotationTime.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                             Minimum="{Binding Setup.RotationTime.Min}" Maximum="{Binding Setup.RotationTime.Max}"
+                                             IsReadOnly="{Binding Setup.IsLocked}" SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.RotationStep}"
+                                             ToolTip.Tip="{Binding Setup.RotationTime.Hint}" />
+                    <ComboBox x:Name="BowtieBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Bowtie filter"
+                              AutomationProperties.Name="Bowtie filter" ItemsSource="{Binding Setup.Bowties}" SelectedItem="{Binding Setup.Bowtie}"
+                              IsHitTestVisible="{Binding Setup.IsEditable}" />
+                </StackPanel>
+            </Panel>
+
+            <!-- Default reconstruction: the kernel's resolution index as a readout stepper; the readout opens the full KernelPicker -->
+            <Panel x:Name="ReconstructionSection" Classes.SetupLocked="{Binding Setup.IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding Setup.IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="DEFAULT RECONSTRUCTION" />
+                    <Rectangle Classes="HDivider" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="FieldLabel" Text="Method" />
+                        <TextBlock x:Name="MethodText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Setup.MethodText}" />
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.ProtocolMethodText}" IsVisible="{Binding Setup.HasProtocolMethod}" />
+                    <Panel IsVisible="{Binding Setup.HasKernelPicker}">
+                        <controls:ReadoutStepper x:Name="KernelStepper" Label="Kernel" ValueText="{Binding Setup.Kernel}"
+                                                 Detail="{Binding Setup.KernelPicker.DecodeLine1}"
+                                                 Value="{Binding Setup.KernelPicker.Index}" Minimum="{Binding Setup.KernelPicker.MinIndex}"
+                                                 Maximum="{Binding Setup.KernelPicker.MaxIndex}" ShowsStepButtons="{Binding Setup.KernelPicker.IsSiemensStyle}"
+                                                 IsReadOnly="{Binding Setup.IsLocked}" SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.KernelIndexStep}"
+                                                 ToolTip.Tip="Steps the resolution index (arrows; Page Up/Down ×10); Enter or a click opens the KernelPicker">
+                            <controls:ReadoutStepper.ReadoutFlyout>
+                                <Flyout Placement="LeftEdgeAlignedTop" FlyoutPresenterClasses="Dropdown">
+                                    <Border Classes="DropdownSurface">
+                                        <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                            <panels:KernelPicker x:Name="ConsoleKernelPicker" Width="{DynamicResource InspectorWidth}"
+                                                                 DataContext="{Binding Setup.KernelPicker}" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Flyout>
+                            </controls:ReadoutStepper.ReadoutFlyout>
+                        </controls:ReadoutStepper>
+                    </Panel>
+                    <TextBlock x:Name="KernelUnavailable" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !Setup.HasKernelPicker}"
+                               Text="{Binding Setup.Kernel, StringFormat='Kernel: {0}'}" />
+                </StackPanel>
+            </Panel>
+
+            <!-- Slices: thickness and the scan plane (the gantry's side view follows it) -->
+            <Panel x:Name="SlicesSection" Classes.SetupLocked="{Binding Setup.IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding Setup.IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="SLICES" />
+                    <Rectangle Classes="HDivider" />
+                    <controls:ReadoutStepper x:Name="SliceStepper" Label="{Binding Setup.SliceThickness.Label}" Unit="{Binding Setup.SliceThickness.Unit}"
+                                             Value="{Binding Setup.SliceThickness.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                             Minimum="{Binding Setup.SliceThickness.Min}" Maximum="{Binding Setup.SliceThickness.Max}"
+                                             IsReadOnly="{Binding Setup.IsLocked}" SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.SliceStep}"
+                                             ToolTip.Tip="{Binding Setup.SliceThickness.Hint}" />
+                    <controls:ReadoutStepper x:Name="ScanPlaneStepper" Label="{Binding Setup.SliceCentre.Label}" Unit="{Binding Setup.SliceCentre.Unit}"
+                                             Value="{Binding Setup.SliceCentre.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
+                                             Minimum="{Binding Setup.SliceCentre.Min}" Maximum="{Binding Setup.SliceCentre.Max}"
+                                             IsReadOnly="{Binding Setup.IsLocked}" SmallChange="{x:Static ws:InstrumentWorkspaceViewModel.ScanPlaneStep}"
+                                             ToolTip.Tip="{Binding Setup.SliceCentre.Hint}" />
+                    <TextBlock x:Name="SliceRange" Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.SliceRangeText}" />
+                </StackPanel>
+            </Panel>
+
+            <panels:GeometrySection x:Name="GeometrySection" DataContext="{Binding Setup}" />
+            <panels:DetectorSection x:Name="DetectorSection" DataContext="{Binding Setup}" />
+            <panels:PhysicsSection x:Name="PhysicsSection" DataContext="{Binding Setup}" />
+            <panels:PlacementSection x:Name="PlacementSection" DataContext="{Binding Setup}" />
+
+            <!-- The estimate, as in the Set-up panel: time, raw data, compute and the instant CTDIvol -->
+            <StackPanel x:Name="Estimate" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="ESTIMATE" />
+                <Rectangle Classes="HDivider" />
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                      RowSpacing="{DynamicResource SpaceXs}">
+                    <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Time" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateTimeText}" />
+                    <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Raw data" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateRawText}" />
+                    <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Compute" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateComputeText}" />
+                    <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Dose" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding CtdiText}" />
+                </Grid>
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Approximate: the time comes from a short benchmark of this computer; the dose is a simulated CTDIvol, not a measurement." />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
