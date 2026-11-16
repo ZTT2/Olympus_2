@@ -37,6 +37,19 @@ public sealed record CtScatterOptions
     /// <summary>Fixed σ (coarse bins) instead of the history-adaptive one; null = adaptive.</summary>
     public double? FixedSigmaBins { get; init; }
 
+    /// <summary>
+    /// Smooth the ratio of the Monte Carlo to the kernel estimate of the same view (from its primary transmission, the unit's kernel
+    /// table) and multiply back by the kernel estimate, so the smoothing removes noise without blurring the structure the kernel model
+    /// already holds (the scatter's dip behind bone, its fall-off at the object's edge); needs the kernel table (<see cref="CtScatterSimulation.Run"/>).
+    /// </summary>
+    public bool RatioSmoothing { get; init; }
+
+    /// <summary>
+    /// Aspect of the smoothing: the σ of the stopping rule is applied as σ/√A across channel bins and σ·√A across row bins (the same
+    /// noise reduction for A ≥ 1, less blur across the channels, where inserts and bone put the scatter's structure); 1 = isotropic.
+    /// </summary>
+    public double RowSmoothingAspect { get; init; } = 1.0;
+
     /// <summary>Transport settings (forced-detection subset, batch size, threads, cut-off).</summary>
     public MonteCarloScatterOptions Transport { get; init; } = new();
 }
@@ -224,16 +237,19 @@ public static partial class CtScatterSimulation
     /// <summary>
     /// Scatter of <paramref name="grid"/> for <paramref name="geometry"/> with <paramref name="rows"/> rows of <paramref name="rowWidthMm"/>
     /// (at isocentre) centred on z = 0; <paramref name="spectrumAtFanAngle"/> gives the spectrum after the bowtie (e.g. CtBeam.AtFanAngle);
-    /// <paramref name="acceptance"/> gives each view's detector its anti-scatter grid (e.g. <see cref="GridAcceptance.For"/>; none when null).
+    /// <paramref name="acceptance"/> gives each view's detector its anti-scatter grid (e.g. <see cref="GridAcceptance.For"/>; none when null);
+    /// <paramref name="kernelTable"/> is the unit's kernel table for <see cref="CtScatterOptions.RatioSmoothing"/>, and
+    /// <paramref name="sliceThicknessMm"/> the reconstructed slice thickness the noise proxy averages over (0 = thin slices).
     /// </summary>
     public static CtScatterResult Run(TransportGrid grid, FanBeamGeometry geometry, int rows, double rowWidthMm, Func<double, XraySpectrum> spectrumAtFanAngle,
         ScatterResponse response, ulong seed, CtScatterOptions? options = null, Func<ArcScatterDetector, ScatterAcceptance>? acceptance = null,
-        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default, ScatterKernelTable? kernelTable = null, double sliceThicknessMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(spectrumAtFanAngle);
         CtScatterOptions o = options ?? new CtScatterOptions();
+        if (o.RatioSmoothing && kernelTable is null) throw new ArgumentException("Ratio smoothing needs the unit's kernel table.", nameof(kernelTable));
         if (o.SparseViews < 1 || o.BatchesPerRound < 2) throw new ArgumentOutOfRangeException(nameof(options), "At least one view and two batches per round.");
         var sparse = new FanBeamGeometry(geometry.SourceToIsocentreMm, geometry.SourceToDetectorMm, geometry.Channels, geometry.ChannelPitchRad,
             geometry.QuarterDetectorOffset, o.SparseViews, geometry.FocalSpotFwhmMm);
@@ -256,7 +272,8 @@ public static partial class CtScatterSimulation
                 spectrum = ScatterSpectrum.ByFanAngle(spectrumAtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, n1);
             }
             var mc = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance?.Invoke(det));
-            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(mc, det, sparse, o, seed, view, waterMuPerMm, cancellationToken);
+            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) =
+                RunView(mc, det, sparse, o, seed, view, waterMuPerMm, o.RatioSmoothing ? kernelTable : null, sliceThicknessMm / (rowWidthMm * o.RowsPerBin), cancellationToken);
             progress?.Report((view + 1.0) / o.SparseViews);
         }
         return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas, histories, proxies) { DetectorRows = rows };
@@ -274,11 +291,17 @@ public static partial class CtScatterSimulation
     private const double MmPerCm = 10.0;
 
     private static (double[] Map, double[] Transmission, double Sigma, long Histories, double ProxyHu) RunView(MonteCarloScatter mc, ArcScatterDetector det,
-        FanBeamGeometry g, CtScatterOptions o, ulong seed, int view, double waterMuPerMm, CancellationToken ct)
+        FanBeamGeometry g, CtScatterOptions o, ulong seed, int view, double waterMuPerMm, ScatterKernelTable? model, double sliceRowBins, CancellationToken ct)
     {
         int bins = det.BinCount;
         double[] blank = mc.BlankSignal(), primary = mc.AnalyticPrimary();
         double[] t = primary.Select((p, b) => blank[b] > 0 ? p / blank[b] : 1.0).ToArray();
+        double[]? shape = model is null ? null : ModelShape(model, t, det.Count1, det.Count2);
+        double aspect = Math.Sqrt(o.RowSmoothingAspect);
+        if (!(aspect > 0)) throw new ArgumentOutOfRangeException(nameof(o), o.RowSmoothingAspect, "The smoothing aspect must be positive.");
+        double[] Smooth(double[] raw, double sigma) => shape is null
+            ? ScatterSmoothing.Gaussian(raw, det.Count1, det.Count2, sigma / aspect, sigma * aspect)
+            : ScatterSmoothing.RatioGaussian(raw, shape, det.Count1, det.Count2, sigma / aspect, sigma * aspect);
         int[] central = Enumerable.Range(0, det.Count1)
             .Where(i => Math.Abs(g.SourceToIsocentreMm * Math.Sin(det.BinGammaRad(i))) <= o.CentralRadiusMm).ToArray();
         if (central.Length == 0) central = [det.Count1 / 2];
@@ -304,10 +327,10 @@ public static partial class CtScatterSimulation
             for (double trial = o.FixedSigmaBins is null ? 0.0 : cap; ; trial = Math.Min(cap, trial + SigmaLadderStepBins))
             {
                 sigma = trial;
-                mapA = ScatterSmoothing.Gaussian(rawA, det.Count1, det.Count2, sigma);
-                mapB = ScatterSmoothing.Gaussian(rawB, det.Count1, det.Count2, sigma);
+                mapA = Smooth(rawA, sigma);
+                mapB = Smooth(rawB, sigma);
                 proxy = ScatterSmoothing.NoiseProxyHu(mapA, mapB, t, det.Count1, det.Count2, o.ChannelsPerBin, tauMm, central, waterMuPerMm,
-                    o.NoiseAveragingViews ?? o.SparseViews);
+                    o.NoiseAveragingViews ?? o.SparseViews, sliceRowBins);
                 if (proxy <= o.TargetHu || trial >= cap) break;
             }
             if (n >= o.MinHistoriesPerView && proxy <= o.TargetHu) break;
@@ -319,4 +342,20 @@ public static partial class CtScatterSimulation
     }
 
     private static double[] Ratio(double[] s, double[] blank) => s.Select((v, b) => blank[b] > 0 ? v / blank[b] : 0.0).ToArray();
+
+    /// <summary>The kernel estimate's floor for ratio smoothing, as a fraction of its largest value in the view (bins outside the object, where it is near zero).</summary>
+    private const double RatioFloorFraction = 0.05;
+
+    /// <summary>
+    /// The kernel scatter estimate of a view from its analytic primary transmission <paramref name="t"/> (the shape the ratio smoothing
+    /// keeps), floored at <see cref="RatioFloorFraction"/> of its maximum so the ratio stays finite where the estimate vanishes.
+    /// </summary>
+    internal static double[] ModelShape(ScatterKernelTable table, double[] t, int n1, int n2)
+    {
+        if (table.Bins1 != n1 || table.Bins2 != n2)
+            throw new ArgumentException($"The kernel table ({table.Bins1} × {table.Bins2} bins) does not match the coarse detector ({n1} × {n2}).", nameof(table));
+        double[] k = KernelScatter.EstimateView(table, t);
+        double floor = RatioFloorFraction * Math.Max(k.Max(), double.Epsilon);
+        return k.Select(v => Math.Max(v, floor)).ToArray();
+    }
 }

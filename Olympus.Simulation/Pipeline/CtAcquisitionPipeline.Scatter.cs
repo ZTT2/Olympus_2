@@ -129,7 +129,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("grid", run.Grid?.Description ?? "no-grid").Add("detector", run.Request.Detector.Description)
             .Add("operator", OperatorText(_operators.PhotonTransport));
         if (recipe.Scatter == ScatterModel.MonteCarlo) key.Add("seed", (long)run.Request.Seed);
-        else key.Add("kernels", run.KernelKeysText());
+        if (UsesKernelInScatterStage(run)) key.Add("kernels", run.KernelKeysText());
         return key.Hash();
     }
 
@@ -138,7 +138,7 @@ public sealed partial class CtAcquisitionPipeline
     {
         MonteCarloScatterOptions t = o.Transport;
         return FormattableString.Invariant(
-            $"views={o.SparseViews};bins={o.ChannelsPerBin}x{o.RowsPerBin};target={o.TargetHu:R};n={o.MinHistoriesPerView}-{o.MaxHistoriesPerView};rounds={o.BatchesPerRound};central={o.CentralRadiusMm:R};avg={o.NoiseAveragingViews?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"};sigma={o.FixedSigmaBins?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "adaptive"};fd={t.ForcedDetectionBins};cut={t.CutoffKeV:R};batch={t.HistoriesPerBatch};rr={t.RouletteWeightFraction:R}/{t.RouletteSurvival:R};unc={t.TallyUncollided}");
+            $"views={o.SparseViews};bins={o.ChannelsPerBin}x{o.RowsPerBin};target={o.TargetHu:R};n={o.MinHistoriesPerView}-{o.MaxHistoriesPerView};rounds={o.BatchesPerRound};central={o.CentralRadiusMm:R};avg={o.NoiseAveragingViews?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"};sigma={o.FixedSigmaBins?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "adaptive"};fd={t.ForcedDetectionBins};cut={t.CutoffKeV:R};batch={t.HistoriesPerBatch};rr={t.RouletteWeightFraction:R}/{t.RouletteSurvival:R};unc={t.TallyUncollided};ratio={o.RatioSmoothing};aspect={o.RowSmoothingAspect:R}");
     }
 
     private ScatterStageResult ComputeScatter(RunContext run, Sinogram primary, IProgress<double> progress)
@@ -151,9 +151,12 @@ public sealed partial class CtAcquisitionPipeline
         {
             (double centre, int[] rows) = groups[g];
             CompiledPhantom placed = run.PlacedAt(centre);
-            ScatterKernelTable? table = r.Recipe.Scatter == ScatterModel.Kernel ? run.KernelTable(centre) : null;
+            ScatterKernelTable? table = UsesKernelInScatterStage(run) ? run.KernelTable(centre) : null;
             var request = new ScatterRequest(placed, r.Materials, run.Geometry, run.Rows, run.RowWidthMm, run.Beam.AtFanAngle, run.ScatterResponse,
-                run.AcceptanceFor, r.Recipe.Scatter, r.Recipe.ScatterOptions, ScatterVoxelMm, unchecked(r.Seed + (ulong)g * RotationSeedStride), table);
+                run.AcceptanceFor, r.Recipe.Scatter, r.Recipe.ScatterOptions, ScatterVoxelMm, unchecked(r.Seed + (ulong)g * RotationSeedStride), table)
+            {
+                SliceThicknessMm = run.SliceThicknessMm,
+            };
             CtScatterResult estimate = _operators.PhotonTransport.Estimate(request, new ScaledProgress(progress, (double)g / groups.Count, 1.0 / groups.Count),
                 run.CancellationToken);
             float[] s = estimate.InterpolateAt(run.Geometry, RelativeRows(run, rows, centre), run.RowWidthMm);
@@ -182,8 +185,12 @@ public sealed partial class CtAcquisitionPipeline
 
     private static bool UsesScatterCorrection(RunContext run) => run.Request.Recipe.Scatter != ScatterModel.Off && run.Request.Recipe.ScatterCorrection.Enabled;
 
-    /// <summary>True when the run needs the unit's kernel tables: the Kernel scatter model, or the scatter correction.</summary>
-    private static bool NeedsKernelTables(RunContext run) => run.Request.Recipe.Scatter == ScatterModel.Kernel || UsesScatterCorrection(run);
+    /// <summary>True when the scatter stage itself uses the kernel tables: the Kernel model, or the Monte Carlo's ratio smoothing.</summary>
+    private static bool UsesKernelInScatterStage(RunContext run) => run.Request.Recipe.Scatter == ScatterModel.Kernel
+        || (run.Request.Recipe.Scatter == ScatterModel.MonteCarlo && run.Request.Recipe.ScatterOptions.RatioSmoothing);
+
+    /// <summary>True when the run needs the unit's kernel tables: the scatter stage (Kernel model, ratio smoothing) or the scatter correction.</summary>
+    private static bool NeedsKernelTables(RunContext run) => UsesKernelInScatterStage(run) || UsesScatterCorrection(run);
 
     /// <summary>The "calibrate scatter correction" stage: loads or generates the kernel table of every rotation (distinct tables once).</summary>
     private static ScatterKernelCalibration CalibrateScatter(RunContext run, IProgress<double> progress)

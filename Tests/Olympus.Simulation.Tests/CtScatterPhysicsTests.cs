@@ -46,7 +46,8 @@ public class CtScatterPhysicsTests
         TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn, 2.0);
 
     private static CtScatterResult Mc(string phantom, FanBeamGeometry g, CtScatterOptions o, CancellationToken ct) =>
-        CtScatterSimulation.Run(Grid(phantom), g, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponses.EnergyIntegrating, Seed, o, cancellationToken: ct);
+        CtScatterSimulation.Run(Grid(phantom), g, Rows, RowWidthMm, Beam.AtFanAngle, ScatterResponses.EnergyIntegrating, Seed, o, cancellationToken: ct,
+            kernelTable: o.RatioSmoothing ? TableFor(phantom) : null);
 
     /// <summary>Coarse bins whose ray passes between <paramref name="rMin"/> and <paramref name="rMax"/> mm of the isocentre.</summary>
     private static int[] Bins(FanBeamGeometry g, double rMin, double rMax, int n1, int n2, int channelsPerBin = 8)
@@ -116,7 +117,13 @@ public class CtScatterPhysicsTests
         // (0.36 HU central) misses the 0.25 HU of plan 5.2; that is why Realistic's floor is 10⁶ (the old proxy chose σ = 0 there)
         double pc = -Math.Log(t[centre]), sigma = ScatterSmoothing.AdaptiveSigmaBins(SimulationRecipe.RealisticMinHistoriesPerView),
             cap = ScatterSmoothing.AdaptiveSigmaBins(600_000);
-        double[] smoothedRef = ScatterSmoothing.Gaussian(sRef, n1, n2, sigma), cappedRef = ScatterSmoothing.Gaussian(sRef, n1, n2, cap);
+        // the Realistic recipe smooths the ratio to the kernel estimate of the view (its shape from the same transmission), σ/√A across
+        // channels and σ·√A across rows
+        double[] shape = CtScatterSimulation.ModelShape(Table.Value, t, n1, n2);
+        double aspect = Math.Sqrt(SimulationRecipe.Realistic.ScatterOptions.RowSmoothingAspect);
+        double[] Smooth(double s) => SimulationRecipe.Realistic.ScatterOptions.RatioSmoothing
+            ? ScatterSmoothing.RatioGaussian(sRef, shape, n1, n2, s / aspect, s * aspect) : ScatterSmoothing.Gaussian(sRef, n1, n2, s / aspect, s * aspect);
+        double[] smoothedRef = Smooth(sigma), cappedRef = Smooth(cap);
         double Hu(double ds, int b) => 1000.0 * ds / (t[b] * pc);
         // The bias is what reaches an ROI mean: the central region's mean, and at the edge the worst channel column (rows averaged).
         // The reference's own per-bin noise (it is unsmoothed) would swamp a per-bin maximum, so the per-bin RMS is only reported.

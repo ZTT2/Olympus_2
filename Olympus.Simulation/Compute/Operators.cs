@@ -52,11 +52,16 @@ public enum ScatterModel
 /// <summary>
 /// Inputs of one rotation's scatter estimate: the phantom placed with the rotation centre at z = 0, its materials, the gantry, the field
 /// (rows × row width at the isocentre), the beam after the bowtie by fan angle, the detector response, the anti-scatter grid of each
-/// coarse detector (none when null), the model and its settings, the transport voxel (mm), the seed and the kernel table (Kernel model).
+/// coarse detector (none when null), the model and its settings, the transport voxel (mm), the seed and the kernel table (Kernel model,
+/// or the Monte Carlo's ratio smoothing).
 /// </summary>
 public sealed record ScatterRequest(CompiledPhantom Phantom, PhantomMaterialLibrary Materials, FanBeamGeometry Geometry, int Rows, double RowWidthMm,
     Func<double, XraySpectrum> SpectrumAtFanAngle, ScatterResponse Response, Func<ArcScatterDetector, ScatterAcceptance>? Acceptance, ScatterModel Model,
-    CtScatterOptions Options, double VoxelMm, ulong Seed, ScatterKernelTable? Table);
+    CtScatterOptions Options, double VoxelMm, ulong Seed, ScatterKernelTable? Table)
+{
+    /// <summary>The reconstructed slice thickness, mm, whose scatter noise the stopping rule's proxy predicts (0 = thin slices).</summary>
+    public double SliceThicknessMm { get; init; }
+}
 
 /// <summary>Scatter (Phase 5): the coarse scatter estimate of one rotation, and the unit's scatter kernel tables (for the Kernel model and the correction).</summary>
 public interface IPhotonTransport : IComputeOperator

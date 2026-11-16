@@ -126,4 +126,23 @@ public class MonteCarloScatterTests
         double expected = Math.PI * 10 * 10 * 20 * 1.0; // g: 200 mm diameter × 200 mm water
         Assert.Equal(expected, g.MaterialMassG(0), expected * 2e-3);
     }
+
+    /// <summary>Ratio smoothing keeps the shape's structure (a constant shape is the plain Gaussian), and σ per axis smooths each axis by its own σ.</summary>
+    [Fact]
+    public void Ratio_smoothing_keeps_the_shape_and_each_axis_has_its_own_sigma()
+    {
+        const int n1 = 20, n2 = 6;
+        double[] shape = Enumerable.Range(0, n1 * n2).Select(b => b % n1 is >= 8 and <= 11 ? 0.5 : 1.0).ToArray(); // a dip, as behind bone
+        double[] map = shape.Select(v => 0.1 * v).ToArray();
+        Assert.All(ScatterSmoothing.RatioGaussian(map, shape, n1, n2, 1.5).Zip(map), p => Assert.Equal(p.Second, p.First, 12));
+        double[] constant = Enumerable.Repeat(2.0, n1 * n2).ToArray();
+        double[] plain = ScatterSmoothing.Gaussian(map, n1, n2, 1.5);
+        Assert.All(ScatterSmoothing.RatioGaussian(map, constant, n1, n2, 1.5).Zip(plain), p => Assert.Equal(p.Second, p.First, 12));
+        Assert.True(plain[10] > map[10] + 0.005, $"{plain[10]} vs {map[10]}"); // the plain Gaussian fills the dip
+        // σ only across channels leaves every column's row profile unchanged where the map does not vary along rows
+        double[] rowRamp = Enumerable.Range(0, n1 * n2).Select(b => (double)(b / n1)).ToArray();
+        Assert.All(ScatterSmoothing.Gaussian(rowRamp, n1, n2, 2.0, 0.0).Zip(rowRamp), p => Assert.Equal(p.Second, p.First, 12));
+        Assert.NotEqual(rowRamp[5 * n1], ScatterSmoothing.Gaussian(rowRamp, n1, n2, 0.0, 2.0)[5 * n1], 6); // σ across rows does smooth it
+        Assert.Equal(ScatterSmoothing.Gaussian(map, n1, n2, 1.5), ScatterSmoothing.Gaussian(map, n1, n2, 1.5, 1.5));
+    }
 }

@@ -15,7 +15,7 @@ public static class PhysicsDataVersion
     /// BHC, HU calibration, noise, material mixing, scatter). Data changes to xcom.bin, scattering-factors.bin or the spectra are caught
     /// by their hashes without a bump.
     /// </summary>
-    public const string PhysicsVersion = "p5e-1";
+    public const string PhysicsVersion = "p5f-1";
 
     private const string XcomResource = "Olympus.Simulation.Resources.xcom.bin";
     private const string ScatteringFactorsResource = "Olympus.Simulation.Resources.scattering-factors.bin";

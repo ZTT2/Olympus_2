@@ -63,7 +63,7 @@ public sealed class CpuPhotonTransport(int maxThreads, IScatterKernelCache kerne
         return request.Model switch
         {
             ScatterModel.MonteCarlo => CtScatterSimulation.Run(grid, request.Geometry, request.Rows, request.RowWidthMm, request.SpectrumAtFanAngle,
-                request.Response, request.Seed, o, request.Acceptance, progress, cancellationToken),
+                request.Response, request.Seed, o, request.Acceptance, progress, cancellationToken, request.Table, request.SliceThicknessMm),
             ScatterModel.Kernel => CtScatterSimulation.Kernel(grid, request.Geometry, request.Rows, request.RowWidthMm, request.SpectrumAtFanAngle,
                 request.Response, request.Table ?? throw new ArgumentException("The Kernel model needs a kernel table.", nameof(request)), o,
                 request.Acceptance, progress, cancellationToken),
