@@ -243,7 +243,19 @@ public static partial class CtScatterSimulation
     /// </summary>
     public static CtScatterResult Run(TransportGrid grid, FanBeamGeometry geometry, int rows, double rowWidthMm, Func<double, XraySpectrum> spectrumAtFanAngle,
         ScatterResponse response, ulong seed, CtScatterOptions? options = null, Func<ArcScatterDetector, ScatterAcceptance>? acceptance = null,
-        IProgress<double>? progress = null, CancellationToken cancellationToken = default, ScatterKernelTable? kernelTable = null, double sliceThicknessMm = 0.0)
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default, ScatterKernelTable? kernelTable = null, double sliceThicknessMm = 0.0) =>
+        Run(grid, geometry, rows, rowWidthMm, spectrumAtFanAngle, response, seed, options, acceptance, progress, cancellationToken, kernelTable, sliceThicknessMm,
+            null);
+
+    /// <summary>
+    /// <see cref="Run(TransportGrid, FanBeamGeometry, int, double, Func{double, XraySpectrum}, ScatterResponse, ulong, CtScatterOptions?, Func{ArcScatterDetector, ScatterAcceptance}?, IProgress{double}?, CancellationToken, ScatterKernelTable?, double)"/>
+    /// with the Monte Carlo batches run by the runner <paramref name="batches"/> makes for the sparse views (each view's
+    /// <see cref="MonteCarloScatter.RunBatches"/> on the CPU when null; the GPU twin's runner otherwise). The stopping rule, the smoothing
+    /// and the noise proxy are the same either way.
+    /// </summary>
+    public static CtScatterResult Run(TransportGrid grid, FanBeamGeometry geometry, int rows, double rowWidthMm, Func<double, XraySpectrum> spectrumAtFanAngle,
+        ScatterResponse response, ulong seed, CtScatterOptions? options, Func<ArcScatterDetector, ScatterAcceptance>? acceptance,
+        IProgress<double>? progress, CancellationToken cancellationToken, ScatterKernelTable? kernelTable, double sliceThicknessMm, ScatterBatchRunnerFactory? batches)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(geometry);
@@ -259,23 +271,57 @@ public static partial class CtScatterSimulation
         var sigmas = new double[o.SparseViews];
         var histories = new long[o.SparseViews];
         var proxies = new double[o.SparseViews];
-        int n1 = 0, n2 = 0;
+        var detectors = new ArcScatterDetector[o.SparseViews];
+        var runs = new MonteCarloScatter[o.SparseViews];
         for (int view = 0; view < o.SparseViews; view++)
         {
             var det = new ArcScatterDetector(sparse, view, rows, rowWidthMm, o.ChannelsPerBin, o.RowsPerBin);
-            n1 = det.Count1;
-            n2 = det.Count2;
             if (spectrum is null)
             {
                 ScatterSource probe = det.Source(ScatterSpectrum.Uniform(spectrumAtFanAngle(0.0)));
-                spectrum = ScatterSpectrum.ByFanAngle(spectrumAtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, n1);
+                spectrum = ScatterSpectrum.ByFanAngle(spectrumAtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, det.Count1);
             }
-            var mc = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance?.Invoke(det));
-            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) =
-                RunView(mc, det, sparse, o, seed, view, waterMuPerMm, o.RatioSmoothing ? kernelTable : null, sliceThicknessMm / (rowWidthMm * o.RowsPerBin), cancellationToken);
-            progress?.Report((view + 1.0) / o.SparseViews);
+            detectors[view] = det;
+            runs[view] = new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, acceptance?.Invoke(det));
         }
-        return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas, histories, proxies) { DetectorRows = rows };
+        IScatterBatchRunner runner = batches?.Invoke(runs, seed, o) ?? new CpuScatterBatchRunner(runs, seed);
+        int finished = 0;
+        void View(int view)
+        {
+            (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(runs[view], detectors[view], sparse, o, view,
+                waterMuPerMm, o.RatioSmoothing ? kernelTable : null, sliceThicknessMm / (rowWidthMm * o.RowsPerBin), runner, cancellationToken);
+            progress?.Report((Interlocked.Increment(ref finished) + 0.0) / o.SparseViews);
+        }
+        try
+        {
+            if (runner.ConcurrentViews <= 1)
+                for (int view = 0; view < o.SparseViews; view++) View(view);
+            else
+                ForEachView(o.SparseViews, runner.ConcurrentViews, View, cancellationToken);
+        }
+        finally
+        {
+            (runner as IDisposable)?.Dispose();
+        }
+        return new CtScatterResult(o.SparseViews, detectors[0].Count1, detectors[0].Count2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas,
+            histories, proxies) { DetectorRows = rows };
+    }
+
+    /// <summary>
+    /// Runs <paramref name="view"/> for views 0 … <paramref name="views"/> − 1 on up to <paramref name="threads"/> threads, in view order of
+    /// starting; the first exception (a lost device, cancellation) is rethrown as itself, not wrapped.
+    /// </summary>
+    private static void ForEachView(int views, int threads, Action<int> view, CancellationToken ct)
+    {
+        try
+        {
+            Parallel.For(0, views, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct }, view);
+        }
+        catch (AggregateException e)
+        {
+            Exception first = e.Flatten().InnerExceptions.FirstOrDefault(x => x is not OperationCanceledException) ?? e.InnerExceptions[0];
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(first).Throw();
+        }
     }
 
     /// <summary>
@@ -290,7 +336,8 @@ public static partial class CtScatterSimulation
     private const double MmPerCm = 10.0;
 
     private static (double[] Map, double[] Transmission, double Sigma, long Histories, double ProxyHu) RunView(MonteCarloScatter mc, ArcScatterDetector det,
-        FanBeamGeometry g, CtScatterOptions o, ulong seed, int view, double waterMuPerMm, ScatterKernelTable? model, double sliceRowBins, CancellationToken ct)
+        FanBeamGeometry g, CtScatterOptions o, int view, double waterMuPerMm, ScatterKernelTable? model, double sliceRowBins, IScatterBatchRunner runner,
+        CancellationToken ct)
     {
         int bins = det.BinCount;
         double[] blank = mc.BlankSignal(), primary = mc.AnalyticPrimary();
@@ -313,8 +360,7 @@ public static partial class CtScatterSimulation
         double[] mapA = new double[bins], mapB = new double[bins];
         while (true)
         {
-            foreach ((ScatterTally tally, int i) in mc.RunBatches(seed, view, next, o.BatchesPerRound, ct).Select((x, i) => (x, i)))
-                ((next + i) % 2 == 0 ? a : bTally).Add(tally);
+            runner.AddBatches(view, next, o.BatchesPerRound, a, bTally, ct);
             next += o.BatchesPerRound;
             long n = a.Histories + bTally.Histories;
             double[] rawA = Ratio(a.MeanScatter(), blank), rawB = Ratio(bTally.MeanScatter(), blank);

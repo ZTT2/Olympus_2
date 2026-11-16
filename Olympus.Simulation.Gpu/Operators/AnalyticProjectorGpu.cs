@@ -48,7 +48,7 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
         Func<Sinogram> onCpu = () => Cpu.Project(request, progress, cancellationToken);
         RayCastScene? scene = request.Options.UseBasisLookup ? null : sceneOf(request.Phantom);
         Tables? tables = scene is null ? null : BuildTables(scene, request);
-        return tables is null || RowsPerSlab(request) < 1 ? onCpu() : Run(() => OnGpu(request, tables, progress, cancellationToken), onCpu);
+        return tables is null || RowsPerSlab(request) < 1 ? OnCpu(onCpu) : Run(() => OnGpu(request, tables, progress, cancellationToken), onCpu);
     }
 
     /// <summary>Detector rows per slab: as many as fit one storage binding and one dispatch (0 when one row does not fit: the CPU runs it).</summary>

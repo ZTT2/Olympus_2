@@ -111,7 +111,10 @@ public sealed partial class CtAcquisitionPipeline
             bool hit = _owner._cache.TryGet(key, out object? value) && value is T;
             T result = hit ? (T)value! : compute(new StageProgress(this, index));
             if (!hit) _owner._cache.Set(key, result);
-            _stages.Add(new StageFingerprint(StageNames[index], op.Backend.ToString(), op.Api, op.Name, op.Version, op.IsPlaceholder, key, hit, false));
+            // a computed stage records where its operator's call actually ran (a GPU twin that fell back mid-job ran on the CPU); a cache
+            // hit records the operator the key names
+            _stages.Add(new StageFingerprint(StageNames[index], (hit ? op.Backend : op.LastCallBackend).ToString(), hit ? op.Api : op.LastCallApi, op.Name,
+                op.Version, op.IsPlaceholder, key, hit, false));
             Report(index, 1.0);
             return result;
         }

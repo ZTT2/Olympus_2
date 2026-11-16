@@ -72,6 +72,9 @@ public sealed class ScatterSpectrum
     /// <summary>Relative fluence per steradian of bin <paramref name="bin"/> (the largest bin is 1).</summary>
     public double Fluence(int bin) => _fluence[bin];
 
+    /// <summary>The sampling CDF of bin <paramref name="bin"/> (last value 1; read by the GPU twin).</summary>
+    internal ReadOnlySpan<double> Cdf(int bin) => _cdf[bin];
+
     /// <summary>Samples an energy of bin <paramref name="bin"/>.</summary>
     internal double Sample(int bin, ref TransportRandom rng)
     {

@@ -1,0 +1,156 @@
+using Olympus.Simulation.Geometry;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
+using Olympus.Simulation.Rng;
+
+namespace Olympus.Simulation.Gpu.Operators;
+
+public sealed partial class TransportGpu
+{
+    /// <summary>Words of the shader's Params struct.</summary>
+    private const int ParamWords = 40;
+
+    /// <summary>The shader's voxel word of a vacuum voxel (VACUUM), and the flag of a mixed voxel's composition index (MIXED).</summary>
+    private const uint VacuumVoxel = 0xFFFFFFFFu, MixedVoxel = 0x80000000u;
+
+    // indices of the per-submit Params words (the struct's order in transport.wgsl)
+    private const int ParamJobStart = 23, ParamJobCount = 24, ParamGroupJobs = 35;
+
+    /// <summary>Floats per material table (transport.wgsl's T_SMAX + 1, rounded up to 4): 5 energy-grid tables, 3 x-grid tables and S_max.</summary>
+    private const int MaterialStride = 25512;
+
+    /// <summary>Floats ahead of each view's bins (transport.wgsl's VIEW_HEADER): source, three axes, aperture, area, fixed-point scale.</summary>
+    private const int ViewHeader = 20;
+
+    /// <summary>Floats per bin: centre (grid-local, mm), face normal at the centre, in-plane focal direction (x, y) of the grid acceptance.</summary>
+    private const int FloatsPerBin = 8;
+
+    /// <summary>
+    /// The shader's inputs for one scatter run: the u32 buffer (voxel compositions, the composition table, empty blocks, spectrum ranges),
+    /// the f32 buffer (densities, block majorant densities, the response on the energy grid, the spectrum, each view's source and bins,
+    /// the material tables), the Params words (per-submit words left 0) and each view's fixed-point scale (units per tally unit).
+    /// Positions are grid-local (mm from the minimum corner); every value is worked out in double and rounded once.
+    /// </summary>
+    private static (uint[] U, float[] F, uint[] Params, double[] Scale) Tables(TransportGrid grid, IReadOnlyList<MonteCarloScatter> views, ulong seed,
+        AntiScatterGrid? acceptanceGrid)
+    {
+        MonteCarloScatter first = views[0];
+        int bins = first.Detector.BinCount, m = grid.Materials.Count;
+        ScatterSpectrum spectrum = first.Source.Spectrum;
+        if (views.Any(v => !ReferenceEquals(v.Source.Spectrum, spectrum) || v.Detector.BinCount != bins || v.Options != first.Options))
+            throw new InvalidOperationException("The GPU transport needs one spectrum, one bin count and one set of transport options for every view.");
+        bool gridOn = acceptanceGrid is not null && first.Acceptance is not null;
+        if (gridOn && views.Any(v => v.Detector is not ArcScatterDetector))
+            throw new InvalidOperationException("The grid acceptance on the GPU needs arc detectors.");
+
+        // voxel words (transport.wgsl): vacuum, a mixed voxel's composition, or a one-material voxel's material (its density goes to F)
+        ReadOnlySpan<int> compositions = grid.CompositionIndices, counts = grid.CompositionCounts, slotMaterials = grid.CompositionMaterials;
+        ReadOnlySpan<double> slotDensities = grid.CompositionDensities;
+        var u = new List<uint>(compositions.Length + counts.Length * (TransportGrid.SlotsPerVoxel + 1));
+        var voxelDensity = new float[compositions.Length];
+        for (int v = 0; v < compositions.Length; v++)
+        {
+            int c = compositions[v];
+            if (c < 0) u.Add(VacuumVoxel);
+            else if (counts[c] == 1)
+            {
+                u.Add((uint)slotMaterials[c * TransportGrid.SlotsPerVoxel]);
+                voxelDensity[v] = (float)slotDensities[c * TransportGrid.SlotsPerVoxel];
+            }
+            else u.Add(MixedVoxel | (uint)c);
+        }
+        int oCount = u.Count;
+        foreach (int c in grid.CompositionCounts) u.Add((uint)c);
+        int oMat = u.Count;
+        foreach (int c in grid.CompositionMaterials) u.Add((uint)c);
+        int oEmpty = u.Count;
+        foreach (bool e in grid.BlocksEmpty) u.Add(e ? 1u : 0u);
+        int oSpec = u.Count;
+
+        var f = new List<float>(voxelDensity);
+        int oVoxDen = 0, oDen = f.Count;
+        foreach (double d in grid.CompositionDensities) f.Add((float)d);
+        int oBlk = f.Count;
+        foreach (double d in grid.BlockMaxDensities) f.Add((float)d);
+        int oResp = f.Count;
+        for (int i = 0; i < TransportMaterial.EnergyCount; i++) f.Add((float)first.Response(i * TransportMaterial.EnergyStepKeV));
+        int oFlu = f.Count;
+        for (int sb = 0; sb < spectrum.Bins; sb++) f.Add((float)spectrum.Fluence(sb));
+        for (int sb = 0; sb < spectrum.Bins; sb++)
+        {
+            ReadOnlySpan<double> energies = spectrum.Energies(sb), cdf = spectrum.Cdf(sb);
+            u.Add((uint)f.Count);
+            u.Add((uint)energies.Length);
+            foreach (double e in energies) f.Add((float)e);
+            foreach (double c in cdf) f.Add((float)c);
+        }
+
+        Vec3 origin = grid.MinCornerMm;
+        int oViews = f.Count, viewStride = ViewHeader + FloatsPerBin * bins;
+        var scale = new double[views.Count];
+        for (int index = 0; index < views.Count; index++)
+        {
+            MonteCarloScatter mc = views[index];
+            ScatterSource s = mc.Source;
+            double brightest = mc.BlankSignal().Max();
+            scale[index] = (float)(brightest > 0 ? UnitsPerBlank / brightest : 1.0); // the f32 the shader multiplies by
+            AddVec(f, s.PositionMm - origin);
+            AddVec(f, s.Axis);
+            AddVec(f, s.Axis1);
+            AddVec(f, s.Axis2);
+            f.Add((float)s.ApertureDistanceMm);
+            f.Add((float)s.HalfWidth1Mm);
+            f.Add((float)s.HalfWidth2Mm);
+            f.Add((float)s.ApertureAreaMm2);
+            f.Add((float)scale[index]);
+            f.AddRange([0f, 0f, 0f]);
+            (double[] nx, double[] ny) = gridOn ? GridAcceptance.FocalDirections((ArcScatterDetector)mc.Detector) : (new double[bins], new double[bins]);
+            for (int b = 0; b < bins; b++)
+            {
+                Vec3 centre = mc.Detector.Centre(b);
+                AddVec(f, centre - origin);
+                AddVec(f, mc.Detector.FaceNormal(centre));
+                f.Add((float)nx[b]);
+                f.Add((float)ny[b]);
+            }
+        }
+
+        int oTables = f.Count;
+        foreach (TransportMaterial material in grid.Materials)
+        {
+            var t = material.Tables;
+            int start = f.Count;
+            foreach (double[] table in new[] { t.Total, t.Coherent, t.Incoherent, t.CoherentNorm, t.IncoherentNorm, t.F2, t.S, t.F2Cumulative })
+                foreach (double v in table) f.Add((float)v);
+            f.Add((float)t.SMax);
+            while (f.Count - start < MaterialStride) f.Add(0f);
+        }
+
+        MonteCarloScatterOptions o = first.Options;
+        (uint k0, uint k1) = Philox4x32.Key(seed, o.RandomDomain);
+        uint[] p =
+        [
+            (uint)grid.Nx, (uint)grid.Ny, (uint)grid.Nz, (uint)m,
+            (uint)grid.BlocksX, (uint)grid.BlocksY, (uint)grid.BlocksZ, (uint)bins,
+            (uint)oCount, (uint)oMat, (uint)oEmpty, (uint)oSpec,
+            (uint)oDen, (uint)oBlk, (uint)oResp, (uint)oFlu,
+            (uint)oViews, (uint)viewStride, (uint)oTables, MaterialStride,
+            (uint)spectrum.Bins, (uint)Math.Max(0, o.ForcedDetectionBins), (uint)o.HistoriesPerBatch, 0,
+            0, k0, k1, gridOn ? 1u : 0u,
+            Bits(grid.VoxelMm), Bits(o.CutoffKeV), Bits(o.RouletteWeightFraction), Bits(o.RouletteSurvival),
+            Bits(acceptanceGrid?.InterspaceWidthMm ?? 0), Bits(acceptanceGrid?.HeightMm ?? 0), Bits(acceptanceGrid?.PeriodMm ?? 1), 0,
+            (uint)oVoxDen, 0, 0, 0,
+        ];
+        if (p.Length != ParamWords) throw new InvalidOperationException("The transport parameters do not match the shader's Params.");
+        return (u.ToArray(), f.ToArray(), p, scale);
+    }
+
+    private static void AddVec(List<float> f, Vec3 v)
+    {
+        f.Add((float)v.X);
+        f.Add((float)v.Y);
+        f.Add((float)v.Z);
+    }
+
+    private static uint Bits(double v) => BitConverter.SingleToUInt32Bits((float)v);
+}

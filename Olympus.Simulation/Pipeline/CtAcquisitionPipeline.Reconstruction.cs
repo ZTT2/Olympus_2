@@ -1,18 +1,29 @@
+using Olympus.Simulation.Compute;
 using Olympus.Simulation.Physics.Ct;
 
 namespace Olympus.Simulation.Pipeline;
 
-/// <summary>The reconstruction method switch of the pipeline (FBP through the backprojector operator, OS-SART on the CPU).</summary>
+/// <summary>The reconstruction method switch of the pipeline (FBP through the backprojector operator, OS-SART through the OS-SART operator).</summary>
 public sealed partial class CtAcquisitionPipeline
 {
-    /// <summary>Reconstructs <paramref name="sinogram"/> (1/mm) with the recipe's method: FBP with the request's kernel (its window or calibration), or <see cref="OsSart"/> with the recipe's settings.</summary>
+    /// <summary>Share of an OS-SART reconstruction's progress taken by the rebinning (as <see cref="OsSart"/> reports it).</summary>
+    private const double OsSartRebinShare = 0.05;
+
+    /// <summary>Reconstructs <paramref name="sinogram"/> (1/mm) with the recipe's method: FBP with the request's kernel (its window or calibration), or OS-SART with the recipe's settings.</summary>
     private float[] ReconstructMu(RunContext run, Sinogram sinogram, ReconstructionGrid grid, IProgress<double>? progress)
     {
         CtAcquisitionRequest request = run.Request;
-        return request.Recipe.Method == ReconstructionMethod.OsSart
-            ? OsSart.ReconstructMu(sinogram, run.Geometry, grid, request.Recipe.OsSart, _maxThreads, progress, run.CancellationToken)
-            : Fbp.ReconstructMu(sinogram, run.Geometry, KernelWindow(run), grid, _operators.Backprojector, _maxThreads, progress, run.CancellationToken);
+        if (request.Recipe.Method != ReconstructionMethod.OsSart)
+            return Fbp.ReconstructMu(sinogram, run.Geometry, KernelWindow(run), grid, _operators.Backprojector, _maxThreads, progress, run.CancellationToken);
+        // OsSart.ReconstructMu's fan overload: rebin, then reconstruct the parallel sinogram (here through the operator)
+        ParallelSinogram parallel = FanToParallelRebinning.Rebin(sinogram, run.Geometry, _maxThreads, run.CancellationToken);
+        progress?.Report(OsSartRebinShare);
+        return _operators.OsSart.Reconstruct(parallel, grid, request.Recipe.OsSart,
+            progress is null ? null : new ScaledProgress(progress, OsSartRebinShare, 1.0 - OsSartRebinShare), run.CancellationToken);
     }
+
+    /// <summary>The operator of the reconstruct stage: the OS-SART operator for an OS-SART recipe, else the backprojector.</summary>
+    private IComputeOperator ReconstructionOperator(SimulationRecipe r) => r.Method == ReconstructionMethod.OsSart ? _operators.OsSart : _operators.Backprojector;
 
     private static string MethodName(SimulationRecipe r) => r.Method == ReconstructionMethod.OsSart ? "OS-SART" : "FBP";
 

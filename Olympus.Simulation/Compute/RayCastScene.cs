@@ -48,4 +48,44 @@ public sealed record RayCastRegion(RayCastSolid Solid, Box3 Bounds, string Mater
 /// <see cref="Raster.CompiledPhantom"/> keeps them: priority descending, the later declared first on a tie) and the world material.
 /// It must describe the same solids the CPU analytic projector traces.
 /// </summary>
-public sealed record RayCastScene(IReadOnlyList<RayCastRegion> Regions, string WorldMaterialKey);
+public sealed record RayCastScene(IReadOnlyList<RayCastRegion> Regions, string WorldMaterialKey)
+{
+    /// <summary>
+    /// The scene of <paramref name="phantom"/>: its compiled regions in winning order, each solid as the CPU built it (primitives with
+    /// their sizes and local-to-world placements, CSG nodes), with the region's bounds, material and density scale; null when a solid
+    /// is of a kind the ray caster does not know (the CPU projector then runs).
+    /// </summary>
+    public static RayCastScene? Of(Raster.CompiledPhantom phantom)
+    {
+        ArgumentNullException.ThrowIfNull(phantom);
+        var regions = new List<RayCastRegion>(phantom.ByPriority.Length);
+        foreach (Raster.CompiledRegion r in phantom.ByPriority)
+        {
+            if (Solid(r.Solid) is not { } solid) return null;
+            Raster.RasterLabel label = phantom.Labels[r.Label];
+            regions.Add(new RayCastRegion(solid, r.Bounds, label.MaterialKey, label.DensityScale));
+        }
+        return new RayCastScene(regions, phantom.Labels[0].MaterialKey);
+    }
+
+    private static RayCastSolid? Solid(ISolid solid) => solid switch
+    {
+        Box b => new RayCastPrimitive(RayCastPrimitiveKind.Box, b.Shape.LocalToWorld, b.Shape.HalfSizesMm),
+        EllipticCylinder c => new RayCastPrimitive(RayCastPrimitiveKind.Cylinder, c.Shape.LocalToWorld, c.Shape.SizeMm),
+        Ellipsoid e => new RayCastPrimitive(RayCastPrimitiveKind.Ellipsoid, e.Shape.LocalToWorld, e.Shape.SemiAxesMm),
+        Union u => Node(RayCastOperation.Union, u.Operands),
+        Intersection i => Node(RayCastOperation.Intersection, i.Operands),
+        Difference d => Node(RayCastOperation.Difference, d.Operands),
+        _ => null,
+    };
+
+    private static RayCastNode? Node(RayCastOperation operation, (ISolid Left, ISolid Right) operands) =>
+        Solid(operands.Left) is { } left && Solid(operands.Right) is { } right ? new RayCastNode(operation, left, right) : null;
+
+    /// <summary>True when <paramref name="other"/> has the same world material and equal regions in the same order.</summary>
+    public bool SameAs(RayCastScene other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return WorldMaterialKey == other.WorldMaterialKey && Regions.SequenceEqual(other.Regions);
+    }
+}

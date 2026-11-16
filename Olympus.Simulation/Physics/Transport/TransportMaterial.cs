@@ -112,6 +112,13 @@ public sealed class TransportMaterial
     /// <summary>Total mass attenuation coefficient at grid point <paramref name="index"/> (energy = index · <see cref="EnergyStepKeV"/>).</summary>
     internal double TotalAtGridPoint(int index) => _total[index];
 
+    /// <summary>
+    /// The tables the transport interpolates (read by the GPU twin to upload them): total, coherent and incoherent mass attenuation
+    /// (cm²/g) and the coherent and incoherent angular norms on the energy grid; F², S and the F² cumulative on the x grid; and S_max.
+    /// </summary>
+    internal (double[] Total, double[] Coherent, double[] Incoherent, double[] CoherentNorm, double[] IncoherentNorm, double[] F2, double[] S,
+        double[] F2Cumulative, double SMax) Tables => (_total, _coherent, _incoherent, _cohNorm, _incNorm, _f2, _s, _f2Cumulative, _sMax);
+
     /// <summary>Klein–Nishina dσ/dΩ per free electron in units of r_e², and the energy ratio q = E'/E.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double KleinNishina(double cosTheta, double k, out double q)

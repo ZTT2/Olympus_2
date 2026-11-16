@@ -41,7 +41,9 @@ public sealed class ComputeSetupTests : IDisposable
 
         Assert.Equal(1, _probes);
         Assert.Equal(ComputeBackend.Gpu, set.Backprojector.Backend);
-        Assert.Equal(ComputeBackend.Cpu, set.ForwardProjector.Backend);
+        Assert.Equal(ComputeBackend.Gpu, set.ForwardProjector.Backend);
+        Assert.Equal(ComputeBackend.Gpu, set.OsSart.Backend);
+        Assert.Equal(ComputeBackend.Gpu, set.PhotonTransport.Backend);
         Assert.Equal(GpuState.Ready, ComputeSetup.State);
         Assert.Equal("Fake GPU 9000 (Fake)", ComputeSetup.StatusText);
         Assert.False(File.Exists(Sentinel));

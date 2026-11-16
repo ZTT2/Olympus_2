@@ -54,7 +54,11 @@ public sealed record ComputeOptions(ComputePolicy Policy, IGpuDeviceFactory? Gpu
 
 /// <summary>The operators of one run, resolved from <see cref="ComputeOptions"/> by <see cref="ComputeResolver.Resolve"/>.</summary>
 public sealed record OperatorSet(IForwardProjector ForwardProjector, IPhotonTransport PhotonTransport, IDetectorResponse DetectorResponse,
-    INoiseOperator Noise, IBackprojector Backprojector);
+    INoiseOperator Noise, IBackprojector Backprojector)
+{
+    /// <summary>The OS-SART reconstruction of the OS-SART recipes (the CPU one on all cores unless set).</summary>
+    public IOsSartReconstructor OsSart { get; init; } = new CpuOsSart(0);
+}
 
 /// <summary>
 /// The one entry point that turns <see cref="ComputeOptions"/> into an <see cref="OperatorSet"/> (named ComputeResolver, not Compute, so
@@ -78,7 +82,7 @@ public static class ComputeResolver
             throw new InvalidOperationException("A GPU was required but no GPU device is available.");
         var cpu = new OperatorSet(new CpuForwardProjector(options.MaxThreads), new CpuPhotonTransport(options.MaxThreads, options.ScatterKernels ?? ProcessKernels),
             new CpuDetectorResponse(options.MaxThreads),
-            new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
+            new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads)) { OsSart = new CpuOsSart(options.MaxThreads) };
         return gpu ? options.Gpu!.Operators(cpu) : cpu;
     }
 }

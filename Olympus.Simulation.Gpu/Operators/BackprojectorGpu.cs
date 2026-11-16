@@ -33,7 +33,7 @@ public sealed class BackprojectorGpu(GpuDeviceFactory gpu, IBackprojector cpu) :
         ArgumentNullException.ThrowIfNull(filtered);
         ArgumentNullException.ThrowIfNull(grid);
         Func<float[]> onCpu = () => Cpu.Backproject(filtered, grid, progress, cancellationToken);
-        return SlabSlices(filtered, grid) < 1 ? onCpu() : Run(() => OnGpu(filtered, grid, progress, cancellationToken), onCpu);
+        return SlabSlices(filtered, grid) < 1 ? OnCpu(onCpu) : Run(() => OnGpu(filtered, grid, progress, cancellationToken), onCpu);
     }
 
     /// <summary>Slices per slab: as many as fit one storage binding and one dispatch (0 when one slice does not fit: the CPU runs it).</summary>

@@ -116,6 +116,20 @@ public sealed class CpuQuantumNoise(int maxThreads) : CpuOperator, INoiseOperato
     }
 }
 
+/// <summary>The CPU OS-SART: <see cref="OsSart"/> with the parallel Joseph pair <see cref="ParallelJosephProjector"/>, in double.</summary>
+public sealed class CpuOsSart(int maxThreads) : CpuOperator, IOsSartReconstructor
+{
+    /// <inheritdoc />
+    public override string Name => "os-sart-joseph";
+
+    /// <inheritdoc />
+    public override string Version => "1";
+
+    /// <inheritdoc />
+    public float[] Reconstruct(ParallelSinogram data, ReconstructionGrid grid, OsSartSettings settings, IProgress<double>? progress, CancellationToken cancellationToken) =>
+        OsSart.ReconstructMu(data, grid, settings, maxThreads, progress, cancellationToken);
+}
+
 /// <summary>The CPU backprojector: <see cref="PixelDrivenBackprojection"/>.</summary>
 public sealed class CpuBackprojector(int maxThreads) : CpuOperator, IBackprojector
 {

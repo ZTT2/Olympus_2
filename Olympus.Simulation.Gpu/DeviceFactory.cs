@@ -52,13 +52,19 @@ public sealed class GpuDeviceFactory : IGpuDeviceFactory, IDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// The backprojector only, for now: <see cref="AnalyticProjectorGpu"/> joins when the library can describe a compiled phantom as a
-    /// <see cref="RayCastScene"/> (it needs read access to the compiled solids' sizes and placements).
+    /// The twins that are at least 8× their CPU operator on the reference job (plan rule, Phase 7): the analytic projector (its scene from
+    /// <see cref="RayCastScene.Of"/>), the Monte Carlo transport, the backprojector and OS-SART.
     /// </remarks>
     public OperatorSet Operators(OperatorSet cpu)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        return cpu with { Backprojector = new BackprojectorGpu(this, cpu.Backprojector) };
+        return cpu with
+        {
+            ForwardProjector = new AnalyticProjectorGpu(this, cpu.ForwardProjector, RayCastScene.Of),
+            PhotonTransport = new TransportGpu(this, cpu.PhotonTransport),
+            Backprojector = new BackprojectorGpu(this, cpu.Backprojector),
+            OsSart = new OsSartGpu(this, cpu.OsSart),
+        };
     }
 
     /// <summary>Turns the GPU off for the rest of the session (first reason wins) and raises <see cref="TurnedOff"/> once.</summary>

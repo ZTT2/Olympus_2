@@ -1,0 +1,217 @@
+using System.Diagnostics;
+using System.Globalization;
+using Olympus.Simulation.Compute;
+using Olympus.Simulation.Gpu;
+using Olympus.Simulation.Gpu.Operators;
+using Olympus.Simulation.Materials;
+using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
+using Olympus.Simulation.Physics.Xray;
+using Olympus.Simulation.Pipeline;
+using Olympus.Simulation.Raster;
+using Olympus.Simulation.Rng;
+
+namespace Olympus.Simulation.Tests;
+
+/// <summary>
+/// Step 7.4 (GPU tier, explicit): the GPU Monte Carlo transport against its CPU twin. The shader's Philox blocks equal
+/// <see cref="Philox4x32.Block"/> bit for bit (the same streams); the scatter maps of independent runs (different seeds, Realistic
+/// transport settings, 120 kV, grid, energy-integrating response) on the 200 mm water cylinder and the ACR phantom agree statistically:
+/// χ²/dof within 1 ± 0.05, total scatter within 2σ, per-bin |z| &lt; 4 in ≥ 99.9 % of bins; then the reference job's scatter stage on
+/// both. Numbers go to %TEMP%/olympus-gpu-report.txt.
+/// </summary>
+public class TransportGpuTests
+{
+    private const int ParityViews = 4; // sparse views 0, 9, 18, 27 of 36
+    private const int ParityBatches = 512; // per view and side: 10^6 histories
+    private const ulong CpuSeed = 11, GpuSeed = 12, ControlSeed = 13;
+    private const double ChiSquareTolerance = 0.05, TotalSigmas = 2.0, BinZLimit = 4.0, BinZFraction = 0.999;
+    private const int KnownAnswers = 4096;
+
+    [Fact(Explicit = true)]
+    public void Shader_philox_blocks_equal_the_CPU_generator_bit_for_bit()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        var rng = new PhiloxStream(2026, 7);
+        var sextets = new uint[KnownAnswers * 6];
+        for (int i = 0; i < sextets.Length; i++) sextets[i] = rng.NextUInt32();
+        uint[] blocks = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache())).PhiloxBlocks(sextets);
+        int mismatches = 0;
+        for (int i = 0; i < KnownAnswers; i++)
+        {
+            PhiloxBlock b = Philox4x32.Block(sextets[6 * i], sextets[6 * i + 1], sextets[6 * i + 2], sextets[6 * i + 3], sextets[6 * i + 4], sextets[6 * i + 5]);
+            if (b.X0 != blocks[4 * i] || b.X1 != blocks[4 * i + 1] || b.X2 != blocks[4 * i + 2] || b.X3 != blocks[4 * i + 3]) mismatches++;
+        }
+        GpuTestDevice.Report(gpu, F($"transport Philox known answers: {KnownAnswers - mismatches}/{KnownAnswers} blocks equal the CPU's"));
+        Assert.Equal(0, mismatches);
+    }
+
+    [Theory(Explicit = true)]
+    [InlineData("water-200@1")]
+    [InlineData("acr-ct-464@1")]
+    public void Gpu_scatter_map_matches_the_CPU_statistically(string phantom)
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(phantom, ct);
+        int[] views = Enumerable.Range(0, ParityViews).Select(i => i * scene.Views.Count / ParityViews).ToArray();
+
+        var sw = Stopwatch.StartNew();
+        ScatterTally[][] cpu = views.Select(v => scene.Views[v].RunBatches(CpuSeed, v, 0, ParityBatches, ct)).ToArray();
+        double cpuS = sw.Elapsed.TotalSeconds;
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        ScatterTally[][] onGpu;
+        double gpuS;
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            runner.RunBatches(views[0], 0, 1, ct); // compiles the shader and sizes the submits: not timed
+            sw.Restart();
+            onGpu = views.Select(v => runner.RunBatches(v, 0, ParityBatches, ct)).ToArray();
+            gpuS = sw.Elapsed.TotalSeconds;
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+
+        // the CPU reference is two independent CPU runs pooled (seeds 11 and 13: twice the GPU's histories, so the reference's own
+        // fluctuation weighs less); each seed alone and the CPU-vs-CPU control (11 against 13) are on record next to it
+        ScatterTally[][] second = views.Select(v => scene.Views[v].RunBatches(ControlSeed, v, 0, ParityBatches, ct)).ToArray();
+        ScatterTally[][] pooled = cpu.Zip(second, (a, b) => a.Concat(b).ToArray()).ToArray();
+        (double chi2, int dof, double zTotal, double zFraction, double worstZ, double ratio) = Compare(pooled, onGpu);
+        (double chi2A, int dofA, double zA, _, _, double ratioA) = Compare(cpu, onGpu);
+        (double chi2B, int dofB, double zB, _, _, double ratioB) = Compare(second, onGpu);
+        (double cChi2, int cDof, double cZ, double cFraction, _, double cRatio) = Compare(cpu, second);
+        long histories = (long)ParityViews * ParityBatches * scene.Options.Transport.HistoriesPerBatch;
+        string line = F($"transport parity {phantom} (GPU vs pooled CPU seeds {CpuSeed}+{ControlSeed}): chi2/dof {chi2 / dof:F4} over {dof} bins (limit 1 ± {ChiSquareTolerance}), total scatter GPU/CPU {ratio:F4} z {zTotal:F2} (limit {TotalSigmas}), |z| < {BinZLimit} in {100 * zFraction:F3} % of bins (limit {100 * BinZFraction:F1} %, worst {worstZ:F2}); GPU vs seed {CpuSeed} alone chi2/dof {chi2A / dofA:F4}, ratio {ratioA:F4} z {zA:F2}; vs seed {ControlSeed} alone chi2/dof {chi2B / dofB:F4}, ratio {ratioB:F4} z {zB:F2}; CPU-vs-CPU control chi2/dof {cChi2 / cDof:F4}, ratio {cRatio:F4} z {cZ:F2}, {100 * cFraction:F3} %; {histories:N0} histories per run: CPU {cpuS:F1} s ({histories / cpuS / 1e6:F2} M/s, {Environment.ProcessorCount} threads), GPU {gpuS:F2} s ({histories / gpuS / 1e6:F1} M/s), guard events {op.LastGuardEvents}, longest submit {op.LastLongestSubmitMs:F1} ms");
+        GpuTestDevice.Report(gpu, line);
+        Assert.True(Math.Abs(chi2 / dof - 1) <= ChiSquareTolerance && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
+    }
+
+    [Fact(Explicit = true)]
+    public void Gpu_and_CPU_scatter_stage_speed_on_the_reference_job()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        string folder = Path.Combine(Path.GetTempPath(), "olympus-gpu-transport-kernels-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var tables = new DirectoryScatterKernelCache(folder);
+            OperatorSet cpu = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0) { ScatterKernels = tables });
+            var transport = new TransportGpu(gpu, cpu.PhotonTransport);
+            (double cpuScatter, double cpuTotal, long cpuHistories) = ReferenceJob(cpu); // generates the kernel tables (calibration stage)
+            (double gpuScatter, double gpuTotal, long gpuHistories) = ReferenceJob(cpu with { PhotonTransport = transport });
+            Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+            GpuTestDevice.Report(gpu, F($"transport speed, reference job scatter stage (ACR, 4 rotations, Realistic): CPU {cpuScatter:F1} s ({cpuHistories:N0} histories, {Environment.ProcessorCount} threads), GPU {gpuScatter:F1} s ({gpuHistories:N0} histories, {transport.LastHistories:N0} transported in the last rotation incl. speculative rounds, longest submit {transport.LastLongestSubmitMs:F1} ms, guard events {transport.LastGuardEvents}), {cpuScatter / gpuScatter:F1}x; whole job CPU {cpuTotal:F0} s, GPU transport {gpuTotal:F0} s"));
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    /// <summary>
+    /// The reference job's scatter stage on the GPU alone (the CPU job takes about 25 minutes: its time comes from the test above), with
+    /// the GPU projector and backprojector to shorten the other stages; the kernel tables are kept in %TEMP% between runs.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_scatter_stage_on_the_reference_job()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        var tables = new DirectoryScatterKernelCache(Path.Combine(Path.GetTempPath(), "olympus-gpu-transport-kernels-kept"));
+        OperatorSet cpu = ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0) { ScatterKernels = tables });
+        var transport = new TransportGpu(gpu, cpu.PhotonTransport);
+        (double scatter, double total, long histories) = ReferenceJob(gpu.Operators(cpu) with { PhotonTransport = transport });
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        GpuTestDevice.Report(gpu, F($"transport speed, reference job scatter stage on the GPU alone: {scatter:F1} s ({histories:N0} histories used, {transport.LastHistories:N0} transported in the last rotation incl. speculative rounds, longest submit {transport.LastLongestSubmitMs:F1} ms, guard events {transport.LastGuardEvents}); whole job {total:F0} s"));
+    }
+
+    /// <summary>The reference job (Phase 5: ACR, 32 × 5 mm slices in 4 rotations, Realistic) on a fresh stage cache: the scatter stage's and the whole job's time, s, and the histories run.</summary>
+    private static (double ScatterS, double TotalS, long Histories) ReferenceJob(OperatorSet operators)
+    {
+        double[] slices = Enumerable.Range(0, 32).Select(i => -17.5 + 5.0 * i).ToArray();
+        var pipeline = new CtAcquisitionPipeline(operators, new InMemoryStageCache());
+        var sw = Stopwatch.StartNew();
+        double start = 0, scatter = 0;
+        string current = "";
+        var progress = new CtTestHelpers.SyncProgress<PipelineProgress>(p =>
+        {
+            if (p.Stage == current) return;
+            if (current == "scatter") scatter += sw.Elapsed.TotalSeconds - start;
+            current = p.Stage;
+            start = sw.Elapsed.TotalSeconds;
+        });
+        CtAcquisitionResult r = pipeline.Run(Phase5ValidationPhysicsTests.Request(120, slices, SimulationRecipe.Realistic), progress, TestContext.Current.CancellationToken);
+        if (current == "scatter") scatter += sw.Elapsed.TotalSeconds - start;
+        return (scatter, sw.Elapsed.TotalSeconds, r.Fingerprint.Scatter!.Rotations.Sum(x => x.HistoriesPerView.Sum()));
+    }
+
+    /// <summary>χ² of the per-bin mean scatter (all views), its dof, the total's z, the fraction of bins with |z| below the limit, the worst |z| and the GPU/CPU total ratio.</summary>
+    private static (double Chi2, int Dof, double ZTotal, double ZFraction, double WorstZ, double Ratio) Compare(ScatterTally[][] cpu, ScatterTally[][] gpu)
+    {
+        double chi2 = 0, worst = 0;
+        int dof = 0, inside = 0;
+        int nc = cpu[0].Length, ng = gpu[0].Length;
+        var totalsC = new double[nc];
+        var totalsG = new double[ng];
+        for (int v = 0; v < cpu.Length; v++)
+        {
+            int bins = cpu[v][0].Scatter.Length;
+            for (int b = 0; b < bins; b++)
+            {
+                (double mc, double vc) = MeanVariance(cpu[v].Select(t => t.Scatter[b]));
+                (double mg, double vg) = MeanVariance(gpu[v].Select(t => t.Scatter[b]));
+                for (int i = 0; i < nc; i++) totalsC[i] += cpu[v][i].Scatter[b];
+                for (int i = 0; i < ng; i++) totalsG[i] += gpu[v][i].Scatter[b];
+                double var = vc / nc + vg / ng;
+                if (!(var > 0)) continue;
+                double z = (mg - mc) / Math.Sqrt(var);
+                chi2 += z * z;
+                dof++;
+                if (Math.Abs(z) < BinZLimit) inside++;
+                worst = Math.Max(worst, Math.Abs(z));
+            }
+        }
+        (double tc, double tvc) = MeanVariance(totalsC);
+        (double tg, double tvg) = MeanVariance(totalsG);
+        return (chi2, dof, (tg - tc) / Math.Sqrt(tvc / nc + tvg / ng), (double)inside / dof, worst, tg / tc);
+    }
+
+    private static (double Mean, double Variance) MeanVariance(IEnumerable<double> values)
+    {
+        double[] x = values.ToArray();
+        double mean = x.Average();
+        return (mean, x.Sum(v => (v - mean) * (v - mean)) / (x.Length - 1));
+    }
+
+    private static string F(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A CT scatter run's sparse views as <see cref="CtScatterSimulation.Run(TransportGrid, FanBeamGeometry, int, double, Func{double, XraySpectrum}, ScatterResponse, ulong, CtScatterOptions?, Func{ArcScatterDetector, ScatterAcceptance}?, IProgress{double}?, CancellationToken, ScatterKernelTable?, double)"/> builds them (Realistic settings, 120 kV body bowtie, the unit's grid).</summary>
+    private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
+    {
+        public static Scene Build(string phantom, CancellationToken ct)
+        {
+            SimulatedUnitDefinition unit = CtTestHelpers.Unit;
+            CtUnitParameters p = unit.Ct!;
+            FanBeamGeometry g = FanBeamGeometry.FromUnit(unit);
+            CtBeam beam = CtBeam.ForUnit(unit, 120, "body");
+            CtScatterOptions o = SimulationRecipe.Realistic.ScatterOptions;
+            ScatterResponse response = e => e >= 1.0 ? EnergyIntegratingDetector.GenericGos.Response(e).FirstMomentKeV : 0.0;
+            AntiScatterGrid antiScatter = AntiScatterGrid.GenericCt(g.SourceToDetectorMm * g.ChannelPitchRad);
+            TransportGrid grid = TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default),
+                PhantomMaterialLibrary.BuiltIn, CtAcquisitionPipeline.ScatterVoxelMm, 0, ct);
+            FanBeamGeometry sparse = CtScatterSimulation.SparseGeometry(g, o.SparseViews);
+            var views = new List<MonteCarloScatter>();
+            ScatterSpectrum? spectrum = null;
+            for (int v = 0; v < o.SparseViews; v++)
+            {
+                var det = new ArcScatterDetector(sparse, v, p.Detector.Rows, p.Detector.RowWidthAtIsocentreMm, o.ChannelsPerBin, o.RowsPerBin);
+                if (spectrum is null)
+                {
+                    ScatterSource probe = det.Source(ScatterSpectrum.Uniform(beam.AtFanAngle(0.0)));
+                    spectrum = ScatterSpectrum.ByFanAngle(beam.AtFanAngle, probe.ApertureDistanceMm, probe.HalfWidth1Mm, det.Count1);
+                }
+                views.Add(new MonteCarloScatter(grid, det.Source(spectrum), det, response, o.Transport, GridAcceptance.For(det, antiScatter)));
+            }
+            return new Scene(grid, views, o, antiScatter);
+        }
+    }
+}

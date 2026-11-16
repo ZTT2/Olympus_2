@@ -91,7 +91,7 @@ public class AnalyticProjectorGpuTests
     }
 
     /// <summary>Every CSG operation, overlapping priorities, a rotated box pair and a tilted ellipsoid inside a water cylinder.</summary>
-    private static PhantomDefinition CsgPhantom() => new(1, "gpu-csg-test", 1, "GPU CSG test", "", [new PhantomModule("m",
+    internal static PhantomDefinition CsgPhantom() => new(1, "gpu-csg-test", 1, "GPU CSG test", "", [new PhantomModule("m",
     [
         new PhantomRegion("m/water", CylinderSpec.Circular(200, 100), "water", 0),
         new PhantomRegion("m/ring", new DifferenceSpec(CylinderSpec.Circular(80, 50), CylinderSpec.Circular(50, 60)) { Transform = TransformSpec.At(-40, 20, 0) }, "pmma", 1),

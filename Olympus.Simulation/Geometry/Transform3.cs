@@ -78,6 +78,9 @@ internal readonly struct Placement
         _toLocal = localToWorld.Inverse();
     }
 
+    /// <summary>The local-to-world transform (read by the GPU ray caster's scene, <c>RayCastScene.Of</c>).</summary>
+    public Transform3 LocalToWorld => _toWorld;
+
     /// <summary>The ray in the solid's local frame; the transform is rigid, so t is unchanged and the direction stays unit.</summary>
     public Ray ToLocal(in Ray ray) => new(_toLocal.TransformPoint(ray.Origin), _toLocal.TransformVector(ray.Direction));
 
