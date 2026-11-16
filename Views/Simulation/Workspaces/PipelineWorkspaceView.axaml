@@ -4,25 +4,143 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:local="clr-namespace:Olympus_2.Views.Simulation.Workspaces"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:PipelineWorkspaceViewModel"
              x:Class="Olympus_2.Views.Simulation.Workspaces.PipelineWorkspaceView">
 
-    <!-- Pipeline canvas (placeholder until Phase 6B builds its arrangement): a note, then the ViewerSlot that the study screen
-         moves its one viewer into, so switching workspaces works. Focus Image hides the note. -->
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-        <Border x:Name="PlaceholderNote" Grid.Row="0" Classes="Callout" IsVisible="{Binding Study.ShowsSideColumns}">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                <LucideIcon Kind="Activity" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="Layout in progress: the header, the image, Set-up, Reconstructions, Ground truth and Details work here as in every workspace." />
-            </StackPanel>
+    <!-- Pipeline canvas (step 6.12c; mockup 3, the plan wins): the stage graph across the top, left to right (Phantom → Unit · Technique →
+         Primary → Scatter → Detector → Noise → Reconstruct → Image), each node with its status (icon + word), key value and stage preview,
+         and job progress on the nodes during a run; under it the study browser rail, the image (the preview pane beside the viewer
+         until a reconstruction exists, the job strip under them) and the selected node's inspector; the bottom drawer holds
+         Reconstructions · Ground truth · Details (resizable). Focus Image hides everything but the image, which then fills the canvas. -->
+    <Grid x:Name="WorkspaceBody" RowDefinitions="Auto,2*,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <Border x:Name="GraphPanel" Classes="Panel" IsVisible="{Binding Study.ShowsSideColumns}">
+            <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource InsetRowPadding}" RowSpacing="{DynamicResource SpaceSm}">
+                <!-- The canvas toolbar: Preview Image (Outline, Draft only), Auto Preview, and the Inspector toggle -->
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Button x:Name="PipelinePreviewButton" Classes="Outline" Command="{Binding Study.PreviewImageCommand}" IsVisible="{Binding Study.IsDraftStudy}"
+                            ToolTip.Tip="A fast, approximate slice of the set-up in about 2 s; never stored (Ctrl+P)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Eye" />
+                            <TextBlock Text="Preview Image" />
+                        </StackPanel>
+                    </Button>
+                    <CheckBox x:Name="PipelineAutoPreview" Grid.Column="1" Content="Auto Preview" VerticalAlignment="Center" IsChecked="{Binding Study.IsAutoPreview}"
+                              IsVisible="{Binding Study.IsDraftStudy}" ToolTip.Tip="Runs Preview Image again 600 ms after each change (saved for your account)" />
+                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="Pick a node to see its settings · arrows move along the pipeline · Enter opens the inspector" />
+                    <ToggleButton x:Name="InspectorToggle" Grid.Column="3" Classes="Outline" IsChecked="{Binding IsInspectorOpen, Mode=TwoWay}"
+                                  ToolTip.Tip="Show or hide the selected node's inspector beside the image">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="PanelRight" />
+                            <TextBlock Text="Inspector" />
+                        </StackPanel>
+                    </ToggleButton>
+                </Grid>
+
+                <controls:StageGraph x:Name="StageGraph" Grid.Row="1" AutomationProperties.Name="Pipeline stages"
+                                     ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <controls:StageGraph.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="ws:PipelineNode">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </controls:StageGraph.Styles>
+                    <controls:StageGraph.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </controls:StageGraph.ItemsPanel>
+                    <controls:StageGraph.ItemTemplate>
+                        <DataTemplate x:DataType="ws:PipelineNode">
+                            <!-- An edge comes in from the left of every node but the first -->
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="ChevronRight" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding HasIncomingEdge}" />
+                                <Border Grid.Column="1" Classes="BoardCard" ToolTip.Tip="{Binding Tip}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="GroupLabel" Text="{Binding KindText}" />
+                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <Border Classes="StatusBadge" HorizontalAlignment="Left" Classes.Neutral="{Binding Status.IsNeutral}"
+                                                Classes.Info="{Binding Status.IsInfo}" Classes.Pass="{Binding Status.IsPass}"
+                                                Classes.Warning="{Binding Status.IsWarning}" Classes.Fail="{Binding Status.IsFail}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="{Binding Status.Icon}" />
+                                                <TextBlock Text="{Binding Status.Label}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="WorklistThumbnail" HorizontalAlignment="Left" IsVisible="{Binding HasPreview}">
+                                            <Image Source="{Binding Preview}" Stretch="Uniform" />
+                                        </Border>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding KeyValue}" />
+                                        <!-- Unit · Technique in Draft: mAs on the node itself (the same Set-up field as the inspector's box) -->
+                                        <Panel IsVisible="{Binding HasMAsSlider}">
+                                            <controls:NodeSlider x:Name="MAsSlider" Minimum="{x:Static ws:PipelineNode.SliderMinMAs}"
+                                                                 Maximum="{x:Static ws:PipelineNode.SliderMaxMAs}" TickFrequency="{x:Static ws:PipelineNode.SliderStepMAs}"
+                                                                 SmallChange="{x:Static ws:PipelineNode.SliderStepMAs}" LargeChange="{x:Static ws:PipelineNode.SliderStepMAs}"
+                                                                 AutomationProperties.Name="Tube current-time (mAs)" ToolTip.Tip="mAs: noise ∝ 1/√mAs; dose ∝ mAs"
+                                                                 IsVisible="{Binding $parent[UserControl].((ws:PipelineWorkspaceViewModel)DataContext).Study.IsDraftStudy, FallbackValue=False}"
+                                                                 Text="{Binding $parent[UserControl].((ws:PipelineWorkspaceViewModel)DataContext).Study.Setup.MAs.Text, FallbackValue={x:Null}}" />
+                                        </Panel>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </controls:StageGraph.ItemTemplate>
+                </controls:StageGraph>
+            </Grid>
         </Border>
-        <!-- Until the arrangement is built: the study's four side tabs beside the viewer and the job strip under them -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-            <panels:StudySideTabs x:Name="SideTabs" Width="{DynamicResource SidePanelWidth}" DataContext="{Binding Study}" IsVisible="{Binding ShowsSideColumns}" />
-            <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+
+        <!-- The study browser rail · the image (the Image node at full size) · the inspector -->
+        <Grid x:Name="CanvasBody" Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Panel x:Name="BrowserColumn" IsVisible="{Binding Study.ShowsSideColumns}">
+                <panels:StudyBrowser DataContext="{Binding Study}" />
+            </Panel>
+            <Grid x:Name="ImageColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                        <panels:PreviewImageView DataContext="{Binding Study}" />
+                    </Panel>
+                    <Decorator x:Name="ViewerSlot" Grid.Column="1" />
+                </Grid>
+                <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
+            </Grid>
+            <Panel x:Name="InspectorColumn" Grid.Column="2">
+                <Panel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsInspectorOpen" />
+                        <Binding Path="Study.ShowsSideColumns" />
+                    </MultiBinding>
+                </Panel.IsVisible>
+                <local:PipelineInspector x:Name="Inspector" />
+            </Panel>
         </Grid>
-        <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
+
+        <GridSplitter x:Name="DrawerSplitter" Grid.Row="2" ResizeDirection="Rows" IsVisible="{Binding Study.ShowsSideColumns}"
+                      AutomationProperties.Name="Resize the drawer" ToolTip.Tip="Drag to make the drawer taller or shorter" />
+
+        <!-- The bottom drawer: the study's other panels, the same tab as the side panel of the other workspaces -->
+        <Border x:Name="Drawer" Grid.Row="3" Classes="Panel" IsVisible="{Binding Study.ShowsSideColumns}">
+            <TabControl x:Name="DrawerTabs" Classes="SubTabs Strip" SelectedIndex="{Binding DrawerTab, Mode=TwoWay}">
+                <TabItem Header="Reconstructions">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <panels:ReconstructionsPanel x:Name="ReconstructionsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Ground truth">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <panels:GroundTruthPanel x:Name="GroundTruthPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study.GroundTruth}" />
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="Details">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <panels:DetailsPanel x:Name="DetailsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Border>
     </Grid>
 </UserControl>

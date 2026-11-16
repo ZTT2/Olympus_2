@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="320" d:DesignHeight="900"
+             x:DataType="ws:PipelineWorkspaceViewModel"
+             x:Class="Olympus_2.Views.Simulation.Workspaces.PipelineSetupParts">
+
+    <!-- The Pipeline inspector's Set-up parts that are not a whole section (step 6.12c): the Physics switches split by the stage they act
+         on — Primary (quality, bone beam-hardening correction), Scatter (model, correction, anti-scatter grid), Noise — bound to the same
+         Set-up as the Physics section, with its hints and its read-only look outside Draft; and, with Unit · Technique, the estimate. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}">
+        <Panel x:Name="PrimaryPart" IsVisible="{Binding ShowsPrimaryPart}">
+            <Panel x:DataType="vm:StudySetupViewModel" DataContext="{Binding Study.Setup}" Classes.SetupLocked="{Binding IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="PHYSICS" />
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="FormLabel" Text="Quality" />
+                    <Border x:Name="PipelineQualitySegments" Classes="Segmented" HorizontalAlignment="Left" IsHitTestVisible="{Binding IsEditable}">
+                        <StackPanel>
+                            <RadioButton x:Name="PipelinePreviewQuality" Classes="Segment" GroupName="PipelineQuality" Content="Preview"
+                                         AutomationProperties.Name="Quality: Preview" IsChecked="{Binding IsPreviewQuality}" />
+                            <RadioButton x:Name="PipelineRealisticQuality" Classes="Segment" GroupName="PipelineQuality" Content="Realistic"
+                                         AutomationProperties.Name="Quality: Realistic" IsChecked="{Binding IsRealisticQuality}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Preview is fast and approximate (no scatter, one slice); Realistic is full physics." />
+                    <CheckBox x:Name="PipelineBoneCorrection" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
+                              IsHitTestVisible="{Binding IsEditable}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off shows bone reading low and streaks between dense objects." />
+                </StackPanel>
+            </Panel>
+        </Panel>
+
+        <Panel x:Name="ScatterPart" IsVisible="{Binding ShowsScatterPart}">
+            <Panel x:DataType="vm:StudySetupViewModel" DataContext="{Binding Study.Setup}" Classes.SetupLocked="{Binding IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="PHYSICS" />
+                    <Rectangle Classes="HDivider" />
+                    <ComboBox x:Name="PipelineScatterBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scatter" AutomationProperties.Name="Scatter"
+                              ItemsSource="{Binding ScatterChoices}" SelectedItem="{Binding Scatter}" IsHitTestVisible="{Binding IsEditable}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ScatterChoice">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out. Realistic only." />
+                    <CheckBox x:Name="PipelineScatterCorrection" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
+                              IsHitTestVisible="{Binding IsEditable}" IsEnabled="{Binding UsesScatter}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Subtracts the estimated scatter before reconstruction, as a scanner does; off leaves the cupping in." />
+                    <CheckBox x:Name="PipelineGrid" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}" IsHitTestVisible="{Binding IsEditable}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A grid in front of the detector removes most scatter and a little primary (approximate model)." />
+                </StackPanel>
+            </Panel>
+        </Panel>
+
+        <Panel x:Name="NoisePart" IsVisible="{Binding ShowsNoisePart}">
+            <Panel x:DataType="vm:StudySetupViewModel" DataContext="{Binding Study.Setup}" Classes.SetupLocked="{Binding IsLocked}">
+                <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
+                <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="PHYSICS" />
+                    <Rectangle Classes="HDivider" />
+                    <CheckBox x:Name="PipelineNoise" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}" IsHitTestVisible="{Binding IsEditable}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off gives noise-free images, to see other effects alone." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="The detector's electronic noise is set on the Detector node." />
+                </StackPanel>
+            </Panel>
+        </Panel>
+
+        <!-- The estimate (with Unit · Technique): what Acquire will take on this computer, the raw data it writes, where it runs, and the dose -->
+        <StackPanel x:Name="EstimatePart" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsTechniquePart}">
+            <TextBlock Classes="GroupLabel" Text="ESTIMATE" />
+            <Rectangle Classes="HDivider" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Time" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateTimeText}" />
+                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Raw data" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateRawText}" />
+                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Compute" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateComputeText}" />
+                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Dose" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.CtdiText}" />
+            </Grid>
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Approximate: the time comes from a short benchmark of this computer; the dose is a simulated CTDIvol, not a measurement." />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

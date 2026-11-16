@@ -31,12 +31,24 @@ public class LayoutParityTests
     public static TheoryData<SimulationLayout, SimulatedStudyState, string> Cases()
     {
         var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
-        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state, string.Empty);
-        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
-            data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Complete, condition);
-        data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Running, Queued);
+        foreach (var layout in BuiltLayouts)
+        {
+            foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(layout, state, string.Empty);
+            foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
+                data.Add(layout, SimulatedStudyState.Complete, condition);
+            data.Add(layout, SimulatedStudyState.Running, Queued);
+        }
         return data;
     }
+
+    /// <summary>The workspaces whose arrangement is built, each with the view the study screen must show for it.</summary>
+    public static IReadOnlyList<SimulationLayout> BuiltLayouts { get; } = [SimulationLayout.Ribbon, SimulationLayout.Pipeline];
+
+    private static Type ViewOf(SimulationLayout layout) => layout switch
+    {
+        SimulationLayout.Pipeline => typeof(PipelineWorkspaceView),
+        _ => typeof(RibbonWorkspaceView),
+    };
 
     /// <summary>Conditions with a job: a Running study whose acquisition waits its turn; a Complete study with a reconstruction running.</summary>
     public const string Queued = "queued", ReconstructionJob = "with a reconstruction job";
@@ -112,6 +124,19 @@ public class LayoutParityTests
             tabControl.SelectedIndex = before;
             Dispatcher.UIThread.RunJobs();
         }
+        // The Pipeline canvas: each node's inspector is one click away (selecting the node), as a tab is.
+        foreach (var graph in view.WorkspaceView!.GetVisualDescendants().OfType<Olympus_2.Controls.StageGraph>().Where(g => g.IsEffectivelyVisible).ToList())
+        {
+            var before = graph.SelectedIndex;
+            for (var i = 0; i < graph.ItemCount; i++)
+            {
+                graph.SelectedIndex = i;
+                Dispatcher.UIThread.RunJobs();
+                Collect();
+            }
+            graph.SelectedIndex = before;
+            Dispatcher.UIThread.RunJobs();
+        }
         if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
             foreach (var command in MoreMenuCommands(view)) reached.Add(command);
         if (view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible)
@@ -145,7 +170,7 @@ public class LayoutParityTests
         var window = Show(view);
         try
         {
-            Assert.IsType<RibbonWorkspaceView>(view.WorkspaceView);
+            Assert.IsType(ViewOf(layout), view.WorkspaceView);
             var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
             var reached = Reached(view, study);
 
