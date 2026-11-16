@@ -111,7 +111,7 @@ public class SentenceEditorTests
             Assert.Equal(typed, study.Setup.Current()!.Kernel);
             Assert.Equal(siemensStyle, study.Setup.KernelPicker!.IsSiemensStyle);
             var sentence = Named<SentenceEditor>(notebook, "ReconstructionSentence");
-            Assert.Equal($"Reconstruct with the {typed} kernel ({ScanPreset.FbpUntilIterativeText}).", sentence.SentenceText);
+            Assert.Equal($"Reconstruct with the {typed} kernel ({study.Setup.MethodText}).", sentence.SentenceText);
             Assert.Equal($"Default reconstruction kernel: {typed}. {sentence.SentenceText}", AutomationProperties.GetName(box));
             Assert.Empty(sentence.ErrorTexts);
         }

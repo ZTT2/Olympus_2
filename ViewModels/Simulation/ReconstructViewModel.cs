@@ -11,7 +11,8 @@ using ShadUI;
 namespace Olympus_2.ViewModels.Simulation;
 
 /// <summary>
-/// The Reconstruct… dialog (step 6.7; 6.7 amended: the kernel section is the KernelPicker): method (FBP or OS-SART), the FBP kernel, OS-SART iterations, subsets and total-variation smoothing,
+/// The Reconstruct… dialog (step 6.7; 6.7 amended: the kernel section is the KernelPicker; step 8.7: the shared method and strength picker):
+/// method (FBP, OS-SART, SAFIRE-style or ADMIRE-style) with the IR strength, the kernel, OS-SART iterations, subsets and total-variation smoothing,
 /// the image matrix, the field of view, the slice thickness and the increment. Reconstruct makes a new, immutable reconstruction as a
 /// simulation job (the study's own reconstructions never change); the dialog starts from the reconstruction on screen.
 /// </summary>
@@ -26,7 +27,6 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     /// <summary>The widest increment, mm: the Set-up's widest slice spacing, so a study with one slice per ACR module (40 mm apart) reconstructs as acquired.</summary>
     public const double MaxIncrementMm = StudySetupViewModel.MaxSpacingMm;
 
-    public const string FbpLabel = "FBP", OsSartLabel = "OS-SART";
 
     private readonly DialogManager? _dialog;
     private readonly ReconstructionSettings _original;
@@ -41,7 +41,8 @@ public sealed partial class ReconstructViewModel : ViewModelBase
         KernelPicker = kernelPicker;
         if (kernelPicker is not null) kernelPicker.KernelChanged += (_, _) => Kernel = kernelPicker.KernelName;
         _original = original;
-        _method = start.Method == ReconstructionMethod.OsSart ? OsSartLabel : FbpLabel;
+        MethodPicker = new ReconstructionMethodViewModel(includeOsSart: true, start.Method, start.IrStrength);
+        MethodPicker.Changed += (_, _) => OnMethodChanged();
         _kernel = start.Kernel;
         _iterations = start.Iterations.ToString(CultureInfo.CurrentCulture);
         _subsets = start.Subsets.ToString(CultureInfo.CurrentCulture);
@@ -58,7 +59,8 @@ public sealed partial class ReconstructViewModel : ViewModelBase
 
     public string Subtitle => "Makes a new reconstruction from the study's raw data. The reconstructions it has stay as they are.";
 
-    public IReadOnlyList<string> Methods { get; } = [FbpLabel, OsSartLabel];
+    /// <summary>The method and IR strength (the same picker as Set-up's Default reconstruction, with OS-SART added).</summary>
+    public ReconstructionMethodViewModel MethodPicker { get; }
 
     /// <summary>The kernel section: the shared KernelPicker (Generic | Siemens-style, name box, decode line, index, MTF curve).</summary>
     public KernelPickerViewModel? KernelPicker { get; }
@@ -66,10 +68,6 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     public bool HasKernelPicker => KernelPicker is not null;
 
     public IReadOnlyList<int> Matrices => ReconstructionSettings.Matrices;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOsSart), nameof(IsFbp))]
-    private string _method;
 
     [ObservableProperty] private string _kernel;
     [ObservableProperty] private string _iterations;
@@ -92,8 +90,9 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     /// <summary>Shown when the slices change: the projections are then computed again, as long as the acquisition took.</summary>
     [ObservableProperty] private bool _changesSlices;
 
-    public bool IsOsSart => Method == OsSartLabel;
+    public bool IsOsSart => MethodPicker.Method == ReconstructionMethod.OsSart;
 
+    /// <summary>A kernel is used: FBP, SAFIRE-style and ADMIRE-style (the iterative methods need a Siemens-style one).</summary>
     public bool IsFbp => !IsOsSart;
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
@@ -104,7 +103,12 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     /// <summary>The settings as typed, or null with <see cref="ValidationMessage"/> saying what is wrong.</summary>
     public ReconstructionSettings? Current { get; private set; }
 
-    partial void OnMethodChanged(string value) => Validate();
+    private void OnMethodChanged()
+    {
+        OnPropertyChanged(nameof(IsOsSart));
+        OnPropertyChanged(nameof(IsFbp));
+        Validate();
+    }
     partial void OnKernelChanged(string value) => Validate();
     partial void OnIterationsChanged(string value) => Validate();
     partial void OnSubsetsChanged(string value) => Validate();
@@ -131,9 +135,12 @@ public sealed partial class ReconstructViewModel : ViewModelBase
             problem = string.Create(CultureInfo.CurrentCulture, $"The slice thickness must be from {MinSliceMm} to {MaxSliceMm:0} mm.");
         else if (!TryDouble(SliceIncrement, MinSliceMm, MaxIncrementMm, out increment))
             problem = string.Create(CultureInfo.CurrentCulture, $"The increment must be from {MinSliceMm} to {MaxIncrementMm:0} mm.");
+        // step 8.7: an iterative method needs a Siemens-style kernel, ADMIRE-style whole 1.25 mm sub-slices (shown under the method too)
+        MethodPicker.Check(Kernel, problem is null ? thickness : _original.SliceThicknessMm);
+        problem ??= MethodPicker.Problem;
         Current = problem is not null ? null : new ReconstructionSettings
         {
-            Method = IsOsSart ? ReconstructionMethod.OsSart : ReconstructionMethod.Fbp, Kernel = Kernel,
+            Method = MethodPicker.Method, Kernel = Kernel, IrStrength = MethodPicker.Strength,
             Iterations = IsOsSart ? iterations : _original.Iterations, Subsets = IsOsSart ? subsets : _original.Subsets,
             TotalVariation = IsOsSart && IsTotalVariation, TvWeight = IsOsSart && IsTotalVariation ? tv : _original.TvWeight,
             Matrix = Matrix, FieldOfViewMm = fov, SliceThicknessMm = thickness, SliceIncrementMm = increment,

@@ -54,6 +54,15 @@ public sealed record StudySettings
     /// <summary>The reconstruction kernel's name: a generic kernel ("Standard") or a Siemens-style one ("Br40f"; resolved by the unit's <c>KernelCatalogue</c>).</summary>
     public required string Kernel { get; init; }
 
+    /// <summary>
+    /// How Acquire makes the default reconstruction (plan step 8.7): FBP, SAFIRE-style or ADMIRE-style (the iterative methods need a
+    /// Siemens-style kernel, <see cref="IterativeMethods.Problem"/>). A study that stored none (made before 8.7) reconstructs with FBP.
+    /// </summary>
+    public Olympus.Simulation.Physics.Ct.ReconstructionMethod Method { get; init; } = Olympus.Simulation.Physics.Ct.ReconstructionMethod.Fbp;
+
+    /// <summary>The IR strength 1–5 of SAFIRE-style and ADMIRE-style (3 by default; ignored by FBP).</summary>
+    public int IrStrength { get; init; } = IterativeMethods.DefaultStrength;
+
     /// <summary>The detector's electronic noise σ, counts (0 = none).</summary>
     public required double ElectronicNoiseCounts { get; init; }
 
@@ -154,6 +163,8 @@ public sealed record StudySettings
         Kv = Kv, MAs = MAs, RotationTimeS = RotationTimeS, Bowtie = Bowtie, Rows = Rows, RowWidthMm = RowWidthMm,
         SliceThicknessMm = SliceThicknessMm, SliceCount = SliceCount, SliceSpacingMm = SliceSpacingMm, SliceCentreZMm = SliceCentreZMm,
         FieldOfViewMm = FieldOfViewMm, Kernel = Kernel, ElectronicNoiseCounts = ElectronicNoiseCounts,
+        // FBP (the default) stores nothing, so a study made before step 8.7 and an FBP study store the same JSON
+        Method = IterativeMethods.IsIterative(Method) ? Method : null, IrStrength = IterativeMethods.IsIterative(Method) ? IrStrength : null,
     }, Options);
 
     /// <summary>The physics toggles, as <c>PhysicsJson</c>.</summary>
@@ -190,6 +201,9 @@ public sealed record StudySettings
             SliceSpacingMm = p.SliceSpacingMm ?? defaults.SliceSpacingMm, SliceCentreZMm = p.SliceCentreZMm ?? defaults.SliceCentreZMm,
             FieldOfViewMm = p.FieldOfViewMm ?? defaults.FieldOfViewMm, Kernel = string.IsNullOrWhiteSpace(p.Kernel) ? defaults.Kernel : p.Kernel,
             ElectronicNoiseCounts = p.ElectronicNoiseCounts ?? defaults.ElectronicNoiseCounts,
+            Method = p.Method ?? defaults.Method,
+            IrStrength = p.IrStrength is >= Olympus.Simulation.Physics.Ct.SiemensStyleIrSettings.MinStrength and <= Olympus.Simulation.Physics.Ct.SiemensStyleIrSettings.MaxStrength
+                ? p.IrStrength.Value : defaults.IrStrength,
             Physics = new StudyPhysics(f.Scatter ?? d.Scatter, f.ScatterCorrection ?? d.ScatterCorrection, f.BoneCorrection ?? d.BoneCorrection,
                 f.Noise ?? d.Noise, f.AntiScatterGrid ?? d.AntiScatterGrid),
             Quality = quality,
@@ -226,6 +240,8 @@ public sealed record StudySettings
         public double? FieldOfViewMm { get; set; }
         public string? Kernel { get; set; }
         public double? ElectronicNoiseCounts { get; set; }
+        public Olympus.Simulation.Physics.Ct.ReconstructionMethod? Method { get; set; }
+        public int? IrStrength { get; set; }
     }
 
     private sealed class PhysicsDto
@@ -249,49 +265,47 @@ public sealed record StudySettings
 
 /// <summary>
 /// A scan preset (plan §2.8: editable examples; the ACR sets no kV or mAs, sites use their own protocols): it sets kV, mAs, the
-/// bowtie, the kernel, the slice thickness and the field of view. The values are our examples, not any protocol's; the mAs of the
-/// paediatric presets is lower than the adult ones as the plan asks, at values we chose. The kernels, <see cref="Method"/> and
-/// <see cref="Strength"/> follow the user's go.Top protocols (Siemens-kernels addendum §1, row §2.8: tags read from their images; lead's
-/// decision L3: app-side presets, no unit-file presets). Until the iterative methods ship (Phase 7) a preset reconstructs with FBP and
-/// only names its protocol's method and strength (<see cref="MethodText"/>); the method is assumed SAFIRE-style (Q-K2, L9).
+/// bowtie, the kernel, the slice thickness, the field of view and the default reconstruction's method and strength. The values are our
+/// examples, not any protocol's; the mAs of the paediatric presets is lower than the adult ones as the plan asks, at values we chose. The
+/// kernels, <see cref="Method"/> and <see cref="Strength"/> follow the user's go.Top protocols (Siemens-kernels addendum §1, row §2.8: tags
+/// read from their images; lead's decision L3: app-side presets, no unit-file presets): they reconstruct SAFIRE-style at the protocol's
+/// tagged strength (plan step 8.7b), the method assumed (Q-K2: not sure → SAFIRE-style; L9).
 /// </summary>
 public sealed record ScanPreset(string Name, double Kv, double MAs, string Bowtie, string Kernel, double SliceThicknessMm, double FieldOfViewMm,
-    string Method = ScanPreset.FbpMethod, int? Strength = null)
+    Olympus.Simulation.Physics.Ct.ReconstructionMethod Method = Olympus.Simulation.Physics.Ct.ReconstructionMethod.Fbp, int? Strength = null)
 {
-    /// <summary>The filtered backprojection method (what every preset reconstructs with until the iterative methods ship).</summary>
-    public const string FbpMethod = "FBP";
-
-    /// <summary>The iterative method the user's go.Top protocols are assumed to use (their images carry "SAFIRE2"; Q-K2: not sure → SAFIRE-style).</summary>
-    public const string SafireStyleMethod = "SAFIRE-style";
-
-    /// <summary>What a preset's method reads until the iterative methods ship.</summary>
-    public const string FbpUntilIterativeText = "FBP until iterative methods ship";
-
     /// <summary>The preset tooltip's note on the assumed method (lead's decision L9).</summary>
     public const string AssumedMethodNote = "Method assumed SAFIRE-style; check your protocol.";
+
+    private const Olympus.Simulation.Physics.Ct.ReconstructionMethod Safire = Olympus.Simulation.Physics.Ct.ReconstructionMethod.SafireStyle;
 
     /// <summary>The presets, in menu order (plan §2.8; mockup 2's values where it gives them; kernels, methods and strengths from the go.Top protocols).</summary>
     public static IReadOnlyList<ScanPreset> All { get; } =
     [
-        new("Adult Head 120 kV", 120, 300, "head", "Hr40f", 5, 220, SafireStyleMethod, 2),
-        new("Adult Head 120 kV, 3 mm Hr56", 120, 300, "head", "Hr56f", 3, 220, SafireStyleMethod, 2),
-        new("Adult Abdomen 120 kV", 120, 200, "body", "Br40f", 5, 250, SafireStyleMethod, 3),
-        new("Pediatric Head 120 kV", 120, 200, "head", "Hr40f", 5, 220, SafireStyleMethod, 3),
-        new("Pediatric Head 120 kV, 3 mm Hr60", 120, 200, "head", "Hr60f", 3, 220, SafireStyleMethod, 3),
-        new("Pediatric Abdomen 120 kV", 120, 100, "body", "Br40f", 5, 250, SafireStyleMethod, 3),
-        new("High-Resolution Chest 140 kV", 140, 150, "body", "Bl60f", 1, 250, SafireStyleMethod, 3),
+        new("Adult Head 120 kV", 120, 300, "head", "Hr40f", 5, 220, Safire, 2),
+        new("Adult Head 120 kV, 3 mm Hr56", 120, 300, "head", "Hr56f", 3, 220, Safire, 2),
+        new("Adult Abdomen 120 kV", 120, 200, "body", "Br40f", 5, 250, Safire, 3),
+        new("Pediatric Head 120 kV", 120, 200, "head", "Hr40f", 5, 220, Safire, 3),
+        new("Pediatric Head 120 kV, 3 mm Hr60", 120, 200, "head", "Hr60f", 3, 220, Safire, 3),
+        new("Pediatric Abdomen 120 kV", 120, 100, "body", "Br40f", 5, 250, Safire, 3),
+        new("High-Resolution Chest 140 kV", 140, 150, "body", "Bl60f", 1, 250, Safire, 3),
     ];
 
+    /// <summary>The strength the preset reconstructs at (its protocol's tag; 3 when it names none).</summary>
+    public int IrStrength => Strength ?? IterativeMethods.DefaultStrength;
+
     /// <summary>The protocol's method and strength, e.g. "SAFIRE-style, strength 3" (just "FBP" for an FBP preset).</summary>
-    public string ProtocolMethodText => Strength is { } s ? $"{Method}, strength {s}" : Method;
+    public string ProtocolMethodText => IterativeMethods.IsIterative(Method)
+        ? $"{IterativeMethods.Label(Method)}, strength {IrStrength}"
+        : IterativeMethods.Label(Method);
 
-    /// <summary>What the preset reconstructs with now: "FBP until iterative methods ship" for an iterative protocol, else "FBP".</summary>
-    public string MethodText => Method == FbpMethod ? FbpMethod : FbpUntilIterativeText;
+    /// <summary>What the preset reconstructs with: "SAFIRE-style 3" (or "FBP").</summary>
+    public string MethodText => IterativeMethods.Summary(Method, IrStrength);
 
-    /// <summary>The preset's tooltip: its kernel and slice, its protocol's method, and the note that the method is assumed.</summary>
+    /// <summary>The preset's tooltip: its kernel and slice, its method and strength, and the note that the method is assumed.</summary>
     public string Tip => string.Create(System.Globalization.CultureInfo.CurrentCulture,
-        $"{Kernel} · {SliceThicknessMm:0.#} mm · {Kv:0} kV · {MAs:0} mAs. Protocol: {ProtocolMethodText}; reconstructed with {MethodText}.")
-        + (Method == SafireStyleMethod ? " " + AssumedMethodNote : string.Empty);
+        $"{Kernel} · {SliceThicknessMm:0.#} mm · {Kv:0} kV · {MAs:0} mAs · {ProtocolMethodText}.")
+        + (Method == Safire ? " " + AssumedMethodNote : string.Empty);
 
     /// <summary>
     /// The settings with this preset's values (a bowtie the unit doesn't have keeps the current one); the slices are one per module centre
@@ -302,12 +316,15 @@ public sealed record ScanPreset(string Name, double Kv, double MAs, string Bowti
         var applied = settings with
         {
             Kv = Kv, MAs = MAs, Bowtie = bowties.Contains(Bowtie) ? Bowtie : settings.Bowtie, Kernel = Kernel, SliceThicknessMm = SliceThicknessMm,
-            SliceSpacingMm = SliceThicknessMm, FieldOfViewMm = FieldOfViewMm,
+            SliceSpacingMm = SliceThicknessMm, FieldOfViewMm = FieldOfViewMm, Method = Method, IrStrength = IrStrength,
         };
         return phantom is null ? applied : applied.WithModuleSlices(phantom);
     }
 
-    /// <summary>True when <paramref name="settings"/> has this preset's values.</summary>
+    /// <summary>
+    /// True when <paramref name="settings"/> has this preset's technique, kernel, slice thickness and field (the method and strength are the
+    /// default reconstruction's choice: changing them keeps the preset's name, and Set-up says the protocol's method beside it).
+    /// </summary>
     public bool Matches(StudySettings settings) =>
         settings.Kv.Equals(Kv) && settings.MAs.Equals(MAs) && settings.Bowtie == Bowtie && string.Equals(settings.Kernel, Kernel, StringComparison.OrdinalIgnoreCase)
         && settings.SliceThicknessMm.Equals(SliceThicknessMm) && settings.FieldOfViewMm.Equals(FieldOfViewMm);

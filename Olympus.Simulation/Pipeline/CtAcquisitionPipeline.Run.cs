@@ -167,7 +167,9 @@ public sealed partial class CtAcquisitionPipeline
         };
 
         public void Report(int index, double fraction) =>
-            _progress?.Report(new PipelineProgress(StageNames[index], index, StageNames.Count, Math.Clamp(fraction, 0.0, 1.0)));
+            _progress?.Report(index == StageNames.Count - 1 && IterativeLoop is (int loop, int loops)
+                ? new PipelineProgress(StageNames[index], index, StageNames.Count, Math.Clamp(fraction, 0.0, 1.0), loop, loops)
+                : new PipelineProgress(StageNames[index], index, StageNames.Count, Math.Clamp(fraction, 0.0, 1.0)));
 
         private string SpectrumKey() => new StageKey("spectrum").Add("unit", UnitHash(Request.Unit)).Add("kv", Request.Kv).Add("bowtie", BowtieName)
             .Add("quadrature", Request.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV").Add("detector", DetectorText).Hash();

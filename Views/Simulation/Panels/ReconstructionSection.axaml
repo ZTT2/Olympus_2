@@ -8,17 +8,14 @@
              x:DataType="vm:StudySetupViewModel"
              x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionSection">
     <!-- Set-up › Default reconstruction (steps 6.5a and 6.7f, the Siemens-kernels addendum; lead's decision L2: the one kernel field, moved
-         here from Geometry): how Acquire reconstructs the study's first, default reconstruction, with the shared KernelPicker; the method
-         is FBP until the iterative methods ship (Phase 7). Reconstruct… adds others later. Read-only outside Draft. -->
+         here from Geometry): how Acquire reconstructs the study's first, default reconstruction: the method and IR strength (the shared
+         MethodPicker, step 8.7) and the shared KernelPicker. Reconstruct… adds others later. Read-only outside Draft. -->
     <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="DEFAULT RECONSTRUCTION" />
             <Rectangle Classes="HDivider" />
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                <TextBlock Classes="FieldLabel" Text="Method" />
-                <TextBlock x:Name="MethodText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MethodText}" />
-            </Grid>
+            <panels:MethodPicker x:Name="MethodPicker" DataContext="{Binding MethodPicker}" />
             <TextBlock x:Name="ProtocolMethodText" Classes="Hint" TextWrapping="Wrap" Text="{Binding ProtocolMethodText}"
                        IsVisible="{Binding HasProtocolMethod}" />
             <Panel IsVisible="{Binding HasKernelPicker}">

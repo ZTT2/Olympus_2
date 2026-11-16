@@ -39,14 +39,14 @@ public class KernelSectionTests
     }
 
     [AvaloniaFact]
-    public void The_Default_reconstruction_section_edits_the_kernel_with_the_KernelPicker_and_says_FBP_until_iterative_methods_ship()
+    public void The_Default_reconstruction_section_edits_the_kernel_with_the_KernelPicker_and_a_preset_sets_SAFIRE_style_at_its_strength()
     {
         using var db = TestDatabase.Create();
         using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
         var setup = study.Setup;
         var picker = Assert.IsType<KernelPickerViewModel>(setup.KernelPicker);
         Assert.Equal(StudySettings.DefaultKernel, picker.KernelName);
-        Assert.Equal(ScanPreset.FbpUntilIterativeText, setup.MethodText);
+        Assert.Equal("FBP", setup.MethodText);   // a new study reconstructs with FBP until a preset or the user picks a method
         Assert.Equal("Adult Abdomen 120 kV", setup.SelectedPreset?.Label);
         Assert.Equal("Protocol: SAFIRE-style, strength 3. " + ScanPreset.AssumedMethodNote, setup.ProtocolMethodText);
 
@@ -60,6 +60,11 @@ public class KernelSectionTests
         Assert.Equal("Bl60f", picker.KernelName);
         Assert.Equal(60, picker.Index);
         Assert.Contains(ScanPreset.AssumedMethodNote, setup.PresetTip);
+        Assert.Equal("SAFIRE-style 3", setup.MethodText);
+        Assert.Equal(Olympus.Simulation.Physics.Ct.ReconstructionMethod.SafireStyle, setup.Current()!.Method);
+        setup.SelectedPreset = setup.PresetChoices.Single(c => c.Label == "Adult Head 120 kV");
+        Assert.Equal("SAFIRE-style 2", setup.MethodText);
+        Assert.Equal(2, setup.Current()!.IrStrength);
     }
 
     [AvaloniaFact]

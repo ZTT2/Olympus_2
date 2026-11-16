@@ -91,6 +91,12 @@ public sealed partial class StudyScreenViewModel
             NotifyUser("Acquire", "Correct the set-up values marked in red first.", success: false);
             return;
         }
+        // plan step 8.7b: the method's rule (Siemens-style kernel; ADMIRE-style's 1.25 mm sub-slices), said as Set-up says it
+        if (IterativeMethods.Problem(settings.Method, settings.Kernel, settings.SliceThicknessMm) is { } problem)
+        {
+            NotifyUser("Acquire", problem, success: false);
+            return;
+        }
         var acquired = Try("Acquire", () =>
         {
             var request = SimulationRequestMapper.Request(stored, settings);
@@ -161,7 +167,11 @@ public sealed partial class StudyScreenViewModel
 
     private void OnJobEnded(SimulationJobInfo info) => Dispatcher.UIThread.Post(() => AfterJob(info));
 
-    private void OnJobFailed(SimulationJobInfo info, string error) => Dispatcher.UIThread.Post(() => AfterJob(info));
+    private void OnJobFailed(SimulationJobInfo info, string error) => Dispatcher.UIThread.Post(() =>
+    {
+        RecordJobFailure(info, error);
+        AfterJob(info);
+    });
 
     /// <summary>An acquisition of this study ended (stored or failed): the study is read again (the viewer opens the reconstruction).</summary>
     private void AfterJob(SimulationJobInfo info)
@@ -217,11 +227,17 @@ public sealed partial class StudyScreenViewModel
         if (job.State == SimulationJobState.Paused) return PreviewPausedText;
         if (job.Kind == SimulationJobKind.DoseTable) return "Working: one dose run (about 15 s)…";
         if (job.Kind == SimulationJobKind.Reconstruction && job.State == SimulationJobState.Running)
-            return string.Create(CultureInfo.CurrentCulture, $"Reconstructing · {Math.Round(job.Progress * 100):0} %");
+            return string.Create(CultureInfo.CurrentCulture, $"Reconstructing{LoopText(job)} · {Math.Round(job.Progress * 100):0} %");
         if (job.Stage is null) return "Starting…";
         if (job.Stage is SimulationJobs.RawDataStage or SimulationJobs.ImagesStage) return "Saving the raw data and images";
-        return string.Create(CultureInfo.CurrentCulture, $"{StageLabel(job.Stage)} · {Math.Round(job.Progress * 100):0} %");
+        return string.Create(CultureInfo.CurrentCulture, $"{StageLabel(job.Stage)}{LoopText(job)} · {Math.Round(job.Progress * 100):0} %");
     }
+
+    /// <summary>" · loop 3 of 10" while SAFIRE-style or ADMIRE-style reconstructs (plan step 8.7: 2 raw-data + Ni image loops per slice); empty otherwise.</summary>
+    internal static string LoopText(SimulationJobInfo job) =>
+        job is { Loops: > 0, Loop: > 0 } && job.Stage == SimulationStageNames.Reconstruct
+            ? string.Create(CultureInfo.CurrentCulture, $" · loop {job.Loop} of {job.Loops}")
+            : string.Empty;
 
     /// <summary>"2 min 41 s elapsed · about 4 min left" (the rate measured so far, or the set-up estimate early on).</summary>
     internal static string TimeText(SimulationJobInfo job, double? estimateSeconds, DateTime nowUtc)
@@ -245,12 +261,13 @@ public sealed partial class StudyScreenViewModel
     /// <summary>
     /// The stepper's steps for a job at <paramref name="stage"/> with whole-job progress <paramref name="progress"/>. A Siemens-style kernel's
     /// calibration ("Calibrate kernel", <see cref="CtAcquisitionPipeline.KernelCalibrationStage"/>) is a step only while the job reports it
-    /// (the pipeline reports it only when it is slow), just before Reconstruct, whose slot of the progress it shares.
+    /// (the pipeline reports it only when it is slow), just before Reconstruct, whose slot of the progress it shares; so is SAFIRE-style's and
+    /// ADMIRE-style's one-point water check ("Check strength", <see cref="CtAcquisitionPipeline.StrengthCheckStage"/>, plan step 8.7) while it runs.
     /// </summary>
     internal static IReadOnlyList<StageStep> StepsFor(string? stage, double progress)
     {
         var pipeline = CtAcquisitionPipeline.StageNames;
-        var calibrating = stage == CtAcquisitionPipeline.KernelCalibrationStage;
+        var calibrating = stage is CtAcquisitionPipeline.KernelCalibrationStage or CtAcquisitionPipeline.StrengthCheckStage;
         var names = calibrating ? pipeline.Take(ReconstructIndex).Append(stage!).Concat(pipeline.Skip(ReconstructIndex)).ToList() : pipeline.ToList();
         var saving = stage is SimulationJobs.RawDataStage or SimulationJobs.ImagesStage;
         var current = stage is null ? -1 : saving ? names.Count : names.IndexOf(stage);

@@ -163,10 +163,10 @@ public class SimulationRequestMapperTests
     }
 
     [Fact]
-    public void Presets_carry_the_go_Top_kernels_methods_and_strengths_and_say_FBP_until_the_iterative_methods_ship()
+    public void Presets_carry_the_go_Top_kernels_methods_and_strengths_and_reconstruct_SAFIRE_style_at_the_tagged_strength()
     {
         // Siemens-kernels addendum §1 (row §2.8): the user's go.Top protocols, as kernel · method · strength
-        string Row(ScanPreset p) => $"{p.Name}: {p.Kernel} {p.SliceThicknessMm} mm {p.Method} S{p.Strength}";
+        string Row(ScanPreset p) => $"{p.Name}: {p.Kernel} {p.SliceThicknessMm} mm {IterativeMethods.Label(p.Method)} S{p.Strength}";
         Assert.Equal(
         [
             "Adult Head 120 kV: Hr40f 5 mm SAFIRE-style S2", "Adult Head 120 kV, 3 mm Hr56: Hr56f 3 mm SAFIRE-style S2",
@@ -176,8 +176,13 @@ public class SimulationRequestMapperTests
         ], ScanPreset.All.Select(Row));
         Assert.All(ScanPreset.All, p =>
         {
-            Assert.Equal(ScanPreset.FbpUntilIterativeText, p.MethodText);
+            Assert.Equal($"SAFIRE-style {p.Strength}", p.MethodText);
             Assert.EndsWith(ScanPreset.AssumedMethodNote, p.Tip);
+            // plan step 8.7b: applying a preset sets the default reconstruction's method and strength
+            var applied = p.ApplyTo(StudySettings.Defaults(Unit), ["head", "body"]);
+            Assert.Equal(Olympus.Simulation.Physics.Ct.ReconstructionMethod.SafireStyle, applied.Method);
+            Assert.Equal(p.Strength, applied.IrStrength);
+            Assert.Null(IterativeMethods.Problem(applied.Method, applied.Kernel, applied.SliceThicknessMm));
             Assert.IsType<Olympus.Simulation.Physics.Ct.ReconKernels.SiemensStyleKernel>(SimulationRequestMapper.KernelOf(p.Kernel, Unit));
         });
         // a new study's defaults are the Adult Abdomen preset's values

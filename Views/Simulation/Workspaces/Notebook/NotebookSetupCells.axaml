@@ -142,7 +142,8 @@
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SliceRangeText}" />
                 </StackPanel>
 
-                <!-- Default reconstruction: the kernel token takes a typed name; its button opens the full KernelPicker in the edit tray -->
+                <!-- Default reconstruction: the kernel token takes a typed name; the method token reads "SAFIRE-style 3"; the button opens the
+                     method and strength (MethodPicker, step 8.7) and the full KernelPicker in the edit tray -->
                 <StackPanel x:Name="ReconstructionSentenceBlock" Spacing="{DynamicResource SpaceXs}">
                     <controls:SentenceEditor x:Name="ReconstructionSentence" IsReadOnly="{Binding IsLocked}" Sentence="Reconstruct with the {kernel} kernel ({method}).">
                         <controls:SentenceToken x:Name="KernelToken" Key="kernel" Label="Default reconstruction kernel"
@@ -159,16 +160,18 @@
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ProtocolMethodText}" IsVisible="{Binding HasProtocolMethod}" />
                     <ToggleButton x:Name="KernelTrayButton" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding HasKernelPicker}"
                                   IsChecked="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsKernelTrayOpen}"
-                                  AutomationProperties.Name="{Binding Kernel, StringFormat='Default reconstruction kernel {0}: every kernel setting'}"
-                                  ToolTip.Tip="Family, type, sub-type, resolution index and the MTF: the same KernelPicker as Set-up">
+                                  AutomationProperties.Name="{Binding Kernel, StringFormat='Default reconstruction kernel {0}: method, strength and every kernel setting'}"
+                                  ToolTip.Tip="Method and strength, then family, type, sub-type, resolution index and the MTF: the same pickers as Set-up">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="SlidersHorizontal" />
-                            <TextBlock Text="Kernel Settings" />
+                            <TextBlock Text="Reconstruction Settings" />
                         </StackPanel>
                     </ToggleButton>
                     <Border x:Name="KernelTray" Classes="Callout" IsVisible="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsKernelTrayOpen}">
-                        <panels:KernelPicker x:Name="TrayKernelPicker" MaxWidth="{DynamicResource DialogWidthMd}" HorizontalAlignment="Left"
-                                             DataContext="{Binding KernelPicker}" />
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" MaxWidth="{DynamicResource DialogWidthMd}" HorizontalAlignment="Left">
+                            <panels:MethodPicker x:Name="TrayMethodPicker" DataContext="{Binding MethodPicker}" />
+                            <panels:KernelPicker x:Name="TrayKernelPicker" DataContext="{Binding KernelPicker}" />
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 

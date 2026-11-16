@@ -135,6 +135,28 @@
                                        Text="{Binding Study.ReconstructUnavailableReason}" IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
                         </StackPanel>
                     </controls:RibbonGroup>
+                    <!-- Method (step 8.7): the default reconstruction's method and IR strength, one named click away (the same view model as Set-up's section) -->
+                    <controls:RibbonGroup Header="Method">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonMethod" Classes="Outline RibbonTile" AutomationProperties.Name="{Binding Study.Setup.MethodText, StringFormat='Default reconstruction method {0}'}"
+                                    ToolTip.Tip="The default reconstruction's method and strength: the same picker as Set-up › Default reconstruction">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                        <Border Classes="DropdownSurface">
+                                            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                                <panels:MethodPicker x:Name="RibbonMethodPicker" Width="{DynamicResource InspectorWidth}"
+                                                                     DataContext="{Binding Study.Setup.MethodPicker}" />
+                                            </ScrollViewer>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Repeat" />
+                                    <TextBlock Text="{Binding Study.Setup.MethodText}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
                     <!-- Kernel (step 6.7f): the default reconstruction's KernelPicker, one named click away (the same view model as Set-up's section) -->
                     <controls:RibbonGroup Header="Kernel" IsVisible="{Binding Study.Setup.HasKernelPicker}">
                         <StackPanel Classes="RibbonControls">

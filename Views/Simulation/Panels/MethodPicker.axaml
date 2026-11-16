@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="320"
+             x:DataType="vm:ReconstructionMethodViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.MethodPicker">
+    <!-- The method and IR strength (plan step 8.7), shared by Reconstruct… and Set-up › Default reconstruction in every workspace: the
+         Method box with the chosen method's hint (≤ 2 lines at the inspector's width), the Strength box (SAFIRE-style and ADMIRE-style)
+         whose items give the noise ratio on water, the two hints, and the rule the kernel or slice thickness breaks. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
+                  AutomationProperties.HelpText="{Binding MethodHint}"
+                  ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}" IsHitTestVisible="{Binding IsEditable}"
+                  ToolTip.Tip="{Binding PickHintText}" />
+        <TextBlock x:Name="MethodHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding MethodHint}" />
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsIterative}">
+            <ComboBox x:Name="StrengthBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Strength" AutomationProperties.Name="Strength"
+                      AutomationProperties.HelpText="{Binding StrengthHintText}"
+                      ItemsSource="{Binding Strengths}" SelectedItem="{Binding SelectedStrength}" IsHitTestVisible="{Binding IsEditable}"
+                      ToolTip.Tip="The noise SD on a 200 mm water cylinder against FBP with the same kernel (the strength table's aim)" />
+            <TextBlock x:Name="StrengthHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding StrengthHintText}" />
+            <TextBlock x:Name="PickHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding PickHintText}" />
+        </StackPanel>
+        <TextBlock x:Name="MethodProblemText" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+    </StackPanel>
+</UserControl>

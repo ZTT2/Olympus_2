@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="420"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.FailedReconstructionRow">
+    <!-- The failed-row state of the Reconstructions list and the filmstrip (step 8.7, addendum §3 States): a reconstruction job that failed
+         shows its name, the error (e.g. the I-kernel refusing the kernel on these pixels), Copy Details, Retry (the same settings again) and
+         a dismiss button. Not stored: it lasts while the study is on screen. -->
+    <Border x:Name="FailedRow" Classes="Callout Warning" IsVisible="{Binding HasFailedReconstruction}">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+            <LucideIcon Kind="TriangleAlert" VerticalAlignment="Top" />
+            <TextBlock x:Name="FailedTitle" Grid.Column="1" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding FailedReconstructionTitle}" />
+            <Button x:Name="DismissFailedButton" Grid.Column="2" Classes="Ghost IconButton" Command="{Binding DismissFailedReconstructionCommand}"
+                    AutomationProperties.Name="Dismiss the failed reconstruction" ToolTip.Tip="Hide this message">
+                <LucideIcon Kind="X" />
+            </Button>
+            <SelectableTextBlock x:Name="FailedMessage" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="Body" TextWrapping="Wrap"
+                                 Text="{Binding FailedReconstructionMessage}" />
+            <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
+                       LineSpacing="{DynamicResource SpaceSm}">
+                <Button x:Name="CopyFailedDetailsButton" Classes="Outline" Command="{Binding CopyReconstructionDetailsCommand}"
+                        AutomationProperties.Name="Copy Details of the failed reconstruction" ToolTip.Tip="Copies the error, the reconstruction's settings and the study's recipe">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Copy Details" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RetryReconstructionButton" Classes="Outline" Command="{Binding RetryReconstructionCommand}"
+                        AutomationProperties.Name="Retry the reconstruction" ToolTip.Tip="Queues the same reconstruction again">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="RotateCcw" />
+                        <TextBlock Text="Retry" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </Grid>
+    </Border>
+</UserControl>

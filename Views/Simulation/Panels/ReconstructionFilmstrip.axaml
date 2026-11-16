@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="1400"
              x:DataType="vm:StudyScreenViewModel"
              x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionFilmstrip">
@@ -82,6 +83,7 @@
                            Text="No reconstructions yet: Acquire makes the first one; Reconstruct… adds more." />
                 <TextBlock x:Name="FilmReconstructReason" Classes="Hint" TextWrapping="Wrap" Text="{Binding ReconstructUnavailableReason}"
                            IsVisible="{Binding HasReconstructUnavailableReason}" />
+                <panels:FailedReconstructionRow x:Name="FilmFailedRow" />
             </StackPanel>
         </Grid>
     </Border>

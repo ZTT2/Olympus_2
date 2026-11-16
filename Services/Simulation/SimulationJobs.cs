@@ -298,7 +298,7 @@ public static partial class SimulationJobs
             position = Active.Where(j => (IsBackground(job.Kind) ? IsBackground(j.Kind) : j.Kind == job.Kind) && j.State is SimulationJobState.Queued or SimulationJobState.Paused)
                 .ToList().IndexOf(job) + 1;
         return new SimulationJobInfo(job.Id, job.StudyUid, job.StudyName, job.Kind, job.State, job.Stage, job.Progress, job.StartedUtc,
-            position is > 0 ? position : null, job.Reconstruction?.Name);
+            position is > 0 ? position : null, job.Reconstruction?.Name, job.Loop, job.Loops);
     }
 
     // ------------------------------------------------------------------ running
@@ -438,13 +438,15 @@ public static partial class SimulationJobs
     }
 
     /// <summary>Reports a job's stage and 0–1 progress; subscribers hear of it at most every <see cref="ProgressIntervalMs"/>.</summary>
-    private static void ReportProgress(Job job, string stage, double progress)
+    private static void ReportProgress(Job job, string stage, double progress, int loop = 0, int loops = 0)
     {
         bool raise;
         lock (Gate)
         {
             job.Stage = stage;
             job.Progress = Math.Clamp(progress, 0.0, 1.0);
+            job.Loop = loop;
+            job.Loops = loops;
             var now = _clockMs();
             raise = job.LastReportMs is not { } last || now - last >= ProgressIntervalMs;
             if (raise) job.LastReportMs = now;
@@ -527,6 +529,10 @@ public static partial class SimulationJobs
         public SimulationJobState State { get; set; } = SimulationJobState.Queued;
         public string? Stage { get; set; }
         public double Progress { get; set; }
+
+        /// <summary>The iterative loop of the current slice and the loops per slice (0 when the stage reports none).</summary>
+        public int Loop { get; set; }
+        public int Loops { get; set; }
         public DateTime? StartedUtc { get; set; }
         public long? LastReportMs { get; set; }
         public bool CancelRequested { get; set; }
@@ -546,7 +552,7 @@ public static partial class SimulationJobs
 
         /// <summary>Pipeline progress mapped onto the first <paramref name="share"/> of the job's progress.</summary>
         public IProgress<PipelineProgress> PipelineProgress(double share) =>
-            new CallbackProgress<PipelineProgress>(p => ReportProgress(this, p.Stage, share * (p.StageIndex + p.Fraction) / p.StageCount));
+            new CallbackProgress<PipelineProgress>(p => ReportProgress(this, p.Stage, share * (p.StageIndex + p.Fraction) / p.StageCount, p.Loop, p.Loops));
     }
 
     /// <summary>How a run ended.</summary>

@@ -105,12 +105,16 @@ public static class StudyStates
             new(phantom, PhantomSection, "Synthetic phantom: open it in Set-up"),
             new(unit, UnitSection, "Simulated unit: open it in Set-up"),
         };
-        if (TechniqueOf(study) is { } settings)
+        var technique = TechniqueOf(study);
+        if (technique is { } settings)
         {
             parts.Add(new(string.Create(CultureInfo.CurrentCulture, $"{settings.Kv:0.#} kV"), TechniqueSection, "Tube voltage: open Technique in Set-up"));
             parts.Add(new(string.Create(CultureInfo.CurrentCulture, $"{settings.MAs:0.#} mAs"), TechniqueSection, "Tube current-time product: open Technique in Set-up"));
         }
         parts.Add(new(quality, PhysicsSection, "Simulation quality: open Physics in Set-up"));
+        // plan step 8.7: an iterative default reconstruction names its method and strength ("SAFIRE-style 3")
+        if (technique is { } recon && IterativeMethods.IsIterative(recon.Method))
+            parts.Add(new(IterativeMethods.Summary(recon.Method, recon.IrStrength), ReconstructionSection, "Reconstruction method: open Default reconstruction in Set-up"));
         if (LimitedKernelOf(study) is { } limited)
             parts.Add(new(limited, ReconstructionSection, "Limited kernel: open Default reconstruction in Set-up"));
         return parts;

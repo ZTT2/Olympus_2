@@ -12,7 +12,7 @@
              controls:DialogKeys.SaveCommand="{Binding ReconstructCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
 
-    <!-- Reconstruct… (step 6.7): method (FBP or OS-SART), kernel, iterations and subsets, TV on/off and weight, matrix, field of
+    <!-- Reconstruct… (step 6.7; 8.7: the shared MethodPicker adds SAFIRE-style and ADMIRE-style with the IR strength): method, kernel, iterations and subsets, TV on/off and weight, matrix, field of
          view, slice thickness and increment; Reconstruct makes a new, immutable reconstruction as a simulation job. -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
@@ -21,9 +21,7 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
-                <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
-                          ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}"
-                          ToolTip.Tip="FBP: filtered backprojection with a kernel. OS-SART: iterative, with optional total-variation smoothing" />
+                <panels:MethodPicker x:Name="MethodPicker" DataContext="{Binding MethodPicker}" />
                 <StackPanel x:Name="KernelSection" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFbp}">
                     <TextBlock Classes="FieldLabel" Text="Kernel" />
                     <Panel IsVisible="{Binding HasKernelPicker}">

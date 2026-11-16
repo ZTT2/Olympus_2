@@ -144,6 +144,8 @@ public sealed partial class StudyScreenViewModel
         OnPropertyChanged(nameof(PrimaryLabel));
         OnPropertyChanged(nameof(HasPrimary));
         ReconstructCommand.NotifyCanExecuteChanged();
+        RetryReconstructionCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasFailedReconstruction));
         AcquireAgainCommand.NotifyCanExecuteChanged();
         RunPrimaryCommand.NotifyCanExecuteChanged();
         var wantsEntry = ShowsRawDataChip || ShowsFilesMissing;
@@ -237,6 +239,7 @@ public sealed partial class StudyScreenViewModel
         }, $"{name} is queued. The study's other reconstructions stay as they are.", "The reconstruction could not be queued.");
         if (!queued) return false;
         _queuedReconstructionNames.Add(name);
+        _queuedReconstructionSettings[name] = reconstruction;
         RefreshJob();
         return queued;
     }

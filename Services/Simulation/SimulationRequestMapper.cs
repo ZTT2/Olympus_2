@@ -75,7 +75,8 @@ public static class SimulationRequestMapper
 
     /// <summary>
     /// The request for the study: its phantom and unit (the unit's rotation time, collimation and grid as set up), the technique, the
-    /// slices, the kernel, the detector's electronic noise, the seed and the recipe of its quality with its physics toggles.
+    /// slices, the kernel, the detector's electronic noise, the seed and the recipe of its quality with its physics toggles and the default
+    /// reconstruction's method and IR strength (step 8.7; the Preview recipe runs an iterative method in 2D, "IR preview (2D)").
     /// <paramref name="preview"/> runs the Preview recipe whatever the quality (Preview Image: no scatter, central slice).
     /// </summary>
     /// <exception cref="InvalidOperationException">A snapshot can't be read, or the set-up is not physical (the message says why).</exception>
@@ -83,10 +84,11 @@ public static class SimulationRequestMapper
     {
         ArgumentNullException.ThrowIfNull(study);
         ArgumentNullException.ThrowIfNull(settings);
+        if (IterativeMethods.Problem(settings.Method, settings.Kernel, settings.SliceThicknessMm) is { } problem) throw new InvalidOperationException(problem);
         var unit = WithSetup(Unit(study), settings);
         var physics = settings.Physics;
         var quality = preview ? SimulationQuality.Preview : settings.Quality;
-        var recipe = RecipeFor(quality, physics, preview);
+        var recipe = RecipeFor(quality, physics, preview) with { Method = settings.Method, IrStrength = settings.IrStrength };
         return new CtAcquisitionRequest
         {
             Phantom = Phantom(study), Placement = settings.Placement, Unit = unit, Kv = settings.Kv, MAs = settings.MAs, Bowtie = settings.Bowtie,
@@ -114,6 +116,8 @@ public static class SimulationRequestMapper
         {
             Kernel = reconstruction.Kernel, FieldOfViewMm = reconstruction.FieldOfViewMm, SliceThicknessMm = reconstruction.SliceThicknessMm,
             SliceSpacingMm = reconstruction.SliceIncrementMm, SliceCount = count,
+            // OS-SART is not a default-reconstruction method: the request takes it from the reconstruction below
+            Method = reconstruction.Method == ReconstructionMethod.OsSart ? ReconstructionMethod.Fbp : reconstruction.Method, IrStrength = reconstruction.IrStrength,
         };
         var request = Request(study, adjusted);
         return request with { Recipe = request.Recipe with { Matrix = reconstruction.Matrix, Method = reconstruction.Method, OsSart = reconstruction.OsSart } };
@@ -141,7 +145,7 @@ public static class SimulationRequestMapper
             FieldOfViewMm = request.FieldOfViewMm, Kernel = StoredName(request.Kernel), ElectronicNoiseCounts = request.Detector.ElectronicNoiseSigmaCounts,
             Physics = new StudyPhysics(ToApp(recipe.Scatter), recipe.ScatterCorrection.Enabled, recipe.BoneBeamHardeningCorrection, recipe.QuantumNoise,
                 ct.AntiScatterGrid),
-            Quality = quality, Placement = request.Placement,
+            Quality = quality, Placement = request.Placement, Method = recipe.Method, IrStrength = recipe.IrStrength,
         };
     }
 

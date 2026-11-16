@@ -37,7 +37,12 @@ public sealed partial class StudySetupViewModel : ObservableObject
     private PhantomDefinition? _phantom;
 
     /// <param name="changed">Called after every change the user makes (not while values are loaded).</param>
-    public StudySetupViewModel(Action changed) => _changed = changed ?? throw new ArgumentNullException(nameof(changed));
+    public StudySetupViewModel(Action changed)
+    {
+        _changed = changed ?? throw new ArgumentNullException(nameof(changed));
+        MethodPicker = new ReconstructionMethodViewModel(includeOsSart: false, Olympus.Simulation.Physics.Ct.ReconstructionMethod.Fbp, IterativeMethods.DefaultStrength);
+        MethodPicker.Changed += OnMethodPickerChanged;
+    }
 
     /// <summary>True once a set-up is shown (false when the study's simulated unit can't be read).</summary>
     [ObservableProperty] private bool _isLoaded;
@@ -104,8 +109,14 @@ public sealed partial class StudySetupViewModel : ObservableObject
 
     public bool HasKernelPicker => KernelPicker is not null;
 
-    /// <summary>The Default reconstruction's method: FBP until the iterative methods ship (Phase 7; lead's decision L9).</summary>
-    public string MethodText => ScanPreset.FbpUntilIterativeText;
+    /// <summary>
+    /// The Default reconstruction's method and IR strength (plan step 8.7): FBP, SAFIRE-style or ADMIRE-style, the same view model in every
+    /// workspace (Set-up's section, the Ribbon's Reconstruct › Method flyout, the Instrument console, the Notebook's edit tray).
+    /// </summary>
+    public ReconstructionMethodViewModel MethodPicker { get; }
+
+    /// <summary>The Default reconstruction's method as one phrase: "SAFIRE-style 3" or "FBP".</summary>
+    public string MethodText => MethodPicker.Summary;
 
     /// <summary>The matching preset's protocol method: "Protocol: SAFIRE-style, strength 3. Method assumed SAFIRE-style; check your protocol."</summary>
     public string ProtocolMethodText => SelectedPreset?.Preset is { Strength: not null } p
@@ -219,6 +230,9 @@ public sealed partial class StudySetupViewModel : ObservableObject
             Bowtie = settings.Bowtie;
             Kernel = settings.Kernel;
             MakeKernelPicker(settings, unit, editable);
+            MethodPicker.Load(settings.Method, settings.IrStrength);
+            MethodPicker.IsEditable = editable;
+            OnPropertyChanged(nameof(MethodText));
             Scatter = ScatterChoices.First(c => c.Model == settings.Physics.Scatter);
             ScatterCorrection = settings.Physics.ScatterCorrection;
             BoneCorrection = settings.Physics.BoneCorrection;
@@ -248,6 +262,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
             Kv = Kv.Value, MAs = MAs.Value, RotationTimeS = RotationTime.Value, Bowtie = Bowtie ?? loaded.Bowtie, Rows = (int)Rows.Value,
             RowWidthMm = RowWidth.Value, SliceThicknessMm = SliceThickness.Value, SliceCount = (int)SliceCount.Value, SliceSpacingMm = SliceSpacing.Value,
             SliceCentreZMm = SliceCentre.Value, FieldOfViewMm = FieldOfView.Value, Kernel = Kernel ?? loaded.Kernel, ElectronicNoiseCounts = ElectronicNoise.Value,
+            Method = MethodPicker.Method, IrStrength = MethodPicker.Strength,
             Physics = new StudyPhysics(Scatter?.Model ?? loaded.Physics.Scatter, ScatterCorrection, BoneCorrection, Noise, AntiScatterGrid),
             Quality = IsRealisticQuality ? SimulationQuality.Realistic : SimulationQuality.Preview,
             Placement = new PhantomPlacement(OffsetX.Value, OffsetY.Value, OffsetZ.Value, Rotation.Value,
@@ -278,6 +293,8 @@ public sealed partial class StudySetupViewModel : ObservableObject
             SliceSpacing.Text = Format(applied.SliceSpacingMm);
             SliceCentre.Text = Format(applied.SliceCentreZMm);
             FieldOfView.Text = Format(applied.FieldOfViewMm);
+            MethodPicker.Load(applied.Method, applied.IrStrength);
+            OnPropertyChanged(nameof(MethodText));
         }
         finally
         {
@@ -296,6 +313,14 @@ public sealed partial class StudySetupViewModel : ObservableObject
     partial void OnIsEditableChanged(bool value)
     {
         if (KernelPicker is { } picker) picker.IsEditable = value;
+        MethodPicker.IsEditable = value;
+    }
+
+    /// <summary>The user chose another method or strength: the summary, the rule check and the autosave follow.</summary>
+    private void OnMethodPickerChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(MethodText));
+        Changed();
     }
 
     /// <summary>A new KernelPicker for the unit and the set-up's recipe; a unit whose kernel list can't be read gets none (the kernel stays as stored).</summary>
@@ -351,6 +376,8 @@ public sealed partial class StudySetupViewModel : ObservableObject
         {
             CollimationText = Rows.HasError || RowWidth.HasError ? string.Empty
                 : string.Create(CultureInfo.CurrentCulture, $"Collimation {Rows.Value:0} × {RowWidth.Value:0.###} mm = {Rows.Value * RowWidth.Value:0.#} mm");
+            // plan step 8.7b: an iterative method needs a Siemens-style kernel, ADMIRE-style a slice of whole 1.25 mm sub-slices
+            MethodPicker.Check(Kernel, SliceThickness.Value);
             if (Current() is { } current)
             {
                 SliceRangeText = current.Quality == SimulationQuality.Preview ? PreviewRangeText(current.SliceCentresMm()) : RangeText(current.SliceCentresMm());

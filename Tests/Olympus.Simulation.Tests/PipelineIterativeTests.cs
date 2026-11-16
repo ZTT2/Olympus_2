@@ -126,4 +126,30 @@ public class PipelineIterativeTests
         Assert.True(fractions.Count(f => f > 0.5 && f < 1.0) >= SiemensStyleIr.BaseImageLoops, $"{fractions.Count(f => f > 0.5 && f < 1.0)} loop reports of {fractions.Count}");
         Assert.DoesNotContain(1.0, fractions);
     }
+
+    [Theory]
+    [InlineData(ReconstructionMethod.SafireStyle)]
+    [InlineData(ReconstructionMethod.AdmireStyle)]
+    public void The_reconstruct_stage_says_which_loop_of_n_runs(ReconstructionMethod method)
+    {
+        // plan step 8.7 "loop 3 of 10": N = raw-data + image loops of the plan, the loop rising from 1 to N; FBP reports none
+        var loops = new List<(int Loop, int Loops)>();
+        var progress = new SyncProgress<PipelineProgress>(p =>
+        {
+            if (p.Stage == "reconstruct" && p.Loops > 0) loops.Add((p.Loop, p.Loops));
+        });
+        CtAcquisitionResult ir = Pipeline().Run(Request(method), progress, Ct);
+        IterativeFingerprint it = ir.Fingerprint.Iterative!;
+        int n = it.RawLoops + it.ImageLoops;
+        Assert.NotEmpty(loops);
+        Assert.All(loops, l => Assert.Equal(n, l.Loops));
+        Assert.All(loops, l => Assert.InRange(l.Loop, 1, n));
+        Assert.Equal(n, loops[^1].Loop);
+        Assert.Equal(Enumerable.Range(1, n), loops.Select(l => l.Loop).Distinct().Order());
+        Assert.True(loops.Zip(loops.Skip(1)).All(p => p.Second.Loop >= p.First.Loop), "the loop never goes back within one slice");
+
+        var fbpLoops = 0;
+        Pipeline().Run(Request(ReconstructionMethod.Fbp), new SyncProgress<PipelineProgress>(p => fbpLoops += p.Loops), Ct);
+        Assert.Equal(0, fbpLoops);
+    }
 }

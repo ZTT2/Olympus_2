@@ -24,11 +24,15 @@ internal sealed class GatedRunner(ComputeBackend backend = ComputeBackend.Cpu) :
     public bool IgnoreCancel { get; init; }
 
     public int Calls => Volatile.Read(ref _calls);
+
+    /// <summary>The request of the last run.</summary>
+    public CtAcquisitionRequest? LastRequest { get; private set; }
     public ComputeBackend Backend => backend;
 
     public CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
+        LastRequest = request;
         Started.Release();
         DuringRun?.Invoke(progress);
         if (IgnoreCancel) Release.Wait(JobFixtures.Patience, CancellationToken.None);

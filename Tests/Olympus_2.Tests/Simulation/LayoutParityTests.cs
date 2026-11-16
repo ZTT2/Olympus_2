@@ -202,7 +202,7 @@ public partial class LayoutParityTests
         finally { window.Close(); }
     }
 
-    /// <summary>The Set-up kernel fields (6.12a2 amended: family, type, sub-type, index, name; method and strength join in Phase 7) by control name.</summary>
+    /// <summary>The Set-up kernel fields (6.12a2 amended: family, type, sub-type, index, name; method and strength: <see cref="MethodFields"/>, step 8.7) by control name.</summary>
     public static IReadOnlyList<string> KernelFields { get; } = ["GenericSegment", "SiemensSegment", "TypeBox", "SubTypeList", "IndexSlider", "KernelNameBox"];
 
     [AvaloniaTheory]

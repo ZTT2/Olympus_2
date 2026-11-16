@@ -10,8 +10,10 @@ namespace Olympus.Simulation.Pipeline;
 /// <summary>
 /// Progress of a pipeline run: the current stage, its index among <see cref="CtAcquisitionPipeline.StageNames"/> and 0–1 within it (a slow
 /// Siemens-style kernel calibration reports <see cref="CtAcquisitionPipeline.KernelCalibrationStage"/> at the reconstruct stage's index).
+/// While SAFIRE-style or ADMIRE-style runs, the reconstruct stage also says which loop of the slice runs: <paramref name="Loop"/> of
+/// <paramref name="Loops"/> (raw-data loops + image loops, plan step 8.7 "loop 3 of 10"); both 0 otherwise.
 /// </summary>
-public sealed record PipelineProgress(string Stage, int StageIndex, int StageCount, double Fraction);
+public sealed record PipelineProgress(string Stage, int StageIndex, int StageCount, double Fraction, int Loop = 0, int Loops = 0);
 
 /// <summary>The result of one simulated acquisition: the HU volume, the fingerprint of the run and the HU calibration used.</summary>
 public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerprint Fingerprint, HuCalibration Calibration)

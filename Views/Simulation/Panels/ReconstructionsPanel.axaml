@@ -6,6 +6,7 @@
              xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
              xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="420"
              x:DataType="vm:StudyScreenViewModel"
              x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionsPanel">
@@ -47,6 +48,7 @@
         </WrapPanel>
         <TextBlock x:Name="ReconstructReason" Classes="Hint" TextWrapping="Wrap" Text="{Binding ReconstructUnavailableReason}"
                    IsVisible="{Binding HasReconstructUnavailableReason}" />
+        <panels:FailedReconstructionRow x:Name="FailedRow" />
 
         <ListBox x:Name="ReconstructionList" ItemsSource="{Binding Reconstructions}" SelectedItem="{Binding SelectedReconstruction, Mode=TwoWay}"
                  AutomationProperties.Name="Reconstructions">

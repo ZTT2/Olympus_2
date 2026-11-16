@@ -62,6 +62,19 @@ public sealed class SimulationCommands
             new("Ground truth: window preset", study.GroundTruth.ApplyWindowPresetCommand, Always),
             new("Ground truth: Export CSV…", study.GroundTruth.ExportCsvCommand, Always),
             new("Details: Copy", study.CopyFingerprintCommand, Always),
+            // The failed-row state of the Reconstructions list (step 8.7): shown while a failed reconstruction job's row is.
+            new("Reconstructions: Retry (failed row)", study.RetryReconstructionCommand, state => state == SimulatedStudyState.Complete)
+            {
+                When = s => s.HasFailedReconstruction,
+            },
+            new("Reconstructions: Copy Details (failed row)", study.CopyReconstructionDetailsCommand, state => state == SimulatedStudyState.Complete)
+            {
+                When = s => s.HasFailedReconstruction,
+            },
+            new("Reconstructions: dismiss the failed row", study.DismissFailedReconstructionCommand, state => state == SimulatedStudyState.Complete)
+            {
+                When = s => s.HasFailedReconstruction,
+            },
             // The Ribbon console's ribbon (step 6.12b): side-panel tabs, the View tab's window presets and Export DICOM… beside the Primary.
             new("Show a side-panel tab", study.ShowSidePanelTabCommand, Always),
             new("View: window preset", study.ApplyWindowPresetCommand, Always),

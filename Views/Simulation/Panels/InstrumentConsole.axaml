@@ -98,10 +98,8 @@
                 <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="DEFAULT RECONSTRUCTION" />
                     <Rectangle Classes="HDivider" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Classes="FieldLabel" Text="Method" />
-                        <TextBlock x:Name="MethodText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Setup.MethodText}" />
-                    </Grid>
+                    <!-- the method and IR strength in full (step 8.7: the same MethodPicker as Set-up › Default reconstruction) -->
+                    <panels:MethodPicker x:Name="ConsoleMethodPicker" DataContext="{Binding Setup.MethodPicker}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.ProtocolMethodText}" IsVisible="{Binding Setup.HasProtocolMethod}" />
                     <Panel IsVisible="{Binding Setup.HasKernelPicker}">
                         <controls:ReadoutStepper x:Name="KernelStepper" Label="Kernel" ValueText="{Binding Setup.Kernel}"

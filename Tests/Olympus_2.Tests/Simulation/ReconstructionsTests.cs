@@ -260,7 +260,7 @@ public class ReconstructionsTests
         var dialog = new ReconstructViewModel(start, start);
         Assert.True(dialog.ReconstructCommand.CanExecute(null));
         Assert.Equal("FBP Standard", dialog.NamePreview);
-        dialog.Method = ReconstructViewModel.OsSartLabel;
+        dialog.MethodPicker.SelectedMethod = dialog.MethodPicker.Methods.Single(m => m.Method == Olympus.Simulation.Physics.Ct.ReconstructionMethod.OsSart);
         dialog.Iterations = "0";
         Assert.False(dialog.ReconstructCommand.CanExecute(null));
         Assert.Contains("Iterations", dialog.ValidationMessage);

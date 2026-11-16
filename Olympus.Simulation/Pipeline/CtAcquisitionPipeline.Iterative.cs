@@ -153,6 +153,7 @@ public sealed partial class CtAcquisitionPipeline
         // and the bone correction's (1 + ∂Δ/∂p_w)² on the rays through bone, at the water-corrected mean (2–9 %: IrNoiseMapBoneTests)
         if (run.BoneLengths is { } boneMm) variance = run.BoneBhc().FoldVariance(variance, run.Bhc().Apply(mean, run.CancellationToken), boneMm);
         var settings = new SiemensStyleIrSettings(plan.Strength, Kappa: plan.Kappa, Profile: EngineProfile(request.Recipe));
+        progress = LoopProgress.For(run, plan, EngineProfile(request.Recipe), corrected.RowZMm.Count, progress);
         return EngineProfile(request.Recipe) == IrProfile.AdmireStyle
             ? SupportGrid.ReconstructAdmireMu(corrected, run.Geometry, variance, grid, kernel, settings, run.SubSlicesPerSlice, null, _maxThreads, run.CancellationToken, progress)
             : SupportGrid.ReconstructSafireMu(corrected, run.Geometry, variance, grid, kernel, settings, _maxThreads, progress, run.CancellationToken);
