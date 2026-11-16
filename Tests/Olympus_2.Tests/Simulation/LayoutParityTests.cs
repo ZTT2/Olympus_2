@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -24,19 +25,25 @@ namespace Olympus_2.Tests.Simulation;
 public class LayoutParityTests
 {
     /// <summary>
-    /// The workspaces whose arrangement is built (6A: the Ribbon console; Phase 6B adds the other three) in every state, Complete
+    /// The workspaces whose arrangement is built (6A: the Ribbon console; 6.12e: the Teaching notebook; Phase 6B adds the other two) in every state, Complete
     /// also with its files on this computer, without its raw data ("Raw data not on this computer") and without its reconstruction's
     /// folder ("Reconstruction files missing").
     /// </summary>
     public static TheoryData<SimulationLayout, SimulatedStudyState, string> Cases()
     {
         var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
-        foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(SimulationLayout.Ribbon, state, string.Empty);
-        foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
-            data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Complete, condition);
-        data.Add(SimulationLayout.Ribbon, SimulatedStudyState.Running, Queued);
+        foreach (var layout in Built)
+        {
+            foreach (var state in Enum.GetValues<SimulatedStudyState>()) data.Add(layout, state, string.Empty);
+            foreach (var condition in new[] { ReconstructionsTests.FilesHere, ReconstructionsTests.NoRawData, ReconstructionsTests.FilesMissing, ReconstructionJob })
+                data.Add(layout, SimulatedStudyState.Complete, condition);
+            data.Add(layout, SimulatedStudyState.Running, Queued);
+        }
         return data;
     }
+
+    /// <summary>The workspaces whose arrangement is built: the Ribbon console (6A) and the Teaching notebook (6.12e).</summary>
+    private static readonly SimulationLayout[] Built = [SimulationLayout.Ribbon, SimulationLayout.Notebook];
 
     /// <summary>Conditions with a job: a Running study whose acquisition waits its turn; a Complete study with a reconstruction running.</summary>
     public const string Queued = "queued", ReconstructionJob = "with a reconstruction job";
@@ -145,7 +152,7 @@ public class LayoutParityTests
         var window = Show(view);
         try
         {
-            Assert.IsType<RibbonWorkspaceView>(view.WorkspaceView);
+            Assert.Equal(layout, Assert.IsAssignableFrom<WorkspaceViewModel>(view.WorkspaceView!.DataContext).Layout);
             var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
             var reached = Reached(view, study);
 
@@ -205,6 +212,57 @@ public class LayoutParityTests
         finally { window.Close(); }
     }
 
+    /// <summary>
+    /// The Notebook (6.12c–e amended): the kernel's name is visible in the Acquisition cell's kernel token, and the token's named button
+    /// opens the cell's edit tray with the whole KernelPicker (family, type, sub-type, index, name): one named click, in every state.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(SimulatedStudyState.Draft)]
+    [InlineData(SimulatedStudyState.Running)]
+    [InlineData(SimulatedStudyState.Complete)]
+    [InlineData(SimulatedStudyState.Failed)]
+    [InlineData(SimulatedStudyState.Interrupted)]
+    public void Every_kernel_field_is_visible_or_one_named_click_away_in_the_Notebook(SimulatedStudyState state)
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(state), settings: UserSimulationSettings.Default with { Layout = SimulationLayout.Notebook });
+        var view = new StudyScreenView { DataContext = study };
+        var window = Show(view);
+        try
+        {
+            var notebook = Assert.IsType<NotebookWorkspaceView>(view.WorkspaceView);
+            Control Named(string name) => notebook.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
+            var nameBox = Assert.IsType<TextBox>(Named("KernelTokenBox"));
+            Assert.True(nameBox.IsEffectivelyVisible, $"{state}: the kernel token is not visible");
+            Assert.Equal(study.Setup.Kernel, nameBox.Text);
+            Assert.False(Named("KernelTray").IsEffectivelyVisible);
+
+            var trayButton = Assert.IsType<ToggleButton>(Named("KernelTrayButton"));
+            Assert.True(trayButton.IsEffectivelyVisible);
+            Assert.StartsWith("Default reconstruction kernel ", Avalonia.Automation.AutomationProperties.GetName(trayButton));
+            Toggle(trayButton);   // the one named click (as a screen reader or a click does it)
+            Dispatcher.UIThread.RunJobs();
+
+            var picker = Assert.IsType<Olympus_2.Views.Simulation.Panels.KernelPicker>(Named("TrayKernelPicker"));
+            Assert.True(picker.IsEffectivelyVisible, $"{state}: the edit tray did not open");
+            Assert.Same(study.Setup.KernelPicker, picker.DataContext);
+            Assert.All(KernelFields, name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
+                $"{state}: the tray's {name} is not visible"));
+            Toggle(trayButton);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(picker.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Toggles a toggle button through its automation peer: what a click or a screen reader's "toggle" does.</summary>
+    private static void Toggle(ToggleButton button)
+    {
+        var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(button);
+        Assert.IsAssignableFrom<Avalonia.Automation.Provider.IToggleProvider>(peer).Toggle();
+        Dispatcher.UIThread.RunJobs();
+    }
+
     [AvaloniaFact]
     public void Every_listed_command_is_shown_in_some_state()
     {
@@ -238,10 +296,15 @@ public class LayoutParityTests
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
             }
-            Assert.DoesNotContain(gone, w => w.TryGetTarget(out _));
+            Assert.True(!gone.Any(w => w.TryGetTarget(out _)), "still alive: " + string.Join(", ", Survivors(gone)));
         }
         finally { window.Close(); }
     }
+
+    /// <summary>The workspace views still alive, by type and switch number (a method of its own, so no hidden local keeps one alive).</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IEnumerable<string> Survivors(List<WeakReference<Control>> gone) =>
+        gone.Select((w, i) => w.TryGetTarget(out var c) ? $"{c.GetType().Name} (switch {i + 1})" : null).OfType<string>().ToList();
 
     /// <summary>Switches through all four workspaces 20 times; returns weak references to every workspace view no longer on screen.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]

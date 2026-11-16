@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -36,6 +37,22 @@ public partial class DicomImageCanvas : Control
     /// <summary>True (the default) when the pane draws its image text; the black-out editor turns it off.</summary>
     public static readonly StyledProperty<bool> ShowImageTextProperty =
         AvaloniaProperty.Register<DicomImageCanvas, bool>(nameof(ShowImageText), true);
+
+    /// <summary>
+    /// True (the default): the wheel steps slices and Ctrl+wheel zooms. False where the viewer sits in a scrolling page (the Simulation
+    /// Notebook's image cell): the wheel is left to the page and Ctrl+wheel steps slices. A host sets it on the viewer's slot; the canvas
+    /// reads it from its ancestors when the wheel turns (not an inherited value, which would tie the moved viewer to an old slot).
+    /// </summary>
+    public static readonly AttachedProperty<bool> WheelStepsSlicesProperty =
+        AvaloniaProperty.RegisterAttached<DicomImageCanvas, Control, bool>("WheelStepsSlices", true);
+
+    public static bool GetWheelStepsSlices(Control control) => control.GetValue(WheelStepsSlicesProperty);
+
+    public static void SetWheelStepsSlices(Control control, bool value) => control.SetValue(WheelStepsSlicesProperty, value);
+
+    /// <summary>False when <paramref name="control"/> or one of its ancestors sets <see cref="WheelStepsSlicesProperty"/> to false.</summary>
+    public static bool WheelStepsSlicesAt(Control control) =>
+        control.GetSelfAndVisualAncestors().OfType<Control>().All(GetWheelStepsSlices);
 
     static DicomImageCanvas()
     {
@@ -386,6 +403,14 @@ public partial class DicomImageCanvas : Control
         base.OnPointerWheelChanged(e);
         var pane = Pane;
         if (pane?.Series is null) return;
+        if (!WheelStepsSlicesAt(this))
+        {
+            // In a scrolling page: the plain wheel scrolls the page; Ctrl+wheel steps slices.
+            if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Delta.Y == 0) return;
+            pane.Step(e.Delta.Y < 0 ? 1 : -1);
+            e.Handled = true;
+            return;
+        }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             var at = e.GetPosition(this);
