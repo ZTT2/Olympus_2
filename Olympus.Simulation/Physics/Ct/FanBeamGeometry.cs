@@ -56,6 +56,13 @@ public sealed class FanBeamGeometry
             ct.Source.FocalSpotFwhmMm, ct.Detector.ApertureMm);
     }
 
+    /// <summary>
+    /// A copy with <paramref name="channels"/> channels and <paramref name="viewsPerRotation"/> views; every other setting is kept, the
+    /// detector aperture included (null stays null, so a copy of a unit without apertureMm is the same geometry as before it existed).
+    /// </summary>
+    public FanBeamGeometry With(int channels, int viewsPerRotation) => new(SourceToIsocentreMm, SourceToDetectorMm, channels, ChannelPitchRad,
+        QuarterDetectorOffset, viewsPerRotation, FocalSpotFwhmMm, DetectorApertureMm);
+
     /// <summary>Source to isocentre (rotation axis), mm.</summary>
     public double SourceToIsocentreMm { get; }
 

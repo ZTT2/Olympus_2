@@ -251,8 +251,7 @@ public static partial class CtScatterSimulation
         CtScatterOptions o = options ?? new CtScatterOptions();
         if (o.RatioSmoothing && kernelTable is null) throw new ArgumentException("Ratio smoothing needs the unit's kernel table.", nameof(kernelTable));
         if (o.SparseViews < 1 || o.BatchesPerRound < 2) throw new ArgumentOutOfRangeException(nameof(options), "At least one view and two batches per round.");
-        var sparse = new FanBeamGeometry(geometry.SourceToIsocentreMm, geometry.SourceToDetectorMm, geometry.Channels, geometry.ChannelPitchRad,
-            geometry.QuarterDetectorOffset, o.SparseViews, geometry.FocalSpotFwhmMm);
+        FanBeamGeometry sparse = SparseGeometry(geometry, o.SparseViews);
         ScatterSpectrum? spectrum = null;
         double waterMuPerMm = WaterMuPerMm(spectrumAtFanAngle);
         var maps = new double[o.SparseViews][];
@@ -342,6 +341,12 @@ public static partial class CtScatterSimulation
     }
 
     private static double[] Ratio(double[] s, double[] blank) => s.Select((v, b) => blank[b] > 0 ? v / blank[b] : 0.0).ToArray();
+
+    /// <summary>
+    /// The geometry the scatter detectors are built on: <paramref name="geometry"/> at <paramref name="sparseViews"/> views, with the unit's
+    /// channels and detector aperture (the scatter detector's cell width; null, the pitch, for a unit without apertureMm).
+    /// </summary>
+    internal static FanBeamGeometry SparseGeometry(FanBeamGeometry geometry, int sparseViews) => geometry.With(geometry.Channels, sparseViews);
 
     /// <summary>The kernel estimate's floor for ratio smoothing, as a fraction of its largest value in the view (bins outside the object, where it is near zero).</summary>
     private const double RatioFloorFraction = 0.05;

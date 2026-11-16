@@ -1,6 +1,7 @@
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Raster;
 
@@ -101,5 +102,38 @@ public class DetectorApertureTests
     {
         string text = SimulatedUnitJson.Write(WithAperture(EditedApertureMm)).Replace("\"apertureMm\": 1.2", FormattableString.Invariant($"\"apertureMm\": {apertureMm:R}"));
         Assert.Equal(apertureMm, SimulatedUnitJson.Read(text).Ct!.Detector.ApertureMm);
+    }
+
+    /// <summary>
+    /// Kernels review finding 8d: the Monte Carlo's sparse-view geometry (<see cref="CtScatterSimulation"/>, Monte Carlo and Kernel model)
+    /// and the kernel generator's wide pencil geometry (<see cref="KernelScatter"/>) are copies of the unit's geometry and keep its
+    /// aperture, so the scatter detector's cell width is the unit's 1.2 mm; left out, the copies keep a null aperture (the pitch), so the
+    /// generic unit's scatter geometry, and its output, are unchanged.
+    /// </summary>
+    [Fact]
+    public void The_scatter_detectors_take_the_units_aperture_as_their_cell_width()
+    {
+        const int sparseViews = 36, rows = 4;
+        FanBeamGeometry edited = FanBeamGeometry.FromUnit(WithAperture(EditedApertureMm)), generic = FanBeamGeometry.FromUnit(Generic);
+        foreach ((FanBeamGeometry copy, int channels, int views) in new[]
+        {
+            (CtScatterSimulation.SparseGeometry(edited, sparseViews), edited.Channels, sparseViews),
+            (KernelScatter.PencilGeometry(edited), 2 * edited.Channels, edited.ViewsPerRotation),
+        })
+        {
+            var det = new ArcScatterDetector(copy, 0, rows, 0.625, 8, 4);
+            Assert.Equal(EditedApertureMm, det.Geometry.DetectorApertureMm);
+            Assert.Equal(EditedApertureMm, Blur.ApertureAtIsocentreMm(det.Geometry), 12);
+            Assert.Equal((channels, views), (copy.Channels, copy.ViewsPerRotation));
+            Assert.Equal((edited.SourceToIsocentreMm, edited.SourceToDetectorMm, edited.ChannelPitchRad, edited.QuarterDetectorOffset, edited.FocalSpotFwhmMm),
+                (copy.SourceToIsocentreMm, copy.SourceToDetectorMm, copy.ChannelPitchRad, copy.QuarterDetectorOffset, copy.FocalSpotFwhmMm));
+        }
+        foreach (FanBeamGeometry copy in new[] { CtScatterSimulation.SparseGeometry(generic, sparseViews), KernelScatter.PencilGeometry(generic) })
+        {
+            var det = new ArcScatterDetector(copy, 0, rows, 0.625, 8, 4);
+            Assert.Null(det.Geometry.DetectorApertureMm);
+            Assert.Equal(generic.ChannelPitchRad, det.Geometry.DetectorApertureRad); // the pitch, bit for bit
+            Assert.InRange(Blur.ApertureAtIsocentreMm(det.Geometry), 0.57, 0.58);
+        }
     }
 }

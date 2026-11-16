@@ -98,6 +98,12 @@ public static partial class KernelScatter
     /// <summary>Water thickness step and range of the per-channel water projection tables, mm.</summary>
     private const double WaterStepMm = 2.0, WaterMaxMm = 800.0;
 
+    /// <summary>
+    /// The geometry of the pencil beam's detector: <paramref name="geometry"/> with twice the channels (twice as wide as the field), the
+    /// unit's pitch and detector aperture kept (the scatter detector's cell width; null, the pitch, for a unit without apertureMm).
+    /// </summary>
+    internal static FanBeamGeometry PencilGeometry(FanBeamGeometry geometry) => geometry.With(2 * geometry.Channels, geometry.ViewsPerRotation);
+
     /// <summary>The table for <paramref name="spec"/> from <paramref name="cache"/>, generated (and stored) when missing.</summary>
     public static ScatterKernelTable GetOrGenerate(ScatterKernelSpec spec, IScatterKernelCache cache, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)
@@ -129,9 +135,7 @@ public static partial class KernelScatter
         TransportGrid empty = TransportGrid.FromFunction(new Vec3(-1, -1, -1), 1.0, 1, 1, 1, [BuiltInMaterials.Water], (_, _, _) => (-1, 0.0));
         double[] blank = new MonteCarloScatter(empty, field.Source(spectrum), field, spec.Response, acceptance: spec.Acceptance?.Invoke(field)).BlankSignal();
         // the pencil's detector is twice as wide and twice as tall as the field, so every offset |Δc| < n1, |Δr| < n2 is scored
-        var wide = new FanBeamGeometry(g.SourceToIsocentreMm, g.SourceToDetectorMm, 2 * g.Channels, g.ChannelPitchRad, g.QuarterDetectorOffset,
-            g.ViewsPerRotation, g.FocalSpotFwhmMm);
-        var det = new ArcScatterDetector(wide, 0, 2 * spec.Rows, spec.RowWidthMm, spec.ChannelsPerBin, spec.RowsPerBin);
+        var det = new ArcScatterDetector(PencilGeometry(g), 0, 2 * spec.Rows, spec.RowWidthMm, spec.ChannelsPerBin, spec.RowsPerBin);
         ScatterAcceptance? pencilAcceptance = spec.Acceptance?.Invoke(det);
         int p1 = det.Count1, c0 = n1, r0 = n2, pencilBin = r0 * p1 + c0;
         // pencil beamlet aimed at the centre of bin (c0, r0)

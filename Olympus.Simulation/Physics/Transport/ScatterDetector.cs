@@ -114,7 +114,10 @@ public sealed class ArcScatterDetector : ScatterDetector
         _z0 = -rows * rowWidthMm * mag / 2.0;
     }
 
-    /// <summary>The gantry geometry.</summary>
+    /// <summary>
+    /// The gantry geometry, with the unit's detector aperture (the cell width, <see cref="FanBeamGeometry.DetectorApertureRad"/>). The coarse
+    /// bins tile the arc at the channel pitch; the tally does not blur by the aperture (at most 2.5 pitches, against a coarse bin's 8 channels by default).
+    /// </summary>
     public FanBeamGeometry Geometry { get; }
 
     /// <summary>Detector channels per coarse bin.</summary>
