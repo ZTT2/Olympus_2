@@ -1,0 +1,237 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="880" d:DesignHeight="1400"
+             x:DataType="ws:NotebookWorkspaceViewModel"
+             x:Class="Olympus_2.Views.Simulation.Workspaces.Notebook.NotebookSetupCells">
+
+    <!-- The Notebook's §1 Phantom and §2 Acquisition cells (step 6.12e): the study's Set-up written as sentences whose tokens edit the same
+         Set-up view model as every workspace (no state of their own; editable only in Draft, read-only otherwise, as Set-up is). The kernel
+         token takes a typed name (Siemens-style or generic) and its named button opens the full KernelPicker in the cell's edit tray; the
+         Physics tray holds Set-up's Physics section with its hints. Sentences use the Notebook's reading font. -->
+    <UserControl.Styles>
+        <Style Selector="controls|SentenceEditor">
+            <Setter Property="TextElement.FontFamily" Value="{DynamicResource FontFamilyReading}" />
+            <Setter Property="TextElement.FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+        </Style>
+        <Style Selector="controls|SentenceToken TextBox">
+            <Setter Property="MinWidth" Value="{DynamicResource CellMinWidth}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SectionSpacing}">
+        <!-- §1 Phantom: what is scanned, on which simulated unit, and where it lies -->
+        <controls:NotebookCell x:Name="PhantomCell" Number="§1" Kind="Phantom" Title="What we scan">
+            <controls:SentenceEditor x:Name="PhantomSentence" IsReadOnly="{Binding IsLocked}" DataContext="{Binding Study.Setup}" x:DataType="vm:StudySetupViewModel" IsVisible="{Binding IsLoaded}"
+                                     Sentence="Scan the {phantom} on the {unit}, lying {position}, moved x {x} mm, y {y} mm and z {z} mm and turned {rotation} ° about the scanner axis.">
+                <controls:SentenceToken Key="phantom" Label="Synthetic phantom" Value="{Binding #PhantomName.Text}">
+                    <TextBlock x:Name="PhantomName" FontWeight="SemiBold"
+                               Text="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).Study.RecipeParts[0].Text, FallbackValue=''}" />
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="unit" Label="Simulated unit" Value="{Binding #UnitName.Text}">
+                    <TextBlock x:Name="UnitName" FontWeight="SemiBold"
+                               Text="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).Study.RecipeParts[1].Text, FallbackValue=''}" />
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="position" Label="Patient position" Value="{Binding IsHeadFirst}" OnText="head first" OffText="feet first">
+                    <Border Classes="Segmented">
+                        <StackPanel>
+                            <RadioButton Classes="Segment" Content="head first" IsChecked="{Binding IsHeadFirst}" />
+                            <RadioButton Classes="Segment" Content="feet first" IsChecked="{Binding IsFeetFirst}" />
+                        </StackPanel>
+                    </Border>
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="x" Label="{Binding OffsetX.LabelWithUnit}" Value="{Binding OffsetX.Text}" Error="{Binding OffsetX.Error}">
+                    <TextBox Text="{Binding OffsetX.Text}" ToolTip.Tip="{Binding OffsetX.Hint}" />
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="y" Label="{Binding OffsetY.LabelWithUnit}" Value="{Binding OffsetY.Text}" Error="{Binding OffsetY.Error}">
+                    <TextBox Text="{Binding OffsetY.Text}" ToolTip.Tip="{Binding OffsetY.Hint}" />
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="z" Label="{Binding OffsetZ.LabelWithUnit}" Value="{Binding OffsetZ.Text}" Error="{Binding OffsetZ.Error}">
+                    <TextBox Text="{Binding OffsetZ.Text}" ToolTip.Tip="{Binding OffsetZ.Hint}" />
+                </controls:SentenceToken>
+                <controls:SentenceToken Key="rotation" Label="{Binding Rotation.LabelWithUnit}" Value="{Binding Rotation.Text}" Error="{Binding Rotation.Error}">
+                    <TextBox Text="{Binding Rotation.Text}" ToolTip.Tip="{Binding Rotation.Hint}" />
+                </controls:SentenceToken>
+            </controls:SentenceEditor>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Feet first changes only the images' patient position tag; the picture is the same." />
+        </controls:NotebookCell>
+
+        <!-- §2 Acquisition: Preview Image (Draft), the read-only note outside Draft, the set-up as sentences, the edit trays, the estimate -->
+        <controls:NotebookCell x:Name="AcquisitionCell" Number="§2" Kind="Acquisition" Title="How we scan it">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding Study.IsDraftStudy}">
+                <Button x:Name="NotebookPreviewButton" Classes="Outline" Command="{Binding Study.PreviewImageCommand}"
+                        ToolTip.Tip="A fast, approximate slice of the set-up in about 2 s; never stored (Ctrl+P)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Eye" />
+                        <TextBlock Text="Preview Image" />
+                    </StackPanel>
+                </Button>
+                <CheckBox Content="Auto Preview" VerticalAlignment="Center" IsChecked="{Binding Study.IsAutoPreview}"
+                          ToolTip.Tip="Runs Preview Image again 600 ms after each change (saved for your account)" />
+            </StackPanel>
+            <Border x:Name="NotebookLockNote" Classes="Callout" IsVisible="{Binding Study.IsSetupLocked}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Study.SetupLockText}" />
+                    </StackPanel>
+                    <Button x:Name="NotebookDuplicateButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding Study.DuplicateCommand}"
+                            IsVisible="{Binding Study.ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Copy" />
+                            <TextBlock Text="Duplicate to Change…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !Study.HasSetup}" Text="{x:Static vm:StudyScreenViewModel.NoSetupText}" />
+
+            <StackPanel x:Name="Sentences" DataContext="{Binding Study.Setup}" x:DataType="vm:StudySetupViewModel" Spacing="{DynamicResource SpaceLg}"
+                        IsVisible="{Binding IsLoaded}">
+                <controls:SentenceEditor x:Name="TechniqueSentence" IsReadOnly="{Binding IsLocked}"
+                                         Sentence="Start from the {preset} preset and scan at {kv} kV and {mas} mAs, {rotation} s per rotation, with the {bowtie} bowtie.">
+                    <controls:SentenceToken Key="preset" Label="Scan preset" Value="{Binding SelectedPreset}">
+                        <ComboBox ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" MaxWidth="{DynamicResource FormFieldWidth}" ToolTip.Tip="{Binding PresetTip}" />
+                    </controls:SentenceToken>
+                    <controls:SentenceToken Key="kv" Label="{Binding Kv.LabelWithUnit}" Value="{Binding Kv.Text}" Error="{Binding Kv.Error}">
+                        <TextBox Text="{Binding Kv.Text}" ToolTip.Tip="{Binding Kv.Hint}" />
+                    </controls:SentenceToken>
+                    <controls:SentenceToken Key="mas" Label="{Binding MAs.LabelWithUnit}" Value="{Binding MAs.Text}" Error="{Binding MAs.Error}">
+                        <TextBox Text="{Binding MAs.Text}" ToolTip.Tip="{Binding MAs.Hint}" />
+                    </controls:SentenceToken>
+                    <controls:SentenceToken Key="rotation" Label="{Binding RotationTime.LabelWithUnit}" Value="{Binding RotationTime.Text}" Error="{Binding RotationTime.Error}">
+                        <TextBox Text="{Binding RotationTime.Text}" ToolTip.Tip="{Binding RotationTime.Hint}" />
+                    </controls:SentenceToken>
+                    <controls:SentenceToken Key="bowtie" Label="Bowtie filter" Value="{Binding Bowtie}">
+                        <ComboBox ItemsSource="{Binding Bowties}" SelectedItem="{Binding Bowtie}" />
+                    </controls:SentenceToken>
+                </controls:SentenceEditor>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <controls:SentenceEditor x:Name="GeometrySentence" IsReadOnly="{Binding IsLocked}"
+                                             Sentence="Use {rows} detector rows {width} mm wide and reconstruct {slices} slices {thickness} mm thick, {spacing} mm apart, centred at z {centre} mm, over a {fov} mm field of view.">
+                        <controls:SentenceToken Key="rows" Label="{Binding Rows.LabelWithUnit}" Value="{Binding Rows.Text}" Error="{Binding Rows.Error}">
+                            <TextBox Text="{Binding Rows.Text}" ToolTip.Tip="{Binding Rows.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="width" Label="{Binding RowWidth.LabelWithUnit}" Value="{Binding RowWidth.Text}" Error="{Binding RowWidth.Error}">
+                            <TextBox Text="{Binding RowWidth.Text}" ToolTip.Tip="{Binding RowWidth.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="slices" Label="{Binding SliceCount.LabelWithUnit}" Value="{Binding SliceCount.Text}" Error="{Binding SliceCount.Error}">
+                            <TextBox Text="{Binding SliceCount.Text}" ToolTip.Tip="{Binding SliceCount.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="thickness" Label="{Binding SliceThickness.LabelWithUnit}" Value="{Binding SliceThickness.Text}" Error="{Binding SliceThickness.Error}">
+                            <TextBox Text="{Binding SliceThickness.Text}" ToolTip.Tip="{Binding SliceThickness.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="spacing" Label="{Binding SliceSpacing.LabelWithUnit}" Value="{Binding SliceSpacing.Text}" Error="{Binding SliceSpacing.Error}">
+                            <TextBox Text="{Binding SliceSpacing.Text}" ToolTip.Tip="{Binding SliceSpacing.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="centre" Label="{Binding SliceCentre.LabelWithUnit}" Value="{Binding SliceCentre.Text}" Error="{Binding SliceCentre.Error}">
+                            <TextBox Text="{Binding SliceCentre.Text}" ToolTip.Tip="{Binding SliceCentre.Hint}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="fov" Label="{Binding FieldOfView.LabelWithUnit}" Value="{Binding FieldOfView.Text}" Error="{Binding FieldOfView.Error}">
+                            <TextBox Text="{Binding FieldOfView.Text}" ToolTip.Tip="{Binding FieldOfView.Hint}" />
+                        </controls:SentenceToken>
+                    </controls:SentenceEditor>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CollimationText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SliceRangeText}" />
+                </StackPanel>
+
+                <!-- Default reconstruction: the kernel token takes a typed name; its button opens the full KernelPicker in the edit tray -->
+                <StackPanel x:Name="ReconstructionSentenceBlock" Spacing="{DynamicResource SpaceXs}">
+                    <controls:SentenceEditor x:Name="ReconstructionSentence" IsReadOnly="{Binding IsLocked}" Sentence="Reconstruct with the {kernel} kernel ({method}).">
+                        <controls:SentenceToken x:Name="KernelToken" Key="kernel" Label="Default reconstruction kernel"
+                                                Value="{Binding KernelPicker.NameText, FallbackValue={x:Null}}" Error="{Binding KernelPicker.NameError, FallbackValue={x:Null}}">
+                            <TextBox x:Name="KernelTokenBox" MinWidth="{DynamicResource FieldMinWidth}" PlaceholderText="Br40f"
+                                     Text="{Binding KernelPicker.NameText, FallbackValue=''}" IsEnabled="{Binding HasKernelPicker}"
+                                     ToolTip.Tip="Type a kernel name: Siemens-style (Br40f, Hr56) or generic (Standard, Bone, Hann)" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="method" Label="Method" Value="{Binding MethodText}">
+                            <TextBlock Text="{Binding MethodText}" />
+                        </controls:SentenceToken>
+                    </controls:SentenceEditor>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding KernelPicker.DecodeLine1, FallbackValue=''}" IsVisible="{Binding !KernelPicker.HasNameError, FallbackValue=False}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ProtocolMethodText}" IsVisible="{Binding HasProtocolMethod}" />
+                    <ToggleButton x:Name="KernelTrayButton" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding HasKernelPicker}"
+                                  IsChecked="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsKernelTrayOpen}"
+                                  AutomationProperties.Name="{Binding Kernel, StringFormat='Default reconstruction kernel {0}: every kernel setting'}"
+                                  ToolTip.Tip="Family, type, sub-type, resolution index and the MTF: the same KernelPicker as Set-up">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="SlidersHorizontal" />
+                            <TextBlock Text="Kernel Settings" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <Border x:Name="KernelTray" Classes="Callout" IsVisible="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsKernelTrayOpen}">
+                        <panels:KernelPicker x:Name="TrayKernelPicker" MaxWidth="{DynamicResource DialogWidthMd}" HorizontalAlignment="Left"
+                                             DataContext="{Binding KernelPicker}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <controls:SentenceEditor x:Name="PhysicsSentence" IsReadOnly="{Binding IsLocked}"
+                                             Sentence="Use {quality} physics with {scatter} scatter, scatter correction {scc}, bone beam-hardening correction {bone}, noise {noise} and the anti-scatter grid {grid}.">
+                        <controls:SentenceToken Key="quality" Label="Quality" Value="{Binding IsRealisticQuality}" OnText="Realistic" OffText="Preview">
+                            <Border Classes="Segmented">
+                                <StackPanel>
+                                    <RadioButton Classes="Segment" Content="Preview" IsChecked="{Binding IsPreviewQuality}" />
+                                    <RadioButton Classes="Segment" Content="Realistic" IsChecked="{Binding IsRealisticQuality}" />
+                                </StackPanel>
+                            </Border>
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="scatter" Label="Scatter" Value="{Binding Scatter}">
+                            <ComboBox ItemsSource="{Binding ScatterChoices}" SelectedItem="{Binding Scatter}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="scc" Label="Scatter correction" Value="{Binding ScatterCorrection}" OnText="on" OffText="off">
+                            <CheckBox IsChecked="{Binding ScatterCorrection}" IsEnabled="{Binding UsesScatter}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="bone" Label="Bone beam-hardening correction" Value="{Binding BoneCorrection}" OnText="on" OffText="off">
+                            <CheckBox IsChecked="{Binding BoneCorrection}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="noise" Label="Noise (quantum and electronic)" Value="{Binding Noise}" OnText="on" OffText="off">
+                            <CheckBox IsChecked="{Binding Noise}" />
+                        </controls:SentenceToken>
+                        <controls:SentenceToken Key="grid" Label="Anti-scatter grid" Value="{Binding AntiScatterGrid}" OnText="on" OffText="off">
+                            <CheckBox IsChecked="{Binding AntiScatterGrid}" />
+                        </controls:SentenceToken>
+                    </controls:SentenceEditor>
+                    <ToggleButton x:Name="PhysicsTrayButton" Classes="Outline" HorizontalAlignment="Left"
+                                  IsChecked="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsPhysicsTrayOpen}"
+                                  ToolTip.Tip="What each physics setting changes, and which are approximate models">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Atom" />
+                            <TextBlock Text="Physics Notes" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <Border x:Name="PhysicsTray" Classes="Callout" IsVisible="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsPhysicsTrayOpen}">
+                        <panels:PhysicsSection MaxWidth="{DynamicResource DialogWidthMd}" HorizontalAlignment="Left" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <controls:SentenceEditor x:Name="DetectorSentence" IsReadOnly="{Binding IsLocked}" Sentence="Add {electronic} counts of electronic noise to every detector reading.">
+                        <controls:SentenceToken Key="electronic" Label="{Binding ElectronicNoise.LabelWithUnit}" Value="{Binding ElectronicNoise.Text}" Error="{Binding ElectronicNoise.Error}">
+                            <TextBox Text="{Binding ElectronicNoise.Text}" ToolTip.Tip="{Binding ElectronicNoise.Hint}" />
+                        </controls:SentenceToken>
+                    </controls:SentenceEditor>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DetectorText}" />
+                </StackPanel>
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- The estimate: what Acquire will take on this computer, the raw data it writes, where it runs, and the dose -->
+            <WrapPanel x:Name="NotebookEstimate" ItemSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding Study.HasSetup}">
+                <LucideIcon Kind="Clock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                <TextBlock Classes="Body" Text="{Binding Study.EstimateTimeText}" />
+                <TextBlock Classes="Body" Text="{Binding Study.EstimateRawText}" />
+                <TextBlock Classes="Body" Text="{Binding Study.EstimateComputeText}" />
+                <TextBlock Classes="Body" Text="{Binding Study.CtdiText}" />
+            </WrapPanel>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding Study.HasSetup}"
+                       Text="Approximate: the time comes from a short benchmark of this computer; the dose is a simulated CTDIvol, not a measurement." />
+        </controls:NotebookCell>
+    </StackPanel>
+</UserControl>

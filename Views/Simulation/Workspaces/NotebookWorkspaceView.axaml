@@ -4,25 +4,120 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:notebook="clr-namespace:Olympus_2.Views.Simulation.Workspaces.Notebook"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1100"
              x:DataType="ws:NotebookWorkspaceViewModel"
              x:Class="Olympus_2.Views.Simulation.Workspaces.NotebookWorkspaceView">
 
-    <!-- Teaching notebook (placeholder until Phase 6B builds its arrangement): a note, then the ViewerSlot that the study screen
-         moves its one viewer into, so switching workspaces works. Focus Image hides the note. -->
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-        <Border x:Name="PlaceholderNote" Grid.Row="0" Classes="Callout" IsVisible="{Binding Study.ShowsSideColumns}">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                <LucideIcon Kind="NotebookPen" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Text="Layout in progress: the header, the image, Set-up, Reconstructions, Ground truth and Details work here as in every workspace." />
+    <!-- Teaching notebook (step 6.12e; mockup 5, the plan wins): the study as a scrolling document of numbered cells bound to the same
+         study: §1 Phantom and §2 Acquisition (the set-up as sentences with editable tokens and edit trays), §3 Result (the one hosted viewer
+         in the ViewerSlot with its own tools, the preview pane beside it until a reconstruction exists, the study's windows and image actions), §4
+         Reconstructions, §5 Ground truth, §6 Details and §7 Notes; the outline in the right margin; the study browser as a rail on the left;
+         the job strip under the document. In the image cell the wheel scrolls the page (Ctrl+wheel steps slices). Focus Image pins the
+         Result cell full-width and hides the rest. The viewer keeps its own ribbon here for now: hiding it while the viewer sat in this
+         view left the hidden ribbon's composition visuals pointing at this view after a switch (the 20-switch WeakReference test). -->
+    <Grid x:Name="NotebookBody" RowDefinitions="*,Auto" ColumnDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}"
+          ColumnSpacing="{DynamicResource SpaceMd}">
+        <Panel x:Name="BrowserColumn" IsVisible="{Binding Study.ShowsSideColumns}">
+            <panels:StudyBrowser DataContext="{Binding Study}" />
+        </Panel>
+
+        <ScrollViewer x:Name="Document" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Notebook">
+            <StackPanel x:Name="Page" Margin="{DynamicResource ScrollGutterMargin}" Spacing="{DynamicResource SectionSpacing}">
+                <notebook:NotebookSetupCells x:Name="SetupCells" IsVisible="{Binding Study.ShowsSideColumns}" />
+
+                <!-- §3 Result: the image cell -->
+                <controls:NotebookCell x:Name="ResultCell" Number="§3" Kind="Result" Title="What came out">
+                    <WrapPanel x:Name="ImageToolbar" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <ItemsControl x:Name="NotebookWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="truth:AcrWindow">
+                                    <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
+                                            AutomationProperties.Name="{Binding Name, StringFormat='{}{0} window'}"
+                                            Command="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).Study.ApplyWindowPresetCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button x:Name="NotebookReconstruct" Classes="Outline" Command="{Binding Study.ReconstructCommand}" ToolTip.Tip="A new reconstruction from the raw data (Ctrl+R)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Layers" />
+                                <TextBlock Text="Reconstruct…" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NotebookExport" Classes="Outline" Command="{Binding Study.ExportDicomCommand}" ToolTip.Tip="Copy the default reconstruction's DICOM files to a folder">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FolderOutput" />
+                                <TextBlock Text="Export DICOM…" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NotebookOpenInViewer" Classes="Outline" Command="{Binding Study.OpenInDicomViewerCommand}" ToolTip.Tip="The default reconstruction in a read-only viewer window">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ScanLine" />
+                                <TextBlock Text="Open in DICOM Viewer" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Study.ReconstructUnavailableReason}" IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
+                    <Grid x:Name="ImageArea" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                            <panels:PreviewImageView DataContext="{Binding Study}" />
+                        </Panel>
+                        <Decorator x:Name="ViewerSlot" Grid.Column="1" controls:DicomImageCanvas.WheelStepsSlices="False" />
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Over the image the wheel scrolls the notebook; Ctrl+wheel, the arrow keys and Page Up / Page Down step through the slices." />
+                </controls:NotebookCell>
+
+                <controls:NotebookCell x:Name="ReconstructionsCell" Number="§4" Kind="Reconstructions" Title="Every image made from the raw data"
+                                       IsVisible="{Binding Study.ShowsSideColumns}">
+                    <panels:ReconstructionsPanel x:Name="ReconstructionsPanel" DataContext="{Binding Study}" />
+                </controls:NotebookCell>
+                <controls:NotebookCell x:Name="GroundTruthCell" Number="§5" Kind="Ground truth" Title="True values beside the measured ones"
+                                       IsVisible="{Binding Study.ShowsSideColumns}">
+                    <panels:GroundTruthPanel x:Name="GroundTruthPanel" DataContext="{Binding Study.GroundTruth}" />
+                </controls:NotebookCell>
+                <controls:NotebookCell x:Name="DetailsCell" Number="§6" Kind="Details" Title="Recipe and fingerprint" IsVisible="{Binding Study.ShowsSideColumns}">
+                    <panels:DetailsPanel x:Name="DetailsPanel" DataContext="{Binding Study}" />
+                </controls:NotebookCell>
+                <controls:NotebookCell x:Name="NotesCell" Number="§7" Kind="Notes" Title="What to look for" IsVisible="{Binding Study.ShowsSideColumns}">
+                    <TextBox x:Name="NotebookNotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                             AutomationProperties.Name="Notes: what to look for" PlaceholderText="What to look for in this study (saved as you type)"
+                             Text="{Binding Study.Notes}" />
+                </controls:NotebookCell>
             </StackPanel>
+        </ScrollViewer>
+
+        <!-- The outline: each entry scrolls the notebook to its cell; Set-up, Reconstructions, Ground truth and Details are the study's
+             panels, so their entries are the same commands the Ribbon's buttons are (open Set-up at a section, show a panel). -->
+        <Border x:Name="OutlineMargin" Grid.Column="2" Classes="Panel" Width="{DynamicResource SideColumnMinWidth}" IsVisible="{Binding Study.ShowsSideColumns}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="Outline" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="GroupLabel" Text="CONTENTS" />
+                    <Rectangle Classes="HDivider" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="PhantomCell" Click="OnOutlineClick"
+                            Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Phantom" Content="§1 Phantom" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="AcquisitionCell" Click="OnOutlineClick"
+                            Command="{Binding Study.OpenSetupSectionCommand}" CommandParameter="Technique" Content="§2 Acquisition" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="ResultCell" Click="OnOutlineClick" Content="§3 Result" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="ReconstructionsCell" Click="OnOutlineClick"
+                            Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="1" Content="§4 Reconstructions" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="GroundTruthCell" Click="OnOutlineClick"
+                            Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2" Content="§5 Ground truth" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="DetailsCell" Click="OnOutlineClick"
+                            Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="3" Content="§6 Details" />
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="NotesCell" Click="OnOutlineClick" Content="§7 Notes" />
+                </StackPanel>
+            </ScrollViewer>
         </Border>
-        <!-- Until the arrangement is built: the study's four side tabs beside the viewer and the job strip under them -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-            <panels:StudySideTabs x:Name="SideTabs" Width="{DynamicResource SidePanelWidth}" DataContext="{Binding Study}" IsVisible="{Binding ShowsSideColumns}" />
-            <Decorator x:Name="ViewerSlot" Grid.Column="1" />
-        </Grid>
-        <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
+
+        <panels:JobStrip Grid.Row="1" Grid.ColumnSpan="3" DataContext="{Binding Study}" />
     </Grid>
 </UserControl>
