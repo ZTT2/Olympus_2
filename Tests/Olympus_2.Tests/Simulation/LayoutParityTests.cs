@@ -23,8 +23,20 @@ namespace Olympus_2.Tests.Simulation;
 /// </summary>
 public partial class LayoutParityTests
 {
-    /// <summary>The workspaces whose arrangement is built (6A: the Ribbon console; 6B: the Instrument console, step 6.12d, and the others).</summary>
-    public static IReadOnlyList<SimulationLayout> BuiltLayouts { get; } = [SimulationLayout.Ribbon, SimulationLayout.Instrument];
+    /// <summary>
+    /// The workspaces whose arrangement is built (6A: the Ribbon console; 6B: the Instrument console, step 6.12d, the Pipeline canvas,
+    /// step 6.12c, and the Teaching notebook, step 6.12e): the one list every parity, layout and leak test runs over.
+    /// </summary>
+    public static IReadOnlyList<SimulationLayout> BuiltLayouts { get; } = [SimulationLayout.Ribbon, SimulationLayout.Instrument, SimulationLayout.Pipeline];
+
+    /// <summary>The view the study screen must show for each built workspace.</summary>
+    public static Type ViewOf(SimulationLayout layout) => layout switch
+    {
+        SimulationLayout.Instrument => typeof(InstrumentWorkspaceView),
+        SimulationLayout.Pipeline => typeof(PipelineWorkspaceView),
+        SimulationLayout.Notebook => typeof(NotebookWorkspaceView),
+        _ => typeof(RibbonWorkspaceView),
+    };
 
     /// <summary>
     /// The workspaces whose arrangement is built (<see cref="BuiltLayouts"/>) in every state, Complete
@@ -77,6 +89,9 @@ public partial class LayoutParityTests
         }
     }
 
+    /// <summary>The study's last side-panel tab (0 Set-up, 1 Reconstructions, 2 Ground truth, 3 Details).</summary>
+    private const int LastSidePanelTab = 3;
+
     private static Window Show(Control content)
     {
         var window = new Window { Width = 1920, Height = 1080, Content = content };
@@ -91,9 +106,6 @@ public partial class LayoutParityTests
     /// of the study's side-panel tabs shown (the Instrument console's drawer opens on Ground Truth or Details: one named click),
     /// plus the item view models of the two menus, whose flyouts are not in the headless visual tree.
     /// </summary>
-    /// <summary>The study's last side-panel tab (0 Set-up, 1 Reconstructions, 2 Ground truth, 3 Details).</summary>
-    private const int LastSidePanelTab = 3;
-
     private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study)
     {
         var reached = new HashSet<ICommand>(ReferenceEqualityComparer.Instance);
@@ -131,6 +143,19 @@ public partial class LayoutParityTests
         }
         study.SelectedSidePanelTab = shownTab;
         Dispatcher.UIThread.RunJobs();
+        // The Pipeline canvas: each node's inspector is one click away (selecting the node), as a tab is.
+        foreach (var graph in view.WorkspaceView!.GetVisualDescendants().OfType<Olympus_2.Controls.StageGraph>().Where(g => g.IsEffectivelyVisible).ToList())
+        {
+            var before = graph.SelectedIndex;
+            for (var i = 0; i < graph.ItemCount; i++)
+            {
+                graph.SelectedIndex = i;
+                Dispatcher.UIThread.RunJobs();
+                Collect();
+            }
+            graph.SelectedIndex = before;
+            Dispatcher.UIThread.RunJobs();
+        }
         if (view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible)
             foreach (var command in MoreMenuCommands(view)) reached.Add(command);
         if (view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible)
@@ -164,6 +189,7 @@ public partial class LayoutParityTests
         var window = Show(view);
         try
         {
+            Assert.IsType(ViewOf(layout), view.WorkspaceView);
             Assert.Equal(layout, Assert.IsAssignableFrom<WorkspaceViewModel>(view.WorkspaceView!.DataContext).Layout);
             var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
             var reached = Reached(view, study);

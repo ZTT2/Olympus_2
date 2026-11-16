@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             xmlns:local="clr-namespace:Olympus_2.Views.Simulation.Workspaces"
+             xmlns:truth="clr-namespace:Olympus.Simulation.Truth;assembly=Olympus.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="1200"
+             x:DataType="ws:PipelineWorkspaceViewModel"
+             x:Class="Olympus_2.Views.Simulation.Workspaces.PipelineInspector">
+
+    <!-- The Pipeline canvas's node inspector (step 6.12c; plan §3.4 "Set-up split across the node inspectors"): the selected node's kind,
+         title, status and what it stands for, the read-only note outside Draft, the node's stage preview, then its part of Set-up — the
+         shared section controls (Placement · Technique and Geometry · Detector · Default reconstruction with the KernelPicker whole) and,
+         for the physics stages, the Physics switches that act on that stage, bound to the same Set-up. The Image node holds the view
+         and send commands. The body is InspectorWidth wide; it scrolls up and down, never sideways. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Classes="PanelHeader">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" Width="{DynamicResource InspectorWidth}">
+                    <TextBlock Classes="GroupLabel" Text="{Binding SelectedNode.KindText}" />
+                    <TextBlock x:Name="InspectorTitle" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SelectedNode.Title}" />
+                    <Border x:Name="InspectorStatus" Classes="StatusBadge" HorizontalAlignment="Left"
+                            Classes.Neutral="{Binding SelectedNode.Status.IsNeutral}" Classes.Info="{Binding SelectedNode.Status.IsInfo}"
+                            Classes.Pass="{Binding SelectedNode.Status.IsPass}" Classes.Warning="{Binding SelectedNode.Status.IsWarning}"
+                            Classes.Fail="{Binding SelectedNode.Status.IsFail}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="{Binding SelectedNode.Status.Icon}" />
+                            <TextBlock Text="{Binding SelectedNode.Status.Label}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedNode.Tip}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer x:Name="InspectorScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <!-- Its width (set by the code-behind): InspectorWidth plus a section's inset, so a section's content is InspectorWidth wide -->
+                <StackPanel x:Name="InspectorBody" Margin="{DynamicResource InsetRowPadding}"
+                            Spacing="{DynamicResource SpaceMd}">
+                    <!-- Outside Draft: "Cancel to change settings" while Running, Duplicate to Change… once acquired -->
+                    <Border x:Name="InspectorLockNote" Classes="Callout">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="Study.IsSetupLocked" />
+                                <Binding Path="SelectedNode.HasSettings" />
+                            </MultiBinding>
+                        </Border.IsVisible>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Study.SetupLockText}" />
+                            </StackPanel>
+                            <Button x:Name="InspectorDuplicateToChange" Classes="Outline" HorizontalAlignment="Left" Command="{Binding Study.DuplicateCommand}"
+                                    IsVisible="{Binding Study.ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Copy" />
+                                    <TextBlock Text="Duplicate to Change…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{x:Static vm:StudyScreenViewModel.NoSetupText}">
+                        <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!Study.HasSetup" />
+                                <Binding Path="SelectedNode.HasSettings" />
+                            </MultiBinding>
+                        </TextBlock.IsVisible>
+                    </TextBlock>
+
+                    <!-- The node's stage preview (rasterised phantom, raw data, reconstruction) when the stage has one -->
+                    <Border x:Name="InspectorPreview" Classes="WorklistThumbnail" Width="{DynamicResource InspectorWidth}" Height="NaN"
+                            IsVisible="{Binding SelectedNode.HasPreview}">
+                        <Image Source="{Binding SelectedNode.Preview}" Stretch="Uniform" MaxHeight="{DynamicResource InspectorWidth}"
+                               AutomationProperties.Name="{Binding SelectedNode.Title, StringFormat='{}{0}: stage preview'}" />
+                    </Border>
+
+                    <!-- The parts of Set-up, one node at a time; only Draft edits them (the sections show read-only otherwise) -->
+                    <StackPanel x:Name="SetupParts" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding Study.HasSetup}">
+                        <Panel x:Name="PhantomPart" IsVisible="{Binding ShowsPhantomPart}">
+                            <panels:PlacementSection DataContext="{Binding Study.Setup}" />
+                        </Panel>
+                        <StackPanel x:Name="TechniquePart" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsTechniquePart}">
+                            <panels:TechniqueSection DataContext="{Binding Study.Setup}" />
+                            <panels:GeometrySection DataContext="{Binding Study.Setup}" />
+                        </StackPanel>
+                        <local:PipelineSetupParts x:Name="PhysicsParts" />
+                        <Panel x:Name="DetectorPart" IsVisible="{Binding ShowsDetectorPart}">
+                            <panels:DetectorSection DataContext="{Binding Study.Setup}" />
+                        </Panel>
+                        <Panel x:Name="ReconstructionPart" IsVisible="{Binding ShowsReconstructPart}">
+                            <panels:ReconstructionSection x:Name="ReconstructionSection" DataContext="{Binding Study.Setup}" />
+                        </Panel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ReconstructPart" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsReconstructPart}">
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <Button x:Name="InspectorReconstruct" Classes="Outline" Command="{Binding Study.ReconstructCommand}"
+                                    ToolTip.Tip="A new reconstruction from the raw data (Ctrl+R)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Layers" />
+                                    <TextBlock Text="Reconstruct…" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="InspectorReconstructions" Classes="Outline" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="1"
+                                    ToolTip.Tip="The study's reconstructions and the default star, in the drawer">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="List" />
+                                    <TextBlock Text="Reconstructions" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Study.ReconstructUnavailableReason}"
+                                   IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="ImagePart" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsImagePart}">
+                        <TextBlock Classes="GroupLabel" Text="WINDOW" />
+                        <ItemsControl x:Name="InspectorWindowPresets" ItemsSource="{Binding Study.WindowPresets}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="truth:AcrWindow">
+                                    <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level, HU)'}"
+                                            AutomationProperties.Name="{Binding Name, StringFormat='{}{0} window'}"
+                                            Command="{Binding $parent[UserControl].((ws:PipelineWorkspaceViewModel)DataContext).Study.ApplyWindowPresetCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="GroupLabel" Text="CHECK AND SEND" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <Button x:Name="InspectorGroundTruth" Classes="Outline" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="2"
+                                    ToolTip.Tip="The true values beside the measured ones, in the drawer">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Crosshair" />
+                                    <TextBlock Text="Ground Truth" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="InspectorDetails" Classes="Outline" Command="{Binding Study.ShowSidePanelTabCommand}" CommandParameter="3"
+                                    ToolTip.Tip="The recipe and fingerprint, in the drawer">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Info" />
+                                    <TextBlock Text="Details" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="InspectorExport" Classes="Outline" Command="{Binding Study.ExportDicomCommand}"
+                                    ToolTip.Tip="Copy the default reconstruction's DICOM files to a folder">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOutput" />
+                                    <TextBlock Text="Export DICOM…" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="InspectorOpenInViewer" Classes="Outline" Command="{Binding Study.OpenInDicomViewerCommand}"
+                                    ToolTip.Tip="The default reconstruction in a read-only viewer window">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ScanLine" />
+                                    <TextBlock Text="Open in DICOM Viewer" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

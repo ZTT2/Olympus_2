@@ -127,8 +127,10 @@ public class StudyFlowTests
 
             study.SwitchWorkspaceCommand.Execute(SimulationLayout.Pipeline);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.True(study.Viewer.ShowsRibbon);          // a placeholder keeps today's chrome
-            Assert.Single(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view.WorkspaceView!).OfType<Olympus_2.Views.Simulation.Panels.StudySideTabs>());
+            Assert.True(study.Viewer.ShowsRibbon);          // the Pipeline canvas (6.12c) keeps the viewer's own chrome
+            // ... and places the side panel's tabs in its drawer, not the placeholders' side tabs
+            Assert.Empty(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view.WorkspaceView!).OfType<Olympus_2.Views.Simulation.Panels.StudySideTabs>());
+            Assert.NotNull(view.WorkspaceView!.FindControl<Avalonia.Controls.TabControl>("DrawerTabs"));
         }
         finally { window.Close(); }
     }
