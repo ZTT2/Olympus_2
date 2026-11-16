@@ -133,10 +133,15 @@ public sealed partial class CtAcquisitionPipeline
             ? run.Stage(5, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, noiseSettings, cancellationToken))
             : run.Skip(5, noiseKey, detected.Mean);
 
-        // reconstruct (a Siemens-style kernel is calibrated to the unit first: cached, or a "calibrate kernel" stage when slow)
+        // reconstruct (a Siemens-style kernel is calibrated to the unit first: cached, or a "calibrate kernel" stage when slow; an iterative
+        // method then plans its loops and strength, with the one-point water check for a unit its strength table was not calibrated on)
         if (UsesSiemensStyleKernel(run, out _)) KernelWindow(run);
+        run.NoiseFreeMean = detected.Mean;
+        run.Quanta = detected.Quanta;
+        run.NoiseSettings = noiseSettings;
+        if (IsIterative(request.Recipe)) run.Iterative = PlanIterative(run);
         string calibrationKey = CalibrationKey(run);
-        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(request.Recipe))
+        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(run))
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
@@ -181,7 +186,7 @@ public sealed partial class CtAcquisitionPipeline
             if (run.BoneBhc().Apply(corrected, firstPass, segmentation, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected) final = boneCorrected;
             last = new ScaledProgress(progress, 0.3, 0.7);
         }
-        float[] values = ReconstructMu(run, final, grid, last);
+        float[] values = IsIterative(request.Recipe) ? ReconstructIterative(run, final, grid, last) : ReconstructMu(run, final, grid, last);
         progress.Report(1.0);
         calibration.ApplyInPlace(values);
         return new CtImageVolume
@@ -189,12 +194,12 @@ public sealed partial class CtAcquisitionPipeline
             Columns = grid.Matrix,
             Rows = grid.Matrix,
             PixelSpacingMm = grid.PixelSpacingMm,
-            SliceThicknessMm = run.SliceThicknessMm,
+            SliceThicknessMm = run.OutputSliceThicknessMm,
             FirstPixelCentreMm = (grid.X(0), grid.Y(0)),
-            SliceCentresZMm = run.SlicesZMm.ToArray(),
+            SliceCentresZMm = run.OutputSlicesZMm.ToArray(),
             Hu = values,
             Method = MethodName(request.Recipe),
-            Kernel = request.Recipe.Method == ReconstructionMethod.Fbp ? request.Kernel.Name : "",
+            Kernel = VolumeKernelName(run),
         };
     }
 
@@ -240,7 +245,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
             .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV")
             .Add("basis", r.Recipe.UseBasisLookup ? "water-bone" : "none").Add("detector", run.DetectorText)
-            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", ReconKernelKey(run)).Add("method", MethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
+            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", ReconKernelKey(run)).Add("method", CalibrationMethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
             .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();
     }

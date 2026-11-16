@@ -235,4 +235,19 @@ public class FastHeaderReaderTests
         }
         finally { DicomFileReader.UseFastReader = true; }
     }
+
+    [Theory]
+    [InlineData((byte)0x10, true, true, SiemensReconstructionFixture.Expected)]
+    [InlineData((byte)0x12, true, true, SiemensReconstructionFixture.Expected)]
+    [InlineData((byte)0x10, true, false, SiemensReconstructionFixture.Method)]
+    [InlineData((byte)0x10, false, false, null)]
+    public void The_fast_reader_gives_the_reconstruction_fo_dicom_gives(byte block, bool withMethod, bool withStrength, string? expected)
+    {
+        // A go.Top-like file (plan step 5.9h): the fast reader reads the Siemens block out of band and still puts no private element
+        // in the data set, so the whole header, technique included, matches fo-dicom's.
+        using var t = new TempFolder();
+        var ds = SiemensReconstructionFixture.With(SyntheticDicom.CtSlice(size: 64, spacing: 0.5), block, withMethod, withStrength);
+        var fast = AssertFastMatches(Save(t, ds));
+        Assert.Equal(expected, fast.Image!.Technique.TryGetValue(PrivateReconstruction.TechniqueName, out var value) ? value : null);
+    }
 }

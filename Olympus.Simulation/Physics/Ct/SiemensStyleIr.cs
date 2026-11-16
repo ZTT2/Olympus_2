@@ -150,7 +150,7 @@ public static partial class SiemensStyleIr
     {
         int ni = imageLoops ?? ImageLoopsFor(EngineRho50LpPerCm(kernel, grid.PixelSpacingMm), grid.PixelSpacingMm, rawLoops);
         double beta = kappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.InPlane8).WeightSum);
-        return new IrLoopPlan(rawLoops, ni, beta, LimitedNote(kernel, grid.PixelSpacingMm));
+        return new IrLoopPlan(rawLoops, ni, beta, LimitedNote(kernel, grid.PixelSpacingMm), NoiseRatioBasis(kernel, grid.PixelSpacingMm));
     }
 
     /// <summary>
@@ -282,7 +282,8 @@ public static partial class SiemensStyleIr
 /// When the engine runs the kernel limited to the pixel Nyquist frequency (<see cref="PixelLimitedKernel"/>), the note saying so (for the
 /// image and its record); null otherwise.
 /// </param>
-public sealed record IrLoopPlan(int RawLoops, int ImageLoops, double PriorWeight, string? LimitedNote = null)
+/// <param name="NoiseRatioBasis">What the strength's noise ratio is against (<see cref="SiemensStyleIr.NoiseRatioBasis"/>): FBP with the engine's window.</param>
+public sealed record IrLoopPlan(int RawLoops, int ImageLoops, double PriorWeight, string? LimitedNote = null, string? NoiseRatioBasis = null)
 {
     /// <summary>Image loops after each raw-data loop.</summary>
     public int ImageLoopsPerRawLoop => ImageLoops / RawLoops;

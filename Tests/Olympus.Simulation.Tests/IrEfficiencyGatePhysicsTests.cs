@@ -17,7 +17,8 @@ namespace Olympus.Simulation.Tests;
 /// master) computed once and the image loops rerun from a copy per strength: bit-identical to full runs at S1–S5. (2) The noise map on a
 /// 4× coarser grid (<see cref="SiemensStyleIr.NoiseVarianceCoarse"/>; ADMIRE-style also once per output slice): the S3 noise ratio
 /// within 0.01 of the full map's on the same noise. (3) ADMIRE-style on 1.25 mm sub-slices against 0.625 mm native rows: the S3 noise
-/// ratio within 0.02, the edge-band noise next to ACR 464 module 1's bone insert within 3 %, and the slice profile's FWHM within 0.1 mm.
+/// ratio within 0.02, the edge-band noise next to ACR 464 module 1's bone insert within 3 % (lead's definition: 5.9f's edge metric, the
+/// edge-band SD over the central SD, since the absolute noise level is gated by the S3 ratio), and the slice profile's FWHM within 0.1 mm.
 /// <c>generic-ct-64@1</c> Realistic geometry, 120 kV quanta, Br40, 5 mm slices. Every number goes to the test output and to
 /// %TEMP%/olympus-ir-efficiency-report.txt.
 /// </summary>

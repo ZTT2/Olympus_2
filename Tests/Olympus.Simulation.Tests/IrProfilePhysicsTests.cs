@@ -18,8 +18,9 @@ namespace Olympus.Simulation.Tests;
 /// images are differences of two realisations ÷ √2, 4 pairs per phantom. (1) ACR 464 module 1 (70 keV, 0.45 mm pixels in a 208 mm
 /// field): the edge-band SD (a 3 mm band outside the 25 mm bone insert's edge) over the central SD (a 15 mm ROI at the centre); ADMIRE-style's
 /// ratio ≥ 5 % (S3) and ≥ 10 % (S5) lower than SAFIRE-style's. (2) A 350 × 200 mm water ellipse (closed-form chords, 0.7 mm pixels in a
-/// 360 mm field): the streak index, the SD over y of the x-averaged noise in the central 160 × 70 mm; ADMIRE-style's ≥ 10 % below
-/// SAFIRE-style's at S3. The bounds are chosen (addendum 5.9f; toy −14 % edge band at S3, −16 to −18 % streaks). Every number goes to the
+/// 360 mm field): the streak index, the SD over y of the x-averaged noise in the central 160 × 70 mm, at S3 for both profiles, reported
+/// only (the addendum's ≥ 10 % bound was dropped with the streak claim, lead's decision B). The edge bounds are chosen (addendum 5.9f; toy
+/// −14 % edge band at S3). Every number goes to the
 /// test output and to %TEMP%/olympus-ir-profile-report.txt.
 /// </summary>
 public class IrProfilePhysicsTests
@@ -28,7 +29,7 @@ public class IrProfilePhysicsTests
     private const double AcrPixelMm = 0.45, AcrFieldMm = 208.0, EllipsePixelMm = 0.7, EllipseFieldMm = 360.0;
     private const double BoneX = 44.3, BoneY = -44.3, InsertRadiusMm = 12.5, BandMm = 3.0, CentralRoiMm = 15.0;
     private const double EllipseHalfXMm = 175.0, EllipseHalfYMm = 100.0, StreakHalfXMm = 80.0, StreakHalfYMm = 35.0;
-    private const double MinEdgeDropS3 = 0.05, MinEdgeDropS5 = 0.10, MinStreakDrop = 0.10;
+    private const double MinEdgeDropS3 = 0.05, MinEdgeDropS5 = 0.10;
     private const int Pairs = 4;
     private const ulong FirstSeed = 5_992_001;
     private static readonly string ReportPath = Path.Combine(Path.GetTempPath(), "olympus-ir-profile-report.txt");
@@ -91,8 +92,14 @@ public class IrProfilePhysicsTests
         Assert.True(failures.Count == 0, "ADMIRE-style's edge-band noise is not lower enough: " + string.Join(", ", failures));
     }
 
+    /// <summary>
+    /// Reported, not asserted (lead's decision B after 5.9f): ADMIRE-style's count weights act only on the residual the raw-data loops add,
+    /// and the I-kernel seed already carries nearly all of FBP's band (its loop transfer q is close to 1 there), so they cannot reach the
+    /// noise that makes the streaks: +2.6 % against SAFIRE-style as built, +0.2 % with the weights also on the view-direction high-pass
+    /// (σ 1 view), which also cost 7 % of ACR module 4's 7–8 lp/cm bar modulation at β = 0. The streak claim is dropped from ADMIRE-style.
+    /// </summary>
     [Fact(Explicit = true)]
-    public void Admire_style_has_fewer_streaks_than_safire_style_on_a_350_by_200_mm_ellipse()
+    public void The_streak_index_of_both_profiles_on_a_350_by_200_mm_ellipse_is_reported()
     {
         Setup s = Shared.Value;
         Sinogram one = EllipseSinogram(s.Geometry, s.MuWaterPerMm);
@@ -102,8 +109,9 @@ public class IrProfilePhysicsTests
         double safire = StreakIndex(noise[(IrProfile.SafireStyle, 3)], grid) * huPerMu, admire = StreakIndex(noise[(IrProfile.AdmireStyle, 3)], grid) * huPerMu;
         double drop = 1.0 - admire / safire;
         Report($"5.9f streak index, 350 x 200 mm water ellipse, Br40 S3, {MAs} mAs, {SliceMm} mm from {s.SubSlices} sub-slices, {EllipsePixelMm} mm, {Pairs} noise pairs "
-            + $"(SD over y of the x-averaged noise in the central 160 x 70 mm, HU): SAFIRE-style {F(safire)}  ADMIRE-style {F(admire)}  {F(-100 * drop, "+0.0;-0.0;0.0")} % (bound <= -10 %)");
-        Assert.True(drop >= MinStreakDrop, $"ADMIRE-style's streak index is {F(-100 * drop, "+0.0;-0.0;0.0")} % against SAFIRE-style's");
+            + $"(SD over y of the x-averaged noise in the central 160 x 70 mm, HU): SAFIRE-style {F(safire)}  ADMIRE-style {F(admire)}  {F(-100 * drop, "+0.0;-0.0;0.0")} % "
+            + "(reported only: the streak claim is dropped from ADMIRE-style)");
+        Assert.True(double.IsFinite(drop) && safire > 0 && admire > 0, "the streak index must be measurable for both profiles");
     }
 
     /// <summary>Noise-only images (<see cref="Pairs"/> per profile and strength) of <paramref name="one"/> (one noise-free row), both profiles on the same noise.</summary>

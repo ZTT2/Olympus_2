@@ -287,4 +287,28 @@ public class SeriesSaverTests
         using var t = new TempFolder();
         await Assert.ThrowsAnyAsync<IOException>(() => SeriesSaver.MoveFolderAsync(Path.Combine(t.Path, "missing"), Path.Combine(t.Path, "x")));
     }
+
+    [Fact]
+    public async Task A_siemens_series_keeps_its_reconstruction_in_the_record_and_its_two_elements_in_the_files()
+    {
+        // Plan steps 5.9h and 5.9j (D102): TechniqueJson gets "Reconstruction"; each saved file keeps Siemens' creator, method and
+        // strength, and no other private element.
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        using var t = new TempFolder();
+        WriteSeries(t.Path, 2, ds => SiemensReconstructionFixture.With(ds));
+        var result = await SeriesSaver.SaveAsync(Request(await Scan(t.Path), unit.id!.Value), null, TestContext.Current.CancellationToken);
+
+        var saved = ImageSeriesManager.Get(result.SeriesId)!;
+        Assert.Equal(SiemensReconstructionFixture.Expected, saved.Technique[PrivateReconstruction.TechniqueName]);
+        Assert.Equal(SiemensReconstructionFixture.Kernel, saved.Technique["Kernel"]);
+        foreach (var f in ImageSeriesManager.Files(result.SeriesId))
+        {
+            var path = Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.RelativePath.Split('/')).ToArray());
+            var ds = DicomFile.Open(path).Dataset;
+            Assert.Equal(new[] { "(0029,0010)", "(0029,1011)", "(0029,1043)" },
+                ds.Where(i => i.Tag.IsPrivate).Select(i => $"({i.Tag.Group:X4},{i.Tag.Element:X4})").Order(StringComparer.Ordinal).ToArray());
+            Assert.Equal(SiemensReconstructionFixture.Expected, DicomFileReader.Read(path).Header!.Image!.Technique[PrivateReconstruction.TechniqueName]);
+        }
+    }
 }

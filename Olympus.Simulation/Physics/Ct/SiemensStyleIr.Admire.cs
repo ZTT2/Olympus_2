@@ -103,7 +103,7 @@ public static partial class SiemensStyleIr
     {
         int ni = imageLoops ?? ImageLoopsFor(EngineRho50LpPerCm(kernel, grid.PixelSpacingMm), grid.PixelSpacingMm, rawLoops);
         double beta = kappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.Volume26).WeightSum);
-        return new IrLoopPlan(rawLoops, ni, beta, LimitedNote(kernel, grid.PixelSpacingMm));
+        return new IrLoopPlan(rawLoops, ni, beta, LimitedNote(kernel, grid.PixelSpacingMm), NoiseRatioBasis(kernel, grid.PixelSpacingMm));
     }
 
     /// <summary>

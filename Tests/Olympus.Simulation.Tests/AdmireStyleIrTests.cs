@@ -34,6 +34,9 @@ public class AdmireStyleIrTests
         Assert.StartsWith("Br64 limited to MTF50 ", SiemensStyleIr.LimitedNote(br64, 0.8), StringComparison.Ordinal);
         Assert.Contains("0.8 mm pixels", limited.LimitedNote, StringComparison.Ordinal);
         Assert.NotEqual(limited.Key, br64.Key);
+        Assert.Equal("FBP with Br40", SiemensStyleIr.NoiseRatioBasis(br40, 0.8)); // what the strength's noise ratio is against (decision E)
+        Assert.StartsWith("FBP with Br64 limited to 0.8 mm pixels (MTF50 ", SiemensStyleIr.NoiseRatioBasis(br64, 0.8), StringComparison.Ordinal);
+        Assert.Equal(SiemensStyleIr.NoiseRatioBasis(br64, 0.8), SiemensStyleIr.Plan(br64, new ReconstructionGrid(64, 0.8), new SiemensStyleIrSettings(Kappa: 0.1)).NoiseRatioBasis);
     }
 
     [Fact]

@@ -66,7 +66,7 @@ public static class SupportGrid
     /// </summary>
     public static float[] ReconstructAdmireMu(Sinogram fanSubSlices, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid field,
         KernelCalibration kernel, SiemensStyleIrSettings settings, int subSlicesPerSlice, IrStrengthTable? table = null, int maxThreads = 0,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, IProgress<double>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(fanSubSlices);
         ArgumentNullException.ThrowIfNull(kernel);
@@ -75,8 +75,25 @@ public static class SupportGrid
         ReconstructionGrid support = For(data, field);
         float[] variance = SliceNoiseVariance(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, subSlicesPerSlice, maxThreads, cancellationToken);
         float[] weights = SiemensStyleIr.AdmireRayWeights(data, parallelVariance);
-        float[] image = SiemensStyleIr.ReconstructAdmireMu(data, variance, weights, support, kernel, settings, subSlicesPerSlice, table, maxThreads, null, cancellationToken);
+        float[] image = SiemensStyleIr.ReconstructAdmireMu(data, variance, weights, support, kernel, settings, subSlicesPerSlice, table, maxThreads, progress, cancellationToken);
         return ReferenceEquals(support, field) ? image : Crop(image, support, field, data.RowZMm.Count / subSlicesPerSlice);
+    }
+
+    /// <summary>
+    /// The SAFIRE-style profile from fan data on the support grid of <paramref name="field"/> (the raw-data loops project the image, so it
+    /// must hold the whole object, as ADMIRE-style's; plan step 5.9b3), with the 4× coarser noise map (5.9i), cropped to the field (1/mm,
+    /// slice by slice).
+    /// </summary>
+    public static float[] ReconstructSafireMu(Sinogram fan, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid field, KernelCalibration kernel,
+        SiemensStyleIrSettings settings, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fan);
+        ArgumentNullException.ThrowIfNull(kernel);
+        ParallelSinogram data = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
+        ReconstructionGrid support = For(data, field);
+        float[] variance = SiemensStyleIr.NoiseVarianceCoarse(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, maxThreads, cancellationToken);
+        float[] image = SiemensStyleIr.ReconstructMu(data, variance, support, kernel, settings, maxThreads, progress, cancellationToken);
+        return ReferenceEquals(support, field) ? image : Crop(image, support, field, data.RowZMm.Count);
     }
 
     /// <summary>

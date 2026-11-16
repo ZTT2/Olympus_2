@@ -9,10 +9,13 @@ namespace Olympus_2.Services.Dicom;
 /// </summary>
 public static class TechniqueFormat
 {
-    /// <summary>The technique names in the order the corner text lists them.</summary>
+    /// <summary>
+    /// The technique names in the order the corner text lists them. The reconstruction (method and strength, e.g. "SAFIRE2 3") is the
+    /// line after the kernel; an FBP image has none.
+    /// </summary>
     public static readonly IReadOnlyList<string> CornerOrder = new[]
     {
-        "kVp", "mA", "Exposure (mAs)", "Sequence", "TR", "TE", "TI", "Flip angle", "Kernel",
+        "kVp", "mA", "Exposure (mAs)", "Sequence", "TR", "TE", "TI", "Flip angle", "Kernel", PrivateReconstruction.TechniqueName,
         "Slice thickness", "CTDIvol", "Pitch", "FOV", "Field strength", "Coil",
     };
 
@@ -72,7 +75,7 @@ public static class TechniqueFormat
         var value = Value(name, raw);
         var caption = name switch
         {
-            "kVp" or "mA" or "Exposure (mAs)" or "Kernel" or "Sequence" or "Coil" or "Field strength" => null,
+            "kVp" or "mA" or "Exposure (mAs)" or "Kernel" or PrivateReconstruction.TechniqueName or "Sequence" or "Coil" or "Field strength" => null,
             "Slice thickness" => "Slice",
             "Flip angle" => "Flip",
             _ => name,

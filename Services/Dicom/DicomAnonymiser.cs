@@ -13,9 +13,10 @@ public sealed record AnonymisationPreview(IReadOnlyList<(string Field, string Ac
 /// <summary>
 /// Anonymises copies of DICOM datasets before an image series is saved (glossary: image series). Uses fo-dicom's
 /// PS3.15 basic profile, keeping dates and device identity, then: puts back the technique and geometry values the
-/// profile may drop, replaces the patient's name and ID, removes every private tag, and removes any remaining text
-/// element that still contains part of the original patient name or ID (the leftover check). Use one instance per
-/// series so its new UIDs stay consistent across the series; the source datasets are never changed.
+/// profile may drop, replaces the patient's name and ID, removes every private tag except Siemens' reconstruction method and
+/// strength with their private creator (D102, <see cref="PrivateReconstruction.Siemens"/>), and removes any remaining text
+/// element that still contains part of the original patient name or ID (the leftover check, which covers the kept method too).
+/// Use one instance per series so its new UIDs stay consistent across the series; the source datasets are never changed.
 /// </summary>
 public sealed class DicomAnonymiser
 {
@@ -88,6 +89,7 @@ public sealed class DicomAnonymiser
         _anonymizer.AnonymizeInPlace(result);
 
         RemovePrivate(result);
+        KeepReconstruction(source, result, patterns);
         foreach (var tag in Kept)
             if (source.GetDicomItem<DicomItem>(tag) is { } original and not DicomSequence)
                 result.AddOrUpdate(original);
@@ -115,18 +117,20 @@ public sealed class DicomAnonymiser
         var probe = new DicomAnonymiser(_patientName);
         var result = probe.Anonymise(sample);
         var kept = new HashSet<DicomTag>(Kept);
+        var keptPrivate = PrivateReconstruction.ElementsOf(sample, PrivateReconstruction.Siemens);
         var changes = new List<(string, string)>();
         foreach (var item in sample)
         {
             var tag = item.Tag;
             if (tag == DicomTag.PixelData) continue;
-            var name = tag.IsPrivate ? $"Private tag {tag}" : tag.DictionaryEntry.Name;
+            var isKeptPrivate = keptPrivate.Any(e => ReferenceEquals(e, item));
+            var name = isKeptPrivate ? KeptPrivateName(tag) : tag.IsPrivate ? $"Private tag {tag}" : tag.DictionaryEntry.Name;
             string action;
             if (tag == DicomTag.PatientName) action = "Replaced with " + _patientName;
             else if (tag == DicomTag.PatientID) action = "Replaced";
             else if (!result.Contains(tag) || (EmptiedNotRemoved.Contains(tag) && Text(result, tag).Length == 0 && Text(sample, tag).Length > 0)) action = "Removed";
             else if (item.ValueRepresentation == DicomVR.UI && Text(result, tag) != Text(sample, tag)) action = "New UID";
-            else if (kept.Contains(tag)) action = "Kept";
+            else if (kept.Contains(tag) || isKeptPrivate) action = "Kept";
             else if (Text(result, tag) != Text(sample, tag)) action = "Replaced";
             else continue;
             changes.Add((name, action));
@@ -135,6 +139,38 @@ public sealed class DicomAnonymiser
     }
 
     private static string Text(DicomDataset ds, DicomTag tag) => ds.TryGetString(tag, out var v) ? v ?? string.Empty : string.Empty;
+
+    /// <summary>The preview's name for a kept Siemens element: "Reconstruction method (0029,1011)" and so on.</summary>
+    private static string KeptPrivateName(DicomTag tag)
+    {
+        var number = $"({tag.Group:X4},{tag.Element:X4})";
+        if (tag.Element <= 0xFF) return "Private creator " + number;
+        return ((byte)tag.Element == PrivateReconstruction.Siemens.MethodOffset ? "Reconstruction method " : "Reconstruction strength ") + number;
+    }
+
+    /// <summary>
+    /// Puts back Siemens' reconstruction method and strength and their private creator from <paramref name="source"/> (D102): nothing
+    /// else of that block or any other private block. A method that contains patient text is not put back (the leftover check, for
+    /// a value whose VR the text check below would not search).
+    /// </summary>
+    private void KeepReconstruction(DicomDataset source, DicomDataset result, IReadOnlyList<string> patterns)
+    {
+        var siemens = PrivateReconstruction.Siemens;
+        // Creators first, so each element finds its own block when it is added.
+        foreach (var element in PrivateReconstruction.ElementsOf(source, siemens).OrderBy(e => e.Tag.Element > 0xFF))
+        {
+            var tag = element.Tag;
+            if (tag.Element > 0xFF && (byte)tag.Element == siemens.MethodOffset
+                && PrivateReconstruction.MethodOf(element) is { } method
+                && patterns.Any(p => method.Contains(p, StringComparison.OrdinalIgnoreCase)))
+            {
+                var hit = $"({tag.Group:X4},{tag.Element:X4}) Reconstruction method";
+                if (!_leftoverHits.Contains(hit)) _leftoverHits.Add(hit);
+                continue;
+            }
+            result.AddOrUpdate(element);
+        }
+    }
 
     /// <summary>Name parts of 3+ characters and the patient ID (3+ characters), to search for in leftover text.</summary>
     private static List<string> PatientPatterns(DicomDataset source) =>

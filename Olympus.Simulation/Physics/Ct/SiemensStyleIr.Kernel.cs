@@ -38,6 +38,20 @@ public static partial class SiemensStyleIr
     /// <summary>The engine's prior over <paramref name="neighbourhood"/> on pixels of <paramref name="pixelMm"/> (its knee from <see cref="HuberDeltaFor"/>).</summary>
     public static EdgePreservingPrior PriorFor(PriorNeighbourhood neighbourhood, double pixelMm) => new(neighbourhood, HuberDeltaFor(pixelMm));
 
+    /// <summary>
+    /// What the strength's noise ratio is measured against (lead's decision E after the 0.3 limit): FBP with the window the engine runs,
+    /// i.e. the kernel itself, or for a pixel-limited kernel FBP at the same pixel limit, e.g. "FBP with Br48 limited to 0.7 mm pixels
+    /// (MTF50 4.6 lp/cm)". ASCII, for Details and hints (8.7) and the record.
+    /// </summary>
+    public static string NoiseRatioBasis(KernelCalibration kernel, double pixelMm)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        string name = kernel.Kernel.Kernel.ShortName;
+        return EngineKernel(kernel, pixelMm) is PixelLimitedKernel p
+            ? string.Create(CultureInfo.InvariantCulture, $"FBP with {name} limited to {pixelMm:0.0##} mm pixels (MTF50 {p.ReachedRho50LpPerCm:0.0} lp/cm)")
+            : $"FBP with {name}";
+    }
+
     /// <summary>The note the engine's result carries when it limited <paramref name="kernel"/> on pixels of <paramref name="pixelMm"/>; null otherwise.</summary>
     public static string? LimitedNote(KernelCalibration kernel, double pixelMm) => EngineKernel(kernel, pixelMm) is PixelLimitedKernel p ? p.LimitedNote : null;
 

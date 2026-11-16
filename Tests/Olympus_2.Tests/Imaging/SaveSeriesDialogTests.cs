@@ -220,4 +220,23 @@ public class SaveSeriesDialogTests
         window.Close();
         Assert.NotEmpty(vm.PreviewText);
     }
+
+    [AvaloniaFact]
+    public async Task The_preview_lists_siemens_reconstruction_elements_as_kept()
+    {
+        // D102 (Q22): a go.Top-like series keeps Siemens' method and strength; the subtitle says so.
+        using var db = TestDatabase.Create();
+        MatchingUnit(db);
+        using var t = new TempFolder();
+        var folder = Path.Combine(t.Path, "siemens");
+        Directory.CreateDirectory(folder);
+        new DicomFile(SiemensReconstructionFixture.With(SyntheticDicom.CtSlice(size: 16))).Save(Path.Combine(folder, "s.dcm"));
+        var scan = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, TestContext.Current.CancellationToken);
+        var vm = Dialog(new[] { Assert.Single(scan.Series) });
+        var kept = Assert.Single(vm.PreviewText.Split(Environment.NewLine), l => l.StartsWith("Kept: ", StringComparison.Ordinal));
+        Assert.Contains("Reconstruction method (0029,1011)", kept);
+        Assert.Contains("Reconstruction strength (0029,1043)", kept);
+        Assert.Contains("Private creator (0029,0010)", kept);
+        Assert.Contains("reconstruction method and strength", vm.Subtitle);
+    }
 }

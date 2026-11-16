@@ -75,14 +75,14 @@ public static partial class SimulationJobs
             token.ThrowIfCancellationRequested();
 
             ReportProgress(job, ImagesStage, RawDataProgressEnd);
-            var reconstruction = DefaultReconstruction(job.Request, result.Volume);
+            var reconstruction = DefaultReconstruction(job.Request, result.Volume, result.Fingerprint.Iterative);
             var folder = store.StagingReconstructionFolder(job.StudyUid, reconstruction.Uid);
             var fingerprint = result.Fingerprint.ToJson();
             var slices = result.Volume.SliceCount;
             var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
                 PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder)
             {
-                Dose = dose, ImageComments = result.Fingerprint.ReconKernel?.ImageComments,
+                Dose = dose, ImageComments = ImageComments(result.Fingerprint), Reconstruction = ReconstructionInfo(result.Fingerprint.Iterative),
             };
             var written = await DicomSimulationWriter.WriteAsync(request,
                 new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
@@ -147,16 +147,31 @@ public static partial class SimulationJobs
     }
 
     /// <summary>The default reconstruction of an acquisition: the recipe's method and kernel, named "FBP Standard" and so on.</summary>
-    private static SimulationReconstruction DefaultReconstruction(CtAcquisitionRequest request, CtImageVolume volume) => new()
+    private static SimulationReconstruction DefaultReconstruction(CtAcquisitionRequest request, CtImageVolume volume, IterativeFingerprint? iterative) => new()
     {
         Uid = SyncUid.New(),
-        Name = $"{volume.Method} {volume.Kernel}".Trim(),
+        // An iterative series reads "Br40 S3 SAFIRE-style" (plan step 5.9g); FBP and OS-SART keep "FBP Br40f-style".
+        Name = iterative?.SeriesDescription ?? $"{volume.Method} {volume.Kernel}".Trim(),
         IsDefault = true,
-        ParametersJson = JsonSerializer.Serialize(new
-        {
-            method = volume.Method, kernel = volume.Kernel, matrix = request.Recipe.Matrix, fieldOfViewMm = request.FieldOfViewMm,
-        }),
+        ParametersJson = iterative is null
+            ? JsonSerializer.Serialize(new { method = volume.Method, kernel = volume.Kernel, matrix = request.Recipe.Matrix, fieldOfViewMm = request.FieldOfViewMm })
+            : JsonSerializer.Serialize(new
+            {
+                method = volume.Method, kernel = volume.Kernel, matrix = request.Recipe.Matrix, fieldOfViewMm = request.FieldOfViewMm,
+                profile = iterative.Profile, strength = iterative.Strength,
+            }),
     };
+
+    /// <summary>The Olympus private block's reconstruction elements for an iterative series (plan step 5.9g); null for FBP and OS-SART.</summary>
+    internal static SimulationReconstructionInfo? ReconstructionInfo(IterativeFingerprint? iterative) =>
+        iterative is null ? null : new SimulationReconstructionInfo(iterative.Method, iterative.Profile, iterative.Strength);
+
+    /// <summary>Image Comments: the limited kernel's note, then the iterative engine's pixel-limit note, joined; null when neither applies.</summary>
+    internal static string? ImageComments(SimulationFingerprint fingerprint)
+    {
+        var notes = new[] { fingerprint.ReconKernel?.ImageComments, fingerprint.Iterative?.LimitedNote }.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray();
+        return notes.Length == 0 ? null : string.Join("; ", notes);
+    }
 
     /// <summary>The raw data file: the noise-free projections, their detector-row positions, the seed and the fingerprint. Returns its size, bytes.</summary>
     private static long WriteRawData(string file, Sinogram raw, CtAcquisitionResult result)

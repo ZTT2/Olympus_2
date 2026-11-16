@@ -25,6 +25,10 @@ namespace Olympus_2.Services.Dicom;
 /// Serial Number) and the private creator slot (explicit VR LO only). It does not read sequence items: a Contributing Equipment Sequence
 /// whose bytes contain "Olympus simulation" sends the file to fo-dicom. Implicit VR files never take this path (fo-dicom reads them in
 /// full and sees every marker, the private creator included).
+///
+/// Private reconstruction (Siemens' method and strength, <see cref="PrivateReconstruction"/>): the creator slots and the two elements are
+/// fed to the same collector fo-dicom's data set is read with, and the value is handed over out of band; private elements still never
+/// go into the data set.
 /// </summary>
 internal static class FastHeaderReader
 {
@@ -89,7 +93,7 @@ internal static class FastHeaderReader
             if (parsed.Items is null || parsed.Syntax is null) return null;
 
             var header = DicomFileReader.BuildHeader(path, new DicomDataset().NotValidated().Add(parsed.Items), parsed.MetaSopClass, parsed.Syntax,
-                hasPixelData: true, parsed.PixelOffset, parsed.PixelLength, parsed.SimulationCreator);
+                hasPixelData: true, parsed.PixelOffset, parsed.PixelLength, parsed.SimulationCreator, parsed.Reconstruction);
             if (header.Kind != "Image" || header.Image is not { } info) return null;   // reports and the like: fo-dicom decides
 
             if (decode && header.FrameCount == 1) frame = DicomPixelLoader.TryLoadFast(header, info, handle);
@@ -121,7 +125,7 @@ internal static class FastHeaderReader
     }
 
     private readonly record struct Parsed(List<DicomItem>? Items, DicomTransferSyntax? Syntax, string? MetaSopClass,
-        long PixelOffset, long PixelLength, bool NeedMore, bool SimulationCreator = false);
+        long PixelOffset, long PixelLength, bool NeedMore, bool SimulationCreator = false, string? Reconstruction = null);
 
     private static readonly Parsed GiveUp = default;
     private static readonly Parsed More = new(null, null, null, 0, 0, NeedMore: true);
@@ -154,6 +158,7 @@ internal static class FastHeaderReader
 
         var items = new List<DicomItem>(96);
         var simulationCreator = false;
+        PrivateReconstruction.Collector? reconstruction = null;
         while (true)
         {
             // Running off the end of the file without meeting pixel data: not an ordinary image.
@@ -165,7 +170,8 @@ internal static class FastHeaderReader
             }
 
             if (tag == PixelData)
-                return new Parsed(items, syntax, metaSopClass, start, length == Undefined ? -1 : length, NeedMore: false, simulationCreator);
+                return new Parsed(items, syntax, metaSopClass, start, length == Undefined ? -1 : length, NeedMore: false, simulationCreator,
+                    reconstruction?.Result);
             if (tag >> 16 >= 0x7FE0 || tag >> 16 == 0xFFFE) return GiveUp;   // float pixel data, or a stray item tag
 
             if (length == Undefined)
@@ -190,9 +196,22 @@ internal static class FastHeaderReader
             }
 
             var group = (ushort)(tag >> 16);
-            // Private elements are never read into the header, except to learn whether the simulation block is there.
-            if (vr == Vr('L', 'O') && SimulationMarkers.IsCreatorSlot(group, (ushort)tag)
-                && SimulationMarkers.IsSimulationCreator(Ascii(data.Slice(start, (int)length)))) simulationCreator = true;
+            // Private elements are never read into the header, except to learn whether the simulation block is there and what
+            // reconstruction a private block records (out of band, see the class comment).
+            if (vr == Vr('L', 'O') && SimulationMarkers.IsCreatorSlot(group, (ushort)tag))
+            {
+                var creator = Ascii(data.Slice(start, (int)length));
+                if (SimulationMarkers.IsSimulationCreator(creator)) simulationCreator = true;
+                if (PrivateReconstruction.SourceOf(group, creator) is not null) (reconstruction ??= new PrivateReconstruction.Collector()).NoteCreator(group, (ushort)tag, creator);
+            }
+            else if (reconstruction is not null && reconstruction.Wants(group, (ushort)tag))
+            {
+                var code = VrCode(vr);
+                var value = data.Slice(start, (int)length);
+                if (!PrivateReconstruction.IsStringVr(code)) reconstruction.NoteElement(group, (ushort)tag, code, value);
+                else if (PlainText(value)) reconstruction.NoteElement(group, (ushort)tag, code, Ascii(value));
+                else return GiveUp;   // text in another character set: fo-dicom decodes it
+            }
             if ((group & 1) == 1 || (tag & 0xFFFF) == 0) continue;   // private elements and group lengths are never read
             var item = Create(new DicomTag(group, (ushort)tag), vr, data.Slice(start, (int)length), out var unsure);
             if (unsure) return GiveUp;
@@ -226,6 +245,8 @@ internal static class FastHeaderReader
     }
 
     private static ushort Vr(char a, char b) => (ushort)(a << 8 | b);
+
+    private static string VrCode(ushort vr) => new(new[] { (char)(vr >> 8), (char)(vr & 0xFF) });
 
     private static bool LongForm(ushort vr) =>
         vr == Vr('O', 'B') || vr == Vr('O', 'W') || vr == Vr('O', 'F') || vr == Vr('O', 'D') || vr == Vr('O', 'L') || vr == Vr('O', 'V')

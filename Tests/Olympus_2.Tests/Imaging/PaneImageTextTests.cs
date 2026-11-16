@@ -141,4 +141,24 @@ public class PaneImageTextTests
         vm.ToggleImageTextCommand.Execute(null);
         Assert.True(vm.ShowImageText);
     }
+
+    [Fact]
+    public async Task A_siemens_image_shows_the_kernel_then_the_reconstruction_and_an_fbp_image_only_the_kernel()
+    {
+        using var t = new TempFolder();
+        new DicomFile(SiemensReconstructionFixture.With(SyntheticDicom.CtSlice(size: 16))).Save(Path.Combine(t.Path, "siemens.dcm"));
+        var series = (await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, CancellationToken.None)).Series.Single();
+        using var pane = new ViewerPaneViewModel();
+        pane.Load(series);
+        await pane.LoadTask;
+        var technique = pane.ImageText.Technique.ToList();
+        var kernel = technique.IndexOf(SiemensReconstructionFixture.Kernel);
+        Assert.True(kernel >= 0);
+        Assert.Equal(SiemensReconstructionFixture.Expected, technique[kernel + 1]);
+
+        using var fbp = new TempFolder();
+        using var plain = await Loaded(fbp);
+        Assert.DoesNotContain(plain.ImageText.Technique, line => line.StartsWith(SiemensReconstructionFixture.Method, StringComparison.Ordinal));
+        Assert.Equal("Slice 5 mm", plain.ImageText.Technique[plain.ImageText.Technique.ToList().IndexOf("STANDARD") + 1]);
+    }
 }

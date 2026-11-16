@@ -225,14 +225,17 @@ public static class IrStrengthCalibration
         IrStrengthProfileTable p = t.Profile(profile);
         double tableKappa = t.Kappa(profile, kernel, pixelMm, WaterCheckStrength);
         double target = p.Targets[WaterCheckStrength - SiemensStyleIrSettings.MinStrength];
-        var probe = new IrNoiseProbe(phantom, kernel, pixelMm, maxThreads, cancellationToken);
+        // ADMIRE-style needs the sub-slice phantom (AdmireNoiseProbe.Phantom) and its own probe (5.9b3).
+        IIrNoiseProbe probe = profile == IrProfile.AdmireStyle
+            ? new AdmireNoiseProbe(phantom, kernel, pixelMm, p.SubSlicesCombined, maxThreads, cancellationToken)
+            : new IrNoiseProbe(phantom, kernel, pixelMm, maxThreads, cancellationToken);
         double atTable = probe.Ratio(tableKappa, cancellationToken);
         // Bracket around the table's κ, then the same bisection as the grid.
         double lo, rLo, hi, rHi;
         if (atTable > target)
         {
             (lo, rLo) = (tableKappa, atTable);
-            hi = Math.Min(SiemensStyleIrSettings.MaxKappa, tableKappa * BracketGrowth);
+            hi = Math.Min(probe.MaxKappa, tableKappa * BracketGrowth);
             rHi = probe.Ratio(hi, cancellationToken);
             if (rHi > target) throw new InvalidOperationException($"The water check could not reach S{WaterCheckStrength}'s target {target} within the κ bound.");
         }

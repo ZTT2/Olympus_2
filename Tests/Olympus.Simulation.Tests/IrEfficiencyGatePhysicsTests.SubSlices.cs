@@ -76,10 +76,12 @@ public partial class IrEfficiencyGatePhysicsTests
         double bandNative = NoiseSd(acr.Native, acrGrid, BoneX, BoneY, InsertRadiusMm + BandMm, InsertRadiusMm);
         double bandSub = NoiseSd(acr.Sub, acrGrid, BoneX, BoneY, InsertRadiusMm + BandMm, InsertRadiusMm);
         double centreNative = NoiseSd(acr.Native, acrGrid, 0, 0, CentralRoiMm), centreSub = NoiseSd(acr.Sub, acrGrid, 0, 0, CentralRoiMm);
-        Report($"5.9i sub-slices, ACR 464 module 1, {acrPx} mm, {2 * EdgeBandPairs} realisations: edge-band SD (3 mm outside the bone insert) native {F(bandNative * 1000.0 / s.MuWaterPerMm, "0.00")} HU, "
-            + $"sub-slices {F(bandSub * 1000.0 / s.MuWaterPerMm, "0.00")} HU, {F(100 * (bandSub / bandNative - 1), "+0.0;-0.0;0.0")} % (gate +-3 %); central 15 mm SD {F(100 * (centreSub / centreNative - 1), "+0.0;-0.0;0.0")} %, "
-            + $"edge band over central {F(100 * (bandSub / centreSub / (bandNative / centreNative) - 1), "+0.0;-0.0;0.0")} % (reported); time native {F(acr.NativeSeconds, "0.0")} s, sub-slices {F(acr.SubSeconds, "0.0")} s");
-        if (!(Math.Abs(bandSub / bandNative - 1) <= EdgeBandGate)) failures.Add($"edge band {F(100 * (bandSub / bandNative - 1), "+0.0;-0.0;0.0")} %");
+        // Lead's gate definition: the edge metric is 5.9f's, edge-band SD over central SD; the absolute noise level is gated by the S3 ratio above.
+        double edgeChange = bandSub / centreSub / (bandNative / centreNative) - 1;
+        Report($"5.9i sub-slices, ACR 464 module 1, {acrPx} mm, {2 * EdgeBandPairs} realisations: edge-band SD (3 mm outside the bone insert) over central 15 mm SD native "
+            + $"{F(bandNative / centreNative, "0.0000")}, sub-slices {F(bandSub / centreSub, "0.0000")}, {F(100 * edgeChange, "+0.0;-0.0;0.0")} % (gate +-3 %); absolute edge-band SD "
+            + $"{F(100 * (bandSub / bandNative - 1), "+0.0;-0.0;0.0")} %, central SD {F(100 * (centreSub / centreNative - 1), "+0.0;-0.0;0.0")} % (reported); time native {F(acr.NativeSeconds, "0.0")} s, sub-slices {F(acr.SubSeconds, "0.0")} s");
+        if (!(Math.Abs(edgeChange) <= EdgeBandGate)) failures.Add($"edge band over central {F(100 * edgeChange, "+0.0;-0.0;0.0")} %");
 
         double fwhmNative = SliceProfileFwhm(s, subSlices: false), fwhmSub = SliceProfileFwhm(s, subSlices: true);
         Report($"5.9i sub-slices, slice profile of the {SliceMm} mm slice ({SspContrastHu} HU disc in one native row, noise-free, sigma from {MAs} mAs, {SspPixelMm} mm): "
