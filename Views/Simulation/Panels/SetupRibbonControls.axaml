@@ -21,7 +21,13 @@
                          IsReadOnly="{Binding IsLocked}" />
                 <ComboBox x:Name="RibbonPreset" VerticalAlignment="Center" AutomationProperties.Name="Scan preset"
                           ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" IsHitTestVisible="{Binding IsEditable}"
-                          ToolTip.Tip="Sets kV, mAs, bowtie, kernel, slice thickness and field of view; editable examples, not a site's protocol" />
+                          ToolTip.Tip="{Binding PresetTip}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScanPresetChoice">
+                            <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
             </StackPanel>
         </controls:RibbonGroup>
         <controls:RibbonGroup Header="Physics">

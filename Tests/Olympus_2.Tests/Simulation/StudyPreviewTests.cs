@@ -127,21 +127,17 @@ public class StudyPreviewTests
     {
         using var db = TestDatabase.Create();
         var unit = BuiltInDefinitions.Units.Get("generic-ct-64@1");
-        var kvs = SimulationDoseTables.KvsOf(unit);
-        var key = NormalisedCtdiTable.KeyFor(unit, kvs, new CtdiDoseOptions());
-        // Made-up table values: body 0.05 mGy/mAs at 80 kV and 0.11 at 140 kV; head twice that.
-        var folder = Path.Combine(SimulationStore.Default.CacheRoot, SimulationDoseTables.FolderName);
-        new DirectoryNormalisedCtdiCache(folder).Put(
-            new NormalisedCtdiTable(key, unit.KeyAtVersion, 40,
-            [
-                new(80, "body", CtdiPhantomSize.Body32, 0.05, 0, 0, 0), new(140, "body", CtdiPhantomSize.Body32, 0.11, 0, 0, 0),
-                new(80, "head", CtdiPhantomSize.Head16, 0.10, 0, 0, 0), new(140, "head", CtdiPhantomSize.Head16, 0.22, 0, 0, 0),
-            ]));
+        // Made-up entries of the one CTDI cache (checkpoint B, F4): body 0.09 mGy/mAs at 120 kV, head twice that.
+        var folder = SimulationStore.Default.CtdiRoot;
+        var before = Directory.Exists(folder) ? Directory.GetFiles(folder).ToHashSet() : [];
+        var cache = new DirectoryNormalisedCtdiCache(folder);
+        cache.Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, 120, "body"), unit.KeyAtVersion, 40, [new(120, "body", CtdiPhantomSize.Body32, 0.09, 0, 0, 0)]));
+        cache.Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, 120, "head"), unit.KeyAtVersion, 40, [new(120, "head", CtdiPhantomSize.Head16, 0.18, 0, 0, 0)]));
         try
         {
             using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
 
-            // 120 kV: 0.05 + 40/60 × 0.06 = 0.09 mGy/mAs × 200 mAs / pitch 1.
+            // 120 kV is on the grid: 0.09 mGy/mAs × 200 mAs / pitch 1.
             Assert.Equal("CTDIvol,32 18.0 mGy", study.CtdiText);
             study.Setup.Bowtie = "head";
             Assert.Equal("CTDIvol,16 36.0 mGy", study.CtdiText);
@@ -150,7 +146,7 @@ public class StudyPreviewTests
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);   // the cache folder is shared by every test of the run
+            foreach (var file in Directory.GetFiles(folder).Where(f => !before.Contains(f))) File.Delete(file);   // the folder is shared by every test of the run
         }
     }
 

@@ -17,8 +17,13 @@
             <Rectangle Classes="HDivider" />
             <ComboBox x:Name="PresetBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scan preset"
                       AutomationProperties.Name="Scan preset" ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}"
-                      IsHitTestVisible="{Binding IsEditable}"
-                      ToolTip.Tip="Sets kV, mAs, bowtie, kernel, slice thickness and field of view; editable examples, not a site's protocol" />
+                      IsHitTestVisible="{Binding IsEditable}" ToolTip.Tip="{Binding PresetTip}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanPresetChoice">
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" ToolTip.Tip="{Binding Tip}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
             <ItemsControl ItemsSource="{Binding TechniqueFields}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

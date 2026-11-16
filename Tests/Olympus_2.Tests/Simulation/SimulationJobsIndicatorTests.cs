@@ -43,6 +43,9 @@ public class SimulationJobsIndicatorTests
         Assert.Equal("Simulation 42 %", JobsIndicatorViewModel.TextFor([Job(SimulationJobState.Running, 0.42)]));
         Assert.Equal("Simulation queued", JobsIndicatorViewModel.TextFor([Job(SimulationJobState.Queued, 0)]));
         Assert.Equal("2 simulations · 10 %", JobsIndicatorViewModel.TextFor([Job(SimulationJobState.Running, 0.1), Job(SimulationJobState.Queued, 0)]));
+        var dose = new SimulationJobInfo(2, string.Empty, "Generic 64-slice CT", SimulationJobKind.DoseTable, SimulationJobState.Running, null, 0, DateTime.UtcNow, null);
+        Assert.Equal("Dose table working", JobsIndicatorViewModel.TextFor([dose]));   // F2: not "Simulation 0 %"
+        Assert.Equal("2 simulations · 10 %", JobsIndicatorViewModel.TextFor([dose, Job(SimulationJobState.Running, 0.1)]));
     }
 
     [AvaloniaFact]
@@ -102,6 +105,8 @@ public class SimulationJobsIndicatorTests
         Assert.All(indicator.Jobs.Skip(1), r => Assert.Equal(SimulationJobState.Paused, r.Info.State));
         Assert.Equal(0, ran);
         Assert.False(indicator.Jobs[2].CanOpen);   // a unit's dose table has no study to open
+        Assert.True(indicator.Jobs[0].ShowsStepper);
+        Assert.All(indicator.Jobs.Skip(1), r => Assert.False(r.ShowsStepper));   // background work: its own row (checkpoint B, F1)
         Assert.True(indicator.Jobs[1].CanOpen);
 
         // Clear Cache is refused while background work waits
@@ -123,6 +128,37 @@ public class SimulationJobsIndicatorTests
         await PumpUntil(() => indicator.HasJobs, "the reference image did not show");
         await stop.CancelAsync();
         Assert.Null(await cancelled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+    }
+
+    [AvaloniaFact]
+    public async Task A_running_dose_table_reads_working_and_the_queued_reference_image_of_the_study_on_screen_is_listed_in_line()
+    {
+        using var db = TestDatabase.Create();
+        using var jobs = new JobsScope(acquisitions: new GatedRunner());
+        var study = JobFixtures.NewStudy("On-screen study");
+        using var indicator = new JobsIndicatorViewModel(() => study.Uid);
+        using var gate = new SemaphoreSlim(0);
+        var table = SimulationJobs.RunBackground<string>(SimulationJobKind.DoseTable, string.Empty, "Generic 64-slice CT · 120 kV · body bowtie", (_, token) =>
+        {
+            gate.Wait(token);
+            return "table";
+        });
+        var reference = SimulationJobs.RunBackground<string>(SimulationJobKind.ReferenceImage, study.Uid, study.Name, (_, _) => "reference");
+        await PumpUntil(() => indicator.Jobs.Count == 2 && indicator.Jobs[0].Info.State == SimulationJobState.Running, "the two jobs were not listed");
+
+        var dose = indicator.Jobs[0];
+        Assert.True(dose.ShowsWorking);          // F2: no "0 %" for work that can't report progress
+        Assert.False(dose.ShowsProgressBar);
+        Assert.False(dose.ShowsStepper);
+        Assert.Equal("2 simulations · Dose table working", indicator.IndicatorText);
+        var queued = indicator.Jobs[1];           // F3: the study on screen's background work is listed while it waits
+        Assert.Equal(SimulationJobState.Queued, queued.Info.State);
+        Assert.Equal("Queued: next in line", queued.StageText);
+        Assert.Equal("Reference image", queued.KindLabel);
+
+        gate.Release();
+        Assert.Equal("table", await table.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Equal("reference", await reference.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
     }
 
     [AvaloniaFact]

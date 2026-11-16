@@ -51,7 +51,7 @@ public sealed record StudySettings
     /// <summary>Reconstruction (display) field of view, mm.</summary>
     public required double FieldOfViewMm { get; init; }
 
-    /// <summary>The reconstruction kernel's name (a built-in FBP kernel).</summary>
+    /// <summary>The reconstruction kernel's name: a generic kernel ("Standard") or a Siemens-style one ("Br40f"; resolved by the unit's <c>KernelCatalogue</c>).</summary>
     public required string Kernel { get; init; }
 
     /// <summary>The detector's electronic noise σ, counts (0 = none).</summary>
@@ -133,8 +133,11 @@ public sealed record StudySettings
     /// <summary>A new study's field of view, mm (the library's default display field, inside the plan's 21–25 cm for the phantom).</summary>
     public const double DefaultFieldOfViewMm = Olympus.Simulation.Physics.Ct.Fbp.DefaultFieldOfViewMm;
 
-    /// <summary>A new study's reconstruction kernel.</summary>
-    public const string DefaultKernel = "Standard";
+    /// <summary>
+    /// A new study's reconstruction kernel: the Adult Abdomen preset's Siemens-style Br40f (step 5.7e2), so a new study's defaults are that
+    /// preset's values. The generic kernels (Standard, Bone, …) stay offered (lead's decision L1).
+    /// </summary>
+    public const string DefaultKernel = "Br40f";
 
     // ------------------------------------------------------------------ JSON
 
@@ -247,19 +250,48 @@ public sealed record StudySettings
 /// <summary>
 /// A scan preset (plan §2.8: editable examples; the ACR sets no kV or mAs, sites use their own protocols): it sets kV, mAs, the
 /// bowtie, the kernel, the slice thickness and the field of view. The values are our examples, not any protocol's; the mAs of the
-/// paediatric presets is lower than the adult ones as the plan asks, at values we chose.
+/// paediatric presets is lower than the adult ones as the plan asks, at values we chose. The kernels, <see cref="Method"/> and
+/// <see cref="Strength"/> follow the user's go.Top protocols (Siemens-kernels addendum §1, row §2.8: tags read from their images; lead's
+/// decision L3: app-side presets, no unit-file presets). Until the iterative methods ship (Phase 7) a preset reconstructs with FBP and
+/// only names its protocol's method and strength (<see cref="MethodText"/>); the method is assumed SAFIRE-style (Q-K2, L9).
 /// </summary>
-public sealed record ScanPreset(string Name, double Kv, double MAs, string Bowtie, string Kernel, double SliceThicknessMm, double FieldOfViewMm)
+public sealed record ScanPreset(string Name, double Kv, double MAs, string Bowtie, string Kernel, double SliceThicknessMm, double FieldOfViewMm,
+    string Method = ScanPreset.FbpMethod, int? Strength = null)
 {
-    /// <summary>The presets, in menu order (plan §2.8; mockup 2's values where it gives them).</summary>
+    /// <summary>The filtered backprojection method (what every preset reconstructs with until the iterative methods ship).</summary>
+    public const string FbpMethod = "FBP";
+
+    /// <summary>The iterative method the user's go.Top protocols are assumed to use (their images carry "SAFIRE2"; Q-K2: not sure → SAFIRE-style).</summary>
+    public const string SafireStyleMethod = "SAFIRE-style";
+
+    /// <summary>What a preset's method reads until the iterative methods ship.</summary>
+    public const string FbpUntilIterativeText = "FBP until iterative methods ship";
+
+    /// <summary>The preset tooltip's note on the assumed method (lead's decision L9).</summary>
+    public const string AssumedMethodNote = "Method assumed SAFIRE-style; check your protocol.";
+
+    /// <summary>The presets, in menu order (plan §2.8; mockup 2's values where it gives them; kernels, methods and strengths from the go.Top protocols).</summary>
     public static IReadOnlyList<ScanPreset> All { get; } =
     [
-        new("Adult Head 120 kV", 120, 300, "head", "Standard", 5, 220),
-        new("Adult Abdomen 120 kV", 120, 200, "body", "Standard", 5, 250),
-        new("Pediatric Head 120 kV", 120, 200, "head", "Standard", 5, 220),
-        new("Pediatric Abdomen 120 kV", 120, 100, "body", "Standard", 5, 250),
-        new("High-Resolution Chest 140 kV", 140, 150, "body", "Bone", 1, 250),
+        new("Adult Head 120 kV", 120, 300, "head", "Hr40f", 5, 220, SafireStyleMethod, 2),
+        new("Adult Head 120 kV, 3 mm Hr56", 120, 300, "head", "Hr56f", 3, 220, SafireStyleMethod, 2),
+        new("Adult Abdomen 120 kV", 120, 200, "body", "Br40f", 5, 250, SafireStyleMethod, 3),
+        new("Pediatric Head 120 kV", 120, 200, "head", "Hr40f", 5, 220, SafireStyleMethod, 3),
+        new("Pediatric Head 120 kV, 3 mm Hr60", 120, 200, "head", "Hr60f", 3, 220, SafireStyleMethod, 3),
+        new("Pediatric Abdomen 120 kV", 120, 100, "body", "Br40f", 5, 250, SafireStyleMethod, 3),
+        new("High-Resolution Chest 140 kV", 140, 150, "body", "Bl60f", 1, 250, SafireStyleMethod, 3),
     ];
+
+    /// <summary>The protocol's method and strength, e.g. "SAFIRE-style, strength 3" (just "FBP" for an FBP preset).</summary>
+    public string ProtocolMethodText => Strength is { } s ? $"{Method}, strength {s}" : Method;
+
+    /// <summary>What the preset reconstructs with now: "FBP until iterative methods ship" for an iterative protocol, else "FBP".</summary>
+    public string MethodText => Method == FbpMethod ? FbpMethod : FbpUntilIterativeText;
+
+    /// <summary>The preset's tooltip: its kernel and slice, its protocol's method, and the note that the method is assumed.</summary>
+    public string Tip => string.Create(System.Globalization.CultureInfo.CurrentCulture,
+        $"{Kernel} · {SliceThicknessMm:0.#} mm · {Kv:0} kV · {MAs:0} mAs. Protocol: {ProtocolMethodText}; reconstructed with {MethodText}.")
+        + (Method == SafireStyleMethod ? " " + AssumedMethodNote : string.Empty);
 
     /// <summary>
     /// The settings with this preset's values (a bowtie the unit doesn't have keeps the current one); the slices are one per module centre

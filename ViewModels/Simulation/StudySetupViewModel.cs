@@ -15,6 +15,9 @@ public sealed record ScanPresetChoice(string Label, ScanPreset? Preset)
 {
     public const string CustomLabel = "Custom technique";
 
+    /// <summary>The row's tooltip: the preset's kernel, slice and protocol method (with the assumed-method note), or what Custom means.</summary>
+    public string Tip => Preset?.Tip ?? "The values match no preset.";
+
     public override string ToString() => Label;
 }
 
@@ -84,13 +87,46 @@ public sealed partial class StudySetupViewModel : ObservableObject
     public IReadOnlyList<ScanPresetChoice> PresetChoices { get; } =
         ScanPreset.All.Select(p => new ScanPresetChoice(p.Name, p)).Append(new ScanPresetChoice(ScanPresetChoice.CustomLabel, null)).ToList();
 
-    [ObservableProperty] private ScanPresetChoice? _selectedPreset;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProtocolMethodText), nameof(HasProtocolMethod), nameof(PresetTip))]
+    private ScanPresetChoice? _selectedPreset;
 
     [ObservableProperty] private IReadOnlyList<string> _bowties = [];
     [ObservableProperty] private string? _bowtie;
 
-    public IReadOnlyList<string> Kernels => SimulationRequestMapper.Kernels;
+    /// <summary>The reconstruction kernel's stored name (the Default reconstruction section edits it with <see cref="KernelPicker"/>).</summary>
     [ObservableProperty] private string? _kernel;
+
+    /// <summary>The Default reconstruction section's KernelPicker (step 6.7f), made again for each unit; null when its kernels can't be read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasKernelPicker))]
+    private KernelPickerViewModel? _kernelPicker;
+
+    public bool HasKernelPicker => KernelPicker is not null;
+
+    /// <summary>The Default reconstruction's method: FBP until the iterative methods ship (Phase 7; lead's decision L9).</summary>
+    public string MethodText => ScanPreset.FbpUntilIterativeText;
+
+    /// <summary>The matching preset's protocol method: "Protocol: SAFIRE-style, strength 3. Method assumed SAFIRE-style; check your protocol."</summary>
+    public string ProtocolMethodText => SelectedPreset?.Preset is { Strength: not null } p
+        ? $"Protocol: {p.ProtocolMethodText}. {ScanPreset.AssumedMethodNote}"
+        : string.Empty;
+
+    public bool HasProtocolMethod => ProtocolMethodText.Length > 0;
+
+    /// <summary>The scan preset picker's tooltip: what a preset sets, then the selected one's kernel and protocol method.</summary>
+    public string PresetTip => "Sets kV, mAs, bowtie, kernel, slice thickness and field of view; editable examples, not a site's protocol."
+        + (SelectedPreset?.Preset is { } p ? " " + p.Tip : string.Empty);
+
+    /// <summary>Wire-measured kernels of the study's reconstructions by calibration key: the picker's readouts drop their "≈" for these.</summary>
+    public IReadOnlyDictionary<string, MeasuredKernel> MeasuredKernels { get; private set; } = new Dictionary<string, MeasuredKernel>();
+
+    /// <summary>Takes the study's measured kernels (its reconstructions were read): the picker's readouts follow.</summary>
+    public void UseMeasuredKernels(IReadOnlyDictionary<string, MeasuredKernel> measured)
+    {
+        MeasuredKernels = measured ?? throw new ArgumentNullException(nameof(measured));
+        KernelPicker?.UseMeasured(measured);
+    }
 
     public IReadOnlyList<ScatterChoice> ScatterChoices { get; } =
     [
@@ -181,7 +217,8 @@ public sealed partial class StudySetupViewModel : ObservableObject
 
             Bowties = SimulationDoseTables.BowtiesOf(unit);
             Bowtie = settings.Bowtie;
-            Kernel = Kernels.FirstOrDefault(k => string.Equals(k, settings.Kernel, StringComparison.OrdinalIgnoreCase)) ?? settings.Kernel;
+            Kernel = settings.Kernel;
+            MakeKernelPicker(settings, unit, editable);
             Scatter = ScatterChoices.First(c => c.Model == settings.Physics.Scatter);
             ScatterCorrection = settings.Physics.ScatterCorrection;
             BoneCorrection = settings.Physics.BoneCorrection;
@@ -250,7 +287,40 @@ public sealed partial class StudySetupViewModel : ObservableObject
     }
 
     partial void OnBowtieChanged(string? value) => Changed();
-    partial void OnKernelChanged(string? value) => Changed();
+    partial void OnKernelChanged(string? value)
+    {
+        if (value is not null && KernelPicker is { } picker && !string.Equals(picker.KernelName, value, StringComparison.Ordinal)) picker.Select(value);
+        Changed();
+    }
+
+    partial void OnIsEditableChanged(bool value)
+    {
+        if (KernelPicker is { } picker) picker.IsEditable = value;
+    }
+
+    /// <summary>A new KernelPicker for the unit and the set-up's recipe; a unit whose kernel list can't be read gets none (the kernel stays as stored).</summary>
+    private void MakeKernelPicker(StudySettings settings, SimulatedUnitDefinition unit, bool editable)
+    {
+        if (KernelPicker is { } old) old.KernelChanged -= OnPickerKernelChanged;
+        try
+        {
+            var picker = new KernelPickerViewModel(unit, SimulationRequestMapper.RecipeFor(settings.Quality, settings.Physics), settings.Kernel, MeasuredKernels)
+            {
+                IsEditable = editable,
+            };
+            picker.KernelChanged += OnPickerKernelChanged;
+            KernelPicker = picker;
+        }
+        catch (InvalidOperationException)
+        {
+            KernelPicker = null;
+        }
+    }
+
+    private void OnPickerKernelChanged(object? sender, EventArgs e)
+    {
+        if (sender is KernelPickerViewModel picker) Kernel = picker.KernelName;
+    }
     partial void OnScatterChanged(ScatterChoice? value) => Changed();
     partial void OnScatterCorrectionChanged(bool value) => Changed();
     partial void OnBoneCorrectionChanged(bool value) => Changed();

@@ -155,10 +155,63 @@ public class SimulationRequestMapperTests
         var applied = chest.ApplyTo(StudySettings.Defaults(Unit), bowties);
 
         Assert.Equal(140, applied.Kv);
-        Assert.Equal("Bone", applied.Kernel);
+        Assert.Equal("Bl60f", applied.Kernel);
         Assert.Equal(1, applied.SliceThicknessMm);
         Assert.Same(chest, ScanPreset.Matching(applied));
         Assert.Null(ScanPreset.Matching(applied with { MAs = 151 }));
-        Assert.Equal(5, ScanPreset.All.Count);
+        Assert.Equal(7, ScanPreset.All.Count);
+    }
+
+    [Fact]
+    public void Presets_carry_the_go_Top_kernels_methods_and_strengths_and_say_FBP_until_the_iterative_methods_ship()
+    {
+        // Siemens-kernels addendum §1 (row §2.8): the user's go.Top protocols, as kernel · method · strength
+        string Row(ScanPreset p) => $"{p.Name}: {p.Kernel} {p.SliceThicknessMm} mm {p.Method} S{p.Strength}";
+        Assert.Equal(
+        [
+            "Adult Head 120 kV: Hr40f 5 mm SAFIRE-style S2", "Adult Head 120 kV, 3 mm Hr56: Hr56f 3 mm SAFIRE-style S2",
+            "Adult Abdomen 120 kV: Br40f 5 mm SAFIRE-style S3", "Pediatric Head 120 kV: Hr40f 5 mm SAFIRE-style S3",
+            "Pediatric Head 120 kV, 3 mm Hr60: Hr60f 3 mm SAFIRE-style S3", "Pediatric Abdomen 120 kV: Br40f 5 mm SAFIRE-style S3",
+            "High-Resolution Chest 140 kV: Bl60f 1 mm SAFIRE-style S3",
+        ], ScanPreset.All.Select(Row));
+        Assert.All(ScanPreset.All, p =>
+        {
+            Assert.Equal(ScanPreset.FbpUntilIterativeText, p.MethodText);
+            Assert.EndsWith(ScanPreset.AssumedMethodNote, p.Tip);
+            Assert.IsType<Olympus.Simulation.Physics.Ct.ReconKernels.SiemensStyleKernel>(SimulationRequestMapper.KernelOf(p.Kernel, Unit));
+        });
+        // a new study's defaults are the Adult Abdomen preset's values
+        Assert.Equal("Adult Abdomen 120 kV", ScanPreset.Matching(StudySettings.Defaults(Unit))?.Name);
+    }
+
+    [Theory]
+    [InlineData("Standard", "Standard", "Standard")]
+    [InlineData("Bone", "Bone", "Bone")]
+    [InlineData("Br40f", "Br40f-style", "Br40f")]
+    [InlineData("Hr56f", "Hr56f-style", "Hr56f")]
+    [InlineData("br40", "Br40-style", "Br40")]
+    [InlineData("Bl60f-style", "Bl60f-style", "Bl60f")]
+    [InlineData("B30f", "Br38f-style", "Br38f")]
+    public void A_stored_kernel_name_maps_to_the_library_kernel_and_back(string stored, string requested, string roundTrip)
+    {
+        var settings = Changed() with { Kernel = stored };
+        var request = SimulationRequestMapper.Request(StudyWithSnapshots(), settings);
+
+        Assert.Equal(requested, request.Kernel.Name);
+        Assert.Equal(roundTrip, SimulationRequestMapper.FromRequest(request, SimulationQuality.Realistic).Kernel);
+        // the round-tripped name gives the same kernel again
+        Assert.Equal(request.Kernel, SimulationRequestMapper.KernelOf(roundTrip, request.Unit));
+    }
+
+    [Theory]
+    [InlineData("Br4", "position 4")]
+    [InlineData("Xr40", "position 1")]
+    [InlineData("Hp38", "not modelled yet")]
+    [InlineData("Tr20f", "topogram")]
+    public void A_kernel_the_unit_cannot_use_is_refused_with_the_reason(string stored, string reason)
+    {
+        var e = Assert.Throws<InvalidOperationException>(() => SimulationRequestMapper.KernelOf(stored, Unit));
+        Assert.Contains(reason, e.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(stored, e.Message, StringComparison.Ordinal);
     }
 }

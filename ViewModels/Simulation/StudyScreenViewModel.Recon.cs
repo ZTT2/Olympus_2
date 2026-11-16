@@ -160,7 +160,8 @@ public sealed partial class StudyScreenViewModel
         {
             if (original is null) return r;
             var s = ReconstructionSettings.Read(r.ParametersJson, original);
-            return r with { Settings = s, Detail = s.MethodText + " · " + s.ImageText };
+            var limited = KernelDetails.LimitedSentenceIn(ReconstructionSettings.FingerprintIn(r.ParametersJson) ?? (r.IsDefault ? study.FingerprintJson : null));
+            return r with { Settings = s, Detail = s.MethodText + " · " + s.ImageText + (limited is null ? string.Empty : " · " + limited) };
         }).ToList();
         var selectedId = SelectedReconstruction?.Id;
         var shownId = ShownReconstruction?.Id;
@@ -171,6 +172,7 @@ public sealed partial class StudyScreenViewModel
         SelectedReconstruction = Reconstructions.FirstOrDefault(r => r.Id == selectedId);
         ShownReconstruction = Reconstructions.FirstOrDefault(r => r.Id == shownId) ?? Reconstructions.FirstOrDefault(r => r.IsDefault) ?? Reconstructions.FirstOrDefault();
         HasRawData = hasRawData;
+        Setup.UseMeasuredKernels(MeasuredKernels());
         _detailsStudy = study;
         RefreshDetails();
         RaiseReconstructionState();
@@ -210,7 +212,7 @@ public sealed partial class StudyScreenViewModel
     {
         if (_stored is not { } stored || SafeSettings(stored) is not { } settings || OriginalReconstruction(stored, settings) is not { } original) return;
         var start = ShownReconstruction?.Settings ?? original;
-        var dialog = new ReconstructViewModel(start, original, _dialog);
+        var dialog = new ReconstructViewModel(start, original, _dialog, ReconstructKernelPicker(stored, settings, start.Kernel));
         if (_dialog is null)
         {
             if (AnswerReconstructDialog?.Invoke(dialog) is { } answer) QueueReconstruction(answer);

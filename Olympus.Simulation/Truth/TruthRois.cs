@@ -85,6 +85,13 @@ public static class TruthRois
     /// <summary>The region id of a module-1 insert ("m1/insert-water").</summary>
     public static string InsertRegion(string insert) => $"m1/insert-{insert}";
 
+    /// <summary>The radius of the phantom's body (the module-3 cylinder), mm.</summary>
+    internal static double BodyRadiusMm(PhantomDefinition phantom) =>
+        phantom.AllRegions.First(r => r.Id == UniformityBody).Solid is CylinderSpec c ? Math.Min(c.RadiusXMm, c.RadiusYMm) : 0;
+
+    /// <summary>The radius of the 25 mm low-contrast rod, mm.</summary>
+    internal static double RodRadiusMm(PhantomDefinition phantom) => DiameterOf(phantom, RodRegion) / 2;
+
     /// <summary>The edge ROI id of a clock hour ("uniformity-12").</summary>
     public static string Edge(string hour) => $"uniformity-{hour}";
 

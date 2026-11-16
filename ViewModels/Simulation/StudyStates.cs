@@ -51,6 +51,7 @@ public static class StudyStates
     public const string UnitSection = "Unit";
     public const string PhysicsSection = "Physics";
     public const string TechniqueSection = "Technique";
+    public const string ReconstructionSection = "Reconstruction";
 
     /// <summary>The status chip of a state: the glossary's word, a static icon, and the tone of plan §3.4.</summary>
     public static StudyStateChip ChipFor(SimulatedStudyState state) => state switch
@@ -110,7 +111,20 @@ public static class StudyStates
             parts.Add(new(string.Create(CultureInfo.CurrentCulture, $"{settings.MAs:0.#} mAs"), TechniqueSection, "Tube current-time product: open Technique in Set-up"));
         }
         parts.Add(new(quality, PhysicsSection, "Simulation quality: open Physics in Set-up"));
+        if (LimitedKernelOf(study) is { } limited)
+            parts.Add(new(limited, ReconstructionSection, "Limited kernel: open Default reconstruction in Set-up"));
         return parts;
+    }
+
+    /// <summary>
+    /// A limited kernel's sentence for the recipe line (step 6.7f): the acquisition's fingerprint's when it has one for the set-up's kernel, else
+    /// the calibration's analytic step for the set-up; null when the kernel is not limited (or the set-up can't be read).
+    /// </summary>
+    private static string? LimitedKernelOf(SimulatedStudy study)
+    {
+        if (TechniqueOf(study) is not { } settings) return null;
+        if (KernelDetails.LimitedSentenceIn(study.FingerprintJson) is { } recorded) return recorded;
+        return KernelDetails.LimitedSentence(study, settings);
     }
 
     private static StudySettings? TechniqueOf(SimulatedStudy study)

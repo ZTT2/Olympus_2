@@ -67,7 +67,8 @@ public class StudyFlowTests
         // the Ground truth of a reconstruction at those slices: no metric says what it needs
         var image = Volume(queued.ReconstructedSlicesZMm);
         var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(queued.Phantom, queued.Placement, image, image, 5));
-        Assert.All(metrics, m => Assert.Null(m.Missing));
+        // (the image is its own reference here, so low-contrast d′ has no noise alone to measure: that is not a missing slice)
+        Assert.All(metrics, m => Assert.True(m.Missing is null or AcrCtMetrics.NotMeasurableNoNoise, $"{m.Test}: {m.Missing}"));
         Assert.Contains(metrics, m => m.Test == "resolution");
         Assert.Contains(metrics, m => m.Test == "slice-width");
     }

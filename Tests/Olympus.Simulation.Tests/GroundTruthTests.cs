@@ -148,6 +148,40 @@ public class GroundTruthTests
     }
 
     [Fact]
+    public void Low_contrast_d_prime_of_the_6_and_25_mm_rods_matches_the_white_noise_closed_form()
+    {
+        CtImageVolume reference = Paint(noise: 0), measured = Paint(noise: NoiseSd);
+        var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, measured, reference, SliceMm)).ToDictionary(m => m.Test);
+
+        // NPW d′ of an unblurred disc in white noise: C·√(πR²) / (σ·Δx) (the NPS of white noise is σ²Δx²)
+        foreach (double d in LowContrastDetectability.RodDiametersMm)
+        {
+            var row = metrics[LowContrastDetectability.TestKey(d)];
+            double closedForm = RodContrast * Math.Sqrt(Math.PI * d * d / 4) / (NoiseSd * measured.PixelSpacingMm);
+            Assert.Equal(TruthTest.LowContrast, row.Group);
+            Assert.InRange(row.True!.Value, closedForm * 0.9, closedForm * 1.1);
+            Assert.InRange(row.Measured!.Value, closedForm * 0.8, closedForm * 1.2);
+            Assert.Contains("px", row.Detail);
+        }
+        // the NPS ROIs are at least 128 px at 0.45 mm wide (the 25 mm rod's transform must be resolved)
+        Assert.Contains("128 px", metrics[LowContrastDetectability.TestKey(25)].Detail);
+        // no criteria table judges d′
+        Assert.Equal(CriteriaOutcome.NoLimit, CriteriaTables.Get(CriteriaTables.AcrCt2017).Evaluate(LowContrastDetectability.TestKey(6), ProtocolFamily.AdultAbdomen, 1).Outcome);
+    }
+
+    [Fact]
+    public void Low_contrast_d_prime_needs_noise_and_the_noise_free_reference()
+    {
+        CtImageVolume clean = Paint(noise: 0), noisy = Paint(noise: NoiseSd);
+        var noiseFree = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, clean, clean, SliceMm)).ToDictionary(m => m.Test);
+        var noReference = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, noisy, null, SliceMm)).ToDictionary(m => m.Test);
+
+        Assert.Equal(AcrCtMetrics.NotMeasurableNoNoise, noiseFree[LowContrastDetectability.TestKey(6)].Missing);
+        Assert.Equal(LowContrastDetectability.NeedsReference, noReference[LowContrastDetectability.TestKey(25)].Missing);
+        Assert.Null(noReference[LowContrastDetectability.TestKey(25)].Measured);
+    }
+
+    [Fact]
     public void The_two_ACR_editions_differ_where_the_documents_do()
     {
         CriteriaTable t2017 = CriteriaTables.Get(CriteriaTables.AcrCt2017), t2004 = CriteriaTables.Get(CriteriaTables.AcrCt2004);

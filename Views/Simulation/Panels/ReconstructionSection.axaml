@@ -3,22 +3,29 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
-             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="400"
              x:DataType="vm:StudySetupViewModel"
              x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionSection">
-    <!-- Set-up › Default reconstruction (step 6.5a, the Siemens-kernels addendum; lead's decision L2: the one kernel field, moved here
-         from Geometry): how Acquire reconstructs the study's first, default reconstruction. Reconstruct… adds others later. For now the
-         generic kernel picker; a later step (6.7a/6.7f) puts the KernelPicker here. Read-only outside Draft. -->
+    <!-- Set-up › Default reconstruction (steps 6.5a and 6.7f, the Siemens-kernels addendum; lead's decision L2: the one kernel field, moved
+         here from Geometry): how Acquire reconstructs the study's first, default reconstruction, with the shared KernelPicker; the method
+         is FBP until the iterative methods ship (Phase 7). Reconstruct… adds others later. Read-only outside Draft. -->
     <Panel Classes.SetupLocked="{Binding IsLocked}">
         <Rectangle Classes="SetupLockedDash" IsVisible="{Binding IsLocked}" />
         <StackPanel Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="DEFAULT RECONSTRUCTION" />
             <Rectangle Classes="HDivider" />
-            <ComboBox x:Name="KernelBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Reconstruction kernel"
-                      AutomationProperties.Name="Reconstruction kernel" ItemsSource="{Binding Kernels}" SelectedItem="{Binding Kernel}"
-                      IsHitTestVisible="{Binding IsEditable}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Sharper kernels raise noise; Standard is the body kernel, Bone the sharp one." />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="FieldLabel" Text="Method" />
+                <TextBlock x:Name="MethodText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MethodText}" />
+            </Grid>
+            <TextBlock x:Name="ProtocolMethodText" Classes="Hint" TextWrapping="Wrap" Text="{Binding ProtocolMethodText}"
+                       IsVisible="{Binding HasProtocolMethod}" />
+            <Panel IsVisible="{Binding HasKernelPicker}">
+                <panels:KernelPicker x:Name="KernelPicker" DataContext="{Binding KernelPicker}" />
+            </Panel>
+            <TextBlock x:Name="KernelUnavailable" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !HasKernelPicker}"
+                       Text="{Binding Kernel, StringFormat='Kernel: {0}'}" />
             <TextBlock Classes="Hint" TextWrapping="Wrap"
                        Text="Acquire makes this reconstruction first and marks it the default; Reconstruct… adds others from the raw data." />
         </StackPanel>

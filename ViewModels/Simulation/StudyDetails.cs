@@ -57,6 +57,7 @@ public static class StudyDetails
             var rows = new List<DetailRow>();
             rows.Add(new("Recipe", Str(root, "recipe") ?? "?"));
             if (root.TryGetProperty("seed", out var seed)) rows.Add(new("Seed", seed.ToString()));
+            rows.AddRange(KernelDetails.Rows(json));
             if (root.TryGetProperty("stages", out var stages) && stages.ValueKind == JsonValueKind.Array)
                 foreach (var stage in stages.EnumerateArray())
                 {

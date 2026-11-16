@@ -145,6 +145,9 @@ public static class AcrCtMetrics
             metrics.Add(new AcrMetric("cnr", TruthTest.LowContrast, "CNR (25 mm rod)", None, cnr, trueCnr, cnr, detail, null, rod.Id, AcrWindows.LowContrast));
         }
 
+        // low-contrast d′ of the 6 mm and 25 mm rods (step 6.7c amended): reported, no ACR limit
+        metrics.AddRange(LowContrastDetectability.Rows(inputs, m, hasReference ? reference : null, rod, background, Slice));
+
         metrics.Add(Resolution(inputs, m, hasReference ? reference : null, centre));
         metrics.Add(SliceWidth(inputs, m, waterInsert));
         return metrics;

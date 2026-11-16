@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Models.Simulation;
 using LibraryScatterModel = Olympus.Simulation.Compute.ScatterModel;
@@ -18,8 +19,8 @@ namespace Olympus_2.Services.Simulation;
 /// </summary>
 public static class SimulationRequestMapper
 {
-    /// <summary>The reconstruction kernels the set-up offers (the library's built-in FBP kernels), in menu order.</summary>
-    public static IReadOnlyList<string> Kernels { get; } = ["Standard", "Bone", "Hann", "SheppLogan", "RamLak"];
+    /// <summary>The generic kernels (the library's built-in FBP kernels), in menu order; the Siemens-style ones come from the unit's catalogue.</summary>
+    public static IReadOnlyList<string> GenericKernels { get; } = FbpKernel.All.Select(k => k.Name).ToList();
 
     public const string UnreadableUnitMessage = "The study's saved copy of its simulated unit can't be read, so it can't be acquired. Make a new study.";
     public const string UnreadablePhantomMessage = "The study's saved copy of its synthetic phantom can't be read, so it can't be acquired. Make a new study.";
@@ -89,7 +90,7 @@ public static class SimulationRequestMapper
         return new CtAcquisitionRequest
         {
             Phantom = Phantom(study), Placement = settings.Placement, Unit = unit, Kv = settings.Kv, MAs = settings.MAs, Bowtie = settings.Bowtie,
-            SliceZMm = settings.SliceCentresMm(), Recipe = recipe, Kernel = KernelOf(settings.Kernel), FieldOfViewMm = settings.FieldOfViewMm,
+            SliceZMm = settings.SliceCentresMm(), Recipe = recipe, Kernel = KernelOf(settings.Kernel, unit), FieldOfViewMm = settings.FieldOfViewMm,
             Seed = (ulong)Math.Max(1, study.Seed), SliceThicknessMm = settings.SliceThicknessMm,
             Detector = EnergyIntegratingDetector.GenericGos with { ElectronicNoiseSigmaCounts = settings.ElectronicNoiseCounts },
         };
@@ -137,7 +138,7 @@ public static class SimulationRequestMapper
             Kv = request.Kv, MAs = request.MAs, RotationTimeS = ct.Technique.RotationTimeS, Bowtie = request.Bowtie ?? ct.DefaultBowtie, Rows = ct.Detector.Rows,
             RowWidthMm = ct.Detector.RowWidthAtIsocentreMm, SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm,
             SliceCount = slices.Count, SliceSpacingMm = spacing, SliceCentreZMm = slices.Count == 0 ? 0 : (slices[0] + slices[^1]) / 2,
-            FieldOfViewMm = request.FieldOfViewMm, Kernel = request.Kernel.Name, ElectronicNoiseCounts = request.Detector.ElectronicNoiseSigmaCounts,
+            FieldOfViewMm = request.FieldOfViewMm, Kernel = StoredName(request.Kernel), ElectronicNoiseCounts = request.Detector.ElectronicNoiseSigmaCounts,
             Physics = new StudyPhysics(ToApp(recipe.Scatter), recipe.ScatterCorrection.Enabled, recipe.BoneBeamHardeningCorrection, recipe.QuantumNoise,
                 ct.AntiScatterGrid),
             Quality = quality, Placement = request.Placement,
@@ -186,17 +187,42 @@ public static class SimulationRequestMapper
         };
     }
 
-    /// <summary>The built-in kernel named <paramref name="name"/>; an unknown name is refused with a plain message.</summary>
-    public static FbpKernel KernelOf(string name)
+    /// <summary>
+    /// The kernel a stored name stands for on <paramref name="unit"/> (step 5.7e2): a generic kernel ("Standard", "Bone", …) or a
+    /// Siemens-style one ("Br40f", "Br40f-style", an older name such as "B30f"), through the unit's <see cref="KernelCatalogue"/>. A name the
+    /// unit can't use is refused with a plain message naming why (the parser's reason with its position for a bad name).
+    /// </summary>
+    public static IReconKernel KernelOf(string name, SimulatedUnitDefinition unit)
     {
+        ArgumentNullException.ThrowIfNull(unit);
+        KernelCatalogue catalogue = CatalogueOf(unit);
+        return catalogue.TryResolve(name, out var reason) is { } kernel
+            ? kernel
+            : throw new InvalidOperationException($"The reconstruction kernel \"{name}\" can't be used: {reason}");
+    }
+
+    /// <summary>The kernels <paramref name="unit"/> offers; a unit whose kernel list can't be read is refused with the reason.</summary>
+    public static KernelCatalogue CatalogueOf(SimulatedUnitDefinition unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
         try
         {
-            return FbpKernel.ByName(name);
+            return KernelCatalogue.For(unit);
         }
-        catch (ArgumentException e)
+        catch (Exception e) when (e is InvalidDataException or ArgumentException)
         {
-            throw new InvalidOperationException($"The reconstruction kernel \"{name}\" is not known.", e);
+            throw new InvalidOperationException(e.Message, e);
         }
+    }
+
+    /// <summary>
+    /// The name a study stores for <paramref name="kernel"/>: a generic kernel's own name, a Siemens-style kernel's name without "-style"
+    /// ("Br40f"; an older name comes back as the current one it maps to).
+    /// </summary>
+    public static string StoredName(IReconKernel kernel)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        return kernel is SiemensStyleKernel s ? s.Kernel.Text : kernel.Name;
     }
 
     public static LibraryScatterModel ToLibrary(ScatterModel model) => model switch

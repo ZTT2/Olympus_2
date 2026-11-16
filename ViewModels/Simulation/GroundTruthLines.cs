@@ -65,6 +65,12 @@ public static class GroundTruthLines
 {
     public const string NotMeasured = "Not measured", Dash = "—";
 
+    /// <summary>The low-contrast d′ rows' hint (Siemens-kernels addendum §3).</summary>
+    public const string DPrimeHint = "How visible the rod is to a model observer; unlike CNR it counts noise grain and blur";
+
+    /// <summary>The chip of a row that is reported only (low-contrast d′).</summary>
+    public static StudyStateChip ReportedChip { get; } = new("Reported · no ACR limit", LucideIconKind.Info, StudyStates.Neutral);
+
     /// <summary>What a test without an ACR limit says (noise: the physicist sets it from a baseline).</summary>
     public const string NoLimitText = "No ACR limit";
 
@@ -98,6 +104,9 @@ public static class GroundTruthLines
         if (m.Missing is { } why)
             return new GroundTruthLine(m.Label, NotMeasured, Dash, Dash, string.Empty, why, m.RoiId, m.Window,
                 new StudyStateChip(NotMeasured, LucideIconKind.Ban, StudyStates.Neutral));
+        if (m.Test.StartsWith(LowContrastDetectability.TestPrefix, System.StringComparison.Ordinal))
+            return new GroundTruthLine(m.Label, Number(m.Measured, m.Unit), Number(m.True, m.Unit), Difference(m.Measured, m.True, m.Unit), DPrimeHint, m.Detail,
+                m.RoiId, m.Window, ReportedChip);
         var verdict = table.Evaluate(m.Test, family, m.Judged ?? double.NaN);
         string measured = Number(m.Measured, m.Unit);
         if (m.Test.StartsWith("ct-number:", System.StringComparison.Ordinal) && m.RoiId is { } id && rows.TryGetValue(id, out var row) && row.Measured is { Pixels: > 1 } r)

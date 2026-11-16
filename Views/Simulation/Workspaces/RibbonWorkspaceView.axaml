@@ -135,6 +135,28 @@
                                        Text="{Binding Study.ReconstructUnavailableReason}" IsVisible="{Binding Study.HasReconstructUnavailableReason}" />
                         </StackPanel>
                     </controls:RibbonGroup>
+                    <!-- Kernel (step 6.7f): the default reconstruction's KernelPicker, one named click away (the same view model as Set-up's section) -->
+                    <controls:RibbonGroup Header="Kernel" IsVisible="{Binding Study.Setup.HasKernelPicker}">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="RibbonKernel" Classes="Outline RibbonTile" AutomationProperties.Name="{Binding Study.Setup.Kernel, StringFormat='Default reconstruction kernel {0}'}"
+                                    ToolTip.Tip="The default reconstruction's kernel: the same picker as Set-up › Default reconstruction">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                        <Border Classes="DropdownSurface">
+                                            <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                                <panels:KernelPicker x:Name="RibbonKernelPicker" Width="{DynamicResource InspectorWidth}"
+                                                                     DataContext="{Binding Study.Setup.KernelPicker}" />
+                                            </ScrollViewer>
+                                        </Border>
+                                    </Flyout>
+                                </Button.Flyout>
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="SlidersHorizontal" />
+                                    <TextBlock Text="{Binding Study.Setup.Kernel, StringFormat='Kernel {0}'}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

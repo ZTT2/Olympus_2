@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -37,7 +38,7 @@ public sealed partial class StudyScreenViewModel
     public const string PreviewPausedText = "Paused while the acquisition runs";
     public const string PreviewRunningText = "Making the preview…";
     public const string PreviewEmptyText = "Preview Image shows a fast, approximate slice of the set-up. It is never stored.";
-    public const string CtdiCalculatingText = "Calculating the dose table of this simulated unit (once, a few minutes)…";
+    public const string CtdiCalculatingText = "Calculating the dose of this simulated unit at this kV and bowtie (once, about 15 s)…";
     public const string CtdiUnavailableText = "Not available for this simulated unit";
 
     /// <summary>False in the tests: a Draft study does not start Preview Image when it opens.</summary>
@@ -51,9 +52,6 @@ public sealed partial class StudyScreenViewModel
 
     private DispatcherTimer? _previewTimer;
     private CtImageVolume? _previewVolume;
-    private NormalisedCtdiTable? _ctdiTable;
-    private string? _ctdiUnitKey;
-    private bool _ctdiRequested;
     private bool _previewStarted;
 
     /// <summary>Runs a Preview request (the simulation jobs by default; tests set their own).</summary>
@@ -225,46 +223,52 @@ public sealed partial class StudyScreenViewModel
         CtdiText = CtdiFor(settings);
     }
 
+    /// <summary>
+    /// The instant CTDIvol of the set-up from the one CTDI cache (<see cref="SimulationDoseTables"/>); a missing entry is asked for once per
+    /// unit, kV and bowtie (a Dose table job) and the estimate is made again when it is there.
+    /// </summary>
     private string CtdiFor(StudySettings settings)
     {
-        if (_unit is not { } unit) return CtdiUnavailableText;
-        if (_ctdiUnitKey != unit.KeyAtVersion)
-        {
-            _ctdiUnitKey = unit.KeyAtVersion;
-            _ctdiTable = null;
-            _ctdiRequested = false;
-            _ctdiDone = false;
-        }
-        if (_ctdiTable is null && !_ctdiRequested)
-        {
-            _ctdiRequested = true;
-            var store = SimulationStore.Default;
-            var task = SimulationDoseTables.GetAsync(unit, store);
-            if (task.IsCompletedSuccessfully) _ctdiTable = task.Result;
-            else _ = task.ContinueWith(t =>
-            {
-                var table = t.IsCompletedSuccessfully ? t.Result : null;
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (_disposed || _ctdiUnitKey != unit.KeyAtVersion) return;
-                    _ctdiTable = table;
-                    _ctdiDone = true;
-                    RefreshEstimate();
-                });
-            }, TaskScheduler.Default);
-            if (_ctdiTable is null && !task.IsCompleted) return CtdiCalculatingText;
-            _ctdiDone = true;
-        }
-        if (_ctdiTable is not { } ready) return _ctdiDone ? CtdiUnavailableText : CtdiCalculatingText;
+        if (_unit is not { } baseUnit) return CtdiUnavailableText;
         try
         {
-            return SimulationDoseTables.Text(SimulationDoseTables.Estimate(ready, settings.Kv, settings.Bowtie, settings.MAs));
+            var unit = SimulationRequestMapper.WithSetup(baseUnit, settings);
+            var store = SimulationStore.Default;
+            if (SimulationDoseTables.Cached(unit, settings.Kv, settings.Bowtie, settings.MAs, store) is { } ready) return SimulationDoseTables.Text(ready);
+            var key = string.Join("|", SimulationDoseTables.GridKvs(unit, settings.Kv).Select(kv => SimulationDoseTables.EntryKey(unit, kv, settings.Bowtie)));
+            if (_ctdiRequestedKey == key) return _ctdiDone ? CtdiUnavailableText : CtdiCalculatingText;
+            _ctdiRequestedKey = key;
+            _ctdiDone = false;
+            var task = SimulationDoseTables.EnsureAsync(unit, settings.Kv, settings.Bowtie, store);
+            if (task.IsCompleted)
+            {
+                _ctdiDone = true;
+                return SimulationDoseTables.Cached(unit, settings.Kv, settings.Bowtie, settings.MAs, store) is { } made ? SimulationDoseTables.Text(made) : CtdiUnavailableText;
+            }
+            _ = task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+            {
+                if (_disposed || _ctdiRequestedKey != key) return;
+                _ctdiDone = true;
+                RefreshEstimate();
+            }), TaskScheduler.Default);
+            return CtdiCalculatingText;
+        }
+        catch (InvalidOperationException)
+        {
+            return CtdiUnavailableText;
         }
         catch (KeyNotFoundException)
         {
             return CtdiUnavailableText;
         }
+        catch (ArgumentException)
+        {
+            return CtdiUnavailableText;
+        }
     }
+
+    /// <summary>The cache entries the last missing CTDIvol asked for, and whether that request has ended.</summary>
+    private string? _ctdiRequestedKey;
 
     private bool _ctdiDone;
 

@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             mc:Ignorable="d" d:DesignWidth="320"
+             x:DataType="vm:KernelPickerViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.KernelPicker">
+    <!-- The KernelPicker (step 6.7a, Siemens-kernels addendum §3), shared by Reconstruct… and Set-up › Default reconstruction:
+         Generic | Siemens-style; the name box with its two-line decode line (or the parser's error); Type and Sub-type as words with hints
+         (a sub-type that is not modelled shows why, inline); the resolution index over the sub-type's range with the part this unit can't
+         reach hatched ("limit 64", value text "limited"); the MTF curve (target dashed, reached solid) with its 50 % and 10 % drop lines. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Border Classes="Segmented" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="GenericSegment" Classes="Segment" Content="Generic" AutomationProperties.Name="Generic kernels"
+                             IsChecked="{Binding IsGeneric}" IsEnabled="{Binding IsEditable}"
+                             ToolTip.Tip="Olympus's own kernels: Standard, Bone, Hann, Shepp-Logan, Ram-Lak" />
+                <RadioButton x:Name="SiemensSegment" Classes="Segment" Content="Siemens-style" AutomationProperties.Name="Siemens-style kernels"
+                             IsChecked="{Binding IsSiemensStyle}" IsEnabled="{Binding IsEditable}"
+                             ToolTip.Tip="Kernels named as Siemens names them (Br40f), built by Olympus from Siemens' published resolution table" />
+            </StackPanel>
+        </Border>
+
+        <TextBox x:Name="KernelNameBox" shadUi:ControlAssist.Label="Kernel name" AutomationProperties.Name="Kernel name"
+                 AutomationProperties.HelpText="{Binding NameError}" Text="{Binding NameText}" IsReadOnly="{Binding !IsEditable}"
+                 PlaceholderText="Br40f" ToolTip.Tip="Type a kernel name, e.g. Br40f, Hr56 or Standard; it fills the pickers" />
+        <StackPanel x:Name="DecodeLine" Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding DecodeInfo}">
+            <TextBlock x:Name="DecodeLine1" Classes="Body" TextWrapping="Wrap" Text="{Binding DecodeLine1}" IsVisible="{Binding HasDecodeLine1}" />
+            <TextBlock x:Name="DecodeLine2" Classes="Hint" TextWrapping="Wrap" Text="{Binding DecodeLine2}" IsVisible="{Binding HasDecodeLine2}" />
+            <TextBlock x:Name="NameErrorText" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding NameError}" IsVisible="{Binding HasNameError}" />
+            <TextBlock x:Name="WarningText" Classes="Hint" TextWrapping="Wrap" Text="{Binding Warning}" IsVisible="{Binding HasWarning}" />
+        </StackPanel>
+
+        <!-- Generic kernels -->
+        <ComboBox x:Name="GenericBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Generic kernel" AutomationProperties.Name="Generic kernel"
+                  ItemsSource="{Binding GenericChoices}" SelectedItem="{Binding SelectedGeneric}" IsVisible="{Binding IsGeneric}"
+                  IsHitTestVisible="{Binding IsEditable}" ToolTip.Tip="Sharper kernels raise resolution and noise; Standard is the body kernel, Bone the sharp one" />
+
+        <!-- Siemens-style kernels -->
+        <StackPanel x:Name="SiemensPickers" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSiemensStyle}">
+            <ComboBox x:Name="TypeBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Type" AutomationProperties.Name="Kernel type"
+                      ItemsSource="{Binding TypeChoices}" SelectedItem="{Binding SelectedType}" IsHitTestVisible="{Binding IsEditable}">
+                <ComboBox.Styles>
+                    <Style Selector="ComboBoxItem" x:DataType="vm:KernelTypeChoice">
+                        <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}" />
+                    </Style>
+                </ComboBox.Styles>
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KernelTypeChoice">
+                        <StackPanel>
+                            <TextBlock Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Hint" Text="{Binding Line}" TextWrapping="Wrap" IsVisible="{Binding !IsEnabled}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedType.Hint, FallbackValue=''}" />
+
+            <TextBlock Classes="FieldLabel" Text="Sub-type" />
+            <ListBox x:Name="SubTypeList" AutomationProperties.Name="Kernel sub-type" ItemsSource="{Binding SubTypeChoices}"
+                     SelectedItem="{Binding SelectedSubType}" IsHitTestVisible="{Binding IsEditable}">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="vm:KernelSubTypeChoice">
+                        <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KernelSubTypeChoice">
+                        <StackPanel>
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Line}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="FieldLabel" Text="Resolution index" />
+                <TextBlock x:Name="IndexValue" Grid.Column="1" Classes="Body" Text="{Binding IndexText}" />
+            </Grid>
+            <Slider x:Name="IndexSlider" Minimum="{Binding MinIndex}" Maximum="{Binding MaxIndex}" Value="{Binding Index}"
+                    SmallChange="1" LargeChange="{x:Static vm:KernelPickerViewModel.IndexLargeChange}" TickFrequency="1" IsSnapToTickEnabled="True"
+                    IsEnabled="{Binding IsEditable}" AutomationProperties.Name="Resolution index" AutomationProperties.HelpText="{Binding IndexText}"
+                    ToolTip.Tip="Higher index: sharper and noisier (arrows step 1, Page Up and Page Down step 4, Home and End go to the ends)" />
+            <Grid x:Name="IndexTrack" Height="{DynamicResource SpaceLg}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{Binding ReachableWidth}" />
+                    <ColumnDefinition Width="{Binding LimitedWidth}" />
+                </Grid.ColumnDefinitions>
+                <Border x:Name="LimitedHatch" Grid.Column="1" ClipToBounds="True" IsVisible="{Binding HasLimit}"
+                        BorderBrush="{DynamicResource MutedColor}" BorderThickness="1,0,0,0">
+                    <Path Data="{Binding Source={x:Static vm:KernelPickerViewModel.Hatch}, Converter={x:Static panels:KernelPicker.PathData}}" Stroke="{DynamicResource MutedColor}" StrokeThickness="1" />
+                </Border>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Classes="Hint" Text="Smoother" />
+                <TextBlock x:Name="LimitTick" Grid.Column="1" Classes="Hint" HorizontalAlignment="Center" Text="{Binding LimitText}"
+                           IsVisible="{Binding HasLimit}" />
+                <TextBlock Grid.Column="2" Classes="Hint" Text="Sharper, noisier" />
+            </Grid>
+            <TextBlock x:Name="LimitedSentence" Classes="Body" TextWrapping="Wrap" Text="{Binding LimitedSentence}" IsVisible="{Binding HasLimitedSentence}" />
+            <TextBlock x:Name="TargetText" Classes="Hint" TextWrapping="Wrap" Text="{Binding TargetText}" />
+        </StackPanel>
+
+        <TextBlock x:Name="Readout" Classes="Body" TextWrapping="Wrap" Text="{Binding ReadoutText}" />
+
+        <!-- The MTF curve: target dashed, reached solid, 50 % and 10 % drop lines labelled by text -->
+        <StackPanel x:Name="MtfCurve" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Left"
+                    AutomationProperties.Name="{Binding CurveAccessibleName}" Focusable="True">
+            <Canvas Width="{x:Static vm:KernelPickerViewModel.CurveWidth}" Height="{x:Static vm:KernelPickerViewModel.CurveHeight}" ClipToBounds="True">
+                <Path Data="{Binding DropLines, Converter={x:Static panels:KernelPicker.PathData}}" Stroke="{DynamicResource MutedColor}" StrokeThickness="1" StrokeDashArray="2,2" />
+                <Path x:Name="TargetLine" Data="{Binding TargetCurve, Converter={x:Static panels:KernelPicker.PathData}}" Stroke="{DynamicResource ForegroundColor}" StrokeThickness="1.5"
+                      StrokeDashArray="5,3" IsVisible="{Binding HasTarget}" />
+                <Path x:Name="ReachedLine" Data="{Binding ReachedCurve, Converter={x:Static panels:KernelPicker.PathData}}" Stroke="{DynamicResource AccentColor}" StrokeThickness="2" />
+                <TextBlock Classes="Hint" Text="50 %" Canvas.Left="{Binding LabelLeft}" Canvas.Top="{Binding HalfLabelTop}" />
+                <TextBlock Classes="Hint" Text="10 %" Canvas.Left="{Binding LabelLeft}" Canvas.Top="{Binding TenthLabelTop}" />
+            </Canvas>
+            <Grid ColumnDefinitions="Auto,*,Auto" Width="{x:Static vm:KernelPickerViewModel.CurveWidth}">
+                <TextBlock Classes="Hint" Text="0" />
+                <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding AxisEndText}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTarget}">
+                    <Line StartPoint="0,8" EndPoint="20,8" Stroke="{DynamicResource ForegroundColor}" StrokeThickness="1.5" StrokeDashArray="5,3"
+                          VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" Text="Target" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Line StartPoint="0,8" EndPoint="20,8" Stroke="{DynamicResource AccentColor}" StrokeThickness="2" VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" Text="{Binding ReachedLegend}" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

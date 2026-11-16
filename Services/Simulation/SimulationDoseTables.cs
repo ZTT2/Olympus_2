@@ -11,33 +11,42 @@ using Olympus.Simulation.Physics.Ct;
 namespace Olympus_2.Services.Simulation;
 
 /// <summary>
-/// The instant CTDIvol of the set-up (plan §3.4, step 6.5b): each simulated unit's table of normalised CTDIw by kV, bowtie and CTDI
-/// phantom (<see cref="CtdiTables"/>, the dose run of step 5.4a) is kept in the simulation cache (<see cref="FolderName"/>); a
-/// missing table is made once on the thread pool (a Monte Carlo run of a few minutes) and the set-up shows "Calculating…" until then.
-/// The estimate is normalised CTDIw × mAs / pitch for an axial scan with contiguous rotations (pitch 1), labelled CTDIvol,16 for the
-/// head bowtie and CTDIvol,32 otherwise. The table is made at the unit's own collimation.
+/// The one CTDI table cache and service of the simulation (checkpoint B, follow-ups F4 and F5): the normalised CTDIw of a simulated unit at
+/// one tube voltage and bowtie (with the bowtie's CTDI phantom) is one cache entry (<see cref="NormalisedCtdiTable"/> with one row,
+/// <see cref="CtdiTables"/>' dose run, about 15 s) in <see cref="SimulationStore.CtdiRoot"/>. The set-up's instant CTDIvol (plan §3.4,
+/// step 6.5b) and an acquisition's DICOM dose tags (<see cref="SimulationDose"/>, plan 5.4b) read the same entries: the tube voltage is
+/// interpolated linearly between the two <see cref="KvStep"/> grid voltages around it (<see cref="GridKvs"/>), so both give the same
+/// number. A missing entry is made once as a "Dose table" simulation job per unit, kV and bowtie (or by the acquisition itself), and kept
+/// until Clear Cache. The unit is keyed as the set-up leaves it, except what does not change a CTDI (rotation time, anti-scatter grid;
+/// <see cref="DoseUnit"/>), so a new rotation time does not run the dose again. Labelled CTDIvol,16 for the head bowtie, else CTDIvol,32.
 /// </summary>
 public static class SimulationDoseTables
 {
-    /// <summary>The folder of the tables under the simulation cache.</summary>
-    public const string FolderName = "ctdi";
+    /// <summary>The folder the instant CTDI tables used before the caches were one (Phase 6A); Clear Cache still removes it.</summary>
+    public const string LegacyFolderName = "ctdi";
 
     /// <summary>The pitch of the v1 axial scans (contiguous rotations: table increment = NT, so pitch 1; Dose.cs).</summary>
     public const double AxialPitch = 1.0;
 
-    /// <summary>The kV spacing of a unit's table (between its ends the table interpolates linearly).</summary>
+    /// <summary>The kV grid of the entries (between two grid voltages the CTDI is interpolated linearly).</summary>
     public const double KvStep = 20.0;
 
     /// <summary>The bowtie that gives the head phantom's CTDIvol,16 (the built-in units' head bowtie); every other bowtie gives CTDIvol,32.</summary>
     public const string HeadBowtie = "head";
 
-    private static readonly Lock Gate = new();
-    private static readonly Dictionary<string, Task<NormalisedCtdiTable?>> Running = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The rotation time every dose entry is keyed with, s: normalised CTDI (per mAs) does not depend on it, so a set-up's own rotation time
+    /// would only make the same dose run again.
+    /// </summary>
+    private const double DoseKeyRotationS = 1.0;
 
-    /// <summary>False in the tests: a missing table is not made (the set-up says the dose is not available).</summary>
+    private static readonly Lock Gate = new();
+    private static readonly Dictionary<string, Task<bool>> Running = new(StringComparer.Ordinal);
+
+    /// <summary>False in the tests: a missing entry is not made (the set-up says the dose is not available).</summary>
     internal static bool ComputeMissing { get; set; } = true;
 
-    /// <summary>The kV values of <paramref name="unit"/>'s table: its range in <see cref="KvStep"/> steps, ends included.</summary>
+    /// <summary>The kV grid of <paramref name="unit"/>: its range in <see cref="KvStep"/> steps, ends included.</summary>
     public static IReadOnlyList<double> KvsOf(SimulatedUnitDefinition unit)
     {
         var t = (unit.Ct ?? throw new ArgumentException("Not a CT unit.", nameof(unit))).Technique;
@@ -47,44 +56,129 @@ public static class SimulationDoseTables
         return kvs;
     }
 
+    /// <summary>The grid voltages whose entries give <paramref name="kv"/>: itself when on the grid (or beyond an end, the end), else the two around it.</summary>
+    public static IReadOnlyList<double> GridKvs(SimulatedUnitDefinition unit, double kv)
+    {
+        var grid = KvsOf(unit);
+        if (kv <= grid[0]) return [grid[0]];
+        if (kv >= grid[^1]) return [grid[^1]];
+        var exact = grid.FirstOrDefault(g => Math.Abs(g - kv) < KvTolerance, double.NaN);
+        if (!double.IsNaN(exact)) return [exact];
+        var above = grid.First(g => g > kv);
+        return [grid[grid.ToList().IndexOf(above) - 1], above];
+    }
+
+    /// <summary>Two voltages closer than this (kV) are the same grid voltage.</summary>
+    private const double KvTolerance = 1e-9;
+
     /// <summary>The CTDI phantom the bowtie's CTDIvol refers to.</summary>
     public static CtdiPhantomSize PhantomFor(string bowtie) =>
         string.Equals(bowtie, HeadBowtie, StringComparison.OrdinalIgnoreCase) ? CtdiPhantomSize.Head16 : CtdiPhantomSize.Body32;
 
-    /// <summary>The unit's table when it is in the cache; null otherwise (no work is done).</summary>
-    public static NormalisedCtdiTable? Cached(SimulatedUnitDefinition unit, SimulationStore store)
+    /// <summary>The unit a dose entry is keyed and run with: <paramref name="unit"/> without what does not change a CTDI (rotation time, grid).</summary>
+    public static SimulatedUnitDefinition DoseUnit(SimulatedUnitDefinition unit)
     {
-        var key = NormalisedCtdiTable.KeyFor(unit, KvsOf(unit), new CtdiDoseOptions());
-        return Cache(store).TryGet(key);
+        var ct = unit.Ct ?? throw new ArgumentException("Not a CT unit.", nameof(unit));
+        return unit with { Ct = ct with { Technique = ct.Technique with { RotationTimeS = DoseKeyRotationS }, AntiScatterGrid = false } };
+    }
+
+    /// <summary>The cache key of the entry of <paramref name="unit"/> at grid voltage <paramref name="kv"/> with <paramref name="bowtie"/>.</summary>
+    public static string EntryKey(SimulatedUnitDefinition unit, double kv, string bowtie, CtdiDoseOptions? options = null) =>
+        NormalisedCtdiTable.KeyFor(DoseUnit(unit), [kv], options ?? new CtdiDoseOptions(), [BowtieName(unit, bowtie)], [PhantomFor(bowtie)]);
+
+    /// <summary>The one CTDI cache of <paramref name="store"/>.</summary>
+    public static INormalisedCtdiCache Cache(SimulationStore store) => new DirectoryNormalisedCtdiCache(store.CtdiRoot);
+
+    /// <summary>
+    /// Normalised CTDIw (mGy/mAs) of <paramref name="unit"/> at <paramref name="kv"/> with <paramref name="bowtie"/> from the cache; null when an
+    /// entry it needs is missing (no work is done).
+    /// </summary>
+    public static double? CachedNormalised(SimulatedUnitDefinition unit, double kv, string bowtie, INormalisedCtdiCache cache)
+    {
+        var values = new List<(double Kv, double Value)>();
+        foreach (var g in GridKvs(unit, kv))
+        {
+            if (cache.TryGet(EntryKey(unit, g, bowtie)) is not { } table) return null;
+            values.Add((g, table.CtdiwMGyPerMas(g, BowtieName(unit, bowtie), PhantomFor(bowtie))));
+        }
+        return Interpolate(values, kv);
     }
 
     /// <summary>
-    /// The unit's table: from the cache, or made once as a "Dose table" simulation job (queued after the acquisitions, paused while one
-    /// uses the CPU, shown in the jobs indicator, cancellable) and stored; null when it can't be made (logged), was cancelled, or in the
-    /// tests. The task never faults.
+    /// Normalised CTDIw (mGy/mAs) at <paramref name="kv"/>: the grid entries from the cache, a missing one made now by the dose run and stored
+    /// (what an acquisition does for its DICOM dose tags).
     /// </summary>
-    public static Task<NormalisedCtdiTable?> GetAsync(SimulatedUnitDefinition unit, SimulationStore store)
+    public static double Normalised(SimulatedUnitDefinition unit, double kv, string bowtie, INormalisedCtdiCache cache, CtdiDoseOptions? options = null,
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
-        if (Cached(unit, store) is { } table) return Task.FromResult<NormalisedCtdiTable?>(table);
-        if (!ComputeMissing) return Task.FromResult<NormalisedCtdiTable?>(null);
-        var kvs = KvsOf(unit);
-        var key = NormalisedCtdiTable.KeyFor(unit, kvs, new CtdiDoseOptions());
-        lock (Gate)
+        var grid = GridKvs(unit, kv);
+        var values = new List<(double Kv, double Value)>();
+        for (int i = 0; i < grid.Count; i++)
         {
-            if (Running.TryGetValue(key, out var running)) return running;
-            var task = Observed(MakeTask(unit, kvs, store), key);
-            // A job that already ended (cancelled at once) has left Running in Observed's finally: don't put it back.
-            if (!task.IsCompleted) Running[key] = task;
-            return task;
+            int done = i;
+            var part = progress is null ? null : new CallbackProgress<double>(p => progress.Report((done + p) / grid.Count));
+            var table = CtdiTables.GetOrCompute(DoseUnit(unit), [grid[i]], cache, [BowtieName(unit, bowtie)], [PhantomFor(bowtie)], options, part, cancellationToken);
+            values.Add((grid[i], table.CtdiwMGyPerMas(grid[i], BowtieName(unit, bowtie), PhantomFor(bowtie))));
         }
+        return Interpolate(values, kv);
     }
 
-    /// <summary>How the table is made (a Dose table job by default; tests set their own).</summary>
-    internal static Func<SimulatedUnitDefinition, IReadOnlyList<double>, SimulationStore, Task<NormalisedCtdiTable?>> MakeTask { get; set; } =
-        (unit, kvs, store) => SimulationJobs.RunBackground(SimulationJobKind.DoseTable, string.Empty, unit.Name, (_, _) => Make(unit, kvs, store));
+    /// <summary>The set-up's instant CTDIvol from the cache, or null when an entry is missing.</summary>
+    public static CtdiVolume? Cached(SimulatedUnitDefinition unit, double kv, string bowtie, double mAs, SimulationStore store) =>
+        CachedNormalised(unit, kv, bowtie, Cache(store)) is { } n ? Estimate(n, bowtie, mAs) : null;
 
-    /// <summary>The job's table, or null (logged) when it failed; the key leaves <see cref="Running"/> however the job ended, so a cancelled table is asked for again.</summary>
-    private static async Task<NormalisedCtdiTable?> Observed(Task<NormalisedCtdiTable?> job, string key)
+    /// <summary>The CTDIvol of normalised CTDIw <paramref name="normalised"/> (mGy/mAs) × mAs / <see cref="AxialPitch"/>, with the bowtie's phantom.</summary>
+    public static CtdiVolume Estimate(double normalised, string bowtie, double mAs) => new(Ctdi.Volume(normalised * mAs, AxialPitch), PhantomFor(bowtie));
+
+    /// <summary>
+    /// Makes the entries <paramref name="kv"/> needs that the cache lacks, each as one "Dose table" simulation job (queued after the
+    /// acquisitions, paused while one uses the CPU, shown in the jobs indicator, cancellable); true when every entry is then there. An entry
+    /// already being made is waited for, not made twice. The task never faults; false in the tests (nothing is made).
+    /// </summary>
+    public static Task<bool> EnsureAsync(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store) =>
+        EnsureAsync(unit, kv, bowtie, store, ComputeMissing ? MakeTask : null);
+
+    /// <summary>As the public overload, with <paramref name="make"/> making a missing entry (null: nothing is made); the tests' seam.</summary>
+    internal static Task<bool> EnsureAsync(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store,
+        Func<SimulatedUnitDefinition, double, string, SimulationStore, Task<bool>>? make)
+    {
+        var cache = Cache(store);
+        var missing = GridKvs(unit, kv).Where(g => cache.TryGet(EntryKey(unit, g, bowtie)) is null).ToList();
+        if (missing.Count == 0) return Task.FromResult(true);
+        if (make is null) return Task.FromResult(false);
+        var tasks = new List<Task<bool>>();
+        lock (Gate)
+        {
+            foreach (var g in missing)
+            {
+                var key = EntryKey(unit, g, bowtie);
+                if (!Running.TryGetValue(key, out var task))
+                {
+                    task = Observed(make(unit, g, bowtie, store), key);
+                    // A job that already ended (cancelled at once) has left Running in Observed's finally: don't put it back.
+                    if (!task.IsCompleted) Running[key] = task;
+                }
+                tasks.Add(task);
+            }
+        }
+        return AllMade(tasks);
+
+        static async Task<bool> AllMade(List<Task<bool>> tasks) => (await Task.WhenAll(tasks).ConfigureAwait(false)).All(made => made);
+    }
+
+    /// <summary>How an entry is made (a Dose table job by default; tests set their own): the unit, the grid voltage, the bowtie and the store.</summary>
+    internal static Func<SimulatedUnitDefinition, double, string, SimulationStore, Task<bool>> MakeTask { get; set; } =
+        (unit, kv, bowtie, store) => MadeAsync(SimulationJobs.RunBackground(SimulationJobKind.DoseTable, string.Empty, JobName(unit, kv, bowtie),
+            (_, token) => Make(unit, kv, bowtie, store, token)));
+
+    /// <summary>"Generic 64-slice CT · 120 kV · body bowtie": a dose table job's name in the jobs indicator.</summary>
+    public static string JobName(SimulatedUnitDefinition unit, double kv, string bowtie) =>
+        string.Create(CultureInfo.CurrentCulture, $"{unit.Name} · {kv:0} kV · {bowtie} bowtie");
+
+    private static async Task<bool> MadeAsync(Task<NormalisedCtdiTable?> job) => await job.ConfigureAwait(false) is not null;
+
+    /// <summary>The job's outcome (false, logged, when it failed); the key leaves <see cref="Running"/> however it ended, so a cancelled entry is asked for again.</summary>
+    private static async Task<bool> Observed(Task<bool> job, string key)
     {
         try
         {
@@ -94,7 +188,7 @@ public static class SimulationDoseTables
         {
             // The job already logged its failure; the set-up says the dose is not available.
             LogService.Warn("A dose table could not be made", e);
-            return null;
+            return false;
         }
         finally
         {
@@ -102,27 +196,29 @@ public static class SimulationDoseTables
         }
     }
 
-    /// <summary>The CTDIvol of a technique from <paramref name="table"/>: normalised CTDIw at kV and bowtie × mAs / <see cref="AxialPitch"/>.</summary>
-    public static CtdiVolume Estimate(NormalisedCtdiTable table, double kv, string bowtie, double mAs) =>
-        table.Estimate(kv, bowtie, PhantomFor(bowtie), mAs, AxialPitch);
-
     /// <summary>"CTDIvol,32 13.4 mGy".</summary>
     public static string Text(CtdiVolume volume) => string.Create(CultureInfo.CurrentCulture, $"{volume.Label} {volume.ValueMGy:0.0} mGy");
 
-    private static NormalisedCtdiTable? Make(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, SimulationStore store)
+    private static NormalisedCtdiTable? Make(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store, CancellationToken token)
     {
         try
         {
-            return CtdiTables.GetOrCompute(unit, kvs, Cache(store));
+            return CtdiTables.GetOrCompute(DoseUnit(unit), [kv], Cache(store), [BowtieName(unit, bowtie)], [PhantomFor(bowtie)], null, null, token);
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or InvalidDataException or IOException or KeyNotFoundException)
         {
-            LogService.Warn($"The CTDI table of simulated unit {unit.KeyAtVersion} could not be made", e);
+            LogService.Warn($"The CTDI table of simulated unit {unit.KeyAtVersion} at {kv} kV could not be made", e);
             return null;
         }
     }
 
-    private static DirectoryNormalisedCtdiCache Cache(SimulationStore store) => new(Path.Combine(store.CacheRoot, FolderName));
+    /// <summary>The unit's own name of <paramref name="bowtie"/> (the request may spell it differently).</summary>
+    private static string BowtieName(SimulatedUnitDefinition unit, string bowtie) =>
+        (unit.Ct ?? throw new ArgumentException("Not a CT unit.", nameof(unit))).Bowtie(bowtie).Name;
+
+    private static double Interpolate(IReadOnlyList<(double Kv, double Value)> values, double kv) => values.Count == 1
+        ? values[0].Value
+        : values[0].Value + (kv - values[0].Kv) / (values[1].Kv - values[0].Kv) * (values[1].Value - values[0].Value);
 
     /// <summary>The bowtie names of a unit (for the presets and the Technique section).</summary>
     public static IReadOnlyList<string> BowtiesOf(SimulatedUnitDefinition unit) => unit.Ct?.Bowties.Select(b => b.Name).ToList() ?? [];

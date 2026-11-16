@@ -157,6 +157,54 @@ public class LayoutParityTests
         finally { window.Close(); }
     }
 
+    /// <summary>The Set-up kernel fields (6.12a2 amended: family, type, sub-type, index, name; method and strength join in Phase 7) by control name.</summary>
+    public static IReadOnlyList<string> KernelFields { get; } = ["GenericSegment", "SiemensSegment", "TypeBox", "SubTypeList", "IndexSlider", "KernelNameBox"];
+
+    [AvaloniaTheory]
+    [InlineData(SimulatedStudyState.Draft)]
+    [InlineData(SimulatedStudyState.Complete)]
+    public void Every_kernel_field_is_visible_in_Set_up_or_one_named_click_away_in_the_ribbon(SimulatedStudyState state)
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(state), settings: UserSimulationSettings.Default with { Layout = SimulationLayout.Ribbon });
+        var view = new StudyScreenView { DataContext = study };
+        var window = Show(view);
+        try
+        {
+            study.SelectedSidePanelTab = 0;   // Set-up
+            Dispatcher.UIThread.RunJobs();
+            var section = view.GetVisualDescendants().OfType<Olympus_2.Views.Simulation.Panels.ReconstructionSection>().Single(s => s.IsEffectivelyVisible);
+            var picker = section.GetVisualDescendants().OfType<Olympus_2.Views.Simulation.Panels.KernelPicker>().Single();
+            Assert.All(KernelFields, name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
+                $"{state}: Set-up's {name} is not visible"));
+            // the ribbon's Reconstruct tab names the same picker one click away (its flyout)
+            Button? kernelButton = null;
+            foreach (var tabs in view.WorkspaceView!.GetVisualDescendants().OfType<TabControl>().ToList())
+                for (var i = 0; i < tabs.ItemCount && kernelButton is null; i++)
+                {
+                    tabs.SelectedIndex = i;
+                    Dispatcher.UIThread.RunJobs();
+                    kernelButton = view.WorkspaceView!.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "RibbonKernel" && b.IsEffectivelyVisible);
+                }
+            Assert.NotNull(kernelButton);
+            Assert.StartsWith("Default reconstruction kernel ", Avalonia.Automation.AutomationProperties.GetName(kernelButton));
+            var flyout = (Flyout)kernelButton!.Flyout!;
+            flyout.ShowAt(kernelButton);
+            Dispatcher.UIThread.RunJobs();
+            try
+            {
+                var content = Assert.IsType<Olympus_2.Views.Simulation.Panels.KernelPicker>(((flyout.Content as Border)?.Child as ScrollViewer)?.Content);
+                Assert.Same(study.Setup.KernelPicker, content.DataContext);
+            }
+            finally
+            {
+                flyout.Hide();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void Every_listed_command_is_shown_in_some_state()
     {

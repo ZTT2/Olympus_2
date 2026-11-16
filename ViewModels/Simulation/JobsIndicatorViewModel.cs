@@ -27,6 +27,24 @@ public sealed record JobRow(SimulationJobInfo Info, IReadOnlyList<StageStep> Ste
 
     /// <summary>"Open ACR CT 120 kV" (the button's accessible name).</summary>
     public string OpenName => $"Open {Info.StudyName}";
+
+    /// <summary>Background work (a reference image, a dose table): its own row, not the acquisition's stage stepper (checkpoint B, F1).</summary>
+    public bool IsBackground => SimulationJobs.IsBackground(Info.Kind);
+
+    /// <summary>The acquisition stage stepper is shown (acquisitions, reconstructions, previews).</summary>
+    public bool ShowsStepper => !IsBackground;
+
+    /// <summary>A running background job that reports progress shows a bar.</summary>
+    public bool ShowsProgressBar => IsBackground && Info.State == SimulationJobState.Running && !JobsIndicatorViewModel.IsIndeterminate(Info);
+
+    /// <summary>The bar's value, 0–100.</summary>
+    public double Percent => System.Math.Round(Info.Progress * 100);
+
+    /// <summary>A running job that can't report progress reads "working…" (F2), never "0 %".</summary>
+    public bool ShowsWorking => Info.State == SimulationJobState.Running && JobsIndicatorViewModel.IsIndeterminate(Info);
+
+    /// <summary>What a screen reader hears for the row: kind, name and stage.</summary>
+    public string AccessibleName => $"{KindLabel}: {Info.StudyName}, {StageText}";
 }
 
 /// <summary>
@@ -69,8 +87,9 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
         if (_disposed) return;
         var onScreen = _studyOnScreen();
         var now = DateTime.UtcNow;
-        // Every kind of job (labelled in the flyout), except those of the study on screen, which shows its own.
-        var jobs = SimulationJobs.Jobs.Where(j => j.StudyUid.Length == 0 || j.StudyUid != onScreen).ToList();
+        // Every kind of job (labelled in the flyout), except the acquisitions, reconstructions and previews of the study on screen, which
+        // shows its own; its background work (the Ground truth tab's reference image) is listed, queued too (checkpoint B, F3).
+        var jobs = SimulationJobs.Jobs.Where(j => j.StudyUid.Length == 0 || j.StudyUid != onScreen || SimulationJobs.IsBackground(j.Kind)).ToList();
         Jobs.ReplaceAll(jobs.Select(j => new JobRow(j, StudyScreenViewModel.StepsFor(j.State == SimulationJobState.Queued ? null : j.Stage, j.Progress),
             StudyScreenViewModel.StageText(j), StudyScreenViewModel.TimeText(j, null, now), CancelCommand, OpenCommand)).ToList());
         HasJobs = jobs.Count > 0;
@@ -78,13 +97,20 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
         IndicatorTip = HasJobs ? $"Simulation jobs: {IndicatorText}. Open the list of jobs." : string.Empty;
     }
 
-    /// <summary>The pill's text for <paramref name="jobs"/> (pure, for tests).</summary>
+    /// <summary>True for a job that can't report its progress (a dose table's single dose run): shown as "working", never "0 %" (F2).</summary>
+    public static bool IsIndeterminate(SimulationJobInfo job) => job.Kind == SimulationJobKind.DoseTable;
+
+    /// <summary>The pill's text for <paramref name="jobs"/> (pure, for tests): "Simulation 42 %", "Dose table working", "2 simulations · 42 %".</summary>
     internal static string TextFor(IReadOnlyList<SimulationJobInfo> jobs)
     {
         if (jobs.Count == 0) return string.Empty;
-        var running = jobs.FirstOrDefault(j => j.State == SimulationJobState.Running);
-        var percent = running is null ? null : string.Create(CultureInfo.CurrentCulture, $"{Math.Round(running.Progress * 100):0} %");
-        if (jobs.Count == 1) return percent is null ? "Simulation queued" : $"Simulation {percent}";
+        var running = jobs.FirstOrDefault(j => j.State == SimulationJobState.Running && !IsIndeterminate(j))
+                      ?? jobs.FirstOrDefault(j => j.State == SimulationJobState.Running);
+        var percent = running is null ? null
+            : IsIndeterminate(running) ? $"{SimulationJobs.KindLabel(running.Kind)} working"
+            : string.Create(CultureInfo.CurrentCulture, $"{Math.Round(running.Progress * 100):0} %");
+        if (jobs.Count == 1)
+            return percent is null ? "Simulation queued" : running is not null && IsIndeterminate(running) ? percent : $"Simulation {percent}";
         var count = string.Create(CultureInfo.CurrentCulture, $"{jobs.Count} simulations");
         return percent is null ? count + " queued" : $"{count} · {percent}";
     }

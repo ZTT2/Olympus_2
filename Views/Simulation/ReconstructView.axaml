@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="900"
              x:Class="Olympus_2.Views.Simulation.ReconstructView"
              x:DataType="vm:ReconstructViewModel"
@@ -23,9 +24,13 @@
                 <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
                           ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}"
                           ToolTip.Tip="FBP: filtered backprojection with a kernel. OS-SART: iterative, with optional total-variation smoothing" />
-                <ComboBox x:Name="KernelBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kernel" AutomationProperties.Name="Kernel"
-                          ItemsSource="{Binding Kernels}" SelectedItem="{Binding Kernel}" IsVisible="{Binding IsFbp}"
-                          ToolTip.Tip="Sharper kernels raise resolution and noise" />
+                <StackPanel x:Name="KernelSection" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFbp}">
+                    <TextBlock Classes="FieldLabel" Text="Kernel" />
+                    <Panel IsVisible="{Binding HasKernelPicker}">
+                        <panels:KernelPicker x:Name="KernelPicker" DataContext="{Binding KernelPicker}" />
+                    </Panel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !HasKernelPicker}" Text="{Binding Kernel}" />
+                </StackPanel>
                 <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsOsSart}">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                         <TextBox x:Name="IterationsBox" shadUi:ControlAssist.Label="Iterations" AutomationProperties.Name="Iterations" Text="{Binding Iterations}"

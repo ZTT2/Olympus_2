@@ -214,7 +214,7 @@ public sealed partial class StudyScreenViewModel
         if (job.State == SimulationJobState.Queued)
             return job.QueuePosition is > 1 ? string.Create(CultureInfo.CurrentCulture, $"Queued: {Ordinal(job.QueuePosition.Value)} in line") : "Queued: next in line";
         if (job.State == SimulationJobState.Paused) return PreviewPausedText;
-        if (job.Kind == SimulationJobKind.DoseTable) return "Calculating (a few minutes)…";
+        if (job.Kind == SimulationJobKind.DoseTable) return "Working: one dose run (about 15 s)…";
         if (job.Kind == SimulationJobKind.Reconstruction && job.State == SimulationJobState.Running)
             return string.Create(CultureInfo.CurrentCulture, $"Reconstructing · {Math.Round(job.Progress * 100):0} %");
         if (job.Stage is null) return "Starting…";

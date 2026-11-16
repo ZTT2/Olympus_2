@@ -11,7 +11,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels.Simulation;
 
 /// <summary>
-/// The Reconstruct… dialog (step 6.7): method (FBP or OS-SART), the FBP kernel, OS-SART iterations, subsets and total-variation smoothing,
+/// The Reconstruct… dialog (step 6.7; 6.7 amended: the kernel section is the KernelPicker): method (FBP or OS-SART), the FBP kernel, OS-SART iterations, subsets and total-variation smoothing,
 /// the image matrix, the field of view, the slice thickness and the increment. Reconstruct makes a new, immutable reconstruction as a
 /// simulation job (the study's own reconstructions never change); the dialog starts from the reconstruction on screen.
 /// </summary>
@@ -31,11 +31,15 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     private readonly DialogManager? _dialog;
     private readonly ReconstructionSettings _original;
 
-    public ReconstructViewModel(ReconstructionSettings start, ReconstructionSettings original, DialogManager? dialog = null)
+    /// <param name="kernelPicker">The kernel section (step 6.7 amended: the shared KernelPicker); null keeps <see cref="Kernel"/> as started.</param>
+    public ReconstructViewModel(ReconstructionSettings start, ReconstructionSettings original, DialogManager? dialog = null,
+        KernelPickerViewModel? kernelPicker = null)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(original);
         _dialog = dialog;
+        KernelPicker = kernelPicker;
+        if (kernelPicker is not null) kernelPicker.KernelChanged += (_, _) => Kernel = kernelPicker.KernelName;
         _original = original;
         _method = start.Method == ReconstructionMethod.OsSart ? OsSartLabel : FbpLabel;
         _kernel = start.Kernel;
@@ -56,7 +60,10 @@ public sealed partial class ReconstructViewModel : ViewModelBase
 
     public IReadOnlyList<string> Methods { get; } = [FbpLabel, OsSartLabel];
 
-    public IReadOnlyList<string> Kernels => SimulationRequestMapper.Kernels;
+    /// <summary>The kernel section: the shared KernelPicker (Generic | Siemens-style, name box, decode line, index, MTF curve).</summary>
+    public KernelPickerViewModel? KernelPicker { get; }
+
+    public bool HasKernelPicker => KernelPicker is not null;
 
     public IReadOnlyList<int> Matrices => ReconstructionSettings.Matrices;
 

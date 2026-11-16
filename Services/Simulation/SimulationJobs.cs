@@ -294,7 +294,9 @@ public static partial class SimulationJobs
     {
         int? position = null;
         if (job.State is SimulationJobState.Queued or SimulationJobState.Paused)
-            position = Active.Where(j => j.Kind == job.Kind && j.State is SimulationJobState.Queued or SimulationJobState.Paused).ToList().IndexOf(job) + 1;
+            // the place in its lane: background work (reference images and dose tables) shares one lane, other kinds their own
+            position = Active.Where(j => (IsBackground(job.Kind) ? IsBackground(j.Kind) : j.Kind == job.Kind) && j.State is SimulationJobState.Queued or SimulationJobState.Paused)
+                .ToList().IndexOf(job) + 1;
         return new SimulationJobInfo(job.Id, job.StudyUid, job.StudyName, job.Kind, job.State, job.Stage, job.Progress, job.StartedUtc,
             position is > 0 ? position : null, job.Reconstruction?.Name);
     }

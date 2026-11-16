@@ -264,7 +264,7 @@ public sealed class SimulationStore
         TryDelete(Path.Combine(CacheRoot, PreviewsFolderName), "stage previews folder");
         TryDelete(ScatterKernelsRoot, "scatter kernel tables");
         TryDelete(CtdiRoot, "CTDI tables");
-        TryDelete(Path.Combine(CacheRoot, SimulationDoseTables.FolderName), "instant CTDI tables");
+        TryDelete(Path.Combine(CacheRoot, SimulationDoseTables.LegacyFolderName), "Phase 6A instant CTDI tables");
         var freed = before - CacheSizeBytes();
         LogService.Info($"Simulation cache cleared: {Gb(freed)} freed.");
         return freed;

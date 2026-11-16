@@ -30,7 +30,7 @@ public sealed class SimulationDoseTests : IDisposable
         string name = Unit.Ct!.Bowtie(bowtie).Name;
         var options = new CtdiDoseOptions();
         var cache = new MemoryNormalisedCtdiCache();
-        string key = NormalisedCtdiTable.KeyFor(Unit, [120.0], options, [name], [phantom]);
+        string key = SimulationDoseTables.EntryKey(Unit, 120, name, options);
         cache.Put(new NormalisedCtdiTable(key, Unit.KeyAtVersion, 40, [new NormalisedCtdiEntry(120, name, phantom, ctdiwPerMas, 0, 0, 0)]));
 
         var dose = SimulationDose.For(request, cache, options, cancellationToken: TestContext.Current.CancellationToken);
@@ -61,5 +61,73 @@ public sealed class SimulationDoseTests : IDisposable
 
         Assert.False(Directory.Exists(store.StagesRoot) || Directory.Exists(store.ScatterKernelsRoot) || Directory.Exists(store.CtdiRoot));
         Assert.True(File.Exists(Path.Combine(store.RawDataFolder("0123456789abcdef"), "x.bin")));
+    }
+
+    /// <summary>A fake dose run: stores a made-up entry (0.001 mGy/mAs per kV) and counts the runs.</summary>
+    private sealed class FakeDoseRuns
+    {
+        public int Runs;
+        public readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<bool> Make(SimulatedUnitDefinition unit, double kv, string bowtie, SimulationStore store)
+        {
+            Interlocked.Increment(ref Runs);
+            await Gate.Task;
+            SimulationDoseTables.Cache(store).Put(new NormalisedCtdiTable(SimulationDoseTables.EntryKey(unit, kv, bowtie), unit.KeyAtVersion, 40,
+                [new NormalisedCtdiEntry(kv, bowtie, SimulationDoseTables.PhantomFor(bowtie), kv / 1000.0, 0, 0, 0)]));
+            return true;
+        }
+    }
+
+    [Fact]
+    public async Task One_dose_table_job_per_unit_kV_and_bowtie_feeds_the_instant_CTDIvol_and_the_DICOM_dose_and_is_not_run_again()
+    {
+        var store = new SimulationStore(_root, Path.Combine(_root, "Assets"), _ => null);
+        var runs = new FakeDoseRuns();
+
+        // 110 kV lies between the grid's 100 and 120 kV: one job each, asked for twice while running, made once
+        var first = SimulationDoseTables.EnsureAsync(Unit, 110, "body", store, runs.Make);
+        var second = SimulationDoseTables.EnsureAsync(Unit, 110, "body", store, runs.Make);
+        Assert.Null(SimulationDoseTables.Cached(Unit, 110, "body", 100, store));
+        runs.Gate.SetResult();
+        Assert.True(await first);
+        Assert.True(await second);
+        Assert.Equal(2, runs.Runs);
+
+        // the set-up's instant CTDIvol: 0.11 mGy/mAs × 100 mAs (interpolated between 0.10 and 0.12)
+        var instant = SimulationDoseTables.Cached(Unit, 110, "body", 100, store)!;
+        Assert.Equal(11.0, instant.ValueMGy, 9);
+        Assert.Equal(CtdiPhantomSize.Body32, instant.Phantom);
+
+        // the acquisition's dose tags read the same entries (no dose run: the fake would be needed for one)
+        var request = new CtAcquisitionRequest
+        {
+            Phantom = BuiltInDefinitions.Phantoms.Get("water-200@1"), Unit = Unit, Kv = 110, MAs = 100, Bowtie = "body", Recipe = SimulationRecipe.Preview,
+        };
+        var dose = SimulationDose.For(request, new DirectoryNormalisedCtdiCache(store.CtdiRoot), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(instant, dose.CtdiVol);
+
+        // the next start: a fresh cache over the same folder finds the entries, so nothing runs again
+        Assert.True(await SimulationDoseTables.EnsureAsync(Unit, 110, "body", store, runs.Make));
+        Assert.True(await SimulationDoseTables.EnsureAsync(Unit, 120, "body", store, runs.Make));
+        Assert.Equal(2, runs.Runs);
+        Assert.False(Directory.Exists(Path.Combine(store.CacheRoot, SimulationDoseTables.LegacyFolderName)));   // one cache, not two
+
+        // Clear Cache removes them: asked for again
+        store.ClearCache();
+        Assert.Null(SimulationDoseTables.Cached(Unit, 110, "body", 100, store));
+    }
+
+    [Fact]
+    public void A_new_rotation_time_or_grid_keeps_the_dose_entry_and_a_new_collimation_makes_another()
+    {
+        var ct = Unit.Ct!;
+        var key = SimulationDoseTables.EntryKey(Unit, 120, "body");
+        Assert.Equal(key, SimulationDoseTables.EntryKey(Unit with { Ct = ct with { Technique = ct.Technique with { RotationTimeS = 0.5 } } }, 120, "body"));
+        Assert.Equal(key, SimulationDoseTables.EntryKey(Unit with { Ct = ct with { AntiScatterGrid = !ct.AntiScatterGrid } }, 120, "body"));
+        Assert.NotEqual(key, SimulationDoseTables.EntryKey(Unit with { Ct = ct with { Detector = ct.Detector with { Rows = 32 } } }, 120, "body"));
+        Assert.NotEqual(key, SimulationDoseTables.EntryKey(Unit, 120, "head"));
+        Assert.Equal([100.0, 120.0], SimulationDoseTables.GridKvs(Unit, 110));
+        Assert.Equal([120.0], SimulationDoseTables.GridKvs(Unit, 120));
     }
 }
