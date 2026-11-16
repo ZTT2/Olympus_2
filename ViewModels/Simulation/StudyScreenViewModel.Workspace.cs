@@ -41,8 +41,7 @@ public sealed partial class StudyScreenViewModel
     /// <summary>The workspace on screen.</summary>
     public SimulationLayout Layout => Workspace.Layout;
 
-    // The study screen's view applies the chrome while the viewer is between two workspace views (ApplyViewerChrome); this posted call
-    // covers a screen without a view (and changes nothing when the view has already applied it).
+    // The chrome follows the new workspace once its view is in place (a posted call: it runs before the next frame is drawn).
     partial void OnWorkspaceChanged(WorkspaceViewModel value) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         if (!_disposed) ApplyViewerChrome();
@@ -52,10 +51,12 @@ public sealed partial class StudyScreenViewModel
     /// The one place the viewer's chrome follows the workspace (T5): a workspace that hosts the viewer's ribbon tabs in its own layout
     /// (<see cref="WorkspaceViewModel.HostsViewerRibbon"/>: all four built workspaces) hides the viewer's own ribbon, and the viewer's
     /// side panel starts closed (the workspace's Measurements opens it); the tool groups start hidden where the workspace says so.
-    /// The study screen's view calls this while the viewer is in no workspace view (after it left the old one, before it joins the new
-    /// one): the viewer's ribbon hidden while it sat in a workspace view kept that view alive after the move (a hidden visual keeps its
-    /// stale composition parent until it is shown again: the 20-switch and every-pair WeakReference tests). Setting a value the
-    /// viewer already has changes nothing.
+    /// Called once when the screen is made (before the viewer's view exists, so the viewer's own ribbon is hidden before it is ever drawn)
+    /// and after each switch. The view no longer calls it between two workspace views (review finding 5 of 6B): that guarded against
+    /// hiding the viewer's ribbon inside a view (a hidden visual keeps its stale composition parent), which can't happen now that every
+    /// workspace hosts the ribbon from the start; a later minimise changes only never-drawn visuals of the viewer and the new view's own
+    /// tool row (LayoutParityTests.The_viewer_chrome_follows_every_switch_drawn_and_no_view_outlives_it). Setting a value the viewer
+    /// already has changes nothing.
     /// </summary>
     internal void ApplyViewerChrome()
     {
