@@ -57,8 +57,9 @@ public class SimulationShortcutTests
         var window = Show(view);
         try
         {
-            var canvas = view.GetVisualDescendants().OfType<DicomImageCanvas>().First();
-            canvas.Focus();
+            // a Draft shows the preview in the viewer's place (review finding 3 of 6B): the keys go from the study screen's own controls
+            Assert.False(view.ViewerView!.IsEffectivelyVisible);
+            view.FindControl<Button>("BackButton")!.Focus();
             var tool = study.Viewer.Tool;
 
             Press(window, Key.P, RawInputModifiers.Control, PhysicalKey.P, "p");
@@ -69,14 +70,32 @@ public class SimulationShortcutTests
             Assert.False(study.ReconstructCommand.CanExecute(null));
             Assert.Equal(tool, study.Viewer.Tool);
 
-            // The viewer's own P (a tool key, no modifier) stays the viewer's: no Preview Image.
+            Press(window, Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, null);
+            Assert.Equal(1, queued);
+        }
+        finally { window.Close(); }
+
+        // With the viewer on screen (an acquired study), its own P (a tool key, no modifier) stays the viewer's and Ctrl+P runs no preview.
+        using var done = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "Done"));
+        done.RequestPreview = (_, request) =>
+        {
+            previews++;
+            return Task.FromResult<CtAcquisitionResult?>(JobFixtures.Result(request));
+        };
+        view = new StudyScreenView { DataContext = done };
+        window = Show(view);
+        try
+        {
+            var canvas = view.GetVisualDescendants().OfType<DicomImageCanvas>().First();
+            canvas.Focus();
+            var tool = done.Viewer.Tool;
+            Press(window, Key.P, RawInputModifiers.Control, PhysicalKey.P, "p");
+            Assert.Equal(1, previews);
+            Assert.Equal(tool, done.Viewer.Tool);
             canvas.Focus();
             Press(window, Key.P, RawInputModifiers.None, PhysicalKey.P, "p");
             Assert.Equal(1, previews);
-            Assert.NotEqual(tool, study.Viewer.Tool);
-
-            Press(window, Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, null);
-            Assert.Equal(1, queued);
+            Assert.NotEqual(tool, done.Viewer.Tool);
         }
         finally { window.Close(); }
     }

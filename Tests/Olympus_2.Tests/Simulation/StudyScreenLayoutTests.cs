@@ -17,24 +17,31 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Simulation;
 
 /// <summary>
-/// The study screen's layout render test (step 6.10c with the Siemens-kernels amendment): every built workspace rendered headless at the
-/// laptop's logical sizes, 1366 × 768 at scale 1 and 2277 × 1280 (the app's clamped 0.6 scale on that screen), in every state: the image
-/// (the viewer, with the preview pane while there is no reconstruction) keeps at least 45 % of the width and 55 % of the height measured
-/// on screen (the Pipeline canvas and the Teaching notebook in Focus Image, plan 6.10c), no text is smaller than Caption or cut off, and
-/// the KernelPicker is whole where a workspace shows it whole, its decode line on at most two lines.
+/// The study screen's layout render test (step 6.10c with the Siemens-kernels amendment and review finding 2 of 6B): every built workspace
+/// rendered headless at the laptop's and the desktop's logical sizes (1366 × 768 and 1920 × 1080 at scale 1, 2277 × 1280 and 2560 × 1440
+/// at the app's clamped 0.6 and 0.75 scales), in every state: the image (the viewer, or the preview in its place while there is no
+/// reconstruction, review finding 3) keeps at least 45 % of the width and 55 % of the height measured on screen (the Pipeline canvas and
+/// the Teaching notebook in Focus Image, plan 6.10c), no text is smaller than Caption or cut off, the Primary, Cancel, Preview Image and ⋯
+/// are on screen and take the click, at most one Primary per panel, text contrast at least 4.5:1 (dark and light), and the KernelPicker
+/// is whole where a workspace shows it whole, its decode line on at most two lines.
 /// </summary>
-public class StudyScreenLayoutTests
+public partial class StudyScreenLayoutTests
 {
     /// <summary>The image's share of the window, at least (plan 6.10c): 45 % of the width and 55 % of the height.</summary>
     private const double MinImageWidthShare = 0.45, MinImageHeightShare = 0.55;
 
-    /// <summary>The laptop screen (1366 × 768) in logical px at scale 1 and at the app's clamped 0.6 scale.</summary>
+    /// <summary>
+    /// The logical sizes of plan 6.10c: the laptop screen (1366 × 768) at scale 1 and at the app's clamped 0.6 scale (2277 × 1280), and the
+    /// desktop screen (1920 × 1080) at scale 1 and at its 0.75 scale (2560 × 1440).
+    /// </summary>
+    public static IReadOnlyList<(double Width, double Height)> Sizes { get; } = [(1366, 768), (2277, 1280), (1920, 1080), (2560, 1440)];
+
     public static TheoryData<SimulationLayout, SimulatedStudyState, double, double> Cases()
     {
         var data = new TheoryData<SimulationLayout, SimulatedStudyState, double, double>();
         foreach (var layout in LayoutParityTests.BuiltLayouts)
         foreach (var state in Enum.GetValues<SimulatedStudyState>())
-        foreach (var (width, height) in new[] { (1366.0, 768.0), (2277.0, 1280.0) })
+        foreach (var (width, height) in Sizes)
             data.Add(layout, state, width, height);
         return data;
     }
@@ -43,7 +50,8 @@ public class StudyScreenLayoutTests
         UserSimulationSettings.Default with { Layout = layout, AutoPreview = false, LayoutHintSeen = true };
 
     /// <summary>A study in <paramref name="state"/> (Complete with its files here), on screen in <paramref name="layout"/>; Running with its job's stepper at Scatter.</summary>
-    private static (StudyScreenViewModel Study, StudyScreenView View, Window Window) Open(SimulationLayout layout, SimulatedStudyState state, double width, double height)
+    private static (StudyScreenViewModel Study, StudyScreenView View, Window Window) Open(SimulationLayout layout, SimulatedStudyState state, double width, double height,
+        Avalonia.Styling.ThemeVariant? theme = null)
     {
         var id = state == SimulatedStudyState.Complete ? ReconstructionsTests.CompleteStudy(ReconstructionsTests.FilesHere) : SimulationPageTests.StudyIn(state);
         var study = new StudyScreenViewModel(id, settings: Settings(layout));
@@ -55,6 +63,7 @@ public class StudyScreenLayoutTests
         if (state == SimulatedStudyState.Running) study.StageSteps = StudyScreenViewModel.StepsFor("scatter", 0.5);
         var view = new StudyScreenView { DataContext = study };
         var window = new Window { Width = width, Height = height, Content = view };
+        if (theme is not null) window.RequestedThemeVariant = theme;
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Dispatcher.UIThread.RunJobs();
@@ -74,17 +83,24 @@ public class StudyScreenLayoutTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Cases))]
-    public void The_image_keeps_its_budget_and_no_text_is_too_small_or_cut_off(SimulationLayout layout, SimulatedStudyState state, double width, double height)
+    public async Task The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off(SimulationLayout layout,
+        SimulatedStudyState state, double width, double height)
     {
         using var db = TestDatabase.Create();
         var (study, view, window) = Open(layout, state, width, height);
         using (study)
         try
         {
+            await StudyPreviewTests.PumpUntil(() => study.HasSetup, "the set-up did not load");
+            if (state == SimulatedStudyState.Running) study.Job = RunningJob(study);
+            Dispatcher.UIThread.RunJobs();
             Assert.IsType(LayoutParityTests.ViewOf(layout), view.WorkspaceView);
             Assert.Equal(state == SimulatedStudyState.Running, study.ShowsJobStrip);
             Assert.NotNull(window.CaptureRenderedFrame());
-            AssertTextWholeAndReadable(window, $"{layout} {state} {width:0}");
+            var where = $"{layout} {state} at {width:0} × {height:0}";
+            AssertTextWholeAndReadable(window, where);
+            AssertSharedCommandsTakeTheClick(view, study, window, where);
+            AssertAtMostOnePrimaryPerPanel(window, where);
 
             // the Pipeline canvas and the Teaching notebook give the image its budget in Focus Image (plan 6.10c)
             if (layout is SimulationLayout.Pipeline or SimulationLayout.Notebook)
@@ -93,9 +109,14 @@ public class StudyScreenLayoutTests
                 Dispatcher.UIThread.RunJobs();
                 Dispatcher.UIThread.RunJobs();
             }
+            // the image: the viewer, or the preview in its place while there is no reconstruction (never an empty viewer beside it)
             var workspace = view.WorkspaceView!;
-            var image = OnScreen(workspace.FindControl<Decorator>(StudyScreenView.ViewerSlotName)!, window);
-            if (workspace.FindControl<Panel>("PreviewColumn") is { IsEffectivelyVisible: true } preview) image = image.Union(OnScreen(preview, window));
+            var slot = workspace.FindControl<Decorator>(StudyScreenView.ViewerSlotName)!;
+            var preview = workspace.FindControl<Panel>("PreviewArea")!;
+            Assert.Equal(study.ShowsPreviewPane, preview.IsEffectivelyVisible);
+            Assert.Equal(!study.ShowsPreviewPane, slot.IsEffectivelyVisible);
+            Assert.Equal(state is not SimulatedStudyState.Complete, study.ShowsPreviewPane);
+            var image = OnScreen(study.ShowsPreviewPane ? preview : slot, window);
             string Parts() => string.Join(", ", window.GetVisualDescendants().OfType<Control>()
                 .Where(c => c.IsEffectivelyVisible && c.Name is "StudyHeader" or "StateMessage" or "MissingFilesMessage" or "NotesBox" or "LayoutHint"
                     or "WorkspaceSlot" or "FilmstripRow" or "StripBorder" or "ViewerToolsBar" or "GraphPanel" or "Drawer" or "ResultCell" or "SliceRow")
@@ -136,7 +157,7 @@ public class StudyScreenLayoutTests
     {
         var data = new TheoryData<SimulationLayout, double, double>();
         foreach (var layout in LayoutParityTests.BuiltLayouts)
-        foreach (var (width, height) in new[] { (1366.0, 768.0), (2277.0, 1280.0) })
+        foreach (var (width, height) in Sizes)
             data.Add(layout, width, height);
         return data;
     }

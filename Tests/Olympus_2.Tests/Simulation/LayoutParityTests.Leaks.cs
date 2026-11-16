@@ -55,15 +55,17 @@ public partial class LayoutParityTests
     /// replaces a hidden side panel when it moves, DicomViewerView.MoveOutOf).
     /// </summary>
     [AvaloniaFact]
-    public void Opening_and_closing_Measurements_leaves_no_workspace_view_alive_after_20_switches()
+    public async Task Opening_and_closing_Measurements_leaves_no_workspace_view_alive_after_20_switches()
     {
         using var db = TestDatabase.Create();
-        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft),
+        // a Complete study with its series: the viewer (and so Measurements) shows only once there is a reconstruction
+        using var study = new StudyScreenViewModel(await CompleteStudyWithSeries(),
             settings: UserSimulationSettings.Default with { AutoPreview = false });
         var view = new StudyScreenView { DataContext = study };
         var window = Show(view);
         try
         {
+            await StudyPreviewTests.PumpUntil(() => study.Viewer.ActivePane.HasSeries, "the viewer did not load the default reconstruction");
             var viewer = view.ViewerView!;
             var side = viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SidePanelHost");
             // in each workspace: Measurements opened and closed with its toolbar toggle (each step drawn), then on to the next
@@ -208,7 +210,8 @@ public partial class LayoutParityTests
             Assert.NotSame(before, now);
             Assert.Equal(order[i % order.Count], ((WorkspaceViewModel)now.DataContext!).Layout);
             Assert.Same(now.FindControl<Decorator>(StudyScreenView.ViewerSlotName), viewer.Parent);
-            Assert.True(viewer.IsEffectivelyVisible);
+            // the viewer is the image once a reconstruction exists; until then the preview takes its place (review finding 3 of 6B)
+            Assert.Equal(!study.ShowsPreviewPane, viewer.IsEffectivelyVisible);
             gone.Add(new WeakReference<Control>(before));
         }
         return gone;

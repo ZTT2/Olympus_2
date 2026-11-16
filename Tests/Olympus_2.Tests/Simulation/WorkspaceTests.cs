@@ -169,7 +169,8 @@ public class WorkspaceTests
     public void Ctrl_Shift_L_opens_the_Workspace_menu_and_Ctrl_Shift_F_reaches_Focus_Image_from_the_viewer()
     {
         using var db = TestDatabase.Create();
-        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
+        // Complete: the viewer is on screen (a Draft shows the preview in its place, review finding 3 of 6B)
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Complete));
         var view = new StudyScreenView { DataContext = study };
         var window = Show(view);
         try

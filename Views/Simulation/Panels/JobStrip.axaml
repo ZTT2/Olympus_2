@@ -15,7 +15,9 @@
          but still tells a screen reader each new stage. The code-behind places the parts for each arrangement. -->
     <Border x:Name="StripBorder" Classes="Panel" IsVisible="{Binding ShowsJobStrip}">
         <Border.Styles>
-            <Style Selector="Border.Compact controls|StageStepper StackPanel.StageStep">
+            <!-- (by its class: the stepper's style key is ItemsControl, so a selector by its type never matched and the steps showed,
+                 pushing Cancel out of the strip at 1366 × 768: review finding 2 of 6B) -->
+            <Style Selector="Border.Compact ItemsControl.StageStepper StackPanel.StageStep">
                 <Setter Property="IsVisible" Value="False" />
             </Style>
         </Border.Styles>
@@ -24,7 +26,8 @@
             <controls:StageStepper x:Name="JobStepper" Grid.ColumnSpan="3" Steps="{Binding StageSteps}" />
             <ProgressBar x:Name="JobProgress" Grid.Row="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" Value="{Binding JobPercent}"
                          VerticalAlignment="Center" AutomationProperties.Name="Simulation progress" />
-            <TextBlock x:Name="JobStageText" Grid.Row="2" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding JobStageText}" />
+            <TextBlock x:Name="JobStageText" Grid.Row="2" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding JobStageText}"
+                       ToolTip.Tip="{Binding JobStageText}" />
             <TextBlock x:Name="JobTimeText" Grid.Row="2" Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                        Text="{Binding JobTimeText}" ToolTip.Tip="{Binding JobTimeText}" />
             <Button x:Name="CancelJobButton" Grid.Column="3" Grid.RowSpan="3" Classes="Outline" VerticalAlignment="Center" Command="{Binding CancelJobCommand}"

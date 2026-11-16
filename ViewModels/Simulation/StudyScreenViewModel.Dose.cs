@@ -72,7 +72,15 @@ public sealed partial class StudyScreenViewModel
             return AskForCtdi(request, store) ? CtdiCalculatingText
                 : SimulationDoseTables.Cached(unit, settings.Kv, settings.Bowtie, settings.MAs, store) is { } made ? SimulationDoseTables.Text(made) : CtdiUnavailableText;
         }
-        catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or ArgumentException)
+        catch (InvalidOperationException)
+        {
+            return CtdiUnavailableText;
+        }
+        catch (KeyNotFoundException)
+        {
+            return CtdiUnavailableText;
+        }
+        catch (ArgumentException)
         {
             return CtdiUnavailableText;
         }

@@ -12,7 +12,7 @@
 
     <!-- Pipeline canvas (step 6.12c; mockup 3, the plan wins): the stage graph across the top, left to right (Phantom → Unit · Technique →
          Primary → Scatter → Detector → Noise → Reconstruct → Image), each node with its status (icon + word), key value and stage preview,
-         and job progress on the nodes during a run; under it the study browser rail, the image (the preview pane beside the viewer
+         and job progress on the nodes during a run; under it the study browser rail, the image (the preview pane in the viewer's place
          until a reconstruction exists, the job strip under them) over the drawer (Reconstructions · Ground truth · Details, resizable,
          under the image's column only), and the selected node's inspector beside them at the canvas's full height (the graph keeps the
          window's width: eight nodes in less would break their titles at 1366 × 768).
@@ -104,13 +104,18 @@
             <Grid x:Name="ImageAndDrawer" Grid.Column="1" RowDefinitions="2*,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                 <Grid x:Name="ImageColumn" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                     <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
-                    <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
-                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                    <!-- the viewer's tools go with the viewer: hidden while the preview is the image -->
+                    <Panel x:Name="ViewerToolsRow" IsVisible="{Binding !Study.ShowsPreviewPane}">
+                        <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
+                    </Panel>
+                    <!-- Until a reconstruction exists the shared preview is the image (plan §3.0, review finding 3 of 6B): it fills the image area and
+                         the empty viewer is not shown; once there is one, the viewer is the hero and the preview goes. -->
+                    <Panel Grid.Row="1">
+                        <Panel x:Name="PreviewArea" IsVisible="{Binding Study.ShowsPreviewPane}">
                             <panels:PreviewImageView DataContext="{Binding Study}" />
                         </Panel>
-                        <Decorator x:Name="ViewerSlot" Grid.Column="1" />
-                    </Grid>
+                        <Decorator x:Name="ViewerSlot" IsVisible="{Binding !Study.ShowsPreviewPane}" />
+                    </Panel>
                     <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
                 </Grid>
 

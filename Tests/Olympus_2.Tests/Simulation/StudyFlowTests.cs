@@ -110,7 +110,8 @@ public class StudyFlowTests
     public void Every_built_workspace_has_one_ribbon_and_hosts_the_viewer_tools_in_its_own_layout()
     {
         using var db = TestDatabase.Create();
-        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft),
+        // Complete: the viewer and its tools show (until a reconstruction exists the preview is the image and they don't, review finding 3 of 6B)
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Complete),
             settings: UserSimulationSettings.Default with { Layout = SimulationLayout.Ribbon, AutoPreview = false });
         var view = new Olympus_2.Views.Simulation.StudyScreenView { DataContext = study };
         var window = new Avalonia.Controls.Window { Width = 1920, Height = 1080, Content = view };

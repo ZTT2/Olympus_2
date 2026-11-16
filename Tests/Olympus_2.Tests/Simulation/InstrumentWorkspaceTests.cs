@@ -70,10 +70,11 @@ public class InstrumentWorkspaceTests
             var console = BoundsIn(Named<Panel>(workspace, "ConsoleColumn"), window);
             Assert.True(console.Right <= window.Bounds.Width + 0.5, $"the console column ends at {console.Right:0} of {window.Bounds.Width:0}");
             Assert.True(console.Width > 0);
-            // the image: the viewer, plus the preview pane while there is no reconstruction
-            var viewer = BoundsIn(Named<Decorator>(workspace, StudyScreenView.ViewerSlotName), window);
-            var preview = Named<Panel>(workspace, "PreviewColumn");
-            var image = preview.IsVisible ? viewer.Union(BoundsIn(preview, window)) : viewer;
+            // the image: the viewer, or the preview in its place while there is no reconstruction (review finding 3 of 6B)
+            var slot = Named<Decorator>(workspace, StudyScreenView.ViewerSlotName);
+            var preview = Named<Panel>(workspace, "PreviewArea");
+            Assert.NotEqual(slot.IsEffectivelyVisible, preview.IsEffectivelyVisible);
+            var image = BoundsIn(preview.IsEffectivelyVisible ? preview : slot, window);
             Assert.True(image.Width >= MinImageWidthShare * window.Bounds.Width, $"{state}: the image is {image.Width:0} of {window.Bounds.Width:0} wide");
             string Heights() => string.Join(", ", window.GetVisualDescendants().OfType<Control>()
                 .Where(c => c.Name is "StudyHeader" or "StateMessage" or "MissingFilesMessage" or "NotesBox" or "LayoutHint" or "WorkspaceSlot"

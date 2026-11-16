@@ -86,13 +86,20 @@ public class NotebookWorkspaceTests
             // the one viewer sits in the image cell, which fills the notebook's visible height; the wheel is left to the page there
             var slot = Named<Decorator>(notebook, StudyScreenView.ViewerSlotName);
             Assert.Same(view.ViewerView, slot.Child);
-            Assert.True(view.ViewerView!.IsEffectivelyVisible);
-            Assert.True(slot.Bounds.Height > 0 && slot.Bounds.Width > 0, "the viewer has no room");
-            var imageArea = Named<Grid>(notebook, "ImageArea");
+            // the viewer is the image once there is a reconstruction; until then the preview fills its place (review finding 3 of 6B)
+            var preview = Named<Panel>(notebook, "PreviewArea");
+            Assert.Equal(!study.ShowsPreviewPane, view.ViewerView!.IsEffectivelyVisible);
+            Assert.Equal(study.ShowsPreviewPane, preview.IsEffectivelyVisible);
+            var shown = study.ShowsPreviewPane ? (Control)preview : slot;
+            Assert.True(shown.Bounds.Height > 0 && shown.Bounds.Width > 0, "the image has no room");
+            var imageArea = Named<Panel>(notebook, "ImageArea");
             Assert.True(imageArea.Bounds.Height <= document.Viewport.Height + 0.5, "the image cell is taller than the notebook's view");
-            var canvas = view.ViewerView!.GetVisualDescendants().OfType<DicomImageCanvas>().First();
-            Assert.False(DicomImageCanvas.WheelStepsSlicesAt(canvas));
-            Assert.Equal(state == SimulatedStudyState.Draft, Named<Panel>(notebook, "PreviewColumn").IsEffectivelyVisible);
+            if (!study.ShowsPreviewPane)
+            {
+                var canvas = view.ViewerView!.GetVisualDescendants().OfType<DicomImageCanvas>().First();
+                Assert.False(DicomImageCanvas.WheelStepsSlicesAt(canvas));
+            }
+            Assert.Equal(state != SimulatedStudyState.Complete, preview.IsEffectivelyVisible);
         }
         finally { window.Close(); }
     }
@@ -151,7 +158,7 @@ public class NotebookWorkspaceTests
             var document = Named<ScrollViewer>(notebook, "Document");
             Assert.True(result.IsEffectivelyVisible);
             Assert.True(result.Bounds.Width >= document.Viewport.Width - Named<StackPanel>(notebook, "Page").Margin.Right - 1, "the Result cell is not full-width");
-            Assert.True(document.Extent.Height <= document.Viewport.Height + 1, $"the pinned Result cell does not fit the view (extent {document.Extent.Height:0}, viewport {document.Viewport.Height:0}, image {Named<Grid>(notebook, "ImageArea").Bounds.Height:0})");
+            Assert.True(document.Extent.Height <= document.Viewport.Height + 1, $"the pinned Result cell does not fit the view (extent {document.Extent.Height:0}, viewport {document.Viewport.Height:0}, image {Named<Panel>(notebook, "ImageArea").Bounds.Height:0})");
 
             study.ToggleFocusImageCommand.Execute(null);
             study.SwitchWorkspaceCommand.Execute(SimulationLayout.Ribbon);

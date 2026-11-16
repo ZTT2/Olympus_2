@@ -211,7 +211,7 @@ public class SimulationPageTests
     public void The_page_view_switches_between_the_tabs_and_the_study_screen()
     {
         using var db = TestDatabase.Create();
-        StudyIn(SimulatedStudyState.Draft);
+        StudyIn(SimulatedStudyState.Complete);   // the viewer shows (a Draft shows the preview in its place)
         using var page = As(() => new SimulationViewModel());
         var view = new SimulationView { DataContext = page };
         var window = Show(view);

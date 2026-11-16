@@ -11,7 +11,7 @@
 
     <!-- Instrument console (step 6.12d with the 6.12c–e amendment; mockup 4 and the Workspace menu's drawing, the plan wins): the study
          browser left (a rail once a study is open); the image centre — the viewer's ribbon tabs with Measurements (the viewer's side
-         panel, closed at first) over the preview pane (until a reconstruction exists) and the ViewerSlot (the study screen moves its one viewer here), the job strip under them; the console column right: the console bar
+         panel, closed at first) over the preview pane (in the viewer's place until a reconstruction exists) or the ViewerSlot (the study screen moves its one viewer here), the job strip under them; the console column right: the console bar
          (window presets · Ground Truth · Details · Export DICOM…) over Set-up as readout steppers and the shared sections, with the
          gantry schematic and its ring stepper, or the drawer (Ground truth · Details) in Set-up's place; the reconstructions'
          filmstrip along the bottom. Only one side column is open at a time (plan §3.2). Focus Image hides the browser, the column and the filmstrip. -->
@@ -23,13 +23,18 @@
 
             <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                 <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
-                <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
-                <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                <!-- the viewer's tools go with the viewer: hidden while the preview is the image -->
+                <Panel x:Name="ViewerToolsRow" IsVisible="{Binding !Study.ShowsPreviewPane}">
+                    <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
+                </Panel>
+                <!-- Until a reconstruction exists the shared preview is the image (plan §3.0, review finding 3 of 6B): it fills the image area and
+                     the empty viewer is not shown; once there is one, the viewer is the hero and the preview goes. -->
+                <Panel Grid.Row="1">
+                    <Panel x:Name="PreviewArea" IsVisible="{Binding Study.ShowsPreviewPane}">
                         <panels:PreviewImageView DataContext="{Binding Study}" />
                     </Panel>
-                    <Decorator x:Name="ViewerSlot" Grid.Column="1" />
-                </Grid>
+                    <Decorator x:Name="ViewerSlot" IsVisible="{Binding !Study.ShowsPreviewPane}" />
+                </Panel>
                 <panels:JobStrip Grid.Row="2" DataContext="{Binding Study}" />
             </Grid>
 

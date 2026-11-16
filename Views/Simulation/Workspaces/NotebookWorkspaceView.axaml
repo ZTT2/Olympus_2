@@ -13,7 +13,7 @@
 
     <!-- Teaching notebook (step 6.12e; mockup 5, the plan wins): the study as a scrolling document of numbered cells bound to the same
          study: §1 Phantom and §2 Acquisition (the set-up as sentences with editable tokens and edit trays), §3 Result (the one hosted viewer
-         in the ViewerSlot with its own tools, the preview pane beside it until a reconstruction exists, the study's windows and image actions), §4
+         in the ViewerSlot with its own tools, the preview pane in its place until a reconstruction exists, the study's windows and image actions), §4
          Reconstructions, §5 Ground truth, §6 Details and §7 Notes; the outline in the right margin; the study browser as a rail on the left;
          the job strip under the document. In the image cell the wheel scrolls the page (Ctrl+wheel steps slices). Focus Image pins the
          Result cell full-width and hides the rest. The viewer's ribbon tabs sit in the Result cell's toolbar (the study screen hides the
@@ -32,7 +32,10 @@
                 <controls:NotebookCell x:Name="ResultCell" Number="§3" Kind="Result" Title="What came out" ShowsHeading="{Binding Study.ShowsSideColumns}">
                     <WrapPanel x:Name="ImageToolbar" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                         <!-- The viewer's own ribbon tabs (one ribbon, plan decision P10), Measurements and the tool-row toggle -->
-                        <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
+                        <!-- the viewer's tools go with the viewer: hidden while the preview is the image -->
+                        <Panel x:Name="ViewerToolsRow" IsVisible="{Binding !Study.ShowsPreviewPane}">
+                            <panels:HostedViewerToolbar x:Name="ViewerToolsBar" DataContext="{Binding Study.Viewer}" />
+                        </Panel>
                         <!-- (under Focus Image only the viewer's tools stay, so the image has the room; the viewer has its own presets) -->
                         <ItemsControl x:Name="NotebookWindowPresets" ItemsSource="{Binding Study.WindowPresets}" VerticalAlignment="Center"
                                       IsVisible="{Binding Study.ShowsSideColumns}">
@@ -77,12 +80,14 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <Grid x:Name="ImageArea" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                    <!-- Until a reconstruction exists the shared preview is the image (plan §3.0, review finding 3 of 6B): it fills the image area and
+                         the empty viewer is not shown; once there is one, the viewer is the hero and the preview goes. -->
+                    <Panel x:Name="ImageArea">
+                        <Panel x:Name="PreviewArea" IsVisible="{Binding Study.ShowsPreviewPane}">
                             <panels:PreviewImageView DataContext="{Binding Study}" />
                         </Panel>
-                        <Decorator x:Name="ViewerSlot" Grid.Column="1" controls:DicomImageCanvas.WheelStepsSlices="False" />
-                    </Grid>
+                        <Decorator x:Name="ViewerSlot" IsVisible="{Binding !Study.ShowsPreviewPane}" controls:DicomImageCanvas.WheelStepsSlices="False" />
+                    </Panel>
                     <!-- The slice slider under the image (plan row): the viewer's active pane's slice; arrows, Page Up / Down, Home and End move it -->
                     <Grid x:Name="SliceRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                           IsVisible="{Binding Study.Viewer.ActivePane.HasManySlices, FallbackValue=False}">

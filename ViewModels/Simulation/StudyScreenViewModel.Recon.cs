@@ -45,7 +45,9 @@ public sealed partial class StudyScreenViewModel
     private ReconstructionRow? _selectedReconstruction;
 
     /// <summary>The reconstruction in the viewer (the default when the study opens).</summary>
-    [ObservableProperty] private ReconstructionRow? _shownReconstruction;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPreviewPane))]
+    private ReconstructionRow? _shownReconstruction;
 
     /// <summary>The raw data (<c>projections.osim</c>) is in this computer's simulation cache.</summary>
     [ObservableProperty] private bool _hasRawData;

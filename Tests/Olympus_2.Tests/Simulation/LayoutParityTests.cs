@@ -120,6 +120,9 @@ public partial class LayoutParityTests
                 if (button.Command is not { } command || !button.IsEffectivelyVisible) continue;
                 // The viewer's own tools (in the viewer, or its ribbon tabs hosted in the View tab) are the viewer's, not the study screen's.
                 if (button.FindAncestorOfType<DicomViewerView>() is not null || button.FindAncestorOfType<ViewerRibbonTabs>() is not null) continue;
+                // the Primary and Cancel count only on screen and taking the click (not clipped, scrolled away or covered; review finding 2 of 6B)
+                if ((ReferenceEquals(command, study.RunPrimaryCommand) || ReferenceEquals(command, study.CancelJobCommand))
+                    && TopLevel.GetTopLevel(view) is Window window && StudyScreenLayoutTests.WhyNotClickable(button, window, requireEnabled: false) is not null) continue;
                 reached.Add(command);
             }
             panels?.UnionWith(PanelsShown(view));

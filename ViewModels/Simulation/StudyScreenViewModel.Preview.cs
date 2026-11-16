@@ -84,8 +84,12 @@ public sealed partial class StudyScreenViewModel
     /// <summary>A Draft study: Preview Image and Auto Preview are shown.</summary>
     public bool IsDraftStudy => !IsMissing && State == SimulatedStudyState.Draft;
 
-    /// <summary>The preview pane is shown while the study has no reconstruction to look at (Draft, Running, Failed, Interrupted).</summary>
-    public bool ShowsPreviewPane => !IsMissing && State != SimulatedStudyState.Complete;
+    /// <summary>
+    /// The preview is the image while the study has no reconstruction to look at (Draft, Running, Failed, Interrupted; plan §3.0): every
+    /// workspace shows it in the viewer's place and hides the empty viewer (review finding 3 of 6B). A Complete study, or one acquired
+    /// again with its reconstructions kept, shows the viewer.
+    /// </summary>
+    public bool ShowsPreviewPane => !IsMissing && State != SimulatedStudyState.Complete && ShownReconstruction is null;
 
     /// <summary>About how long the acquisition takes ("about 3 min").</summary>
     [ObservableProperty] private string _estimateTimeText = string.Empty;

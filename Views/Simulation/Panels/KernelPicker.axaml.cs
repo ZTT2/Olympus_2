@@ -18,6 +18,10 @@ public partial class KernelPicker : UserControl
     {
         InitializeComponent();
         IndexSlider.AddHandler(KeyDownEvent, OnIndexKey, RoutingStrategies.Bubble);
+        // The sub-type list shows every item (it never scrolls itself): a selection the set-up loads would otherwise ask the Set-up
+        // panel's scroll viewer to scroll the list into view, so a Draft opened with the Set-up scrolled away from its top (the 6.10c
+        // hit-test: Preview Image off screen). The keyboard's own moves in the list still bring it into view.
+        SubTypeList.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= !SubTypeList.IsKeyboardFocusWithin, RoutingStrategies.Bubble);
     }
 
     /// <summary>

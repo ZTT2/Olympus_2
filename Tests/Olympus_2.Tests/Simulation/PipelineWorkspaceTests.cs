@@ -298,7 +298,9 @@ public class PipelineWorkspaceTests
             Assert.Equal(1, Named<TabControl>(view.WorkspaceView, "DrawerTabs").SelectedIndex);
 
             var workspaceView = view.WorkspaceView;
-            var slot = Named<Decorator>(workspaceView, StudyScreenView.ViewerSlotName);
+            // a Draft's image is the preview in the viewer's place (review finding 3 of 6B)
+            Assert.True(study.ShowsPreviewPane);
+            var slot = Named<Panel>(workspaceView, "PreviewArea");
             var before = slot.Bounds.Height;
             study.ToggleFocusImageCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();

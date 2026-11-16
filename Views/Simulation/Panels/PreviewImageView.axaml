@@ -20,18 +20,23 @@
                           ItemsSource="{x:Static vm:StudyScreenViewModel.PreviewWindows}" SelectedItem="{Binding SelectedPreviewWindow}"
                           ToolTip.Tip="Window of the preview, HU" />
             </StackPanel>
-            <Border Grid.Row="1" Background="{DynamicResource ImageViewportBackgroundColor}" ClipToBounds="True">
-                <Panel>
-                    <Image x:Name="PreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform"
-                           AutomationProperties.Name="Preview Image of the set-up (not stored)" />
-                    <TextBlock Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource InsetRowPadding}"
-                               Foreground="{DynamicResource InfoForegroundColor}" Text="SIMULATED" IsVisible="{Binding PreviewBitmap, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <StackPanel Classes="EmptyState" IsVisible="{Binding HasPreviewStatus}">
-                        <LucideIcon Kind="Eye" />
-                        <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Text="{Binding PreviewStatus}" />
-                    </StackPanel>
-                </Panel>
-            </Border>
+            <!-- the black image viewport only while there is an image; the run's state sits on the panel itself (theme colours, so it
+                 reads in the light theme too: review finding 2 of 6B, the contrast test) -->
+            <Panel Grid.Row="1">
+                <Border Background="{DynamicResource ImageViewportBackgroundColor}" ClipToBounds="True"
+                        IsVisible="{Binding PreviewBitmap, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Panel>
+                        <Image x:Name="PreviewImage" Source="{Binding PreviewBitmap}" Stretch="Uniform"
+                               AutomationProperties.Name="Preview Image of the set-up (not stored)" />
+                        <TextBlock Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource InsetRowPadding}"
+                                   Foreground="{DynamicResource InfoForegroundColor}" Text="SIMULATED" />
+                    </Panel>
+                </Border>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasPreviewStatus}">
+                    <LucideIcon Kind="Eye" />
+                    <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Text="{Binding PreviewStatus}" />
+                </StackPanel>
+            </Panel>
             <!-- under the image: "Preview — not stored", then with an iterative method "IR preview (2D)" and ADMIRE-style's note (step 8.7b) -->
             <StackPanel Grid.Row="2" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceXs}">
                 <TextBlock x:Name="PreviewCaption" Classes="Hint" Text="{x:Static vm:StudyScreenViewModel.PreviewLabel}" />

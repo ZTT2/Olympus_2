@@ -79,6 +79,10 @@ public partial class JobStrip : UserControl
         JobTimeText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         // one row for the one line (empty rows would still add the row spacing), three for the full strip
         StripGrid.RowDefinitions = new RowDefinitions(compact ? "Auto" : "Auto,Auto,Auto");
+        // the one line's stage and time share the room with the progress bar (trimmed, whole in their tooltips): as Auto columns their
+        // whole text pushed Cancel past the strip's right edge, under the next column, at 1366 × 768 (review finding 2 of 6B: the hit-test)
+        StripGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*,2*,*,Auto" : "Auto,*,Auto,Auto");
+        JobStageText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         Grid.SetRowSpan(CancelJobButton, compact ? 1 : 3);
     }
 

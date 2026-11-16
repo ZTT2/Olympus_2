@@ -13,7 +13,7 @@
 
     <!-- Ribbon console (step 6.12b; mockup 2, the plan wins): the ribbon (Study · Acquire · Reconstruct · View with labelled groups;
          the Phantom tab arrives with the phantom editor, Phase 11) over the study browser left (a rail once a study is open), the viewer
-         as the hero in the ViewerSlot (the study screen moves its one viewer here) with the preview pane beside it until a
+         as the hero in the ViewerSlot (the study screen moves its one viewer here) with the preview pane in its place until a
          reconstruction exists and the job strip under them, and the side panel right with Set-up · Reconstructions · Ground truth ·
          Details: the same four tabs in every state. Focus Image hides both side columns. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
@@ -248,12 +248,14 @@
             </Panel>
 
             <Grid x:Name="CentreColumn" Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <Panel x:Name="PreviewColumn" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding Study.ShowsPreviewPane}">
+                <!-- Until a reconstruction exists the shared preview is the image (plan §3.0, review finding 3 of 6B): it fills the image area and
+                     the empty viewer is not shown; once there is one, the viewer is the hero and the preview goes. -->
+                <Panel>
+                    <Panel x:Name="PreviewArea" IsVisible="{Binding Study.ShowsPreviewPane}">
                         <panels:PreviewImageView DataContext="{Binding Study}" />
                     </Panel>
-                    <Decorator x:Name="ViewerSlot" Grid.Column="1" />
-                </Grid>
+                    <Decorator x:Name="ViewerSlot" IsVisible="{Binding !Study.ShowsPreviewPane}" />
+                </Panel>
                 <panels:JobStrip Grid.Row="1" DataContext="{Binding Study}" />
             </Grid>
 
