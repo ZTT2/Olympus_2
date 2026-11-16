@@ -121,7 +121,8 @@ internal static partial class StrengthTableGenerator
                 throw new InvalidOperationException($"a strength's target was not reached within the κ bound (κ {string.Join(" ", s.Kappa)})");
             string shape = SiemensStyleTable.BuiltIn.Family(k.Kernel.Kernel.Family)!.Shape!;
             result = new IrStrengthPoint(p.Kernel, shape, p.GridRho50LpPerCm, Round(SiemensStyleIr.EngineRho50LpPerCm(k, p.PixelMm)), p.PixelMm, probe.ImageLoops,
-                s.Kappa.Select(Round).ToArray(), s.Ratio.Select(Round).ToArray(), Round(s.RatioAtZero), Limited: probe.EngineKernel is PixelLimitedKernel);
+                s.Kappa.Select(Round).ToArray(), s.Ratio.Select(Round).ToArray(), Round(s.RatioAtZero), Limited: probe.EngineKernel is PixelLimitedKernel,
+                KernelAimRho50LpPerCm: Round(k.AimRho50LpPerCm));
             return string.Create(CultureInfo.InvariantCulture,
                 $"{p.Group.Group,-14} {p.Kernel,-5} grid {p.GridRho50LpPerCm,5:0.00} aim {k.AimRho50LpPerCm,5:0.000}{(k.Limited ? " (limited)" : "")}{(probe.EngineKernel is PixelLimitedKernel lim ? $" (pixel-limited to {lim.ReachedRho50LpPerCm:0.000})" : "")} px {p.PixelMm:0.0} x {IrStrengthFit.Rho50TimesPixel(SiemensStyleIr.EngineRho50LpPerCm(k, p.PixelMm), p.PixelMm):0.000} Ni {probe.ImageLoops,3} "
                 + $"loop {probe.LargestLoopTransfer:0.000} r0 {s.RatioAtZero:0.0000} kappa {string.Join(" ", s.Kappa.Select(v => v.ToString("0.0000", CultureInfo.InvariantCulture)))} "

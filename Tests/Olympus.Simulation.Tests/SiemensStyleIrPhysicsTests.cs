@@ -13,7 +13,8 @@ namespace Olympus.Simulation.Tests;
 /// Step 5.9b (explicit, physics tier): the iterative engine with its I-kernel on the generic unit (Realistic views and sub-rays) with
 /// Br40 calibrated to it. Phantom: a 200 mm water cylinder (closed-form chords) with a 0.1 mm wire at the isocentre (the calibrator's
 /// continuous-aperture wire sinogram), 120 kV; the noise map from 200 mAs nominal counts at 5 mm. With no prior (W = 1, β = 0):
-/// the wire MTF's ρ50 and ρ10 equal FBP-with-Br40's on the same grid within 2 % at pixel sizes 0.5, 0.8 and 1.2 mm (noise-free
+/// the wire MTF's ρ50 and ρ10 (the wire <see cref="KernelCalibrator.WireOffsetMm"/> off the axis) equal FBP's with the window the engine
+/// runs (Br40, or on 1.2 mm pixels, where ρ50 × pixel is 0.43, Br40 limited to the pixel Nyquist frequency) on the same grid within 2 % at pixel sizes 0.5, 0.8 and 1.2 mm (noise-free
 /// sinogram), and the noise SD (noisy minus noise-free image, two seeds, a 60 mm central ROI) is within 2 % of FBP's. At S1 and S5 the
 /// projector, backprojector and prior are called the same number of times. Every number goes to the test output and to
 /// %TEMP%/olympus-siemens-ir-report.txt.
@@ -70,8 +71,9 @@ public class SiemensStyleIrPhysicsTests
 
     private static MtfCurve WireMtf(float[] image, ReconstructionGrid grid)
     {
-        double centre = (grid.Matrix - 1) / 2.0;
-        return Mtf.Wire(image, grid.Matrix, grid.PixelSpacingMm, centre, centre, WireRoiRadiusMm, KernelCalibrator.WireDiameterMm);
+        double centre = (grid.Matrix - 1) / 2.0; // the wire sits KernelCalibrator.WireOffsetMm off the axis along +x (columns run along +x)
+        return Mtf.Wire(image, grid.Matrix, grid.PixelSpacingMm, centre + KernelCalibrator.WireOffsetMm / grid.PixelSpacingMm, centre, WireRoiRadiusMm,
+            KernelCalibrator.WireDiameterMm);
     }
 
     [Fact(Explicit = true)]
@@ -83,12 +85,15 @@ public class SiemensStyleIrPhysicsTests
         foreach (double px in PixelSizesMm)
         {
             ReconstructionGrid grid = GridFor(px);
-            MtfCurve fbp = WireMtf(Fbp.ReconstructMu(s.Mean, s.Geometry, s.Br40, grid, cancellationToken: Ct), grid);
+            IKernelWindow ran = SiemensStyleIr.EngineKernel(s.Br40, px); // Br40 itself, or limited to the pixel Nyquist frequency (1.2 mm: rho50 x pixel 0.43 > 0.3)
+            MtfCurve fbpA = WireMtf(Fbp.ReconstructMu(s.Mean, s.Geometry, s.Br40, grid, cancellationToken: Ct), grid);
+            MtfCurve fbp = WireMtf(PixelDrivenBackprojection.Backproject(RampFilter.Apply(FanToParallelRebinning.Rebin(s.Mean, s.Geometry, 0, Ct), ran, 0, Ct), grid, 0, null, Ct), grid);
             MtfCurve ir = WireMtf(SiemensStyleIr.ReconstructMu(s.Mean, s.Geometry, s.FanVariance, grid, s.Br40, NoPrior, cancellationToken: Ct), grid);
             double f50 = fbp.FrequencyAt(0.5), f10 = fbp.FrequencyAt(0.1), i50 = ir.FrequencyAt(0.5), i10 = ir.FrequencyAt(0.1);
             IrLoopPlan plan = SiemensStyleIr.Plan(s.Br40, grid, NoPrior);
-            double q = IterativeKernel.For(s.Br40, px, FanToParallelRebinning.Taps(s.Geometry).BinSpacingMm, plan.RawLoops).LargestQ;
-            Report($"{F(px, "0.0")} mm  {grid.Matrix}  Ni {plan.ImageLoops}  FBP {F(f50)}/{F(f10)}  IR {F(i50)}/{F(i10)}  ratio {F(i50 / f50, "0.0000")}/{F(i10 / f10, "0.0000")}  q {F(q)}");
+            double q = IterativeKernel.For(ran, px, FanToParallelRebinning.Taps(s.Geometry).BinSpacingMm, plan.RawLoops).LargestQ;
+            Report($"{F(px, "0.0")} mm  {grid.Matrix}  Ni {plan.ImageLoops}  FBP {F(f50)}/{F(f10)}  IR {F(i50)}/{F(i10)}  ratio {F(i50 / f50, "0.0000")}/{F(i10 / f10, "0.0000")}  q {F(q)}"
+                + (ReferenceEquals(ran, s.Br40) ? "" : $"  (limited window; FBP with Br40 itself {F(fbpA.FrequencyAt(0.5))}/{F(fbpA.FrequencyAt(0.1))})"));
             if (!(Math.Abs(i50 / f50 - 1.0) <= Tolerance)) failures.Add($"{px} mm rho50");
             if (!(Math.Abs(i10 / f10 - 1.0) <= Tolerance)) failures.Add($"{px} mm rho10");
         }
@@ -108,15 +113,17 @@ public class SiemensStyleIrPhysicsTests
         {
             ReconstructionGrid grid = GridFor(px);
             int[] roi = Roi(grid, NoiseRoiRadiusMm);
-            float[] fbp0 = Fbp.ReconstructMu(s.Mean, s.Geometry, s.Br40, grid, cancellationToken: Ct);
+            IKernelWindow ran = SiemensStyleIr.EngineKernel(s.Br40, px); // FBP with the window the engine runs is its beta = 0 reference
+            float[] FbpWith(Sinogram fan) => PixelDrivenBackprojection.Backproject(RampFilter.Apply(FanToParallelRebinning.Rebin(fan, s.Geometry, 0, Ct), ran, 0, Ct), grid, 0, null, Ct);
+            float[] fbp0 = FbpWith(s.Mean);
             ParallelSinogram mean = FanToParallelRebinning.Rebin(s.Mean, s.Geometry, 0, Ct);
-            float[] variance = SiemensStyleIr.NoiseVariance(s.FanVariance, s.Geometry, s.Br40, grid, 0, Ct);
+            float[] variance = SiemensStyleIr.NoiseVariance(s.FanVariance, s.Geometry, ran, grid, 0, Ct);
             float[] ir0 = SiemensStyleIr.ReconstructMu(mean, variance, grid, s.Br40, NoPrior, cancellationToken: Ct);
             double fbpSum = 0, irSum = 0;
             int n = 0;
             foreach (Sinogram sino in noisy)
             {
-                float[] fbp = Fbp.ReconstructMu(sino, s.Geometry, s.Br40, grid, cancellationToken: Ct);
+                float[] fbp = FbpWith(sino);
                 float[] ir = SiemensStyleIr.ReconstructMu(FanToParallelRebinning.Rebin(sino, s.Geometry, 0, Ct), variance, grid, s.Br40, NoPrior, cancellationToken: Ct);
                 foreach (int p in roi)
                 {

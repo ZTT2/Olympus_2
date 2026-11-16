@@ -2,14 +2,16 @@ using System.Globalization;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Ct.ReconKernels;
+using Olympus.Tools.IrStrengthCal;
 using static Olympus.Simulation.Tests.CtTestHelpers;
 
 namespace Olympus.Simulation.Tests;
 
 /// <summary>
 /// Step 5.9c acceptance (explicit, physics tier): the strength table <c>ir-strength.json</c> on the 200 mm water cylinder of
-/// <c>generic-ct-64@1</c> (Realistic views and blur, 120 kV, 5 mm). (1) Held-out grid points: two points per shape group, κ predicted by
-/// the fit of the group's other points, noise ratio within ± 0.02 of every strength's target. (2) End to end through the engine's own
+/// <c>generic-ct-64@1</c> (Realistic views and blur, 120 kV, 5 mm). (1) Held-out grid points: two points per shape group (3.97 lp/cm at
+/// 0.6 mm, unlimited; 5.43 lp/cm at 0.8 mm, limited to the pixel Nyquist frequency since the limit moved to ρ50 × pixel 0.3), κ predicted
+/// by the fit (unlimited or limited-kernel) of the group's other points, noise ratio within ± 0.02 of every strength's target. (2) End to end through the engine's own
 /// table lookup at seeds and an exposure the calibration never used (50 mAs), 0.7 mm pixels and Br48: S1 / S3 / S5 within ± 0.05 of
 /// 0.89 / 0.67 / 0.46 in each of three seed sets (S3 also against VA40's 0.57–0.85 band for iterative body kernels, reported). (3) An
 /// edited unit (aperture 1.2 mm) with no table: the one-point water check's κ scale gives S3 within 0.67 ± 0.05 at fresh seeds. (4) S5
@@ -58,15 +60,20 @@ public class IrStrengthCalibrationPhysicsTests
             double[] grid = Safire.Calibration.GridRho50LpPerCm.ToArray();
             foreach ((int rhoIndex, double px) in new[] { (2, 0.6), (4, 0.8) })
             {
-                IrStrengthPoint? held = g.Points.FirstOrDefault(p => p.GridRho50LpPerCm == grid[rhoIndex] && p.PixelMm == px && p.Excluded is null);
+                // A point the engine limits to the pixel Nyquist frequency (ρ50 × pixel above 0.3) is held out of the group's limited-kernel fit instead.
+                static bool InLimitedFit(IrStrengthPoint p) => p.Limited && Math.Abs(p.RatioAtZero - 1.0) <= StrengthTableGenerator.MaxIdentityError;
+                IrStrengthPoint? held = g.Points.FirstOrDefault(p => p.GridRho50LpPerCm == grid[rhoIndex] && p.PixelMm == px && (p.Excluded is null || InLimitedFit(p)));
                 if (held is null) { Report($"  {g.Group}: no fitted point at grid {grid[rhoIndex]} lp/cm, {px} mm"); continue; }
-                var others = g.Points.Where(p => !ReferenceEquals(p, held) && p.Excluded is null).ToList();
-                double[] Phi(IrStrengthPoint p) => IrStrengthFit.Basis(Safire.FitForm, p.Rho50TimesPixel, p.PixelMm, g.Shapes.ToList().IndexOf(p.Shape), g.Shapes.Count);
+                bool limited = InLimitedFit(held);
+                var others = g.Points.Where(p => !ReferenceEquals(p, held) && (limited ? InLimitedFit(p) : p.Excluded is null)).ToList();
+                double[] Phi(IrStrengthPoint p) => limited
+                    ? IrLimitedFit.Basis(p.PixelMm, p.Rho50TimesPixel, p.AimRho50TimesPixel, g.Shapes.ToList().IndexOf(p.Shape), g.Shapes.Count)
+                    : IrStrengthFit.Basis(Safire.FitForm, p.Rho50TimesPixel, p.PixelMm, g.Shapes.ToList().IndexOf(p.Shape), g.Shapes.Count);
                 double[] kappa = Enumerable.Range(0, Safire.Targets.Count).Select(s => Math.Exp(IrStrengthFit.Dot(
                     IrStrengthFit.Fit(others.Select(p => (Phi(p), Math.Log(p.Kappa[s] * p.ImageLoops))).ToList()), Phi(held))) / held.ImageLoops).ToArray();
                 var probe = new IrNoiseProbe(phantom, Kernel(held.Kernel, phantom.System), px, 0, Ct);
                 double[] ratio = kappa.Select(k => probe.Ratio(k, Ct)).ToArray();
-                Report($"  {g.Group,-14} {held.Kernel,-5} {F(px, "0.0")} mm  x {F(held.Rho50TimesPixel)}  kappa {List(kappa, "0.0000")}  ratio {List(ratio)}");
+                Report($"  {g.Group,-14} {held.Kernel,-5} {F(px, "0.0")} mm  x {F(held.Rho50TimesPixel)}{(limited ? " (limited fit)" : "")}  kappa {List(kappa, "0.0000")}  ratio {List(ratio)}");
                 for (int s = 0; s < ratio.Length; s++)
                 {
                     double e = Math.Abs(ratio[s] - Safire.Targets[s]);
@@ -87,25 +94,30 @@ public class IrStrengthCalibrationPhysicsTests
         KernelCalibration br48 = Kernel(EndToEndKernel, phantom.System);
         ReconstructionGrid grid = settings.GridFor(EndToEndPixelMm);
         int[] roi = IrNoiseProbe.RoiPixels(grid, settings.RoiRadiusMm);
-        float[] variance = SiemensStyleIr.NoiseVariance(phantom.FanVariance, phantom.Geometry, br48, grid, 0, Ct);
-        float[] reference = Fbp(phantom.MeanParallel, br48, grid);
+        // FBP with the window the engine runs is the ratio's reference (the table's definition): Br48 at 0.7 mm has rho50 x pixel 0.324, so
+        // the engine runs it limited to the pixel Nyquist frequency; the ratio against FBP with Br48 itself is reported beside it.
+        IKernelWindow ran = SiemensStyleIr.EngineKernel(br48, EndToEndPixelMm);
+        float[] variance = SiemensStyleIr.NoiseVariance(phantom.FanVariance, phantom.Geometry, ran, grid, 0, Ct);
+        float[] reference = Fbp(phantom.MeanParallel, ran, grid), referenceA = Fbp(phantom.MeanParallel, br48, grid);
         int[] strengths = [1, 3, 5];
-        Report($"5.9c end to end: {EndToEndKernel} ({KernelCalibrator.Describe(br48)}), {EndToEndPixelMm} mm, {EndToEndMAs} mAs, seeds from {EndToEndFirstSeed}: "
+        Report($"5.9c end to end: {EndToEndKernel} ({KernelCalibrator.Describe(br48)}{(ReferenceEquals(ran, br48) ? "" : "; run limited to the pixel Nyquist frequency")}), {EndToEndPixelMm} mm, {EndToEndMAs} mAs, seeds from {EndToEndFirstSeed}: "
             + $"set, FBP SD HU, ratio S1 S3 S5 (table {IrStrengthTable.BuiltIn.KeyAtVersion}, kappa {List(strengths.Select(s => new SiemensStyleIrSettings(s).EffectiveKappa(br48, EndToEndPixelMm)), "0.0000")})");
         var failures = new List<string>();
         for (int set = 0; set < SeedSets; set++)
         {
-            double fbp = 0.0;
+            double fbp = 0.0, fbpA = 0.0;
             var ir = new double[strengths.Length];
             for (int k = set * SeedsPerSet; k < (set + 1) * SeedsPerSet; k++)
             {
-                fbp += SumSquares(Fbp(phantom.Noisy[k], br48, grid), reference, roi);
+                fbp += SumSquares(Fbp(phantom.Noisy[k], ran, grid), reference, roi);
+                fbpA += SumSquares(Fbp(phantom.Noisy[k], br48, grid), referenceA, roi);
                 for (int i = 0; i < strengths.Length; i++)
                     ir[i] += SumSquares(SiemensStyleIr.ReconstructMu(phantom.Noisy[k], variance, grid, br48, new SiemensStyleIrSettings(strengths[i]), cancellationToken: Ct), reference, roi);
             }
             double[] ratio = ir.Select(v => Math.Sqrt(v / fbp)).ToArray();
             double fbpSd = Math.Sqrt(fbp / (roi.Length * SeedsPerSet)) * phantom.HuPerMu;
-            Report($"  set {set + 1}: FBP SD {F(fbpSd, "0.00")} HU  ratio {List(ratio)}  S3 inside VA40 0.57-0.85: {ratio[1] >= Va40IterativeLow && ratio[1] <= Va40IterativeHigh}");
+            Report($"  set {set + 1}: FBP SD {F(fbpSd, "0.00")} HU  ratio {List(ratio)}  S3 inside VA40 0.57-0.85: {ratio[1] >= Va40IterativeLow && ratio[1] <= Va40IterativeHigh}"
+                + $"  (against FBP with {EndToEndKernel} itself: {List(ir.Select(v => Math.Sqrt(v / fbpA)))})");
             for (int i = 0; i < strengths.Length; i++)
                 if (!(Math.Abs(ratio[i] - Safire.Targets[strengths[i] - 1]) <= EndToEndTolerance)) failures.Add($"set {set + 1} S{strengths[i]}: {F(ratio[i])}");
         }

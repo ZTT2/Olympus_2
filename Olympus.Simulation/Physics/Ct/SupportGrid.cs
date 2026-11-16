@@ -73,9 +73,30 @@ public static class SupportGrid
         ParallelSinogram data = FanToParallelRebinning.Rebin(fanSubSlices, geometry, maxThreads, cancellationToken);
         ParallelSinogram parallelVariance = FanToParallelRebinning.Rebin(fanVariance, geometry, maxThreads, cancellationToken);
         ReconstructionGrid support = For(data, field);
-        float[] variance = SiemensStyleIr.NoiseVariance(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, maxThreads, cancellationToken);
+        float[] variance = SliceNoiseVariance(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, subSlicesPerSlice, maxThreads, cancellationToken);
         float[] weights = SiemensStyleIr.AdmireRayWeights(data, parallelVariance);
         float[] image = SiemensStyleIr.ReconstructAdmireMu(data, variance, weights, support, kernel, settings, subSlicesPerSlice, table, maxThreads, null, cancellationToken);
         return ReferenceEquals(support, field) ? image : Crop(image, support, field, data.RowZMm.Count / subSlicesPerSlice);
+    }
+
+    /// <summary>
+    /// The sub-slices' noise map, once per output slice on the 4× coarser grid (addendum §2.6, gated in 5.9i: the S3 noise ratio moved by
+    /// less than 0.0001 and the map took 3.8 s instead of 22.4 s for four sub-slices): each slice's sub-slice ray variances are averaged
+    /// into one row, mapped (<see cref="SiemensStyleIr.NoiseVarianceCoarse"/>) and the map is used for every sub-slice of the slice.
+    /// </summary>
+    internal static float[] SliceNoiseVariance(Sinogram fanVariance, FanBeamGeometry geometry, IKernelWindow kernelA, ReconstructionGrid grid, int subSlicesPerSlice,
+        int maxThreads, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fanVariance);
+        ArgumentNullException.ThrowIfNull(grid);
+        int rowLength = fanVariance.Views * fanVariance.Channels, rows = fanVariance.Values.Length / rowLength, slices = rows / subSlicesPerSlice, pixels = grid.Matrix * grid.Matrix;
+        if (subSlicesPerSlice < 1 || rows % subSlicesPerSlice != 0) throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, "The sub-slices must split into whole slices.");
+        var perSlice = new Sinogram(Enumerable.Range(0, slices).Select(s => (double)s).ToArray(), fanVariance.Views, fanVariance.Channels);
+        for (int r = 0; r < rows; r++)
+            for (int i = 0; i < rowLength; i++) perSlice.Values[(long)(r / subSlicesPerSlice) * rowLength + i] += fanVariance.Values[(long)r * rowLength + i] / subSlicesPerSlice;
+        float[] maps = SiemensStyleIr.NoiseVarianceCoarse(perSlice, geometry, kernelA, grid, maxThreads, cancellationToken);
+        var variance = new float[(long)rows * pixels];
+        for (int r = 0; r < rows; r++) Array.Copy(maps, (long)(r / subSlicesPerSlice) * pixels, variance, (long)r * pixels, pixels);
+        return variance;
     }
 }

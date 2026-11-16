@@ -55,7 +55,8 @@ public sealed record IrStrengthTable(int SchemaVersion, string Key, int Version,
         double rho50 = SiemensStyleIr.EngineRho50LpPerCm(kernel, pixelSpacingMm);
         int ni = imageLoops ?? SiemensStyleIr.ImageLoopsFor(rho50, pixelSpacingMm, p.Calibration.RawLoops);
         if (group.Limited is { } limited && SiemensStyleIr.EngineKernel(kernel, pixelSpacingMm) is PixelLimitedKernel)
-            return limited.Kappa(pixelSpacingMm, shape, group.Shapes.Count, ni, strength);
+            return limited.Kappa(pixelSpacingMm, IrStrengthFit.Rho50TimesPixel(rho50, pixelSpacingMm), IrStrengthFit.Rho50TimesPixel(kernel.AimRho50LpPerCm, pixelSpacingMm),
+                shape, group.Shapes.Count, ni, strength);
         return group.Kappa(IrStrengthFit.Rho50TimesPixel(rho50, pixelSpacingMm), pixelSpacingMm, shape, ni, strength, p.FitForm, p.Calibration.RawLoops);
     }
 
@@ -124,8 +125,9 @@ public sealed record IrStrengthProfileTable(IrProfile Profile, IReadOnlyList<dou
 /// <param name="Coefficients">Per strength S1–S5, the coefficients of ln(κ·Ni) in the fit's basis.</param>
 /// <param name="Points">The calibration grid points.</param>
 /// <param name="Limited">
-/// The fit for kernels the engine limits to the pixel Nyquist frequency (<see cref="PixelLimitedKernel"/>): their κ·Ni lies 10–20 % above
-/// the unlimited kernels' at the same ρ50 × pixel (5.9b follow-up), so they get their own; null when the grid has none.
+/// The fit for kernels the engine limits to the pixel Nyquist frequency (<see cref="PixelLimitedKernel"/>, ρ50 × pixel above 0.3): their
+/// κ·Ni depends on how much of the kernel's band the taper cuts as well as on the window's ρ50 × pixel (5.9b follow-up), so they get their
+/// own (<see cref="IrLimitedFit"/>); null when the grid has none.
 /// </param>
 public sealed record IrStrengthGroup(string Group, IReadOnlyList<string> Shapes, double MinRho50TimesPixel, double MaxRho50TimesPixel,
     IReadOnlyList<IReadOnlyList<double>> Coefficients, IReadOnlyList<IrStrengthPoint> Points, IrLimitedFit? Limited = null)
@@ -167,43 +169,64 @@ public sealed record IrStrengthGroup(string Group, IReadOnlyList<string> Shapes,
 }
 
 /// <summary>
-/// The fit of a group's pixel-limited kernels: ln(κ·Ni) = c0 + c1·v (+ one offset per shape after the group's first), v = ln(pixel/0.7 mm),
-/// with the pixel clamped to the limited points' span. Their ρ50 × pixel sits near 0.42–0.45 whatever the kernel (the window ends at the
-/// pixel Nyquist frequency), so the pixel size alone carries them.
+/// The fit of a group's pixel-limited kernels: ln(κ·Ni) = c0 + c1·v + c2·v² + c3·e + c4·g + c5·g·v (+ one offset per shape after the
+/// group's first), v = ln(pixel/0.7 mm), e = ln(x/0.32) with x the limited window's ρ50 × pixel, g = ln(x_aim/0.32) with x_aim the
+/// kernel's own aim ρ50 × pixel; each clamped to the limited points' span. With the limit at ρ50 × pixel 0.3 the limited windows' x runs
+/// from 0.3 (barely limited, the taper above the kernel's ρ50) to 0.45 (the taper sets the shape), and kernels of the same x differ by how
+/// much of their band the taper cuts (their aim): the former pixel-only form (c0 + c1·v) missed held-out points by up to 0.13 in noise
+/// ratio, this one by 0.014–0.07 (5.9c after the rebase, SAFIRE-style; the lung shape's points are the least regular).
 /// </summary>
 /// <param name="MinPixelMm">Smallest pixel of the limited points, mm.</param>
 /// <param name="MaxPixelMm">Largest pixel of the limited points, mm.</param>
 /// <param name="Coefficients">Per strength S1–S5, the coefficients.</param>
-public sealed record IrLimitedFit(double MinPixelMm, double MaxPixelMm, IReadOnlyList<IReadOnlyList<double>> Coefficients)
+/// <param name="MinRho50TimesPixel">Smallest limited-window ρ50 × pixel of the points.</param>
+/// <param name="MaxRho50TimesPixel">Largest limited-window ρ50 × pixel of the points.</param>
+/// <param name="MinAimRho50TimesPixel">Smallest aim ρ50 × pixel of the points.</param>
+/// <param name="MaxAimRho50TimesPixel">Largest aim ρ50 × pixel of the points.</param>
+public sealed record IrLimitedFit(double MinPixelMm, double MaxPixelMm, IReadOnlyList<IReadOnlyList<double>> Coefficients,
+    double MinRho50TimesPixel, double MaxRho50TimesPixel, double MinAimRho50TimesPixel, double MaxAimRho50TimesPixel)
 {
-    /// <summary>Basis functions before the shape offsets (1 and v).</summary>
-    public const int BaseSize = 2;
+    /// <summary>Basis functions before the shape offsets (1, v, v², e, g, g·v).</summary>
+    public const int BaseSize = 6;
 
-    /// <summary>The basis at pixel <paramref name="pixelMm"/> (clamped by the caller) for shape <paramref name="shapeIndex"/> of <paramref name="shapes"/>.</summary>
-    public static double[] Basis(double pixelMm, int shapeIndex, int shapes)
+    /// <summary>
+    /// The basis at pixel <paramref name="pixelMm"/>, limited-window ρ50 × pixel <paramref name="x"/> and aim ρ50 × pixel
+    /// <paramref name="aimX"/> (clamped by the caller) for shape <paramref name="shapeIndex"/> of <paramref name="shapes"/>.
+    /// </summary>
+    public static double[] Basis(double pixelMm, double x, double aimX, int shapeIndex, int shapes)
     {
         var phi = new double[BaseSize + Math.Max(0, shapes - 1)];
+        double v = Math.Log(pixelMm / IrStrengthFit.ReferencePixelMm), g = Math.Log(aimX / IrStrengthFit.ReferenceX);
         phi[0] = 1.0;
-        phi[1] = Math.Log(pixelMm / IrStrengthFit.ReferencePixelMm);
+        phi[1] = v;
+        phi[2] = v * v;
+        phi[3] = Math.Log(x / IrStrengthFit.ReferenceX);
+        phi[4] = g;
+        phi[5] = g * v;
         if (shapeIndex > 0) phi[BaseSize + shapeIndex - 1] = 1.0;
         return phi;
     }
 
-    /// <summary>κ of <paramref name="strength"/> on pixels of <paramref name="pixelMm"/> with <paramref name="imageLoops"/> image loops.</summary>
-    public double Kappa(double pixelMm, int shapeIndex, int shapes, int imageLoops, int strength)
+    /// <summary>
+    /// κ of <paramref name="strength"/> on pixels of <paramref name="pixelMm"/> for a kernel whose limited window reaches ρ50 × pixel
+    /// <paramref name="x"/> and whose aim is <paramref name="aimX"/>, with <paramref name="imageLoops"/> image loops.
+    /// </summary>
+    public double Kappa(double pixelMm, double x, double aimX, int shapeIndex, int shapes, int imageLoops, int strength)
     {
         if (strength is < SiemensStyleIrSettings.MinStrength or > SiemensStyleIrSettings.MaxStrength)
             throw new ArgumentOutOfRangeException(nameof(strength), strength, "Strength must lie in 1–5.");
         if (imageLoops < 1) throw new ArgumentOutOfRangeException(nameof(imageLoops), imageLoops, "At least one image loop.");
-        double[] phi = Basis(Math.Clamp(pixelMm, MinPixelMm, MaxPixelMm), shapeIndex, shapes);
+        double[] phi = Basis(Math.Clamp(pixelMm, MinPixelMm, MaxPixelMm), Math.Clamp(x, MinRho50TimesPixel, MaxRho50TimesPixel),
+            Math.Clamp(aimX, MinAimRho50TimesPixel, MaxAimRho50TimesPixel), shapeIndex, shapes);
         return Math.Exp(IrStrengthFit.Dot(Coefficients[strength - SiemensStyleIrSettings.MinStrength], phi)) / imageLoops;
     }
 
     internal void Validate(string what, string group, int shapes)
     {
         int n = BaseSize + Math.Max(0, shapes - 1);
-        if (Coefficients.Count != SiemensStyleIrSettings.MaxStrength || Coefficients.Any(c => c.Count != n || c.Any(v => !double.IsFinite(v))) || !(MinPixelMm > 0 && MaxPixelMm >= MinPixelMm))
-            throw new InvalidDataException($"The {what}'s group '{group}' needs a limited-kernel fit of {n} finite coefficients per strength over a pixel span.");
+        if (Coefficients.Count != SiemensStyleIrSettings.MaxStrength || Coefficients.Any(c => c.Count != n || c.Any(v => !double.IsFinite(v))) || !(MinPixelMm > 0 && MaxPixelMm >= MinPixelMm)
+            || !(MinRho50TimesPixel > 0 && MaxRho50TimesPixel >= MinRho50TimesPixel) || !(MinAimRho50TimesPixel > 0 && MaxAimRho50TimesPixel >= MinAimRho50TimesPixel))
+            throw new InvalidDataException($"The {what}'s group '{group}' needs a limited-kernel fit of {n} finite coefficients per strength over pixel, rho50 x pixel and aim spans.");
     }
 }
 
@@ -225,12 +248,17 @@ public sealed record IrLimitedFit(double MinPixelMm, double MaxPixelMm, IReadOnl
 /// <param name="RatioAtZero">Noise SD over FBP's with no prior (the engine's β = 0 identity on this kernel and pixel size).</param>
 /// <param name="Excluded">Why the fit leaves the point out (null when it is fitted).</param>
 /// <param name="Limited">True when the engine ran the kernel limited to the pixel Nyquist frequency (the point enters <see cref="IrStrengthGroup.Limited"/>).</param>
+/// <param name="KernelAimRho50LpPerCm">The kernel's own aim ρ50 on the unit before any pixel limit (lp/cm; the limited-kernel fit's aim term); null in a table written before it was kept.</param>
 public sealed record IrStrengthPoint(string Kernel, string Shape, double GridRho50LpPerCm, double AimRho50LpPerCm, double PixelMm, int ImageLoops,
-    IReadOnlyList<double> Kappa, IReadOnlyList<double> Ratio, double RatioAtZero, string? Excluded = null, bool Limited = false)
+    IReadOnlyList<double> Kappa, IReadOnlyList<double> Ratio, double RatioAtZero, string? Excluded = null, bool Limited = false, double? KernelAimRho50LpPerCm = null)
 {
     /// <summary>ρ50 × pixel (cycles/mm × mm).</summary>
     [JsonIgnore]
     public double Rho50TimesPixel => IrStrengthFit.Rho50TimesPixel(AimRho50LpPerCm, PixelMm);
+
+    /// <summary>The kernel's aim ρ50 × pixel (its own, before a pixel limit; the window's when the aim was not kept).</summary>
+    [JsonIgnore]
+    public double AimRho50TimesPixel => IrStrengthFit.Rho50TimesPixel(KernelAimRho50LpPerCm ?? AimRho50LpPerCm, PixelMm);
 }
 
 /// <summary>The fit's leave-one-out check for a group: each fitted point's κ predicted from the others, turned into a noise ratio on that point's own solved curve.</summary>

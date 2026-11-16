@@ -23,6 +23,16 @@ public static class IrStrengthFit
     /// <summary>Basis functions of <see cref="CubicInXQuadraticInPixel"/> before the shape offsets.</summary>
     private const int CubicBase = 8;
 
+    /// <summary>
+    /// ln(κ·Ni) = c0 + c1·u + c2·u² + c3·v + c4·u·v + c5·v² (+ one offset per shape after a group's first). With the pixel limit at ρ50 ×
+    /// pixel 0.3 (5.9b follow-up) the unlimited points span u over 0.12–0.3 with only 12–14 points per group, and the cubic overfitted
+    /// (leave-one-out 0.017–0.035 in noise ratio against 0.006–0.032 for this form, SAFIRE-style).
+    /// </summary>
+    public const string QuadraticInXAndPixel = "ln-kappa-ni-quadratic-x-pixel@1";
+
+    /// <summary>Basis functions of <see cref="QuadraticInXAndPixel"/> before the shape offsets.</summary>
+    private const int QuadraticBase = 6;
+
     /// <summary>ρ50 × pixel (cycles/mm × mm) of ρ50 in lp/cm and a pixel in mm.</summary>
     public static double Rho50TimesPixel(double rho50LpPerCm, double pixelMm) => rho50LpPerCm / FbpKernel.MmPerCm * pixelMm;
 
@@ -30,6 +40,7 @@ public static class IrStrengthFit
     public static int BasisSize(string form, int shapes) => form switch
     {
         CubicInXQuadraticInPixel => CubicBase + Math.Max(0, shapes - 1),
+        QuadraticInXAndPixel => QuadraticBase + Math.Max(0, shapes - 1),
         _ => throw new InvalidDataException($"Unknown strength fit form '{form}'."),
     };
 
@@ -43,6 +54,14 @@ public static class IrStrengthFit
         phi[0] = 1.0;
         phi[1] = u;
         phi[2] = u * u;
+        if (form == QuadraticInXAndPixel)
+        {
+            phi[3] = v;
+            phi[4] = u * v;
+            phi[5] = v * v;
+            if (shapeIndex > 0) phi[QuadraticBase + shapeIndex - 1] = 1.0;
+            return phi;
+        }
         phi[3] = u * u * u;
         phi[4] = v;
         phi[5] = u * v;

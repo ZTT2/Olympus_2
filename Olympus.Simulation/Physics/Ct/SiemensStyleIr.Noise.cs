@@ -37,6 +37,44 @@ public static partial class SiemensStyleIr
     }
 
     /// <summary>
+    /// The efficiency measure of addendum §2.6 (gated in 5.9i): the map is computed on a grid <see cref="CoarseNoiseMapFactor"/>× coarser
+    /// (the same centre, pixels that much larger, one extra coarse pixel each side) and interpolated bilinearly onto <paramref name="grid"/>.
+    /// The map is smooth (FBP's variance at a point, a property of the rays through it, not of the pixel size), so the interpolation is
+    /// within the gate's 0.01 in noise ratio. Floored per slice like <see cref="NoiseVariance"/>.
+    /// </summary>
+    public static float[] NoiseVarianceCoarse(Sinogram fanVariance, FanBeamGeometry geometry, IKernelWindow kernelA, ReconstructionGrid grid, int maxThreads = 0,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        int f = CoarseNoiseMapFactor, m = grid.Matrix;
+        var coarse = new ReconstructionGrid((m + f - 1) / f + 2, grid.PixelSpacingMm * f, grid.CentreXMm, grid.CentreYMm);
+        float[] small = NoiseVariance(fanVariance, geometry, kernelA, coarse, maxThreads, cancellationToken);
+        int n = coarse.Matrix, slices = small.Length / (n * n);
+        var map = new float[(long)slices * m * m];
+        for (int s = 0; s < slices; s++)
+            for (int row = 0; row < m; row++)
+            {
+                double v = Math.Clamp((grid.Y(row) - coarse.Y(0)) / coarse.PixelSpacingMm, 0.0, n - 1.0);
+                int r0 = Math.Min((int)v, n - 2);
+                double tv = v - r0;
+                for (int col = 0; col < m; col++)
+                {
+                    double u = Math.Clamp((grid.X(col) - coarse.X(0)) / coarse.PixelSpacingMm, 0.0, n - 1.0);
+                    int c0 = Math.Min((int)u, n - 2);
+                    double tu = u - c0;
+                    long b = ((long)s * n + r0) * n + c0;
+                    double top = (1 - tu) * small[b] + tu * small[b + 1], bottom = (1 - tu) * small[b + n] + tu * small[b + n + 1];
+                    map[((long)s * m + row) * m + col] = (float)((1 - tv) * top + tv * bottom);
+                }
+            }
+        FloorVariance(map, m * m);
+        return map;
+    }
+
+    /// <summary>How much coarser <see cref="NoiseVarianceCoarse"/>'s grid is (addendum §2.6: 4×).</summary>
+    public const int CoarseNoiseMapFactor = 4;
+
+    /// <summary>
     /// Raises every value of each slice of <paramref name="variance"/> to at least <see cref="VarianceFloorFraction"/> × the slice's median
     /// positive value (non-finite values too). Throws when a slice has no positive value.
     /// </summary>

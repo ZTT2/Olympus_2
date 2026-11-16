@@ -26,7 +26,7 @@ public class IrStrengthTableTests
     {
         Assert.Equal("ir-strength@1", Table.KeyAtVersion);
         Assert.Equal([0.89, 0.78, 0.67, 0.56, 0.46], Safire.Targets);
-        Assert.Equal(IrStrengthFit.CubicInXQuadraticInPixel, Safire.FitForm);
+        Assert.Equal(IrStrengthFit.QuadraticInXAndPixel, Safire.FitForm);
         Assert.Equal(["fine-noise", "lung", "quantitative", "regular", "vascular"], Safire.Groups.SelectMany(g => g.Shapes).Order(StringComparer.Ordinal));
         Assert.Equal(SimulationJson.Write(IrCalibrationSettings.Default), SimulationJson.Write(Safire.Calibration));
     }
@@ -107,8 +107,10 @@ public class IrStrengthTableTests
         Assert.NotNull(g.Limited);
         Assert.Contains(g.Points, p => p.Limited && p.Kernel == "Br64" && p.PixelMm == 1.0);
         int ni = SiemensStyleIr.ImageLoopsFor(SiemensStyleIr.EngineRho50LpPerCm(br64, 0.9), 0.9, SiemensStyleIrSettings.DefaultRawLoops);
-        Assert.Equal(g.Limited!.Kappa(0.9, 0, 1, ni, 3), Table.Kappa(IrProfile.SafireStyle, br64, 0.9, 3), 12);
-        Assert.Equal(g.Limited.Kappa(g.Limited.MaxPixelMm, 0, 1, ni, 3), g.Limited.Kappa(2.0, 0, 1, ni, 3), 12); // clamped to its pixel span
+        double x = IrStrengthFit.Rho50TimesPixel(SiemensStyleIr.EngineRho50LpPerCm(br64, 0.9), 0.9), aim = IrStrengthFit.Rho50TimesPixel(br64.AimRho50LpPerCm, 0.9);
+        Assert.Equal(g.Limited!.Kappa(0.9, x, aim, 0, 1, ni, 3), Table.Kappa(IrProfile.SafireStyle, br64, 0.9, 3), 12);
+        Assert.Equal(g.Limited.Kappa(g.Limited.MaxPixelMm, x, aim, 0, 1, ni, 3), g.Limited.Kappa(2.0, x, aim, 0, 1, ni, 3), 12); // clamped to its pixel span
+        Assert.Equal(g.Limited.Kappa(0.9, x, g.Limited.MaxAimRho50TimesPixel, 0, 1, ni, 3), g.Limited.Kappa(0.9, x, 5.0, 0, 1, ni, 3), 12); // and its aim span
     }
 
     [Fact]

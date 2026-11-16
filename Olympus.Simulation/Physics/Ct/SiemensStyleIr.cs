@@ -170,7 +170,7 @@ public static partial class SiemensStyleIr
         settings.Validate();
         ParallelSinogram parallel = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
         progress?.Report(RebinShare);
-        float[] variance = NoiseVariance(fanVariance, geometry, EngineKernel(kernel, grid.PixelSpacingMm), grid, maxThreads, cancellationToken);
+        float[] variance = NoiseVarianceCoarse(fanVariance, geometry, EngineKernel(kernel, grid.PixelSpacingMm), grid, maxThreads, cancellationToken); // addendum §2.6, gated in 5.9i
         progress?.Report(RebinShare + NoiseShare);
         IProgress<double>? inner = progress is null ? null : new ScaledProgress(progress, RebinShare + NoiseShare, 1.0 - RebinShare - NoiseShare);
         return ReconstructMu(parallel, variance, grid, kernel, settings, maxThreads, inner, cancellationToken);

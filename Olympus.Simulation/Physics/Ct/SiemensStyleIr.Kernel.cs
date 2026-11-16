@@ -8,7 +8,8 @@ public static partial class SiemensStyleIr
 {
     /// <summary>
     /// The window the engine runs (and FBP is its β = 0 reference) for <paramref name="kernel"/> on pixels of <paramref name="pixelMm"/>:
-    /// the kernel, or where its ρ50 lies above the pixel Nyquist frequency, the kernel limited to it (<see cref="PixelLimitedKernel"/>).
+    /// the kernel, or where its ρ50 × pixel exceeds <see cref="PixelLimitedKernel.MaxRho50TimesPixel"/>, the kernel limited to the pixel
+    /// Nyquist frequency (<see cref="PixelLimitedKernel"/>).
     /// </summary>
     public static IKernelWindow EngineKernel(KernelCalibration kernel, double pixelMm) => PixelLimitedKernel.For(kernel, pixelMm);
 
