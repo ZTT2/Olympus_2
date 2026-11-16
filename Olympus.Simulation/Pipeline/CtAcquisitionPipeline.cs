@@ -183,7 +183,8 @@ public sealed partial class CtAcquisitionPipeline
             // correction does not depend on the field of view
             ReconstructionGrid segmentation = BoneSegmentationGrid(run);
             float[] firstPass = ReconstructMu(run, corrected, segmentation, new ScaledProgress(progress, 0.0, 0.3));
-            if (run.BoneBhc().Apply(corrected, firstPass, segmentation, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected) final = boneCorrected;
+            run.BoneLengths = run.BoneBhc().BoneLengths(firstPass, segmentation, run.Geometry, corrected.RowZMm, calibration, run.CancellationToken);
+            if (run.BoneLengths is { } boneMm) final = run.BoneBhc().Apply(corrected, boneMm, run.CancellationToken);
             last = new ScaledProgress(progress, 0.3, 0.7);
         }
         float[] values = IsIterative(request.Recipe) ? ReconstructIterative(run, final, grid, last) : ReconstructMu(run, final, grid, last);

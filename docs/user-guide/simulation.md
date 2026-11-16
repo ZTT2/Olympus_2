@@ -27,10 +27,14 @@ Muti et al. 2023 for ADMIRE); 2 and 4 are in between. Things to know:
   pixels, the comparison is FBP with that limited kernel, and the image says so.
 - ADMIRE-style gives less noise at the edges of the object than SAFIRE-style. It does not reduce
   streaks. It smooths over thin 1.25 mm slices and combines them, so the slice thickness must be a
-  whole number of 1.25 mm (1.25, 2.5, 3.75, 5 mm and so on).
+  whole number of 1.25 mm (1.25, 2.5, 3.75, 5, 10 mm and so on). Each slice is reconstructed on its
+  own, so a slice looks the same whether you reconstruct it alone or in a series.
 - The Preview recipe runs a quick 2D version for both ("IR preview (2D)").
-- On a simulated unit the strengths were not set up for, Olympus first checks the strength on a
-  water cylinder ("Check strength") and adjusts it. This runs once per unit, kernel and pixel size.
+- The strengths were set up on one simulated unit for 0.4–1.0 mm pixels and, for ADMIRE-style, 5 mm
+  slices. Outside that (another unit, smaller or larger pixels, another ADMIRE-style slice
+  thickness, or a sharp kernel such as Br64 on 0.4 mm pixels with SAFIRE-style), Olympus first
+  checks the strength on a water cylinder ("Check strength") and adjusts it, and records that with the result.
+  The check runs once per unit, kernel, pixel size and slice thickness, and is kept when you restart.
 - Saved images name the method in the series description (for example "Br40 S3 SAFIRE-style") and
   show it as "SAFIRE-style 3" in the corner text, next to the kernel.
 - Noise in a real phantom also depends on its texture and the dose, so the ratio you measure there

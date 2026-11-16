@@ -1,3 +1,4 @@
+using System.Globalization;
 using Olympus.Simulation.Physics.Ct.ReconKernels;
 
 namespace Olympus.Simulation.Physics.Ct;
@@ -217,8 +218,16 @@ public static class IrStrengthCalibration
     /// <see cref="WaterCheckStrength"/>'s target with <paramref name="kernel"/> (calibrated to that unit) at <paramref name="pixelMm"/>, and
     /// returns its ratio to the table's κ: the <see cref="SiemensStyleIrSettings.KappaScale"/> for every strength on that unit.
     /// </summary>
+    /// <param name="phantom">The cylinder on the unit (ADMIRE-style: <see cref="AdmireNoiseProbe.Phantom"/> for the slice's sub-slices).</param>
+    /// <param name="kernel">The kernel, calibrated to that unit.</param>
+    /// <param name="pixelMm">The pixel size, mm.</param>
+    /// <param name="table">The strength table (the built-in one when null).</param>
+    /// <param name="profile">The profile.</param>
+    /// <param name="maxThreads">Threads per operator call (0: all).</param>
+    /// <param name="cancellationToken">Cancels the probe runs.</param>
+    /// <param name="subSlicesPerSlice">ADMIRE-style: sub-slices per final slice (the table entry's when null; another count is checked here, 5B review finding 2).</param>
     public static IrWaterCheckResult WaterCheck(IrWaterPhantom phantom, KernelCalibration kernel, double pixelMm, IrStrengthTable? table = null,
-        IrProfile profile = IrProfile.SafireStyle, int maxThreads = 0, CancellationToken cancellationToken = default)
+        IrProfile profile = IrProfile.SafireStyle, int maxThreads = 0, CancellationToken cancellationToken = default, int? subSlicesPerSlice = null)
     {
         ArgumentNullException.ThrowIfNull(phantom);
         IrStrengthTable t = table ?? IrStrengthTable.BuiltIn;
@@ -227,24 +236,42 @@ public static class IrStrengthCalibration
         double target = p.Targets[WaterCheckStrength - SiemensStyleIrSettings.MinStrength];
         // ADMIRE-style needs the sub-slice phantom (AdmireNoiseProbe.Phantom) and its own probe (5.9b3).
         IIrNoiseProbe probe = profile == IrProfile.AdmireStyle
-            ? new AdmireNoiseProbe(phantom, kernel, pixelMm, p.SubSlicesCombined, maxThreads, cancellationToken)
+            ? new AdmireNoiseProbe(phantom, kernel, pixelMm, subSlicesPerSlice ?? p.SubSlicesCombined, maxThreads, cancellationToken)
             : new IrNoiseProbe(phantom, kernel, pixelMm, maxThreads, cancellationToken);
-        double atTable = probe.Ratio(tableKappa, cancellationToken);
-        // Bracket around the table's κ, then the same bisection as the grid.
+        return WaterCheck(probe, tableKappa, target, phantom.Settings.Bisections, cancellationToken);
+    }
+
+    /// <summary>
+    /// The water check's solve on <paramref name="probe"/>: κ meeting <paramref name="target"/> by bracketing from
+    /// <paramref name="tableKappa"/> (the upper bracket grows by <see cref="BracketGrowth"/> up to the κ bound, as <see cref="Solve"/>'s;
+    /// 5B review finding 4: it gave up after one step), <paramref name="bisections"/> bisection steps and the final interpolation.
+    /// </summary>
+    internal static IrWaterCheckResult WaterCheck(IIrNoiseProbe probe, double tableKappa, double target, int bisections, CancellationToken cancellationToken)
+    {
+        if (!(tableKappa > 0.0)) throw new ArgumentOutOfRangeException(nameof(tableKappa), tableKappa, "The table's κ must be positive.");
+        double start = Math.Min(probe.MaxKappa, tableKappa), atTable = probe.Ratio(start, cancellationToken);
         double lo, rLo, hi, rHi;
         if (atTable > target)
         {
-            (lo, rLo) = (tableKappa, atTable);
-            hi = Math.Min(probe.MaxKappa, tableKappa * BracketGrowth);
+            (lo, rLo) = (start, atTable);
+            hi = Math.Min(probe.MaxKappa, start * BracketGrowth);
             rHi = probe.Ratio(hi, cancellationToken);
-            if (rHi > target) throw new InvalidOperationException($"The water check could not reach S{WaterCheckStrength}'s target {target} within the κ bound.");
+            while (rHi > target && hi < probe.MaxKappa)
+            {
+                (lo, rLo) = (hi, rHi);
+                hi = Math.Min(probe.MaxKappa, hi * BracketGrowth);
+                rHi = probe.Ratio(hi, cancellationToken);
+            }
+            if (rHi > target)
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,
+                    $"The water check could not reach S{WaterCheckStrength}'s noise ratio {target:0.00}: at the κ bound {probe.MaxKappa:0.###} the ratio is still {rHi:0.000} (the table's κ {tableKappa:0.####} gave {atTable:0.000})."));
         }
         else
         {
-            (hi, rHi) = (tableKappa, atTable);
+            (hi, rHi) = (start, atTable);
             (lo, rLo) = (0.0, probe.Ratio(0.0, cancellationToken));
         }
-        for (int i = 0; i < phantom.Settings.Bisections; i++)
+        for (int i = 0; i < bisections; i++)
         {
             double mid = 0.5 * (lo + hi), r = probe.Ratio(mid, cancellationToken);
             if (r > target) (lo, rLo) = (mid, r);
@@ -253,5 +280,19 @@ public static class IrStrengthCalibration
         double k = rLo > rHi ? lo + (rLo - target) / (rLo - rHi) * (hi - lo) : 0.5 * (lo + hi);
         double atSolved = probe.Ratio(k, cancellationToken);
         return new IrWaterCheckResult(k / tableKappa, tableKappa, k, atTable, atSolved, probe.Trials);
+    }
+
+    /// <summary>
+    /// The note an iterative result carries when the water check set its strength on the unit the table was made on (for Details), e.g.
+    /// "Strength set by a water check for this kernel and pixel size"; null when the table served it directly or only the unit differs
+    /// (the record's <c>TableCalibratedForUnit</c> says that).
+    /// </summary>
+    public static string? CheckNote(IrStrengthCheck check)
+    {
+        var parts = new List<string>();
+        if (check.HasFlag(IrStrengthCheck.KernelAndPixel)) parts.Add("kernel and pixel size");
+        else if (check.HasFlag(IrStrengthCheck.PixelSize)) parts.Add("pixel size");
+        if (check.HasFlag(IrStrengthCheck.SubSlices)) parts.Add("slice thickness");
+        return parts.Count == 0 ? null : "Strength set by a water check for this " + string.Join(" and ", parts);
     }
 }

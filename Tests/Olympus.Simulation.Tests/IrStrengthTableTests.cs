@@ -99,6 +99,44 @@ public class IrStrengthTableTests
             p.Limited || p.Rho50TimesPixel > StrengthTableGenerator.MaxFittedRho50TimesPixel || Math.Abs(p.RatioAtZero - 1) > StrengthTableGenerator.MaxIdentityError));
     }
 
+    [Theory]
+    [InlineData("Br40", 0.25, 0.4)]
+    [InlineData("Br64", 0.25, 0.4)]
+    [InlineData("Br32", 1.02, 1.0)] // above 1.03 mm every kernel is pixel-limited (its own fit, already held at its span)
+    public void Outside_the_calibrated_pixels_the_fits_pixel_term_is_held_at_the_span(string kernel, double px, double held)
+    {
+        KernelCalibration k = Analytic(kernel);
+        (IrStrengthGroup g, int shape) = Safire.Group(k);
+        double x = IrStrengthFit.Rho50TimesPixel(k.AimRho50LpPerCm, px);
+        int ni = SiemensStyleIr.ImageLoopsFor(k.AimRho50LpPerCm, px, SiemensStyleIrSettings.DefaultRawLoops);
+        Assert.Equal((0.4, 1.0), (Safire.MinPixelMm, Safire.MaxPixelMm));
+        Assert.Equal(g.Kappa(x, held, shape, ni, 3, Safire.FitForm, Safire.Calibration.RawLoops), Table.Kappa(IrProfile.SafireStyle, k, px, 3), 12);
+        Assert.NotEqual(g.Kappa(x, px, shape, ni, 3, Safire.FitForm, Safire.Calibration.RawLoops), Table.Kappa(IrProfile.SafireStyle, k, px, 3));
+        Assert.Null(SiemensStyleIr.LimitedNote(k, px));
+        Assert.True(Table.CheckNeeded(IrProfile.SafireStyle, k, px).HasFlag(IrStrengthCheck.PixelSize)); // and the pipeline adds the water check
+    }
+
+    [Fact]
+    public void The_water_check_is_needed_outside_the_pixels_for_documented_kernel_deviations_and_other_admire_slices()
+    {
+        KernelCalibration br40 = Analytic("Br40"), br59 = Analytic("Br59"), br64 = Analytic("Br64"), br69 = Analytic("Br69"), bf59 = Analytic("Bf59"), bl64 = Analytic("Bl64");
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br40, 0.7));
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br40, 0.4));
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br40, 1.0));
+        // SAFIRE-style's table leaves out Br64, Br69, Bf59 and up and Qr59 and up at 0.4 mm (β = 0 identity off by more than 0.01)
+        Assert.Equal(IrStrengthCheck.KernelAndPixel, Table.CheckNeeded(IrProfile.SafireStyle, br64, 0.4));
+        Assert.Equal(IrStrengthCheck.KernelAndPixel, Table.CheckNeeded(IrProfile.SafireStyle, br69, 0.4));
+        Assert.Equal(IrStrengthCheck.KernelAndPixel, Table.CheckNeeded(IrProfile.SafireStyle, bf59, 0.4));
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br59, 0.4)); // fitted (identity 0.994)
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, bl64, 0.4)); // fitted (identity 0.991)
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br64, 0.6)); // limited: the limited fit holds
+        Assert.Equal(IrStrengthCheck.KernelAndPixel | IrStrengthCheck.PixelSize, Table.CheckNeeded(IrProfile.SafireStyle, br64, 0.39));
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.AdmireStyle, br64, 0.4, 4)); // ADMIRE-style fitted these points
+        Assert.Equal(IrStrengthCheck.SubSlices, Table.CheckNeeded(IrProfile.AdmireStyle, br40, 0.7, 2));
+        Assert.Equal(IrStrengthCheck.SubSlices, Table.CheckNeeded(IrProfile.AdmireStyle, br40, 0.7, 8));
+        Assert.Equal(IrStrengthCheck.None, Table.CheckNeeded(IrProfile.SafireStyle, br40, 0.7, 2)); // SAFIRE-style runs on the final slice
+    }
+
     [Fact]
     public void A_pixel_limited_kernel_takes_kappa_from_its_groups_limited_fit()
     {

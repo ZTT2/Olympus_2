@@ -225,6 +225,7 @@ public sealed partial class CtAcquisitionPipeline
         if (o.Iterations < 1 || !(o.MinCorrectedFraction > 0 && o.MinCorrectedFraction < 1))
             throw new ArgumentOutOfRangeException(nameof(run), "Scatter correction iterations must be positive and the minimum fraction in (0, 1).");
         Sinogram result = measured.Clone();
+        var estimates = new List<(IReadOnlyList<int> Rows, float[] ScatterHat)>();
         foreach (RotationScatter rotation in scatter.Rotations)
         {
             ScatterKernelTable table = run.KernelTable(rotation.CentreZMm);
@@ -242,8 +243,38 @@ public sealed partial class CtAcquisitionPipeline
                 double intensity = Math.Exp(-value);
                 return (float)-Math.Log(Math.Max(intensity - sHat[row], o.MinCorrectedFraction * intensity));
             }, run.CancellationToken);
+            estimates.Add((rotation.Rows, sHat));
         }
+        run.ScatterEstimates = estimates;
         return result;
+    }
+
+    /// <summary>
+    /// The rays' variance and noise-free line integrals after the scatter correction (5B review finding 5): p' = −ln(I − Ŝ) with I = e^(−p)
+    /// has dp'/dp = I/(I − Ŝ), so Var(p') = (I/(I − Ŝ))²·Var(p) at the noise-free mean (Ŝ, the stored estimate of
+    /// <see cref="CorrectScatter"/>, does not depend on the ray's own noise); where the correction is clamped at the minimum fraction the gain
+    /// is 1. The corrected mean is where the water correction's slope is then taken.
+    /// </summary>
+    private static (Sinogram Variance, Sinogram Mean) FoldScatterCorrection(RunContext run, Sinogram variance, Sinogram mean)
+    {
+        IReadOnlyList<(IReadOnlyList<int> Rows, float[] ScatterHat)> estimates = run.ScatterEstimates
+            ?? throw new InvalidOperationException("The scatter correction runs before its variance is folded.");
+        double minFraction = run.Request.Recipe.ScatterCorrection.MinCorrectedFraction;
+        Sinogram folded = variance.Clone(), corrected = mean.Clone();
+        foreach ((IReadOnlyList<int> rows, float[] sHat) in estimates)
+        {
+            Combine(folded, rows, (row, i, value) =>
+            {
+                double intensity = Math.Exp(-mean.Values[i]), remaining = intensity - sHat[row];
+                return remaining >= minFraction * intensity ? (float)(value * (intensity / remaining) * (intensity / remaining)) : value;
+            }, run.CancellationToken);
+            Combine(corrected, rows, (row, i, value) =>
+            {
+                double intensity = Math.Exp(-mean.Values[i]);
+                return (float)-Math.Log(Math.Max(intensity - sHat[row], minFraction * intensity));
+            }, run.CancellationToken);
+        }
+        return (folded, corrected);
     }
 
     private sealed partial class RunContext
@@ -260,6 +291,9 @@ public sealed partial class CtAcquisitionPipeline
 
         /// <summary>The scatter stage's result of this run (null when the stage is off).</summary>
         public ScatterStageResult? Scatter { get; set; }
+
+        /// <summary>The scatter correction's estimate Ŝ per rotation (its rows, and Ŝ per sample of them), once the correction has run.</summary>
+        public IReadOnlyList<(IReadOnlyList<int> Rows, float[] ScatterHat)>? ScatterEstimates { get; set; }
 
         /// <summary>The "calibrate scatter correction" stage's result (null when the run needs no kernel tables).</summary>
         public ScatterKernelCalibration? KernelCalibration { get; set; }

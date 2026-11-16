@@ -174,6 +174,13 @@ public sealed record IterativeFingerprint
 
     /// <summary>True when the recipe ran SAFIRE-style's 2D path for either profile (Preview: "IR preview (2D)").</summary>
     public bool Preview2D { get; init; }
+
+    /// <summary>
+    /// When the water check set the strength on the unit the table was made on (a pixel outside the table, a documented kernel-and-pixel
+    /// deviation or an ADMIRE-style slice thickness other than 5 mm), the note saying so, e.g. "Strength set by a water check for this kernel
+    /// and pixel size" (for Details; <see cref="Physics.Ct.IrStrengthCalibration.CheckNote"/>); null otherwise.
+    /// </summary>
+    public string? StrengthNote { get; init; }
 }
 
 /// <summary>

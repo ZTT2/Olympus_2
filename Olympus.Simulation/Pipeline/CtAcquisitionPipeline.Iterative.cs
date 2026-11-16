@@ -13,8 +13,11 @@ namespace Olympus.Simulation.Pipeline;
 /// <see cref="SiemensStyleIr.AdmireSubSliceMm"/> sub-slices and combines them after the image loops; a recipe with
 /// <see cref="SimulationRecipe.IterativeIn2D"/> (Preview) runs SAFIRE-style's 2D path for both profiles ("IR preview (2D)"). The HU
 /// calibration and the bone correction's first pass use FBP with the same kernel (the engine keeps FBP's means). A unit the strength
-/// table was not calibrated on gets the one-point water check (<see cref="IrStrengthCalibration.WaterCheck"/>), cached by unit, kernel,
-/// pixel size, profile and table. Cancellation and progress run per loop through the reconstruct stage's progress.
+/// table was not calibrated on, a pixel outside its span, a documented kernel-and-pixel deviation or an ADMIRE-style slice of another
+/// sub-slice count gets the one-point water check (<see cref="IrStrengthCalibration.WaterCheck"/>, <see cref="IrStrengthTable.CheckNeeded"/>),
+/// cached (as a stage file) by unit, kernel, pixel size, profile, table and sub-slices. Every output slice is reconstructed on its own
+/// (<see cref="SupportGrid"/>). The noise map folds the water, scatter and bone corrections' variance gains. Cancellation and progress run
+/// per loop through the reconstruct stage's progress.
 /// </summary>
 public sealed partial class CtAcquisitionPipeline
 {
@@ -84,21 +87,21 @@ public sealed partial class CtAcquisitionPipeline
         IrProfile profile = EngineProfile(request.Recipe);
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(request.Recipe.Matrix, request.FieldOfViewMm);
         double px = grid.PixelSpacingMm;
+        double binSpacing = FanToParallelRebinning.Taps(run.Geometry).BinSpacingMm;
+        IterativeKernel iKernel = SiemensStyleIr.IKernelFor(kernel, px, binSpacing, SiemensStyleIrSettings.DefaultRawLoops); // refuses before any water check
         IrStrengthTable table = IrStrengthTable.BuiltIn;
+        int sub = run.SubSlicesPerSlice;
         bool calibrated = IrStrengthCalibration.IsCalibratedFor(table, profile, IrWaterPhantom.SystemFor(request.Unit, IrCalibrationSettings.Default));
-        double scale = calibrated ? 1.0 : WaterCheck(run, s, px, profile, table).Scale;
+        // 5B review findings 2, 3 and 8: a pixel outside the table's span, a documented kernel-and-pixel deviation or an ADMIRE-style slice
+        // of another sub-slice count gets the water check too, as a unit without a table does.
+        IrStrengthCheck check = table.CheckNeeded(profile, kernel, px, sub) | (calibrated ? IrStrengthCheck.None : IrStrengthCheck.Unit);
+        double scale = check == IrStrengthCheck.None ? 1.0 : WaterCheck(run, s, px, profile, table, sub).Scale;
         var settings = new SiemensStyleIrSettings(request.Recipe.IrStrength, Profile: profile, KappaScale: scale);
         settings.Validate();
         double kappa = settings.EffectiveKappa(kernel, px, table);
-        int sub = run.SubSlicesPerSlice;
-        if (profile == IrProfile.AdmireStyle && table.Profile(profile).SubSlicesCombined != sub)
-            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture,
-                $"The strength table {table.KeyAtVersion} calibrates ADMIRE-style for {table.Profile(profile).SubSlicesCombined} sub-slices per slice ({table.Profile(profile).SubSlicesCombined * SiemensStyleIr.AdmireSubSliceMm} mm slices), not {sub}."), nameof(run));
         IrLoopPlan plan = profile == IrProfile.AdmireStyle
             ? SiemensStyleIr.PlanAdmire(kernel, grid, settings.RawLoops, null, kappa)
             : SiemensStyleIr.PlanFor(kernel, grid, settings.RawLoops, null, kappa);
-        double binSpacing = FanToParallelRebinning.Taps(run.Geometry).BinSpacingMm;
-        IterativeKernel iKernel = SiemensStyleIr.IKernelFor(kernel, px, binSpacing, settings.RawLoops);
         string iKernelKey = StageKey.Sha256(string.Create(CultureInfo.InvariantCulture,
             $"{PixelLimitedKernel.KeyOf(SiemensStyleIr.EngineKernel(kernel, px))}|px={px:R}|ds={binSpacing:R}|nr={settings.RawLoops}|transfer={iKernel.LargestLoopTransfer:R}"));
         return new IterativeFingerprint
@@ -108,22 +111,28 @@ public sealed partial class CtAcquisitionPipeline
             StrengthTable = table.KeyAtVersion, TableCalibratedForUnit = calibrated, KappaScale = scale, SubSlicesPerSlice = sub,
             NoiseRatioBasis = plan.NoiseRatioBasis ?? SiemensStyleIr.NoiseRatioBasis(kernel, px), LimitedNote = plan.LimitedNote,
             SeriesDescription = SiemensStyleIrNames.SeriesSuffix(s.Kernel.ShortName, settings.Strength, ChosenProfile(request.Recipe)),
-            Preview2D = request.Recipe.IterativeIn2D,
+            Preview2D = request.Recipe.IterativeIn2D, StrengthNote = IrStrengthCalibration.CheckNote(check),
         };
     }
 
-    /// <summary>The cached one-point water check of <paramref name="kernel"/> at <paramref name="pixelMm"/> on the request's unit, or a new one (reported as <see cref="StrengthCheckStage"/>).</summary>
-    private IrWaterCheckResult WaterCheck(RunContext run, SiemensStyleKernel kernel, double pixelMm, IrProfile profile, IrStrengthTable table)
+    /// <summary>
+    /// The cached one-point water check of <paramref name="kernel"/> at <paramref name="pixelMm"/> on the request's unit (ADMIRE-style: for
+    /// <paramref name="subSlicesPerSlice"/> sub-slices per slice), or a new one (reported as <see cref="StrengthCheckStage"/>). The cache
+    /// keeps the <see cref="IrWaterCheckResult"/>, which the disk cache stores as a stage file (5B review finding 9), so a restart does not
+    /// repeat the probe.
+    /// </summary>
+    private IrWaterCheckResult WaterCheck(RunContext run, SiemensStyleKernel kernel, double pixelMm, IrProfile profile, IrStrengthTable table, int subSlicesPerSlice)
     {
+        int sub = profile == IrProfile.AdmireStyle ? subSlicesPerSlice : 1;
         string key = new StageKey("ir-water-check").Add("unit", UnitHash(run.Request.Unit)).Add("kernel", kernel.KeyText()).Add("calibrator", KernelCalibrator.Version)
-            .Add("pixelMm", pixelMm).Add("profile", profile.ToString()).Add("table", table.KeyAtVersion).Hash();
+            .Add("pixelMm", pixelMm).Add("profile", profile.ToString()).Add("table", table.KeyAtVersion).Add("subSlices", sub).Hash();
         if (_cache.TryGet(key, out object? hit) && hit is IrWaterCheckResult cached) return cached;
         run.ReportNamed(StrengthCheckStage, StageNames.Count - 1, 0.0);
         IrWaterPhantom phantom = profile == IrProfile.AdmireStyle
-            ? AdmireNoiseProbe.Phantom(run.Request.Unit, IrCalibrationSettings.Default, _maxThreads, run.CancellationToken)
+            ? AdmireNoiseProbe.Phantom(run.Request.Unit, IrCalibrationSettings.Default with { SliceMm = sub * SiemensStyleIr.AdmireSubSliceMm }, _maxThreads, run.CancellationToken)
             : IrWaterPhantom.Build(run.Request.Unit, IrCalibrationSettings.Default, _maxThreads, run.CancellationToken);
         KernelCalibration onWater = KernelCalibrator.Calibrate(kernel, phantom.System, maxThreads: _maxThreads, cancellationToken: run.CancellationToken);
-        IrWaterCheckResult result = IrStrengthCalibration.WaterCheck(phantom, onWater, pixelMm, table, profile, _maxThreads, run.CancellationToken);
+        IrWaterCheckResult result = IrStrengthCalibration.WaterCheck(phantom, onWater, pixelMm, table, profile, _maxThreads, run.CancellationToken, sub);
         _cache.Set(key, result);
         return result;
     }
@@ -135,7 +144,14 @@ public sealed partial class CtAcquisitionPipeline
         IterativeFingerprint plan = run.Iterative ?? throw new InvalidOperationException("The iterative plan is made before the reconstruct stage.");
         KernelCalibration kernel = run.ReconKernelCalibration ?? throw new InvalidOperationException("The kernel is calibrated before the reconstruct stage.");
         Sinogram variance = NoiseVarianceMap.FanVariance(run.NoiseFreeMean!, run.Quanta!, run.NoiseSettings!, _maxThreads, run.CancellationToken);
-        if (request.Recipe.WaterBeamHardeningCorrection) variance = SiemensStyleIr.FoldWaterCorrection(variance, run.NoiseFreeMean!, run.Bhc());
+        Sinogram mean = run.NoiseFreeMean!;
+        // 5B review finding 5: the scatter correction's gain (I/(I − Ŝ))² before the water correction's, at the scatter-corrected mean.
+        // On the 200 mm water cylinder (Realistic, grid) Ŝ/I is 4 % at the centre: variance × 1.087 there, × 1.025 on average; a near-uniform
+        // scale of σ² cancels in the prior's quadratic part (only the knee moves), so S3 read 0.662 with and without it (5B review).
+        if (UsesScatterCorrection(run)) (variance, mean) = FoldScatterCorrection(run, variance, mean);
+        if (request.Recipe.WaterBeamHardeningCorrection) variance = SiemensStyleIr.FoldWaterCorrection(variance, mean, run.Bhc());
+        // and the bone correction's (1 + ∂Δ/∂p_w)² on the rays through bone, at the water-corrected mean (2–9 %: IrNoiseMapBoneTests)
+        if (run.BoneLengths is { } boneMm) variance = run.BoneBhc().FoldVariance(variance, run.Bhc().Apply(mean, run.CancellationToken), boneMm);
         var settings = new SiemensStyleIrSettings(plan.Strength, Kappa: plan.Kappa, Profile: EngineProfile(request.Recipe));
         return EngineProfile(request.Recipe) == IrProfile.AdmireStyle
             ? SupportGrid.ReconstructAdmireMu(corrected, run.Geometry, variance, grid, kernel, settings, run.SubSlicesPerSlice, null, _maxThreads, run.CancellationToken, progress)
@@ -155,5 +171,8 @@ public sealed partial class CtAcquisitionPipeline
 
         /// <summary>The iterative plan, once made (null for FBP and OS-SART).</summary>
         public IterativeFingerprint? Iterative { get; set; }
+
+        /// <summary>The bone correction's bone length per ray, mm, once it has run and found bone (the iterative noise map folds its gain).</summary>
+        public Sinogram? BoneLengths { get; set; }
     }
 }

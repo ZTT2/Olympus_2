@@ -15,7 +15,7 @@ namespace Olympus.Simulation.Tests;
 /// with an edited detector aperture (1.2 mm, no table) the one-point water check runs, scales κ and brings S3 within ± 0.05 too. Every
 /// number goes to the test output and to %TEMP%/olympus-ir-pipeline-report.txt.
 /// </summary>
-public class PipelineIterativePhysicsTests
+public partial class PipelineIterativePhysicsTests
 {
     private const double Tolerance = 0.05, FieldMm = 180.0, RoiMm = 30.0, EditedApertureMm = 1.2;
     private static readonly ulong[] Seeds = [21, 22];
@@ -32,30 +32,40 @@ public class PipelineIterativePhysicsTests
 
     private static string F(double v, string format = "0.000") => v.ToString(format, CultureInfo.InvariantCulture);
 
-    private static CtAcquisitionRequest Request(SimulatedUnitDefinition unit, ReconstructionMethod method, ulong seed, bool noise = true) => new()
-    {
-        Phantom = BuiltInDefinitions.Phantoms.Get(CtAcquisitionPipeline.CalibrationPhantomKeyAtVersion),
-        Unit = unit,
-        Kv = 120,
-        MAs = 200,
-        Recipe = Recipe with { Method = method, QuantumNoise = noise },
-        Kernel = KernelCatalogue.For(unit).Resolve("Br40"),
-        SliceThicknessMm = 5.0,
-        FieldOfViewMm = FieldMm,
-        Seed = seed,
-    };
+    /// <summary>One scan of the 200 mm water cylinder; <paramref name="variant"/> sets the kernel, slice, field and recipe (Br40, 5 mm, 180 mm, <see cref="Recipe"/> by default).</summary>
+    private sealed record Variant(string Kernel = "Br40", double SliceMm = 5.0, double FieldMm = FieldMm, SimulationRecipe? Recipe = null);
 
-    /// <summary>The noise SD of <paramref name="method"/> over FBP's (noisy minus noise-free, central ROI, both seeds).</summary>
-    private static (double Ratio, IterativeFingerprint? Plan) Ratio(SimulatedUnitDefinition unit, ReconstructionMethod method)
+    private static CtAcquisitionRequest Request(SimulatedUnitDefinition unit, ReconstructionMethod method, ulong seed, bool noise = true, Variant? variant = null)
+    {
+        Variant v = variant ?? new Variant();
+        return new()
+        {
+            Phantom = BuiltInDefinitions.Phantoms.Get(CtAcquisitionPipeline.CalibrationPhantomKeyAtVersion),
+            Unit = unit,
+            Kv = 120,
+            MAs = 200,
+            Recipe = (v.Recipe ?? Recipe) with { Method = method, QuantumNoise = noise },
+            Kernel = KernelCatalogue.For(unit).Resolve(v.Kernel),
+            SliceThicknessMm = v.SliceMm,
+            FieldOfViewMm = v.FieldMm,
+            Seed = seed,
+        };
+    }
+
+    /// <summary>
+    /// The noise SD of <paramref name="method"/> over FBP's (noisy minus noise-free, central ROI, both seeds). The noise-free run of each
+    /// seed has that seed (so a Monte Carlo scatter stage, which is seeded, is the same in both and only the quantum noise differs).
+    /// </summary>
+    private static (double Ratio, IterativeFingerprint? Plan) Ratio(SimulatedUnitDefinition unit, ReconstructionMethod method, Variant? variant = null)
     {
         var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0)), new InMemoryStageCache());
         double SumSquares(ReconstructionMethod m)
         {
-            float[] clean = pipeline.Run(Request(unit, m, 0, noise: false), null, Ct).Volume.Hu;
             double sum = 0;
             foreach (ulong seed in Seeds)
             {
-                CtImageVolume v = pipeline.Run(Request(unit, m, seed), null, Ct).Volume;
+                float[] clean = pipeline.Run(Request(unit, m, seed, noise: false, variant), null, Ct).Volume.Hu;
+                CtImageVolume v = pipeline.Run(Request(unit, m, seed, variant: variant), null, Ct).Volume;
                 for (int row = 0; row < v.Rows; row++)
                     for (int col = 0; col < v.Columns; col++)
                     {
@@ -68,7 +78,7 @@ public class PipelineIterativePhysicsTests
             return sum;
         }
         double ratio = Math.Sqrt(SumSquares(method) / SumSquares(ReconstructionMethod.Fbp));
-        return (ratio, pipeline.Run(Request(unit, method, Seeds[0]), null, Ct).Fingerprint.Iterative);
+        return (ratio, pipeline.Run(Request(unit, method, Seeds[0], variant: variant), null, Ct).Fingerprint.Iterative);
     }
 
     [Theory(Explicit = true)]

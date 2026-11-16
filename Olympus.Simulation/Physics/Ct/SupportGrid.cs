@@ -60,40 +60,74 @@ public static class SupportGrid
 
     /// <summary>
     /// The ADMIRE-style profile from fan data (plan steps 5.9e, 5.9e2): <paramref name="fanSubSlices"/> holds the sub-slices as rows (counts
-    /// at the sub-slice thickness in <paramref name="fanVariance"/>, every processing step folded in); rebins, builds the count weights and
-    /// the noise map on the support grid of <paramref name="field"/>, reconstructs there and crops to the field (1/mm, one slice per
-    /// <paramref name="subSlicesPerSlice"/> sub-slices).
+    /// at the sub-slice thickness in <paramref name="fanVariance"/>, every processing step folded in). Output slice by output slice (5B
+    /// review finding 1: no coupling between slices, and memory for one slice's stack at a time): rebins that slice's sub-slices, builds
+    /// their count weights (their own median) and noise map on that slice's support grid of <paramref name="field"/>, reconstructs there and
+    /// crops to the field (1/mm, one slice per <paramref name="subSlicesPerSlice"/> sub-slices).
     /// </summary>
     public static float[] ReconstructAdmireMu(Sinogram fanSubSlices, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid field,
         KernelCalibration kernel, SiemensStyleIrSettings settings, int subSlicesPerSlice, IrStrengthTable? table = null, int maxThreads = 0,
         CancellationToken cancellationToken = default, IProgress<double>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(fanSubSlices);
+        ArgumentNullException.ThrowIfNull(fanVariance);
+        ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(kernel);
-        ParallelSinogram data = FanToParallelRebinning.Rebin(fanSubSlices, geometry, maxThreads, cancellationToken);
-        ParallelSinogram parallelVariance = FanToParallelRebinning.Rebin(fanVariance, geometry, maxThreads, cancellationToken);
-        ReconstructionGrid support = For(data, field);
-        float[] variance = SliceNoiseVariance(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, subSlicesPerSlice, maxThreads, cancellationToken);
-        float[] weights = SiemensStyleIr.AdmireRayWeights(data, parallelVariance);
-        float[] image = SiemensStyleIr.ReconstructAdmireMu(data, variance, weights, support, kernel, settings, subSlicesPerSlice, table, maxThreads, progress, cancellationToken);
-        return ReferenceEquals(support, field) ? image : Crop(image, support, field, data.RowZMm.Count / subSlicesPerSlice);
+        int rows = fanSubSlices.RowZMm.Count;
+        if (subSlicesPerSlice < 1 || rows % subSlicesPerSlice != 0)
+            throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, $"The {rows} sub-slices must split into whole slices.");
+        if (fanVariance.Values.Length != fanSubSlices.Values.Length) throw new ArgumentException("Data and variance must have the same layout.", nameof(fanVariance));
+        IKernelWindow engineKernel = SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm);
+        return PerSlice(rows / subSlicesPerSlice, field, progress, (k, inner) =>
+        {
+            Sinogram fan = fanSubSlices.Rows(k * subSlicesPerSlice, subSlicesPerSlice), fanVar = fanVariance.Rows(k * subSlicesPerSlice, subSlicesPerSlice);
+            ParallelSinogram data = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
+            ReconstructionGrid support = For(data, field);
+            float[] variance = SliceNoiseVariance(fanVar, geometry, engineKernel, support, subSlicesPerSlice, maxThreads, cancellationToken);
+            float[] weights = SiemensStyleIr.AdmireRayWeights(data, FanToParallelRebinning.Rebin(fanVar, geometry, maxThreads, cancellationToken));
+            float[] image = SiemensStyleIr.ReconstructAdmireMu(data, variance, weights, support, kernel, settings, subSlicesPerSlice, table, maxThreads, inner, cancellationToken);
+            return ReferenceEquals(support, field) ? image : Crop(image, support, field, 1);
+        });
     }
 
     /// <summary>
     /// The SAFIRE-style profile from fan data on the support grid of <paramref name="field"/> (the raw-data loops project the image, so it
-    /// must hold the whole object, as ADMIRE-style's; plan step 5.9b3), with the 4× coarser noise map (5.9i), cropped to the field (1/mm,
-    /// slice by slice).
+    /// must hold the whole object, as ADMIRE-style's; plan step 5.9b3), with the 4× coarser noise map (5.9i), cropped to the field (1/mm).
+    /// Slice by slice, each with its own support grid (5B review finding 1: a slice does not depend on the others in the run).
     /// </summary>
     public static float[] ReconstructSafireMu(Sinogram fan, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid field, KernelCalibration kernel,
         SiemensStyleIrSettings settings, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fan);
+        ArgumentNullException.ThrowIfNull(fanVariance);
+        ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(kernel);
-        ParallelSinogram data = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
-        ReconstructionGrid support = For(data, field);
-        float[] variance = SiemensStyleIr.NoiseVarianceCoarse(fanVariance, geometry, SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm), support, maxThreads, cancellationToken);
-        float[] image = SiemensStyleIr.ReconstructMu(data, variance, support, kernel, settings, maxThreads, progress, cancellationToken);
-        return ReferenceEquals(support, field) ? image : Crop(image, support, field, data.RowZMm.Count);
+        if (fanVariance.Values.Length != fan.Values.Length) throw new ArgumentException("Data and variance must have the same layout.", nameof(fanVariance));
+        IKernelWindow engineKernel = SiemensStyleIr.EngineKernel(kernel, field.PixelSpacingMm);
+        return PerSlice(fan.RowZMm.Count, field, progress, (k, inner) =>
+        {
+            ParallelSinogram data = FanToParallelRebinning.Rebin(fan.Rows(k, 1), geometry, maxThreads, cancellationToken);
+            ReconstructionGrid support = For(data, field);
+            float[] variance = SiemensStyleIr.NoiseVarianceCoarse(fanVariance.Rows(k, 1), geometry, engineKernel, support, maxThreads, cancellationToken);
+            float[] image = SiemensStyleIr.ReconstructMu(data, variance, support, kernel, settings, maxThreads, inner, cancellationToken);
+            return ReferenceEquals(support, field) ? image : Crop(image, support, field, 1);
+        });
+    }
+
+    /// <summary>
+    /// Runs <paramref name="reconstructSlice"/> (output slice index, its share of <paramref name="progress"/>) → that slice on
+    /// <paramref name="field"/> for each of <paramref name="slices"/> slices and stacks the results.
+    /// </summary>
+    private static float[] PerSlice(int slices, ReconstructionGrid field, IProgress<double>? progress, Func<int, IProgress<double>?, float[]> reconstructSlice)
+    {
+        int pixels = field.Matrix * field.Matrix;
+        var image = new float[(long)slices * pixels];
+        for (int k = 0; k < slices; k++)
+        {
+            IProgress<double>? inner = progress is null ? null : new ScaledProgress(progress, (double)k / slices, 1.0 / slices);
+            Array.Copy(reconstructSlice(k, inner), 0, image, (long)k * pixels, pixels);
+        }
+        return image;
     }
 
     /// <summary>

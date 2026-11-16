@@ -57,8 +57,50 @@ public sealed record IrStrengthTable(int SchemaVersion, string Key, int Version,
         if (group.Limited is { } limited && SiemensStyleIr.EngineKernel(kernel, pixelSpacingMm) is PixelLimitedKernel)
             return limited.Kappa(pixelSpacingMm, IrStrengthFit.Rho50TimesPixel(rho50, pixelSpacingMm), IrStrengthFit.Rho50TimesPixel(kernel.AimRho50LpPerCm, pixelSpacingMm),
                 shape, group.Shapes.Count, ni, strength);
-        return group.Kappa(IrStrengthFit.Rho50TimesPixel(rho50, pixelSpacingMm), pixelSpacingMm, shape, ni, strength, p.FitForm, p.Calibration.RawLoops);
+        // The fit's pixel term is held at the calibrated pixel span (as the limited fit's): a quadratic in ln(pixel) extrapolated to 0.2 mm
+        // gave Br40 S3 0.617 (5B review finding 3); outside the span the pipeline adds the water check (CheckNeeded).
+        return group.Kappa(IrStrengthFit.Rho50TimesPixel(rho50, pixelSpacingMm), Math.Clamp(pixelSpacingMm, p.MinPixelMm, p.MaxPixelMm), shape, ni, strength,
+            p.FitForm, p.Calibration.RawLoops);
     }
+
+    /// <summary>
+    /// Why κ from this table needs the one-point water check for <paramref name="kernel"/> on pixels of <paramref name="pixelSpacingMm"/>
+    /// with <paramref name="subSlicesPerSlice"/> sub-slices per slice, on the unit the table was made on (<see cref="IrStrengthCheck.None"/>
+    /// when the table serves it as calibrated): a pixel outside the calibrated span, a documented known deviation of the kernel and pixel
+    /// (<see cref="IsKnownDeviation"/>), or ADMIRE-style with another sub-slice count than the entry's.
+    /// </summary>
+    public IrStrengthCheck CheckNeeded(IrProfile profile, KernelCalibration kernel, double pixelSpacingMm, int subSlicesPerSlice = 1)
+    {
+        IrStrengthProfileTable p = Profile(profile);
+        IrStrengthCheck check = IrStrengthCheck.None;
+        if (pixelSpacingMm < p.MinPixelMm - PixelSlackMm || pixelSpacingMm > p.MaxPixelMm + PixelSlackMm) check |= IrStrengthCheck.PixelSize;
+        if (IsKnownDeviation(profile, kernel, pixelSpacingMm)) check |= IrStrengthCheck.KernelAndPixel;
+        if (profile == IrProfile.AdmireStyle && subSlicesPerSlice != p.SubSlicesCombined) check |= IrStrengthCheck.SubSlices;
+        return check;
+    }
+
+    /// <summary>
+    /// True when the table documents that its fit misses <paramref name="kernel"/> on pixels of <paramref name="pixelSpacingMm"/>: the
+    /// kernel runs unlimited, and the profile's group holds a point of the kernel's shape that the fit left out although the engine ran it
+    /// unlimited (SAFIRE-style: the I-kernel's β = 0 identity off by more than 0.01, e.g. Br64 and Br69 at 0.4 mm), at a ρ50 at or below the
+    /// kernel's and a pixel at or above this one (sharper kernels on finer pixels are further from the identity). 5B review finding 8: those
+    /// pairs were served from a fit they were excluded from (Br64 at 0.4 mm S3 0.639 for 0.67).
+    /// </summary>
+    public bool IsKnownDeviation(IrProfile profile, KernelCalibration kernel, double pixelSpacingMm)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        if (SiemensStyleIr.EngineKernel(kernel, pixelSpacingMm) is PixelLimitedKernel) return false;
+        (IrStrengthGroup group, int shape) = Profile(profile).Group(kernel);
+        string shapeName = group.Shapes[shape];
+        return group.Points.Any(q => q.Excluded is not null && !q.Limited && string.Equals(q.Shape, shapeName, StringComparison.Ordinal)
+            && q.AimRho50LpPerCm <= kernel.AimRho50LpPerCm + Rho50SlackLpPerCm && pixelSpacingMm <= q.PixelMm + PixelSlackMm);
+    }
+
+    /// <summary>Tolerance of the pixel comparisons, mm (pixels from a field and matrix are not exact decimals).</summary>
+    private const double PixelSlackMm = 1e-6;
+
+    /// <summary>Tolerance of the ρ50 comparison, lp/cm (the table keeps ρ50 rounded to its written digits).</summary>
+    private const double Rho50SlackLpPerCm = 1e-3;
 
     /// <summary>Throws <see cref="InvalidDataException"/> naming the first inconsistency.</summary>
     public void Validate()
@@ -85,13 +127,21 @@ public sealed record IrStrengthTable(int SchemaVersion, string Key, int Version,
 /// <param name="Groups">The shape groups.</param>
 /// <param name="Validation">The leave-one-out check of the fit (largest error in noise ratio per group), when generated.</param>
 /// <param name="SubSlicesCombined">
-/// Sub-slices averaged into the final slice the ratio is measured on (ADMIRE-style: 4 sub-slices of 1.25 mm into 5 mm; the entry serves
-/// that combination only); 1 for SAFIRE-style, which runs on the final slice.
+/// Sub-slices averaged into the final slice the ratio is measured on (ADMIRE-style: 4 sub-slices of 1.25 mm into 5 mm; another count
+/// gets the water check, <see cref="IrStrengthTable.CheckNeeded"/>); 1 for SAFIRE-style, which runs on the final slice.
 /// </param>
 public sealed record IrStrengthProfileTable(IrProfile Profile, IReadOnlyList<double> Targets, string TargetsSource, string RowsCombined, string UnitKey,
     IrCalibrationSettings Calibration, string FitForm, string FitRule, IReadOnlyList<IrStrengthGroup> Groups,
     IReadOnlyList<IrStrengthGroupCheck>? Validation = null, int SubSlicesCombined = 1)
 {
+    /// <summary>The smallest calibrated pixel, mm (the calibration grid's).</summary>
+    [JsonIgnore]
+    public double MinPixelMm => Calibration.GridPixelMm.Min();
+
+    /// <summary>The largest calibrated pixel, mm.</summary>
+    [JsonIgnore]
+    public double MaxPixelMm => Calibration.GridPixelMm.Max();
+
     /// <summary>The group whose shapes include <paramref name="kernel"/>'s family's shape, and that shape's index in it; throws when none does.</summary>
     public (IrStrengthGroup Group, int ShapeIndex) Group(KernelCalibration kernel)
     {
@@ -268,3 +318,23 @@ public sealed record IrStrengthPoint(string Kernel, string Shape, double GridRho
 /// <param name="Checked">Point-strength pairs checked (0 when the group has too few points to leave one out).</param>
 /// <param name="Worst">The point and strength with the largest error, e.g. "Br34 0.4 mm S5".</param>
 public sealed record IrStrengthGroupCheck(string Group, double MaxRatioError, double RmsRatioError, int Checked, string Worst);
+
+/// <summary>Why the strength table's κ needs the one-point water check (<see cref="IrStrengthCalibration.WaterCheck"/>); flags.</summary>
+[Flags]
+public enum IrStrengthCheck
+{
+    /// <summary>The table serves the request as calibrated.</summary>
+    None = 0,
+
+    /// <summary>The unit is not the one the table was made on (its blur differs).</summary>
+    Unit = 1,
+
+    /// <summary>The pixel lies outside the table's calibrated span (0.4–1.0 mm).</summary>
+    PixelSize = 2,
+
+    /// <summary>A documented known deviation of the kernel on this pixel size (<see cref="IrStrengthTable.IsKnownDeviation"/>).</summary>
+    KernelAndPixel = 4,
+
+    /// <summary>ADMIRE-style with another number of sub-slices per slice than the table's entry (4, i.e. 5 mm slices).</summary>
+    SubSlices = 8,
+}

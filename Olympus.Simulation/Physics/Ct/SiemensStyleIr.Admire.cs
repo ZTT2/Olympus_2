@@ -5,13 +5,14 @@ using Olympus.Simulation.Physics.Ct.ReconKernels;
 namespace Olympus.Simulation.Physics.Ct;
 
 /// <summary>
-/// The ADMIRE-style profile of the engine (plan step 5.9e, addendum §2.5), on a stack of thin sub-slices (rows of the parallel sinogram,
-/// each one or more native rows combined to <see cref="AdmireSubSliceMm"/>):
+/// The ADMIRE-style profile of the engine (plan step 5.9e, addendum §2.5), on each output slice's own stack of thin sub-slices (rows of
+/// the parallel sinogram, each one or more native rows combined to <see cref="AdmireSubSliceMm"/>; no slice sees another's, 5B review
+/// finding 1):
 /// <code>
 /// per sub-slice: x = F_C(p); twice: x ← x + F_C(r_w(p − P·x))     r_w(r) = L∗r + W⊙(r − L∗r)
 /// x_m = x                                                          the master volume
-/// Ni times over the stack: x_i ← x_i − τ0·γ·(x_i − x_m,i) − τ0·β_s·σ_i²·∂R/∂x_i     R the N26 prior over the sub-slices
-/// every <c>subSlicesPerSlice</c> sub-slices averaged into a slice
+/// Ni times over the slice's stack: x_i ← x_i − τ0·γ_Ni·(x_i − x_m,i) − τ0·β_s·σ_i²·∂R/∂x_i     R the N26 prior, γ_Ni = γ·8/Ni
+/// the stack's <c>subSlicesPerSlice</c> sub-slices averaged into the slice
 /// </code>
 /// L is a low-pass along the channels whose passband follows the kernel (<see cref="AdmireLowPassGain"/>), so the count weights W
 /// (<see cref="AdmireRayWeights"/>, never above 1) act only on the residual's high-pass part, above about the kernel's ρ10: weighting the
@@ -80,20 +81,36 @@ public static partial class SiemensStyleIr
     /// the ray's counts (∝ 1/its variance in <paramref name="parallelVariance"/>, the rebinned fan variance) and N_med their median over
     /// the object rays of the whole stack (line integral above <see cref="ObjectLineIntegral"/>). Rays with more counts than the median get 1.
     /// </summary>
-    public static float[] AdmireRayWeights(ParallelSinogram data, ParallelSinogram parallelVariance)
+    public static float[] AdmireRayWeights(ParallelSinogram data, ParallelSinogram parallelVariance) =>
+        AdmireRayWeights(data, parallelVariance, data?.RowZMm.Count ?? throw new ArgumentNullException(nameof(data)));
+
+    /// <summary>
+    /// As <see cref="AdmireRayWeights(ParallelSinogram, ParallelSinogram)"/> with the median N_med taken per output slice (every
+    /// <paramref name="subSlicesPerSlice"/> rows), so one slice's weights never depend on another slice (5B review finding 1).
+    /// </summary>
+    public static float[] AdmireRayWeights(ParallelSinogram data, ParallelSinogram parallelVariance, int subSlicesPerSlice)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(parallelVariance);
         if (data.Values.Length != parallelVariance.Values.Length) throw new ArgumentException("Data and variance must have the same layout.", nameof(parallelVariance));
-        float[] objectVariance = data.Values.Select((p, i) => (p, v: parallelVariance.Values[i])).Where(t => t.p > ObjectLineIntegral && t.v > 0f).Select(t => t.v).ToArray();
-        if (objectVariance.Length == 0) throw new ArgumentException("The sinogram has no object ray.", nameof(data));
-        Array.Sort(objectVariance);
-        double medianVariance = objectVariance[objectVariance.Length / 2];
+        int rows = data.RowZMm.Count;
+        if (subSlicesPerSlice < 1 || rows % subSlicesPerSlice != 0)
+            throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, "The rows must split into whole slices.");
+        long group = (long)subSlicesPerSlice * data.Views * data.Bins;
         var w = new float[data.Values.Length];
-        for (long i = 0; i < w.Length; i++)
+        for (long start = 0; start < w.Length; start += group)
         {
-            double v = parallelVariance.Values[i];
-            w[i] = v > 0.0 ? (float)Math.Clamp(Math.Sqrt(medianVariance / v), MinRayWeight, 1.0) : 1f;
+            var objectVariance = new List<float>();
+            for (long i = start; i < start + group; i++)
+                if (data.Values[i] > ObjectLineIntegral && parallelVariance.Values[i] > 0f) objectVariance.Add(parallelVariance.Values[i]);
+            if (objectVariance.Count == 0) throw new ArgumentException("A slice of the sinogram has no object ray.", nameof(data));
+            objectVariance.Sort();
+            double medianVariance = objectVariance[objectVariance.Count / 2];
+            for (long i = start; i < start + group; i++)
+            {
+                double v = parallelVariance.Values[i];
+                w[i] = v > 0.0 ? (float)Math.Clamp(Math.Sqrt(medianVariance / v), MinRayWeight, 1.0) : 1f;
+            }
         }
         return w;
     }
@@ -132,11 +149,25 @@ public static partial class SiemensStyleIr
         CheckVariance(variance, (long)stack * pixels);
         double kappa = settings.Kappa ?? AdmireTableKappa(kernel, grid.PixelSpacingMm, settings, subSlicesPerSlice, table ?? IrStrengthTable.BuiltIn);
         IrLoopPlan plan = PlanAdmire(kernel, grid, settings.RawLoops, settings.ImageLoops, kappa);
-        var start = new AdmireStart(subSlices, rayWeights, grid, kernel, settings.RawLoops, maxThreads);
-        long total = (long)stack * (1 + plan.RawLoops) + plan.ImageLoops, done = 0;
-        double[][] x = start.Run(() => progress?.Report((double)++done / total), cancellationToken);
-        FinishAdmire(x, start.Master(x), variance, grid, plan, maxThreads, () => progress?.Report((double)++done / total), cancellationToken);
-        return Combine(x, pixels, subSlicesPerSlice);
+        int slices = stack / subSlicesPerSlice;
+        long rowLength = (long)subSlices.Views * subSlices.Bins, total = slices * ((long)subSlicesPerSlice * (1 + plan.RawLoops) + plan.ImageLoops), done = 0;
+        var image = new float[(long)slices * pixels];
+        var sliceVariance = new float[(long)subSlicesPerSlice * pixels];
+        var sliceWeights = new float[subSlicesPerSlice * rowLength];
+        // Each output slice is its own stack (5B review finding 1): its sub-slices only, so the N26 prior, the master volume and the
+        // image loops never couple slices, exactly as the strength table was calibrated (AdmireNoiseProbe: one slice's stack per run).
+        for (int k = 0; k < slices; k++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int first = k * subSlicesPerSlice;
+            Array.Copy(variance, (long)first * pixels, sliceVariance, 0, sliceVariance.Length);
+            Array.Copy(rayWeights, first * rowLength, sliceWeights, 0, sliceWeights.Length);
+            var start = new AdmireStart(subSlices.Rows(first, subSlicesPerSlice), sliceWeights, grid, kernel, settings.RawLoops, maxThreads, cancellationToken);
+            double[][] x = start.Run(() => progress?.Report((double)++done / total), cancellationToken);
+            FinishAdmire(x, start.Master(x), sliceVariance, grid, plan, maxThreads, () => progress?.Report((double)++done / total), cancellationToken);
+            Array.Copy(Combine(x, pixels, subSlicesPerSlice), 0, image, (long)k * pixels, pixels);
+        }
+        return image;
     }
 
     /// <summary>κ of the settings' strength from the table's ADMIRE-style entry for <paramref name="subSlicesPerSlice"/> sub-slices per slice.</summary>
@@ -145,7 +176,7 @@ public static partial class SiemensStyleIr
         IrStrengthProfileTable entry = table.Profile(IrProfile.AdmireStyle);
         if (entry.SubSlicesCombined != subSlicesPerSlice)
             throw new ArgumentException(string.Create(CultureInfo.InvariantCulture,
-                $"The strength table {table.KeyAtVersion} calibrates ADMIRE-style for {entry.SubSlicesCombined} sub-slices per slice, not {subSlicesPerSlice}."), nameof(subSlicesPerSlice));
+                $"The strength table {table.KeyAtVersion} calibrates ADMIRE-style for {entry.SubSlicesCombined} sub-slices per slice, not {subSlicesPerSlice}: pass κ (Kappa) scaled by the water check for that count (the pipeline does)."), nameof(subSlicesPerSlice));
         return settings.EffectiveKappa(kernel, pixelMm, table);
     }
 

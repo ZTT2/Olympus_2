@@ -16,8 +16,11 @@ public static class PhysicsDataVersion
     /// by their hashes without a bump. p5k-1: the unit's detector aperture reaches the projector and the quanta (fill factor), and
     /// FBP keys carry the kernel's key text (Siemens-style kernels: their calibration key). p5k-2 supersedes both p5f-1 (Phase 5
     /// finding 3: ratio smoothing of the Monte Carlo scatter, slice-aware noise proxy) and p5k-1 (the aperture and kernel keys above).
+    /// p5b-r1 (on p5k-2): the 5B review fixes change iterative outputs for the same inputs: each output slice reconstructed on its own
+    /// (ADMIRE-style sub-slice stacks, count median and support grid per slice), the scatter and bone corrections' gains in the iterative
+    /// noise map, and the water check on more requests (pixels outside the table, documented kernel deviations, other ADMIRE-style slices).
     /// </summary>
-    public const string PhysicsVersion = "p5k-2";
+    public const string PhysicsVersion = "p5b-r1";
 
     private const string XcomResource = "Olympus.Simulation.Resources.xcom.bin";
     private const string ScatteringFactorsResource = "Olympus.Simulation.Resources.scattering-factors.bin";

@@ -166,4 +166,14 @@ public sealed class Sinogram
         Values.AsSpan().CopyTo(copy.Values);
         return copy;
     }
+
+    /// <summary>A copy of the <paramref name="count"/> rows from row <paramref name="first"/> (their z kept).</summary>
+    public Sinogram Rows(int first, int count)
+    {
+        if (first < 0 || count < 1 || first + count > RowZMm.Count) throw new ArgumentOutOfRangeException(nameof(count), count, "The rows must lie inside the sinogram.");
+        var part = new Sinogram(RowZMm.Skip(first).Take(count).ToArray(), Views, Channels);
+        long rowLength = (long)Views * Channels;
+        Array.Copy(Values, first * rowLength, part.Values, 0, count * rowLength);
+        return part;
+    }
 }

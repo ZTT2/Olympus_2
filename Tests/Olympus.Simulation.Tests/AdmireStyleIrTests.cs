@@ -20,14 +20,27 @@ public class AdmireStyleIrTests
     private static KernelCalibration Analytic(string name) => KernelCalibrator.Analytic(SiemensStyleKernel.Parse(name), System.Value);
 
     [Fact]
-    public void A_kernel_is_limited_only_above_half_a_cycle_per_pixel_and_its_window_ends_at_the_pixel_nyquist_frequency()
+    public void A_kernel_is_limited_only_above_rho50_times_pixel_0_3_and_its_window_tapers_from_0_75_to_1_of_the_pixel_nyquist_frequency()
     {
         KernelCalibration br40 = Analytic("Br40"), br64 = Analytic("Br64");
+        // Both sides of the 0.3 rule: the pixel at which Br40's ρ50 × pixel is 0.3, and 0.1 % either side of it.
+        double edge = PixelLimitedKernel.MaxRho50TimesPixel / (br40.AimRho50LpPerCm / FbpKernel.MmPerCm);
+        Assert.Same(br40, SiemensStyleIr.EngineKernel(br40, edge * 0.999));
+        Assert.IsType<PixelLimitedKernel>(SiemensStyleIr.EngineKernel(br40, edge * 1.001));
         Assert.Same(br40, SiemensStyleIr.EngineKernel(br40, 0.8));
         Assert.Null(SiemensStyleIr.LimitedNote(br40, 0.8));
         var limited = Assert.IsType<PixelLimitedKernel>(SiemensStyleIr.EngineKernel(br64, 0.8));
         double nyquist = 0.5 / 0.8, binNyquist = 1.7;
+        // The Hann taper: the kernel's own gain up to 0.75 of the pixel Nyquist frequency, half of it at 0.875, falling in between, 0 at 1.
+        double Taper(double fraction) => limited.WindowGain(fraction * nyquist, binNyquist) / br64.WindowGain(fraction * nyquist, binNyquist);
+        Assert.Equal(1.0, Taper(0.5), 12);
+        Assert.Equal(1.0, Taper(PixelLimitedKernel.TaperStartFraction), 12);
+        Assert.Equal(0.5, Taper(0.875), 9);
+        Assert.InRange(Taper(0.8), 0.5, 1.0);
+        Assert.InRange(Taper(0.95), 0.0, 0.5);
+        Assert.True(Taper(0.8) > Taper(0.9) && Taper(0.9) > Taper(0.95));
         Assert.Equal(0.0, limited.WindowGain(nyquist, binNyquist));
+        Assert.Equal(0.0, limited.WindowGain(1.2 * nyquist, binNyquist));
         Assert.Equal(br64.WindowGain(0.2, binNyquist), limited.WindowGain(0.2, binNyquist));
         Assert.True(limited.ReachedRho50LpPerCm < nyquist * FbpKernel.MmPerCm);
         Assert.Equal(limited.ReachedRho50LpPerCm, SiemensStyleIr.EngineRho50LpPerCm(br64, 0.8));
