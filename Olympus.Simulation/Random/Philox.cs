@@ -4,6 +4,29 @@ namespace Olympus.Simulation.Rng;
 public readonly record struct PhiloxBlock(uint X0, uint X1, uint X2, uint X3);
 
 /// <summary>
+/// What a Philox stream is drawn for. Each purpose has its own domain-separation word in the key (<see cref="Philox4x32.Key"/>), so two
+/// purposes that happen to use the same seed and counters (an acquisition's noise and its Monte Carlo scatter, say) never share numbers.
+/// The values are arbitrary distinct 32-bit constants (ASCII tags); changing one changes every result of that purpose.
+/// </summary>
+public enum PhiloxDomain : uint
+{
+    /// <summary>General use (tests, tools): "GENL".</summary>
+    General = 0x47454E4Cu,
+
+    /// <summary>Quantum and electronic detector noise: "NOIS".</summary>
+    Noise = 0x4E4F4953u,
+
+    /// <summary>Monte Carlo scatter of an acquisition: "MCSC".</summary>
+    MonteCarloScatter = 0x4D435343u,
+
+    /// <summary>Monte Carlo runs that generate scatter kernel tables: "KERN".</summary>
+    KernelGeneration = 0x4B45524Eu,
+
+    /// <summary>Monte Carlo dose runs (CTDI): "CTDI".</summary>
+    Dose = 0x43544449u,
+}
+
+/// <summary>
 /// Philox4x32-10 counter-based generator (Salmon, Moraes, Dror, Shaw, "Parallel random numbers: as easy as 1, 2, 3", SC11).
 /// A block is a pure function of (counter, key), so any thread or GPU lane can draw independently.
 /// </summary>
@@ -42,6 +65,21 @@ public static class Philox4x32
     }
 
     /// <summary>
+    /// The 64-bit key (k0, k1) of <paramref name="seed"/> for <paramref name="domain"/>: the seed passed through the SplitMix64
+    /// finaliser (Steele, Lea and Flood, OOPSLA 2014; a bijection of 64-bit words) after mixing in the domain word, so equal seeds of two
+    /// domains give unrelated keys, and distinct seeds of one domain distinct keys.
+    /// </summary>
+    public static (uint K0, uint K1) Key(ulong seed, PhiloxDomain domain)
+    {
+        ulong z = seed ^ ((ulong)(uint)domain << 32 | (uint)domain);
+        z += 0x9E3779B97F4A7C15UL; // SplitMix64 increment (golden ratio)
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        z ^= z >> 31;
+        return ((uint)z, (uint)(z >> 32));
+    }
+
+    /// <summary>
     /// 32x32 to 64-bit multiply built from 16-bit halves only (no 64-bit integers), the form the WGSL shader must use.
     /// Returns the high and low 32 bits of a * b.
     /// </summary>
@@ -70,7 +108,7 @@ public static class Philox4x32
     }
 }
 
-/// <summary>Sequential draws from one Philox stream: key = seed, counter = (block index, stream id).</summary>
+/// <summary>Sequential draws from one Philox stream: key = <see cref="Philox4x32.Key"/>(seed, domain), counter = (block index, stream id).</summary>
 public sealed class PhiloxStream
 {
     private const int WordsPerBlock = 4;
@@ -80,11 +118,10 @@ public sealed class PhiloxStream
     private PhiloxBlock _block;
     private int _next = WordsPerBlock; // forces a refill on first draw
 
-    /// <summary>Creates a stream; distinct (seed, streamId) pairs give statistically independent sequences.</summary>
-    public PhiloxStream(ulong seed, ulong streamId)
+    /// <summary>Creates a stream; distinct (seed, streamId, domain) triples give statistically independent sequences.</summary>
+    public PhiloxStream(ulong seed, ulong streamId, PhiloxDomain domain = PhiloxDomain.General)
     {
-        _k0 = (uint)seed;
-        _k1 = (uint)(seed >> 32);
+        (_k0, _k1) = Philox4x32.Key(seed, domain);
         _stream0 = (uint)streamId;
         _stream1 = (uint)(streamId >> 32);
     }

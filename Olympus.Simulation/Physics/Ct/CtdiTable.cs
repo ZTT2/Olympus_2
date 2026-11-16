@@ -36,8 +36,16 @@ public sealed record NormalisedCtdiTable(string Key, string UnitKeyAtVersion, do
     public CtdiVolume Estimate(double kv, string bowtie, CtdiPhantomSize phantom, double mAsPerRotation, double pitch) =>
         new(Ctdi.Volume(CtdiwMGyPerMas(kv, bowtie, phantom) * mAsPerRotation, pitch), phantom);
 
-    /// <summary>The cache key of a table: unit, tube voltages, bowties, collimation, run size, seed and the physics data version.</summary>
-    public static string KeyFor(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, CtdiDoseOptions options)
+    /// <summary>
+    /// The cache key of a table: the unit's content hash (an edited definition under the same key and version gets a new table), tube
+    /// voltages, bowties, collimation, run size, seed and the physics data version.
+    /// </summary>
+    public static string KeyFor(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, CtdiDoseOptions options) =>
+        KeyFor(unit, kvs, options, null, null);
+
+    /// <summary>The key of a table restricted to <paramref name="bowties"/> and <paramref name="phantoms"/> (null = every bowtie, both phantoms).</summary>
+    public static string KeyFor(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, CtdiDoseOptions options, IReadOnlyList<string>? bowties,
+        IReadOnlyList<CtdiPhantomSize>? phantoms)
     {
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(kvs);
@@ -45,7 +53,7 @@ public sealed record NormalisedCtdiTable(string Key, string UnitKeyAtVersion, do
         CtUnitParameters ct = unit.Ct ?? throw new ArgumentException($"Simulated unit '{unit.KeyAtVersion}' is not a CT unit.", nameof(unit));
         string kvText = string.Join(",", kvs.Select(k => k.ToString("R", CultureInfo.InvariantCulture)));
         return string.Create(CultureInfo.InvariantCulture,
-            $"ctdi;{CtdiTables.AlgorithmVersion};{unit.KeyAtVersion};kv={kvText};bowties={string.Join(",", ct.Bowties.Select(b => b.Name))};nt={(options.TotalCollimationMm ?? CtdiDose.TotalCollimationMm(unit)):R};batches={options.Batches}x{options.Transport.HistoriesPerBatch};air={options.AirBatches};voxel={options.VoxelMm:R};bins={options.SpectrumBins};seed={options.Seed};sf={ScatteringFactorTables.Load().PayloadSha256};{PhysicsDataVersion.Value}");
+            $"ctdi;{CtdiTables.AlgorithmVersion};{CtAcquisitionPipeline.UnitHash(unit)};kv={kvText};bowties={string.Join(",", bowties ?? ct.Bowties.Select(b => b.Name).ToList())};phantoms={string.Join(",", phantoms ?? CtdiTables.BothPhantoms)};nt={(options.TotalCollimationMm ?? CtdiDose.TotalCollimationMm(unit)):R};batches={options.Batches}x{options.Transport.HistoriesPerBatch};air={options.AirBatches};voxel={options.VoxelMm:R};bins={options.SpectrumBins};seed={options.Seed};sf={ScatteringFactorTables.Load().PayloadSha256};{PhysicsDataVersion.Value}");
     }
 }
 
@@ -115,24 +123,36 @@ public static class CtdiTables
     /// <summary>Version of the dose-run algorithm inside every cache key; change it when the dose run's output changes for the same inputs.</summary>
     public const string AlgorithmVersion = "dose-1";
 
+    /// <summary>Both CTDI phantoms, head first.</summary>
+    public static IReadOnlyList<CtdiPhantomSize> BothPhantoms { get; } = [CtdiPhantomSize.Head16, CtdiPhantomSize.Body32];
+
     /// <summary>The unit's table for every bowtie × {CTDI 16, CTDI 32} × <paramref name="kvs"/>, from <paramref name="cache"/> or computed and stored.</summary>
     public static NormalisedCtdiTable GetOrCompute(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, INormalisedCtdiCache cache,
-        CtdiDoseOptions? options = null, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        CtdiDoseOptions? options = null, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
+        GetOrCompute(unit, kvs, cache, null, null, options, progress, cancellationToken);
+
+    /// <summary>
+    /// The unit's table for <paramref name="bowties"/> × <paramref name="phantoms"/> × <paramref name="kvs"/> (null = every bowtie, both
+    /// phantoms; an acquisition asks for its own technique only, one dose run), from <paramref name="cache"/> or computed and stored.
+    /// </summary>
+    public static NormalisedCtdiTable GetOrCompute(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, INormalisedCtdiCache cache,
+        IReadOnlyList<string>? bowties, IReadOnlyList<CtdiPhantomSize>? phantoms, CtdiDoseOptions? options = null, IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cache);
         CtdiDoseOptions o = options ?? new CtdiDoseOptions();
-        string key = NormalisedCtdiTable.KeyFor(unit, kvs, o);
+        string key = NormalisedCtdiTable.KeyFor(unit, kvs, o, bowties, phantoms);
         if (cache.TryGet(key) is { } cached) return cached;
-        NormalisedCtdiTable table = Compute(unit, kvs, o, key, progress, cancellationToken);
+        NormalisedCtdiTable table = Compute(unit, kvs, bowties, phantoms ?? BothPhantoms, o, key, progress, cancellationToken);
         cache.Put(table);
         return table;
     }
 
-    private static NormalisedCtdiTable Compute(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, CtdiDoseOptions o, string key,
-        IProgress<double>? progress, CancellationToken ct)
+    private static NormalisedCtdiTable Compute(SimulatedUnitDefinition unit, IReadOnlyList<double> kvs, IReadOnlyList<string>? bowties,
+        IReadOnlyList<CtdiPhantomSize> phantoms, CtdiDoseOptions o, string key, IProgress<double>? progress, CancellationToken ct)
     {
         CtUnitParameters u = unit.Ct!;
-        var jobs = (from b in u.Bowties from p in new[] { CtdiPhantomSize.Head16, CtdiPhantomSize.Body32 } from kv in kvs select (b.Name, p, kv)).ToList();
+        var jobs = (from b in bowties ?? u.Bowties.Select(x => x.Name).ToList() from p in phantoms from kv in kvs select (b, p, kv)).ToList();
         var entries = new List<NormalisedCtdiEntry>();
         foreach (var (bowtie, phantom, kv) in jobs)
         {

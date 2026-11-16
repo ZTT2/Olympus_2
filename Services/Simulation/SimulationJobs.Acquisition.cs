@@ -27,14 +27,14 @@ public static partial class SimulationJobs
     /// <summary>The raw data file in the study's cache folder.</summary>
     public const string RawDataFileName = "projections.osim";
 
-    /// <summary>Stage names of the job after the pipeline: writing the raw data, then the images.</summary>
-    public const string RawDataStage = "raw data", ImagesStage = "images";
+    /// <summary>Stage names of the job after the pipeline: the dose fields (CTDIvol; one dose run the first time), writing the raw data, then the images.</summary>
+    public const string DoseStage = "dose", RawDataStage = "raw data", ImagesStage = "images";
 
     /// <summary>
-    /// Share of a job's progress taken by the pipeline; the rest is writing (raw data up to <see cref="RawDataProgressEnd"/>,
-    /// then the DICOM files). Our split: the pipeline is nearly all of the time.
+    /// Share of a job's progress taken by the pipeline; the rest is the dose fields (up to <see cref="DoseProgressEnd"/>) and writing
+    /// (raw data up to <see cref="RawDataProgressEnd"/>, then the DICOM files). Our split: the pipeline is nearly all of the time.
     /// </summary>
-    private const double PipelineShare = 0.9, RawDataProgressEnd = 0.92;
+    private const double PipelineShare = 0.88, DoseProgressEnd = 0.9, RawDataProgressEnd = 0.92;
 
     /// <summary>
     /// Copies of the sinogram an acquisition can leave on disk: the stage cache's primary, scatter, detector and noise results
@@ -66,7 +66,11 @@ public static partial class SimulationJobs
             token.ThrowIfCancellationRequested();
             var raw = result.NoiseFreeProjections ?? throw new InvalidOperationException("The acquisition gave no raw data.");
 
-            ReportProgress(job, RawDataStage, PipelineShare);
+            ReportProgress(job, DoseStage, PipelineShare);
+            var dose = job.Runner.Dose(job.Request, new CallbackProgress<double>(f => ReportProgress(job, DoseStage, PipelineShare + (DoseProgressEnd - PipelineShare) * f)), token);
+            token.ThrowIfCancellationRequested();
+
+            ReportProgress(job, RawDataStage, DoseProgressEnd);
             var rawBytes = WriteRawData(Path.Combine(store.StagingRawFolder(job.StudyUid), RawDataFileName), raw, result);
             token.ThrowIfCancellationRequested();
 
@@ -76,7 +80,7 @@ public static partial class SimulationJobs
             var fingerprint = result.Fingerprint.ToJson();
             var slices = result.Volume.SliceCount;
             var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
-                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder);
+                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder) { Dose = dose };
             var written = await DicomSimulationWriter.WriteAsync(request,
                 new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
                 token).ConfigureAwait(false);

@@ -145,9 +145,24 @@ public sealed class SimulationStore
     /// <summary>The folder of a study's stage previews (<see cref="SimulationThumbnails"/>).</summary>
     public string PreviewsFolder(string studyUid) => Path.Combine(CacheRoot, PreviewsFolderName, CheckUid(studyUid));
 
+    /// <summary>The folder of the scatter kernel tables (glossary: Scatter kernel table; one <c>.osk</c> file per unit, beam, field and object length).</summary>
+    public const string ScatterKernelsFolderName = ".scatter-kernels";
+
+    /// <summary>The folder of the normalised CTDI tables (one <c>.ctdi.json</c> file per unit, kV, bowtie and CTDI phantom).</summary>
+    public const string CtdiFolderName = ".ctdi";
+
+    /// <summary>The scatter kernel tables' folder (a <see cref="Olympus.Simulation.Physics.Ct.DirectoryScatterKernelCache"/>).</summary>
+    public string ScatterKernelsRoot => Path.Combine(CacheRoot, ScatterKernelsFolderName);
+
+    /// <summary>The CTDI tables' folder (a <see cref="Olympus.Simulation.Physics.Ct.DirectoryNormalisedCtdiCache"/>).</summary>
+    public string CtdiRoot => Path.Combine(CacheRoot, CtdiFolderName);
+
+    /// <summary>The size of the scatter kernel tables, bytes.</summary>
+    public long ScatterKernelsSizeBytes() => FolderBytes(ScatterKernelsRoot);
+
     /// <summary>
     /// Start-up, before any job exists: deletes everything left in the staging folder by a run that did not finish, and the
-    /// stage cache's half-written <c>*.tmp</c> files. Returns how many entries went.
+    /// stage cache's, kernel tables' and CTDI tables' half-written <c>*.tmp</c> files. Returns how many entries went.
     /// </summary>
     public int SweepStaging()
     {
@@ -160,9 +175,10 @@ public sealed class SimulationStore
             }
         }
 
-        if (Directory.Exists(StagesRoot))
+        foreach (var folder in new[] { StagesRoot, ScatterKernelsRoot, CtdiRoot })
         {
-            foreach (var temp in Directory.EnumerateFiles(StagesRoot, "*" + DiskStageCache.TempExtension).ToList())
+            if (!Directory.Exists(folder)) continue;
+            foreach (var temp in Directory.EnumerateFiles(folder, "*" + DiskStageCache.TempExtension).ToList())
             {
                 if (TryDeleteFile(temp)) removed++;
             }
@@ -204,8 +220,8 @@ public sealed class SimulationStore
         var size = CacheSizeBytes();
         return size <= quotaBytes
             ? null
-            : $"The simulation cache holds {Gb(size)} ({Gb(StagesSizeBytes())} of it stage results), more than the {Gb(quotaBytes)} set in " +
-              "Settings › Simulation. Clear Cache frees the stage results; delete studies you no longer need, or clear the raw data of " +
+            : $"The simulation cache holds {Gb(size)} ({Gb(StagesSizeBytes())} of it stage results, {Gb(ScatterKernelsSizeBytes())} scatter kernel tables), " +
+              $"more than the {Gb(quotaBytes)} set in Settings › Simulation. Clear Cache frees the stage results and kernel tables; delete studies you no longer need, or clear the raw data of " +
               "finished studies (their reconstructions stay).";
     }
 
@@ -234,7 +250,7 @@ public sealed class SimulationStore
     public const string ClearCacheBusyMessage = "A simulation is running. Wait for it to finish, or cancel it, then clear the cache.";
 
     /// <summary>
-    /// Clear Cache (Settings › Simulation): deletes the stage results, thumbnails and stage previews, all of which are made again
+    /// Clear Cache (Settings › Simulation): deletes the stage results, thumbnails, stage previews, scatter kernel tables and CTDI tables, all of which are made again
     /// when needed. Raw data (Delete Raw Data… per study) and the reconstructions under Assets are never touched. Refused while a
     /// simulation job exists. Returns the bytes freed; a file that can't be deleted is logged and left.
     /// </summary>
@@ -246,6 +262,9 @@ public sealed class SimulationStore
         TryDelete(StagesRoot, "stage cache");
         TryDelete(ThumbnailsRoot, "thumbnails folder");
         TryDelete(Path.Combine(CacheRoot, PreviewsFolderName), "stage previews folder");
+        TryDelete(ScatterKernelsRoot, "scatter kernel tables");
+        TryDelete(CtdiRoot, "CTDI tables");
+        TryDelete(Path.Combine(CacheRoot, SimulationDoseTables.FolderName), "instant CTDI tables");
         var freed = before - CacheSizeBytes();
         LogService.Info($"Simulation cache cleared: {Gb(freed)} freed.");
         return freed;

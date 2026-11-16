@@ -46,6 +46,6 @@ public static partial class CtScatterSimulation
             progress?.Report((view + 1.0) / o.SparseViews);
         }
         return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, new double[o.SparseViews],
-            new long[o.SparseViews], new double[o.SparseViews]);
+            new long[o.SparseViews], new double[o.SparseViews]) { DetectorRows = rows };
     }
 }

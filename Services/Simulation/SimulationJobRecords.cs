@@ -1,7 +1,10 @@
 using System;
 using System.Threading;
 using Olympus.Simulation.Compute;
+using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
+using Olympus_2.Services.Dicom;
 
 namespace Olympus_2.Services.Simulation;
 
@@ -59,14 +62,23 @@ public interface ISimulationRunner
 
     /// <summary>Runs <paramref name="request"/>; throws <see cref="OperationCanceledException"/> when cancelled.</summary>
     CtAcquisitionResult Run(CtAcquisitionRequest request, IProgress<PipelineProgress>? progress, CancellationToken cancellationToken);
+
+    /// <summary>The dose and acquisition fields of <paramref name="request"/> for its DICOM files (<see cref="SimulationDose"/>); none by default.</summary>
+    SimulationDoseInfo? Dose(CtAcquisitionRequest request, IProgress<double>? progress, CancellationToken cancellationToken) => null;
 }
 
 /// <summary>
 /// The app's runner: the CT acquisition pipeline over the operators that <paramref name="options"/> resolve to and
-/// <paramref name="cache"/>. Disposing it (the job ended) disposes a disposable cache (a <see cref="DiskStageCacheHold"/>).
+/// <paramref name="cache"/>, with the CTDI tables of the dose fields in <paramref name="ctdi"/> (none written when null). Disposing it
+/// (the job ended) disposes a disposable cache (a <see cref="DiskStageCacheHold"/>).
 /// </summary>
-public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache cache) : ISimulationRunner, IDisposable
+public sealed class PipelineSimulationRunner(ComputeOptions options, IStageCache cache, INormalisedCtdiCache? ctdi = null) : ISimulationRunner, IDisposable
 {
+    /// <inheritdoc />
+    public SimulationDoseInfo? Dose(CtAcquisitionRequest request, IProgress<double>? progress, CancellationToken cancellationToken) =>
+        ctdi is null ? null : SimulationDose.For(request, ctdi, new CtdiDoseOptions { Transport = new DoseSimulationOptions { MaxDegreeOfParallelism = options.MaxThreads } },
+            progress, cancellationToken);
+
     /// <inheritdoc />
     public void Dispose() => (cache as IDisposable)?.Dispose();
 

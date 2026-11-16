@@ -41,7 +41,7 @@ public class StudyJobTests
         Assert.True(study.IsSetupLocked);
         Assert.True(await runner.StartedWithin());
         await PumpUntil(() => study.StageSteps.Any(s => s is { Name: "Scatter", State: StageStepState.Running }), "the stepper did not reach Scatter");
-        Assert.Equal(["Rasterise", "Primary"], study.StageSteps.Where(s => s.IsDone).Select(s => s.Name));
+        Assert.Equal(["Rasterise", "Primary", "Calibrate scatter correction"], study.StageSteps.Where(s => s.IsDone).Select(s => s.Name));
         Assert.StartsWith("Running", study.Chip.Label);
         Assert.Contains("Scatter", study.JobStageText);
         Assert.Contains("elapsed", study.JobTimeText);
@@ -161,9 +161,9 @@ public class StudyJobTests
     {
         var info = new SimulationJobInfo(1, "uid", "Study", SimulationJobKind.Acquisition, SimulationJobState.Running, "detector", 0.5, DateTime.UtcNow.AddSeconds(-30), null);
         var steps = StudyScreenViewModel.StepsFor(info.Stage, info.Progress);
-        Assert.Equal(["Rasterise", "Primary", "Scatter", "Detector", "Noise", "Reconstruct"], steps.Select(s => s.Name));
-        Assert.Equal(3, steps.Count(s => s.IsDone));
-        Assert.True(steps[3].IsRunning);
+        Assert.Equal(["Rasterise", "Primary", "Calibrate scatter correction", "Scatter", "Detector", "Noise", "Reconstruct"], steps.Select(s => s.Name));
+        Assert.Equal(4, steps.Count(s => s.IsDone));
+        Assert.True(steps[4].IsRunning);
         Assert.All(StudyScreenViewModel.StepsFor(SimulationJobs.ImagesStage, 0.95), s => Assert.True(s.IsDone));
         Assert.Equal("Saving the raw data and images", StudyScreenViewModel.StageText(info with { Stage = SimulationJobs.RawDataStage }));
         Assert.Equal("Queued: 3rd in line", StudyScreenViewModel.StageText(info with { State = SimulationJobState.Queued, QueuePosition = 3 }));

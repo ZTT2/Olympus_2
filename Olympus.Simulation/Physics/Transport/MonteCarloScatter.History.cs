@@ -17,12 +17,16 @@ public sealed partial class MonteCarloScatter
         public readonly double[] PairDensity = new double[TransportGrid.SlotsPerVoxel];
         public readonly double[] PairCoh = new double[TransportGrid.SlotsPerVoxel];
         public readonly double[] PairInc = new double[TransportGrid.SlotsPerVoxel];
+        /// <summary>The identity between scores: each score's partial shuffle is undone after it (see <see cref="Score"/>).</summary>
         public readonly int[] Permutation = Enumerable.Range(0, bins).ToArray();
+
+        /// <summary>The swap partner of each step of the current score's partial shuffle.</summary>
+        public readonly int[] Swaps = new int[bins];
     }
 
     private ScatterTally RunBatch(ulong seed, ulong stream, CancellationToken ct)
     {
-        var rng = new TransportRandom(seed, stream);
+        var rng = new TransportRandom(seed, stream, Options.RandomDomain);
         var t = new ScatterTally(_bins) { Histories = Options.HistoriesPerBatch };
         var s = new Scratch(Grid.Materials.Count, _bins);
         ScatterSource src = Source;
@@ -114,10 +118,23 @@ public sealed partial class MonteCarloScatter
         }
     }
 
-    /// <summary>Forced detection from a collision at <paramref name="p"/>; <paramref name="wOverTot"/> = weight / Σ ρ_j (μ/ρ)_j.</summary>
+    /// <summary>
+    /// Forced detection from a collision at <paramref name="p"/>; <paramref name="wOverTot"/> = weight / Σ ρ_j (μ/ρ)_j. The subset of k
+    /// bins is a partial Fisher–Yates shuffle of the identity drawn from this history's substream; the swaps are undone afterwards, so
+    /// every score starts from the identity and a history's bins depend only on its own numbers (not on the histories before it in
+    /// the batch, which would break history-by-history correlated sampling).
+    /// </summary>
     private void Score(ref TransportRandom rng, ScatterTally t, Scratch s, Vec3 p, Vec3 u, double e, double wOverTot, int pairs, int order)
     {
         int nb = _bins, k = Options.ForcedDetectionBins <= 0 || Options.ForcedDetectionBins >= nb ? nb : Options.ForcedDetectionBins;
+        ScoreBins(ref rng, t, s, p, u, e, wOverTot, pairs, order, nb, k);
+        if (k == nb) return;
+        int[] perm = s.Permutation, swaps = s.Swaps;
+        for (int n = k - 1; n >= 0; n--) (perm[n], perm[swaps[n]]) = (perm[swaps[n]], perm[n]);
+    }
+
+    private void ScoreBins(ref TransportRandom rng, ScatterTally t, Scratch s, Vec3 p, Vec3 u, double e, double wOverTot, int pairs, int order, int nb, int k)
+    {
         double selection = (double)nb / k;
         double re = ResponseAt(e);
         int[] perm = s.Permutation;
@@ -130,6 +147,7 @@ public sealed partial class MonteCarloScatter
                 int r = n + (int)(rng.Next() * (nb - n));
                 if (r >= nb) r = nb - 1;
                 (perm[n], perm[r]) = (perm[r], perm[n]);
+                s.Swaps[n] = r;
                 bin = perm[n];
             }
             Vec3 d = Detector.Centre(bin), v = d - p;

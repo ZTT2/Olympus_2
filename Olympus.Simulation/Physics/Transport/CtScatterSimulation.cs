@@ -86,6 +86,19 @@ public sealed class CtScatterResult
     /// <summary>Rows per coarse bin.</summary>
     public int RowsPerBin { get; }
 
+    /// <summary>Detector rows of the field (the last row bin is partial when they do not divide by <see cref="RowsPerBin"/>); default Bins2 × RowsPerBin.</summary>
+    public int DetectorRows
+    {
+        get => _detectorRows ?? Bins2 * RowsPerBin;
+        init
+        {
+            if (CoarseBins.Count(value, RowsPerBin) != Bins2) throw new ArgumentOutOfRangeException(nameof(value), value, $"{value} rows do not make {Bins2} bins of {RowsPerBin}.");
+            _detectorRows = value;
+        }
+    }
+
+    private readonly int? _detectorRows;
+
     /// <summary>Smoothed scatter-to-blank ratio per [view][bin] (bin = row bin · Bins1 + channel bin).</summary>
     public IReadOnlyList<double[]> ScatterToBlank { get; }
 
@@ -106,7 +119,7 @@ public sealed class CtScatterResult
 
     /// <summary>A copy with the scatter-to-blank maps replaced by <paramref name="scatterToBlank"/> (e.g. a correction's estimate).</summary>
     public CtScatterResult WithScatter(double[][] scatterToBlank) => new(Views, Bins1, Bins2, ChannelsPerBin, RowsPerBin, scatterToBlank,
-        PrimaryTransmission.ToArray(), SigmaBins.ToArray(), HistoriesPerView.ToArray(), ProxyHu.ToArray());
+        PrimaryTransmission.ToArray(), SigmaBins.ToArray(), HistoriesPerView.ToArray(), ProxyHu.ToArray()) { DetectorRows = DetectorRows };
 
     /// <summary>
     /// The scatter-to-blank ratio at every (row, view, channel) of a sinogram of <paramref name="geometry"/> whose rows lie at
@@ -118,10 +131,10 @@ public sealed class CtScatterResult
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(rowZMm);
-        if (geometry.Channels != Bins1 * ChannelsPerBin || rowZMm.Count < 1 || !(rowWidthMm > 0))
-            throw new ArgumentException($"The result covers {Bins1 * ChannelsPerBin} channels and needs at least one row of positive width.", nameof(geometry));
-        double binMm = rowWidthMm * RowsPerBin, z0 = -Bins2 * binMm / 2.0;
-        return InterpolateRows(geometry, rowZMm.Select(z => (z - z0) / binMm - 0.5).ToArray());
+        if (CoarseBins.Count(geometry.Channels, ChannelsPerBin) != Bins1 || rowZMm.Count < 1 || !(rowWidthMm > 0))
+            throw new ArgumentException($"The result has {Bins1} channel bins of {ChannelsPerBin} and needs at least one row of positive width.", nameof(geometry));
+        double z0 = -DetectorRows * rowWidthMm / 2.0;
+        return InterpolateRows(geometry, rowZMm.Select(z => CoarseBins.Coordinate((z - z0) / rowWidthMm, DetectorRows, RowsPerBin)).ToArray());
     }
 
     /// <summary>Scatter-to-primary ratio per [view][bin].</summary>
@@ -135,10 +148,10 @@ public sealed class CtScatterResult
     public float[] Interpolate(FanBeamGeometry geometry, int rows)
     {
         ArgumentNullException.ThrowIfNull(geometry);
-        if (geometry.Channels != Bins1 * ChannelsPerBin || rows < 1)
-            throw new ArgumentException($"The result covers {Bins1 * ChannelsPerBin} channels and needs at least one row.", nameof(geometry));
-        double rowsPerCoarse = (double)rows / Bins2; // the sinogram's rows span the same field (e.g. 64 rows, or 16 at the coarse-bin centres)
-        return InterpolateRows(geometry, Enumerable.Range(0, rows).Select(row => (row + 0.5) / rowsPerCoarse - 0.5).ToArray());
+        if (CoarseBins.Count(geometry.Channels, ChannelsPerBin) != Bins1 || rows < 1)
+            throw new ArgumentException($"The result has {Bins1} channel bins of {ChannelsPerBin} and needs at least one row.", nameof(geometry));
+        double detectorRowsPerRow = (double)DetectorRows / rows; // the sinogram's rows span the same field (e.g. 64 rows, or 16 at the coarse-bin centres)
+        return InterpolateRows(geometry, Enumerable.Range(0, rows).Select(row => CoarseBins.Coordinate((row + 0.5) * detectorRowsPerRow, DetectorRows, RowsPerBin)).ToArray());
     }
 
     /// <summary>The interpolation of <see cref="InterpolateAt"/> at coarse row coordinates <paramref name="rowCoordinates"/> (0 = the first row bin's centre).</summary>
@@ -146,7 +159,7 @@ public sealed class CtScatterResult
     {
         int nv = geometry.ViewsPerRotation, nc = geometry.Channels, rows = rowCoordinates.Length;
         var channelTaps = new (int[] Index, double[] Weight)[nc];
-        for (int ch = 0; ch < nc; ch++) channelTaps[ch] = CubicTaps((ch + 0.5) / ChannelsPerBin - 0.5, Bins1, periodic: false);
+        for (int ch = 0; ch < nc; ch++) channelTaps[ch] = CubicTaps(CoarseBins.Coordinate(ch + 0.5, nc, ChannelsPerBin), Bins1, periodic: false);
         var result = new float[(long)rows * nv * nc];
         Parallel.For(0, nv, view =>
         {
@@ -246,7 +259,7 @@ public static partial class CtScatterSimulation
             (maps[view], transmissions[view], sigmas[view], histories[view], proxies[view]) = RunView(mc, det, sparse, o, seed, view, waterMuPerMm, cancellationToken);
             progress?.Report((view + 1.0) / o.SparseViews);
         }
-        return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas, histories, proxies);
+        return new CtScatterResult(o.SparseViews, n1, n2, o.ChannelsPerBin, o.RowsPerBin, maps, transmissions, sigmas, histories, proxies) { DetectorRows = rows };
     }
 
     /// <summary>

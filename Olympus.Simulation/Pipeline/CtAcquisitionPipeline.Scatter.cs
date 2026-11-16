@@ -11,6 +11,24 @@ public sealed record RotationScatter(double CentreZMm, IReadOnlyList<int> Rows, 
 /// <summary>The scatter stage's result: the primary-plus-scatter line integrals and each rotation's coarse estimate (for the correction).</summary>
 public sealed record ScatterStageResult(Sinogram Signal, IReadOnlyList<RotationScatter> Rotations);
 
+/// <summary>One rotation's kernel table: the rotation centre (scanner z, mm), the table's key and its amplitude factor at the body size.</summary>
+public sealed record RotationKernelTable(double CentreZMm, string TableKey, double AmplitudeFactor);
+
+/// <summary>
+/// The result of the "calibrate scatter correction" stage: the kernel table of every rotation (its key and amplitude), stored with the
+/// stage so the fingerprint is the same whether the tables were generated, read from the kernel cache or not needed by a cached run.
+/// </summary>
+public sealed record ScatterKernelCalibration(IReadOnlyList<RotationKernelTable> Rotations)
+{
+    /// <summary>SHA-256 of the distinct table keys, ordinal order (the fingerprint's kernel table key).</summary>
+    public string KeySha256 => StageKey.Sha256(string.Join("|", Distinct().Select(t => t.TableKey).Order(StringComparer.Ordinal)));
+
+    /// <summary>Mean amplitude factor of the distinct tables.</summary>
+    public double MeanAmplitudeFactor => Distinct().Average(t => t.AmplitudeFactor);
+
+    private IEnumerable<RotationKernelTable> Distinct() => Rotations.DistinctBy(t => t.TableKey, StringComparer.Ordinal);
+}
+
 /// <summary>
 /// The scatter stage and the scatter correction. Slices are grouped into axial rotations: sorted by z, each rotation takes the next
 /// slices whose span fits the unit's field (rows × row width) less one slice thickness, centred on their mid-point, so every slice lies
@@ -164,12 +182,34 @@ public sealed partial class CtAcquisitionPipeline
 
     private static bool UsesScatterCorrection(RunContext run) => run.Request.Recipe.Scatter != ScatterModel.Off && run.Request.Recipe.ScatterCorrection.Enabled;
 
+    /// <summary>True when the run needs the unit's kernel tables: the Kernel scatter model, or the scatter correction.</summary>
+    private static bool NeedsKernelTables(RunContext run) => run.Request.Recipe.Scatter == ScatterModel.Kernel || UsesScatterCorrection(run);
+
+    /// <summary>The "calibrate scatter correction" stage: loads or generates the kernel table of every rotation (distinct tables once).</summary>
+    private static ScatterKernelCalibration CalibrateScatter(RunContext run, IProgress<double> progress)
+    {
+        List<(double CentreZMm, int[] Rows)> groups = run.RotationGroups();
+        var distinct = groups.Select(g => run.ExtentAt(g.CentreZMm)).Distinct().ToList();
+        var rotations = new List<RotationKernelTable>();
+        foreach ((double centre, _) in groups)
+        {
+            int i = distinct.IndexOf(run.ExtentAt(centre));
+            ScatterKernelTable table = run.KernelTable(centre, new ScaledProgress(progress, (double)i / distinct.Count, 1.0 / distinct.Count));
+            rotations.Add(new RotationKernelTable(centre, table.Key, table.AmplitudeFactor));
+        }
+        return new ScatterKernelCalibration(rotations);
+    }
+
     private static string ScatterCorrectionText(RunContext run)
     {
         if (!UsesScatterCorrection(run)) return "none";
         ScatterCorrectionOptions o = run.Request.Recipe.ScatterCorrection;
         return FormattableString.Invariant($"kernels={StageKey.Sha256(run.KernelKeysText())};iterations={o.Iterations};min={o.MinCorrectedFraction:R}");
     }
+
+    /// <summary>The reconstruct stage's scatter correction of <paramref name="measured"/> for <paramref name="request"/> and its scatter stage result (for tests).</summary>
+    internal Sinogram CorrectScatterForTests(CtAcquisitionRequest request, Sinogram measured, ScatterStageResult scatter) =>
+        CorrectScatter(new RunContext(request, this, null, CancellationToken.None), measured, scatter);
 
     /// <summary>The measured sinogram with the kernel scatter estimate of each rotation subtracted before the log (see the type).</summary>
     private static Sinogram CorrectScatter(RunContext run, Sinogram measured, ScatterStageResult scatter)
@@ -214,6 +254,9 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The scatter stage's result of this run (null when the stage is off).</summary>
         public ScatterStageResult? Scatter { get; set; }
 
+        /// <summary>The "calibrate scatter correction" stage's result (null when the run needs no kernel tables).</summary>
+        public ScatterKernelCalibration? KernelCalibration { get; set; }
+
         /// <summary>
         /// The detector's response per photon for the scatter: its first moment M1(E), keV (the projector's energy weight); 0 below
         /// <see cref="MinResponseKeV"/> (the transport tabulates the response from 0 keV; no photon below its 5 keV cut-off scores).
@@ -253,12 +296,15 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The keys of the kernel tables of every rotation, in rotation order (part of the scatter and correction keys).</summary>
         public string KernelKeysText() => string.Join("|", RotationGroups().Select(g => KernelSpec(ExtentAt(g.CentreZMm)).Key));
 
-        /// <summary>The kernel table of the rotation centred at <paramref name="centreZMm"/> from the photon-transport operator (generated once per unit, beam, field and object length).</summary>
-        public ScatterKernelTable KernelTable(double centreZMm)
+        /// <summary>
+        /// The kernel table of the rotation centred at <paramref name="centreZMm"/> from the photon-transport operator (generated once per unit,
+        /// beam, field and object length; normally already loaded by the "calibrate scatter correction" stage).
+        /// </summary>
+        public ScatterKernelTable KernelTable(double centreZMm, IProgress<double>? progress = null)
         {
             (double, double) extent = ExtentAt(centreZMm);
             if (!_kernelTables.TryGetValue(extent, out ScatterKernelTable? table))
-                _kernelTables[extent] = table = _owner._operators.PhotonTransport.KernelTable(KernelSpec(extent), CancellationToken);
+                _kernelTables[extent] = table = _owner._operators.PhotonTransport.KernelTable(KernelSpec(extent), progress, CancellationToken);
             return table;
         }
 
@@ -267,8 +313,8 @@ public sealed partial class CtAcquisitionPipeline
             Model = Request.Recipe.Scatter,
             Correction = UsesScatterCorrection(this),
             Grid = Grid?.Description ?? "none",
-            KernelTableKeySha256 = _kernelTables.Count == 0 ? null : StageKey.Sha256(string.Join("|", _kernelTables.Values.Select(t => t.Key).Order(StringComparer.Ordinal))),
-            KernelAmplitudeFactor = _kernelTables.Count == 0 ? null : _kernelTables.Values.Average(t => t.AmplitudeFactor),
+            KernelTableKeySha256 = KernelCalibration?.KeySha256,
+            KernelAmplitudeFactor = KernelCalibration?.MeanAmplitudeFactor,
             Rotations = Scatter?.Rotations.Select(r => new RotationScatterFingerprint(r.CentreZMm, r.Rows.Select(i => SlicesZMm[i]).ToArray(),
                 r.Estimate.Views, r.Estimate.SigmaBins.ToArray(), r.Estimate.HistoriesPerView.ToArray(), r.Estimate.ProxyHu.ToArray())).ToArray() ?? [],
         };

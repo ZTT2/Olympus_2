@@ -69,12 +69,38 @@ public class PhiloxTests
     public void Stream_FirstWordsAreTheBlockWords()
     {
         var s = new PhiloxStream(0, 0);
-        Assert.Equal(0x6627e8d5u, s.NextUInt32());
-        Assert.Equal(0xe169c58du, s.NextUInt32());
-        Assert.Equal(0xbc57ac4cu, s.NextUInt32());
-        Assert.Equal(0x9b00dbd8u, s.NextUInt32());
-        var next = Philox4x32.Block(1, 0, 0, 0, 0, 0);
+        (uint k0, uint k1) = Philox4x32.Key(0, PhiloxDomain.General);
+        PhiloxBlock first = Philox4x32.Block(0, 0, 0, 0, k0, k1);
+        Assert.Equal(first.X0, s.NextUInt32());
+        Assert.Equal(first.X1, s.NextUInt32());
+        Assert.Equal(first.X2, s.NextUInt32());
+        Assert.Equal(first.X3, s.NextUInt32());
+        var next = Philox4x32.Block(1, 0, 0, 0, k0, k1);
         Assert.Equal(next.X0, s.NextUInt32());
+    }
+
+    /// <summary>Every purpose has its own key: with the same seed and counters, no two purposes draw the same words (finding 5).</summary>
+    [Theory]
+    [InlineData(0UL)]
+    [InlineData(7UL)]
+    [InlineData(0x9E3779B97F4A7C15UL)]
+    public void Purposes_with_the_same_seed_and_counters_draw_different_words(ulong seed)
+    {
+        PhiloxDomain[] domains = Enum.GetValues<PhiloxDomain>();
+        Assert.Equal(domains.Length, domains.Select(d => Philox4x32.Key(seed, d)).Distinct().Count());
+        var words = domains.Select(d => new PhiloxStream(seed, 3, d).NextUInt32()).ToArray();
+        Assert.Equal(words.Length, words.Distinct().Count());
+        // the transport's value-type stream draws the same words as the stream of its domain, and other domains differ
+        var scatter = new Olympus.Simulation.Physics.Transport.TransportRandom(seed, 3, PhiloxDomain.MonteCarloScatter);
+        var dose = new Olympus.Simulation.Physics.Transport.TransportRandom(seed, 3, PhiloxDomain.Dose);
+        var reference = new PhiloxStream(seed, 3, PhiloxDomain.MonteCarloScatter);
+        double expected = reference.NextDouble();
+        Assert.Equal(expected, scatter.Next());
+        Assert.NotEqual(expected, dose.Next());
+        // the noise draws: the same ray and seed with the noise key differ from the general key
+        (uint n0, uint n1) = Philox4x32.Key(seed, PhiloxDomain.Noise);
+        (uint g0, uint g1) = Philox4x32.Key(seed, PhiloxDomain.General);
+        Assert.NotEqual(Philox4x32.Block(0, 5, 6, 7, n0, n1), Philox4x32.Block(0, 5, 6, 7, g0, g1));
     }
 
     [Fact]

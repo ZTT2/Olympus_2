@@ -13,9 +13,9 @@ public class KernelScatterTests
         var spec = new ScatterKernelSpec(UnitGeometry(100), 4, 0.625, beam.AtFanAngle, ScatterResponses.EnergyIntegrating, "test-tiny")
         {
             ChannelsPerBin = 56, RowsPerBin = 4, WaterEquivalentThicknessMm = [0, 100, 200], HistoriesPerKernel = 16_384,
-            Transport = new MonteCarloScatterOptions { HistoriesPerBatch = 1024, ForcedDetectionBins = 4 },
+            Transport = new MonteCarloScatterOptions { HistoriesPerBatch = 1024, ForcedDetectionBins = 4 }, GenerationSeed = 3,
         };
-        return KernelScatter.Generate(spec, 3);
+        return KernelScatter.Generate(spec);
     });
 
     [Fact]
@@ -69,5 +69,26 @@ public class KernelScatterTests
         Assert.All(added.Values, v => Assert.True(v < 1.0f));
         Sinogram clamped = ScatterCorrection.Apply(s, t, new ScatterCorrectionOptions { MinCorrectedFraction = 0.5 }, TestContext.Current.CancellationToken);
         Assert.All(clamped.Values.Zip(s.Values), p => Assert.True(p.First <= p.Second + (float)Math.Log(2) + 1e-4f));
+    }
+
+    /// <summary>Every Monte Carlo setting that changes a table, and the generation seed, is in its key (the thread count is not).</summary>
+    [Fact]
+    public void Kernel_key_holds_every_setting_that_changes_the_table()
+    {
+        CtBeam beam = CtBeam.ForUnit(Unit, 120);
+        var spec = new ScatterKernelSpec(UnitGeometry(100), 4, 0.625, beam.AtFanAngle, ScatterResponses.EnergyIntegrating, "test-key");
+        MonteCarloScatterOptions t = spec.Transport;
+        ScatterKernelSpec[] changed =
+        [
+            spec with { Transport = t with { ForcedDetectionBins = t.ForcedDetectionBins + 1 } },
+            spec with { Transport = t with { HistoriesPerBatch = t.HistoriesPerBatch * 2 } },
+            spec with { Transport = t with { CutoffKeV = t.CutoffKeV + 1 } },
+            spec with { Transport = t with { RouletteWeightFraction = t.RouletteWeightFraction / 2 } },
+            spec with { Transport = t with { RouletteSurvival = t.RouletteSurvival / 2 } },
+            spec with { HistoriesPerKernel = spec.HistoriesPerKernel + 1 },
+            spec with { GenerationSeed = spec.GenerationSeed + 1 },
+        ];
+        Assert.Equal(changed.Length + 1, changed.Select(c => c.Key).Append(spec.Key).Distinct().Count());
+        Assert.Equal(spec.Key, (spec with { Transport = t with { MaxDegreeOfParallelism = 3 } }).Key);
     }
 }

@@ -15,9 +15,11 @@ namespace Olympus_2.Services.Simulation;
 /// <summary>
 /// The stage cache on disk (glossary: Stage cache), in <c>SimulationCache/.stages/</c>: one content-addressed file per key
 /// (the key is the SHA-256 of a stage's inputs, so a file never changes once written). Sinograms and reconstructed volumes
-/// are .osim containers (<see cref="OsimFormat"/>, the volume as slices × rows "views" of one detector row), an HU
-/// calibration is a JSON file; the small derived values with no file form (beam, spectrum, beam-hardening correction) are
-/// kept in memory for the life of the process. A file is written to a temporary name and then renamed, so a reader never
+/// are .osim containers (<see cref="OsimFormat"/>, the volume as slices × rows "views" of one detector row), the detector
+/// and scatter stages' results and the kernel calibration are .ostage files (<see cref="StageResultFormat"/>; the Monte Carlo
+/// scatter is minutes of work, so it survives a restart), an HU calibration is a JSON file; the small derived values with no file
+/// form (beam, spectrum, beam-hardening corrections) are kept in a small in-memory cache, at most <see cref="MemoryCapBytes"/>,
+/// least recently used out. A file is written to a temporary name and then renamed, so a reader never
 /// sees half a file; a missing, damaged or unreadable entry is a miss (the stage is computed again) and a damaged file is
 /// deleted. Writing is best effort: a failure is logged and the pipeline goes on.
 /// <para>
@@ -36,6 +38,10 @@ public sealed class DiskStageCache : IStageCache
     public const string TempExtension = ".tmp";
 
     private const string OsimExtension = ".osim";
+    private const string StageExtension = ".ostage";
+
+    /// <summary>Cap of the in-memory part (the derived values with no file form), bytes: 512 MB, our choice (they are a few MB each).</summary>
+    public const long MemoryCapBytes = 512L * 1024 * 1024;
     private const string CalibrationExtension = ".hucal.json";
     private const string SinogramKind = "sinogram";
     private const string VolumeKind = "ct-volume";
@@ -43,7 +49,7 @@ public sealed class DiskStageCache : IStageCache
     private static readonly ConcurrentDictionary<string, DiskStageCache> Shared = new(StringComparer.OrdinalIgnoreCase);
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    private readonly ConcurrentDictionary<string, object> _memory = new(StringComparer.Ordinal);
+    private readonly InMemoryStageCache _memory;
     private readonly Func<long> _capBytes;
 
     /// <summary>Guards <see cref="_inUse"/> and eviction.</summary>
@@ -54,13 +60,15 @@ public sealed class DiskStageCache : IStageCache
 
     /// <summary>
     /// A cache whose files are in <paramref name="folder"/> (created on the first write), capped at <paramref name="capBytes"/>
-    /// (read at each write; the app's setting <see cref="GlobalConfig.simulationStageCacheCapBytes"/> when null).
+    /// (read at each write; the app's setting <see cref="GlobalConfig.simulationStageCacheCapBytes"/> when null), with at most
+    /// <paramref name="memoryCapBytes"/> (default <see cref="MemoryCapBytes"/>) of values that have no file form held in memory.
     /// </summary>
-    public DiskStageCache(string folder, Func<long>? capBytes = null)
+    public DiskStageCache(string folder, Func<long>? capBytes = null, long memoryCapBytes = MemoryCapBytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         Folder = Path.GetFullPath(folder);
         _capBytes = capBytes ?? (() => GlobalConfig.simulationStageCacheCapBytes);
+        _memory = new InMemoryStageCache(memoryCapBytes);
     }
 
     /// <summary>The one cache of <paramref name="store"/>'s simulation cache folder, shared by every job of this process.</summary>
@@ -78,7 +86,7 @@ public sealed class DiskStageCache : IStageCache
     {
         CheckKey(key);
         value = null;
-        if (_memory.TryGetValue(key, out var held))
+        if (_memory.TryGet(key, out var held))
         {
             value = held;
             return true;
@@ -111,8 +119,11 @@ public sealed class DiskStageCache : IStageCache
             case HuCalibration calibration:
                 Write(PathOf(key, CalibrationExtension), s => JsonSerializer.Serialize(s, calibration, Json));
                 break;
+            case var stage when StageResultFormat.Supports(stage):
+                Write(PathOf(key, StageExtension), s => StageResultFormat.Write(s, stage));
+                break;
             default:
-                _memory[key] = value;
+                _memory.Set(key, value);
                 return;
         }
 
@@ -127,6 +138,9 @@ public sealed class DiskStageCache : IStageCache
 
     /// <summary>The size of the cache files, bytes (files being written excluded).</summary>
     public long SizeBytes() => Entries().Sum(e => e.Bytes);
+
+    /// <summary>Estimated bytes of the values held in memory (at most the memory cap).</summary>
+    public long MemoryBytes => _memory.SizeBytes;
 
     // ------------------------------------------------------------------ the cap
 
@@ -257,7 +271,7 @@ public sealed class DiskStageCache : IStageCache
 
     /// <summary>The file forms a key may have on disk, in the order <see cref="TryGet"/> looks for them.</summary>
     private static readonly (string Extension, Func<Stream, object> Read)[] FileForms =
-        [(OsimExtension, ReadOsim), (CalibrationExtension, ReadCalibration)];
+        [(OsimExtension, ReadOsim), (StageExtension, StageResultFormat.Read), (CalibrationExtension, ReadCalibration)];
 
     // ------------------------------------------------------------------ files
 
@@ -324,7 +338,7 @@ public sealed class DiskStageCache : IStageCache
     }
 
     /// <summary>The keys held in memory only (for tests).</summary>
-    internal IReadOnlyCollection<string> MemoryKeys => _memory.Keys.ToList();
+    internal IReadOnlyCollection<string> MemoryKeys => _memory.Keys;
 }
 
 /// <summary>

@@ -120,7 +120,7 @@ public sealed class DoseSimulation
 
     private void RunBatch<T>(ulong seed, ulong stream, T tally, CancellationToken ct) where T : IDoseTally
     {
-        var rng = new TransportRandom(seed, stream);
+        var rng = new TransportRandom(seed, stream, Rng.PhiloxDomain.Dose);
         var s = new Scratch(Grid.Materials.Count);
         ScatterSource src = Source;
         double area = src.ApertureAreaMm2, d = src.ApertureDistanceMm;

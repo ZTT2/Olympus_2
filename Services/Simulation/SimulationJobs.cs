@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Olympus.Simulation.Compute;
+using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Pipeline;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -452,13 +453,24 @@ public static partial class SimulationJobs
 
     // ------------------------------------------------------------------ set-up and tests
 
-    /// <summary>An acquisition: the stage cache on disk, held for this job (released when it ends).</summary>
+    /// <summary>
+    /// An acquisition: the stage cache on disk, held for this job (released when it ends), and the persistent scatter kernel and CTDI
+    /// tables under the simulation cache (<see cref="SimulationStore.ScatterKernelsRoot"/>, <see cref="SimulationStore.CtdiRoot"/>).
+    /// </summary>
     private static ISimulationRunner DefaultAcquisitionRunner(SimulationStore store) =>
-        new PipelineSimulationRunner(ComputeOptions.Default, DiskStageCache.For(store).Hold());
+        new PipelineSimulationRunner(ComputeOptions.Default with { ScatterKernels = KernelTables(store) }, DiskStageCache.For(store).Hold(),
+            new DirectoryNormalisedCtdiCache(store.CtdiRoot));
 
-    /// <summary>A Preview: its own in-memory stage cache (it survives a pause, as the runner does), never the disk.</summary>
+    /// <summary>
+    /// A Preview: its own in-memory stage cache, at most <see cref="DiskStageCache.MemoryCapBytes"/> (it survives a pause, as the runner
+    /// does), never the disk's stage cache; the kernel tables are the persistent ones.
+    /// </summary>
     private static ISimulationRunner DefaultPreviewRunner(SimulationStore store) =>
-        new PipelineSimulationRunner(new ComputeOptions(ComputePolicy.CpuOnly, null, 0), new InMemoryStageCache());
+        new PipelineSimulationRunner(new ComputeOptions(ComputePolicy.CpuOnly, null, 0) { ScatterKernels = KernelTables(store) },
+            new InMemoryStageCache(DiskStageCache.MemoryCapBytes));
+
+    /// <summary>The persistent scatter kernel tables of <paramref name="store"/>.</summary>
+    private static IScatterKernelCache KernelTables(SimulationStore store) => new DirectoryScatterKernelCache(store.ScatterKernelsRoot);
 
     /// <summary>How long <see cref="UseForTests"/> waits for the jobs to stop before it gives up.</summary>
     private static readonly TimeSpan TestStopWait = TimeSpan.FromSeconds(30);

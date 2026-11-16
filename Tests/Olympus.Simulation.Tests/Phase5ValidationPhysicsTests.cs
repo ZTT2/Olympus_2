@@ -242,12 +242,33 @@ public partial class Phase5ValidationPhysicsTests
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
+    /// <summary>
+    /// The reference job (plan §2.8, 1.2 budget 2–6 min) on this PC's CPU, cold (an empty kernel table folder: the "calibrate scatter
+    /// correction" stage generates every table, as on a new install) and warm (the tables kept from the cold run; a fresh stage
+    /// cache both times); both must finish within 6 minutes.
+    /// </summary>
     [Fact(Explicit = true)]
-    public void Reference_job_time_is_reported()
+    public void Reference_job_time_cold_and_warm_is_within_the_budget()
+    {
+        const double BudgetS = 6 * 60;
+        string folder = Path.Combine(Path.GetTempPath(), "olympus-reference-job-kernels-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var tables = new DirectoryScatterKernelCache(folder);
+            double cold = ReferenceJob("cold", tables), warm = ReferenceJob("warm", tables);
+            Assert.True(cold <= BudgetS && warm <= BudgetS, $"reference job {F(cold, "F0")} s cold, {F(warm, "F0")} s warm (budget {BudgetS} s)");
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    private static double ReferenceJob(string label, IScatterKernelCache tables)
     {
         // four axial rotations of 40 mm (one per module), 5 mm slices: 32 slices from -17.5 to 137.5 mm, on a fresh stage cache
         double[] slices = Enumerable.Range(0, 32).Select(i => -17.5 + 5.0 * i).ToArray();
-        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0) { ScatterKernels = Kernels }),
+        var pipeline = new CtAcquisitionPipeline(ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0) { ScatterKernels = tables }),
             new InMemoryStageCache());
         var stages = new Dictionary<string, double>();
         var sw = Stopwatch.StartNew();
@@ -263,9 +284,9 @@ public partial class Phase5ValidationPhysicsTests
         CtAcquisitionResult r = pipeline.Run(Request(120, slices, SimulationRecipe.Realistic), progress, TestContext.Current.CancellationToken);
         double total = sw.Elapsed.TotalSeconds;
         stages[current] = stages.GetValueOrDefault(current) + total - last;
-        Log($"== Reference job (ACR, 4 rotations x 40 mm, 32 x 5 mm slices, 512², 1000 views, Realistic, CPU {Environment.ProcessorCount} threads): {F(total, "F0")} s ({F(total / 60, "F1")} min; budget 2-6 min) ==");
+        Log($"== Reference job, {label} (ACR, 4 rotations x 40 mm, 32 x 5 mm slices, 512², 1000 views, Realistic, CPU {Environment.ProcessorCount} threads): {F(total, "F0")} s ({F(total / 60, "F1")} min; budget 2-6 min) ==");
         Log("  stages: " + string.Join(", ", stages.Select(p => $"{p.Key} {F(p.Value, "F0")} s")));
         Log($"  scatter: {string.Join("; ", r.Fingerprint.Scatter!.Rotations.Select(x => $"z {F(x.CentreZMm)} {x.HistoriesPerView.Sum():N0} histories"))}");
-        Assert.True(total > 0);
+        return total;
     }
 }

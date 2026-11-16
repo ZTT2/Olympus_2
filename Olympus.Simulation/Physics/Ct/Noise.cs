@@ -18,7 +18,7 @@ public sealed record NoiseSettings(double MAs, double SliceThicknessMm, ulong Se
 /// Poisson variance S̄²/Q; the electronic noise σ_e·z₂ is added in counts. S is clamped to a floor of <see cref="MinimumSignalCounts"/>
 /// count before the log (a photon-starved or negative reading would give −ln(0) = ∞ or NaN; one count is about the smallest
 /// signal the electronics resolve, and it caps p at ln Q₀), and p' = −ln(S/Q₀). The random numbers of ray (rotation, row, view,
-/// channel) come from Philox4x32-10 blocks with key = seed and counter = (draw, channel, view, row + rotation·2²⁰): every value is a
+/// channel) come from Philox4x32-10 blocks with key = Philox4x32.Key(seed, Noise) and counter = (draw, channel, view, row + rotation·2²⁰): every value is a
 /// pure function of its ray and the seed, so the output is bit-identical for any thread count and can be regenerated from the
 /// noise-free primary at any time.
 /// </summary>
@@ -78,7 +78,7 @@ public static class QuantumNoise
     public static double NoisyValue(double p, double quanta, double airQuanta, NoiseSettings settings, int row, int view, int channel)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        uint k0 = (uint)settings.Seed, k1 = (uint)(settings.Seed >> 32);
+        (uint k0, uint k1) = Philox4x32.Key(settings.Seed, PhiloxDomain.Noise);
         uint c3 = (uint)row | ((uint)settings.Rotation << RowBits);
         PhiloxBlock b = Philox4x32.Block(0, (uint)channel, (uint)view, c3, k0, k1);
         double u1 = Philox4x32.ToUnitDouble(b.X0, b.X1), u2 = Philox4x32.ToUnitDouble(b.X2, b.X3);

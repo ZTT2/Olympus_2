@@ -251,11 +251,10 @@ public struct TransportRandom
     private uint _w0, _w1, _w2, _w3;
     private int _next;
 
-    /// <summary>Creates the stream of (<paramref name="seed"/>, <paramref name="streamId"/>); same words as <see cref="Rng.PhiloxStream"/>.</summary>
-    public TransportRandom(ulong seed, ulong streamId)
+    /// <summary>Creates the stream of (<paramref name="seed"/>, <paramref name="streamId"/>) for <paramref name="domain"/>; same words as <see cref="Rng.PhiloxStream"/>.</summary>
+    public TransportRandom(ulong seed, ulong streamId, Rng.PhiloxDomain domain)
     {
-        _k0 = (uint)seed;
-        _k1 = (uint)(seed >> 32);
+        (_k0, _k1) = Rng.Philox4x32.Key(seed, domain);
         _s0 = (uint)streamId;
         _s1 = (uint)(streamId >> 32);
         _block = 0;
