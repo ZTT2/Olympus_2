@@ -112,7 +112,7 @@
                                 <Flyout Placement="LeftEdgeAlignedTop" FlyoutPresenterClasses="Dropdown">
                                     <Border Classes="DropdownSurface">
                                         <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-                                            <panels:KernelPicker x:Name="ConsoleKernelPicker" Width="{DynamicResource InspectorWidth}"
+                                            <panels:KernelPicker x:Name="ConsoleKernelPicker" Width="{DynamicResource InspectorWidth}" ShowsLockedOutline="True"
                                                                  DataContext="{Binding Setup.KernelPicker}" />
                                         </ScrollViewer>
                                     </Border>

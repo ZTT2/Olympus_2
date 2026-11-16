@@ -156,7 +156,7 @@ public class PipelineWorkspaceTests
             var inspector = view.WorkspaceView!.GetVisualDescendants().OfType<PipelineInspector>().Single();
             var picker = inspector.GetVisualDescendants().OfType<KernelPicker>().Single(p => p.IsEffectivelyVisible);
             Assert.Same(study.Setup.KernelPicker, picker.DataContext);
-            Assert.All(LayoutParityTests.KernelFields, name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
+            Assert.All(LayoutParityTests.KernelFields(state == SimulatedStudyState.Draft), name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
                 $"{state}: the Reconstruct inspector's {name} is not visible"));
             // the other nodes' inspectors do not show it
             ClickNode(view, "Noise");

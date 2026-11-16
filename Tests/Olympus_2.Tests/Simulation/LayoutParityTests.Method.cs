@@ -100,7 +100,7 @@ public partial class LayoutParityTests
             {
                 var content = Assert.IsType<MethodPicker>(((flyout.Content as Border)?.Child as ScrollViewer)?.Content);
                 Assert.Same(study.Setup.MethodPicker, content.DataContext);
-                Assert.Contains(content.GetVisualDescendants().OfType<Control>(), c => c.Name == "MethodBox" && c.IsEffectivelyVisible);
+                Assert.Contains(content.GetVisualDescendants().OfType<Control>(), c => c.Name == "MethodReadOnly" && c.IsEffectivelyVisible);   // read-only text outside Draft
                 Assert.False(study.Setup.MethodPicker.IsEditable);   // Complete: read-only, as the section is
             }
             finally

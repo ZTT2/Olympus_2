@@ -106,7 +106,11 @@ public partial class LayoutParityTests
     /// of the study's side-panel tabs shown (the Instrument console's drawer opens on Ground Truth or Details: one named click),
     /// plus the item view models of the two menus, whose flyouts are not in the headless visual tree.
     /// </summary>
-    private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study)
+    private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study) => Reached(view, study, null);
+
+    /// <inheritdoc cref="Reached(StudyScreenView, StudyScreenViewModel)"/>
+    /// <param name="panels">Also collects the §3.4 panels shown at each step (<see cref="PanelsShown"/>).</param>
+    private static HashSet<ICommand> Reached(StudyScreenView view, StudyScreenViewModel study, HashSet<string>? panels)
     {
         var reached = new HashSet<ICommand>(ReferenceEqualityComparer.Instance);
         void Collect()
@@ -118,6 +122,7 @@ public partial class LayoutParityTests
                 if (button.FindAncestorOfType<DicomViewerView>() is not null || button.FindAncestorOfType<ViewerRibbonTabs>() is not null) continue;
                 reached.Add(command);
             }
+            panels?.UnionWith(PanelsShown(view));
         }
         Collect();
         var tabs = view.WorkspaceView!.GetVisualDescendants().OfType<TabControl>()
@@ -189,10 +194,14 @@ public partial class LayoutParityTests
         var window = Show(view);
         try
         {
+            await StudyPreviewTests.PumpUntil(() => study.HasSetup, "the set-up did not load");
             Assert.IsType(ViewOf(layout), view.WorkspaceView);
             Assert.Equal(layout, Assert.IsAssignableFrom<WorkspaceViewModel>(view.WorkspaceView!.DataContext).Layout);
             var expected = study.Commands.ShownIn(state).ToHashSet(ReferenceEqualityComparer.Instance);
-            var reached = Reached(view, study);
+            var panels = new HashSet<string>(StringComparer.Ordinal);
+            var reached = Reached(view, study, panels);
+            var absent = ExpectedPanels(layout, study).Where(p => !panels.Contains(p)).ToList();
+            Assert.True(absent.Count == 0, $"{layout} in {state} {condition}: §3.4 panel(s) not shown or one click away: " + string.Join(", ", absent));
 
             var missing = study.Commands.All.Where(c => expected.Contains(c.Command) && !reached.Contains(c.Command)).Select(c => c.Name).ToList();
             var extra = reached.Where(c => !expected.Contains(c)).ToList();
@@ -202,8 +211,16 @@ public partial class LayoutParityTests
         finally { window.Close(); }
     }
 
-    /// <summary>The Set-up kernel fields (6.12a2 amended: family, type, sub-type, index, name; method and strength: <see cref="MethodFields"/>, step 8.7) by control name.</summary>
-    public static IReadOnlyList<string> KernelFields { get; } = ["GenericSegment", "SiemensSegment", "TypeBox", "SubTypeList", "IndexSlider", "KernelNameBox"];
+    /// <summary>
+    /// The Set-up kernel fields (6.12a2 amended: family, type, sub-type, index, name; method and strength: <see cref="MethodFields"/>, step
+    /// 8.7) by control name: the editable control in Draft, its read-only text otherwise (review finding 1 of 6B).
+    /// </summary>
+    public static IReadOnlyList<(string Editable, string ReadOnly)> KernelFieldPairs { get; } =
+        [("GenericSegment", "FamilyReadOnly"), ("SiemensSegment", "FamilyReadOnly"), ("TypeBox", "TypeReadOnly"), ("SubTypeList", "SubTypeReadOnly"),
+         ("IndexSlider", "IndexReadOnly"), ("KernelNameBox", "KernelNameReadOnly")];
+
+    /// <summary>The kernel fields a Siemens-style kernel shows: editable (Draft) or read-only (any other state).</summary>
+    public static IReadOnlyList<string> KernelFields(bool editable) => KernelFieldPairs.Select(p => editable ? p.Editable : p.ReadOnly).Distinct().ToList();
 
     [AvaloniaTheory]
     [InlineData(SimulatedStudyState.Draft)]
@@ -220,7 +237,7 @@ public partial class LayoutParityTests
             Dispatcher.UIThread.RunJobs();
             var section = view.GetVisualDescendants().OfType<Olympus_2.Views.Simulation.Panels.ReconstructionSection>().Single(s => s.IsEffectivelyVisible);
             var picker = section.GetVisualDescendants().OfType<Olympus_2.Views.Simulation.Panels.KernelPicker>().Single();
-            Assert.All(KernelFields, name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
+            Assert.All(KernelFields(state == SimulatedStudyState.Draft), name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
                 $"{state}: Set-up's {name} is not visible"));
             // the ribbon's Reconstruct tab names the same picker one click away (its flyout)
             Button? kernelButton = null;
@@ -284,7 +301,7 @@ public partial class LayoutParityTests
             var picker = Assert.IsType<Olympus_2.Views.Simulation.Panels.KernelPicker>(Named("TrayKernelPicker"));
             Assert.True(picker.IsEffectivelyVisible, $"{state}: the edit tray did not open");
             Assert.Same(study.Setup.KernelPicker, picker.DataContext);
-            Assert.All(KernelFields, name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
+            Assert.All(KernelFields(state == SimulatedStudyState.Draft), name => Assert.True(picker.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible),
                 $"{state}: the tray's {name} is not visible"));
             Toggle(trayButton);
             Dispatcher.UIThread.RunJobs();

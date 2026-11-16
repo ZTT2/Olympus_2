@@ -1,4 +1,5 @@
 using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
@@ -17,6 +18,19 @@ public partial class KernelPicker : UserControl
     {
         InitializeComponent();
         IndexSlider.AddHandler(KeyDownEvent, OnIndexKey, RoutingStrategies.Bubble);
+    }
+
+    /// <summary>
+    /// True where the picker is shown on its own (a flyout or an edit tray): it draws the dashed locked outline itself while read-only.
+    /// Inside a Set-up section (which draws its own outline) it stays false.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowsLockedOutlineProperty = AvaloniaProperty.Register<KernelPicker, bool>(nameof(ShowsLockedOutline));
+
+    /// <inheritdoc cref="ShowsLockedOutlineProperty"/>
+    public bool ShowsLockedOutline
+    {
+        get => GetValue(ShowsLockedOutlineProperty);
+        set => SetValue(ShowsLockedOutlineProperty, value);
     }
 
     /// <summary>Keys the slider itself leaves unhandled: arrows ±1, Page Up/Down ± the large change, Home and End to the ends.</summary>

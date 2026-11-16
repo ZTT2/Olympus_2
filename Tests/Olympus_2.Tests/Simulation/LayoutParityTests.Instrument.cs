@@ -54,7 +54,7 @@ public partial class LayoutParityTests
             {
                 var content = Assert.IsType<KernelPicker>(((flyout.Content as Border)?.Child as ScrollViewer)?.Content);
                 Assert.Same(picker, content.DataContext);
-                Assert.All(KernelFields, field => Assert.True(content.GetVisualDescendants().OfType<Control>().Any(c => c.Name == field && c.IsEffectivelyVisible),
+                Assert.All(KernelFields(state == SimulatedStudyState.Draft), field => Assert.True(content.GetVisualDescendants().OfType<Control>().Any(c => c.Name == field && c.IsEffectivelyVisible),
                     $"{state}: the flyout's {field} is not visible"));
             }
             finally

@@ -4,26 +4,38 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              mc:Ignorable="d" d:DesignWidth="320"
              x:DataType="vm:ReconstructionMethodViewModel"
              x:Class="Olympus_2.Views.Simulation.Panels.MethodPicker">
     <!-- The method and IR strength (plan step 8.7), shared by Reconstruct… and Set-up › Default reconstruction in every workspace: the
          Method box with the chosen method's hint (≤ 2 lines at the inspector's width), the Strength box (SAFIRE-style and ADMIRE-style)
-         whose items give the noise ratio on water, the two hints, and the rule the kernel or slice thickness breaks. -->
-    <StackPanel Spacing="{DynamicResource SpaceSm}">
-        <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
-                  AutomationProperties.HelpText="{Binding MethodHint}"
-                  ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}" IsHitTestVisible="{Binding IsEditable}"
-                  ToolTip.Tip="{Binding PickHintText}" />
-        <TextBlock x:Name="MethodHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding MethodHint}" />
-        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsIterative}">
-            <ComboBox x:Name="StrengthBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Strength" AutomationProperties.Name="Strength"
-                      AutomationProperties.HelpText="{Binding StrengthHintText}"
-                      ItemsSource="{Binding Strengths}" SelectedItem="{Binding SelectedStrength}" IsHitTestVisible="{Binding IsEditable}"
-                      ToolTip.Tip="The noise SD on a 200 mm water cylinder against FBP with the same kernel (the strength table's aim)" />
-            <TextBlock x:Name="StrengthHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding StrengthHintText}" />
-            <TextBlock x:Name="PickHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding PickHintText}" />
+         whose items give the noise ratio on water, the two hints, and the rule the kernel or slice thickness breaks. Outside Draft the boxes
+         give way to read-only text (review finding 1 of 6B: a box the keyboard can open is never shown read-only), in the locked look of
+         the section or flyout around it (Panel.SetupLocked: the fields drop their box). -->
+    <Panel Classes.SetupLocked="{Binding !IsEditable}" Classes.PickerOutlined="{Binding $parent[panels:MethodPicker].ShowsLockedOutline}">
+        <Rectangle Classes="SetupLockedDash PickerDash" />
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <ComboBox x:Name="MethodBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Method" AutomationProperties.Name="Method"
+                      AutomationProperties.HelpText="{Binding MethodHint}" IsVisible="{Binding IsEditable}"
+                      ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod}"
+                      ToolTip.Tip="{Binding PickHintText}" />
+            <TextBox x:Name="MethodReadOnly" IsReadOnly="True" IsVisible="{Binding !IsEditable}" shadUi:ControlAssist.Label="Method"
+                     AutomationProperties.Name="Method (read-only)" AutomationProperties.HelpText="{Binding MethodHint}"
+                     Text="{Binding SelectedMethod.Label, Mode=OneWay, FallbackValue=''}" />
+            <TextBlock x:Name="MethodHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding MethodHint}" />
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsIterative}">
+                <ComboBox x:Name="StrengthBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Strength" AutomationProperties.Name="Strength"
+                          AutomationProperties.HelpText="{Binding StrengthHintText}" IsVisible="{Binding IsEditable}"
+                          ItemsSource="{Binding Strengths}" SelectedItem="{Binding SelectedStrength}"
+                          ToolTip.Tip="The noise SD on a 200 mm water cylinder against FBP with the same kernel (the strength table's aim)" />
+                <TextBox x:Name="StrengthReadOnly" IsReadOnly="True" IsVisible="{Binding !IsEditable}" shadUi:ControlAssist.Label="Strength"
+                         AutomationProperties.Name="Strength (read-only)" AutomationProperties.HelpText="{Binding StrengthHintText}"
+                         Text="{Binding SelectedStrength.Label, Mode=OneWay, FallbackValue=''}" />
+                <TextBlock x:Name="StrengthHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding StrengthHintText}" />
+                <TextBlock x:Name="PickHintText" Classes="Hint" TextWrapping="Wrap" Text="{Binding PickHintText}" />
+            </StackPanel>
+            <TextBlock x:Name="MethodProblemText" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
         </StackPanel>
-        <TextBlock x:Name="MethodProblemText" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
-    </StackPanel>
+    </Panel>
 </UserControl>

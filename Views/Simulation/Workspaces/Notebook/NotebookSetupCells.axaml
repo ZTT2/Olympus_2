@@ -169,8 +169,8 @@
                     </ToggleButton>
                     <Border x:Name="KernelTray" Classes="Callout" IsVisible="{Binding $parent[UserControl].((ws:NotebookWorkspaceViewModel)DataContext).IsKernelTrayOpen}">
                         <StackPanel Spacing="{DynamicResource SpaceMd}" MaxWidth="{DynamicResource DialogWidthMd}" HorizontalAlignment="Left">
-                            <panels:MethodPicker x:Name="TrayMethodPicker" DataContext="{Binding MethodPicker}" />
-                            <panels:KernelPicker x:Name="TrayKernelPicker" DataContext="{Binding KernelPicker}" />
+                            <panels:MethodPicker x:Name="TrayMethodPicker" DataContext="{Binding MethodPicker}" ShowsLockedOutline="True" />
+                            <panels:KernelPicker x:Name="TrayKernelPicker" DataContext="{Binding KernelPicker}" ShowsLockedOutline="True" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

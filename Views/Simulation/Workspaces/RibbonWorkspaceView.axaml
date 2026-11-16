@@ -144,7 +144,7 @@
                                     <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
                                         <Border Classes="DropdownSurface">
                                             <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-                                                <panels:MethodPicker x:Name="RibbonMethodPicker" Width="{DynamicResource InspectorWidth}"
+                                                <panels:MethodPicker x:Name="RibbonMethodPicker" Width="{DynamicResource InspectorWidth}" ShowsLockedOutline="True"
                                                                      DataContext="{Binding Study.Setup.MethodPicker}" />
                                             </ScrollViewer>
                                         </Border>
@@ -166,7 +166,7 @@
                                     <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
                                         <Border Classes="DropdownSurface">
                                             <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-                                                <panels:KernelPicker x:Name="RibbonKernelPicker" Width="{DynamicResource InspectorWidth}"
+                                                <panels:KernelPicker x:Name="RibbonKernelPicker" Width="{DynamicResource InspectorWidth}" ShowsLockedOutline="True"
                                                                      DataContext="{Binding Study.Setup.KernelPicker}" />
                                             </ScrollViewer>
                                         </Border>

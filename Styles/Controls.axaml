@@ -1847,6 +1847,17 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- A method or kernel picker shown on its own (a flyout or an edit tray, not inside a locked section: review finding 1 of 6B) draws
+         the section's dashed outline and inset itself while it is read-only (Panel.PickerOutlined). Inside a section it draws neither. -->
+    <Style Selector="Rectangle.PickerDash">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel.PickerOutlined.SetupLocked > Rectangle.PickerDash">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Panel.PickerOutlined.SetupLocked > StackPanel">
+        <Setter Property="Margin" Value="{DynamicResource InsetRowPadding}" />
+    </Style>
 
     <!-- Jobs indicator: the shell's "Simulation 42 %" pill (Info tone) that opens the jobs flyout. .Compact collapses it
          to the flask icon; its tooltip then carries the text. -->

@@ -89,15 +89,26 @@ public sealed partial class KernelPickerViewModel : ObservableObject
     /// <summary>The kernel the name stands for on this unit.</summary>
     public IReconKernel? Kernel { get; private set; }
 
-    /// <summary>False when the set-up is read-only: the picker shows the kernel but takes no change.</summary>
-    [ObservableProperty] private bool _isEditable = true;
+    /// <summary>False when the set-up is read-only: the picker shows the kernel as read-only text and takes no change.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsGenericBox), nameof(ShowsGenericText))]
+    private bool _isEditable = true;
 
     // ------------------------------------------------------------------ family
 
     /// <summary>Siemens-style kernels (else the generic kernels).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGeneric))]
+    [NotifyPropertyChangedFor(nameof(IsGeneric), nameof(FamilyText), nameof(ShowsGenericBox), nameof(ShowsGenericText))]
     private bool _isSiemensStyle = true;
+
+    /// <summary>The family as the read-only picker words it: "Siemens-style" or "Generic" (the segments' labels).</summary>
+    public string FamilyText => IsSiemensStyle ? "Siemens-style" : "Generic";
+
+    /// <summary>The generic kernel's box (editable) or its read-only text (locked), for the generic family only.</summary>
+    public bool ShowsGenericBox => IsGeneric && IsEditable;
+
+    /// <inheritdoc cref="ShowsGenericBox"/>
+    public bool ShowsGenericText => IsGeneric && !IsEditable;
 
     /// <summary>The generic kernels' segment.</summary>
     public bool IsGeneric
