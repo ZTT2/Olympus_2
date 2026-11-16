@@ -18,8 +18,12 @@ public enum IrProfile
 /// <param name="ImageLoops">Image loops Ni in total (a multiple of Nr); null for the rule <see cref="SiemensStyleIr.ImageLoopsFor"/>.</param>
 /// <param name="Kappa">The step κ = τ0·β·4·Σ_j w_ij, overriding the strength's (0 switches the prior off: β = 0); null to use the strength.</param>
 /// <param name="Profile">The profile.</param>
+/// <param name="KappaScale">
+/// The factor on the strength table's κ found by the one-point water check for a unit the table was not calibrated on
+/// (<see cref="IrStrengthCalibration.WaterCheck"/>); 1 on the calibrated unit. Ignored when <paramref name="Kappa"/> is set.
+/// </param>
 public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSettings.DefaultStrength, int RawLoops = SiemensStyleIrSettings.DefaultRawLoops,
-    int? ImageLoops = null, double? Kappa = null, IrProfile Profile = IrProfile.SafireStyle)
+    int? ImageLoops = null, double? Kappa = null, IrProfile Profile = IrProfile.SafireStyle, double KappaScale = 1.0)
 {
     /// <summary>The lowest strength.</summary>
     public const int MinStrength = 1;
@@ -36,15 +40,6 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
     /// <summary>The largest stable κ: κ ≤ 2·(1 − τ0·γ) with τ0 = 1 and no fidelity term (addendum §2.5).</summary>
     public const double MaxKappa = 2.0;
 
-    /// <summary>
-    /// Provisional κ per strength S1–S5, SAFIRE-style: the addendum's toy (Br40, 0.8 mm) reached noise-SD ratios 0.896 / 0.789 / 0.678 /
-    /// 0.565 / 0.461 against FBP with these (addendum §2.5). Step 5.9c replaces them with the calibrated table <c>ir-strength.json</c>.
-    /// </summary>
-    public static IReadOnlyList<double> ProvisionalSafireKappa { get; } = [0.052, 0.115, 0.191, 0.288, 0.410];
-
-    /// <summary>Version of the strength table in use (part of <see cref="KeyText"/>).</summary>
-    public const string StrengthTableVersion = "provisional-toy@1";
-
     /// <summary>Throws when a setting is out of range.</summary>
     public void Validate()
     {
@@ -53,15 +48,30 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
         if (ImageLoops is { } ni && (ni < 0 || ni % RawLoops != 0))
             throw new ArgumentOutOfRangeException(nameof(ImageLoops), ni, "The image loop count must be a non-negative multiple of the raw-data loop count.");
         if (Kappa is { } k && !(k >= 0.0 && k <= MaxKappa)) throw new ArgumentOutOfRangeException(nameof(Kappa), k, $"κ must lie in [0, {MaxKappa}].");
+        if (!(KappaScale > 0.0) || !double.IsFinite(KappaScale)) throw new ArgumentOutOfRangeException(nameof(KappaScale), KappaScale, "The κ scale must be positive.");
         if (Profile != IrProfile.SafireStyle) throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "Only the SAFIRE-style profile is built.");
     }
 
-    /// <summary>κ in use: <see cref="Kappa"/> or the strength's.</summary>
-    public double EffectiveKappa => Kappa ?? ProvisionalSafireKappa[Strength - MinStrength];
+    /// <summary>
+    /// κ in use for <paramref name="kernel"/> on pixels of <paramref name="pixelSpacingMm"/>: <see cref="Kappa"/>, or the strength table's
+    /// (<paramref name="table"/>, the built-in <c>ir-strength.json</c> when null) × <see cref="KappaScale"/>, at most <see cref="MaxKappa"/>.
+    /// </summary>
+    public double EffectiveKappa(KernelCalibration kernel, double pixelSpacingMm, IrStrengthTable? table = null)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        if (Kappa is { } k) return k;
+        // The table fits κ·Ni, so κ follows the loop count in use (with no image loops κ does nothing).
+        double tableKappa = (table ?? IrStrengthTable.BuiltIn).Kappa(Profile, kernel, pixelSpacingMm, Strength,
+            Math.Max(1, ImageLoops ?? SiemensStyleIr.ImageLoopsFor(kernel.AimRho50LpPerCm, pixelSpacingMm, RawLoops)));
+        return Math.Min(MaxKappa, tableKappa * KappaScale);
+    }
 
-    /// <summary>A stable text of every setting (cache keys).</summary>
+    /// <summary>
+    /// A stable text of every setting (cache keys): with no <see cref="Kappa"/>, the strength table's identity (e.g. <c>ir-strength@1</c>)
+    /// and the water check's <see cref="KappaScale"/>.
+    /// </summary>
     public string KeyText() => string.Create(CultureInfo.InvariantCulture,
-        $"safire-style:s{Strength}:nr{RawLoops}:ni{(ImageLoops is { } ni ? ni.ToString(CultureInfo.InvariantCulture) : "rule")}:kappa{(Kappa is { } k ? k.ToString("R", CultureInfo.InvariantCulture) : StrengthTableVersion)}");
+        $"safire-style:s{Strength}:nr{RawLoops}:ni{(ImageLoops is { } ni ? ni.ToString(CultureInfo.InvariantCulture) : "rule")}:kappa{(Kappa is { } k ? k.ToString("R", CultureInfo.InvariantCulture) : $"{IrStrengthTable.BuiltIn.KeyAtVersion}x{KappaScale:R}")}");
 }
 
 /// <summary>
@@ -110,16 +120,25 @@ public static partial class SiemensStyleIr
         return (int)Math.Ceiling(ni / rawLoops - RoundingSlack) * rawLoops;
     }
 
-    /// <summary>The loop plan for <paramref name="kernel"/> on <paramref name="grid"/>: Nr, Ni (the setting or the rule) and β_s.</summary>
-    public static IrLoopPlan Plan(KernelCalibration kernel, ReconstructionGrid grid, SiemensStyleIrSettings settings)
+    /// <summary>
+    /// The loop plan for <paramref name="kernel"/> on <paramref name="grid"/>: Nr, Ni (the setting or the rule) and β_s (from κ: the
+    /// setting's, or the strength table's, <paramref name="table"/> or the built-in one).
+    /// </summary>
+    public static IrLoopPlan Plan(KernelCalibration kernel, ReconstructionGrid grid, SiemensStyleIrSettings settings, IrStrengthTable? table = null)
     {
         ArgumentNullException.ThrowIfNull(kernel);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
-        int ni = settings.ImageLoops ?? ImageLoopsFor(kernel.AimRho50LpPerCm, grid.PixelSpacingMm, settings.RawLoops);
-        double beta = settings.EffectiveKappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.InPlane8).WeightSum);
-        return new IrLoopPlan(settings.RawLoops, ni, beta);
+        return PlanFor(kernel, grid, settings.RawLoops, settings.ImageLoops, settings.EffectiveKappa(kernel, grid.PixelSpacingMm, table));
+    }
+
+    /// <summary>The loop plan with κ given (the calibration's trials): Ni from <paramref name="imageLoops"/> or the rule, β_s = κ/(τ0·4·Σ_j w_ij).</summary>
+    internal static IrLoopPlan PlanFor(KernelCalibration kernel, ReconstructionGrid grid, int rawLoops, int? imageLoops, double kappa)
+    {
+        int ni = imageLoops ?? ImageLoopsFor(kernel.AimRho50LpPerCm, grid.PixelSpacingMm, rawLoops);
+        double beta = kappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.InPlane8).WeightSum);
+        return new IrLoopPlan(rawLoops, ni, beta);
     }
 
     /// <summary>
@@ -189,18 +208,32 @@ public static partial class SiemensStyleIr
     internal static void RunSlice(IIrOperators ops, IrLoopPlan plan, float[] variance, double[] x, Action loopDone, CancellationToken cancellationToken)
     {
         if (x.Length != ops.Pixels || variance.Length != ops.Pixels) throw new ArgumentException("Image and variance must hold one value per pixel.", nameof(x));
+        StartSlice(ops, x, loopDone, cancellationToken);
+        FinishSlice(ops, plan, variance, x, loopDone, cancellationToken);
+    }
+
+    /// <summary>
+    /// The part of a slice that does not depend on β: the seed and the first raw-data loop, into <paramref name="x"/>. Strength sweeps and
+    /// the strength calibration run it once and <see cref="FinishSlice"/> from a copy per strength (addendum §2.6; bit-identical to
+    /// <see cref="RunSlice"/>, which is the two in sequence).
+    /// </summary>
+    internal static void StartSlice(IIrOperators ops, double[] x, Action loopDone, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         ops.Seed(x, cancellationToken);
         loopDone();
+        RawLoop(ops, x, new double[ops.ResidualLength], loopDone, cancellationToken);
+    }
+
+    /// <summary>The rest of a slice after <see cref="StartSlice"/>: the first raw-data loop's image loops, then the other raw-data loops each followed by theirs.</summary>
+    internal static void FinishSlice(IIrOperators ops, IrLoopPlan plan, float[] variance, double[] x, Action loopDone, CancellationToken cancellationToken)
+    {
         var residual = new double[ops.ResidualLength];
         var gradient = new double[ops.Pixels];
         double step = StepSize * plan.PriorWeight;
         for (int r = 0; r < plan.RawLoops; r++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            ops.Residual(x, residual, cancellationToken);
-            ops.AddFiltered(residual, x, cancellationToken);
-            loopDone();
+            if (r > 0) RawLoop(ops, x, residual, loopDone, cancellationToken);
             for (int i = 0; i < plan.ImageLoopsPerRawLoop; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -209,6 +242,14 @@ public static partial class SiemensStyleIr
                 loopDone();
             }
         }
+    }
+
+    private static void RawLoop(IIrOperators ops, double[] x, double[] residual, Action loopDone, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ops.Residual(x, residual, cancellationToken);
+        ops.AddFiltered(residual, x, cancellationToken);
+        loopDone();
     }
 
     private static void CheckVariance(float[] variance, long expected)

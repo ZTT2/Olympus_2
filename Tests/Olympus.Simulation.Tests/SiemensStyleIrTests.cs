@@ -107,9 +107,11 @@ public class SiemensStyleIrTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new SiemensStyleIrSettings(ImageLoops: 5).Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new SiemensStyleIrSettings(Kappa: 2.5).Validate());
         new SiemensStyleIrSettings(Kappa: 0.0).Validate();
-        Assert.Equal(SiemensStyleIrSettings.ProvisionalSafireKappa[2], new SiemensStyleIrSettings().EffectiveKappa);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SiemensStyleIrSettings(KappaScale: 0.0).Validate());
         Assert.NotEqual(new SiemensStyleIrSettings(1).KeyText(), new SiemensStyleIrSettings(5).KeyText());
         Assert.NotEqual(new SiemensStyleIrSettings().KeyText(), new SiemensStyleIrSettings(Kappa: 0.0).KeyText());
+        Assert.NotEqual(new SiemensStyleIrSettings().KeyText(), new SiemensStyleIrSettings(KappaScale: 1.1).KeyText());
+        Assert.Contains(IrStrengthTable.BuiltIn.KeyAtVersion, new SiemensStyleIrSettings().KeyText(), StringComparison.Ordinal);
     }
 
     [Fact]

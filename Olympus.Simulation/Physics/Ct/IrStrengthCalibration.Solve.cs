@@ -1,0 +1,247 @@
+using Olympus.Simulation.Physics.Ct.ReconKernels;
+
+namespace Olympus.Simulation.Physics.Ct;
+
+/// <summary>
+/// The noise ratio of the SAFIRE-style engine against FBP for one kernel and pixel size on an <see cref="IrWaterPhantom"/>: the noise SD
+/// (each seed's image minus the noise-free FBP image, over the central ROI, all seeds pooled) of the engine at a given κ over FBP's with
+/// the same kernel A. The seed and first raw-data loop, which do not depend on κ, run once per seed in the constructor; each
+/// <see cref="Ratio"/> runs the rest of the loops from a copy (addendum §2.6). Not thread-safe: one caller at a time.
+/// </summary>
+public sealed class IrNoiseProbe
+{
+    private readonly KernelCalibration _kernel;
+    private readonly int _rawLoops;
+    private readonly int[] _roi;
+    private readonly float[] _variance, _reference;
+    private readonly double _fbpSumSquares;
+    private readonly IIrOperators[] _ops;
+    private readonly double[][] _start;
+    private readonly double[] _x;
+
+    /// <summary>Prepares the probe; <paramref name="maxThreads"/> threads per operator call (1 when many probes run side by side).</summary>
+    public IrNoiseProbe(IrWaterPhantom phantom, KernelCalibration kernel, double pixelMm, int maxThreads = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(phantom);
+        ArgumentNullException.ThrowIfNull(kernel);
+        IrCalibrationSettings s = phantom.Settings;
+        _kernel = kernel;
+        _rawLoops = s.RawLoops;
+        HuPerMu = phantom.HuPerMu;
+        Grid = s.GridFor(pixelMm);
+        _roi = RoiPixels(Grid, s.RoiRadiusMm);
+        _variance = SiemensStyleIr.NoiseVariance(phantom.FanVariance, phantom.Geometry, kernel, Grid, maxThreads, cancellationToken);
+        _reference = Fbp(phantom.MeanParallel, kernel, Grid, maxThreads, cancellationToken);
+        IterativeKernel c = IterativeKernel.For(kernel, pixelMm, phantom.MeanParallel.BinSpacingMm, _rawLoops);
+        LargestLoopTransfer = c.LargestLoopTransfer;
+        var projector = new ParallelJosephProjector(phantom.MeanParallel, Grid, maxThreads, cancellationToken);
+        var prior = new EdgePreservingPrior(PriorNeighbourhood.InPlane8);
+        _ops = new IIrOperators[phantom.Noisy.Count];
+        _start = new double[phantom.Noisy.Count][];
+        for (int k = 0; k < _ops.Length; k++)
+        {
+            _fbpSumSquares += SumSquares(Fbp(phantom.Noisy[k], kernel, Grid, maxThreads, cancellationToken));
+            _ops[k] = new JosephIrOperators(phantom.Noisy[k], 0, projector, c, Grid, prior, maxThreads);
+            _start[k] = new double[Grid.Matrix * Grid.Matrix];
+            SiemensStyleIr.StartSlice(_ops[k], _start[k], () => { }, cancellationToken);
+        }
+        _x = new double[Grid.Matrix * Grid.Matrix];
+        ImageLoops = SiemensStyleIr.ImageLoopsFor(kernel.AimRho50LpPerCm, pixelMm, _rawLoops);
+        FbpSdHu = Math.Sqrt(_fbpSumSquares / ((long)_roi.Length * _ops.Length)) * HuPerMu;
+    }
+
+    /// <summary>The reconstruction grid.</summary>
+    public ReconstructionGrid Grid { get; }
+
+    /// <summary>Ni (the image-loop rule).</summary>
+    public int ImageLoops { get; }
+
+    /// <summary>FBP's noise SD in the ROI, HU.</summary>
+    public double FbpSdHu { get; }
+
+    /// <summary>The I-kernel's largest loop transfer on the pixel lattice (it must stay below <see cref="IterativeKernel.MaxQ"/>).</summary>
+    public double LargestLoopTransfer { get; }
+
+    /// <summary>Engine runs so far (one per <see cref="Ratio"/> call).</summary>
+    public int Trials { get; private set; }
+
+    /// <summary>HU per 1/mm.</summary>
+    public double HuPerMu { get; }
+
+    /// <summary>The engine's noise SD over FBP's at <paramref name="kappa"/> (0 = no prior).</summary>
+    public double Ratio(double kappa, CancellationToken cancellationToken = default)
+    {
+        if (!(kappa >= 0.0 && kappa <= SiemensStyleIrSettings.MaxKappa)) throw new ArgumentOutOfRangeException(nameof(kappa), kappa, "κ must lie in [0, 2].");
+        IrLoopPlan plan = SiemensStyleIr.PlanFor(_kernel, Grid, _rawLoops, null, kappa);
+        double sum = 0.0;
+        for (int k = 0; k < _ops.Length; k++)
+        {
+            Array.Copy(_start[k], _x, _x.Length);
+            SiemensStyleIr.FinishSlice(_ops[k], plan, _variance, _x, () => { }, cancellationToken);
+            foreach (int p in _roi)
+            {
+                double d = _x[p] - _reference[p];
+                sum += d * d;
+            }
+        }
+        Trials++;
+        return Math.Sqrt(sum / _fbpSumSquares);
+    }
+
+    private double SumSquares(float[] image)
+    {
+        double sum = 0.0;
+        foreach (int p in _roi)
+        {
+            double d = image[p] - _reference[p];
+            sum += d * d;
+        }
+        return sum;
+    }
+
+    private static float[] Fbp(ParallelSinogram data, IKernelWindow kernel, ReconstructionGrid grid, int maxThreads, CancellationToken cancellationToken) =>
+        PixelDrivenBackprojection.Backproject(RampFilter.Apply(data, kernel, maxThreads, cancellationToken), grid, maxThreads, null, cancellationToken);
+
+    /// <summary>Pixels of <paramref name="grid"/> whose centre lies within <paramref name="radiusMm"/> of the isocentre.</summary>
+    public static int[] RoiPixels(ReconstructionGrid grid, double radiusMm)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var list = new List<int>();
+        for (int row = 0; row < grid.Matrix; row++)
+            for (int col = 0; col < grid.Matrix; col++)
+            {
+                double x = grid.X(col), y = grid.Y(row);
+                if (x * x + y * y < radiusMm * radiusMm) list.Add(row * grid.Matrix + col);
+            }
+        return list.ToArray();
+    }
+}
+
+/// <summary>κ per strength solved on one probe, the noise ratio reached with each, the ratio with no prior and the engine runs it took.</summary>
+/// <param name="RatioAtZero">Noise ratio at κ = 0 (the β = 0 identity: 1 when the engine equals FBP).</param>
+/// <param name="Kappa">κ per strength (NaN where the target was not reached within the κ bound).</param>
+/// <param name="Ratio">Noise ratio reached at that κ.</param>
+/// <param name="Trials">Engine runs.</param>
+public sealed record IrStrengthSolution(double RatioAtZero, IReadOnlyList<double> Kappa, IReadOnlyList<double> Ratio, int Trials);
+
+/// <summary>The one-point water check of a unit the strength table was not calibrated on.</summary>
+/// <param name="Scale">κ scale: the solved κ over the table's (<see cref="SiemensStyleIrSettings.KappaScale"/>).</param>
+/// <param name="TableKappa">The table's κ at the checked strength.</param>
+/// <param name="SolvedKappa">The κ that meets the strength's target on this unit.</param>
+/// <param name="RatioAtTable">Noise ratio with the table's κ.</param>
+/// <param name="RatioAtSolved">Noise ratio with the solved κ.</param>
+/// <param name="Trials">Engine runs.</param>
+public sealed record IrWaterCheckResult(double Scale, double TableKappa, double SolvedKappa, double RatioAtTable, double RatioAtSolved, int Trials);
+
+/// <summary>
+/// The strength calibration (plan step 5.9c, addendum §2.5): κ per strength by bisection on the noise ratio of an
+/// <see cref="IrNoiseProbe"/>, and the one-point water check for units without a table.
+/// </summary>
+public static class IrStrengthCalibration
+{
+    /// <summary>The strength the one-point water check calibrates (S3, the default; addendum §2.5).</summary>
+    public const int WaterCheckStrength = SiemensStyleIrSettings.DefaultStrength;
+
+    /// <summary>
+    /// The toy's κ per strength (addendum §2.5: Br40 at 0.8 mm). The first upper bracket of S1 is its κ × <see cref="FirstBracketFactor"/>;
+    /// each later strength's is the previous strength's solved κ × the toy's step between them × that factor; the bracket grows by
+    /// <see cref="BracketGrowth"/> until it holds.
+    /// </summary>
+    private static readonly double[] ToyKappa = [0.052, 0.115, 0.191, 0.288, 0.410];
+
+    /// <summary>Factor on the guessed κ for the first upper bracket (the grid's κ lay within ± 15 % of the toy-step guess on the first runs).</summary>
+    private const double FirstBracketFactor = 1.15;
+
+    /// <summary>The bracket grows by this factor until the ratio falls below the target (or κ reaches its bound).</summary>
+    private const double BracketGrowth = 1.3;
+
+    /// <summary>
+    /// κ for each of <paramref name="targets"/> (falling noise ratios) on <paramref name="probe"/>: bracket from the previous strength's κ,
+    /// <paramref name="bisections"/> bisection steps, then the linear interpolation of the ratio in the final bracket, checked by one more run.
+    /// </summary>
+    public static IrStrengthSolution Solve(IrNoiseProbe probe, IReadOnlyList<double> targets, int bisections, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(targets);
+        double r0 = probe.Ratio(0.0, cancellationToken), lo = 0.0, rLo = r0;
+        var kappa = new double[targets.Count];
+        var ratio = new double[targets.Count];
+        bool reachable = true;
+        for (int s = 0; s < targets.Count; s++)
+        {
+            double t = targets[s];
+            if (!reachable) { kappa[s] = ratio[s] = double.NaN; continue; }
+            if (rLo <= t) { kappa[s] = lo; ratio[s] = rLo; continue; }
+            int toy = Math.Min(s, ToyKappa.Length - 1);
+            double guess = s == 0 || lo <= 0.0 ? ToyKappa[toy] : lo * ToyKappa[toy] / ToyKappa[Math.Max(0, toy - 1)];
+            double hi = Math.Min(SiemensStyleIrSettings.MaxKappa, Math.Max(guess * FirstBracketFactor, lo * BracketGrowth));
+            double rHi = probe.Ratio(hi, cancellationToken);
+            while (rHi > t && hi < SiemensStyleIrSettings.MaxKappa)
+            {
+                (lo, rLo) = (hi, rHi);
+                hi = Math.Min(SiemensStyleIrSettings.MaxKappa, hi * BracketGrowth);
+                rHi = probe.Ratio(hi, cancellationToken);
+            }
+            if (rHi > t) { reachable = false; kappa[s] = ratio[s] = double.NaN; continue; }
+            for (int i = 0; i < bisections; i++)
+            {
+                double mid = 0.5 * (lo + hi), r = probe.Ratio(mid, cancellationToken);
+                if (r > t) (lo, rLo) = (mid, r);
+                else (hi, rHi) = (mid, r);
+            }
+            double k = rLo > rHi ? lo + (rLo - t) / (rLo - rHi) * (hi - lo) : 0.5 * (lo + hi);
+            kappa[s] = k;
+            ratio[s] = probe.Ratio(k, cancellationToken);
+            (lo, rLo) = (k, ratio[s]);
+        }
+        return new IrStrengthSolution(r0, kappa, ratio, probe.Trials);
+    }
+
+    /// <summary>True when <paramref name="table"/>'s <paramref name="profile"/> entry was calibrated on the unit blur <paramref name="system"/>.</summary>
+    public static bool IsCalibratedFor(IrStrengthTable table, IrProfile profile, SystemMtf system)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(system);
+        return string.Equals(table.Profile(profile).UnitKey, system.KeyText(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The one-point water check (addendum §2.5): on <paramref name="phantom"/> (the unit without a table), solves κ for strength
+    /// <see cref="WaterCheckStrength"/>'s target with <paramref name="kernel"/> (calibrated to that unit) at <paramref name="pixelMm"/>, and
+    /// returns its ratio to the table's κ: the <see cref="SiemensStyleIrSettings.KappaScale"/> for every strength on that unit.
+    /// </summary>
+    public static IrWaterCheckResult WaterCheck(IrWaterPhantom phantom, KernelCalibration kernel, double pixelMm, IrStrengthTable? table = null,
+        IrProfile profile = IrProfile.SafireStyle, int maxThreads = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(phantom);
+        IrStrengthTable t = table ?? IrStrengthTable.BuiltIn;
+        IrStrengthProfileTable p = t.Profile(profile);
+        double tableKappa = t.Kappa(profile, kernel, pixelMm, WaterCheckStrength);
+        double target = p.Targets[WaterCheckStrength - SiemensStyleIrSettings.MinStrength];
+        var probe = new IrNoiseProbe(phantom, kernel, pixelMm, maxThreads, cancellationToken);
+        double atTable = probe.Ratio(tableKappa, cancellationToken);
+        // Bracket around the table's κ, then the same bisection as the grid.
+        double lo, rLo, hi, rHi;
+        if (atTable > target)
+        {
+            (lo, rLo) = (tableKappa, atTable);
+            hi = Math.Min(SiemensStyleIrSettings.MaxKappa, tableKappa * BracketGrowth);
+            rHi = probe.Ratio(hi, cancellationToken);
+            if (rHi > target) throw new InvalidOperationException($"The water check could not reach S{WaterCheckStrength}'s target {target} within the κ bound.");
+        }
+        else
+        {
+            (hi, rHi) = (tableKappa, atTable);
+            (lo, rLo) = (0.0, probe.Ratio(0.0, cancellationToken));
+        }
+        for (int i = 0; i < phantom.Settings.Bisections; i++)
+        {
+            double mid = 0.5 * (lo + hi), r = probe.Ratio(mid, cancellationToken);
+            if (r > target) (lo, rLo) = (mid, r);
+            else (hi, rHi) = (mid, r);
+        }
+        double k = rLo > rHi ? lo + (rLo - target) / (rLo - rHi) * (hi - lo) : 0.5 * (lo + hi);
+        double atSolved = probe.Ratio(k, cancellationToken);
+        return new IrWaterCheckResult(k / tableKappa, tableKappa, k, atTable, atSolved, probe.Trials);
+    }
+}
