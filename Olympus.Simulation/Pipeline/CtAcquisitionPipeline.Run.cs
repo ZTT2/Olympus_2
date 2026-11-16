@@ -33,7 +33,7 @@ public sealed partial class CtAcquisitionPipeline
             if (!(request.MAs > 0.0)) throw new ArgumentOutOfRangeException(nameof(request), request.MAs, "mAs must be positive.");
             FanBeamGeometry u = FanBeamGeometry.FromUnit(request.Unit);
             Geometry = new FanBeamGeometry(u.SourceToIsocentreMm, u.SourceToDetectorMm, u.Channels, u.ChannelPitchRad, u.QuarterDetectorOffset,
-                request.Recipe.Views, u.FocalSpotFwhmMm);
+                request.Recipe.Views, u.FocalSpotFwhmMm, u.DetectorApertureMm);
             SlicesZMm = request.ReconstructedSlicesZMm.ToArray();
             if (request.SliceThicknessMm is { } t && !(t > 0.0)) throw new ArgumentOutOfRangeException(nameof(request), t, "Slice thickness must be positive (mm).");
             SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
@@ -147,6 +147,7 @@ public sealed partial class CtAcquisitionPipeline
             SlicesZMm = SlicesZMm,
             Stages = _stages.ToArray(),
             Scatter = ScatterFingerprint(),
+            ReconKernel = KernelFingerprint(),
         };
 
         public void Report(int index, double fraction) =>

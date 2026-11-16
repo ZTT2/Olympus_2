@@ -17,16 +17,24 @@ public enum ApodisationWindow
 }
 
 /// <summary>
-/// A reconstruction kernel: the ramp filter times an apodisation window. The window of the generalised-Gaussian kernels is set in
-/// physical frequency (lp/cm at the isocentre), so it does not depend on the detector sampling and a calibration to a measured MTF is
-/// a change of <see cref="HalfAmplitudeLpPerCm"/> and <see cref="Shape"/> only.
+/// A generic reconstruction kernel (the generic family behind <see cref="ReconKernels.IReconKernel"/>, plan step 3.4b): the ramp filter
+/// times an apodisation window. The window of the generalised-Gaussian kernels is set in physical frequency (lp/cm at the isocentre), so
+/// it does not depend on the detector sampling and a calibration to a measured MTF is a change of <see cref="HalfAmplitudeLpPerCm"/> and
+/// <see cref="Shape"/> only. Generic kernels are the same on every simulated unit (no per-unit calibration).
 /// </summary>
 /// <param name="Name">Kernel name stored in the image (e.g. "Standard").</param>
 /// <param name="Window">The apodisation window.</param>
 /// <param name="HalfAmplitudeLpPerCm">Generalised Gaussian only: frequency where the window is 0.5, lp/cm.</param>
 /// <param name="Shape">Generalised Gaussian only: exponent a (&gt; 0).</param>
 public sealed record FbpKernel(string Name, ApodisationWindow Window, double HalfAmplitudeLpPerCm = 0.0, double Shape = 0.0)
+    : ReconKernels.IReconKernel, ReconKernels.IKernelWindow
 {
+    /// <summary>The built-in generic kernels in the order the app lists them (Standard first).</summary>
+    public static IReadOnlyList<FbpKernel> All => [Standard, Bone, Hann, SheppLogan, RamLak];
+
+    /// <summary>Stage-key text "Name:Window:f½:a" (round-trip numbers), the same text the pipeline keyed generic kernels by before step 3.4b.</summary>
+    public string KeyText() => FormattableString.Invariant($"{Name}:{Window}:{HalfAmplitudeLpPerCm:R}:{Shape:R}");
+
     /// <summary>Millimetres per centimetre (window frequencies are lp/cm, sampling in mm).</summary>
     public const double MmPerCm = 10.0;
 
@@ -67,8 +75,11 @@ public sealed record FbpKernel(string Name, ApodisationWindow Window, double Hal
 
     /// <summary>The built-in kernel called <paramref name="name"/> (case-insensitive).</summary>
     public static FbpKernel ByName(string name) =>
-        new[] { RamLak, Hann, SheppLogan, Standard, Bone }.FirstOrDefault(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))
-        ?? throw new ArgumentException($"No reconstruction kernel '{name}'.", nameof(name));
+        TryByName(name) ?? throw new ArgumentException($"No reconstruction kernel '{name}'.", nameof(name));
+
+    /// <summary>The built-in kernel called <paramref name="name"/> (case-insensitive), or null.</summary>
+    public static FbpKernel? TryByName(string? name) =>
+        All.FirstOrDefault(k => string.Equals(k.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Window gain at frequency <paramref name="cyclesPerMm"/> for sampling with Nyquist frequency <paramref name="nyquistCyclesPerMm"/>.</summary>
     public double WindowGain(double cyclesPerMm, double nyquistCyclesPerMm)

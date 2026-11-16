@@ -55,6 +55,10 @@
       }
     ],
     "defaultBowtie": "body",
-    "antiScatterGrid": true
+    "antiScatterGrid": true,
+    "kernels": {
+      "generic": ["Standard", "Bone", "Hann", "SheppLogan", "RamLak"],
+      "siemensStyle": ["Br", "Bf", "Bv", "Bl", "Hr", "Hf", "Hv", "Qr"]
+    }
   }
 }

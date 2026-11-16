@@ -10,7 +10,7 @@ namespace Olympus.Simulation.Tests;
 /// centre thickness and cap and reports the HVL at the isocentre (80/120/140 kV) and the 120 kV CTDI periphery/centre ratio and CTDIw
 /// at a tube output factor of 1. Report: %TEMP%/olympus-unit-retune-report.txt (appended).
 /// </summary>
-public class UnitRetuneDiagnosticTests
+public class UnitRetuneDiagnosticPhysicsTests
 {
     private static readonly string Report = Path.Combine(Path.GetTempPath(), "olympus-unit-retune-report.txt");
 

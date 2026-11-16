@@ -22,8 +22,7 @@ public static partial class CtScatterSimulation
         if (o.SparseViews < 1) throw new ArgumentOutOfRangeException(nameof(options), "At least one view.");
         if (table.ChannelsPerBin != o.ChannelsPerBin || table.RowsPerBin != o.RowsPerBin)
             throw new ArgumentException($"The kernel table bins ({table.ChannelsPerBin} × {table.RowsPerBin}) differ from the scatter options'.", nameof(table));
-        var sparse = new FanBeamGeometry(geometry.SourceToIsocentreMm, geometry.SourceToDetectorMm, geometry.Channels, geometry.ChannelPitchRad,
-            geometry.QuarterDetectorOffset, o.SparseViews, geometry.FocalSpotFwhmMm);
+        FanBeamGeometry sparse = SparseGeometry(geometry, o.SparseViews);
         ScatterSpectrum? spectrum = null;
         var maps = new double[o.SparseViews][];
         var transmissions = new double[o.SparseViews][];

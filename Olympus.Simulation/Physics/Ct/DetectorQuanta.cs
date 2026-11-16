@@ -7,8 +7,9 @@ namespace Olympus.Simulation.Physics.Ct;
 /// Photon fluence and noise-equivalent quanta per detector channel, for <see cref="QuantumNoise"/>.
 /// <para><b>Fluence.</b> The tube output is the SpekPy table itself (photons/cm²/keV/mAs at 100 cm, <see cref="TungstenSpectra"/>),
 /// filtered by the unit's filtration and the channel's bowtie path (<see cref="CtBeam.ChannelSpectrum"/>); the photons incident on a
-/// channel per view are Φ_c·(1000/SID)²·(SID·Δγ)·T / 100 per mAs/view, with Φ_c the channel spectrum's total (photons/cm²/mAs at 1 m),
-/// SID·Δγ the channel width and T the slice thickness at the isocentre (mm; mm² → cm² by 1/100), i.e. the fluence at the isocentre
+/// channel per view are Φ_c·(1000/SID)²·(SID·Δγ_a)·T / 100 per mAs/view, with Φ_c the channel spectrum's total (photons/cm²/mAs at 1 m),
+/// SID·Δγ_a the channel's aperture (the unit's apertureMm, at most the pitch SID·Δγ: a fill factor below 1 lowers the dose efficiency;
+/// left out, the pitch) and T the slice thickness at the isocentre (mm; mm² → cm² by 1/100), i.e. the fluence at the isocentre
 /// through the channel's aperture there. <see cref="TubeOutput"/> reports the matching air kerma per mAs at 1 m (the CTDI step checks dose).</para>
 /// <para><b>Quanta.</b> Behind L mm of water (air-calibrated) the channel's mean signal per incident photon is Σ φ T_g M1 e^(−Δμ L) and
 /// its variance Σ φ T_g M2 e^(−Δμ L) (T_g the grid's primary transmission, M1, M2 the detector's moments,
@@ -86,7 +87,8 @@ public sealed class DetectorQuanta
         var p = new double[channels][];
         var lnQ = new double[channels][];
         var incident = new double[channels];
-        double area = geometry.SourceToIsocentreMm * geometry.ChannelPitchRad / Mm2PerCm2; // cm² per mm of slice
+        // cm² per mm of slice: the channel's aperture at the isocentre, at most its pitch (the fill factor ≤ 1 of a unit's apertureMm)
+        double area = geometry.SourceToIsocentreMm * Math.Min(geometry.DetectorApertureRad, geometry.ChannelPitchRad) / Mm2PerCm2;
         double toIso = Math.Pow(SpectrumDistanceMm / geometry.SourceToIsocentreMm, 2);
         Parallel.For(0, channels, new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount }, c =>
         {

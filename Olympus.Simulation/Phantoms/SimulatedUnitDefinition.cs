@@ -21,6 +21,19 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
     [JsonIgnore]
     public string KeyAtVersion => $"{Key}@{Version}";
 
+    /// <summary>
+    /// The smallest detector aperture at the isocentre a unit may set, mm: a tenth of a millimetre, below any CT detector element and well
+    /// above the kernel calibration's wire quadrature step (0.033 mm).
+    /// </summary>
+    public const double MinApertureMm = 0.1;
+
+    /// <summary>
+    /// The largest detector aperture a unit may set, in channel pitches at the isocentre: wider overlaps the neighbours more than twice over
+    /// and puts the aperture's first sinc zero (1/a) far below the parallel bins' Nyquist frequency. 2.5 keeps the 1.2 mm edited unit
+    /// (2.08 pitches on <c>generic-ct-64@1</c>) that tests the limited kernels.
+    /// </summary>
+    public const double MaxApertureOverPitch = 2.5;
+
     /// <summary>Checks identity and value ranges; throws <see cref="InvalidDataException"/> naming the problem.</summary>
     public void Validate()
     {
@@ -37,6 +50,13 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': gantry geometry is not physical.");
         if (!(ct.Detector.Rows > 0 && ct.Detector.Channels > 0 && ct.Detector.RowWidthAtIsocentreMm > 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': detector sizes must be positive.");
+        if (ct.Detector.ApertureMm is { } aperture)
+        {
+            double pitchMm = g.SourceToIsocentreMm * double.DegreesToRadians(g.FanAngleDeg) / ct.Detector.Channels;
+            if (!(aperture >= MinApertureMm && aperture <= MaxApertureOverPitch * pitchMm))
+                throw new InvalidDataException(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"Simulated unit '{KeyAtVersion}': the detector aperture (apertureMm) {aperture} mm must lie between {MinApertureMm} mm and {MaxApertureOverPitch} × the channel pitch at the isocentre ({MaxApertureOverPitch * pitchMm:0.000} mm)."));
+        }
         if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0)
             || !(ct.Source.TubeOutputFactor > 0) || !double.IsFinite(ct.Source.TubeOutputFactor))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle, focal spot and tube output factor.");
@@ -54,12 +74,20 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
         }
         if (!names.Contains(ct.DefaultBowtie))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': default bowtie '{ct.DefaultBowtie}' is not defined.");
+        if (ct.Kernels is { } k && (k.Generic is null || k.SiemensStyle is null || k.Generic.Count + k.SiemensStyle.Count == 0
+            || k.Generic.Concat(k.SiemensStyle).Any(string.IsNullOrWhiteSpace)
+            || k.Generic.Distinct(StringComparer.OrdinalIgnoreCase).Count() != k.Generic.Count || k.SiemensStyle.Distinct(StringComparer.Ordinal).Count() != k.SiemensStyle.Count))
+            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the kernel lists must name at least one kernel, each once.");
     }
 }
 
-/// <summary>CT parameters of a simulated unit; <see cref="DefaultBowtie"/> names one of <see cref="Bowties"/>.</summary>
+/// <summary>
+/// CT parameters of a simulated unit; <see cref="DefaultBowtie"/> names one of <see cref="Bowties"/>. <see cref="Kernels"/> lists the
+/// reconstruction kernels it offers (optional: left out, every generic kernel and every modelled Siemens-style family).
+/// </summary>
 public sealed record CtUnitParameters(CtTechniqueDefaults Technique, CtGantryGeometry Geometry, CtDetectorLayout Detector,
-    XraySourceParameters Source, BeamFiltration Filtration, IReadOnlyList<BowtieFilter> Bowties, string DefaultBowtie, bool AntiScatterGrid)
+    XraySourceParameters Source, BeamFiltration Filtration, IReadOnlyList<BowtieFilter> Bowties, string DefaultBowtie, bool AntiScatterGrid,
+    CtKernelFamilies? Kernels = null)
 {
     /// <summary>The bowtie named <paramref name="name"/> (the default when null); throws <see cref="KeyNotFoundException"/> naming it.</summary>
     public BowtieFilter Bowtie(string? name = null) =>
@@ -96,8 +124,20 @@ public sealed record CtTechniqueDefaults(double KvDefault, double KvMin, double 
 public sealed record CtGantryGeometry(double SourceToIsocentreMm, double SourceToDetectorMm, double FanAngleDeg, double ScanFieldDiameterMm,
     int ViewsPerRotation);
 
-/// <summary>Detector layout: rows and their width projected to the isocentre (mm), channels per row, quarter-detector offset.</summary>
-public sealed record CtDetectorLayout(int Rows, double RowWidthAtIsocentreMm, int Channels, bool QuarterDetectorOffset);
+/// <summary>
+/// Detector layout: rows and their width projected to the isocentre (mm), channels per row, quarter-detector offset, and optionally the
+/// channel aperture: the width of a channel's box response in the scan plane, projected to the isocentre (mm). Left out (null), the
+/// aperture equals the channel pitch at the isocentre, SID·Δγ (fill factor 1). Optional, so units written before it keep their text and
+/// hash; the schema version stays 1.
+/// </summary>
+public sealed record CtDetectorLayout(int Rows, double RowWidthAtIsocentreMm, int Channels, bool QuarterDetectorOffset, double? ApertureMm = null);
+
+/// <summary>
+/// The reconstruction kernels a CT unit offers (plan step 5.7e): generic kernels by name (Standard, Bone, Hann, SheppLogan, RamLak) and
+/// Siemens-style kernel families by their two letters (Br, Bf, Bv, Bl, Hr, Hf, Hv, Qr), each at any resolution index. The names are
+/// checked against the kernels the library has when the catalogue is built (KernelCatalogue).
+/// </summary>
+public sealed record CtKernelFamilies(IReadOnlyList<string> Generic, IReadOnlyList<string> SiemensStyle);
 
 /// <summary>Total beam filtration before the bowtie (inherent + added), as aluminium-equivalent and copper thicknesses (mm).</summary>
 public sealed record BeamFiltration(double AluminiumEquivalentMm, double CopperMm);

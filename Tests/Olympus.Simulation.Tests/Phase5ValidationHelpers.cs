@@ -3,12 +3,13 @@ using Olympus.Simulation.Compute;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
 using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Truth;
 
 namespace Olympus.Simulation.Tests;
 
-/// <summary>Shared set-up and image measurements of <see cref="Phase5ValidationPhysicsTests"/>.</summary>
+/// <summary>Shared set-up and image measurements of <see cref="Phase5ValidationPhysicsTests"/> (the internal ones are also used by <see cref="SiemensKernelRealismPhysicsTests"/>).</summary>
 public partial class Phase5ValidationPhysicsTests
 {
     private static readonly string Report = Path.Combine(Path.GetTempPath(), "olympus-phase5-report.txt");
@@ -30,33 +31,34 @@ public partial class Phase5ValidationPhysicsTests
     /// <summary>The reference: noise-free, scatter-free polyenergetic Realistic reconstruction with the ideal water correction (and the bone correction).</summary>
     private static SimulationRecipe ReferenceRecipe => SimulationRecipe.Realistic with { Scatter = ScatterModel.Off, QuantumNoise = false };
 
-    private static CtAcquisitionRequest Request(double kv, double[] slicesZMm, SimulationRecipe recipe, double mAs = PresetMAs, FbpKernel? kernel = null, ulong seed = 1) => new()
+    internal static CtAcquisitionRequest Request(double kv, double[] slicesZMm, SimulationRecipe recipe, double mAs = PresetMAs, IReconKernel? kernel = null, ulong seed = 1,
+        double sliceMm = PresetSliceMm, double fieldOfViewMm = PresetFovMm) => new()
     {
         Phantom = Acr,
         Unit = CtTestHelpers.Unit,
         Kv = kv,
         MAs = mAs,
         SliceZMm = slicesZMm,
-        SliceThicknessMm = PresetSliceMm,
+        SliceThicknessMm = sliceMm,
         Recipe = recipe,
         Kernel = kernel ?? FbpKernel.Standard,
-        FieldOfViewMm = PresetFovMm,
+        FieldOfViewMm = fieldOfViewMm,
         Seed = seed,
     };
 
-    private static CtImageVolume Run(CtAcquisitionRequest r, out SimulationFingerprint fingerprint)
+    internal static CtImageVolume Run(CtAcquisitionRequest r, out SimulationFingerprint fingerprint)
     {
         CtAcquisitionResult result = Shared.Run(r, null, TestContext.Current.CancellationToken);
         fingerprint = result.Fingerprint;
         return result.Volume;
     }
 
-    private static CtImageVolume Run(CtAcquisitionRequest r) => Run(r, out _);
+    internal static CtImageVolume Run(CtAcquisitionRequest r) => Run(r, out _);
 
     private static int SliceAt(CtImageVolume v, double z) => CtImageMeasure.SliceAt(v, z);
 
     /// <summary>Mean and SD of the pixels of slice z whose centre lies within <paramref name="radiusMm"/> of (x, y) (<see cref="CtImageMeasure.Roi"/>).</summary>
-    private static (double Mean, double Sd) Roi(CtImageVolume v, double z, double x, double y, double radiusMm)
+    internal static (double Mean, double Sd) Roi(CtImageVolume v, double z, double x, double y, double radiusMm)
     {
         RoiReading r = CtImageMeasure.Roi(v, SliceAt(v, z), x, y, radiusMm);
         Assert.True(r.Pixels > 1, "empty ROI");
@@ -64,7 +66,7 @@ public partial class Phase5ValidationPhysicsTests
     }
 
     /// <summary>SD of the pixel-wise difference <paramref name="a"/> − <paramref name="b"/> within <paramref name="radiusMm"/> of the centre of slice z (<see cref="CtImageMeasure.DifferenceSd"/>).</summary>
-    private static double DifferenceSd(CtImageVolume a, CtImageVolume b, double z, double radiusMm) =>
+    internal static double DifferenceSd(CtImageVolume a, CtImageVolume b, double z, double radiusMm) =>
         CtImageMeasure.DifferenceSd(a, SliceAt(a, z), b, SliceAt(b, z), 0, 0, radiusMm);
 
     /// <summary>Bilinear sample of slice z at (x, y) mm.</summary>
@@ -113,14 +115,14 @@ public partial class Phase5ValidationPhysicsTests
         return (centre, edges);
     }
 
-    private const double RoseFactor = BarPatternMeasure.RoseFactor;
+    internal const double RoseFactor = BarPatternMeasure.RoseFactor;
 
     /// <summary>Per bar pattern of slice z (<see cref="BarPatternMeasure"/>); <paramref name="noiseSdHu"/> is the pixel noise SD of a uniform region of the same image.</summary>
-    private static List<BarVisibility> Bars(CtImageVolume v, double z, double noiseSdHu) =>
+    internal static List<BarVisibility> Bars(CtImageVolume v, double z, double noiseSdHu) =>
         BarPatternMeasure.Measure(v, SliceAt(v, z), BarPatternMeasure.Locate(Acr, Olympus.Simulation.Phantoms.PhantomPlacement.Default), noiseSdHu).ToList();
 
     /// <summary>Limiting resolution (<see cref="BarPatternMeasure.Limiting"/>), lp/cm.</summary>
-    private static double Limiting(List<BarVisibility> bars) => BarPatternMeasure.Limiting(bars);
+    internal static double Limiting(List<BarVisibility> bars) => BarPatternMeasure.Limiting(bars);
 
     /// <summary>
     /// Slice width from a wire ramp (ACR 2004 §5.9): each wire's brightness is the mean over ±1.5 mm along it at its in-plane position

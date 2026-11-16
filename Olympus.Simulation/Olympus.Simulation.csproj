@@ -38,4 +38,10 @@
         <None Remove="Resources\spectra\*.csv" />
         <EmbeddedResource Include="Resources\spectra\*.csv" LogicalName="Olympus.Simulation.Resources.spectra.%(Filename)%(Extension)" />
     </ItemGroup>
+
+    <ItemGroup>
+        <!-- Siemens-style reconstruction kernel table (resolution index to 50 % MTF, target MTF shapes, older-name mapping); steps 5.7a and 5.7c1. -->
+        <None Remove="Resources\kernels\*.json" />
+        <EmbeddedResource Include="Resources\kernels\*.json" LogicalName="Olympus.Simulation.Resources.kernels.%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>

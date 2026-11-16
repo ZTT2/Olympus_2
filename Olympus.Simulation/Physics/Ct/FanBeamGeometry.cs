@@ -19,15 +19,22 @@ public sealed class FanBeamGeometry
     private const double DegToRad = Math.PI / 180.0;
     private const double FullTurnRad = 2.0 * Math.PI;
 
-    /// <summary>Creates a geometry; distances in mm, channel pitch in radians.</summary>
+    private readonly double? _apertureRad;
+
+    /// <summary>
+    /// Creates a geometry; distances in mm, channel pitch in radians. <paramref name="detectorApertureMm"/> is the channel aperture at the
+    /// isocentre (mm); null takes it equal to the pitch.
+    /// </summary>
     public FanBeamGeometry(double sourceToIsocentreMm, double sourceToDetectorMm, int channels, double channelPitchRad,
-        bool quarterDetectorOffset, int viewsPerRotation, double focalSpotFwhmMm)
+        bool quarterDetectorOffset, int viewsPerRotation, double focalSpotFwhmMm, double? detectorApertureMm = null)
     {
         if (!(sourceToIsocentreMm > 0 && sourceToDetectorMm > sourceToIsocentreMm))
             throw new ArgumentOutOfRangeException(nameof(sourceToDetectorMm), "Source-to-detector must exceed source-to-isocentre (mm), both positive.");
         if (channels < 1 || viewsPerRotation < 1) throw new ArgumentOutOfRangeException(nameof(channels), "Channels and views must be positive.");
         if (!(channelPitchRad > 0) || !(focalSpotFwhmMm >= 0))
             throw new ArgumentOutOfRangeException(nameof(channelPitchRad), "Channel pitch must be positive and the focal spot not negative.");
+        if (detectorApertureMm is { } a && !(a > 0 && double.IsFinite(a)))
+            throw new ArgumentOutOfRangeException(nameof(detectorApertureMm), a, "The detector aperture must be positive (mm).");
         SourceToIsocentreMm = sourceToIsocentreMm;
         SourceToDetectorMm = sourceToDetectorMm;
         Channels = channels;
@@ -35,6 +42,8 @@ public sealed class FanBeamGeometry
         QuarterDetectorOffset = quarterDetectorOffset;
         ViewsPerRotation = viewsPerRotation;
         FocalSpotFwhmMm = focalSpotFwhmMm;
+        DetectorApertureMm = detectorApertureMm;
+        _apertureRad = detectorApertureMm / sourceToIsocentreMm;
     }
 
     /// <summary>The geometry of a CT simulated unit: Δγ = fan angle / channels.</summary>
@@ -44,8 +53,15 @@ public sealed class FanBeamGeometry
         CtUnitParameters ct = unit.Ct ?? throw new ArgumentException($"Simulated unit '{unit.KeyAtVersion}' is not a CT unit.", nameof(unit));
         return new FanBeamGeometry(ct.Geometry.SourceToIsocentreMm, ct.Geometry.SourceToDetectorMm, ct.Detector.Channels,
             ct.Geometry.FanAngleDeg * DegToRad / ct.Detector.Channels, ct.Detector.QuarterDetectorOffset, ct.Geometry.ViewsPerRotation,
-            ct.Source.FocalSpotFwhmMm);
+            ct.Source.FocalSpotFwhmMm, ct.Detector.ApertureMm);
     }
+
+    /// <summary>
+    /// A copy with <paramref name="channels"/> channels and <paramref name="viewsPerRotation"/> views; every other setting is kept, the
+    /// detector aperture included (null stays null, so a copy of a unit without apertureMm is the same geometry as before it existed).
+    /// </summary>
+    public FanBeamGeometry With(int channels, int viewsPerRotation) => new(SourceToIsocentreMm, SourceToDetectorMm, channels, ChannelPitchRad,
+        QuarterDetectorOffset, viewsPerRotation, FocalSpotFwhmMm, DetectorApertureMm);
 
     /// <summary>Source to isocentre (rotation axis), mm.</summary>
     public double SourceToIsocentreMm { get; }
@@ -56,8 +72,14 @@ public sealed class FanBeamGeometry
     /// <summary>Channels per row.</summary>
     public int Channels { get; }
 
-    /// <summary>Angular channel pitch Δγ, radians (the detector aperture is taken equal to the pitch).</summary>
+    /// <summary>Angular channel pitch Δγ, radians.</summary>
     public double ChannelPitchRad { get; }
+
+    /// <summary>Angular width of a channel's box aperture, radians: the pitch unless the geometry was given an aperture.</summary>
+    public double DetectorApertureRad => _apertureRad ?? ChannelPitchRad;
+
+    /// <summary>The aperture at the isocentre (mm) the geometry was given, or null when it takes the pitch (pass it on when copying a geometry).</summary>
+    public double? DetectorApertureMm { get; }
 
     /// <summary>True when the channels are shifted by a quarter channel.</summary>
     public bool QuarterDetectorOffset { get; }

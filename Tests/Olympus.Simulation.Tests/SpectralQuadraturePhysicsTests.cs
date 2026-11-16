@@ -13,7 +13,7 @@ namespace Olympus.Simulation.Tests;
 /// on the rays through an insert of diameter d reconstructs to δμ ≈ δp/d and HU = 1000·δμ/μ_water. Checked on water paths 0–400 mm
 /// (absolute) and on 25 mm of each insert material in 100–300 mm of solid water (the change the insert makes).
 /// </summary>
-public class SpectralQuadratureTests
+public class SpectralQuadraturePhysicsTests
 {
     private const double MmPerCm = 10.0;
     private const double InsertMm = 25.0;

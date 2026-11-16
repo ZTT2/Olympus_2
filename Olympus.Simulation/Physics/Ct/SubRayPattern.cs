@@ -6,7 +6,7 @@ namespace Olympus.Simulation.Physics.Ct;
 /// the tangent (weights of the standard normal quadrature). The projector averages the sub-rays' intensities with these weights.
 /// <para>Default 5 × 5: for the generic unit (aperture 0.577 mm and focal spot 0.7 mm FWHM, i.e. σ 0.134 mm, both projected to the
 /// isocentre) the projector's measured MTF is within 0.009 (absolute, MTF units) of sinc(a·f)·exp(−2π²σ²f²) up to 15 lp/cm
-/// (AnalyticProjectorMtfTests); 3 × 3 gives 0.024 (too little margin under 0.03), 5 × 1 0.17 and 1 × 1 0.93. Equal-probability focal
+/// (AnalyticProjectorMtfPhysicsTests); 3 × 3 gives 0.024 (too little margin under 0.03), 5 × 1 0.17 and 1 × 1 0.93. Equal-probability focal
 /// points converge far slower (7 × 7 still 0.023), hence Gauss–Hermite.</para>
 /// </summary>
 public sealed class SubRayPattern

@@ -76,7 +76,10 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     /// Realistic: 512², 1000 views, every requested slice, 5 × 5 sub-rays, spectral quadrature (step 5.6: the ACR inserts within
     /// 0.01 HU of the 1 keV sum at 80–140 kV, gate 0.5 HU; 58 % less primary time), water and bone BHC, Monte Carlo scatter with the
     /// kernel scatter correction (the stopping rule from <see cref="RealisticMinHistoriesPerView"/> histories per sparse view to the
-    /// noise target <see cref="RealisticScatterTargetHu"/>, σ the least that meets it up to the history rule's), the slice profile from
+    /// noise target <see cref="RealisticScatterTargetHu"/>, σ the least that meets it up to the history rule's, applied as ratio smoothing
+    /// against the kernel estimate with aspect <see cref="RealisticRowSmoothingAspect"/>; Phase 5 review, ACR bone insert against a dense
+    /// unsmoothed run, correction on: isotropic Gaussian −4.7 HU, ratio smoothing −1.2 HU, ratio smoothing at aspect 1.5 −0.9 HU (gate 1 HU;
+    /// aspect 2 gave −0.6 HU but 1.8× the histories, 433 s cold), the slice profile from
     /// the slice thickness, and quantum noise.
     /// </summary>
     public static SimulationRecipe Realistic { get; } = new("Realistic", 512, 1000, false, 5, 5, true, true, ScatterModel.MonteCarlo, true)
@@ -84,6 +87,7 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
         ScatterOptions = new CtScatterOptions
         {
             MinHistoriesPerView = RealisticMinHistoriesPerView, MaxHistoriesPerView = RealisticMaxHistoriesPerView, TargetHu = RealisticScatterTargetHu,
+            RatioSmoothing = true, RowSmoothingAspect = RealisticRowSmoothingAspect,
         },
     };
 
@@ -103,12 +107,15 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     public const long RealisticMaxHistoriesPerView = 8_000_000;
 
     /// <summary>
-    /// Realistic's scatter noise target, HU: the noise proxy (<see cref="ScatterSmoothing.NoiseProxyHu"/>) read 0.87–1.19× the scatter
-    /// noise measured on two independent runs reconstructed through FBP (Phase 5 validation, 2 × 10⁵ to 10⁶ histories, σ 0–1.5 bins), so
-    /// 0.18 HU keeps the Monte Carlo structure of the uniformity ROI at about 0.21 HU at most, under plan 5.2's 0.25 HU. (0.15 HU took
-    /// the reference job to 250 s, 223 s of it scatter.)
+    /// Realistic's scatter noise target, HU: the noise proxy (<see cref="ScatterSmoothing.NoiseProxyHu"/>, slice-averaged and Standard-
+    /// windowed since the Phase 5 review) reads 0.94–1.08× the scatter noise of 5 mm images measured on two pairs of independent runs
+    /// reconstructed through FBP over the central 50 mm disc (2 × 10⁵ to 10⁶ histories, σ 0–1.53 bins), so 0.18 HU keeps the Monte Carlo
+    /// noise of the uniformity module under plan 5.2's 0.25 HU.
     /// </summary>
     public const double RealisticScatterTargetHu = 0.18;
+
+    /// <summary>Realistic's smoothing aspect (<see cref="CtScatterOptions.RowSmoothingAspect"/>): 1.5 × the σ along rows as across channels.</summary>
+    public const double RealisticRowSmoothingAspect = 1.5;
 }
 
 /// <summary>One simulated CT acquisition and its reconstruction.</summary>
@@ -138,8 +145,8 @@ public sealed record CtAcquisitionRequest
     /// <summary>The simulation recipe.</summary>
     public required SimulationRecipe Recipe { get; init; }
 
-    /// <summary>The reconstruction kernel.</summary>
-    public FbpKernel Kernel { get; init; } = FbpKernel.Standard;
+    /// <summary>The reconstruction kernel: a generic <see cref="FbpKernel"/> or a <see cref="Physics.Ct.ReconKernels.SiemensStyleKernel"/> (calibrated to the unit by the pipeline).</summary>
+    public Physics.Ct.ReconKernels.IReconKernel Kernel { get; init; } = FbpKernel.Standard;
 
     /// <summary>Display field of view, mm.</summary>
     public double FieldOfViewMm { get; init; } = Fbp.DefaultFieldOfViewMm;

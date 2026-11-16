@@ -7,7 +7,10 @@ using Olympus.Simulation.Raster;
 
 namespace Olympus.Simulation.Pipeline;
 
-/// <summary>Progress of a pipeline run: the current stage, its index among <see cref="CtAcquisitionPipeline.StageNames"/> and 0–1 within it.</summary>
+/// <summary>
+/// Progress of a pipeline run: the current stage, its index among <see cref="CtAcquisitionPipeline.StageNames"/> and 0–1 within it (a slow
+/// Siemens-style kernel calibration reports <see cref="CtAcquisitionPipeline.KernelCalibrationStage"/> at the reconstruct stage's index).
+/// </summary>
 public sealed record PipelineProgress(string Stage, int StageIndex, int StageCount, double Fraction);
 
 /// <summary>The result of one simulated acquisition: the HU volume, the fingerprint of the run and the HU calibration used.</summary>
@@ -130,9 +133,10 @@ public sealed partial class CtAcquisitionPipeline
             ? run.Stage(5, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, noiseSettings, cancellationToken))
             : run.Skip(5, noiseKey, detected.Mean);
 
-        // reconstruct
+        // reconstruct (a Siemens-style kernel is calibrated to the unit first: cached, or a "calibrate kernel" stage when slow)
+        if (UsesSiemensStyleKernel(run, out _)) KernelWindow(run);
         string calibrationKey = CalibrationKey(run);
-        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", KernelText(request.Kernel)).Add("method", MethodText(request.Recipe))
+        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(request.Recipe))
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
@@ -236,7 +240,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("bowtie", run.BowtieName).Add("views", r.Recipe.Views).Add("detectorSubRays", r.Recipe.DetectorSubRays)
             .Add("focalSubRays", r.Recipe.FocalSpotSubRays).Add("quadrature", r.Recipe.UseSpectralQuadrature ? "gauss-t" : "1keV")
             .Add("basis", r.Recipe.UseBasisLookup ? "water-bone" : "none").Add("detector", run.DetectorText)
-            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", KernelText(r.Kernel)).Add("method", MethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
+            .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", ReconKernelKey(run)).Add("method", MethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
             .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();
     }
@@ -266,8 +270,6 @@ public sealed partial class CtAcquisitionPipeline
     private static string BhcText(SimulationRecipe r) => !r.WaterBeamHardeningCorrection ? "none" : UsesBoneBhc(r) ? "water+bone" : "water";
 
     private static string OperatorText(IComputeOperator op) => $"{op.Name}@{op.Version}/{op.Backend}";
-
-    private static string KernelText(FbpKernel k) => FormattableString.Invariant($"{k.Name}:{k.Window}:{k.HalfAmplitudeLpPerCm:R}:{k.Shape:R}");
 
     private static string PlacementText(PhantomPlacement p) =>
         FormattableString.Invariant($"{p.OffsetXMm:R},{p.OffsetYMm:R},{p.OffsetZMm:R},{p.RotationZDeg:R},{p.Orientation}");

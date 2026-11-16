@@ -12,7 +12,7 @@ namespace Olympus.Simulation.Tests;
 /// is stepped across one channel's ray in 2 µm steps; the derivative of that edge response is the line spread, whose Fourier transform is
 /// the MTF.
 /// </summary>
-public class AnalyticProjectorMtfTests
+public class AnalyticProjectorMtfPhysicsTests
 {
     private const double Kev = 60.0;
     private const double StepMm = 0.002;

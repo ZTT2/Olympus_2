@@ -1,0 +1,511 @@
+{
+  "description": "Step 5.7a: kernel name -> decode line. The user's ten names (Br38f, Br40f, Bl57s, Bl60f, Hr38s, Hr40f, Hr56f, Hr60f, Hp38s, Tr20f), other current-scheme names, older names with their mapped kernel (I/J/Q/V iterative letters through their FBP twins; B60, B41, H31, H41, D30 and B80 added in step 5.7d2), and bad names with the 1-based position they fail at. Expected values computed independently of the C# parser (Python, from the addendum's sections 2.1-2.2 and the VB20 table).",
+  "names": [
+    {
+      "name": "Br38f",
+      "kernel": "Br38f",
+      "older": false,
+      "decode": [
+        "Br38f · body, regular, index 38",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Br40f",
+      "kernel": "Br40f",
+      "older": false,
+      "decode": [
+        "Br40f · body, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Bl57s",
+      "kernel": "Bl57s",
+      "older": false,
+      "decode": [
+        "Bl57s · body, lung, index 57",
+        "50 % MTF 6.1 lp/cm (Siemens table 7.7) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Bl60f",
+      "kernel": "Bl60f",
+      "older": false,
+      "decode": [
+        "Bl60f · body, lung, index 60",
+        "50 % MTF 6.5 lp/cm (Siemens table 8.5) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hr38s",
+      "kernel": "Hr38s",
+      "older": false,
+      "decode": [
+        "Hr38s · head, regular, index 38",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hr40f",
+      "kernel": "Hr40f",
+      "older": false,
+      "decode": [
+        "Hr40f · head, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hr56f",
+      "kernel": "Hr56f",
+      "older": false,
+      "decode": [
+        "Hr56f · head, regular, index 56",
+        "50 % MTF 6.2 lp/cm (Siemens table 7.5) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hr60f",
+      "kernel": "Hr60f",
+      "older": false,
+      "decode": [
+        "Hr60f · head, regular, index 60",
+        "50 % MTF 6.8 lp/cm (Siemens table 8.5) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hp38s",
+      "kernel": "Hp38s",
+      "older": false,
+      "decode": [
+        "Hp38s · head, pediatric, index 38",
+        "Hp is not modelled yet; nearest is Hr38."
+      ],
+      "warning": null,
+      "notOffered": "Hp is not modelled yet; nearest is Hr38."
+    },
+    {
+      "name": "Tr20f",
+      "kernel": "Tr20f",
+      "older": false,
+      "decode": [
+        "Tr20f · topogram, regular, index 20",
+        "A topogram kernel, not used for slices."
+      ],
+      "warning": null,
+      "notOffered": "A topogram kernel, not used for slices."
+    },
+    {
+      "name": "Bf40",
+      "kernel": "Bf40",
+      "older": false,
+      "decode": [
+        "Bf40 · body, fine noise, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0)"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Bv40",
+      "kernel": "Bv40",
+      "older": false,
+      "decode": [
+        "Bv40 · body, vascular, index 40",
+        "50 % MTF 4.1 lp/cm (Siemens table 4.0)"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hv40",
+      "kernel": "Hv40",
+      "older": false,
+      "decode": [
+        "Hv40 · head, vascular, index 40",
+        "50 % MTF 4.1 lp/cm (Siemens table 4.0)"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Qr40",
+      "kernel": "Qr40",
+      "older": false,
+      "decode": [
+        "Qr40 · quantitative, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0)"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Hf38",
+      "kernel": "Hf38",
+      "older": false,
+      "decode": [
+        "Hf38 · head, fine noise, index 38",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7)"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Br70",
+      "kernel": "Br70",
+      "older": false,
+      "decode": [
+        "Br70 · body, regular, index 70",
+        "50 % MTF 8.9 lp/cm (Siemens table 12.7)"
+      ],
+      "warning": "Br70 is outside Siemens' Br range 32–69.",
+      "notOffered": null
+    },
+    {
+      "name": "Hc40",
+      "kernel": "Hc40",
+      "older": false,
+      "decode": [
+        "Hc40 · head, crisp, index 40",
+        "Hc is not modelled yet; nearest is Hr40."
+      ],
+      "warning": null,
+      "notOffered": "Hc is not modelled yet; nearest is Hr40."
+    },
+    {
+      "name": "Ur40",
+      "kernel": "Ur40",
+      "older": false,
+      "decode": [
+        "Ur40 · ultra-high resolution, regular, index 40",
+        "Ultra-high-resolution kernels are not modelled: the simulated units have no UHR comb."
+      ],
+      "warning": null,
+      "notOffered": "Ultra-high-resolution kernels are not modelled: the simulated units have no UHR comb."
+    },
+    {
+      "name": "Sa36",
+      "kernel": "Sa36",
+      "older": false,
+      "decode": [
+        "Sa36 · special, kV-independent HU, index 36",
+        "Special kernels (Sa, Sd) are not modelled yet."
+      ],
+      "warning": null,
+      "notOffered": "Special kernels (Sa, Sd) are not modelled yet."
+    },
+    {
+      "name": "B20f",
+      "kernel": "Br35f",
+      "older": true,
+      "decode": [
+        "B20f (older Siemens name) ≈ Br35, approximate",
+        "50 % MTF 3.0 lp/cm (Siemens table 3.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B30f",
+      "kernel": "Br38f",
+      "older": true,
+      "decode": [
+        "B30f (older Siemens name) ≈ Br38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B40f",
+      "kernel": "Br41f",
+      "older": true,
+      "decode": [
+        "B40f (older Siemens name) ≈ Br41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B50f",
+      "kernel": "Br47f",
+      "older": true,
+      "decode": [
+        "B50f (older Siemens name) ≈ Br47, approximate",
+        "50 % MTF 4.4 lp/cm (Siemens table 5.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H30s",
+      "kernel": "Hr39s",
+      "older": true,
+      "decode": [
+        "H30s (older Siemens name) ≈ Hr39, approximate",
+        "50 % MTF 3.4 lp/cm (Siemens table 3.8) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H40s",
+      "kernel": "Hr41s",
+      "older": true,
+      "decode": [
+        "H40s (older Siemens name) ≈ Hr41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B31f",
+      "kernel": "Bf37f",
+      "older": true,
+      "decode": [
+        "B31f (older Siemens name) ≈ Bf37, approximate",
+        "50 % MTF 3.2 lp/cm (Siemens table 3.5) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "I30f",
+      "kernel": "Br38f",
+      "older": true,
+      "decode": [
+        "I30f (older Siemens iterative name, body) ≈ Br38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "J40f",
+      "kernel": "Hr41f",
+      "older": true,
+      "decode": [
+        "J40f (older Siemens iterative name, head) ≈ Hr41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Q30f",
+      "kernel": "Qr38f",
+      "older": true,
+      "decode": [
+        "Q30f (older Siemens iterative name, dual energy) ≈ Qr38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "V40u",
+      "kernel": null,
+      "older": true,
+      "decode": [
+        "V40u (older Siemens iterative name, ultra-high resolution)",
+        "No Siemens-style match for U40 yet; type a current name such as Br40f."
+      ],
+      "warning": null,
+      "notOffered": "No Siemens-style match for U40 yet; type a current name such as Br40f."
+    },
+    {
+      "name": "B60f",
+      "kernel": "Br56f",
+      "older": true,
+      "decode": [
+        "B60f (older Siemens name) ≈ Br56, approximate",
+        "50 % MTF 5.9 lp/cm (Siemens table 7.5) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B41f",
+      "kernel": "Bf41f",
+      "older": true,
+      "decode": [
+        "B41f (older Siemens name) ≈ Bf41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H31s",
+      "kernel": "Hf39s",
+      "older": true,
+      "decode": [
+        "H31s (older Siemens name) ≈ Hf39, approximate",
+        "50 % MTF 3.4 lp/cm (Siemens table 3.8) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H41s",
+      "kernel": "Hf40s",
+      "older": true,
+      "decode": [
+        "H41s (older Siemens name) ≈ Hf40, approximate",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "D30f",
+      "kernel": "Qr38f",
+      "older": true,
+      "decode": [
+        "D30f (older Siemens name) ≈ Qr38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B80f",
+      "kernel": "Bv41f",
+      "older": true,
+      "decode": [
+        "B80f (older Siemens name) ≈ Bv41, approximate",
+        "50 % MTF 4.2 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "C30s",
+      "kernel": null,
+      "older": true,
+      "decode": [
+        "C30s (older Siemens name)",
+        "No Siemens-style match for C30 yet; type a current name such as Br40f."
+      ],
+      "warning": null,
+      "notOffered": "No Siemens-style match for C30 yet; type a current name such as Br40f."
+    },
+    {
+      "name": "br40F",
+      "kernel": "Br40f",
+      "older": false,
+      "decode": [
+        "Br40f · body, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "Br40f-style",
+      "kernel": "Br40f",
+      "older": false,
+      "decode": [
+        "Br40f · body, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": " BR40F ",
+      "kernel": "Br40f",
+      "older": false,
+      "decode": [
+        "Br40f · body, regular, index 40",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    }
+  ],
+  "badNames": [
+    {
+      "name": "",
+      "position": 1
+    },
+    {
+      "name": "X40f",
+      "position": 1
+    },
+    {
+      "name": "Bx40",
+      "position": 2
+    },
+    {
+      "name": "Br4",
+      "position": 4
+    },
+    {
+      "name": "Brr40",
+      "position": 3
+    },
+    {
+      "name": "Br40ff",
+      "position": 6
+    },
+    {
+      "name": "Br40-",
+      "position": 5
+    },
+    {
+      "name": "Br400",
+      "position": 5
+    },
+    {
+      "name": "B3",
+      "position": 3
+    },
+    {
+      "name": "Qf40",
+      "position": 2
+    },
+    {
+      "name": "B30x",
+      "position": 4
+    },
+    {
+      "name": "B30fs",
+      "position": 5
+    },
+    {
+      "name": "4Br0",
+      "position": 1
+    },
+    {
+      "name": "Cr40",
+      "position": 2
+    },
+    {
+      "name": "B",
+      "position": 2
+    },
+    {
+      "name": "B-40",
+      "position": 2
+    }
+  ]
+}

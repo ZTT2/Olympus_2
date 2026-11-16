@@ -242,29 +242,8 @@ public partial class Phase5ValidationPhysicsTests
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
-    /// <summary>
-    /// The reference job (plan §2.8, 1.2 budget 2–6 min) on this PC's CPU, cold (an empty kernel table folder: the "calibrate scatter
-    /// correction" stage generates every table, as on a new install) and warm (the tables kept from the cold run; a fresh stage
-    /// cache both times); both must finish within 6 minutes.
-    /// </summary>
-    [Fact(Explicit = true)]
-    public void Reference_job_time_cold_and_warm_is_within_the_budget()
-    {
-        const double BudgetS = 6 * 60;
-        string folder = Path.Combine(Path.GetTempPath(), "olympus-reference-job-kernels-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var tables = new DirectoryScatterKernelCache(folder);
-            double cold = ReferenceJob("cold", tables), warm = ReferenceJob("warm", tables);
-            Assert.True(cold <= BudgetS && warm <= BudgetS, $"reference job {F(cold, "F0")} s cold, {F(warm, "F0")} s warm (budget {BudgetS} s)");
-        }
-        finally
-        {
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
-        }
-    }
-
-    private static double ReferenceJob(string label, IScatterKernelCache tables)
+    /// <summary>One run of the reference job (see <see cref="ReferenceJobTimingPhysicsTests"/>); returns its time, seconds.</summary>
+    internal static double ReferenceJob(string label, IScatterKernelCache tables)
     {
         // four axial rotations of 40 mm (one per module), 5 mm slices: 32 slices from -17.5 to 137.5 mm, on a fresh stage cache
         double[] slices = Enumerable.Range(0, 32).Select(i => -17.5 + 5.0 * i).ToArray();

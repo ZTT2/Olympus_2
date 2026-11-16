@@ -32,8 +32,11 @@ internal sealed class EdgeMtf
         [new PhantomModule("m", [new PhantomRegion("m/water", CylinderSpec.Circular(2.0 * RadiusMm, 20.0), "water", 1) { DensityScale = densityScale }])])
     { WorldMaterialKey = "air-dry" };
 
-    /// <summary>Measures the MTF of slice 0 of <paramref name="image"/> (value units irrelevant) on <paramref name="grid"/>.</summary>
-    public static EdgeMtf Measure(float[] image, ReconstructionGrid grid)
+    /// <summary>
+    /// Measures the MTF of slice 0 of <paramref name="image"/> (value units irrelevant) on <paramref name="grid"/>, the cylinder centred at
+    /// (<paramref name="centreXMm"/>, <paramref name="centreYMm"/>) (scanner frame, mm; the isocentre by default).
+    /// </summary>
+    public static EdgeMtf Measure(float[] image, ReconstructionGrid grid, double centreXMm = 0.0, double centreYMm = 0.0)
     {
         int n = (int)Math.Round(2.0 * HalfRangeMm / BinMm);
         var sum = new double[n];
@@ -41,7 +44,7 @@ internal sealed class EdgeMtf
         for (int row = 0; row < grid.Matrix; row++)
             for (int col = 0; col < grid.Matrix; col++)
             {
-                double x = grid.X(col), y = grid.Y(row), d = Math.Sqrt(x * x + y * y) - RadiusMm; // > 0 outside
+                double x = grid.X(col) - centreXMm, y = grid.Y(row) - centreYMm, d = Math.Sqrt(x * x + y * y) - RadiusMm; // > 0 outside
                 int k = (int)Math.Floor((d + HalfRangeMm) / BinMm);
                 if (k < 0 || k >= n) continue;
                 sum[k] += image[row * grid.Matrix + col];
@@ -94,8 +97,12 @@ internal sealed class EdgeMtf
         return double.NaN;
     }
 
-    /// <summary>The fan-beam line integrals of <see cref="Phantom"/> (monoenergetic 70 keV, default sub-rays) for <paramref name="g"/>.</summary>
-    public static Sinogram Sinogram(FanBeamGeometry g, CancellationToken ct, ProjectorOptions? options = null, double densityScale = 1.0) =>
-        new AnalyticProjector(CompiledPhantom.Compile(Phantom(densityScale), PhantomPlacement.Default), PhantomMaterialLibrary.BuiltIn, g,
-            ProjectorSpectrum.Monoenergetic(70.0, g.Channels), options ?? new ProjectorOptions()).Project([0.0], ct);
+    /// <summary>
+    /// The fan-beam line integrals of <see cref="Phantom"/> (monoenergetic 70 keV, default sub-rays) for <paramref name="g"/>, the cylinder
+    /// centred at (<paramref name="offsetXMm"/>, <paramref name="offsetYMm"/>) (scanner frame, mm; the isocentre by default).
+    /// </summary>
+    public static Sinogram Sinogram(FanBeamGeometry g, CancellationToken ct, ProjectorOptions? options = null, double densityScale = 1.0,
+        double offsetXMm = 0.0, double offsetYMm = 0.0) =>
+        new AnalyticProjector(CompiledPhantom.Compile(Phantom(densityScale), PhantomPlacement.Default with { OffsetXMm = offsetXMm, OffsetYMm = offsetYMm }),
+            PhantomMaterialLibrary.BuiltIn, g, ProjectorSpectrum.Monoenergetic(70.0, g.Channels), options ?? new ProjectorOptions()).Project([0.0], ct);
 }

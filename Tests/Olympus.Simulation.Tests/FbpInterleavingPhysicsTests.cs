@@ -12,7 +12,7 @@ namespace Olympus.Simulation.Tests;
 /// so a bar pattern above the channel Nyquist (≈ 8.7 lp/cm for the generic unit) is resolved with the offset and aliases without it.
 /// The modulation is the bar profile's fundamental at the bar frequency over that of the ideal square wave (2/π of the bar μ).
 /// </summary>
-public class FbpInterleavingTests
+public class FbpInterleavingPhysicsTests
 {
     private const double Kev = 60.0;
     private const string BarMaterial = "pmma";

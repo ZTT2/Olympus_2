@@ -13,9 +13,11 @@ public static class PhysicsDataVersion
     /// <summary>
     /// Bump by hand (any new string) whenever a change to the physics code alters a stage's output for the same inputs (projector, FBP,
     /// BHC, HU calibration, noise, material mixing, scatter). Data changes to xcom.bin, scattering-factors.bin or the spectra are caught
-    /// by their hashes without a bump.
+    /// by their hashes without a bump. p5k-1: the unit's detector aperture reaches the projector and the quanta (fill factor), and
+    /// FBP keys carry the kernel's key text (Siemens-style kernels: their calibration key). p5k-2 supersedes both p5f-1 (Phase 5
+    /// finding 3: ratio smoothing of the Monte Carlo scatter, slice-aware noise proxy) and p5k-1 (the aperture and kernel keys above).
     /// </summary>
-    public const string PhysicsVersion = "p5e-1";
+    public const string PhysicsVersion = "p5k-2";
 
     private const string XcomResource = "Olympus.Simulation.Resources.xcom.bin";
     private const string ScatteringFactorsResource = "Olympus.Simulation.Resources.scattering-factors.bin";

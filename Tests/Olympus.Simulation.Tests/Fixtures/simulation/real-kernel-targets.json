@@ -1,0 +1,289 @@
+{
+  "description": "Steps 5.7d1 and 5.7d2: kernel realism targets. Technical numbers only (no images, no identifiers): the user's Siemens Definition AS constancy report (FBP) and the user's SOMATOM go.Top ACR CT 464 series (digest F; iterative, private tag SAFIRE2), Siemens' VA40 kernel descriptions (rho10 and noise bands per description) and the DKFZ MTF10 of older B kernels.",
+  "definitionAsConstancy": {
+    "source": "The user's Siemens SOMATOM Definition AS constancy report (QA PDF; wire in a plastic rod, 20 cm water cylinder), FBP.",
+    "kernel": "Br38f",
+    "kv": 120,
+    "mA": 420,
+    "sliceMm": 5,
+    "mtf50LpPerCm": {
+      "measured": [
+        3.29,
+        3.33
+      ],
+      "siemensBand": [
+        3.02,
+        3.7
+      ]
+    },
+    "mtf10LpPerCm": {
+      "measured": [
+        5.7,
+        5.72
+      ],
+      "siemensBand": [
+        5.17,
+        6.31
+      ]
+    },
+    "noiseSdHu": {
+      "measured": [
+        4.06,
+        4.14
+      ],
+      "roiRadiusMm": 40,
+      "fieldOfViewMm": 250,
+      "method": "SD of a difference image"
+    }
+  },
+  "independent": {
+    "note": "Not used to set any parameter: Br38's rho10 against the Definition AS's measured 10 % MTF (mean of 5.70-5.72).",
+    "br38Rho10LpPerCm": 5.71,
+    "relativeTolerance": 0.03
+  },
+  "calibrationReplay": {
+    "note": "eta passes through Br38 = 3.31 lp/cm and the head slope was fitted to the go.Top head noise ratios: these guard against drift, they do not prove realism.",
+    "br38Rho50LpPerCm": 3.31,
+    "rho50RelativeTolerance": 0.03,
+    "hr60OverHr40": 3.9,
+    "hr56OverHr40": 2.58,
+    "hr56OverHr40AtTheirStrengths": 3.0,
+    "ratioRelativeTolerance": 0.25,
+    "ratioSource": "Hr60/Hr40: insert-ROI SDs at the same technique and the same iterative strength 3 (polyethylene 17.0 / 4.3, acrylic 18.6 / 4.8), no correction. Hr56/Hr40: Hr56's central SD (10-12 HU, 120 kV, 265 mAs, strength 2) against Hr40's (5.53 HU, 100 kV, 196 mAs, strength 3), scaled to equal kV and mAs by the square-root mAs rule and the model's kV noise ratio (3.0), then to FBP-equivalent by dividing each SD by its strength's noise factor: 3.0 x 0.67 / 0.78 = 2.58.",
+    "iterativeNoiseFactorByStrength": {
+      "2": 0.78,
+      "3": 0.67
+    },
+    "iterativeNoiseFactorSource": "The SAFIRE-style engine's noise targets (kernels addendum section 2.5): noise SD relative to FBP, 0.67 at strength 3 (von Falck 2013, I3 vs B30f), 0.78 at strength 2 (interpolated between I1 0.89 and I3)."
+  },
+  "goTopHead": {
+    "source": "The user's SOMATOM go.Top, ACR CT 464 (digest F, PIC_ACR), uniformity-module centre and insert ROIs (radius 8.75 mm). Iterative at the tagged strength.",
+    "series": [
+      {
+        "kernel": "Hr40f",
+        "kv": 100,
+        "mAs": 196,
+        "sliceMm": 3,
+        "strength": 3,
+        "centreSdHu": 5.53,
+        "insertSdHu": {
+          "polyethylene": 4.3,
+          "bone": 9.1,
+          "acrylic": 4.8,
+          "air": 4.4
+        }
+      },
+      {
+        "kernel": "Hr60f",
+        "kv": 100,
+        "mAs": 196,
+        "sliceMm": 3,
+        "strength": 3,
+        "centreSdHu": null,
+        "insertSdHu": {
+          "polyethylene": 17.0,
+          "bone": 24.4,
+          "acrylic": 18.6,
+          "air": 14.9
+        }
+      },
+      {
+        "kernel": "Hr56f",
+        "kv": 120,
+        "mAs": 265,
+        "sliceMm": 3,
+        "strength": 2,
+        "centreSdHu": 11.0,
+        "centreSdRangeHu": [
+          10.0,
+          12.0
+        ],
+        "insertSdHu": {
+          "polyethylene": 9.5,
+          "bone": 13.3,
+          "acrylic": 11.0,
+          "air": 8.4
+        }
+      }
+    ]
+  },
+  "va40": {
+    "source": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): noise sigma (HU, rough ratios between kernels at a fixed dose equivalent) and visual resolution rho10 (lp/cm) per description.",
+    "categories": [
+      {
+        "category": "body smooth",
+        "sigmaHu": [
+          3.2,
+          3.5
+        ],
+        "rho10LpPerCm": [
+          5.2,
+          5.7
+        ]
+      },
+      {
+        "category": "body medium smooth",
+        "sigmaHu": [
+          3.9,
+          4.7
+        ],
+        "rho10LpPerCm": [
+          5.9,
+          6.8
+        ]
+      },
+      {
+        "category": "body medium",
+        "sigmaHu": [
+          4.7,
+          8.7
+        ],
+        "rho10LpPerCm": [
+          6.8,
+          7.5
+        ]
+      },
+      {
+        "category": "body medium sharp",
+        "sigmaHu": [
+          10.0,
+          16.9
+        ],
+        "rho10LpPerCm": [
+          8.2,
+          9.5
+        ]
+      },
+      {
+        "category": "body sharp",
+        "sigmaHu": [
+          19.4,
+          23.8
+        ],
+        "rho10LpPerCm": [
+          9.6,
+          10.2
+        ]
+      },
+      {
+        "category": "head medium smooth",
+        "sigmaHu": [
+          3.8,
+          4.4
+        ],
+        "rho10LpPerCm": [
+          6.0,
+          7.3
+        ]
+      },
+      {
+        "category": "head medium",
+        "sigmaHu": [
+          4.4,
+          5.9
+        ],
+        "rho10LpPerCm": [
+          6.5,
+          7.6
+        ]
+      }
+    ],
+    "olderKernels": [
+      {
+        "older": "B20",
+        "category": "body smooth"
+      },
+      {
+        "older": "B30",
+        "category": "body medium smooth"
+      },
+      {
+        "older": "B40",
+        "category": "body medium"
+      },
+      {
+        "older": "B50",
+        "category": "body medium sharp"
+      },
+      {
+        "older": "B60",
+        "category": "body sharp"
+      },
+      {
+        "older": "H30",
+        "category": "head medium smooth"
+      },
+      {
+        "older": "H40",
+        "category": "head medium"
+      },
+      {
+        "older": "B31",
+        "category": "body medium smooth"
+      }
+    ],
+    "twins": [
+      {
+        "older": "B41",
+        "twin": "B40",
+        "family": "Bf"
+      },
+      {
+        "older": "H31",
+        "twin": "H30",
+        "family": "Hf"
+      },
+      {
+        "older": "H41",
+        "twin": "H40",
+        "family": "Hf"
+      },
+      {
+        "older": "D30",
+        "twin": "B30",
+        "family": "Qr"
+      },
+      {
+        "older": "B80",
+        "twin": "B40",
+        "family": "Bv"
+      }
+    ],
+    "noiseRatios": [
+      {
+        "older": "B20",
+        "reference": "B30"
+      },
+      {
+        "older": "B40",
+        "reference": "B30"
+      },
+      {
+        "older": "H40",
+        "reference": "H30"
+      }
+    ]
+  },
+  "dkfzMtf10": {
+    "source": "Klein et al., DKFZ (ECR 2020): measured MTF10 of older Siemens B kernels (EID detector), lp/cm.",
+    "relativeTolerance": 0.1,
+    "kernels": [
+      {
+        "older": "B30f",
+        "mtf10LpPerCm": 5.9
+      },
+      {
+        "older": "B40f",
+        "mtf10LpPerCm": 6.5
+      },
+      {
+        "older": "B50f",
+        "mtf10LpPerCm": 8.1
+      },
+      {
+        "older": "B60f",
+        "mtf10LpPerCm": 9.6
+      }
+    ]
+  }
+}
