@@ -320,7 +320,7 @@ public static class BackupService
             lock (BackupGate)
             {
                 if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
-                var changed = File.GetLastWriteTime(GlobalConfig.currentDBPath);
+                var changed = LastChanged(GlobalConfig.currentDBPath);
                 if (LatestAutomatic() is { } last && changed <= last.Created) return null;
                 var backup = CreateBackup(AutomaticPrefix, now);
                 Prune();
@@ -332,6 +332,21 @@ public static class BackupService
             LogService.Error("Backup on exit failed", e);
             return null;
         }
+    }
+
+    /// <summary>
+    /// When the database at <paramref name="dbPath"/> last changed: the later of its file's and its write-ahead log's (<c>-wal</c>)
+    /// last-write times. In WAL mode a commit goes to the <c>-wal</c> file and reaches the main file only at a checkpoint, so the main
+    /// file's time alone can be hours old and the exit backup missed the day's work. A read leaves both times alone; no <c>-wal</c>
+    /// file (checkpointed, or not WAL) means the main file's time.
+    /// </summary>
+    internal static DateTime LastChanged(string dbPath)
+    {
+        var changed = File.GetLastWriteTime(dbPath);
+        var wal = dbPath + "-wal";
+        if (!File.Exists(wal)) return changed;
+        var walChanged = File.GetLastWriteTime(wal);
+        return walChanged > changed ? walChanged : changed;
     }
 
     private static bool HasDatabase()

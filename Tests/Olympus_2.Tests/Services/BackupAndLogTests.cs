@@ -92,6 +92,70 @@ public class BackupAndLogTests
         }
     }
 
+    /// <summary>
+    /// A commit in WAL mode stays in the <c>-wal</c> file until a checkpoint: the main file keeps an old time (a copied database keeps
+    /// its source's), and the exit backup still sees the change (it failed when the run reached this test 5 minutes after the template
+    /// database was built).
+    /// </summary>
+    [Fact]
+    public void The_exit_backup_sees_a_change_still_in_the_write_ahead_log()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        try
+        {
+            var path = GlobalConfig.currentDBPath;
+            File.SetLastWriteTime(path, DateTime.Now.AddMinutes(-60));   // the main file last written an hour ago
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(-5));
+            AddSite("Changed In The Log");
+
+            Assert.True(File.Exists(path + "-wal"), "the change is not in the write-ahead log");
+            Assert.True(File.GetLastWriteTime(path) < DateTime.Now.AddMinutes(-30), "the main file was written (checkpointed): not the case under test");
+            Assert.NotNull(BackupService.RunExitBackup(DateTime.Now));
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
+
+    /// <summary>
+    /// After the backup nothing is written, only read (pooled and fresh connections): neither file's time moves, so the exit makes no
+    /// backup (the <c>-wal</c> time must not make one on every exit).
+    /// </summary>
+    [Fact]
+    public void Reading_the_database_after_the_last_backup_makes_no_exit_backup()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        try
+        {
+            var path = GlobalConfig.currentDBPath;
+            AddSite("Written Before The Backup");
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now);
+            var (dbTime, walTime) = (File.GetLastWriteTime(path), File.GetLastWriteTime(path + "-wal"));
+
+            Thread.Sleep(50);   // a write now would show as a later time (NTFS keeps 100 ns)
+            Assert.Contains(EquipmentManager.GetSites(), s => s.Name == "Written Before The Backup");   // pooled connections
+            Assert.NotEmpty(EquipmentManager.GetSites());
+            using (var c = new SqliteConnection(GlobalConfig.ConnectionString))
+            {
+                c.Open();
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "SELECT COUNT(*) FROM Sites";
+                Assert.True(Convert.ToInt64(cmd.ExecuteScalar()) > 0);
+            }
+
+            Assert.Equal(dbTime, File.GetLastWriteTime(path));
+            Assert.Equal(walTime, File.GetLastWriteTime(path + "-wal"));
+            Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(1)));
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
+
     [Fact]
     public void Backups_are_checked_before_they_are_restored()
     {
