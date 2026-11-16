@@ -1,0 +1,233 @@
+using System.Globalization;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
+
+namespace Olympus.Simulation.Physics.Ct;
+
+/// <summary>The profile of the Siemens-style iterative engine (<see cref="SiemensStyleIr"/>).</summary>
+public enum IrProfile
+{
+    /// <summary>SAFIRE-style: no raw-data weights, each raw-data loop followed by its share of the image loops, N8 prior, no fidelity term.</summary>
+    SafireStyle,
+}
+
+/// <summary>
+/// Settings of <see cref="SiemensStyleIr"/> (plan step 5.9b, addendum §2.5).
+/// </summary>
+/// <param name="Strength">Strength s, <see cref="MinStrength"/>–<see cref="MaxStrength"/>: selects the prior weight β_s.</param>
+/// <param name="RawLoops">Raw-data loops Nr (even, ≥ 2: the I-kernel needs a real odd root).</param>
+/// <param name="ImageLoops">Image loops Ni in total (a multiple of Nr); null for the rule <see cref="SiemensStyleIr.ImageLoopsFor"/>.</param>
+/// <param name="Kappa">The step κ = τ0·β·4·Σ_j w_ij, overriding the strength's (0 switches the prior off: β = 0); null to use the strength.</param>
+/// <param name="Profile">The profile.</param>
+public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSettings.DefaultStrength, int RawLoops = SiemensStyleIrSettings.DefaultRawLoops,
+    int? ImageLoops = null, double? Kappa = null, IrProfile Profile = IrProfile.SafireStyle)
+{
+    /// <summary>The lowest strength.</summary>
+    public const int MinStrength = 1;
+
+    /// <summary>The highest strength.</summary>
+    public const int MaxStrength = 5;
+
+    /// <summary>The default strength (Siemens' default, addendum §2.5).</summary>
+    public const int DefaultStrength = 3;
+
+    /// <summary>Two raw-data loops (addendum §2.5; the toy's validated order).</summary>
+    public const int DefaultRawLoops = 2;
+
+    /// <summary>The largest stable κ: κ ≤ 2·(1 − τ0·γ) with τ0 = 1 and no fidelity term (addendum §2.5).</summary>
+    public const double MaxKappa = 2.0;
+
+    /// <summary>
+    /// Provisional κ per strength S1–S5, SAFIRE-style: the addendum's toy (Br40, 0.8 mm) reached noise-SD ratios 0.896 / 0.789 / 0.678 /
+    /// 0.565 / 0.461 against FBP with these (addendum §2.5). Step 5.9c replaces them with the calibrated table <c>ir-strength.json</c>.
+    /// </summary>
+    public static IReadOnlyList<double> ProvisionalSafireKappa { get; } = [0.052, 0.115, 0.191, 0.288, 0.410];
+
+    /// <summary>Version of the strength table in use (part of <see cref="KeyText"/>).</summary>
+    public const string StrengthTableVersion = "provisional-toy@1";
+
+    /// <summary>Throws when a setting is out of range.</summary>
+    public void Validate()
+    {
+        if (Strength is < MinStrength or > MaxStrength) throw new ArgumentOutOfRangeException(nameof(Strength), Strength, $"Strength must lie in {MinStrength}–{MaxStrength}.");
+        if (RawLoops < 2 || RawLoops % 2 != 0) throw new ArgumentOutOfRangeException(nameof(RawLoops), RawLoops, "The raw-data loop count must be even and at least 2.");
+        if (ImageLoops is { } ni && (ni < 0 || ni % RawLoops != 0))
+            throw new ArgumentOutOfRangeException(nameof(ImageLoops), ni, "The image loop count must be a non-negative multiple of the raw-data loop count.");
+        if (Kappa is { } k && !(k >= 0.0 && k <= MaxKappa)) throw new ArgumentOutOfRangeException(nameof(Kappa), k, $"κ must lie in [0, {MaxKappa}].");
+        if (Profile != IrProfile.SafireStyle) throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "Only the SAFIRE-style profile is built.");
+    }
+
+    /// <summary>κ in use: <see cref="Kappa"/> or the strength's.</summary>
+    public double EffectiveKappa => Kappa ?? ProvisionalSafireKappa[Strength - MinStrength];
+
+    /// <summary>A stable text of every setting (cache keys).</summary>
+    public string KeyText() => string.Create(CultureInfo.InvariantCulture,
+        $"safire-style:s{Strength}:nr{RawLoops}:ni{(ImageLoops is { } ni ? ni.ToString(CultureInfo.InvariantCulture) : "rule")}:kappa{(Kappa is { } k ? k.ToString("R", CultureInfo.InvariantCulture) : StrengthTableVersion)}");
+}
+
+/// <summary>
+/// The Siemens-style iterative engine (plan step 5.9b, addendum §2.5), SAFIRE-style profile, per slice on the rebinned parallel sinogram
+/// p. P is <see cref="ParallelJosephProjector"/>; F_C is FBP (<see cref="RampFilter"/> and <see cref="PixelDrivenBackprojection"/>) with
+/// the I-kernel C (<see cref="IterativeKernel"/>) of the calibrated kernel A:
+/// <code>
+/// x = F_C(p)                                                           seed
+/// Nr times: x ← x + F_C(p − P·x), then Ni/Nr image loops                raw-data loop (λ = 1, no weights)
+/// image loop: x_i ← x_i − τ0·β_s·σ_i²·∂R/∂x_i                          R the noise-normalised Huber prior (<see cref="EdgePreservingPrior"/>, N8)
+/// </code>
+/// With β = 0 the output equals FBP with A in signal and noise. σ_i² is FBP-with-A's noise variance (<see cref="NoiseVariance"/>), so the
+/// prior's knee sits at δ noise SDs at every dose. The loop count depends on the kernel and pixel size only, never on the strength
+/// (<see cref="ImageLoopsFor"/>). Cancellation is checked before every loop and inside the operators; progress is reported after every
+/// loop. Images in 1/mm per slice, row (+y) and column (+x), like <see cref="Fbp.ReconstructMu"/>; HU calibration is the caller's.
+/// Slices are reconstructed one after another; the result does not depend on the thread count.
+/// </summary>
+public static partial class SiemensStyleIr
+{
+    /// <summary>The image-loop step τ0 (addendum §2.5).</summary>
+    public const double StepSize = 1.0;
+
+    /// <summary>Image loops in total at and above the reference ρ50 × pixel (addendum §2.5: Ni = 8 · max(1, (0.32/(ρ50·pixel))²)).</summary>
+    public const int BaseImageLoops = 8;
+
+    /// <summary>ρ50 (cycles/mm) × pixel (mm) below which soft kernels on fine pixels get more image loops (addendum §2.5; Br40 at 0.8 mm).</summary>
+    public const double ReferenceRho50TimesPixel = 0.32;
+
+    /// <summary>Share of the reported progress taken by rebinning and by the noise map in the fan-beam overload.</summary>
+    private const double RebinShare = 0.05, NoiseShare = 0.20;
+
+    /// <summary>Rounding slack of the loop-count rule (8 loops exactly at the reference must not round up).</summary>
+    private const double RoundingSlack = 1e-9;
+
+    /// <summary>
+    /// Ni in total for a kernel of <paramref name="rho50LpPerCm"/> on pixels of <paramref name="pixelSpacingMm"/>: 8 · max(1,
+    /// (0.32/(ρ50·pixel))²) with ρ50 in cycles/mm, rounded up to a multiple of <paramref name="rawLoops"/> (each raw-data loop is followed
+    /// by the same number).
+    /// </summary>
+    public static int ImageLoopsFor(double rho50LpPerCm, double pixelSpacingMm, int rawLoops)
+    {
+        if (!(rho50LpPerCm > 0.0) || !(pixelSpacingMm > 0.0)) throw new ArgumentOutOfRangeException(nameof(rho50LpPerCm), "ρ50 and the pixel size must be positive.");
+        if (rawLoops < 1) throw new ArgumentOutOfRangeException(nameof(rawLoops), rawLoops, "At least one raw-data loop.");
+        double ratio = ReferenceRho50TimesPixel / (rho50LpPerCm / FbpKernel.MmPerCm * pixelSpacingMm);
+        double ni = BaseImageLoops * Math.Max(1.0, ratio * ratio);
+        return (int)Math.Ceiling(ni / rawLoops - RoundingSlack) * rawLoops;
+    }
+
+    /// <summary>The loop plan for <paramref name="kernel"/> on <paramref name="grid"/>: Nr, Ni (the setting or the rule) and β_s.</summary>
+    public static IrLoopPlan Plan(KernelCalibration kernel, ReconstructionGrid grid, SiemensStyleIrSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        int ni = settings.ImageLoops ?? ImageLoopsFor(kernel.AimRho50LpPerCm, grid.PixelSpacingMm, settings.RawLoops);
+        double beta = settings.EffectiveKappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.InPlane8).WeightSum);
+        return new IrLoopPlan(settings.RawLoops, ni, beta);
+    }
+
+    /// <summary>
+    /// Rebins <paramref name="fan"/>, propagates <paramref name="fanVariance"/> (each ray's variance, with every processing step between
+    /// the noise and the FBP folded in: <see cref="FoldWaterCorrection"/>; the slice thickness is already in the counts) to the noise map
+    /// and reconstructs (1/mm on <paramref name="grid"/>, slice by slice).
+    /// </summary>
+    public static float[] ReconstructMu(Sinogram fan, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid grid, KernelCalibration kernel,
+        SiemensStyleIrSettings settings, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fan);
+        ArgumentNullException.ThrowIfNull(geometry);
+        ArgumentNullException.ThrowIfNull(fanVariance);
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        ParallelSinogram parallel = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
+        progress?.Report(RebinShare);
+        float[] variance = NoiseVariance(fanVariance, geometry, kernel, grid, maxThreads, cancellationToken);
+        progress?.Report(RebinShare + NoiseShare);
+        IProgress<double>? inner = progress is null ? null : new ScaledProgress(progress, RebinShare + NoiseShare, 1.0 - RebinShare - NoiseShare);
+        return ReconstructMu(parallel, variance, grid, kernel, settings, maxThreads, inner, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reconstructs the parallel sinogram <paramref name="data"/> with the noise map <paramref name="variance"/> ((1/mm)², per slice, row
+    /// and column of <paramref name="grid"/>, every value positive: <see cref="NoiseVariance"/>).
+    /// </summary>
+    public static float[] ReconstructMu(ParallelSinogram data, float[] variance, ReconstructionGrid grid, KernelCalibration kernel,
+        SiemensStyleIrSettings settings, int maxThreads = 0, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
+        ReconstructMu(data, variance, grid, kernel, settings, maxThreads, progress, cancellationToken, decorate: null);
+
+    /// <summary>As the public overload; <paramref name="decorate"/> wraps each slice's operators (tests count or gate the calls).</summary>
+    internal static float[] ReconstructMu(ParallelSinogram data, float[] variance, ReconstructionGrid grid, KernelCalibration kernel,
+        SiemensStyleIrSettings settings, int maxThreads, IProgress<double>? progress, CancellationToken cancellationToken,
+        Func<IIrOperators, IIrOperators>? decorate)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(variance);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(kernel);
+        IrLoopPlan plan = Plan(kernel, grid, settings);
+        int pixels = grid.Matrix * grid.Matrix, slices = data.RowZMm.Count;
+        CheckVariance(variance, (long)slices * pixels);
+        IterativeKernel c = IterativeKernel.For(kernel, grid.PixelSpacingMm, data.BinSpacingMm, settings.RawLoops);
+        var projector = new ParallelJosephProjector(data, grid, maxThreads, cancellationToken);
+        var prior = new EdgePreservingPrior(PriorNeighbourhood.InPlane8);
+        var image = new float[(long)slices * pixels];
+        var x = new double[pixels];
+        var sliceVariance = new float[pixels];
+        long total = (long)slices * plan.LoopsPerSlice, done = 0;
+        for (int slice = 0; slice < slices; slice++)
+        {
+            IIrOperators ops = new JosephIrOperators(data, slice, projector, c, grid, prior, maxThreads);
+            if (decorate is not null) ops = decorate(ops);
+            Array.Copy(variance, (long)slice * pixels, sliceVariance, 0, pixels);
+            RunSlice(ops, plan, sliceVariance, x, () => progress?.Report((double)++done / total), cancellationToken);
+            long dst = (long)slice * pixels;
+            for (int p = 0; p < pixels; p++) image[dst + p] = (float)x[p];
+        }
+        return image;
+    }
+
+    /// <summary>
+    /// One slice: the seed, then Nr raw-data loops each followed by Ni/Nr image loops, into <paramref name="x"/>. Checks
+    /// <paramref name="cancellationToken"/> before every loop and calls <paramref name="loopDone"/> after every loop.
+    /// </summary>
+    internal static void RunSlice(IIrOperators ops, IrLoopPlan plan, float[] variance, double[] x, Action loopDone, CancellationToken cancellationToken)
+    {
+        if (x.Length != ops.Pixels || variance.Length != ops.Pixels) throw new ArgumentException("Image and variance must hold one value per pixel.", nameof(x));
+        cancellationToken.ThrowIfCancellationRequested();
+        ops.Seed(x, cancellationToken);
+        loopDone();
+        var residual = new double[ops.ResidualLength];
+        var gradient = new double[ops.Pixels];
+        double step = StepSize * plan.PriorWeight;
+        for (int r = 0; r < plan.RawLoops; r++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ops.Residual(x, residual, cancellationToken);
+            ops.AddFiltered(residual, x, cancellationToken);
+            loopDone();
+            for (int i = 0; i < plan.ImageLoopsPerRawLoop; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ops.PriorGradient(x, variance, gradient, cancellationToken);
+                for (int p = 0; p < x.Length; p++) x[p] -= step * variance[p] * gradient[p];
+                loopDone();
+            }
+        }
+    }
+
+    private static void CheckVariance(float[] variance, long expected)
+    {
+        if (variance.Length != expected) throw new ArgumentException($"The noise map needs {expected} values (slices × pixels).", nameof(variance));
+        foreach (float v in variance)
+            if (!(v > 0f) || !float.IsFinite(v)) throw new ArgumentException("Every noise-map variance must be positive and finite (see NoiseVariance).", nameof(variance));
+    }
+}
+
+/// <summary>The loops of one slice: the seed, <see cref="RawLoops"/> raw-data loops and <see cref="ImageLoops"/> image loops in all, with prior weight β_s.</summary>
+/// <param name="RawLoops">Nr.</param>
+/// <param name="ImageLoops">Ni in total (a multiple of Nr).</param>
+/// <param name="PriorWeight">β_s = κ/(τ0·4·Σ_j w_ij), dimensionless.</param>
+public sealed record IrLoopPlan(int RawLoops, int ImageLoops, double PriorWeight)
+{
+    /// <summary>Image loops after each raw-data loop.</summary>
+    public int ImageLoopsPerRawLoop => ImageLoops / RawLoops;
+
+    /// <summary>Loops per slice, the seed included (the unit of the reported progress).</summary>
+    public int LoopsPerSlice => 1 + RawLoops + ImageLoops;
+}

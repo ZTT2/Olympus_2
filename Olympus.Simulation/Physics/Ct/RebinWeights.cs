@@ -1,22 +1,17 @@
 namespace Olympus.Simulation.Physics.Ct;
 
 /// <summary>
-/// The linear weights of <see cref="FanToParallelRebinning"/>, rebuilt so the variance of each fan ray can be carried to the parallel
-/// samples (<see cref="NoiseVarianceMap"/>): each parallel sample (view j, bin i) is Σ weight · fan(view, channel) over at most
-/// <see cref="MaxRaysPerBin"/> fan rays. The construction (merged direct and complementary samples sorted by γ, linear in γ between
-/// the two around γ_i = asin(s_i/SID), linear in β between the two nearest fan views at each sample's own channel) repeats the
-/// rebinner's step by step; NoiseVarianceMapTests pins the two together, so a change to the rebinner fails that test until this
-/// class follows it.
+/// The linear weights of <see cref="FanToParallelRebinning"/> seen ray by ray, so the variance of each fan ray can be carried to the
+/// parallel samples (<see cref="NoiseVarianceMap"/>): each parallel sample (view j, bin i) is Σ weight · fan(view, channel) over at most
+/// <see cref="MaxRaysPerBin"/> fan rays. A thin view over the rebinner's own taps (<see cref="FanToParallelRebinning.Taps"/>, built in one
+/// place): every tap is read linearly in β between the two nearest fan views. NoiseVarianceMapTests pins the two together.
 /// </summary>
 internal sealed class RebinWeights
 {
-    /// <summary>Two merged samples closer than this fraction of the channel pitch are the same line (the rebinner's own constant).</summary>
-    private const double CoincidentFraction = 1e-6;
-
     /// <summary>θ of parallel view 0, radians (the rebinner starts the half turn at π/2).</summary>
-    public const double FirstAngleRad = Math.PI / 2.0;
+    public const double FirstAngleRad = FanToParallelTaps.FirstAngleRad;
 
-    /// <summary>Fan rays read per merged-sample tap: the two nearest fan views.</summary>
+    /// <summary>Fan rays read per tap: the two nearest fan views.</summary>
     private const int RaysPerTap = 2;
 
     /// <summary>A parallel view and another one this many views later share a fan view only while Δv·(fan views per parallel view) &lt; 2.</summary>
@@ -24,48 +19,36 @@ internal sealed class RebinWeights
 
     private const double RoundingSlack = 1e-9;
 
-    private readonly int[] _tapStart;
-    private readonly int[] _tapChannel;
-    private readonly double[] _tapAddend;
-    private readonly double[] _tapWeight;
+    private readonly FanToParallelTaps _taps;
 
-    private RebinWeights(int bins, double binSpacingMm, int fanViews, int channels, int[] tapStart, int[] tapChannel, double[] tapAddend, double[] tapWeight)
+    private RebinWeights(FanToParallelTaps taps)
     {
-        Bins = bins;
-        BinSpacingMm = binSpacingMm;
-        FanViews = fanViews;
-        Channels = channels;
-        ParallelViews = fanViews % 2 == 0 ? fanViews / 2 : fanViews;
-        ViewStep = Math.PI / ParallelViews / (2.0 * Math.PI / fanViews);
-        _tapStart = tapStart;
-        _tapChannel = tapChannel;
-        _tapAddend = tapAddend;
-        _tapWeight = tapWeight;
+        _taps = taps;
         int maxTaps = 0;
-        for (int i = 0; i < bins; i++) maxTaps = Math.Max(maxTaps, tapStart[i + 1] - tapStart[i]);
+        for (int i = 0; i < taps.Bins; i++) maxTaps = Math.Max(maxTaps, taps.Start[i + 1] - taps.Start[i]);
         MaxRaysPerBin = RaysPerTap * maxTaps;
-        double span = SharedViewSpan / ViewStep;
+        double span = SharedViewSpan / taps.ViewStep;
         double whole = Math.Round(span);
         ViewLagsSharingRays = (Math.Abs(span - whole) < RoundingSlack ? (int)whole : (int)Math.Ceiling(span)) - 1;
     }
 
     /// <summary>Bins per parallel view.</summary>
-    public int Bins { get; }
+    public int Bins => _taps.Bins;
 
     /// <summary>Bin spacing Δs, mm.</summary>
-    public double BinSpacingMm { get; }
+    public double BinSpacingMm => _taps.BinSpacingMm;
 
     /// <summary>Fan views per rotation.</summary>
-    public int FanViews { get; }
+    public int FanViews => _taps.FanViews;
 
     /// <summary>Channels per fan view.</summary>
-    public int Channels { get; }
+    public int Channels => _taps.Channels;
 
     /// <summary>Parallel views over the half turn (J).</summary>
-    public int ParallelViews { get; }
+    public int ParallelViews => _taps.ParallelViews;
 
     /// <summary>Fan views per parallel view (1 for an even fan view count, ½ for an odd one).</summary>
-    public double ViewStep { get; }
+    public double ViewStep => _taps.ViewStep;
 
     /// <summary>The most fan rays one parallel sample reads.</summary>
     public int MaxRaysPerBin { get; }
@@ -74,39 +57,13 @@ internal sealed class RebinWeights
     public int ViewLagsSharingRays { get; }
 
     /// <summary>s of bin 0, mm.</summary>
-    public double FirstBinMm => -(Bins - 1) / 2.0 * BinSpacingMm;
+    public double FirstBinMm => _taps.FirstBinMm;
 
     /// <summary>θ of parallel view <paramref name="view"/>, radians.</summary>
     public double AngleRad(int view) => FirstAngleRad + Math.PI * view / ParallelViews;
 
-    /// <summary>The weights for <paramref name="geometry"/>, as <see cref="FanToParallelRebinning.Rebin"/> builds them.</summary>
-    public static RebinWeights For(FanBeamGeometry geometry)
-    {
-        ArgumentNullException.ThrowIfNull(geometry);
-        double r = geometry.SourceToIsocentreMm, dGamma = geometry.ChannelPitchRad, dBeta = 2.0 * Math.PI / geometry.ViewsPerRotation;
-        List<(double Gamma, List<(int Channel, double Addend, double Weight)> Taps)> merged = MergedSamples(geometry, dBeta);
-        bool interleaved = merged.Count > geometry.Channels;
-        double ds = interleaved ? r * dGamma / 2.0 : r * dGamma;
-        double gammaEdge = Math.Min(Math.Abs(merged[0].Gamma), Math.Abs(merged[^1].Gamma));
-        int half = (int)Math.Floor(r * Math.Sin(gammaEdge) / ds);
-        int bins = 2 * half + 1;
-        var tapStart = new int[bins + 1];
-        var taps = new List<(int Channel, double Addend, double Weight)>(bins * 4);
-        double[] gammas = merged.Select(s => s.Gamma).ToArray();
-        for (int i = 0; i < bins; i++)
-        {
-            tapStart[i] = taps.Count;
-            double gamma = Math.Asin(Math.Clamp((i - half) * ds / r, -1.0, 1.0));
-            int k = Array.BinarySearch(gammas, gamma);
-            int k0 = Math.Clamp(k >= 0 ? k : ~k - 1, 0, gammas.Length - 2);
-            double f = Math.Clamp((gamma - gammas[k0]) / (gammas[k0 + 1] - gammas[k0]), 0.0, 1.0);
-            foreach (var t in merged[k0].Taps) taps.Add((t.Channel, t.Addend, t.Weight * (1.0 - f)));
-            foreach (var t in merged[k0 + 1].Taps) taps.Add((t.Channel, t.Addend, t.Weight * f));
-        }
-        tapStart[bins] = taps.Count;
-        return new RebinWeights(bins, ds, geometry.ViewsPerRotation, geometry.Channels, tapStart,
-            taps.Select(t => t.Channel).ToArray(), taps.Select(t => t.Addend).ToArray(), taps.Select(t => t.Weight).ToArray());
-    }
+    /// <summary>The weights for <paramref name="geometry"/>, as <see cref="FanToParallelRebinning.Rebin"/> uses them.</summary>
+    public static RebinWeights For(FanBeamGeometry geometry) => new(FanToParallelRebinning.Taps(geometry));
 
     /// <summary>
     /// The fan rays of parallel sample (<paramref name="view"/>, <paramref name="bin"/>): keys (fan view · <see cref="Channels"/> +
@@ -115,42 +72,20 @@ internal sealed class RebinWeights
     public int Rays(int view, int bin, Span<int> keys, Span<double> weights)
     {
         int n = 0;
-        for (int t = _tapStart[bin]; t < _tapStart[bin + 1]; t++)
+        int[] start = _taps.Start, channel = _taps.Channel;
+        double[] addend = _taps.ViewAddend, weight = _taps.Weight;
+        for (int t = start[bin]; t < start[bin + 1]; t++)
         {
-            double p = view * ViewStep + _tapAddend[t];
+            double p = view * ViewStep + addend[t];
             double fl = Math.Floor(p);
             int va = Mod((int)fl, FanViews), vb = va + 1 == FanViews ? 0 : va + 1;
             double f = p - fl;
-            keys[n] = va * Channels + _tapChannel[t];
-            weights[n++] = _tapWeight[t] * (1.0 - f);
-            keys[n] = vb * Channels + _tapChannel[t];
-            weights[n++] = _tapWeight[t] * f;
+            keys[n] = va * Channels + channel[t];
+            weights[n++] = weight[t] * (1.0 - f);
+            keys[n] = vb * Channels + channel[t];
+            weights[n++] = weight[t] * f;
         }
         return n;
-    }
-
-    /// <summary>The direct and complementary samples of every channel sorted by γ; coincident ones become one averaged sample.</summary>
-    private static List<(double Gamma, List<(int Channel, double Addend, double Weight)> Taps)> MergedSamples(FanBeamGeometry geometry, double dBeta)
-    {
-        var all = new List<(double Gamma, (int Channel, double Addend, double Weight) Tap)>(2 * geometry.Channels);
-        for (int c = 0; c < geometry.Channels; c++)
-        {
-            double g = geometry.ChannelAngleRad(c);
-            all.Add((g, (c, g / dBeta, 1.0)));
-            all.Add((-g, (c, (Math.PI + g) / dBeta, 1.0)));
-        }
-        all.Sort((x, y) => x.Gamma.CompareTo(y.Gamma));
-        var merged = new List<(double Gamma, List<(int Channel, double Addend, double Weight)> Taps)>(all.Count);
-        double tolerance = CoincidentFraction * geometry.ChannelPitchRad;
-        foreach ((double gamma, var tap) in all)
-        {
-            if (merged.Count > 0 && gamma - merged[^1].Gamma < tolerance) merged[^1].Taps.Add(tap);
-            else merged.Add((gamma, [tap]));
-        }
-        foreach (var s in merged)
-            if (s.Taps.Count > 1)
-                for (int t = 0; t < s.Taps.Count; t++) s.Taps[t] = s.Taps[t] with { Weight = 1.0 / s.Taps.Count };
-        return merged;
     }
 
     private static int Mod(int a, int n) => ((a % n) + n) % n;
