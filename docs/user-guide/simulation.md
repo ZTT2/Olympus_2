@@ -1,7 +1,168 @@
 # Simulation
 
-How to simulate imaging of a synthetic phantom. The guide to the simulation screens follows when they
-are finished; this page starts with what the reconstruction kernels are.
+The Simulation page images a synthetic phantom on a simulated unit, so you can see what a change of technique, physics or
+reconstruction does to the image and check analysis against values that are known exactly. Every image it makes is marked
+SIMULATED: it is never a record of a real unit.
+
+## Who can see it
+
+Simulation is in the PHYSICS TOOLS group of the sidebar, for Administrator and Physicist accounts.
+
+## The page
+
+The page has three tabs (Ctrl+1, Ctrl+2, Ctrl+3; Cmd on a Mac):
+
+- **Studies:** every simulated study, with its thumbnail, state and date. Type in the filter box to filter by name, phantom,
+  simulated unit or state. Select a study to see its images, key facts and reconstructions in the preview pane. **New Study**
+  (Ctrl+N) makes a study, **Open** (Enter) opens the selected one, **Delete Study** (Delete) deletes it. The **⋯** button
+  (tooltip "More actions") holds **Reconstruct…**, **Export DICOM…**, **Open in DICOM Viewer**, **Duplicate** and **Delete**.
+  F5 reads the list again.
+- **Phantoms:** the built-in synthetic phantoms (read-only) and the ones you saved, each with axial, coronal and sagittal
+  slices. **Edit a Copy** saves your own phantom from a built-in one and its generator parameters; **Open** changes one of
+  yours.
+- **Simulated Units:** the built-in simulated units and your own, with their key parameters and physics defaults. **New
+  Simulated Unit** makes one; **Edit a Copy** (a built-in) or **Edit** (yours) opens its CT parameters and physics defaults. A
+  built-in unit is never changed.
+
+## Make a study
+
+1. On the **Studies** tab, click **New Study**.
+2. Pick a **Synthetic phantom** and a **Simulated unit**, give the study a **Name** and click **Create**.
+3. The study opens as a Draft on the study screen.
+
+## The study screen
+
+The header is the same in every workspace: **Back to Studies**, the study's name, its state (Draft, Running, Complete,
+Failed or Interrupted), the SIMULATED chip and the recipe line (phantom, simulated unit, kV, mAs, quality; click a part to
+open that part of the set-up). On the right are the Primary button, **Focus Image** (Ctrl+Shift+F; Esc gives the space
+back), the Workspace menu (Ctrl+Shift+L) and **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Delete).
+
+The Primary button follows the state: **Acquire** in Draft, none while Running, **Export DICOM…** when Complete, **Retry**
+after a failure and **Acquire Again** after an interruption.
+
+**Notes** opens a box for what to look for in the study; it is saved as you type.
+
+## The four workspaces
+
+The Workspace menu arranges the same study in one of four ways. Switching keeps everything: the set-up, a running job, the
+image and its measurements. Olympus remembers your workspace; **Settings › Simulation › Workspace** sets the one studies
+open in.
+
+- **Ribbon console** (the default): ribbon tabs **Study**, **Acquire**, **Reconstruct** and **View** over the image, and a
+  side panel with **Set-up**, **Reconstructions**, **Ground truth** and **Details**. The View tab holds the viewer's own tabs
+  (Home, Layout, Image), the ACR window presets and **Measurements**.
+- **Pipeline canvas:** the acquisition as a row of nodes, left to right: Phantom, Unit · Technique, Primary, Scatter,
+  Detector, Noise, Reconstruct, Image. Each node shows its status, its key value and, when the stage has one, a preview of
+  what it made. For an acquired study a node's value is what actually ran (a Preview-quality study's Scatter node says "Off
+  in Preview"); for a Draft it is what the set-up will run. Pick a node to see its settings in the **Inspector** beside the
+  image; the arrow keys move along the nodes and Enter opens the inspector. Reconstructions, Ground truth and Details are in
+  the drawer under the image (drag its edge to resize it).
+- **Instrument console:** the image in the middle; on the right the console column with the window presets, **Ground
+  Truth**, **Details**, **Export DICOM…**, the set-up as readouts and a drawing of the gantry with the job's stages around
+  it; the reconstructions as a filmstrip along the bottom.
+- **Teaching notebook:** the study as a scrolling document of numbered cells: §1 Phantom, §2 Acquisition (the set-up written
+  as sentences whose values you can change), §3 Result (the image), §4 Reconstructions, §5 Ground truth, §6 Details and
+  §7 Notes, with the contents in the right margin. Over the image the mouse wheel scrolls the page; Ctrl and the wheel, or
+  the viewer's keys, change slice.
+
+In every workspace **Measurements** opens the viewer's Measurements, Header and Profile panel beside the image, and the study
+browser on the left lists your studies (click one to open it in place).
+
+## Set up a study
+
+Set-up has the sections **Technique** (scan preset, tube voltage, tube current-time product, rotation time, bowtie filter),
+**Geometry** (slices), **Detector**, **Physics**, **Placement** (where the phantom sits) and **Default reconstruction** (the
+kernel). Changes are saved as you make them.
+
+- **Quality:** **Preview** is fast and approximate (no scatter, one slice); **Realistic** is full physics.
+- **Scatter** (Realistic only): **Monte Carlo** is the most faithful and the slowest, **Kernel** a fast approximate model,
+  **Off** leaves scatter out. **Scatter correction** subtracts the estimated scatter before reconstruction, as a scanner
+  does; off leaves the cupping in.
+- **Bone beam-hardening correction:** off shows bone reading low and streaks between dense objects.
+- **Noise (quantum and electronic):** off gives noise-free images, to see other effects alone.
+- **Anti-scatter grid:** removes most scatter and a little primary (an approximate model).
+
+Set-up can be changed only in Draft. While a study runs it says "Cancel to change settings"; once acquired it is read-only
+(dashed outline) with **Duplicate to Change…**, which makes a new Draft with the same settings.
+
+## Preview
+
+**Preview Image** (Ctrl+P) makes a fast, approximate slice of the set-up in about 2 s, in the preview pane beside the
+viewer. It is never stored. With **Auto Preview** ticked it runs again 600 ms after each change (saved for your account).
+The estimate gives the expected time, the size of the raw data, the processor it will use and CTDIvol.
+
+## Acquire
+
+Click **Acquire** (Ctrl+Enter). Olympus checks there is room for the raw data first. The job strip under the image shows
+each stage as it runs, with **Cancel**: a cancelled study keeps nothing of the run and goes back to Draft. You can leave the
+study or the page: the jobs indicator in the top bar shows the work in progress and opens a list with Cancel and Open, and a
+message with **Open** appears when a study is ready. When the study is Complete, its first reconstruction opens in the
+viewer.
+
+## Reconstruct
+
+**Reconstruct…** (Ctrl+R) makes another reconstruction of a Complete study from its raw data: choose the **Method** (FBP,
+or the iterative OS-SART with **Iterations**, **Subsets** and optional **Total-variation smoothing**), the **Kernel**, the
+**Matrix**, the **Field of view (mm)**, the **Slice thickness (mm)** and the **Increment (mm)**. A new slice thickness or
+increment computes the projections again and takes about as long as the acquisition. A reconstruction never changes once
+made. On the Reconstructions tab, **Open in Viewer** shows one, **Set as Default** stars the one that opens first and that
+Export DICOM… exports, and **Delete** removes one (a study keeps at least one).
+
+## Ground truth
+
+The **Ground truth** tab shows the values the phantom really has (**True**) beside the values measured on the reconstruction
+on screen (**Measured**), and their **Difference**. The true values come from a noise-free, scatter-free reconstruction of
+the same set-up that Olympus works out the first time you open the tab ("Working out the true values…", with Cancel; Retry
+if it fails).
+
+- **Protocol family** and **Criteria table** choose the pass and fail limits; **ROI sizes** chooses **ACR 2017** or
+  **70 % of diameter**. The ROIs are drawn on the image; they are not saved.
+- The rows are the ACR-style checks: CT numbers of the inserts and of water, uniformity (largest edge − centre), noise SD
+  (the true value is the noise alone), CNR, limiting resolution and slice width, each with its verdict. A row whose module
+  is not in the reconstructed slices says which slice it needs.
+- **Low-contrast d′** (6 mm and 25 mm rods) says how visible a rod is to a model observer; unlike CNR it counts noise grain
+  and blur. It is reported only: there is no ACR limit for it.
+- Each check has a window preset (400 / 0, Low contrast 100 / 100, Uniformity 100 / 0, Bar patterns 100 / 1100,
+  Alignment and wires 1000 / 0). **Export CSV…** saves the rows.
+
+The **Details** tab shows the recipe and the fingerprint (what ran, how, and what came from the cache). **Copy** puts them
+on the clipboard. Acquire Again gives a statistically equivalent result: the same set-up and seed.
+
+## Storage
+
+- Reconstructions are stored with Olympus's assets. Raw data (the projections) and the stage results live in the simulation
+  cache on this computer and are **not backed up**.
+- The footer of the Studies tab shows the number of studies, their size and the size of the raw data.
+- **Delete Raw Data…** (in that footer) frees the space of the selected study's raw data. Its reconstructions stay and
+  still open, but a new reconstruction then needs Acquire Again; the study shows "Raw data not on this computer".
+- **Settings › Simulation** shows the cache location (**Open Folder**) and its size, and sets the **Quota (GB)** (above it
+  the Studies tab warns) and the **Stage cache cap (GB)** (above it the least recently used stage results are deleted).
+  **Clear Cache** deletes the stage results, thumbnails and stage previews; raw data and reconstructions are kept.
+
+## Keys
+
+| Where | Key | Does |
+|---|---|---|
+| Page | Ctrl+1, Ctrl+2, Ctrl+3 | Studies, Phantoms, Simulated Units |
+| Studies tab | Ctrl+N · Enter · Delete · F5 | New Study · Open · Delete Study · read the list again |
+| Study screen | Ctrl+Enter | Acquire |
+| Study screen | Ctrl+P | Preview Image |
+| Study screen | Ctrl+R | Reconstruct… |
+| Study screen | Ctrl+Shift+F · Esc | Focus Image on · off |
+| Study screen | Ctrl+Shift+L | Workspace menu |
+| Pipeline canvas | Arrows · Home · End · Enter | Move along the nodes · first · last · open the inspector |
+| Image | The DICOM Viewer's keys | Slices, tools and window presets, as in the DICOM Viewer |
+
+On a Mac use Cmd for Ctrl.
+
+## Simulated images stay marked
+
+- The SIMULATED chip is in the study screen's header and on the preview, and the read-only viewer window's title ends with
+  SIMULATED.
+- Every simulated DICOM file says so: Synthetic Data (0008,001C) = YES, SIMULATED in Image Type, the patient name
+  SIMULATED^PHANTOM and the manufacturer "Olympus simulation".
+- **Open in DICOM Viewer** opens simulated images in a read-only viewer window. The DICOM Viewer page does not import
+  simulated series, and they can't be saved to a unit or picked for a test.
 
 ## Siemens-style approximations
 

@@ -930,6 +930,21 @@ The report designer is the editor on the Report Templates page (`ApplicationPage
 
 Tests: `LayoutEditorTests`, `BlockTargetsTests`, `BlockPresetsTests`, `BlockSummariesTests`, `TemplateDiffTests`, `PageMapTests`, `SheetsTests` (Add Page, sheet split, PDF page ends), `BlockCanvasTests`, `TemplateExchangeTests` (template file round trip, strict reading with JSON paths, pictures, import as draft), `ExchangeViewRenderTests` (the Import / Export buttons and the release bundle panel render), and `ReportDesigner/` (`TemplateDraftTests`, `BlockPropertiesTests`, `PreviewTests`, `ReportDesignerTests`); the release bundle is covered by `Suites/ReleaseBundleTests`.
 
+### 8.23 Simulation page (`ViewModels/Simulation/`, `Views/Simulation/`, `Services/Simulation/`; architecture.md D103–D107)
+
+The page (`SimulationViewModel`, `SimulationView`) has the Studies, Phantoms and Simulated Units tabs (`StudiesTabViewModel`, `PhantomsTabViewModel`, `SimulatedUnitsTabViewModel`) and opens a study on the study screen. User guide: `docs/user-guide/simulation.md`.
+
+| Part | Where | Notes |
+|---|---|---|
+| Study screen | `StudyScreenViewModel` (partials `.Setup`, `.Preview`, `.Job`, `.Recon`, `.Kernel`, `.Actions`, `.Browser`, `.Focus`, `.Pipeline`, `.Workspace`), `StudyScreenView` | The one view model of a study in every workspace: header (recipe line, state chip, Primary by state, ⋯), set-up, Preview Image, Acquire and the job strip, reconstructions, ground truth, details, notes. `StudyScreenView` builds the workspace's view with the `ViewLocator` and moves the one `DicomViewerView` into its `ViewerSlot` (`DetachViewer` → `DicomViewerView.MoveOutOf`, then `ApplyViewerChrome` while the viewer is in no view, D104). |
+| Workspaces | `ViewModels/Simulation/Workspaces/` (`WorkspaceViewModel`, `Ribbon…`, `Pipeline…` with `PipelineNode` and `PipelineRunValues`, `Instrument…`, `Notebook…`), `Views/Simulation/Workspaces/` | Presentation state only; a workspace view follows the study only while it is on screen (`Activate` / `Deactivate`), so a view switched away can be collected. `SimulationLayout` / `SimulationLayouts` give the names and the menu order. |
+| Panels | `Views/Simulation/Panels/` | Set-up sections (`*Section`, `SetupPanel`), `PreviewImageView`, `JobStrip`, `ReconstructionsPanel`, `ReconstructionFilmstrip`, `GroundTruthPanel`, `DetailsPanel`, `KernelPicker`, `StudyBrowser`, `HostedViewerToolbar` (the viewer's ribbon tabs and Measurements in a workspace's own layout), `InstrumentConsole`, `InstrumentDrawer`. |
+| Controls | `Controls/` | `StageGraph` and `NodeSlider` (Pipeline canvas), `GantrySchematic` and `ReadoutStepper` (Instrument console), `NotebookCell`, `SentenceEditor` and `SentenceToken` (Teaching notebook), `StageStepper`, `ColourBar`, `WorkspaceGlyph`. |
+| Ground truth | `GroundTruthTabViewModel`, `GroundTruthLines`; `Olympus.Simulation/Truth/` | True values from a noise-free reference reconstruction run as a Reference image job; ACR-style metrics (`AcrCtMetrics`) and low-contrast d′ (`LowContrastDetectability`). |
+| Jobs and storage | `Services/Simulation/` (`SimulationJobs*`, `SimulationStore`, `DiskStageCache`, `SimulationThumbnails*`, `ExportSimulationStudy`, `SimulationEstimates`, `SimulationDose*`) | App-scoped jobs (acquisitions and reconstructions in one queue; Preview, reference images and dose tables in their own lanes, paused while the CPU is busy); the jobs indicator and flyout in the shell (`JobsIndicatorViewModel`, `JobsFlyoutView`). |
+
+Tests: `Tests/Olympus_2.Tests/Simulation/` — `LayoutParityTests` (commands reached in every workspace and state; `.Leaks.cs`: 20-switch, every-pair and Measurements leak tests), `StudyScreenLayoutTests` (image budget, text, KernelPicker, Pipeline inspector at the laptop's sizes), `PipelineWorkspaceTests`, `PipelineNodeValuesTests`, `InstrumentWorkspaceTests`, `NotebookWorkspaceTests`, `StudyPreviewTests`, `StudyJobTests`, `ReconstructionsTests`, `GroundTruthTabTests`, `SimulationPageTests`.
+
 ## 9. Shielding design
 
 ### 9.1 Models
@@ -1067,6 +1082,7 @@ Phase 5 of the shielding verification plan: model, storage and calculation; Phas
 | Follow-ups | `FollowUpsViewModel` | §8.12. |
 | Dosimetry | `DosimetryViewModel` (+ `DoseReportEditorViewModel`) | §8.15. |
 | DICOM Viewer | `DicomViewerViewModel` | §8.17. Disposed when the page is left. |
+| Simulation | `Simulation.SimulationViewModel` (+ `StudiesTabViewModel`, `PhantomsTabViewModel`, `SimulatedUnitsTabViewModel`, `StudyScreenViewModel`) | §8.23. The study screen's view model is disposed when the study is left; its jobs run on in the app. |
 | Test Equipment | `TestEquipmentViewModel` (+ `InstrumentEditorViewModel`) | §8.10. |
 | Test Suites | `TestSuitesViewModel` (+ `Designer/*`) | §8.20. |
 | Report Templates | `ReportTemplatesViewModel` (+ `Reporting/*`) | §8.22. |
@@ -1528,6 +1544,7 @@ Each of these caused a real build failure or crash.
 * **`TextBox.Watermark` is obsolete**: use `PlaceholderText` (a build error under `-warnaserror`).
 * **xUnit analyzers xUnit2029 and xUnit2030 are errors**: use `Assert.Contains` / `Assert.DoesNotContain` with a predicate, not `Assert.Empty` / `Assert.NotEmpty` on a `Where`.
 * **`ViewModels/Designer/TestEditorViewModel` is split** (`TestEditorViewModel.Pages.cs`) because of the 800-line `DebtRatchet` (`DebtRatchetTests`). Add new members of the page panel there.
+* **A control hidden in place keeps its old composition visuals.** A `Border` caches the composition visual it last drew with, and a hidden subtree is not synced again until it is shown, so a part hidden while its view sat in one parent keeps that parent (and its whole view) alive after the view moves (`DicomViewerView.MoveOutOf`, architecture.md D104). A leak test must draw each step (`CaptureRenderedFrame`): without rendering there are no composition visuals and the leak does not show.
 * **After Avalonia XAML edits the first incremental build can report spurious errors.** Use `--no-incremental` for the final check.
 * **Tests that save to the test library** need `TestDatabase.Create(includeSuites: true)` and a test with an `Id` and a `Name`.
 
@@ -1563,3 +1580,4 @@ Each of these caused a real build failure or crash.
 | 2026-11-10 | Test suites, Stage C (version 2.0.10 to 2.0.13): walkthrough steps with pictures (schema 3), `ContentImageStore` and the start-up sweep, S410 to S412, step diff, export and import with pictures through `ExportEnvelope`, the walkthrough editor with preview, step pictures in the testing dialog and View Suite (D61). | — |
 | 2026-11-10 | Test report templates, Stage D (version 2.0.13 to 2.0.16): block-based reports (`Models/Reporting/`, `Services/Reporting/`), `ReportTemplates` and `ReportTemplateVersions`, `TemplateVersionID` on release items and test sessions, the Standard template and golden test, every report PDF drawn by `ReportRenderer`, client copy by default, the report designer on the Report Templates page (`LayoutEditor`, `BlockCanvas`, `TemplateDiff`, page-break markers), template files (`*.olympus-template.json`) and release bundles (`*.olympus-release.zip`) (D62 to D65). | — |
 | 2026-11-14 | Boards (version 2.5.0): task boards with typed columns whose cards are the calendar tasks, My tasks, the read-only unit pipeline, the archive, the week strip, a unit's Tasks tab, undated tasks, task links, and the Schedule's column chips and board filter. Finished tasks are kept and archived by derivation (architecture D84–D86). | 5,896 |
+| 2026-11-16 | Simulation page, Phase 6 (version 2.5.6, part of 2.6.0): the page with Studies, Phantoms and Simulated Units, the study screen with Preview Image, Acquire, the job strip and jobs indicator, Reconstruct…, Ground truth (ACR-style metrics, d′) and Details, storage and Settings › Simulation, in four workspaces (Ribbon console, Pipeline canvas, Instrument console, Teaching notebook) over one view model and one moved viewer (architecture.md D103–D107). | — |

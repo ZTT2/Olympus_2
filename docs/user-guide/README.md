@@ -59,6 +59,7 @@ width, and click a header to sort by it.
 | Boards | [boards.md](boards.md) — task boards, My tasks, the unit pipeline and the archive | Administrator, Physicist |
 | Dosimetry | [dosimetry.md](dosimetry.md) — patient dose reports | Administrator, Physicist |
 | DICOM Viewer | [dicom-viewer.md](dicom-viewer.md) — view, measure and save image series | Administrator, Physicist |
+| Simulation | [simulation.md](simulation.md) — simulate CT studies of synthetic phantoms and check them against ground truth | Administrator, Physicist |
 | Test Equipment | [test-equipment.md](test-equipment.md) — instruments, calibrations, check sources | Administrator, Physicist |
 | Resources | [resources.md](resources.md) — reference models and resources | Administrator, Physicist |
 | Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
