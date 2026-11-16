@@ -8,7 +8,7 @@ namespace Olympus.Simulation.Physics.Ct;
 /// the same kernel A. The seed and first raw-data loop, which do not depend on κ, run once per seed in the constructor; each
 /// <see cref="Ratio"/> runs the rest of the loops from a copy (addendum §2.6). Not thread-safe: one caller at a time.
 /// </summary>
-public sealed class IrNoiseProbe
+public sealed class IrNoiseProbe : IIrNoiseProbe
 {
     private readonly KernelCalibration _kernel;
     private readonly int _rawLoops;
@@ -30,31 +30,38 @@ public sealed class IrNoiseProbe
         HuPerMu = phantom.HuPerMu;
         Grid = s.GridFor(pixelMm);
         _roi = RoiPixels(Grid, s.RoiRadiusMm);
-        _variance = SiemensStyleIr.NoiseVariance(phantom.FanVariance, phantom.Geometry, kernel, Grid, maxThreads, cancellationToken);
-        _reference = Fbp(phantom.MeanParallel, kernel, Grid, maxThreads, cancellationToken);
-        IterativeKernel c = IterativeKernel.For(kernel, pixelMm, phantom.MeanParallel.BinSpacingMm, _rawLoops);
+        EngineKernel = SiemensStyleIr.EngineKernel(kernel, pixelMm);
+        IterativeKernel c = SiemensStyleIr.IKernelFor(kernel, pixelMm, phantom.MeanParallel.BinSpacingMm, _rawLoops);
+        _variance = SiemensStyleIr.NoiseVariance(phantom.FanVariance, phantom.Geometry, EngineKernel, Grid, maxThreads, cancellationToken);
+        _reference = Fbp(phantom.MeanParallel, EngineKernel, Grid, maxThreads, cancellationToken);
         LargestLoopTransfer = c.LargestLoopTransfer;
         var projector = new ParallelJosephProjector(phantom.MeanParallel, Grid, maxThreads, cancellationToken);
-        var prior = new EdgePreservingPrior(PriorNeighbourhood.InPlane8);
+        var prior = SiemensStyleIr.PriorFor(PriorNeighbourhood.InPlane8, pixelMm);
         _ops = new IIrOperators[phantom.Noisy.Count];
         _start = new double[phantom.Noisy.Count][];
         for (int k = 0; k < _ops.Length; k++)
         {
-            _fbpSumSquares += SumSquares(Fbp(phantom.Noisy[k], kernel, Grid, maxThreads, cancellationToken));
+            _fbpSumSquares += SumSquares(Fbp(phantom.Noisy[k], EngineKernel, Grid, maxThreads, cancellationToken));
             _ops[k] = new JosephIrOperators(phantom.Noisy[k], 0, projector, c, Grid, prior, maxThreads);
             _start[k] = new double[Grid.Matrix * Grid.Matrix];
             SiemensStyleIr.StartSlice(_ops[k], _start[k], () => { }, cancellationToken);
         }
         _x = new double[Grid.Matrix * Grid.Matrix];
-        ImageLoops = SiemensStyleIr.ImageLoopsFor(kernel.AimRho50LpPerCm, pixelMm, _rawLoops);
+        ImageLoops = SiemensStyleIr.ImageLoopsFor(SiemensStyleIr.EngineRho50LpPerCm(kernel, pixelMm), pixelMm, _rawLoops);
         FbpSdHu = Math.Sqrt(_fbpSumSquares / ((long)_roi.Length * _ops.Length)) * HuPerMu;
     }
 
     /// <summary>The reconstruction grid.</summary>
     public ReconstructionGrid Grid { get; }
 
+    /// <summary>The window the engine runs and FBP is compared with (<see cref="SiemensStyleIr.EngineKernel"/>).</summary>
+    public IKernelWindow EngineKernel { get; }
+
     /// <summary>Ni (the image-loop rule).</summary>
     public int ImageLoops { get; }
+
+    /// <inheritdoc />
+    public double MaxKappa => SiemensStyleIrSettings.MaxKappa;
 
     /// <summary>FBP's noise SD in the ROI, HU.</summary>
     public double FbpSdHu { get; }
@@ -159,7 +166,7 @@ public static class IrStrengthCalibration
     /// κ for each of <paramref name="targets"/> (falling noise ratios) on <paramref name="probe"/>: bracket from the previous strength's κ,
     /// <paramref name="bisections"/> bisection steps, then the linear interpolation of the ratio in the final bracket, checked by one more run.
     /// </summary>
-    public static IrStrengthSolution Solve(IrNoiseProbe probe, IReadOnlyList<double> targets, int bisections, CancellationToken cancellationToken = default)
+    public static IrStrengthSolution Solve(IIrNoiseProbe probe, IReadOnlyList<double> targets, int bisections, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(probe);
         ArgumentNullException.ThrowIfNull(targets);
@@ -174,12 +181,12 @@ public static class IrStrengthCalibration
             if (rLo <= t) { kappa[s] = lo; ratio[s] = rLo; continue; }
             int toy = Math.Min(s, ToyKappa.Length - 1);
             double guess = s == 0 || lo <= 0.0 ? ToyKappa[toy] : lo * ToyKappa[toy] / ToyKappa[Math.Max(0, toy - 1)];
-            double hi = Math.Min(SiemensStyleIrSettings.MaxKappa, Math.Max(guess * FirstBracketFactor, lo * BracketGrowth));
+            double hi = Math.Min(probe.MaxKappa, Math.Max(guess * FirstBracketFactor, lo * BracketGrowth));
             double rHi = probe.Ratio(hi, cancellationToken);
-            while (rHi > t && hi < SiemensStyleIrSettings.MaxKappa)
+            while (rHi > t && hi < probe.MaxKappa)
             {
                 (lo, rLo) = (hi, rHi);
-                hi = Math.Min(SiemensStyleIrSettings.MaxKappa, hi * BracketGrowth);
+                hi = Math.Min(probe.MaxKappa, hi * BracketGrowth);
                 rHi = probe.Ratio(hi, cancellationToken);
             }
             if (rHi > t) { reachable = false; kappa[s] = ratio[s] = double.NaN; continue; }

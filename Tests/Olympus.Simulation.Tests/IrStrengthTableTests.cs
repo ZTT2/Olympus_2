@@ -96,7 +96,19 @@ public class IrStrengthTableTests
         Assert.Throws<ArgumentOutOfRangeException>(() => g.Kappa(0.3, px, 0, 8, 0, form, nr));
         Assert.Throws<ArgumentOutOfRangeException>(() => g.Kappa(0.3, px, 1, 8, 3, form, nr));
         Assert.All(Safire.Groups.SelectMany(x => x.Points).Where(p => p.Excluded is not null), p => Assert.True(
-            p.Rho50TimesPixel > StrengthTableGenerator.MaxFittedRho50TimesPixel || Math.Abs(p.RatioAtZero - 1) > StrengthTableGenerator.MaxIdentityError));
+            p.Limited || p.Rho50TimesPixel > StrengthTableGenerator.MaxFittedRho50TimesPixel || Math.Abs(p.RatioAtZero - 1) > StrengthTableGenerator.MaxIdentityError));
+    }
+
+    [Fact]
+    public void A_pixel_limited_kernel_takes_kappa_from_its_groups_limited_fit()
+    {
+        KernelCalibration br64 = Analytic("Br64");
+        IrStrengthGroup g = Safire.Groups.Single(x => x.Group == "regular");
+        Assert.NotNull(g.Limited);
+        Assert.Contains(g.Points, p => p.Limited && p.Kernel == "Br64" && p.PixelMm == 1.0);
+        int ni = SiemensStyleIr.ImageLoopsFor(SiemensStyleIr.EngineRho50LpPerCm(br64, 0.9), 0.9, SiemensStyleIrSettings.DefaultRawLoops);
+        Assert.Equal(g.Limited!.Kappa(0.9, 0, 1, ni, 3), Table.Kappa(IrProfile.SafireStyle, br64, 0.9, 3), 12);
+        Assert.Equal(g.Limited.Kappa(g.Limited.MaxPixelMm, 0, 1, ni, 3), g.Limited.Kappa(2.0, 0, 1, ni, 3), 12); // clamped to its pixel span
     }
 
     [Fact]

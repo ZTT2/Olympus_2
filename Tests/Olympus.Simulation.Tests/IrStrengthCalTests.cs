@@ -21,6 +21,19 @@ public class IrStrengthCalTests
         Assert.Contains("Usage:", error.ToString(), StringComparison.Ordinal);
         Assert.Equal(1, Cli.Run(["--out"], output, error));
         Assert.Equal(1, Cli.Run(["--out", "x.json", "--threads", "-1"], output, error));
+        Assert.Equal(1, Cli.Run(["--out", "x.json", "--profile", "iterative"], output, error));
+        Assert.Contains("Unknown --profile 'iterative'", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_profile_and_merge_options_select_the_admire_style_calibration()
+    {
+        (GeneratorOptions admire, _) = Cli.ParseArgs(["--out", "a.json", "--profile", "admire", "--merge", "in.json"]);
+        Assert.Equal((IrProfile.AdmireStyle, "in.json"), (admire.Profile, admire.MergeWith));
+        (GeneratorOptions safire, _) = Cli.ParseArgs(["--out", "a.json"]);
+        Assert.Equal((IrProfile.SafireStyle, (string?)null), (safire.Profile, safire.MergeWith));
+        Assert.Equal(ProfileSpec.Admire, ProfileSpec.For(IrProfile.AdmireStyle));
+        Assert.Equal([0.90, 0.80, 0.70, 0.58, 0.47], ProfileSpec.Admire.Targets);
     }
 
     [Fact]

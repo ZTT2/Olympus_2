@@ -97,11 +97,14 @@ public sealed class IterativeKernel : IKernelWindow
         if (!(LargestLoopTransfer < MaxQ)) throw TooLarge("the lattice loop transfer", LargestLoopTransfer, double.NaN);
     }
 
-    /// <summary>The I-kernel of a calibrated Siemens-style kernel, cached by (calibration key, pixel size, bin spacing, Nr).</summary>
-    public static IterativeKernel For(KernelCalibration kernelA, double pixelSpacingMm, double binSpacingMm, int rawLoops)
+    /// <summary>
+    /// The I-kernel of a calibrated Siemens-style kernel or of its pixel-limited window (<see cref="PixelLimitedKernel.For"/>), cached by
+    /// (window key, pixel size, bin spacing, Nr).
+    /// </summary>
+    public static IterativeKernel For(IKernelWindow kernelA, double pixelSpacingMm, double binSpacingMm, int rawLoops)
     {
         ArgumentNullException.ThrowIfNull(kernelA);
-        string key = string.Create(CultureInfo.InvariantCulture, $"{kernelA.Key}|px={pixelSpacingMm:R}|ds={binSpacingMm:R}|nr={rawLoops}");
+        string key = string.Create(CultureInfo.InvariantCulture, $"{PixelLimitedKernel.KeyOf(kernelA)}|px={pixelSpacingMm:R}|ds={binSpacingMm:R}|nr={rawLoops}");
         return Cache.GetOrAdd(key, _ => new IterativeKernel(kernelA, pixelSpacingMm, binSpacingMm, rawLoops));
     }
 

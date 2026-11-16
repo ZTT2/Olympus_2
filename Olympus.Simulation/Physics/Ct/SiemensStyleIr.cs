@@ -8,6 +8,12 @@ public enum IrProfile
 {
     /// <summary>SAFIRE-style: no raw-data weights, each raw-data loop followed by its share of the image loops, N8 prior, no fidelity term.</summary>
     SafireStyle,
+
+    /// <summary>
+    /// ADMIRE-style: high-pass count weighting of the raw-data residual, both raw-data loops first, then image loops with fidelity to the
+    /// master volume, N26 prior over thin sub-slices combined to the slice afterwards (<see cref="SiemensStyleIr.ReconstructAdmireMu"/>).
+    /// </summary>
+    AdmireStyle,
 }
 
 /// <summary>
@@ -40,6 +46,9 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
     /// <summary>The largest stable κ: κ ≤ 2·(1 − τ0·γ) with τ0 = 1 and no fidelity term (addendum §2.5).</summary>
     public const double MaxKappa = 2.0;
 
+    /// <summary>The largest stable κ of <paramref name="profile"/>: κ ≤ 2·(1 − τ0·γ) (addendum §2.5; γ = 0 for SAFIRE-style, 0.2 for ADMIRE-style).</summary>
+    public static double MaxKappaFor(IrProfile profile) => profile == IrProfile.AdmireStyle ? SiemensStyleIr.AdmireMaxKappa : MaxKappa;
+
     /// <summary>Throws when a setting is out of range.</summary>
     public void Validate()
     {
@@ -49,7 +58,8 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
             throw new ArgumentOutOfRangeException(nameof(ImageLoops), ni, "The image loop count must be a non-negative multiple of the raw-data loop count.");
         if (Kappa is { } k && !(k >= 0.0 && k <= MaxKappa)) throw new ArgumentOutOfRangeException(nameof(Kappa), k, $"κ must lie in [0, {MaxKappa}].");
         if (!(KappaScale > 0.0) || !double.IsFinite(KappaScale)) throw new ArgumentOutOfRangeException(nameof(KappaScale), KappaScale, "The κ scale must be positive.");
-        if (Profile != IrProfile.SafireStyle) throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "Only the SAFIRE-style profile is built.");
+        if (Profile is not (IrProfile.SafireStyle or IrProfile.AdmireStyle)) throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "Unknown profile.");
+        if (Kappa is { } kb && kb > MaxKappaFor(Profile)) throw new ArgumentOutOfRangeException(nameof(Kappa), kb, $"κ must lie in [0, {MaxKappaFor(Profile)}] for {Profile}.");
     }
 
     /// <summary>
@@ -62,8 +72,8 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
         if (Kappa is { } k) return k;
         // The table fits κ·Ni, so κ follows the loop count in use (with no image loops κ does nothing).
         double tableKappa = (table ?? IrStrengthTable.BuiltIn).Kappa(Profile, kernel, pixelSpacingMm, Strength,
-            Math.Max(1, ImageLoops ?? SiemensStyleIr.ImageLoopsFor(kernel.AimRho50LpPerCm, pixelSpacingMm, RawLoops)));
-        return Math.Min(MaxKappa, tableKappa * KappaScale);
+            Math.Max(1, ImageLoops ?? SiemensStyleIr.ImageLoopsFor(SiemensStyleIr.EngineRho50LpPerCm(kernel, pixelSpacingMm), pixelSpacingMm, RawLoops)));
+        return Math.Min(MaxKappaFor(Profile), tableKappa * KappaScale);
     }
 
     /// <summary>
@@ -71,7 +81,7 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
     /// and the water check's <see cref="KappaScale"/>.
     /// </summary>
     public string KeyText() => string.Create(CultureInfo.InvariantCulture,
-        $"safire-style:s{Strength}:nr{RawLoops}:ni{(ImageLoops is { } ni ? ni.ToString(CultureInfo.InvariantCulture) : "rule")}:kappa{(Kappa is { } k ? k.ToString("R", CultureInfo.InvariantCulture) : $"{IrStrengthTable.BuiltIn.KeyAtVersion}x{KappaScale:R}")}");
+        $"{(Profile == IrProfile.AdmireStyle ? "admire-style" : "safire-style")}:s{Strength}:nr{RawLoops}:ni{(ImageLoops is { } ni ? ni.ToString(CultureInfo.InvariantCulture) : "rule")}:kappa{(Kappa is { } k ? k.ToString("R", CultureInfo.InvariantCulture) : $"{IrStrengthTable.BuiltIn.KeyAtVersion}x{KappaScale:R}")}");
 }
 
 /// <summary>
@@ -83,7 +93,9 @@ public sealed record SiemensStyleIrSettings(int Strength = SiemensStyleIrSetting
 /// Nr times: x ← x + F_C(p − P·x), then Ni/Nr image loops                raw-data loop (λ = 1, no weights)
 /// image loop: x_i ← x_i − τ0·β_s·σ_i²·∂R/∂x_i                          R the noise-normalised Huber prior (<see cref="EdgePreservingPrior"/>, N8)
 /// </code>
-/// With β = 0 the output equals FBP with A in signal and noise. σ_i² is FBP-with-A's noise variance (<see cref="NoiseVariance"/>), so the
+/// The prior's Huber knee is on the gradient (<see cref="HuberDeltaFor"/>). A kernel whose ρ50 lies above the pixel Nyquist frequency
+/// runs limited to it (<see cref="EngineKernel"/>, said in <see cref="IrLoopPlan.LimitedNote"/>); one the loop cannot take is refused
+/// (<see cref="IrKernelRefusedException"/>). With β = 0 the output equals FBP with A (or its limited window) in signal and noise. σ_i² is FBP-with-A's noise variance (<see cref="NoiseVariance"/>), so the
 /// prior's knee sits at δ noise SDs at every dose. The loop count depends on the kernel and pixel size only, never on the strength
 /// (<see cref="ImageLoopsFor"/>). Cancellation is checked before every loop and inside the operators; progress is reported after every
 /// loop. Images in 1/mm per slice, row (+y) and column (+x), like <see cref="Fbp.ReconstructMu"/>; HU calibration is the caller's.
@@ -136,9 +148,9 @@ public static partial class SiemensStyleIr
     /// <summary>The loop plan with κ given (the calibration's trials): Ni from <paramref name="imageLoops"/> or the rule, β_s = κ/(τ0·4·Σ_j w_ij).</summary>
     internal static IrLoopPlan PlanFor(KernelCalibration kernel, ReconstructionGrid grid, int rawLoops, int? imageLoops, double kappa)
     {
-        int ni = imageLoops ?? ImageLoopsFor(kernel.AimRho50LpPerCm, grid.PixelSpacingMm, rawLoops);
+        int ni = imageLoops ?? ImageLoopsFor(EngineRho50LpPerCm(kernel, grid.PixelSpacingMm), grid.PixelSpacingMm, rawLoops);
         double beta = kappa / (StepSize * 4.0 * new EdgePreservingPrior(PriorNeighbourhood.InPlane8).WeightSum);
-        return new IrLoopPlan(rawLoops, ni, beta);
+        return new IrLoopPlan(rawLoops, ni, beta, LimitedNote(kernel, grid.PixelSpacingMm));
     }
 
     /// <summary>
@@ -152,11 +164,13 @@ public static partial class SiemensStyleIr
         ArgumentNullException.ThrowIfNull(fan);
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(fanVariance);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(kernel);
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
         ParallelSinogram parallel = FanToParallelRebinning.Rebin(fan, geometry, maxThreads, cancellationToken);
         progress?.Report(RebinShare);
-        float[] variance = NoiseVariance(fanVariance, geometry, kernel, grid, maxThreads, cancellationToken);
+        float[] variance = NoiseVariance(fanVariance, geometry, EngineKernel(kernel, grid.PixelSpacingMm), grid, maxThreads, cancellationToken);
         progress?.Report(RebinShare + NoiseShare);
         IProgress<double>? inner = progress is null ? null : new ScaledProgress(progress, RebinShare + NoiseShare, 1.0 - RebinShare - NoiseShare);
         return ReconstructMu(parallel, variance, grid, kernel, settings, maxThreads, inner, cancellationToken);
@@ -182,9 +196,9 @@ public static partial class SiemensStyleIr
         IrLoopPlan plan = Plan(kernel, grid, settings);
         int pixels = grid.Matrix * grid.Matrix, slices = data.RowZMm.Count;
         CheckVariance(variance, (long)slices * pixels);
-        IterativeKernel c = IterativeKernel.For(kernel, grid.PixelSpacingMm, data.BinSpacingMm, settings.RawLoops);
+        IterativeKernel c = IKernelFor(kernel, grid.PixelSpacingMm, data.BinSpacingMm, settings.RawLoops);
         var projector = new ParallelJosephProjector(data, grid, maxThreads, cancellationToken);
-        var prior = new EdgePreservingPrior(PriorNeighbourhood.InPlane8);
+        var prior = PriorFor(PriorNeighbourhood.InPlane8, grid.PixelSpacingMm);
         var image = new float[(long)slices * pixels];
         var x = new double[pixels];
         var sliceVariance = new float[pixels];
@@ -264,7 +278,11 @@ public static partial class SiemensStyleIr
 /// <param name="RawLoops">Nr.</param>
 /// <param name="ImageLoops">Ni in total (a multiple of Nr).</param>
 /// <param name="PriorWeight">β_s = κ/(τ0·4·Σ_j w_ij), dimensionless.</param>
-public sealed record IrLoopPlan(int RawLoops, int ImageLoops, double PriorWeight)
+/// <param name="LimitedNote">
+/// When the engine runs the kernel limited to the pixel Nyquist frequency (<see cref="PixelLimitedKernel"/>), the note saying so (for the
+/// image and its record); null otherwise.
+/// </param>
+public sealed record IrLoopPlan(int RawLoops, int ImageLoops, double PriorWeight, string? LimitedNote = null)
 {
     /// <summary>Image loops after each raw-data loop.</summary>
     public int ImageLoopsPerRawLoop => ImageLoops / RawLoops;

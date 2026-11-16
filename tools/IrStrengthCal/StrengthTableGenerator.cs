@@ -8,7 +8,7 @@ namespace Olympus.Tools.IrStrengthCal;
 
 /// <summary>Generator options: the output file, the unit, the threads (0 = all cores) and, for tests, smaller settings, groups and the kernels' wire check.</summary>
 internal sealed record GeneratorOptions(string OutputPath, string Unit, int Threads, IrCalibrationSettings? Settings = null,
-    IReadOnlyList<string>? Groups = null, bool WireCheck = true)
+    IReadOnlyList<string>? Groups = null, bool WireCheck = true, IrProfile Profile = IrProfile.SafireStyle, string? MergeWith = null)
 {
     /// <summary>The unit the shipped table is calibrated on.</summary>
     public const string DefaultUnit = "generic-ct-64@1";
@@ -29,7 +29,7 @@ internal sealed record PlannedPoint(GroupSpec Group, string Kernel, double GridR
 internal static partial class StrengthTableGenerator
 {
     /// <summary>SAFIRE-style noise-SD ratio targets, S1–S5 (von Falck 2013; S2 and S4 interpolated; addendum §2.5).</summary>
-    public static readonly double[] SafireTargets = [0.89, 0.78, 0.67, 0.56, 0.46];
+    public static double[] SafireTargets => ProfileSpec.Safire.Targets;
 
     /// <summary>The shape groups (addendum §4 5.9c: Br/Hr, Bf/Hf, Bv/Hv/Bl, Qr).</summary>
     public static readonly GroupSpec[] AllGroups =
@@ -54,8 +54,10 @@ internal static partial class StrengthTableGenerator
         int threads = options.Threads > 0 ? options.Threads : Environment.ProcessorCount;
         var clock = Stopwatch.StartNew();
         SimulatedUnitDefinition unit = BuiltInDefinitions.Units.Get(options.Unit);
-        IrWaterPhantom phantom = IrWaterPhantom.Build(unit, settings, threads);
-        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Water cylinder on {unit.KeyAtVersion}: {settings.Views} views, {settings.Seeds} seeds, {clock.Elapsed.TotalSeconds:0.0} s"));
+        ProfileSpec spec = ProfileSpec.For(options.Profile);
+        IrStrengthTable? mergeWith = options.MergeWith is null ? null : IrStrengthTable.Read(File.ReadAllText(options.MergeWith));
+        IrWaterPhantom phantom = spec.Profile == IrProfile.AdmireStyle ? AdmireNoiseProbe.Phantom(unit, settings, threads) : IrWaterPhantom.Build(unit, settings, threads);
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{spec.Profile}: water cylinder on {unit.KeyAtVersion}: {settings.Views} views, {settings.Seeds} seeds x {spec.SubSlicesCombined} sub-slices, {clock.Elapsed.TotalSeconds:0.0} s"));
 
         List<PlannedPoint> plan = Plan(groups, settings);
         Dictionary<string, KernelCalibration> kernels = Calibrate(plan.Select(p => p.Kernel).Distinct(StringComparer.Ordinal).ToList(), phantom.System, options.WireCheck, threads);
@@ -66,11 +68,11 @@ internal static partial class StrengthTableGenerator
         int[] order = Enumerable.Range(0, plan.Count).OrderBy(i => plan[i].PixelMm).ThenBy(i => i).ToArray(); // fine pixels cost most: start them first
         Parallel.ForEach(order, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
         {
-            string line = SolvePoint(plan[i], kernels[plan[i].Kernel], phantom, settings, out results[i]);
+            string line = SolvePoint(spec, plan[i], kernels[plan[i].Kernel], phantom, settings, out results[i]);
             lock (gate) log.WriteLine(line);
         });
 
-        IrStrengthTable table = Assemble(groups, plan, results, settings, phantom.System);
+        IrStrengthTable table = Assemble(spec, groups, plan, results, settings, phantom.System, mergeWith);
         string json = SimulationJson.Write(table);
         _ = IrStrengthTable.Read(json); // the written file must read back and validate
         File.WriteAllText(options.OutputPath, json);
@@ -84,7 +86,7 @@ internal static partial class StrengthTableGenerator
     public static IrStrengthTable RunRefit(string inputPath, string outputPath, TextWriter log)
     {
         ArgumentNullException.ThrowIfNull(log);
-        IrStrengthTable table = Refit(IrStrengthTable.Read(File.ReadAllText(inputPath)));
+        IrStrengthTable table = Refit(MarkLimited(IrStrengthTable.Read(File.ReadAllText(inputPath)), BuiltInDefinitions.Units.Get(GeneratorOptions.DefaultUnit)));
         File.WriteAllText(outputPath, SimulationJson.Write(table));
         WriteChecks(table, log);
         log.WriteLine($"Re-fitted {inputPath} into {outputPath}");
@@ -93,30 +95,35 @@ internal static partial class StrengthTableGenerator
 
     private static void WriteChecks(IrStrengthTable table, TextWriter log)
     {
-        IrStrengthProfileTable p = table.Profiles[0];
-        foreach (IrStrengthGroup g in p.Groups)
-            foreach (IrStrengthPoint x in g.Points.Where(x => x.Excluded is not null))
-                log.WriteLine($"Not fitted: {g.Group} {x.Kernel} {x.PixelMm.ToString("0.0", CultureInfo.InvariantCulture)} mm: {x.Excluded}");
-        foreach (IrStrengthGroupCheck c in p.Validation ?? [])
-            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Leave-one-out {c.Group}: max |ratio - target| {c.MaxRatioError:0.0000} ({c.Worst}), RMS {c.RmsRatioError:0.0000}, {c.Checked} checked"));
+        foreach (IrStrengthProfileTable p in table.Profiles)
+        {
+            string tag = p.Profile == IrProfile.SafireStyle ? "" : $"{p.Profile} ";
+            foreach (IrStrengthGroup g in p.Groups)
+                foreach (IrStrengthPoint x in g.Points.Where(x => x.Excluded is not null))
+                    log.WriteLine($"Not fitted: {tag}{g.Group} {x.Kernel} {x.PixelMm.ToString("0.0", CultureInfo.InvariantCulture)} mm: {x.Excluded}");
+            foreach (IrStrengthGroupCheck c in p.Validation ?? [])
+                log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Leave-one-out {tag}{c.Group}: max |ratio - target| {c.MaxRatioError:0.0000} ({c.Worst}), RMS {c.RmsRatioError:0.0000}, {c.Checked} checked"));
+        }
     }
 
     /// <summary>Solves one grid point; returns its log line and the point (null when the engine refuses the kernel on these pixels or a target is out of reach).</summary>
-    private static string SolvePoint(PlannedPoint p, KernelCalibration k, IrWaterPhantom phantom, IrCalibrationSettings settings, out IrStrengthPoint? result)
+    private static string SolvePoint(ProfileSpec spec, PlannedPoint p, KernelCalibration k, IrWaterPhantom phantom, IrCalibrationSettings settings, out IrStrengthPoint? result)
     {
         var clock = Stopwatch.StartNew();
         result = null;
         try
         {
-            var probe = new IrNoiseProbe(phantom, k, p.PixelMm, 1);
-            IrStrengthSolution s = IrStrengthCalibration.Solve(probe, SafireTargets, settings.Bisections);
+            IIrNoiseProbe probe = spec.Profile == IrProfile.AdmireStyle
+                ? new AdmireNoiseProbe(phantom, k, p.PixelMm, spec.SubSlicesCombined, 1)
+                : new IrNoiseProbe(phantom, k, p.PixelMm, 1);
+            IrStrengthSolution s = IrStrengthCalibration.Solve(probe, spec.Targets, settings.Bisections);
             if (s.Kappa.Any(v => !double.IsFinite(v)))
                 throw new InvalidOperationException($"a strength's target was not reached within the κ bound (κ {string.Join(" ", s.Kappa)})");
             string shape = SiemensStyleTable.BuiltIn.Family(k.Kernel.Kernel.Family)!.Shape!;
-            result = new IrStrengthPoint(p.Kernel, shape, p.GridRho50LpPerCm, Round(k.AimRho50LpPerCm), p.PixelMm, probe.ImageLoops,
-                s.Kappa.Select(Round).ToArray(), s.Ratio.Select(Round).ToArray(), Round(s.RatioAtZero));
+            result = new IrStrengthPoint(p.Kernel, shape, p.GridRho50LpPerCm, Round(SiemensStyleIr.EngineRho50LpPerCm(k, p.PixelMm)), p.PixelMm, probe.ImageLoops,
+                s.Kappa.Select(Round).ToArray(), s.Ratio.Select(Round).ToArray(), Round(s.RatioAtZero), Limited: probe.EngineKernel is PixelLimitedKernel);
             return string.Create(CultureInfo.InvariantCulture,
-                $"{p.Group.Group,-14} {p.Kernel,-5} grid {p.GridRho50LpPerCm,5:0.00} aim {k.AimRho50LpPerCm,5:0.000}{(k.Limited ? " (limited)" : "")} px {p.PixelMm:0.0} x {IrStrengthFit.Rho50TimesPixel(k.AimRho50LpPerCm, p.PixelMm):0.000} Ni {probe.ImageLoops,3} "
+                $"{p.Group.Group,-14} {p.Kernel,-5} grid {p.GridRho50LpPerCm,5:0.00} aim {k.AimRho50LpPerCm,5:0.000}{(k.Limited ? " (limited)" : "")}{(probe.EngineKernel is PixelLimitedKernel lim ? $" (pixel-limited to {lim.ReachedRho50LpPerCm:0.000})" : "")} px {p.PixelMm:0.0} x {IrStrengthFit.Rho50TimesPixel(SiemensStyleIr.EngineRho50LpPerCm(k, p.PixelMm), p.PixelMm):0.000} Ni {probe.ImageLoops,3} "
                 + $"loop {probe.LargestLoopTransfer:0.000} r0 {s.RatioAtZero:0.0000} kappa {string.Join(" ", s.Kappa.Select(v => v.ToString("0.0000", CultureInfo.InvariantCulture)))} "
                 + $"ratio {string.Join(" ", s.Ratio.Select(v => v.ToString("0.000", CultureInfo.InvariantCulture)))} runs {s.Trials} {clock.Elapsed.TotalSeconds:0.0} s");
         }
