@@ -333,11 +333,11 @@
     },
     {
       "name": "B60f",
-      "kernel": "Br50f",
+      "kernel": "Br56f",
       "older": true,
       "decode": [
-        "B60f (older Siemens name) ≈ Br50, approximate",
-        "50 % MTF 4.8 lp/cm (Siemens table 5.8) · f: scan mode"
+        "B60f (older Siemens name) ≈ Br56, approximate",
+        "50 % MTF 5.9 lp/cm (Siemens table 7.5) · f: scan mode"
       ],
       "warning": null,
       "notOffered": null
@@ -366,13 +366,13 @@
     },
     {
       "name": "H41s",
-      "kernel": "Hf41s",
+      "kernel": "Hf40s",
       "older": true,
       "decode": [
-        "H41s (older Siemens name) ≈ Hf41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · s: scan mode"
+        "H41s (older Siemens name) ≈ Hf40, approximate",
+        "50 % MTF 3.6 lp/cm (Siemens table 4.0) · s: scan mode"
       ],
-      "warning": "Hf41 is outside Siemens' Hf range 38–40.",
+      "warning": null,
       "notOffered": null
     },
     {
@@ -388,13 +388,13 @@
     },
     {
       "name": "B80f",
-      "kernel": "Bl41f",
+      "kernel": "Bv41f",
       "older": true,
       "decode": [
-        "B80f (older Siemens name) ≈ Bl41, approximate",
-        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+        "B80f (older Siemens name) ≈ Bv41, approximate",
+        "50 % MTF 4.2 lp/cm (Siemens table 4.2) · f: scan mode"
       ],
-      "warning": "Bl41 is outside Siemens' Bl range 57–64.",
+      "warning": null,
       "notOffered": null
     },
     {

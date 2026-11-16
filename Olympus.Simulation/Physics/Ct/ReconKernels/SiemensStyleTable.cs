@@ -135,5 +135,7 @@ public sealed record TargetShapeParameters(string Name, TargetShapeForm Form, do
     }
 }
 
+// Most mappings follow the nominal band-centre rule; B60 -> Br56 is mapped by measurement instead (the reached ρ10 closest to the DKFZ
+// MTF10 of B60f, 9.6 lp/cm, on generic-ct-64@1): measured data beats the nominal rule. See olderNamesSource in siemens-style.json.
 /// <summary>An older Siemens kernel (letter and two digits, e.g. "B30") and the current-scheme kernel it maps to (e.g. "Br38").</summary>
 public sealed record OlderKernelNameMapping(string Older, string Current);

@@ -42,7 +42,7 @@
     { "name": "lung", "form": "butterworth", "order": 3, "bump": 0.6 },
     { "name": "quantitative", "form": "gaussian", "order": 0, "bump": 0 }
   ],
-  "olderNamesSource": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): each older kernel's visual-resolution band rho10; mapped nominal against nominal (table rho50 x the shape's own MTF10/MTF50 ratio inside the band, whole indices only). B60 ('sharp', 9.6-10.2 lp/cm) is mapped by the same rule, the whole index whose nominal rho10 lies closest to the band centre (Br50: 9.83). The older kernels with no band of their own take their twin's index (step 5.7d2): B41, H31 and H41 (VA40: same sharpness as B40, H30, H40, finer noise) the fine-noise sub-type at their regular twin's index (B40 -> 41, H30 -> 39, H40 -> 41); D30 (VA40: dual-energy kernels have no edge overshoot) the quantitative shape at B30's index; B80 (VA40: B40 with high-contrast enhancement) the lung shape at B40's index. Iterative letters I, J, Q, V map through their FBP twins B, H, D, U.",
+  "olderNamesSource": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): each older kernel's visual-resolution band rho10; mapped nominal against nominal (table rho50 x the shape's own MTF10/MTF50 ratio inside the band, whole indices only). B60 ('sharp', 9.6-10.2 lp/cm) is mapped by measurement, not by that band-centre rule: measured data beats the nominal rule, so it takes the whole Br index whose reached rho10 (the calibration's wire on generic-ct-64@1, Realistic) lies closest to the DKFZ MTF10 of B60f (9.6 lp/cm; Klein et al., DKFZ, ECR 2020): Br56 reaches 9.69 (+0.9 %), nominal rho10 12.55 (the band-centre rule's Br50 reached only 8.03, -16.4 %). The older kernels with no band of their own take their twin's index (step 5.7d2), clamped into their family's Siemens range: B41, H31 and H41 (VA40: same sharpness as B40, H30, H40, finer noise) the fine-noise sub-type at their regular twin's index (B40 -> 41, H30 -> 39, H40 -> 41, clamped to Hf's 38-40: Hf40); D30 (VA40: dual-energy kernels have no edge overshoot) the quantitative shape at B30's index; B80 (VA40: B40 with high-contrast enhancement) the vascular sub-type (edge enhancement) at B40's index. Iterative letters I, J, Q, V map through their FBP twins B, H, D, U.",
   "olderNames": [
     { "older": "B20", "current": "Br35" },
     { "older": "B30", "current": "Br38" },
@@ -51,11 +51,11 @@
     { "older": "H30", "current": "Hr39" },
     { "older": "H40", "current": "Hr41" },
     { "older": "B31", "current": "Bf37" },
-    { "older": "B60", "current": "Br50" },
+    { "older": "B60", "current": "Br56" },
     { "older": "B41", "current": "Bf41" },
     { "older": "H31", "current": "Hf39" },
-    { "older": "H41", "current": "Hf41" },
+    { "older": "H41", "current": "Hf40" },
     { "older": "D30", "current": "Qr38" },
-    { "older": "B80", "current": "Bl41" }
+    { "older": "B80", "current": "Bv41" }
   ]
 }

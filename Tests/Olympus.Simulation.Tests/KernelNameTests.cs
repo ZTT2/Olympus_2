@@ -136,7 +136,7 @@ public class KernelNameTests
         Assert.Equal(13, t.OlderNames.Count);
         Assert.All(t.OlderNames, m => Assert.True(KernelName.Parse(m.Current).IsOffered, m.Current));
         Assert.Equal("Br38", t.CurrentNameFor("B30"));
-        Assert.Equal("Br50", t.CurrentNameFor("B60"));
+        Assert.Equal("Br56", t.CurrentNameFor("B60")); // mapped by measurement (DKFZ MTF10), see OlderKernelMappingTests
         Assert.Null(t.CurrentNameFor("B70"));
     }
 

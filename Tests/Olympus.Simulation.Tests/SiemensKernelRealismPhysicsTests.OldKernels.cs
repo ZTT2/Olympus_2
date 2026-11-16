@@ -6,7 +6,7 @@ namespace Olympus.Simulation.Tests;
 /// <summary>
 /// Step 5.7d2 (explicit, physics tier): older Siemens kernel names (VA40 scheme, e.g. B30f) through the mapping in
 /// <c>siemens-style.json</c>. Their nominal ρ10 (Siemens' table ρ50 × the shape's MTF10/MTF50 ratio) inside their VA40 description bands
-/// (pure); their reached ρ10 (the calibration's wire on <c>generic-ct-64@1</c>, Realistic) within 10 % of the DKFZ MTF10 for B30f, B40f,
+/// (pure; B60, mapped by measurement to Br56, is reported only); their reached ρ10 (the calibration's wire on <c>generic-ct-64@1</c>, Realistic) within 10 % of the DKFZ MTF10 for B30f, B40f,
 /// B50f and B60f; the B20, B40 and H40 noise SD ratios reported against VA40's σ bands (not asserted: the bands are "rough ratios").
 /// </summary>
 public partial class SiemensKernelRealismPhysicsTests
@@ -25,6 +25,12 @@ public partial class SiemensKernelRealismPhysicsTests
         {
             KernelName k = KernelName.Of(older);
             double r = OlderKernelMappingTests.NominalRho10(k);
+            if (OlderKernelMappingTests.MeasurementPicked.ContainsKey(older))
+            {
+                // Mapped by measurement (the DKFZ MTF10 check below), not by the band-centre rule: the nominal ρ10 is reported only.
+                Report($"  {older} -> {k.ShortName} (mapped by measurement, DKFZ MTF10; reported): nominal rho10 {F(r)} lp/cm, band {lo}-{hi}");
+                continue;
+            }
             bool ok = r >= lo && r <= hi;
             Report($"  {older} -> {k.ShortName}: nominal rho10 {F(r)} lp/cm, band {lo}-{hi} {(ok ? "PASS" : "FAIL")}");
             if (!ok) failures.Add($"{older}: {F(r)} outside {lo}-{hi}");
