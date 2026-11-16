@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="1400"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.ReconstructionFilmstrip">
+
+    <!-- The Instrument console's filmstrip (step 6.12d, plan §3.4 "reconstructions in the filmstrip"): the study's reconstructions as a
+         row of frames under the image (left and right arrows move along it), the default starred, with the Reconstructions panel's toolbar
+         beside it — Reconstruct… (create) · Open in Viewer · Set as Default (selection) · divider · Delete — bound to the same commands and
+         the same selection. The toolbar stays in every state (disabled until it applies). About two text lines high, so the image keeps its
+         laptop budget (plan §3.2). -->
+    <Border Classes="Panel">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                <TextBlock Classes="GroupLabel" Text="RECONSTRUCTIONS" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button x:Name="FilmReconstructButton" Classes="Outline" Command="{Binding ReconstructCommand}"
+                            ToolTip.Tip="Make a new reconstruction from the raw data (Ctrl+R); the ones the study has stay as they are">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Reconstruct…" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="FilmOpenButton" Classes="Outline IconButton" Command="{Binding OpenReconstructionCommand}"
+                            AutomationProperties.Name="Open in Viewer" ToolTip.Tip="Open in Viewer: show the selected reconstruction in the viewer">
+                        <LucideIcon Kind="Eye" />
+                    </Button>
+                    <Button x:Name="FilmSetDefaultButton" Classes="Outline IconButton" Command="{Binding SetDefaultReconstructionCommand}"
+                            AutomationProperties.Name="Set as Default"
+                            ToolTip.Tip="Set as Default: the selected reconstruction opens first and is the one Export DICOM… exports">
+                        <LucideIcon Kind="Star" />
+                    </Button>
+                    <Rectangle Classes="VDivider Toolbar" />
+                    <Button x:Name="FilmDeleteButton" Classes="Outline IconButton" Command="{Binding DeleteReconstructionCommand}"
+                            AutomationProperties.Name="Delete the reconstruction"
+                            ToolTip.Tip="Delete the selected reconstruction (a study keeps at least one)">
+                        <LucideIcon Kind="Trash" />
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- The frames (name over detail, the default starred), then one line when there are none, then why Reconstruct… is unavailable -->
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                <ListBox x:Name="FilmstripList" ItemsSource="{Binding Reconstructions}" SelectedItem="{Binding SelectedReconstruction, Mode=TwoWay}"
+                         AutomationProperties.Name="Reconstructions filmstrip" Background="Transparent" IsVisible="{Binding !HasNoReconstructions}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReconstructionRow">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
+                                  AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Detail}">
+                                <!-- The default's star, filled (Lucide's star is an outline), as in the Reconstructions panel -->
+                                <PathIcon Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
+                                          Foreground="{DynamicResource AccentColor}" IsVisible="{Binding IsDefault}" ToolTip.Tip="Default reconstruction"
+                                          AutomationProperties.Name="Default reconstruction"
+                                          Data="M12,1 L15.1,8.3 L23,9 L17,14.3 L18.8,22 L12,18 L5.2,22 L7,14.3 L1,9 L8.9,8.3 Z" />
+                                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                        <Border Classes="StatusBadge Warning" IsVisible="{Binding !HasFiles}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="FileX" />
+                                                <TextBlock Text="Files missing" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="FilmEmptyText" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoReconstructions}"
+                           Text="No reconstructions yet: Acquire makes the first one; Reconstruct… adds more." />
+                <TextBlock x:Name="FilmReconstructReason" Classes="Hint" TextWrapping="Wrap" Text="{Binding ReconstructUnavailableReason}"
+                           IsVisible="{Binding HasReconstructUnavailableReason}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

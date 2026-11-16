@@ -49,15 +49,16 @@ public sealed partial class StudyScreenViewModel
     });
 
     /// <summary>
-    /// The Ribbon console carries the viewer's ribbon tabs in its View tab (plan decision P10), so the viewer shows no ribbon of its own
-    /// there and its side panel starts closed (the View tab opens it); the other workspaces, placeholders until Phase 6B, keep the
-    /// viewer's own chrome.
+    /// The Ribbon console carries the viewer's ribbon tabs in its View tab (plan decision P10) and the Instrument console above the image
+    /// (step 6.12d), so the viewer shows no ribbon of its own there and its side panel starts closed (the workspace's Measurements opens
+    /// it); the other workspaces, placeholders until Phase 6B, keep the viewer's own chrome. The Instrument console starts the tabs
+    /// minimised (plan §3.2, the image keeps its height; a tab opens them).
     /// </summary>
     private void ApplyViewerChrome()
     {
-        var ribbon = Layout == SimulationLayout.Ribbon;
-        Viewer.IsRibbonHostedOutside = ribbon;
-        if (ribbon) Viewer.IsRibbonMinimised = false;
+        var hosted = Layout is SimulationLayout.Ribbon or SimulationLayout.Instrument;
+        Viewer.IsRibbonHostedOutside = hosted;
+        if (hosted) Viewer.IsRibbonMinimised = Layout == SimulationLayout.Instrument;
     }
 
     /// <summary>The Workspace menu button's text: the name of the workspace on screen.</summary>

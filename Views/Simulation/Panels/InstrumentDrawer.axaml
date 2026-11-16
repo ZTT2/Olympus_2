@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="900"
+             x:DataType="vm:StudyScreenViewModel"
+             x:Class="Olympus_2.Views.Simulation.Panels.InstrumentDrawer">
+
+    <!-- The Instrument console's drawer (step 6.12d, plan §3.4 "Ground truth and Details in a drawer"): it takes the console column's
+         place while the study's side-panel tab is Ground truth or Details (the same tab the Ribbon's side panel shows, so a switch keeps
+         it), with the two as segments and Close, which gives the column back to Set-up. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Border Classes="Segmented" VerticalAlignment="Center">
+                        <StackPanel>
+                            <RadioButton x:Name="GroundTruthSegment" Classes="Segment" GroupName="InstrumentDrawer" Content="Ground truth"
+                                         AutomationProperties.Name="Drawer: Ground truth" Command="{Binding ShowSidePanelTabCommand}" CommandParameter="2"
+                                         IsChecked="{Binding SelectedSidePanelTab, Mode=OneWay, Converter={x:Static panels:InstrumentDrawer.IsGroundTruth}}" />
+                            <RadioButton x:Name="DetailsSegment" Classes="Segment" GroupName="InstrumentDrawer" Content="Details"
+                                         AutomationProperties.Name="Drawer: Details" Command="{Binding ShowSidePanelTabCommand}" CommandParameter="3"
+                                         IsChecked="{Binding SelectedSidePanelTab, Mode=OneWay, Converter={x:Static panels:InstrumentDrawer.IsDetails}}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="CloseDrawerButton" Grid.Column="1" Classes="Ghost IconButton" Command="{Binding ShowSidePanelTabCommand}"
+                            CommandParameter="0" ToolTip.Tip="Close the drawer and show Set-up">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <Panel Margin="{DynamicResource ScrollGutterMargin}">
+                    <Panel IsVisible="{Binding SelectedSidePanelTab, Converter={x:Static panels:InstrumentDrawer.IsGroundTruth}}">
+                        <panels:GroundTruthPanel x:Name="DrawerGroundTruth" DataContext="{Binding GroundTruth}" />
+                    </Panel>
+                    <Panel IsVisible="{Binding SelectedSidePanelTab, Converter={x:Static panels:InstrumentDrawer.IsDetails}}">
+                        <panels:DetailsPanel x:Name="DrawerDetails" />
+                    </Panel>
+                </Panel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>
