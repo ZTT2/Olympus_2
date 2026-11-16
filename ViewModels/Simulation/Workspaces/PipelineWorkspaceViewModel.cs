@@ -175,7 +175,11 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
         }
     }
 
-    /// <summary>The value a node shows under its status: "ACR CT 464 (simulated)", "120 kV · 200 mAs", "Monte Carlo · corrected", "Kernel Br40f".</summary>
+    /// <summary>
+    /// The value a node shows under its status: "ACR CT 464 (simulated)", "120 kV · 200 mAs", "Monte Carlo · corrected", "Kernel Br40f".
+    /// Primary, Scatter and Noise say what the recipe actually ran for a Complete study (its fingerprint) and what the set-up will run
+    /// otherwise ("Off in Preview" for a Preview-quality study's scatter).
+    /// </summary>
     private string KeyValueOf(PipelineStage stage)
     {
         var setup = Study.Setup;
@@ -186,13 +190,22 @@ public sealed partial class PipelineWorkspaceViewModel : WorkspaceViewModel
         return stage switch
         {
             PipelineStage.Technique => Join(Part(StudyStates.UnitSection), FieldText(setup.Kv), FieldText(setup.MAs)),
-            PipelineStage.Primary => setup.IsPreviewQuality ? "Preview quality" : "Realistic quality",
-            PipelineStage.Scatter => setup.Scatter is not { } scatter ? string.Empty
-                : setup.UsesScatter && setup.ScatterCorrection ? scatter.Label + " · corrected" : scatter.Label,
+            PipelineStage.Primary => RunValues().PrimaryText,
+            PipelineStage.Scatter => setup.Scatter is null ? string.Empty
+                : RunValues().ScatterText(model => setup.ScatterChoices.FirstOrDefault(c => c.Model == model)?.Label ?? model.ToString()),
             PipelineStage.Detector => setup.DetectorText,
-            PipelineStage.Noise => setup.Noise ? "Quantum and electronic" : "Off",
+            PipelineStage.Noise => RunValues().NoiseText,
             _ => setup.Kernel is { Length: > 0 } kernel ? "Kernel " + kernel : string.Empty,
         };
+    }
+
+    /// <summary>The recipe that ran (a Complete study's fingerprint) or that the set-up will run.</summary>
+    private PipelineRunValues RunValues()
+    {
+        if (Study.State == SimulatedStudyState.Complete && PipelineRunValues.FromFingerprint(Study.StoredFingerprintJson) is { } ran) return ran;
+        var setup = Study.Setup;
+        var physics = new StudyPhysics(setup.Scatter?.Model ?? ScatterModel.Off, setup.ScatterCorrection, setup.BoneCorrection, setup.Noise, setup.AntiScatterGrid);
+        return PipelineRunValues.FromSetup(setup.IsPreviewQuality ? SimulationQuality.Preview : SimulationQuality.Realistic, physics);
     }
 
     private static string FieldText(UnitNumberField field) =>

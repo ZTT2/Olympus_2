@@ -47,6 +47,9 @@ public sealed partial class StudyScreenViewModel
     /// <summary>Duplicate to Change… shows over the read-only sections of an acquired study (Complete, Failed, Interrupted).</summary>
     public bool ShowsDuplicateToChange => IsSetupLocked && State != SimulatedStudyState.Running;
 
+    /// <summary>The stored study's acquisition fingerprint (JSON; null in Draft or for an older study): the recipe that actually ran.</summary>
+    internal string? StoredFingerprintJson => _stored?.FingerprintJson;
+
     /// <summary>True when the study has a set-up to show (its unit could be read).</summary>
     public bool HasSetup => Setup.IsLoaded;
 
