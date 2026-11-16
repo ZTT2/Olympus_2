@@ -17,11 +17,12 @@
             <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
                 <TextBlock Classes="GroupLabel" Text="RECONSTRUCTIONS" />
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <Button x:Name="FilmReconstructButton" Classes="Outline" Command="{Binding ReconstructCommand}"
+                    <!-- Reconstruct… keeps its whole label (never trimmed), named for screen readers -->
+                    <Button x:Name="FilmReconstructButton" Classes="Outline" Command="{Binding ReconstructCommand}" AutomationProperties.Name="Reconstruct…"
                             ToolTip.Tip="Make a new reconstruction from the raw data (Ctrl+R); the ones the study has stay as they are">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Layers" />
-                            <TextBlock Text="Reconstruct…" />
+                            <TextBlock x:Name="FilmReconstructText" Text="Reconstruct…" TextTrimming="None" TextWrapping="NoWrap" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="FilmOpenButton" Classes="Outline IconButton" Command="{Binding OpenReconstructionCommand}"

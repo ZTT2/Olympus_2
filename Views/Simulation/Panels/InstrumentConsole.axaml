@@ -53,7 +53,7 @@
             <controls:GantrySchematic x:Name="Gantry" Steps="{Binding StageSteps}" StateText="{Binding Chip.Label}"
                                       ScanPlaneZ="{Binding Setup.SliceCentre.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
                                       SliceThickness="{Binding Setup.SliceThickness.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
-                                      LineBrush="{DynamicResource BorderColor}" AccentBrush="{DynamicResource AccentColor}"
+                                      LineBrush="{DynamicResource MutedColor}" AccentBrush="{DynamicResource AccentColor}"
                                       DoneBrush="{DynamicResource SuccessColor}" FailedBrush="{DynamicResource ErrorColor}"
                                       TextBrush="{DynamicResource ForegroundLeadColor}" RangeBrush="{DynamicResource AccentColor20}"
                                       FontSize="{DynamicResource FontSizeCaption}" />

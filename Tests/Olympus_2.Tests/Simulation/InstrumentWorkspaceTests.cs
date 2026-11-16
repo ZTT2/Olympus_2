@@ -241,4 +241,55 @@ public class InstrumentWorkspaceTests
         }
         finally { window.Close(); }
     }
+
+    /// <summary>WCAG 2.2 contrast ratio of two opaque colours (relative luminance, 1.4.11 asks 3:1 of graphics).</summary>
+    private static double Contrast(Avalonia.Media.Color a, Avalonia.Media.Color b)
+    {
+        static double Channel(byte c) => c / 255.0 <= 0.03928 ? c / 255.0 / 12.92 : Math.Pow((c / 255.0 + 0.055) / 1.055, 2.4);
+        static double Luminance(Avalonia.Media.Color c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        var (l1, l2) = (Luminance(a), Luminance(b));
+        return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+    }
+
+    /// <summary>
+    /// The gantry schematic's lines stand out from the console's panel in both themes (lead check W3: at least 3:1, WCAG 1.4.11 for
+    /// graphics, from the theme's own tokens), and the filmstrip's Reconstruct… keeps its whole label and its name.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("Dark", 2277.0, 1280.0)]
+    [InlineData("Light", 1366.0, 768.0)]
+    public void The_gantry_lines_have_contrast_and_Reconstruct_keeps_its_label(string theme, double width, double height)
+    {
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(ReconstructionsTests.CompleteStudy(ReconstructionsTests.FilesHere), settings: Instrument);
+        var view = new StudyScreenView { DataContext = study };
+        var window = new Window
+        {
+            Width = width, Height = height, Content = view,
+            RequestedThemeVariant = theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var workspace = Assert.IsType<InstrumentWorkspaceView>(view.WorkspaceView);
+            var gantry = Named<GantrySchematic>(workspace, "Gantry");
+            var line = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(gantry.LineBrush).Color;
+            Assert.True(window.TryFindResource("CardBackgroundColor", window.ActualThemeVariant, out var card));
+            var panel = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(card).Color;
+            Assert.True(Contrast(line, panel) >= 3, $"{theme}: the gantry's lines are {Contrast(line, panel):0.0}:1 on the panel");
+
+            var button = Named<Button>(workspace, "FilmReconstructButton");
+            var text = Named<TextBlock>(button, "FilmReconstructText");
+            Assert.Equal("Reconstruct…", AutomationProperties.GetName(button));
+            Assert.Equal("Reconstruct…", text.Text);
+            Assert.DoesNotContain(text.TextLayout.TextLines, l => l.HasCollapsed);
+            Assert.True(text.TextLayout.Width <= text.Bounds.Width + 0.5, $"\"Reconstruct…\" needs {text.TextLayout.Width:0} px in {text.Bounds.Width:0}");
+            var inButton = BoundsIn(text, button);
+            Assert.True(inButton.Left >= 0 && inButton.Right <= button.Bounds.Width + 0.5, $"the label ({inButton.Left:0}–{inButton.Right:0}) runs out of its {button.Bounds.Width:0} px button");
+            var onScreen = BoundsIn(button, window);
+            Assert.True(onScreen.Right <= width + 0.5 && onScreen.Bottom <= height + 0.5, $"Reconstruct… sits at {onScreen} in a {width:0} × {height:0} window");
+        }
+        finally { window.Close(); }
+    }
 }

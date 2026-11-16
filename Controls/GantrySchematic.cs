@@ -58,8 +58,11 @@ public sealed class GantrySchematic : Control
     /// <summary>Ruler ticks every this many mm along the table.</summary>
     public const double TickMm = 20;
 
-    /// <summary>Line widths (device-independent pixels): drawing lines, the stage arcs, and the scan plane.</summary>
-    private const double LineWidth = 1, ArcWidth = 4, PlaneWidth = 2;
+    /// <summary>
+    /// Line widths (device-independent pixels): drawing lines, the stage arcs, and the scan plane (lead check W3: 1.5 px lines in the
+    /// muted foreground read at a glance; 1 px in the border colour was too faint).
+    /// </summary>
+    private const double LineWidth = 1.5, ArcWidth = 4, PlaneWidth = 2;
 
     /// <summary>Ring radii as shares of the front view's half-size: stage arcs, gantry outer edge, bore.</summary>
     private const double StageRadius = 0.92, OuterRadius = 0.78, BoreRadius = 0.5;
