@@ -1,5 +1,5 @@
 {
-  "description": "Step 5.7a: kernel name -> decode line. The user's ten names (Br38f, Br40f, Bl57s, Bl60f, Hr38s, Hr40f, Hr56f, Hr60f, Hp38s, Tr20f), other current-scheme names, older names with their mapped kernel (I/J/Q/V iterative letters through their FBP twins), and bad names with the 1-based position they fail at. Expected values computed independently of the C# parser (Python, from the addendum's sections 2.1-2.2 and the VB20 table).",
+  "description": "Step 5.7a: kernel name -> decode line. The user's ten names (Br38f, Br40f, Bl57s, Bl60f, Hr38s, Hr40f, Hr56f, Hr60f, Hp38s, Tr20f), other current-scheme names, older names with their mapped kernel (I/J/Q/V iterative letters through their FBP twins; B60, B41, H31, H41, D30 and B80 added in step 5.7d2), and bad names with the 1-based position they fail at. Expected values computed independently of the C# parser (Python, from the addendum's sections 2.1-2.2 and the VB20 table).",
   "names": [
     {
       "name": "Br38f",
@@ -311,14 +311,14 @@
     },
     {
       "name": "Q30f",
-      "kernel": null,
+      "kernel": "Qr38f",
       "older": true,
       "decode": [
-        "Q30f (older Siemens iterative name, dual energy)",
-        "No Siemens-style match for D30 yet; type a current name such as Br40f."
+        "Q30f (older Siemens iterative name, dual energy) ≈ Qr38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
       ],
       "warning": null,
-      "notOffered": "No Siemens-style match for D30 yet; type a current name such as Br40f."
+      "notOffered": null
     },
     {
       "name": "V40u",
@@ -333,14 +333,69 @@
     },
     {
       "name": "B60f",
-      "kernel": null,
+      "kernel": "Br50f",
       "older": true,
       "decode": [
-        "B60f (older Siemens name)",
-        "No Siemens-style match for B60 yet; type a current name such as Br40f."
+        "B60f (older Siemens name) ≈ Br50, approximate",
+        "50 % MTF 4.8 lp/cm (Siemens table 5.8) · f: scan mode"
       ],
       "warning": null,
-      "notOffered": "No Siemens-style match for B60 yet; type a current name such as Br40f."
+      "notOffered": null
+    },
+    {
+      "name": "B41f",
+      "kernel": "Bf41f",
+      "older": true,
+      "decode": [
+        "B41f (older Siemens name) ≈ Bf41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H31s",
+      "kernel": "Hf39s",
+      "older": true,
+      "decode": [
+        "H31s (older Siemens name) ≈ Hf39, approximate",
+        "50 % MTF 3.4 lp/cm (Siemens table 3.8) · s: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "H41s",
+      "kernel": "Hf41s",
+      "older": true,
+      "decode": [
+        "H41s (older Siemens name) ≈ Hf41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · s: scan mode"
+      ],
+      "warning": "Hf41 is outside Siemens' Hf range 38–40.",
+      "notOffered": null
+    },
+    {
+      "name": "D30f",
+      "kernel": "Qr38f",
+      "older": true,
+      "decode": [
+        "D30f (older Siemens name) ≈ Qr38, approximate",
+        "50 % MTF 3.3 lp/cm (Siemens table 3.7) · f: scan mode"
+      ],
+      "warning": null,
+      "notOffered": null
+    },
+    {
+      "name": "B80f",
+      "kernel": "Bl41f",
+      "older": true,
+      "decode": [
+        "B80f (older Siemens name) ≈ Bl41, approximate",
+        "50 % MTF 3.7 lp/cm (Siemens table 4.2) · f: scan mode"
+      ],
+      "warning": "Bl41 is outside Siemens' Bl range 57–64.",
+      "notOffered": null
     },
     {
       "name": "C30s",

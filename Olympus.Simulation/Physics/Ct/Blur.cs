@@ -6,7 +6,7 @@ namespace Olympus.Simulation.Physics.Ct;
 /// channel pitch SID·Δγ) and a Gaussian focal spot of FWHM F in the scan plane, which at the isocentre blurs with σ = (F/2.355)·(SDD − SID)/SDD
 /// (an object at the isocentre is magnified SDD/SID; the focal spot's shadow by (SDD − SID)/SID, so referred back to the isocentre
 /// σ_F·(SDD − SID)/SDD). The presampling MTF is the product sinc(a·f)·exp(−2π²σ²f²) (f in cycles/mm at the isocentre);
-/// AnalyticProjectorMtfTests checks the projector against it. The reconstructed MTF adds the interpolations of the rebinning and
+/// AnalyticProjectorMtfPhysicsTests checks the projector against it. The reconstructed MTF adds the interpolations of the rebinning and
 /// backprojection and the kernel's window.
 /// </summary>
 public static class Blur

@@ -129,14 +129,15 @@ public class KernelNameTests
     }
 
     [Fact]
-    public void The_built_in_table_loads_with_seven_older_names_that_map_to_offered_kernels()
+    public void The_built_in_table_loads_with_thirteen_older_names_that_map_to_offered_kernels()
     {
         SiemensStyleTable t = SiemensStyleTable.BuiltIn;
         Assert.Equal("siemens-style@1", t.KeyAtVersion);
-        Assert.Equal(7, t.OlderNames.Count);
+        Assert.Equal(13, t.OlderNames.Count);
         Assert.All(t.OlderNames, m => Assert.True(KernelName.Parse(m.Current).IsOffered, m.Current));
         Assert.Equal("Br38", t.CurrentNameFor("B30"));
-        Assert.Null(t.CurrentNameFor("B60"));
+        Assert.Equal("Br50", t.CurrentNameFor("B60"));
+        Assert.Null(t.CurrentNameFor("B70"));
     }
 
     [Fact]
@@ -155,7 +156,7 @@ public class KernelNameTests
     {
         var e = Assert.Throws<FormatException>(() => KernelName.Of("Bx40"));
         Assert.Contains("position 2", e.Message);
-        Assert.Throws<FormatException>(() => KernelName.Of("B60f")); // older name without a mapping
+        Assert.Throws<FormatException>(() => KernelName.Of("B70f")); // older name without a mapping
         Assert.Throws<ArgumentOutOfRangeException>(() => new KernelName(SiemensKernelType.Quantitative, 'f', 40));
         Assert.Throws<ArgumentOutOfRangeException>(() => new KernelName(SiemensKernelType.Body, 'r', 100));
         Assert.Throws<ArgumentOutOfRangeException>(() => new KernelName(SiemensKernelType.Body, 'r', 40, 'F'));

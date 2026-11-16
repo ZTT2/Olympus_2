@@ -198,7 +198,7 @@ public static class KernelCalibrator
     /// <see cref="WireFocalSamples"/> Gaussian-weighted points over ±<see cref="WireFocalHalfRangeSigma"/> σ of the focal spot, all closer
     /// together at the isocentre than the wire is wide. (The projector's few sub-rays, 0.12–0.19 mm apart at the isocentre, alias a
     /// 0.1 mm wire: the wire falls between them and its MTF reads far below the unit's, which no kernel should be calibrated to; on extended
-    /// objects they match the continuous blur, AnalyticProjectorMtfTests.) Line integrals are averaged, the wire being thin. The wire sits
+    /// objects they match the continuous blur, AnalyticProjectorMtfPhysicsTests.) Line integrals are averaged, the wire being thin. The wire sits
     /// on the rotation axis, so every view is the same.
     /// </summary>
     public static Sinogram WireSinogram(SystemMtf system)

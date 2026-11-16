@@ -3,11 +3,12 @@ using Olympus.Simulation.Compute;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
 using Olympus.Simulation.Pipeline;
 
 namespace Olympus.Simulation.Tests;
 
-/// <summary>Shared set-up and image measurements of <see cref="Phase5ValidationPhysicsTests"/>.</summary>
+/// <summary>Shared set-up and image measurements of <see cref="Phase5ValidationPhysicsTests"/> (the internal ones are also used by <see cref="SiemensKernelRealismPhysicsTests"/>).</summary>
 public partial class Phase5ValidationPhysicsTests
 {
     private static readonly string Report = Path.Combine(Path.GetTempPath(), "olympus-phase5-report.txt");
@@ -29,28 +30,29 @@ public partial class Phase5ValidationPhysicsTests
     /// <summary>The reference: noise-free, scatter-free polyenergetic Realistic reconstruction with the ideal water correction (and the bone correction).</summary>
     private static SimulationRecipe ReferenceRecipe => SimulationRecipe.Realistic with { Scatter = ScatterModel.Off, QuantumNoise = false };
 
-    private static CtAcquisitionRequest Request(double kv, double[] slicesZMm, SimulationRecipe recipe, double mAs = PresetMAs, FbpKernel? kernel = null, ulong seed = 1) => new()
+    internal static CtAcquisitionRequest Request(double kv, double[] slicesZMm, SimulationRecipe recipe, double mAs = PresetMAs, IReconKernel? kernel = null, ulong seed = 1,
+        double sliceMm = PresetSliceMm, double fieldOfViewMm = PresetFovMm) => new()
     {
         Phantom = Acr,
         Unit = CtTestHelpers.Unit,
         Kv = kv,
         MAs = mAs,
         SliceZMm = slicesZMm,
-        SliceThicknessMm = PresetSliceMm,
+        SliceThicknessMm = sliceMm,
         Recipe = recipe,
         Kernel = kernel ?? FbpKernel.Standard,
-        FieldOfViewMm = PresetFovMm,
+        FieldOfViewMm = fieldOfViewMm,
         Seed = seed,
     };
 
-    private static CtImageVolume Run(CtAcquisitionRequest r, out SimulationFingerprint fingerprint)
+    internal static CtImageVolume Run(CtAcquisitionRequest r, out SimulationFingerprint fingerprint)
     {
         CtAcquisitionResult result = Shared.Run(r, null, TestContext.Current.CancellationToken);
         fingerprint = result.Fingerprint;
         return result.Volume;
     }
 
-    private static CtImageVolume Run(CtAcquisitionRequest r) => Run(r, out _);
+    internal static CtImageVolume Run(CtAcquisitionRequest r) => Run(r, out _);
 
     private static double X(CtImageVolume v, int col) => v.FirstPixelCentreMm.X + col * v.PixelSpacingMm;
 
@@ -63,7 +65,7 @@ public partial class Phase5ValidationPhysicsTests
     }
 
     /// <summary>Mean and SD of the pixels of slice z whose centre lies within <paramref name="radiusMm"/> of (x, y).</summary>
-    private static (double Mean, double Sd) Roi(CtImageVolume v, double z, double x, double y, double radiusMm)
+    internal static (double Mean, double Sd) Roi(CtImageVolume v, double z, double x, double y, double radiusMm)
     {
         int s = SliceAt(v, z);
         double sum = 0, sum2 = 0;
@@ -84,7 +86,7 @@ public partial class Phase5ValidationPhysicsTests
     }
 
     /// <summary>SD of the pixel-wise difference <paramref name="a"/> − <paramref name="b"/> within <paramref name="radiusMm"/> of the centre of slice z (with b the noise-free twin of a: a's noise without the image's structure).</summary>
-    private static double DifferenceSd(CtImageVolume a, CtImageVolume b, double z, double radiusMm)
+    internal static double DifferenceSd(CtImageVolume a, CtImageVolume b, double z, double radiusMm)
     {
         int s = SliceAt(a, z), t = SliceAt(b, z);
         var d = new List<double>();
@@ -150,7 +152,7 @@ public partial class Phase5ValidationPhysicsTests
     /// of a uniform region of the same image (and it is not aliased, <see cref="AliasToleranceLpPerCm"/>). The Rose criterion asks for a
     /// signal of about 3–5 noise SD; 3 is used because the noise is the single-pixel SD while the amplitude is averaged along the bars.
     /// </summary>
-    private const double RoseFactor = 3.0;
+    internal const double RoseFactor = 3.0;
 
     /// <summary>A pattern is aliased when the dominant frequency of its profile differs from its own by more than this, lp/cm (half the 1 lp/cm step between neighbouring patterns).</summary>
     private const double AliasToleranceLpPerCm = 0.5;
@@ -166,7 +168,7 @@ public partial class Phase5ValidationPhysicsTests
     private sealed record BarPattern(double LpPerCm, double CentreX, double CentreY, double DirX, double DirY);
 
     /// <summary>One bar pattern's measurement: bar–gap amplitude (HU), the profile's dominant frequency (lp/cm), the noise SD it is judged against and the verdict.</summary>
-    private sealed record BarVisibility(double LpPerCm, double AmplitudeHu, double MeasuredLpPerCm, double NoiseSdHu)
+    internal sealed record BarVisibility(double LpPerCm, double AmplitudeHu, double MeasuredLpPerCm, double NoiseSdHu)
     {
         public bool Aliased => Math.Abs(MeasuredLpPerCm - LpPerCm) > AliasToleranceLpPerCm;
 
@@ -188,7 +190,7 @@ public partial class Phase5ValidationPhysicsTests
     /// centres from the generator's layout, bar i at (i − (n − 1)/2)·2w), and the profile's dominant frequency (Hann-windowed amplitude
     /// spectrum scanned from 1 to 20 lp/cm); <paramref name="noiseSdHu"/> is the pixel noise SD of a uniform region of the same image.
     /// </summary>
-    private static List<BarVisibility> Bars(CtImageVolume v, double z, double noiseSdHu)
+    internal static List<BarVisibility> Bars(CtImageVolume v, double z, double noiseSdHu)
     {
         var result = new List<BarVisibility>();
         int n = (int)Math.Round(2 * BarHalfWindowMm / BarStepMm) + 1, across = (int)Math.Round(2 * BarHalfHeightMm / BarStepMm) + 1;
@@ -241,7 +243,7 @@ public partial class Phase5ValidationPhysicsTests
     }
 
     /// <summary>Limiting resolution: the highest frequency below which every pattern is visible (<see cref="BarVisibility.Visible"/>), lp/cm (0 if none).</summary>
-    private static double Limiting(List<BarVisibility> bars)
+    internal static double Limiting(List<BarVisibility> bars)
     {
         double limit = 0;
         foreach (BarVisibility b in bars.OrderBy(x => x.LpPerCm))

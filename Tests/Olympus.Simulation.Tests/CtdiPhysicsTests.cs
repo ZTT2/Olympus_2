@@ -51,7 +51,7 @@ public class CtdiPhysicsTests
 
     /// <summary>
     /// Diagnostic (no assertion): the same measurements with both bowties' caps set to 6, 12 and 18 mm, to show how the periphery/centre
-    /// ratio follows the cap (the Phase 5 retune chose the caps from this trend; see UnitRetuneDiagnosticTests).
+    /// ratio follows the cap (the Phase 5 retune chose the caps from this trend; see UnitRetuneDiagnosticPhysicsTests).
     /// </summary>
     [Fact(Explicit = true)]
     public void Diagnostic_periphery_to_centre_against_the_bowtie_cap()

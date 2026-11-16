@@ -42,7 +42,7 @@
     { "name": "lung", "form": "butterworth", "order": 3, "bump": 0.6 },
     { "name": "quantitative", "form": "gaussian", "order": 0, "bump": 0 }
   ],
-  "olderNamesSource": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): each older kernel's visual-resolution band rho10; mapped nominal against nominal (table rho50 x the shape's own MTF10/MTF50 ratio inside the band, whole indices only). Iterative letters I, J, Q, V map through their FBP twins B, H, D, U.",
+  "olderNamesSource": "Siemens VA40 kernel descriptions (Wallschlaeger, 2010/2011): each older kernel's visual-resolution band rho10; mapped nominal against nominal (table rho50 x the shape's own MTF10/MTF50 ratio inside the band, whole indices only). B60 ('sharp', 9.6-10.2 lp/cm) is mapped by the same rule, the whole index whose nominal rho10 lies closest to the band centre (Br50: 9.83). The older kernels with no band of their own take their twin's index (step 5.7d2): B41, H31 and H41 (VA40: same sharpness as B40, H30, H40, finer noise) the fine-noise sub-type at their regular twin's index (B40 -> 41, H30 -> 39, H40 -> 41); D30 (VA40: dual-energy kernels have no edge overshoot) the quantitative shape at B30's index; B80 (VA40: B40 with high-contrast enhancement) the lung shape at B40's index. Iterative letters I, J, Q, V map through their FBP twins B, H, D, U.",
   "olderNames": [
     { "older": "B20", "current": "Br35" },
     { "older": "B30", "current": "Br38" },
@@ -50,6 +50,12 @@
     { "older": "B50", "current": "Br47" },
     { "older": "H30", "current": "Hr39" },
     { "older": "H40", "current": "Hr41" },
-    { "older": "B31", "current": "Bf37" }
+    { "older": "B31", "current": "Bf37" },
+    { "older": "B60", "current": "Br50" },
+    { "older": "B41", "current": "Bf41" },
+    { "older": "H31", "current": "Hf39" },
+    { "older": "H41", "current": "Hf41" },
+    { "older": "D30", "current": "Qr38" },
+    { "older": "B80", "current": "Bl41" }
   ]
 }

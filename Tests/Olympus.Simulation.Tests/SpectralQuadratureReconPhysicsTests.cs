@@ -10,7 +10,7 @@ namespace Olympus.Simulation.Tests;
 /// (water BHC, HU calibration on the water cylinder with the same spectrum handling, no noise) with the quadrature nodes and with the
 /// 1 keV sum agree within 0.5 HU at 80 and 140 kV. Results to %TEMP%/olympus-quadrature-recon-report.txt.
 /// </summary>
-public class SpectralQuadratureReconTests
+public class SpectralQuadratureReconPhysicsTests
 {
     private const double GateHu = 0.5;
     private const double InsertRoiMm = 6.0;
