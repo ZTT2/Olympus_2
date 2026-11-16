@@ -36,7 +36,21 @@ public sealed record SimulationDicomRequest(
     /// (plan step 5.7e), e.g. "Br69 limited to MTF50 7.5 of 8.7 lp/cm".
     /// </summary>
     public string? ImageComments { get; init; }
+
+    /// <summary>The iterative reconstruction (method, profile, strength) for the Olympus private block (plan step 5.9g); null for FBP and OS-SART.</summary>
+    public SimulationReconstructionInfo? Reconstruction { get; init; }
 }
+
+/// <summary>
+/// An iterative reconstruction as the Olympus private block records it (plan step 5.9g), in the block of the fingerprint (creator
+/// "OLYMPUS SIMULATION", group 0033) at the offsets Siemens uses in its own block, so the reader finds both the same way: the profile at
+/// (0033,xx11) (LO, "SAFIRE-style", what the corner shows, as Siemens' "SAFIRE2"), the method family at (0033,xx12) (LO) and the strength
+/// at (0033,xx43) (UL). ASCII.
+/// </summary>
+/// <param name="Method">The method family, e.g. "Siemens-style iterative".</param>
+/// <param name="Profile">The profile's display name, e.g. "SAFIRE-style".</param>
+/// <param name="Strength">Strength 1–5.</param>
+public sealed record SimulationReconstructionInfo(string Method, string Profile, int Strength);
 
 /// <summary>
 /// Dose and acquisition fields of a simulated series, each written only when set: CTDIvol (0018,9345) with its CTDI Phantom Type Code
@@ -108,6 +122,15 @@ public static class DicomSimulationWriter
     /// <summary>The fingerprint JSON element, in private block (0033,10xx).</summary>
     public static readonly DicomTag FingerprintTag = new(0x0033, 0x1001);
 
+    /// <summary>The iterative profile shown in the corner, e.g. "SAFIRE-style" (LO; Siemens' method offset 0x11 in its block).</summary>
+    public static readonly DicomTag ReconstructionProfileTag = new(0x0033, 0x1011);
+
+    /// <summary>The iterative method family (LO).</summary>
+    public static readonly DicomTag ReconstructionMethodTag = new(0x0033, 0x1012);
+
+    /// <summary>The iterative strength (UL; Siemens' strength offset 0x43 in its block).</summary>
+    public static readonly DicomTag ReconstructionStrengthTag = new(0x0033, 0x1043);
+
     private const string CtImageStorage = "1.2.840.10008.5.1.4.1.1.2";
     private const int GlyphRows = 7, GlyphColumns = 5, GlyphPitch = 6;
     private const ushort Saturated = ushort.MaxValue;
@@ -177,10 +200,16 @@ public static class DicomSimulationWriter
         if (!IsAscii(r.Kernel) || r.Kernel.Length > MaxShortStringLength)
             throw new ArgumentException($"The kernel name must be ASCII and at most {MaxShortStringLength} characters (SH): {r.Kernel}", nameof(r));
         if (r.ImageComments is { } comments && !IsAscii(comments)) throw new ArgumentException("Image Comments must be ASCII: " + comments, nameof(r));
+        if (r.Reconstruction is { } recon && (!IsAscii(recon.Profile) || !IsAscii(recon.Method) || recon.Profile.Length > MaxLongStringLength
+            || recon.Method.Length > MaxLongStringLength || recon.Strength is < 1 or > 5))
+            throw new ArgumentException($"The reconstruction must be ASCII (at most {MaxLongStringLength} characters, LO) with a strength 1-5: {recon}", nameof(r));
     }
 
     /// <summary>Longest Short String (SH) value, characters (PS3.5 6.2): Convolution Kernel is SH.</summary>
     private const int MaxShortStringLength = 16;
+
+    /// <summary>Longest Long String (LO) value, characters (PS3.5 6.2).</summary>
+    private const int MaxLongStringLength = 64;
 
     private static bool IsAscii(string? s) => s is null || s.All(c => c is >= ' ' and <= '~');
 
@@ -248,6 +277,12 @@ public static class DicomSimulationWriter
         ds.Add(new DicomSequence(DicomTag.ContributingEquipmentSequence, ContributingEquipment(whenUtc)));
         ds.Add(new DicomLongString(new DicomTag(0x0033, 0x0010), PrivateBlockCreator));
         ds.Add(new DicomUnlimitedText(FingerprintTag, r.FingerprintJson ?? string.Empty));
+        if (r.Reconstruction is { } recon)
+        {
+            ds.Add(new DicomLongString(ReconstructionProfileTag, recon.Profile));
+            ds.Add(new DicomLongString(ReconstructionMethodTag, recon.Method));
+            ds.Add(new DicomUnsignedLong(ReconstructionStrengthTag, (uint)recon.Strength));
+        }
 
         AddPixels(ds, v, slice);
         return ds;

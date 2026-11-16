@@ -110,11 +110,57 @@ public sealed class BoneBeamHardeningCorrection
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(waterCorrected);
+        Sinogram? boneMm = BoneLengths(firstPassMu, grid, geometry, waterCorrected.RowZMm, calibration, cancellationToken);
+        return boneMm is null ? null : Apply(waterCorrected, boneMm, cancellationToken);
+    }
+
+    /// <summary>
+    /// Each ray's bone length L_b, mm, for sinogram rows at <paramref name="rowsZMm"/>: the forward projection of the first pass's
+    /// bone-equivalent fraction (see the type); null when no pixel reaches the threshold.
+    /// </summary>
+    public Sinogram? BoneLengths(float[] firstPassMu, ReconstructionGrid grid, FanBeamGeometry geometry, IReadOnlyList<double> rowsZMm, HuCalibration calibration,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(firstPassMu);
         ArgumentNullException.ThrowIfNull(calibration);
         float[] fraction = BoneFraction(firstPassMu, calibration);
         if (Array.TrueForAll(fraction, f => f == 0f)) return null;
-        Sinogram boneMm = ImageForwardProjector.Project(fraction, grid, geometry, waterCorrected.RowZMm, _maxThreads, cancellationToken);
+        return ImageForwardProjector.Project(fraction, grid, geometry, rowsZMm, _maxThreads, cancellationToken);
+    }
+
+    /// <summary>
+    /// The ray variances after the correction p = p_w + Δ(p_w, L_b) (5B review finding 5): (1 + ∂Δ/∂p_w)²·Var(p_w) at the noise-free
+    /// water-corrected <paramref name="waterCorrectedMean"/>, L_b (<paramref name="boneMm"/>, from the first pass) not following the ray's
+    /// own noise. The gain is 1.02–1.07 on rays through 5–20 mm of bone (central channel, 120 kV), so the iterative noise map folds it.
+    /// </summary>
+    public Sinogram FoldVariance(Sinogram variance, Sinogram waterCorrectedMean, Sinogram boneMm)
+    {
+        ArgumentNullException.ThrowIfNull(variance);
+        ArgumentNullException.ThrowIfNull(waterCorrectedMean);
+        ArgumentNullException.ThrowIfNull(boneMm);
+        if (variance.Values.Length != waterCorrectedMean.Values.Length || variance.Values.Length != boneMm.Values.Length || variance.Channels != boneMm.Channels)
+            throw new ArgumentException("Variance, mean and bone lengths must have the same layout.", nameof(boneMm));
+        Sinogram folded = variance.Clone();
+        int channels = variance.Channels;
+        for (long i = 0; i < folded.Values.Length; i++)
+        {
+            float lb = boneMm.Values[i];
+            if (!(lb > 0f)) continue;
+            double gain = 1.0 + Slope(_coefficients[(int)(i % channels)], waterCorrectedMean.Values[i], lb);
+            folded.Values[i] = (float)(variance.Values[i] * gain * gain);
+        }
+        return folded;
+    }
+
+    /// <summary>∂Δ/∂p_w of <paramref name="channel"/> at <paramref name="pw"/> and <paramref name="boneMm"/> mm of bone (0 without bone).</summary>
+    public double CorrectionSlope(int channel, double pw, double boneMm) => boneMm > 0.0 ? Slope(_coefficients[channel], pw, boneMm) : 0.0;
+
+    /// <summary>The bone-corrected copy of <paramref name="waterCorrected"/> for the rays' bone lengths <paramref name="boneMm"/> (<see cref="BoneLengths"/>).</summary>
+    public Sinogram Apply(Sinogram waterCorrected, Sinogram boneMm, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(waterCorrected);
+        ArgumentNullException.ThrowIfNull(boneMm);
+        if (boneMm.Values.Length != waterCorrected.Values.Length) throw new ArgumentException("One bone length per ray.", nameof(boneMm));
         Sinogram output = waterCorrected.Clone();
         int channels = waterCorrected.Channels;
         var po = new ParallelOptions { MaxDegreeOfParallelism = Threads(_maxThreads), CancellationToken = cancellationToken };
@@ -168,6 +214,24 @@ public sealed class BoneBeamHardeningCorrection
         double s = 0.0;
         for (int k = 0; k < Terms; k++) s += coef[k] * phi[k];
         return s;
+    }
+
+    /// <summary>∂/∂p_w of <see cref="Evaluate"/>: each term b^i·x^j gives j·b^i·x^(j−1)/<see cref="ProjectionScale"/> (x = p_w/5).</summary>
+    private static double Slope(double[] coef, double pw, double lb)
+    {
+        double b = lb / BoneScaleMm, x = pw / ProjectionScale, bi = b, s = 0.0;
+        int k = 0;
+        for (int i = 1; i <= Degree + 1; i++, bi *= b)
+        {
+            double xPower = 1.0; // x^(j−1) for the term of power j
+            for (int j = 0; j + i - 1 <= Degree; j++, k++)
+            {
+                if (j == 0) continue;
+                s += coef[k] * j * bi * xPower;
+                xPower *= x;
+            }
+        }
+        return s / ProjectionScale;
     }
 
     /// <summary>Least-squares coefficients by the normal equations (Gaussian elimination with partial pivoting; the basis is scaled to O(1)).</summary>

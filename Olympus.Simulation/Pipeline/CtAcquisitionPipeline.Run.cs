@@ -34,9 +34,14 @@ public sealed partial class CtAcquisitionPipeline
             FanBeamGeometry u = FanBeamGeometry.FromUnit(request.Unit);
             Geometry = new FanBeamGeometry(u.SourceToIsocentreMm, u.SourceToDetectorMm, u.Channels, u.ChannelPitchRad, u.QuarterDetectorOffset,
                 request.Recipe.Views, u.FocalSpotFwhmMm, u.DetectorApertureMm);
-            SlicesZMm = request.ReconstructedSlicesZMm.ToArray();
+            OutputSlicesZMm = request.ReconstructedSlicesZMm.ToArray();
             if (request.SliceThicknessMm is { } t && !(t > 0.0)) throw new ArgumentOutOfRangeException(nameof(request), t, "Slice thickness must be positive (mm).");
-            SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
+            OutputSliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
+            // ADMIRE-style (3D) projects and adds noise to 1.25 mm sub-slices and combines them into the slices after reconstruction (5.9b3).
+            SubSlicesPerSlice = UsesSubSlices(request.Recipe) ? IterativeSubSlicesPerSlice(OutputSliceThicknessMm) : 1;
+            SliceThicknessMm = OutputSliceThicknessMm / SubSlicesPerSlice;
+            SlicesZMm = SubSlicesPerSlice == 1 ? OutputSlicesZMm
+                : OutputSlicesZMm.SelectMany(z => Enumerable.Range(0, SubSlicesPerSlice).Select(k => z + (k - (SubSlicesPerSlice - 1) / 2.0) * SliceThicknessMm)).ToArray();
             Grid = ct.AntiScatterGrid ? AntiScatterGrid.GenericCt(u.SourceToDetectorMm * u.ChannelPitchRad) : null;
             Rows = ct.Detector.Rows;
             RowWidthMm = ct.Detector.RowWidthAtIsocentreMm;
@@ -52,10 +57,20 @@ public sealed partial class CtAcquisitionPipeline
 
         public FanBeamGeometry Geometry { get; }
 
+        /// <summary>The projected rows' centres, mm: the reconstructed slices', or ADMIRE-style's sub-slices' (<see cref="SubSlicesPerSlice"/>).</summary>
         public double[] SlicesZMm { get; }
 
-        /// <summary>Reconstructed slice thickness, mm.</summary>
+        /// <summary>The projected rows' thickness (the noise's counts), mm: the slice thickness, or ADMIRE-style's sub-slice thickness.</summary>
         public double SliceThicknessMm { get; }
+
+        /// <summary>The reconstructed slices' centres, mm.</summary>
+        public double[] OutputSlicesZMm { get; }
+
+        /// <summary>Reconstructed slice thickness, mm.</summary>
+        public double OutputSliceThicknessMm { get; }
+
+        /// <summary>Projected rows per reconstructed slice: 1, or ADMIRE-style's sub-slices.</summary>
+        public int SubSlicesPerSlice { get; }
 
         /// <summary>The unit's anti-scatter grid (none when the unit has none).</summary>
         public AntiScatterGrid? Grid { get; }
@@ -144,10 +159,11 @@ public sealed partial class CtAcquisitionPipeline
             Kv = Request.Kv,
             MAs = Request.MAs,
             Kernel = Request.Kernel.Name,
-            SlicesZMm = SlicesZMm,
+            SlicesZMm = OutputSlicesZMm,
             Stages = _stages.ToArray(),
             Scatter = ScatterFingerprint(),
             ReconKernel = KernelFingerprint(),
+            Iterative = Iterative,
         };
 
         public void Report(int index, double fraction) =>

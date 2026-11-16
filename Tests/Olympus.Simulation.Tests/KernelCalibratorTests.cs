@@ -182,35 +182,6 @@ public class KernelCalibratorTests
         Assert.Equal("Br40f-style", f.Fingerprint.ReconKernel.Name);
     }
 
-    /// <summary>A stage cache that keeps what the disk cache writes as stage files only as those bytes (a restart's view of the cache).</summary>
-    private sealed class StageFileCache : IStageCache
-    {
-        private readonly Dictionary<string, object> _items = new(StringComparer.Ordinal);
-
-        public bool TryGet(string key, out object? value)
-        {
-            if (!_items.TryGetValue(key, out object? v))
-            {
-                value = null;
-                return false;
-            }
-            value = v is byte[] bytes ? Olympus.Simulation.Io.StageResultFormat.Read(new MemoryStream(bytes)) : v;
-            return true;
-        }
-
-        public void Set(string key, object value)
-        {
-            if (!Olympus.Simulation.Io.StageResultFormat.Supports(value))
-            {
-                _items[key] = value;
-                return;
-            }
-            using var stream = new MemoryStream();
-            Olympus.Simulation.Io.StageResultFormat.Write(stream, value);
-            _items[key] = stream.ToArray();
-        }
-    }
-
     [Fact]
     public void The_calibration_survives_the_stage_files_and_a_cached_reconstruction_does_not_redo_it()
     {

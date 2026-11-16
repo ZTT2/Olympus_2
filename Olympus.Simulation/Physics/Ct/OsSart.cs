@@ -7,6 +7,10 @@ public enum ReconstructionMethod
     Fbp,
     /// <summary>Ordered-subset SART (<see cref="OsSart"/>), optionally with total-variation smoothing.</summary>
     OsSart,
+    /// <summary>The Siemens-style iterative engine, SAFIRE-style profile (<see cref="SiemensStyleIr"/>), with the request's Siemens-style kernel.</summary>
+    SafireStyle,
+    /// <summary>The Siemens-style iterative engine, ADMIRE-style profile (<see cref="SiemensStyleIr.ReconstructAdmireMu"/>), with the request's Siemens-style kernel.</summary>
+    AdmireStyle,
 }
 
 /// <summary>

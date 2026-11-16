@@ -28,6 +28,8 @@
         <ProjectReference Include="..\..\Olympus.Simulation.Gpu\Olympus.Simulation.Gpu.csproj" />
         <!-- The cross-section generator (a tool, not part of the app): tested for byte-for-byte determinism on a small fixture. -->
         <ProjectReference Include="..\..\tools\XsecGen\XsecGen.csproj" />
+        <!-- The iterative strength calibration generator: its table is regenerated in the tests (5.9c). -->
+        <ProjectReference Include="..\..\tools\IrStrengthCal\IrStrengthCal.csproj" />
     </ItemGroup>
 
     <ItemGroup>

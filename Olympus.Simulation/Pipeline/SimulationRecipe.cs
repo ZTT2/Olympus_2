@@ -65,12 +65,21 @@ public sealed record SimulationRecipe(string Name, int Matrix, int Views, bool C
     /// <summary>OS-SART subsets, iterations, relaxation and TV settings (used when <see cref="Method"/> is <see cref="ReconstructionMethod.OsSart"/>).</summary>
     public OsSartSettings OsSart { get; init; } = OsSartSettings.Default;
 
+    /// <summary>The iterative strength 1–5 (used when <see cref="Method"/> is SAFIRE-style or ADMIRE-style; default 3, Siemens' default).</summary>
+    public int IrStrength { get; init; } = SiemensStyleIrSettings.DefaultStrength;
+
+    /// <summary>
+    /// True to run both iterative profiles on SAFIRE-style's 2D path, slice by slice, with no thin sub-slice stack (addendum §2.6: Preview,
+    /// labelled "IR preview (2D)"); Preview sets it.
+    /// </summary>
+    public bool IterativeIn2D { get; init; }
+
     /// <summary>
     /// Preview: 256², 360 views, central slice, 3 × 3 sub-rays, spectral quadrature, water BHC, no scatter, quantum noise; the slice from
     /// its centre row only (<see cref="SliceProfileSamples"/> = 1: a slice through the ACR ramps would otherwise cast 8 rows and miss the
     /// 2 s budget).
     /// </summary>
-    public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, ScatterModel.Off, true) { SliceProfileSamples = 1 };
+    public static SimulationRecipe Preview { get; } = new("Preview", 256, 360, true, 3, 3, true, true, ScatterModel.Off, true) { SliceProfileSamples = 1, IterativeIn2D = true };
 
     /// <summary>
     /// Realistic: 512², 1000 views, every requested slice, 5 × 5 sub-rays, spectral quadrature (step 5.6: the ACR inserts within

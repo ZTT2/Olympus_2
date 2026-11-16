@@ -119,6 +119,71 @@ public sealed record ReconKernelFingerprint
 }
 
 /// <summary>
+/// The Siemens-style iterative reconstruction of a run (plan step 5.9g): method and profile, strength, the I-kernel's cache key, the loop
+/// counts, β_s and κ, the pixel size, the strength table and how it applied to the unit, and what the strength's noise ratio is against.
+/// </summary>
+public sealed record IterativeFingerprint
+{
+    /// <summary>The method family, <see cref="Physics.Ct.SiemensStyleIrNames.MethodFamily"/>.</summary>
+    public required string Method { get; init; }
+
+    /// <summary>The profile's display name, "SAFIRE-style" or "ADMIRE-style".</summary>
+    public required string Profile { get; init; }
+
+    /// <summary>Strength 1–5.</summary>
+    public required int Strength { get; init; }
+
+    /// <summary>The I-kernel's cache key (the engine window's key, pixel size, bin spacing and Nr).</summary>
+    public required string IKernelKey { get; init; }
+
+    /// <summary>Raw-data loops Nr.</summary>
+    public required int RawLoops { get; init; }
+
+    /// <summary>Image loops Ni in total.</summary>
+    public required int ImageLoops { get; init; }
+
+    /// <summary>Prior weight β_s.</summary>
+    public required double PriorWeight { get; init; }
+
+    /// <summary>κ in use.</summary>
+    public required double Kappa { get; init; }
+
+    /// <summary>Pixel size of the reconstruction, mm.</summary>
+    public required double PixelMm { get; init; }
+
+    /// <summary>The strength table, key@version (e.g. "ir-strength@1").</summary>
+    public required string StrengthTable { get; init; }
+
+    /// <summary>True when the table was calibrated on this unit's blur; false when the one-point water check scaled κ (<see cref="KappaScale"/>).</summary>
+    public required bool TableCalibratedForUnit { get; init; }
+
+    /// <summary>The water check's κ scale (1 on a calibrated unit).</summary>
+    public double KappaScale { get; init; } = 1.0;
+
+    /// <summary>ADMIRE-style: sub-slices averaged into each slice (1 for SAFIRE-style).</summary>
+    public int SubSlicesPerSlice { get; init; } = 1;
+
+    /// <summary>What the strength's noise ratio is against, e.g. "FBP with Br48 limited to 0.7 mm pixels (MTF50 4.6 lp/cm)".</summary>
+    public required string NoiseRatioBasis { get; init; }
+
+    /// <summary>The note when the engine ran the kernel limited to the pixel Nyquist frequency; null otherwise.</summary>
+    public string? LimitedNote { get; init; }
+
+    /// <summary>The series description, e.g. "Br40 S3 SAFIRE-style" (<see cref="Physics.Ct.SiemensStyleIrNames.SeriesSuffix"/>).</summary>
+    public required string SeriesDescription { get; init; }
+
+    /// <summary>True when the recipe ran SAFIRE-style's 2D path for either profile (Preview: "IR preview (2D)").</summary>
+    public bool Preview2D { get; init; }
+
+    /// <summary>
+    /// When the water check set the strength on the unit the table was made on (a pixel outside the table, a documented kernel-and-pixel
+    /// deviation or an ADMIRE-style slice thickness other than 5 mm), the note saying so, e.g. "Strength set by a water check for this kernel
+    /// and pixel size" (for Details; <see cref="Physics.Ct.IrStrengthCalibration.CheckNote"/>); null otherwise.
+    /// </summary>
+    public string? StrengthNote { get; init; }
+}
+
+/// <summary>
 /// The fingerprint of one simulated acquisition, built as the stages run: every input that determines the result plus the platform
 /// it ran on, serialised as JSON (<see cref="ToJson"/>).
 /// </summary>
@@ -165,6 +230,9 @@ public sealed record SimulationFingerprint
 
     /// <summary>The reconstruction kernel and, for a Siemens-style kernel, its calibration (null for OS-SART and outside the pipeline).</summary>
     public ReconKernelFingerprint? ReconKernel { get; init; }
+
+    /// <summary>The Siemens-style iterative reconstruction (null for FBP, OS-SART and outside the pipeline).</summary>
+    public IterativeFingerprint? Iterative { get; init; }
 
     /// <summary>System.Numerics.Vector&lt;float&gt;.Count on this machine (SIMD width).</summary>
     public int VectorFloatCount { get; init; } = Vector<float>.Count;

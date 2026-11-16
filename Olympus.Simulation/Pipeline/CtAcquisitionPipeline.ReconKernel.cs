@@ -35,7 +35,7 @@ public sealed partial class CtAcquisitionPipeline
 
     private static bool UsesSiemensStyleKernel(RunContext run, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SiemensStyleKernel? kernel)
     {
-        kernel = run.Request.Recipe.Method == ReconstructionMethod.Fbp ? run.Request.Kernel as SiemensStyleKernel : null;
+        kernel = run.Request.Recipe.Method != ReconstructionMethod.OsSart ? run.Request.Kernel as SiemensStyleKernel : null; // FBP and the iterative methods
         return kernel is not null;
     }
 
@@ -86,7 +86,7 @@ public sealed partial class CtAcquisitionPipeline
         /// <summary>The kernel part of the fingerprint (null for OS-SART, which uses no kernel).</summary>
         public ReconKernelFingerprint? KernelFingerprint()
         {
-            if (Request.Recipe.Method != ReconstructionMethod.Fbp) return null;
+            if (Request.Recipe.Method == ReconstructionMethod.OsSart) return null;
             // the calibration may be a cached one made for the same kernel in another scan mode (its key ignores the mode letter): the
             // name and key text are the request's
             if (ReconKernelCalibration is { } c && Request.Kernel is SiemensStyleKernel requested)

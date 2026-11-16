@@ -56,6 +56,16 @@ public sealed class ParallelSinogram
 
     /// <summary>An all-zero sinogram with the same layout.</summary>
     public ParallelSinogram EmptyLike() => new(RowZMm, Views, Bins, BinSpacingMm, FirstAngleRad);
+
+    /// <summary>A copy of the <paramref name="count"/> rows from row <paramref name="first"/> (their z kept).</summary>
+    public ParallelSinogram Rows(int first, int count)
+    {
+        if (first < 0 || count < 1 || first + count > RowZMm.Count) throw new ArgumentOutOfRangeException(nameof(count), count, "The rows must lie inside the sinogram.");
+        var part = new ParallelSinogram(RowZMm.Skip(first).Take(count).ToArray(), Views, Bins, BinSpacingMm, FirstAngleRad);
+        long rowLength = (long)Views * Bins;
+        Array.Copy(Values, first * rowLength, part.Values, 0, count * rowLength);
+        return part;
+    }
 }
 
 /// <summary>

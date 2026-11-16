@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Generates Olympus.Simulation/Resources/kernels/ir-strength.json: the iterative strength calibration (plan step 5.9c). Not part of the app. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Olympus.Tools.IrStrengthCal</RootNamespace>
+        <AssemblyName>IrStrengthCal</AssemblyName>
+        <IsPackable>false</IsPackable>
+        <ServerGarbageCollection>true</ServerGarbageCollection>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The regeneration tests run the generator through its internal entry points. -->
+        <InternalsVisibleTo Include="Olympus.Simulation.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Olympus.Simulation\Olympus.Simulation.csproj" />
+    </ItemGroup>
+</Project>

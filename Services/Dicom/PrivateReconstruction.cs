@@ -11,7 +11,7 @@ namespace Olympus_2.Services.Dicom;
 /// The reconstruction method and strength a scanner records in a private block (Siemens: "SAFIRE2" and 3), shown as the technique
 /// value <see cref="TechniqueName"/> ("SAFIRE2 3"). A block is found by its private creator and the elements by their offset in that
 /// block, in any block of the group, never by a fixed tag. Both header readers feed the same <see cref="Collector"/>, so they give the
-/// same value by construction. Siemens' block today; Olympus's own simulation block (plan step 5.9g) becomes a second <see cref="Source"/>.
+/// same value by construction. Two sources: Siemens' block and Olympus's own simulation block (plan step 5.9g, <see cref="Olympus"/>).
 /// </summary>
 internal static class PrivateReconstruction
 {
@@ -28,8 +28,15 @@ internal static class PrivateReconstruction
     /// </summary>
     public static readonly Source Siemens = new(0x0029, "SIEMENS CT EXAM IMAGE", 0x11, 0x43);
 
-    /// <summary>Every block the reader looks for.</summary>
-    public static readonly IReadOnlyList<Source> Sources = new[] { Siemens };
+    /// <summary>
+    /// Olympus's own simulation block (plan step 5.9g): (0033,xx11) the iterative profile (LO, e.g. "SAFIRE-style") and (0033,xx43) the
+    /// strength (UL) under <see cref="SimulationMarkers.PrivateCreator"/>, written by <see cref="DicomSimulationWriter"/> next to the
+    /// fingerprint at Siemens' offsets, so a simulated iterative image shows "SAFIRE-style 3" (step 5.9h, Olympus half).
+    /// </summary>
+    public static readonly Source Olympus = new(0x0033, SimulationMarkers.PrivateCreator, 0x11, 0x43);
+
+    /// <summary>Every block the reader looks for (Siemens' first: a file met with both gives Siemens' value).</summary>
+    public static readonly IReadOnlyList<Source> Sources = new[] { Siemens, Olympus };
 
     /// <summary>Highest element of a private creator slot, (gggg,00FF); block elements are above it.</summary>
     private const ushort LastCreatorElement = 0xFF;
