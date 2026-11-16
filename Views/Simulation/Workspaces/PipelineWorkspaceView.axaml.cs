@@ -15,8 +15,8 @@ namespace Olympus_2.Views.Simulation.Workspaces;
 /// </summary>
 public partial class PipelineWorkspaceView : UserControl
 {
-    /// <summary>The drawer's row of the workspace body (graph, canvas, splitter, drawer).</summary>
-    internal const int DrawerRowIndex = 3;
+    /// <summary>The drawer's row of the image column (image, splitter, drawer); the drawer sits under the image only.</summary>
+    internal const int DrawerRowIndex = 2;
 
     private PipelineWorkspaceViewModel? _vm;
     private GridLength _drawerHeight;
@@ -24,7 +24,7 @@ public partial class PipelineWorkspaceView : UserControl
     public PipelineWorkspaceView()
     {
         InitializeComponent();
-        _drawerHeight = WorkspaceBody.RowDefinitions[DrawerRowIndex].Height;
+        _drawerHeight = ImageAndDrawer.RowDefinitions[DrawerRowIndex].Height;
         Drawer.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty) SizeDrawerRow();
@@ -70,7 +70,7 @@ public partial class PipelineWorkspaceView : UserControl
 
     private void SizeDrawerRow()
     {
-        var row = WorkspaceBody.RowDefinitions[DrawerRowIndex];
+        var row = ImageAndDrawer.RowDefinitions[DrawerRowIndex];
         if (Drawer.IsVisible)
         {
             row.Height = _drawerHeight;

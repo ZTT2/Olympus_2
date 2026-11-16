@@ -49,10 +49,11 @@
                             </MultiBinding>
                         </Border.IsVisible>
                         <StackPanel Spacing="{DynamicResource SpaceSm}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Study.SetupLockText}" />
-                            </StackPanel>
+                            <!-- the lock note wraps in its column (a horizontal StackPanel would give it infinite width and clip it) -->
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                                <TextBlock x:Name="LockText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Study.SetupLockText}" />
+                            </Grid>
                             <Button x:Name="InspectorDuplicateToChange" Classes="Outline" HorizontalAlignment="Left" Command="{Binding Study.DuplicateCommand}"
                                     IsVisible="{Binding Study.ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
                                 <StackPanel Classes="ButtonContent">

@@ -213,4 +213,82 @@ public class StudyScreenLayoutTests
         }
         finally { window.Close(); }
     }
+
+    /// <summary>
+    /// The Pipeline inspector (lead check W1): beside the graph and the canvas at the workspace's full height (the drawer sits under the
+    /// image only), its scroll viewer ends inside the window, and the Reconstruct node's KernelPicker is whole across and reachable with
+    /// the inspector's own scroll bar, never cut off by the window. (The Siemens-style picker is taller than the inspector at both sizes,
+    /// so it scrolls at 2277 × 1280 too.)
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(2277.0, 1280.0)]
+    [InlineData(1366.0, 768.0)]
+    public async Task The_Pipeline_inspector_runs_the_full_height_and_scrolls_to_the_whole_KernelPicker(double width, double height)
+    {
+        using var db = TestDatabase.Create();
+        var (study, view, window) = Open(SimulationLayout.Pipeline, SimulatedStudyState.Draft, width, height);
+        using (study)
+        try
+        {
+            await StudyPreviewTests.PumpUntil(() => study.HasSetup, "the set-up did not load");
+            var pipeline = Assert.IsType<PipelineWorkspaceViewModel>(view.WorkspaceView!.DataContext);
+            pipeline.SelectedNode = pipeline.Nodes.Single(n => n.Stage == PipelineStage.Reconstruct);
+            pipeline.IsInspectorOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs();
+            var where = $"Pipeline at {width:0} × {height:0}";
+            var workspace = view.WorkspaceView!;
+            var column = BoundsIn(workspace.GetVisualDescendants().OfType<Panel>().Single(c => c.Name == "InspectorColumn"), window);
+            var drawer = BoundsIn(workspace.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "Drawer"), window);
+            var graph = BoundsIn(workspace.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "GraphPanel"), window);
+            Assert.True(column.Top <= graph.Top + 1, $"{where}: the inspector starts at {column.Top:0}, below the graph's top {graph.Top:0}");
+            Assert.True(column.Bottom >= drawer.Bottom - 1, $"{where}: the inspector ends at {column.Bottom:0}, above the drawer's bottom {drawer.Bottom:0}");
+            Assert.True(graph.Right <= column.Left + 0.5, $"{where}: the graph ({graph.Left:0}–{graph.Right:0}) runs under the inspector ({column.Left:0})");
+            Assert.True(drawer.Right <= column.Left + 0.5, $"{where}: the drawer ({drawer.Left:0}–{drawer.Right:0}) runs under the inspector ({column.Left:0})");
+
+            var scroll = workspace.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "InspectorScroll");
+            var viewportTop = scroll.TranslatePoint(default, window)!.Value.Y;
+            Assert.True(viewportTop + scroll.Viewport.Height <= height + 0.5, $"{where}: the inspector's scroll viewer ends at {viewportTop + scroll.Viewport.Height:0} of {height:0}");
+            var picker = workspace.GetVisualDescendants().OfType<KernelPicker>().Single(p => p.IsEffectivelyVisible);
+            var top = picker.TranslatePoint(default, scroll)!.Value.Y + scroll.Offset.Y;
+            var bottom = top + picker.Bounds.Height;
+            Assert.True(top >= -0.5 && bottom <= scroll.Extent.Height + 0.5,
+                $"{where}: the KernelPicker spans {top:0}–{bottom:0} outside the inspector's extent {scroll.Extent.Height:0}");
+            if (bottom > scroll.Viewport.Height + 0.5)
+                Assert.True(scroll.Extent.Height > scroll.Viewport.Height + 0.5 && scroll.VerticalScrollBarVisibility != Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                    $"{where}: the KernelPicker ({top:0}–{bottom:0}) runs past the {scroll.Viewport.Height:0} high inspector with no scrolling");
+            var left = picker.TranslatePoint(default, scroll)!.Value.X;
+            Assert.True(left >= -0.5 && left + picker.Bounds.Width <= scroll.Viewport.Width + 0.5,
+                $"{where}: the KernelPicker spans {left:0}–{left + picker.Bounds.Width:0} in a {scroll.Viewport.Width:0} wide inspector");
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>The acquired study's lock note in the Pipeline inspector wraps inside the inspector (lead check W1), never runs past it.</summary>
+    [AvaloniaTheory]
+    [InlineData(2277.0, 1280.0)]
+    [InlineData(1366.0, 768.0)]
+    public void The_Pipeline_inspector_wraps_the_acquired_banner(double width, double height)
+    {
+        using var db = TestDatabase.Create();
+        var (study, view, window) = Open(SimulationLayout.Pipeline, SimulatedStudyState.Complete, width, height);
+        using (study)
+        try
+        {
+            var pipeline = Assert.IsType<PipelineWorkspaceViewModel>(view.WorkspaceView!.DataContext);
+            pipeline.SelectedNode = pipeline.Nodes.Single(n => n.Stage == PipelineStage.Technique);
+            pipeline.IsInspectorOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs();
+            var workspace = view.WorkspaceView!;
+            var scroll = workspace.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "InspectorScroll");
+            var text = workspace.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "LockText");
+            Assert.True(text.IsEffectivelyVisible, "the lock note is not shown for an acquired study");
+            var left = text.TranslatePoint(default, scroll)!.Value.X;
+            Assert.True(left >= -0.5 && left + text.Bounds.Width <= scroll.Viewport.Width + 0.5,
+                $"\"{text.Text}\" spans {left:0}–{left + text.Bounds.Width:0} in a {scroll.Viewport.Width:0} wide inspector");
+            Assert.True(text.TextLayout.Width <= text.Bounds.Width + 1, $"\"{text.Text}\" needs {text.TextLayout.Width:0} px in a {text.Bounds.Width:0} px box");
+        }
+        finally { window.Close(); }
+    }
 }
