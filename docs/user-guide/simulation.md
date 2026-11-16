@@ -72,7 +72,9 @@ browser on the left lists your studies (click one to open it in place).
 
 Set-up has the sections **Technique** (scan preset, tube voltage, tube current-time product, rotation time, bowtie filter),
 **Geometry** (slices), **Detector**, **Physics**, **Placement** (where the phantom sits) and **Default reconstruction** (the
-kernel). Changes are saved as you make them.
+method, its strength and the kernel). Changes are saved as you make them. A scan preset sets the default reconstruction too: the
+presets follow Siemens go.Top protocols and reconstruct SAFIRE-style at the protocol's strength (2 for adult head, 3 otherwise; the
+method is assumed, so check your protocol).
 
 - **Quality:** **Preview** is fast and approximate (no scatter, one slice); **Realistic** is full physics.
 - **Scatter** (Realistic only): **Monte Carlo** is the most faithful and the slowest, **Kernel** a fast approximate model,
@@ -89,7 +91,11 @@ Set-up can be changed only in Draft. While a study runs it says "Cancel to chang
 
 **Preview Image** (Ctrl+P) makes a fast, approximate slice of the set-up in about 2 s, in the preview pane beside the
 viewer. It is never stored. With **Auto Preview** ticked it runs again 600 ms after each change (saved for your account).
-The estimate gives the expected time, the size of the raw data, the processor it will use and CTDIvol.
+The estimate gives the expected time, the size of the raw data, the processor it will use and CTDIvol. With SAFIRE-style or
+ADMIRE-style the preview runs a quick 2D version and says **IR preview (2D)** under the image; with ADMIRE-style it adds "Preview
+shows ADMIRE-style in 2D. Its edge gains appear after Acquire." The estimate counts the iterative loops: SAFIRE-style adds about
+8 backprojections per slice, ADMIRE-style about 4 times that at 5 mm (more for thicker slices, since it works on 1.25 mm
+sub-slices).
 
 ## Acquire
 
@@ -101,13 +107,14 @@ viewer.
 
 ## Reconstruct
 
-**Reconstruct…** (Ctrl+R) makes another reconstruction of a Complete study from its raw data: choose the **Method** (FBP,
-or the iterative OS-SART with **Iterations**, **Subsets** and optional **Total-variation smoothing**; SAFIRE-style and
-ADMIRE-style are not offered yet, see "Iterative reconstruction" below), the **Kernel**, the
+**Reconstruct…** (Ctrl+R) makes another reconstruction of a Complete study from its raw data: choose the **Method** (FBP;
+the iterative OS-SART with **Iterations**, **Subsets** and optional **Total-variation smoothing**; or SAFIRE-style or
+ADMIRE-style with a **Strength**, see "Iterative reconstruction" below), the **Kernel**, the
 **Matrix**, the **Field of view (mm)**, the **Slice thickness (mm)** and the **Increment (mm)**. A new slice thickness or
 increment computes the projections again and takes about as long as the acquisition. A reconstruction never changes once
 made. On the Reconstructions tab, **Open in Viewer** shows one, **Set as Default** stars the one that opens first and that
-Export DICOM… exports, and **Delete** removes one (a study keeps at least one).
+Export DICOM… exports, and **Delete** removes one (a study keeps at least one). A reconstruction that fails leaves a row
+under the list with the reason, **Copy Details** (for a support note) and **Retry** (the same settings again).
 
 ## Ground truth
 
@@ -173,10 +180,22 @@ algorithms; use them for teaching and for testing analysis, not to predict a rea
 
 ## Iterative reconstruction (SAFIRE-style and ADMIRE-style)
 
-SAFIRE-style and ADMIRE-style are in the simulation library and its jobs but not yet on the page:
-**Reconstruct…** offers FBP and OS-SART, and a scan preset whose protocol is iterative reconstructs
-with FBP for now ("FBP until iterative methods ship"). This section says what they do once they
-are offered.
+Choose the method in **Set-up › Default reconstruction** (how Acquire makes the first reconstruction; in the Ribbon also
+**Reconstruct › Method**, on the Instrument console, and in the Notebook under **Reconstruction Settings**) or in
+**Reconstruct…**:
+
+- **Method:** FBP, SAFIRE-style or ADMIRE-style (Reconstruct… also offers OS-SART). Each has a short hint: SAFIRE-style (2D)
+  gives less noise, coarser grain and softer faint edges, keeping HU and sharp edges; ADMIRE-style (3D, count-weighted) gives
+  finer grain than SAFIRE-style and less noise at edges, and is a looser match to ADMIRE.
+- **Strength:** 1 to 5 (3 by default; most protocols use 3, adult head 2). Each item says the noise it aims at, for example
+  "3 · ≈ 67 % of FBP noise (water)". Strength changes noise and texture, not time.
+- Pick the method your scanner's protocol uses. Not sure? Reconstruct both.
+- Both need a Siemens-style kernel (for example Br40f), and ADMIRE-style a slice thickness that is a multiple of 1.25 mm.
+  Set-up and Reconstruct… say so under the method, and Acquire waits until it is fixed.
+- While it runs, the job strip says which loop of the slice is running ("Reconstruct · loop 3 of 10": 2 raw-data loops and
+  the image loops), and shows **Check strength** as a step when Olympus first checks the strength on water (below).
+- **Details** lists the method, profile, strength, the loops, what the noise ratio is against, and a note when a water check
+  set the strength or the kernel was limited by the pixel size. The recipe line under the study's name shows "SAFIRE-style 3".
 
 SAFIRE-style and ADMIRE-style reconstruct with a Siemens-style kernel and a strength from 1 to 5
 (3 by default). Each strength aims at a fixed noise ratio against filtered back projection (FBP) with
@@ -196,7 +215,7 @@ Muti et al. 2023 for ADMIRE); 2 and 4 are in between. Things to know:
   streaks. It smooths over thin 1.25 mm slices and combines them, so the slice thickness must be a
   whole number of 1.25 mm (1.25, 2.5, 3.75, 5, 10 mm and so on). Each slice is reconstructed on its
   own, so a slice looks the same whether you reconstruct it alone or in a series.
-- With **Quality** set to **Preview**, both run a quick 2D version ("IR preview (2D)").
+- With **Quality** set to **Preview**, and in **Preview Image**, both run a quick 2D version ("IR preview (2D)").
 - The strengths were set up on one simulated unit for 0.4–1.0 mm pixels and, for ADMIRE-style, 5 mm
   slices. Outside that (another unit, smaller or larger pixels, another ADMIRE-style slice
   thickness, or a sharp kernel such as Br64 on 0.4 mm pixels with SAFIRE-style), Olympus first

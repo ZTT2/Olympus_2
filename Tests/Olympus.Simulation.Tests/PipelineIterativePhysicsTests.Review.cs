@@ -9,11 +9,24 @@ using static Olympus.Simulation.Tests.CtTestHelpers;
 namespace Olympus.Simulation.Tests;
 
 /// <summary>
+/// <see cref="PipelineIterativePhysicsTests"/> runs alone: xUnit runs this collection after the parallel ones, so the 40-slice memory test's
+/// reading of the process's managed heap sees no other class's arrays.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PipelineIterativeMemoryCollection
+{
+    /// <summary>The collection's name.</summary>
+    public const string Name = "Pipeline iterative memory";
+}
+
+/// <summary>
 /// The 5B review's explicit checks through the pipeline (same cylinder, technique, seeds and ROI as the rest of the class): ADMIRE-style at
 /// 2.5 and 10 mm (finding 2) and SAFIRE-style at 0.25 mm pixels (finding 3) and Br64 at 0.4 mm (finding 8) reach S3 through the automatic
 /// water check; the Realistic recipe's scatter correction is in the noise map (finding 5); the water check survives a restart (finding 9);
-/// a 40 × 5 mm ADMIRE-style series reconstructs one slice at a time in bounded memory (findings 1 and 7).
+/// a 40 × 5 mm ADMIRE-style series reconstructs one slice at a time in bounded memory (findings 1 and 7). The class runs alone (its
+/// collection is not parallel): the memory test reads the whole process's managed heap, and failed when other physics classes ran beside it.
 /// </summary>
+[Collection(PipelineIterativeMemoryCollection.Name)]
 public partial class PipelineIterativePhysicsTests
 {
     /// <summary>The ADMIRE-style series' peak live managed memory, inputs included, bytes (lead's target 1.5 GB).</summary>

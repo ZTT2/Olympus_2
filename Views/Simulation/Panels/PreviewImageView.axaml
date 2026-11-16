@@ -32,8 +32,14 @@
                     </StackPanel>
                 </Panel>
             </Border>
-            <TextBlock Grid.Row="2" x:Name="PreviewCaption" Classes="Hint" Margin="{DynamicResource InsetRowPadding}"
-                       Text="{x:Static vm:StudyScreenViewModel.PreviewLabel}" />
+            <!-- under the image: "Preview — not stored", then with an iterative method "IR preview (2D)" and ADMIRE-style's note (step 8.7b) -->
+            <StackPanel Grid.Row="2" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceXs}">
+                <TextBlock x:Name="PreviewCaption" Classes="Hint" Text="{x:Static vm:StudyScreenViewModel.PreviewLabel}" />
+                <TextBlock x:Name="PreviewMethodLabel" Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.MethodPicker.PreviewLabel}"
+                           IsVisible="{Binding Setup.MethodPicker.HasPreviewLabel}" />
+                <TextBlock x:Name="PreviewMethodNote" Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.MethodPicker.PreviewNote}"
+                           IsVisible="{Binding Setup.MethodPicker.HasPreviewNote}" />
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

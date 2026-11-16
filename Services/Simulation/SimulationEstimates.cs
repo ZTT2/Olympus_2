@@ -49,6 +49,20 @@ public static class SimulationEstimates
     /// </summary>
     public const double MonteCarloScatterFactor = 2.0;
 
+    /// <summary>
+    /// SAFIRE-style's extra work per slice, in backprojections of the slice (plan step 8.7b, addendum §3 "≈ 8 backprojections per slice").
+    /// Measured on this PC (AMD Ryzen 7 9800X3D, 16 threads, 2026-11-16; generic-ct-64@1, water cylinder, Br40, 512², 1000 views, 250 mm
+    /// field, Ni 28): the reconstruct stage took 0.065 s with FBP and 0.64 s with SAFIRE-style, ≈ 8.8 FBP backprojections more.
+    /// </summary>
+    public const double IterativeBackprojections = 8.0;
+
+    /// <summary>
+    /// ADMIRE-style's iterative work per 1.25 mm sub-slice against SAFIRE-style's per slice (plan step 8.7b: "4–13× that"). Measured with
+    /// the run above: ADMIRE-style's reconstruct stage took 0.53, 1.06, 2.11 and 4.16 s more than FBP at 1, 2, 4 and 8 sub-slices (1.25,
+    /// 2.5, 5, 10 mm) against SAFIRE-style's 0.57 s: 0.93 × the sub-slices (3.7× at 5 mm, 7.3× at 10 mm). Its projections are per sub-slice too.
+    /// </summary>
+    public const double AdmireWorkPerSubSlice = 0.93;
+
     /// <summary>Seconds per work unit used until the benchmark has run (and in the tests): our order of magnitude for one modern core.</summary>
     public const double FallbackSecondsPerWork = 2e-9;
 
@@ -82,15 +96,44 @@ public static class SimulationEstimates
         }
     }
 
-    /// <summary>The work of a request in benchmark units: views × slices × (channels × sub-rays × <see cref="ProjectionWeight"/> + matrix²).</summary>
+    /// <summary>
+    /// The work of a request in benchmark units: views × slices × (channels × sub-rays × <see cref="ProjectionWeight"/> × projected rows per
+    /// slice + matrix² × (1 + the iterative backprojections, <see cref="IterativeBackprojectionsOf"/>)); ADMIRE-style projects one row per
+    /// 1.25 mm sub-slice.
+    /// </summary>
     public static double Work(CtAcquisitionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         var recipe = request.Recipe;
         double slices = request.ReconstructedSlicesZMm.Count;
         double channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
-        double rays = channels * recipe.DetectorSubRays * recipe.FocalSpotSubRays * ProjectionWeight;
-        return recipe.Views * slices * (rays + (double)recipe.Matrix * recipe.Matrix);
+        double rays = channels * recipe.DetectorSubRays * recipe.FocalSpotSubRays * ProjectionWeight * SubSlicesOf(request);
+        return recipe.Views * slices * (rays + (double)recipe.Matrix * recipe.Matrix * (1 + IterativeBackprojectionsOf(request)));
+    }
+
+    /// <summary>
+    /// The backprojections per slice an iterative method adds (0 for FBP and OS-SART, whose time the views and matrix already scale):
+    /// SAFIRE-style <see cref="IterativeBackprojections"/>; ADMIRE-style that × <see cref="AdmireWorkPerSubSlice"/> × its sub-slices; a
+    /// 2D recipe (Preview: "IR preview (2D)") runs either on SAFIRE-style's path.
+    /// </summary>
+    public static double IterativeBackprojectionsOf(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Recipe.Method switch
+        {
+            ReconstructionMethod.SafireStyle => IterativeBackprojections,
+            ReconstructionMethod.AdmireStyle when request.Recipe.IterativeIn2D => IterativeBackprojections,
+            ReconstructionMethod.AdmireStyle => IterativeBackprojections * AdmireWorkPerSubSlice * SubSlicesOf(request),
+            _ => 0.0,
+        };
+    }
+
+    /// <summary>Projected rows per slice: ADMIRE-style in 3D projects one per 1.25 mm sub-slice; everything else one.</summary>
+    public static int SubSlicesOf(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.Recipe is not { Method: ReconstructionMethod.AdmireStyle, IterativeIn2D: false } || request.SliceThicknessMm is not { } mm) return 1;
+        return Math.Max(1, (int)Math.Round(mm / SiemensStyleIr.AdmireSubSliceMm));
     }
 
     /// <summary>The scatter model's time factor (1 for none).</summary>
@@ -109,12 +152,12 @@ public static class SimulationEstimates
         return new SetupEstimate(seconds, RawBytes(request), ComputeText());
     }
 
-    /// <summary>The raw data file's size: views × slices × channels × 4 bytes (float32), as the job writes it.</summary>
+    /// <summary>The raw data file's size: views × slices (ADMIRE-style: sub-slices) × channels × 4 bytes (float32), as the job writes it.</summary>
     public static long RawBytes(CtAcquisitionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         long channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
-        return (long)request.Recipe.Views * request.ReconstructedSlicesZMm.Count * channels * sizeof(float);
+        return (long)request.Recipe.Views * request.ReconstructedSlicesZMm.Count * SubSlicesOf(request) * channels * sizeof(float);
     }
 
     /// <summary>Where acquisitions run today: the CPU with all its threads (GPU operators arrive in Phase 7).</summary>

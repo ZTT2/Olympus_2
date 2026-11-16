@@ -39,6 +39,12 @@ public sealed partial class ReconstructionMethodViewModel : ObservableObject
     /// <summary>Lead's decision L6: no "and Compare" until Compare ships (Phase 8).</summary>
     public const string PickHint = "Pick the method your scanner's protocol uses. Not sure? Reconstruct both.";
 
+    /// <summary>The preview pane's label while the method is iterative (plan step 8.7b: Preview runs either profile on SAFIRE-style's 2D path).</summary>
+    public const string IrPreviewLabel = "IR preview (2D)";
+
+    /// <summary>The preview pane's note with ADMIRE-style (lead's decision: no streak claim).</summary>
+    public const string AdmirePreviewNote = "Preview shows ADMIRE-style in 2D. Its edge gains appear after Acquire.";
+
     private bool _loading;
 
     /// <param name="includeOsSart">True in Reconstruct… (OS-SART is offered there only).</param>
@@ -58,7 +64,8 @@ public sealed partial class ReconstructionMethodViewModel : ObservableObject
     public IReadOnlyList<MethodChoice> Methods { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Method), nameof(IsIterative), nameof(MethodHint), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(Method), nameof(IsIterative), nameof(MethodHint), nameof(Summary), nameof(PreviewLabel), nameof(HasPreviewLabel),
+        nameof(PreviewNote), nameof(HasPreviewNote))]
     private MethodChoice? _selectedMethod;
 
     /// <summary>The strengths of the selected method's profile (empty for FBP and OS-SART).</summary>
@@ -93,6 +100,16 @@ public sealed partial class ReconstructionMethodViewModel : ObservableObject
     public string Summary => IterativeMethods.Summary(Method, Strength);
 
     public string StrengthHintText => StrengthHint;
+
+    /// <summary>"IR preview (2D)" while the method is iterative; empty otherwise.</summary>
+    public string PreviewLabel => IsIterative ? IrPreviewLabel : string.Empty;
+
+    public bool HasPreviewLabel => PreviewLabel.Length > 0;
+
+    /// <summary>ADMIRE-style's preview note; empty otherwise.</summary>
+    public string PreviewNote => Method == ReconstructionMethod.AdmireStyle ? AdmirePreviewNote : string.Empty;
+
+    public bool HasPreviewNote => PreviewNote.Length > 0;
 
     public string PickHintText => PickHint;
 
