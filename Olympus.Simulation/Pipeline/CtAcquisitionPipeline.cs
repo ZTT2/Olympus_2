@@ -21,7 +21,10 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 }
 
 /// <summary>
-/// The CT acquisition pipeline: rasterise → primary → scatter → detector → noise → reconstruct. Each stage's result is stored in an
+/// The CT acquisition pipeline: rasterise → primary → calibrate scatter correction → scatter → detector → noise → reconstruct. The
+/// calibration stage loads or generates the unit's scatter kernel tables of every rotation (for the Kernel model and the scatter
+/// correction; skipped when neither is on) and stores their keys and amplitudes, so a cached run's fingerprint matches a cold one's.
+/// Each stage's result is stored in an
 /// <see cref="IStageCache"/> under the SHA-256 of exactly its inputs (<see cref="StageKey"/>; each key includes the upstream key):
 /// primary, scatter and detector exclude mAs, noise, kernel and reconstruction settings, so a re-run with only mAs changed reuses the
 /// primary projections, and one with only the kernel changed reuses everything up to the reconstruction. Rasterising is skipped for
@@ -33,7 +36,8 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 /// stage draws quantum and electronic noise from them for the request's mAs, slice thickness and seed, so the noise-free primary stays
 /// cached and noise is regenerated on demand. Cancellation is checked between stages and inside the long ones (per view chunk or image
 /// row chunk). The reconstruct stage applies the water beam-hardening correction (when the recipe asks), FBP, the two-pass bone
-/// correction (when the recipe asks; it reconstructs again only when bone is found) and the per-recipe HU calibration, which is itself
+/// correction (when the recipe asks: its first pass is a coarse image of the whole object, <see cref="BoneSegmentationGrid"/>, whatever
+/// the display field, and the display image is reconstructed from the bone-corrected projections) and the per-recipe HU calibration, which is itself
 /// cached by its inputs (unit, kV, bowtie, views, sub-rays, spectrum handling, detector, BHC, kernel, grid, and the resolved materials
 /// of the water cylinder and the phantom's world; the calibration water has no bone, so the bone correction never applies to it).
 /// Every key also carries the <see cref="PhysicsDataVersion"/>.
@@ -41,7 +45,17 @@ public sealed record CtAcquisitionResult(CtImageVolume Volume, SimulationFingerp
 public sealed partial class CtAcquisitionPipeline
 {
     /// <summary>Stage names in run order.</summary>
-    public static readonly IReadOnlyList<string> StageNames = ["rasterise", "primary", "scatter", "detector", "noise", "reconstruct"];
+    public static readonly IReadOnlyList<string> StageNames =
+        ["rasterise", "primary", ScatterCalibrationStage, "scatter", "detector", "noise", "reconstruct"];
+
+    /// <summary>
+    /// The stage that loads or generates the unit's scatter kernel tables of every rotation (on-screen "Calibrate scatter correction"):
+    /// before the scatter stage, so the Kernel model's tables are made here too and not inside the scatter stage.
+    /// </summary>
+    public const string ScatterCalibrationStage = "calibrate scatter correction";
+
+    /// <summary>Matrix of the bone correction's first pass, which covers the whole object whatever the display field (see <see cref="BoneSegmentationGrid"/>).</summary>
+    public const int BoneSegmentationMatrix = 256;
 
     /// <summary>The water cylinder used for the HU calibration (centred, slice z = 0).</summary>
     public const string CalibrationPhantomKeyAtVersion = "water-200@1";
@@ -83,18 +97,24 @@ public sealed partial class CtAcquisitionPipeline
             .Add("sliceProfile", SliceProfileText(run)).Add("operator", OperatorText(_operators.ForwardProjector)).Hash();
         Sinogram primary = run.Stage(1, _operators.ForwardProjector, primaryKey, p => ProjectPrimary(run, p));
 
+        // calibrate scatter correction: the kernel tables of every rotation (Kernel model or the correction), loaded or generated here
+        string calibrationStageKey = new StageKey(ScatterCalibrationStage).Add("kernels", NeedsKernelTables(run) ? run.KernelKeysText() : "none")
+            .Add("operator", OperatorText(_operators.PhotonTransport)).Hash();
+        if (NeedsKernelTables(run)) run.KernelCalibration = run.Stage(2, _operators.PhotonTransport, calibrationStageKey, p => CalibrateScatter(run, p));
+        else run.Skip(2, calibrationStageKey);
+
         // scatter (no mAs, noise, kernel or reconstruction settings): added to the primary in intensity
         string scatterKey = ScatterKey(run, primaryKey);
         ScatterStageResult? scatter = null;
-        if (request.Recipe.Scatter == ScatterModel.Off) run.Skip(2, scatterKey);
-        else scatter = run.Stage(2, _operators.PhotonTransport, scatterKey, p => ComputeScatter(run, primary, p));
+        if (request.Recipe.Scatter == ScatterModel.Off) run.Skip(3, scatterKey);
+        else scatter = run.Stage(3, _operators.PhotonTransport, scatterKey, p => ComputeScatter(run, primary, p));
         run.Scatter = scatter;
         Sinogram scattered = scatter?.Signal ?? primary;
 
         // detector response: photon and quanta tables (the beam, gantry, views, detector and grid; no mAs)
         string detectorKey = new StageKey("detector").Add("upstream", scatterKey).Add("detector", run.DetectorText)
             .Add("operator", OperatorText(_operators.DetectorResponse)).Hash();
-        DetectedSinogram detected = run.Stage(3, _operators.DetectorResponse, detectorKey, _ =>
+        DetectedSinogram detected = run.Stage(4, _operators.DetectorResponse, detectorKey, _ =>
             _operators.DetectorResponse.Apply(scattered, new DetectorRequest(run.Beam, run.Geometry, request.Detector, run.Grid), cancellationToken));
 
         // noise (mAs, slice thickness, seed and electronic noise only matter when noise is on: with it off an mAs-only change reuses
@@ -107,8 +127,8 @@ public sealed partial class CtAcquisitionPipeline
                 .Add("operator", OperatorText(_operators.Noise));
         string noiseKey = noiseKeyParts.Hash();
         Sinogram noisy = request.Recipe.QuantumNoise
-            ? run.Stage(4, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, noiseSettings, cancellationToken))
-            : run.Skip(4, noiseKey, detected.Mean);
+            ? run.Stage(5, _operators.Noise, noiseKey, _ => _operators.Noise.Apply(detected, noiseSettings, cancellationToken))
+            : run.Skip(5, noiseKey, detected.Mean);
 
         // reconstruct
         string calibrationKey = CalibrationKey(run);
@@ -116,7 +136,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
             .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
         HuCalibration? calibration = null;
-        CtImageVolume volume = run.Stage(5, _operators.Backprojector, reconKey, p =>
+        CtImageVolume volume = run.Stage(6, _operators.Backprojector, reconKey, p =>
         {
             calibration = Calibration(run, calibrationKey, new ScaledProgress(p, 0.0, 0.5));
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
@@ -146,11 +166,18 @@ public sealed partial class CtAcquisitionPipeline
         Sinogram scatterCorrected = UsesScatterCorrection(run) ? CorrectScatter(run, noisy, run.Scatter!) : noisy;
         Sinogram corrected = request.Recipe.WaterBeamHardeningCorrection ? run.Bhc().Apply(scatterCorrected, run.CancellationToken) : scatterCorrected;
         ReconstructionGrid grid = ReconstructionGrid.ForFieldOfView(request.Recipe.Matrix, request.FieldOfViewMm);
-        bool bone = UsesBoneBhc(request.Recipe);
-        IProgress<double> first = bone ? new ScaledProgress(progress, 0.0, 0.5) : progress;
-        float[] values = ReconstructMu(run, corrected, grid, first);
-        if (bone && run.BoneBhc().Apply(corrected, values, grid, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected)
-            values = ReconstructMu(run, boneCorrected, grid, new ScaledProgress(progress, 0.5, 0.5));
+        Sinogram final = corrected;
+        IProgress<double> last = progress;
+        if (UsesBoneBhc(request.Recipe))
+        {
+            // the first pass covers the whole object on a coarse grid, so bone outside the display field is corrected too and the
+            // correction does not depend on the field of view
+            ReconstructionGrid segmentation = BoneSegmentationGrid(run);
+            float[] firstPass = ReconstructMu(run, corrected, segmentation, new ScaledProgress(progress, 0.0, 0.3));
+            if (run.BoneBhc().Apply(corrected, firstPass, segmentation, run.Geometry, calibration, run.CancellationToken) is { } boneCorrected) final = boneCorrected;
+            last = new ScaledProgress(progress, 0.3, 0.7);
+        }
+        float[] values = ReconstructMu(run, final, grid, last);
         progress.Report(1.0);
         calibration.ApplyInPlace(values);
         return new CtImageVolume
@@ -165,6 +192,31 @@ public sealed partial class CtAcquisitionPipeline
             Method = MethodName(request.Recipe),
             Kernel = request.Recipe.Method == ReconstructionMethod.Fbp ? request.Kernel.Name : "",
         };
+    }
+
+    /// <summary>Margin around the object's bounding field of the bone correction's first pass, mm (keeps its edge pixels off the object).</summary>
+    private const double BoneSegmentationMarginMm = 10.0;
+
+    /// <summary>
+    /// The bone correction's first-pass grid: <see cref="BoneSegmentationMatrix"/>² centred on the isocentre over the object's in-plane
+    /// bounding field (twice the farthest corner of its regions' bounding boxes from the axis, plus <see cref="BoneSegmentationMarginMm"/>
+    /// each side), at most the scanner's full field. It depends on the phantom and placement only, not on the display field.
+    /// </summary>
+    private static ReconstructionGrid BoneSegmentationGrid(RunContext run)
+    {
+        double radius = 0.0;
+        foreach (CompiledRegion region in run.Phantom.ByPriority)
+        {
+            Geometry.Box3 b = region.Bounds;
+            if (b.IsEmpty) continue;
+            double x = Math.Max(Math.Abs(b.Min.X), Math.Abs(b.Max.X)), y = Math.Max(Math.Abs(b.Min.Y), Math.Abs(b.Max.Y));
+            radius = Math.Max(radius, Math.Sqrt(x * x + y * y));
+        }
+        FanBeamGeometry g = run.Geometry;
+        double halfFan = Math.Max(Math.Abs(g.ChannelAngleRad(0)), Math.Abs(g.ChannelAngleRad(g.Channels - 1))) + g.ChannelPitchRad / 2.0;
+        double scanField = 2.0 * g.SourceToIsocentreMm * Math.Sin(halfFan);
+        double field = radius > 0 ? Math.Min(scanField, 2.0 * (radius + BoneSegmentationMarginMm)) : scanField;
+        return ReconstructionGrid.ForFieldOfView(BoneSegmentationMatrix, field);
     }
 
     /// <summary>The HU-calibration and water-BHC cache keys for <paramref name="request"/> (for tests).</summary>
@@ -222,7 +274,8 @@ public sealed partial class CtAcquisitionPipeline
 
     private static string PhantomHash(PhantomDefinition p) => $"{p.KeyAtVersion}:{StageKey.Sha256(PhantomJson.Write(p))}";
 
-    private static string UnitHash(SimulatedUnitDefinition u) => $"{u.KeyAtVersion}:{StageKey.Sha256(SimulatedUnitJson.Write(u))}";
+    /// <summary>The unit's key at version and the SHA-256 of its JSON: a changed definition under the same key gets a new hash.</summary>
+    internal static string UnitHash(SimulatedUnitDefinition u) => $"{u.KeyAtVersion}:{StageKey.Sha256(SimulatedUnitJson.Write(u))}";
 
     private static PhantomDefinition CalibrationPhantom => BuiltInDefinitions.Phantoms.Get(CalibrationPhantomKeyAtVersion);
 

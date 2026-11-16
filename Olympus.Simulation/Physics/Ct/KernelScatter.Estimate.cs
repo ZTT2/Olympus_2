@@ -65,19 +65,20 @@ public static partial class KernelScatter
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(sinogram);
-        int rows = sinogram.RowZMm.Count, n1 = table.Bins1, n2 = table.Bins2;
-        if (rows % n2 != 0 || sinogram.Channels != n1 * table.ChannelsPerBin)
-            throw new ArgumentException($"The sinogram ({rows} rows × {sinogram.Channels} channels) does not map onto {n2} × {n1} coarse bins.", nameof(sinogram));
-        int rpb = rows / n2, cpb = table.ChannelsPerBin;
+        int rows = sinogram.RowZMm.Count, n1 = table.Bins1, n2 = table.Bins2, nc = sinogram.Channels, cpb = table.ChannelsPerBin;
+        if (rows % n2 != 0 || Transport.CoarseBins.Count(nc, cpb) != n1)
+            throw new ArgumentException($"The sinogram ({rows} rows × {nc} channels) does not map onto {n2} × {n1} coarse bins.", nameof(sinogram));
+        int rpb = rows / n2;
         var t = new double[n1 * n2];
         for (int r = 0; r < n2; r++)
             for (int c = 0; c < n1; c++)
             {
+                (int first, int length) = Transport.CoarseBins.Range(c, nc, cpb);
                 double sum = 0.0;
                 for (int rr = r * rpb; rr < (r + 1) * rpb; rr++)
-                    for (int cc = c * cpb; cc < (c + 1) * cpb; cc++)
+                    for (int cc = first; cc < first + length; cc++)
                         sum += Math.Exp(-sinogram[rr, view, cc]);
-                t[r * n1 + c] = sum / (rpb * cpb);
+                t[r * n1 + c] = sum / (rpb * length);
             }
         return t;
     }
@@ -94,7 +95,7 @@ public static partial class KernelScatter
         (int r0, int r1, double fr) = Axis((row + 0.5) / rpb - 0.5, n2);
         for (int ch = 0; ch < channels.Length; ch++)
         {
-            (int c0, int c1, double fc) = Axis((ch + 0.5) / cpb - 0.5, n1);
+            (int c0, int c1, double fc) = Axis(Transport.CoarseBins.Coordinate(ch + 0.5, channels.Length, cpb), n1);
             channels[ch] = (1 - fr) * ((1 - fc) * coarse[r0 * n1 + c0] + fc * coarse[r0 * n1 + c1])
                            + fr * ((1 - fc) * coarse[r1 * n1 + c0] + fc * coarse[r1 * n1 + c1]);
         }

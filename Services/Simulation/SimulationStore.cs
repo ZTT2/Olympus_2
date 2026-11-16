@@ -133,9 +133,37 @@ public sealed class SimulationStore
     /// <summary>The stage cache's folder (<see cref="DiskStageCache"/>).</summary>
     public string StagesRoot => Path.Combine(CacheRoot, DiskStageCache.FolderName);
 
+    /// <summary>The folder of the scatter kernel tables (glossary: Scatter kernel table; one <c>.osk</c> file per unit, beam, field and object length).</summary>
+    public const string ScatterKernelsFolderName = ".scatter-kernels";
+
+    /// <summary>The folder of the normalised CTDI tables (one <c>.ctdi.json</c> file per unit, kV, bowtie and CTDI phantom).</summary>
+    public const string CtdiFolderName = ".ctdi";
+
+    /// <summary>The scatter kernel tables' folder (a <see cref="Olympus.Simulation.Physics.Ct.DirectoryScatterKernelCache"/>).</summary>
+    public string ScatterKernelsRoot => Path.Combine(CacheRoot, ScatterKernelsFolderName);
+
+    /// <summary>The CTDI tables' folder (a <see cref="Olympus.Simulation.Physics.Ct.DirectoryNormalisedCtdiCache"/>).</summary>
+    public string CtdiRoot => Path.Combine(CacheRoot, CtdiFolderName);
+
+    /// <summary>The size of the scatter kernel tables, bytes.</summary>
+    public long ScatterKernelsSizeBytes() => FolderBytes(ScatterKernelsRoot);
+
+    /// <summary>
+    /// Clear Cache: deletes the stage results, the scatter kernel tables and the CTDI tables (they are made again when next needed);
+    /// studies' raw data, staging and reconstructions stay. Returns how many folders went; failures are logged. Run it when no job runs
+    /// (a running job's files would be made again by that job).
+    /// </summary>
+    public int ClearCache()
+    {
+        var removed = 0;
+        foreach (var (folder, what) in new[] { (StagesRoot, "stage results"), (ScatterKernelsRoot, "scatter kernel tables"), (CtdiRoot, "CTDI tables") })
+            if (TryDelete(folder, what)) removed++;
+        return removed;
+    }
+
     /// <summary>
     /// Start-up, before any job exists: deletes everything left in the staging folder by a run that did not finish, and the
-    /// stage cache's half-written <c>*.tmp</c> files. Returns how many entries went.
+    /// stage cache's, kernel tables' and CTDI tables' half-written <c>*.tmp</c> files. Returns how many entries went.
     /// </summary>
     public int SweepStaging()
     {
@@ -148,9 +176,10 @@ public sealed class SimulationStore
             }
         }
 
-        if (Directory.Exists(StagesRoot))
+        foreach (var folder in new[] { StagesRoot, ScatterKernelsRoot, CtdiRoot })
         {
-            foreach (var temp in Directory.EnumerateFiles(StagesRoot, "*" + DiskStageCache.TempExtension).ToList())
+            if (!Directory.Exists(folder)) continue;
+            foreach (var temp in Directory.EnumerateFiles(folder, "*" + DiskStageCache.TempExtension).ToList())
             {
                 if (TryDeleteFile(temp)) removed++;
             }
@@ -192,8 +221,8 @@ public sealed class SimulationStore
         var size = CacheSizeBytes();
         return size <= quotaBytes
             ? null
-            : $"The simulation cache holds {Gb(size)} ({Gb(StagesSizeBytes())} of it stage results), more than the {Gb(quotaBytes)} set in " +
-              "Settings › Simulation. Clear Cache frees the stage results; delete studies you no longer need, or clear the raw data of " +
+            : $"The simulation cache holds {Gb(size)} ({Gb(StagesSizeBytes())} of it stage results, {Gb(ScatterKernelsSizeBytes())} scatter kernel tables), " +
+              $"more than the {Gb(quotaBytes)} set in Settings › Simulation. Clear Cache frees the stage results and kernel tables; delete studies you no longer need, or clear the raw data of " +
               "finished studies (their reconstructions stay).";
     }
 

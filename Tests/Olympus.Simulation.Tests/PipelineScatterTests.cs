@@ -54,7 +54,7 @@ public class PipelineScatterTests
             return FakeEstimate(request, FakeScatterToBlank);
         }
 
-        public ScatterKernelTable KernelTable(ScatterKernelSpec spec, CancellationToken ct)
+        public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken ct)
         {
             TableCalls++;
             return ZeroKernels(spec);
@@ -108,7 +108,7 @@ public class PipelineScatterTests
     {
         var (p, transport) = Pipeline();
         SimulationFingerprint off = Run(p, Request(ScatterModel.Off));
-        Assert.True(off.Stages[2].Skipped);
+        Assert.True(off.Stages[3].Skipped);
         Assert.Empty(transport.Requests);
         Assert.False(off.Scatter!.Correction);
         Assert.Equal(0, transport.TableCalls); // nothing to correct with the stage off
@@ -120,12 +120,15 @@ public class PipelineScatterTests
         Assert.Equal(ScatterModel.MonteCarlo, transport.Requests[^1].Model);
         Assert.Null(transport.Requests[^1].Table);
         Assert.NotNull(transport.Requests[^1].Acceptance); // the unit has an anti-scatter grid
-        Assert.Equal("fake-scatter", mc.Stages[2].Operator);
+        Assert.Equal("fake-scatter", mc.Stages[3].Operator);
         Assert.True(mc.Scatter!.Correction);
         Assert.Contains("generic-ct-tungsten", mc.Scatter.Grid);
-        Assert.Equal(["rasterise", "primary", "scatter", "detector", "noise", "reconstruct"], mc.Stages.Select(s => s.Stage));
-        Assert.NotEqual(off.Stages[2].CacheKey, kernel.Stages[2].CacheKey);
-        Assert.NotEqual(kernel.Stages[2].CacheKey, mc.Stages[2].CacheKey);
+        Assert.Equal(["rasterise", "primary", "calibrate scatter correction", "scatter", "detector", "noise", "reconstruct"], mc.Stages.Select(s => s.Stage));
+        Assert.True(off.Stages[2].Skipped); // no kernel tables with the scatter stage off
+        Assert.False(kernel.Stages[2].Skipped);
+        Assert.False(mc.Stages[2].Skipped); // the correction's tables
+        Assert.NotEqual(off.Stages[3].CacheKey, kernel.Stages[3].CacheKey);
+        Assert.NotEqual(kernel.Stages[3].CacheKey, mc.Stages[3].CacheKey);
         Assert.Equal(off.Stages[1].CacheKey, mc.Stages[1].CacheKey); // the primary does not depend on the scatter model
     }
 
@@ -133,7 +136,7 @@ public class PipelineScatterTests
     public void Scatter_key_excludes_mAs_noise_kernel_and_reconstruction_and_the_seed_matters_only_for_monte_carlo()
     {
         var (p, _) = Pipeline();
-        string Key(CtAcquisitionRequest r) => Run(p, r).Stages[2].CacheKey;
+        string Key(CtAcquisitionRequest r) => Run(p, r).Stages[3].CacheKey;
         CtAcquisitionRequest mc = Request();
         string k = Key(mc);
         Assert.Equal(k, Key(mc with { MAs = 321, Kernel = FbpKernel.Bone, Recipe = mc.Recipe with { Matrix = 32, QuantumNoise = true } }));
@@ -144,8 +147,8 @@ public class PipelineScatterTests
         Assert.Equal(Key(kernel), Key(kernel with { Seed = 8 }));
         // the correction toggle changes only the reconstruction
         SimulationFingerprint on = Run(p, mc), offCorrection = Run(p, mc with { Recipe = mc.Recipe with { ScatterCorrection = new ScatterCorrectionOptions { Enabled = false } } });
-        Assert.Equal(on.Stages[4].CacheKey, offCorrection.Stages[4].CacheKey);
-        Assert.NotEqual(on.Stages[5].CacheKey, offCorrection.Stages[5].CacheKey);
+        Assert.Equal(on.Stages[5].CacheKey, offCorrection.Stages[5].CacheKey);
+        Assert.NotEqual(on.Stages[6].CacheKey, offCorrection.Stages[6].CacheKey);
     }
 
     [Fact]
@@ -158,7 +161,7 @@ public class PipelineScatterTests
         Assert.Null(transport.Requests[^1].Acceptance);
         Assert.Equal("none", without.Scatter!.Grid);
         Assert.NotEqual(with.Stages[1].CacheKey, without.Stages[1].CacheKey);
-        Assert.NotEqual(with.Stages[2].CacheKey, without.Stages[2].CacheKey);
+        Assert.NotEqual(with.Stages[3].CacheKey, without.Stages[3].CacheKey);
     }
 
     [Fact]

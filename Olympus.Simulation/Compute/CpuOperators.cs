@@ -44,13 +44,10 @@ public sealed class CpuForwardProjector(int maxThreads) : CpuOperator, IForwardP
 /// <summary>
 /// The CPU photon transport: builds the coarse <see cref="TransportGrid"/> of the placed phantom and runs the Monte Carlo
 /// (<see cref="CtScatterSimulation.Run"/>) or the kernel estimate (<see cref="CtScatterSimulation.Kernel"/>); kernel tables come from
-/// <paramref name="kernels"/> (generated with <see cref="KernelSeed"/> when missing).
+/// <paramref name="kernels"/> (generated with the spec's <see cref="ScatterKernelSpec.GenerationSeed"/> when missing).
 /// </summary>
 public sealed class CpuPhotonTransport(int maxThreads, IScatterKernelCache kernels) : CpuOperator, IPhotonTransport
 {
-    /// <summary>Seed of kernel-table generation (fixed: a table belongs to the unit, beam and field, not to a study).</summary>
-    public const ulong KernelSeed = 1;
-
     /// <inheritdoc />
     public override string Name => "woodcock-forced-detection-scatter";
 
@@ -75,10 +72,10 @@ public sealed class CpuPhotonTransport(int maxThreads, IScatterKernelCache kerne
     }
 
     /// <inheritdoc />
-    public ScatterKernelTable KernelTable(ScatterKernelSpec spec, CancellationToken cancellationToken)
+    public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        return KernelScatter.GetOrGenerate(spec with { Transport = spec.Transport with { MaxDegreeOfParallelism = maxThreads } }, kernels, KernelSeed,
+        return KernelScatter.GetOrGenerate(spec with { Transport = spec.Transport with { MaxDegreeOfParallelism = maxThreads } }, kernels, progress,
             cancellationToken);
     }
 }

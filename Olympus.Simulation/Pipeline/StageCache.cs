@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,24 +17,100 @@ public interface IStageCache
     void Set(string key, object value);
 }
 
-/// <summary>An in-memory <see cref="IStageCache"/> (thread-safe, unbounded).</summary>
+/// <summary>
+/// An in-memory <see cref="IStageCache"/> (thread-safe), unbounded by default or capped at a size in bytes (<see cref="StageResultSize"/>),
+/// least recently used first out; an entry larger than the cap is not kept.
+/// </summary>
 public sealed class InMemoryStageCache : IStageCache
 {
-    private readonly ConcurrentDictionary<string, object> _items = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LinkedListNode<(string Key, object Value, long Bytes)>> _items = new(StringComparer.Ordinal);
+    private readonly LinkedList<(string Key, object Value, long Bytes)> _order = new(); // most recently used first
+    private readonly Lock _gate = new();
+
+    /// <summary>A cache of at most <paramref name="capBytes"/> bytes of entries (unbounded when null).</summary>
+    public InMemoryStageCache(long? capBytes = null)
+    {
+        if (capBytes is <= 0) throw new ArgumentOutOfRangeException(nameof(capBytes), capBytes, "The cap must be positive.");
+        CapBytes = capBytes;
+    }
+
+    /// <summary>The cap, bytes (null = unbounded).</summary>
+    public long? CapBytes { get; }
 
     /// <summary>Number of cached entries.</summary>
-    public int Count => _items.Count;
+    public int Count
+    {
+        get { lock (_gate) return _items.Count; }
+    }
+
+    /// <summary>Estimated bytes held (<see cref="StageResultSize.Bytes"/>).</summary>
+    public long SizeBytes { get; private set; }
+
+    /// <summary>The keys held, most recently used first.</summary>
+    public IReadOnlyList<string> Keys
+    {
+        get { lock (_gate) return _order.Select(e => e.Key).ToList(); }
+    }
 
     /// <inheritdoc />
     public bool TryGet(string key, out object? value)
     {
-        bool hit = _items.TryGetValue(key, out object? v);
-        value = v;
-        return hit;
+        lock (_gate)
+        {
+            if (!_items.TryGetValue(key, out var node))
+            {
+                value = null;
+                return false;
+            }
+            _order.Remove(node);
+            _order.AddFirst(node);
+            value = node.Value.Value;
+            return true;
+        }
     }
 
     /// <inheritdoc />
-    public void Set(string key, object value) => _items[key] = value;
+    public void Set(string key, object value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        long bytes = StageResultSize.Bytes(value);
+        lock (_gate)
+        {
+            Remove(key);
+            if (CapBytes is { } cap && bytes > cap) return;
+            _items[key] = _order.AddFirst((key, value, bytes));
+            SizeBytes += bytes;
+            while (CapBytes is { } c && SizeBytes > c && _order.Last is { } oldest) Remove(oldest.Value.Key);
+        }
+    }
+
+    private void Remove(string key)
+    {
+        if (!_items.Remove(key, out var node)) return;
+        _order.Remove(node);
+        SizeBytes -= node.Value.Bytes;
+    }
+}
+
+/// <summary>Estimated memory of a stage cache entry, bytes: the arrays of the known results, a nominal size for the small derived values.</summary>
+public static class StageResultSize
+{
+    /// <summary>Nominal size of a value of no known form (beam, spectrum, beam-hardening corrections: tables of at most a few MB).</summary>
+    public const long OtherBytes = 4L * 1024 * 1024;
+
+    /// <summary>The estimate for <paramref name="value"/>.</summary>
+    public static long Bytes(object value) => value switch
+    {
+        Physics.Ct.Sinogram s => s.Values.LongLength * sizeof(float) + s.RowZMm.Count * sizeof(double),
+        Compute.DetectedSinogram d => Bytes(d.Mean) + d.Quanta.SizeBytes,
+        ScatterStageResult r => Bytes(r.Signal) + r.Rotations.Sum(x => Estimate(x.Estimate)),
+        Physics.Ct.CtImageVolume v => v.Hu.LongLength * sizeof(float),
+        Physics.Ct.HuCalibration or ScatterKernelCalibration => 1024,
+        _ => OtherBytes,
+    };
+
+    private static long Estimate(Physics.Transport.CtScatterResult e) =>
+        2L * e.Views * e.Bins1 * e.Bins2 * sizeof(double) + e.Views * (2L * sizeof(double) + sizeof(long));
 }
 
 /// <summary>

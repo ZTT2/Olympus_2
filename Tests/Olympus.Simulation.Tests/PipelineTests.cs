@@ -77,7 +77,7 @@ public class PipelineTests
                 return PipelineScatterTests.FakeEstimate(request, 0.0);
             }
 
-            public ScatterKernelTable KernelTable(ScatterKernelSpec spec, CancellationToken ct) => PipelineScatterTests.ZeroKernels(spec);
+            public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken ct) => PipelineScatterTests.ZeroKernels(spec);
         }
 
         private sealed class Detector(Fakes o) : Fake(o, "fake-detector"), IDetectorResponse
@@ -132,7 +132,7 @@ public class PipelineTests
         var cache = new InMemoryStageCache();
         CtAcquisitionResult r = new CtAcquisitionPipeline(new Fakes().Set, cache).Run(Request(), cancellationToken: TestContext.Current.CancellationToken);
         Sinogram raw = Assert.IsType<Sinogram>(r.NoiseFreeProjections);
-        Assert.True(cache.TryGet(r.Fingerprint.Stages[3].CacheKey, out object? detector));
+        Assert.True(cache.TryGet(r.Fingerprint.Stages[4].CacheKey, out object? detector));
         Assert.Same(Assert.IsType<DetectedSinogram>(detector).Mean, raw);   // the detector stage's mean signal, before noise
         Assert.Equal(Small.Views, raw.Views);
     }
@@ -148,12 +148,12 @@ public class PipelineTests
 
         CtAcquisitionResult mAs = pipeline.Run(Request(200), cancellationToken: ct);
         Assert.Equal(["noise", "backproject"], fakes.Log);
-        Assert.Equal([false, true, true, true, false, false], mAs.Fingerprint.Stages.Select(s => s.CacheHit));
+        Assert.Equal([false, true, true, true, true, false, false], mAs.Fingerprint.Stages.Select(s => s.CacheHit));
         fakes.Log.Clear();
 
         CtAcquisitionResult kernel = pipeline.Run(Request(200, FbpKernel.Bone), cancellationToken: ct);
         Assert.Equal(["primary:body/water", "backproject", "backproject"], fakes.Log); // only the (kernel-specific) calibration re-projects
-        Assert.Equal([false, true, true, true, true, false], kernel.Fingerprint.Stages.Select(s => s.CacheHit));
+        Assert.Equal([false, true, true, true, true, true, false], kernel.Fingerprint.Stages.Select(s => s.CacheHit));
         Assert.Equal("Bone", kernel.Volume.Kernel);
         fakes.Log.Clear();
 
@@ -244,8 +244,8 @@ public class PipelineTests
         fakes.Log.Clear();
         CtAcquisitionResult second = pipeline.Run(NoNoise(250) with { Seed = 99 }, cancellationToken: ct);
         Assert.Empty(fakes.Log);
-        Assert.Equal(first.Fingerprint.Stages[4].CacheKey, second.Fingerprint.Stages[4].CacheKey);
-        Assert.True(second.Fingerprint.Stages[5].CacheHit);
+        Assert.Equal(first.Fingerprint.Stages[5].CacheKey, second.Fingerprint.Stages[5].CacheKey);
+        Assert.True(second.Fingerprint.Stages[6].CacheHit);
         Assert.Same(first.Volume, second.Volume);
     }
 
@@ -256,7 +256,7 @@ public class PipelineTests
         SimulationFingerprint f = r.Fingerprint;
         Assert.True(f.Stages[0].Skipped); // all-analytic phantom: no rasterising
         Assert.Equal("fake-projector", f.Stages[1].Operator);
-        Assert.True(f.Stages[2].IsPlaceholder);
+        Assert.True(f.Stages[3].IsPlaceholder);
         Assert.Equal(Vector<float>.Count, f.VectorFloatCount);
         using JsonDocument doc = JsonDocument.Parse(f.ToJson());
         JsonElement root = doc.RootElement;

@@ -68,11 +68,19 @@ public class SimulationJobsEndToEndTests
             var ds = DicomFile.Open(file, FileReadOption.ReadAll).Dataset;
             SimulationDicomFixture.AssertEveryMarker(ds, request.Unit.Name, stored.FingerprintJson!);
             Assert.Equal(SmallRealistic.Matrix, ds.GetSingleValue<ushort>(DicomTag.Columns));
+            // plan 5.4b: the dose fields of the technique (CTDIvol,32 of the body bowtie from the unit's CTDI table, 100 mAs over 1 s)
+            Assert.InRange(ds.GetSingleValue<double>(DicomTag.CTDIvol), 0.06 * request.MAs, 0.12 * request.MAs);
+            Assert.Equal("113691", ds.GetSequence(DicomTag.CTDIPhantomTypeCodeSequence).Items[0].GetSingleValue<string>(DicomTag.CodeValue));
+            Assert.Equal(100, ds.GetSingleValue<int>(DicomTag.XRayTubeCurrent));
+            Assert.Equal(40.0, ds.GetSingleValue<double>(DicomTag.TotalCollimationWidth));
         }
 
         Assert.False(Directory.Exists(Path.Combine(store.StagingRoot, study.Uid)));
-        // The stage results went to the disk cache (sinograms, the volume and the calibration).
+        // The stage results went to the disk cache (sinograms, the volume and the calibration; the detector stage as a stage file), and
+        // the CTDI table to its folder.
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(store.CacheRoot, DiskStageCache.FolderName), "*.osim"));
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(store.CacheRoot, DiskStageCache.FolderName), "*.ostage"));
+        Assert.NotEmpty(Directory.GetFiles(store.CtdiRoot, "*.ctdi.json"));
     }
 
     [Fact]

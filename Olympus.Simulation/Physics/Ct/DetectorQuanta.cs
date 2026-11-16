@@ -35,12 +35,27 @@ public sealed class DetectorQuanta
     private readonly double[][] _lnQ;
     private readonly double[] _incident; // photons per channel per view per mAs per mm of slice
 
-    private DetectorQuanta(double[][] p, double[][] lnQ, double[] incident)
+    /// <summary>Tables as built (or read back from a stage file): per channel the line integrals p and ln q at each step, and the incident photons.</summary>
+    internal DetectorQuanta(double[][] p, double[][] lnQ, double[] incident)
     {
+        if (p.Length != incident.Length || lnQ.Length != incident.Length || p.Zip(lnQ).Any(x => x.First.Length != x.Second.Length || x.First.Length < 2))
+            throw new ArgumentException("One p and one ln q table of at least two steps per channel are needed.", nameof(p));
         _p = p;
         _lnQ = lnQ;
         _incident = incident;
     }
+
+    /// <summary>Per channel, the line integral at each tabulated water path (for the stage file).</summary>
+    internal double[][] LineIntegralTable => _p;
+
+    /// <summary>Per channel, ln q at each tabulated water path (for the stage file).</summary>
+    internal double[][] LnQuantaTable => _lnQ;
+
+    /// <summary>Photons incident per channel per view per mAs per mm of slice (for the stage file).</summary>
+    internal double[] IncidentTable => _incident;
+
+    /// <summary>Approximate size in memory, bytes.</summary>
+    internal long SizeBytes => sizeof(double) * (_incident.Length + _p.Sum(t => (long)t.Length) + _lnQ.Sum(t => (long)t.Length));
 
     /// <summary>Channels.</summary>
     public int Channels => _incident.Length;

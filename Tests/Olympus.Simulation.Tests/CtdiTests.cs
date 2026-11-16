@@ -135,4 +135,16 @@ public class CtdiTests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+
+    /// <summary>The table key is the unit's content hash: an edited definition under the same key and version gets a new table.</summary>
+    [Fact]
+    public void Table_key_follows_the_units_content_not_only_its_key_at_version()
+    {
+        SimulatedUnitDefinition unit = BuiltInDefinitions.Units.Get("generic-ct-64@1");
+        SimulatedUnitDefinition edited = unit with { Ct = unit.Ct! with { Technique = unit.Ct.Technique with { RotationTimeS = 0.5 } } };
+        Assert.Equal(unit.KeyAtVersion, edited.KeyAtVersion);
+        var options = new CtdiDoseOptions();
+        Assert.NotEqual(NormalisedCtdiTable.KeyFor(unit, [120.0], options), NormalisedCtdiTable.KeyFor(edited, [120.0], options));
+        Assert.Equal(NormalisedCtdiTable.KeyFor(unit, [120.0], options), NormalisedCtdiTable.KeyFor(unit, [120.0], options));
+    }
 }

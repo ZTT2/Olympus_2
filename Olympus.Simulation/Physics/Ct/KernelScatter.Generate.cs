@@ -20,11 +20,18 @@ public sealed record ScatterKernelSpec(FanBeamGeometry Geometry, int Rows, doubl
     /// <summary>Water-equivalent thicknesses of the kernels, mm (0 = no scatter).</summary>
     public IReadOnlyList<double> WaterEquivalentThicknessMm { get; init; } = [0, 10, 25, 50, 100, 150, 200, 250, 300, 400];
 
-    /// <summary>Monte Carlo histories per kernel.</summary>
-    public long HistoriesPerKernel { get; init; } = 1_500_000;
+    /// <summary>
+    /// Monte Carlo histories per kernel (and per amplitude-calibration run): 7.5 × 10⁵, half the 1.5 × 10⁶ of Phase 5, so a cold
+    /// acquisition that generates its tables fits the reference job's 6-minute budget; gated by the kernel SPR and correction physics
+    /// tests (<c>CtScatterPhysicsTests</c>).
+    /// </summary>
+    public long HistoriesPerKernel { get; init; } = 750_000;
 
-    /// <summary>Transport settings of the kernel runs.</summary>
+    /// <summary>Transport settings of the kernel runs (the thread count is the only one that does not change the table).</summary>
     public MonteCarloScatterOptions Transport { get; init; } = new() { HistoriesPerBatch = 4096, ForcedDetectionBins = 32 };
+
+    /// <summary>Seed of the generation runs (fixed: a table belongs to the unit, beam and field, not to a study).</summary>
+    public ulong GenerationSeed { get; init; } = 1;
 
     /// <summary>The anti-scatter grid of each coarse detector (e.g. <see cref="GridAcceptance.For"/>); none when null.</summary>
     public Func<ArcScatterDetector, ScatterAcceptance>? Acceptance { get; init; }
@@ -41,11 +48,15 @@ public sealed record ScatterKernelSpec(FanBeamGeometry Geometry, int Rows, doubl
     /// <summary>Water-equivalent length of the scanned object above the field centre along z, mm (see <see cref="ObjectBelowMm"/>).</summary>
     public double ObjectAboveMm { get; init; } = KernelScatter.ScatterReachMm;
 
-    /// <summary>The cache key (identity, field, binning, kernel grid, histories, grid, object length and the physics data version).</summary>
+    /// <summary>
+    /// The cache key: identity, field, binning, kernel grid, histories, every transport setting that changes a table (forced-detection
+    /// bins, batch size, cut-off, roulette), the generation seed, grid, object length and the physics data version.
+    /// </summary>
     public string Key => string.Join(";", Identity, "grid=" + AcceptanceKey,
         FormattableString.Invariant($"object={ObjectBelowMm:R}/{ObjectAboveMm:R}"),
         FormattableString.Invariant($"sid={Geometry.SourceToIsocentreMm};sdd={Geometry.SourceToDetectorMm};ch={Geometry.Channels};pitch={Geometry.ChannelPitchRad:R};q={Geometry.QuarterDetectorOffset}"),
         FormattableString.Invariant($"rows={Rows}x{RowWidthMm:R};bins={ChannelsPerBin}x{RowsPerBin};wet={string.Join(",", WaterEquivalentThicknessMm.Select(w => w.ToString("R", CultureInfo.InvariantCulture)))};n={HistoriesPerKernel}"),
+        FormattableString.Invariant($"fd={Transport.ForcedDetectionBins};batch={Transport.HistoriesPerBatch};cut={Transport.CutoffKeV:R};rr={Transport.RouletteWeightFraction:R}/{Transport.RouletteSurvival:R};seed={GenerationSeed}"),
         "physics=" + Pipeline.PhysicsDataVersion.Value, "sf=" + ScatteringFactorTables.Load().PayloadSha256, "kernel=" + KernelScatter.ModelVersion);
 }
 
@@ -88,21 +99,28 @@ public static partial class KernelScatter
     private const double WaterStepMm = 2.0, WaterMaxMm = 800.0;
 
     /// <summary>The table for <paramref name="spec"/> from <paramref name="cache"/>, generated (and stored) when missing.</summary>
-    public static ScatterKernelTable GetOrGenerate(ScatterKernelSpec spec, IScatterKernelCache cache, ulong seed = 1, CancellationToken cancellationToken = default)
+    public static ScatterKernelTable GetOrGenerate(ScatterKernelSpec spec, IScatterKernelCache cache, IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(cache);
         string key = spec.Key;
         if (cache.TryGet(key) is { } cached) return cached;
-        ScatterKernelTable table = Generate(spec, seed, cancellationToken);
+        ScatterKernelTable table = Generate(spec, progress, cancellationToken);
         cache.Put(table);
         return table;
     }
 
-    /// <summary>Generates the kernels of <paramref name="spec"/> by Monte Carlo (one pencil-beam run per water thickness).</summary>
-    public static ScatterKernelTable Generate(ScatterKernelSpec spec, ulong seed, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Generates the kernels of <paramref name="spec"/> by Monte Carlo (one pencil-beam run per water thickness, then one run per
+    /// calibration diameter), seeded by <see cref="ScatterKernelSpec.GenerationSeed"/>; <paramref name="progress"/> gets 0–1 per run.
+    /// </summary>
+    public static ScatterKernelTable Generate(ScatterKernelSpec spec, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(spec);
+        ulong seed = spec.GenerationSeed;
+        int runs = spec.WaterEquivalentThicknessMm.Count + CalibrationDiametersMm.Count, done = 0;
+        spec = spec with { Transport = spec.Transport with { RandomDomain = Rng.PhiloxDomain.KernelGeneration } };
         FanBeamGeometry g = spec.Geometry;
         var field = new ArcScatterDetector(g, 0, spec.Rows, spec.RowWidthMm, spec.ChannelsPerBin, spec.RowsPerBin);
         int n1 = field.Count1, n2 = field.Count2;
@@ -132,13 +150,18 @@ public static partial class KernelScatter
         {
             double wet = spec.WaterEquivalentThicknessMm[k];
             kernels[k] = new double[w1 * w2];
-            if (!(wet > 0)) continue;
+            if (!(wet > 0))
+            {
+                progress?.Report((double)++done / runs);
+                continue;
+            }
             // a water cylinder of diameter = wet about the z axis (the pencil crosses it through the isocentre): its lateral escape
             // paths are those of a body cross-section, which a laterally infinite slab overestimates
             TransportGrid slab = WaterCylinder(wet, spec.ObjectBelowMm, spec.ObjectAboveMm);
             var mc = new MonteCarloScatter(slab, pencil, det, spec.Response, spec.Transport, pencilAcceptance);
             double beamletBlank = mc.BlankSignal()[pencilBin]; // blank at the pencil's bin (the aperture's size does not change it)
             double[] s = mc.Run(seed + (ulong)k, 0, batches, cancellationToken).MeanScatter();
+            progress?.Report((double)++done / runs);
             var sum = new double[w1 * w2];
             var count = new int[w1 * w2];
             for (int b = 0; b < det.BinCount; b++)
@@ -157,7 +180,12 @@ public static partial class KernelScatter
         }
         var symmetric = new ScatterKernelTable(spec.Key, n1, n2, spec.ChannelsPerBin, spec.RowsPerBin, spec.WaterEquivalentThicknessMm.ToArray(), kernels,
             [WaterStepMm], WaterProjectionTables(spectrum, spec.Response, n1), blank, [CalibrationDiametersMm[^1]], [1.0]);
-        var fits = CalibrationDiametersMm.Select((d, i) => CalibrateAmplitude(symmetric, spec, field, spectrum, seed + (ulong)i, d, cancellationToken)).ToArray();
+        var fits = CalibrationDiametersMm.Select((d, i) =>
+        {
+            var fit = CalibrateAmplitude(symmetric, spec, field, spectrum, seed + (ulong)i, d, cancellationToken);
+            progress?.Report((double)++done / runs);
+            return fit;
+        }).ToArray();
         return new ScatterKernelTable(spec.Key, n1, n2, spec.ChannelsPerBin, spec.RowsPerBin, spec.WaterEquivalentThicknessMm.ToArray(), kernels,
             [WaterStepMm], WaterProjectionTables(spectrum, spec.Response, n1), blank, CalibrationDiametersMm.ToArray(), fits.Select(f => f.Amplitude).ToArray())
         { CalibrationRmsError = fits.Max(f => f.Rms) };

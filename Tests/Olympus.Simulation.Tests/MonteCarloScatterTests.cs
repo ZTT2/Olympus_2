@@ -33,7 +33,7 @@ public class MonteCarloScatterTests
     public void Samplers_reproduce_the_angular_densities(double keV)
     {
         TransportMaterial m = TransportGrid.Prepare(BuiltInMaterials.Water);
-        var rng = new TransportRandom(Seed, 1);
+        var rng = new TransportRandom(Seed, 1, Olympus.Simulation.Rng.PhiloxDomain.General);
         const int n = 200_000, steps = 20_000;
         double sc = 0, sr = 0;
         for (int i = 0; i < n; i++)

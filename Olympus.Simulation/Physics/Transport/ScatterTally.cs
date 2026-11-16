@@ -39,6 +39,9 @@ public sealed record MonteCarloScatterOptions
 
     /// <summary>At most this many threads (≤ 0 = all cores). Results do not depend on it.</summary>
     public int MaxDegreeOfParallelism { get; init; }
+
+    /// <summary>The purpose the random numbers are drawn for (an acquisition's scatter, or kernel generation; part of every Philox key).</summary>
+    public Rng.PhiloxDomain RandomDomain { get; init; } = Rng.PhiloxDomain.MonteCarloScatter;
 }
 
 /// <summary>

@@ -27,8 +27,8 @@ public class CtScatterPhysicsTests
     private static void Log(string line) => File.AppendAllLines(Report, [line]);
 
     /// <summary>The length-aware kernel table of <paramref name="phantom"/> at the default placement (generated once, cached on disk).</summary>
-    private static ScatterKernelTable TableFor(string phantom) => KernelScatter.GetOrGenerate(Spec(UnitGeometry(1000), phantom),
-        new DirectoryScatterKernelCache(Path.Combine(Path.GetTempPath(), "olympus-scatter-kernels")), Seed);
+    private static ScatterKernelTable TableFor(string phantom) => KernelScatter.GetOrGenerate(Spec(UnitGeometry(1000), phantom) with { GenerationSeed = Seed },
+        new DirectoryScatterKernelCache(Path.Combine(Path.GetTempPath(), "olympus-scatter-kernels")));
 
     /// <summary>The kernel spec for <paramref name="phantom"/>: its own length along z either side of the field centre (water-200: 100 mm each side).</summary>
     private static ScatterKernelSpec Spec(FanBeamGeometry g, string phantom = "water-200@1")
@@ -107,7 +107,8 @@ public class CtScatterPhysicsTests
         var sw = Stopwatch.StartNew();
         CtScatterResult reference = Mc("water-200@1", g, new CtScatterOptions { SparseViews = 1, MinHistoriesPerView = 20_000_000, MaxHistoriesPerView = 20_000_000, FixedSigmaBins = 0.0 }, ct);
         double rate = reference.HistoriesPerView[0] / sw.Elapsed.TotalSeconds;
-        CtScatterResult run = Mc("water-200@1", g, new CtScatterOptions { SparseViews = 1, NoiseAveragingViews = 36, MinHistoriesPerView = 600_000, MaxHistoriesPerView = 600_000 }, ct);
+        // the Realistic recipe's stopping rule on one view standing for its 36 (the proxy's √V)
+        CtScatterResult run = Mc("water-200@1", g, SimulationRecipe.Realistic.ScatterOptions with { SparseViews = 1, NoiseAveragingViews = 36 }, ct);
         int n1 = reference.Bins1, n2 = reference.Bins2, centre = (n2 / 2) * n1 + n1 / 2;
         double[] t = reference.PrimaryTransmission[0].ToArray(), sRef = reference.ScatterToBlank[0];
         // asserted at the largest σ the Realistic recipe can use, the history rule's σ at its floor (1.53 bins). The 6 × 10⁵-history run
@@ -130,11 +131,23 @@ public class CtScatterPhysicsTests
         double capE = edge.GroupBy(b => b % n1).Max(col => Math.Abs(col.Average(b => Hu(cappedRef[b] - sRef[b], b))));
         double binRms = Math.Sqrt(central.Average(b => Math.Pow(Hu(smoothedRef[b] - sRef[b], b), 2)));
         double runC = central.Average(b => Hu(run.ScatterToBlank[0][b] - sRef[b], b));
+        double runAll = allRows.Average(b => Hu(run.ScatterToBlank[0][b] - sRef[b], b));
+        int[] edgeAll = Bins(g, 80, 100, n1, n2);
+        double biasEAll = edgeAll.GroupBy(b => b % n1).Max(col => Math.Abs(col.Average(b => Hu(smoothedRef[b] - sRef[b], b))));
+        double runEAll = edgeAll.GroupBy(b => b % n1).Max(col => Math.Abs(col.Average(b => Hu(run.ScatterToBlank[0][b] - sRef[b], b))));
         double rmsC = Math.Sqrt(central.Average(b => Math.Pow(Hu(run.ScatterToBlank[0][b] - sRef[b], b), 2)));
         Log(FormattableString.Invariant($"Smoothing bias at the history cap sigma(6e5) {cap:F2}: central {capC:F3} HU, edge {capE:F3} HU"));
         Log(FormattableString.Invariant($"Smoothing bias (sigma {sigma:F2} bins, the cap at the Realistic floor; reference {reference.HistoriesPerView[0]:N0} unsmoothed at {rate:N0}/s): central rows, rays within 50 mm: mean {biasC:F3} HU (all 16 rows: {biasAllRows:+0.000;-0.000} HU), rays 80-100 mm worst column {biasE:F3} HU (per-bin RMS incl. reference noise {binRms:F3} HU); a 6e5 smoothed run vs reference: central mean {runC:+0.000;-0.000} HU, per-bin RMS {rmsC:F3} HU per view; proxy at stop {run.ProxyHu[0]:F3} HU, sigma chosen {run.SigmaBins[0]:F2} bins"));
-        Assert.True(biasC < 0.25, $"central bias {biasC:F3} HU");
-        Assert.True(biasE < 1.0, $"edge bias {biasE:F3} HU");
+        Log(FormattableString.Invariant($"  all 16 coarse rows: smoothing bias central {biasAllRows:+0.000;-0.000} HU, edge worst column {biasEAll:F3} HU; Realistic run vs dense reference central {runAll:+0.000;-0.000} HU, edge worst column {runEAll:F3} HU ({run.HistoriesPerView[0]:N0} histories, sigma {run.SigmaBins[0]:F2})"));
+        var failures = new List<string>();
+        foreach ((string what, double value, double limit) in new[]
+                 {
+                     ("central bias (central rows)", biasC, 0.25), ("edge bias (central rows)", biasE, 1.0), ("central bias (all 16 rows)", Math.Abs(biasAllRows), 0.25),
+                     ("edge bias (all 16 rows)", biasEAll, 1.0), ("Realistic run - reference, central (all 16 rows)", Math.Abs(runAll), 0.25),
+                     ("Realistic run - reference, edge (all 16 rows)", runEAll, 1.0),
+                 })
+            if (value >= limit) failures.Add(FormattableString.Invariant($"{what} {value:F3} HU (limit {limit})"));
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
     [Fact(Explicit = true)]
@@ -148,6 +161,8 @@ public class CtScatterPhysicsTests
         ProjectorSpectrum spectrum = ProjectorSpectrum.EnergyIntegrating(Beam);
         // the pipeline order: scatter correction before the log, then the (existing) water beam-hardening correction, then FBP
         var bhc = new WaterBeamHardeningCorrection(spectrum, CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.Water, CtNumberReference.Spectrum(120)) / 10.0);
+        var bone = new BoneBeamHardeningCorrection(spectrum, bhc, BuiltInMaterials.CorticalBone,
+            CtNumberReference.EffectiveMuPerCm(BuiltInMaterials.CorticalBone, CtNumberReference.Spectrum(120)) / 10.0);
         var lines = new List<string>();
         var images = new Dictionary<string, float[][]>();
         foreach (string phantom in new[] { "water-200@1", "acr-ct-464@1" })
@@ -159,8 +174,17 @@ public class CtScatterPhysicsTests
             Sinogram measured = ScatterCorrection.AddScatter(primary, mc.Interpolate(g, CoarseRows));
             // each phantom's own length-aware table, as the pipeline uses (the ACR at z = 0 ends 20 mm below the field centre)
             Sinogram corrected = ScatterCorrection.Apply(measured, TableFor(phantom), cancellationToken: ct);
-            float[] Recon(Sinogram s) => Fbp.ReconstructMu(bhc.Apply(CentralRow(s), ct), g, FbpKernel.Standard, grid, cancellationToken: ct);
-            images[phantom] = [Recon(primary), Recon(measured), Recon(corrected)];
+            // the pipeline's two-pass bone correction after the water one (calibrated by the water cylinder's image of the same case):
+            // without it the bone mimic reads about 819 HU in every case (water-only beam hardening, not scatter), below its ACR range
+            float[] Recon(Sinogram s, int k)
+            {
+                Sinogram w = bhc.Apply(CentralRow(s), ct);
+                float[] mu = Fbp.ReconstructMu(w, g, FbpKernel.Standard, grid, cancellationToken: ct);
+                if (!images.TryGetValue("water-200@1", out float[][]? water)) return mu;
+                Sinogram? b = bone.Apply(w, mu, grid, g, HuCalibration.Measure(water[k], grid), ct);
+                return b is null ? mu : Fbp.ReconstructMu(b, g, FbpKernel.Standard, grid, cancellationToken: ct);
+            }
+            images[phantom] = [Recon(primary, 0), Recon(measured, 1), Recon(corrected, 2)];
             lines.Add(FormattableString.Invariant($"{phantom}: MC {mc.HistoriesPerView.Sum():N0} histories over 24 views (max sigma {mc.MaxSigmaBins:F2} bins, proxy max {mc.ProxyHu.Max():F3} HU), centre SPR {mc.ScatterToPrimary(0)[(mc.Bins2 / 2) * mc.Bins1 + mc.Bins1 / 2]:F3}; total {sw.Elapsed.TotalSeconds:F0} s"));
         }
         string[] names = ["primary only", "MC scatter, uncorrected", "MC scatter, kernel-corrected"];
@@ -182,11 +206,15 @@ public class CtScatterPhysicsTests
             string range = string.Join(", ", inserts.Where(i => ToHu(k, i) < i.Lo || ToHu(k, i) > i.Hi).Select(i => i.Name));
             lines.Add("  outside the ACR range: " + (range.Length == 0 ? "none" : range));
         }
-        // primary-only already misses some ACR ranges (material fits, no pipeline), so the scatter test is: corrected inserts within
-        // 10 HU of the primary-only values (the ACR range check is reported above)
+        // with the bone correction every corrected insert, bone included, must be inside its ACR 2017 range and within 10 HU of the
+        // primary-only value (no grid: the kernel correction alone removes the scatter)
         foreach (var i in inserts)
+        {
             if (Math.Abs(ToHu(2, i) - ToHu(0, i)) > 10.0)
                 failures.Add(FormattableString.Invariant($"{i.Name} corrected {ToHu(2, i):F1} HU vs primary-only {ToHu(0, i):F1} HU"));
+            if (ToHu(2, i) < i.Lo || ToHu(2, i) > i.Hi)
+                failures.Add(FormattableString.Invariant($"{i.Name} corrected {ToHu(2, i):F1} HU outside the ACR range [{i.Lo}, {i.Hi}]"));
+        }
         lines.Add(FormattableString.Invariant($"Scatter cupping (relative to primary only): uncorrected {cup[1] - cup[0]:F2} HU, corrected {cup[2] - cup[0]:F2} HU"));
         File.AppendAllLines(Report, lines);
         if (Math.Abs(cup[2] - cup[0]) > 5.0) failures.Add(FormattableString.Invariant($"corrected scatter cupping {cup[2] - cup[0]:F2} HU"));
