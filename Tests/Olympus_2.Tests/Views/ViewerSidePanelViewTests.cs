@@ -42,7 +42,7 @@ public class ViewerSidePanelViewTests
     }
 
     private static TabControl SideTabs(DicomViewerView view)
-        => view.FindControl<ViewerSidePanelView>("SidePanel")!.GetVisualDescendants().OfType<TabControl>().Single();
+        => view.SidePanel.GetVisualDescendants().OfType<TabControl>().Single();
 
     [AvaloniaFact]
     public void The_side_panel_has_its_four_tabs_with_the_series_list_in_the_first_and_nothing_left_of_the_panes()
@@ -86,7 +86,7 @@ public class ViewerSidePanelViewTests
         {
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
-            var panel = view.FindControl<ViewerSidePanelView>("SidePanel")!;
+            var panel = view.SidePanel;
             var tabs = SideTabs(view);
 
             var strip = tabs.GetVisualDescendants().OfType<ScrollViewer>().First(sv => sv.GetVisualDescendants().OfType<TabItem>().Any());

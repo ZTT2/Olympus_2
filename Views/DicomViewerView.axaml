@@ -64,10 +64,9 @@
                 </Panel>
             </Grid>
 
-            <!-- Side panel: Measurements, Profile, Header (moves to the side panel window when popped out) -->
-            <Border x:Name="SidePanelHost" Grid.Column="1" Classes="Panel">
-                <views:ViewerSidePanelView x:Name="SidePanel" />
-            </Border>
+            <!-- Side panel: Measurements, Profile, Header (moves to the side panel window when popped out). The panel itself is made in
+                 code (DicomViewerView.SidePanel), so a move can replace it with a fresh one (DicomViewerView.MoveOutOf). -->
+            <Border x:Name="SidePanelHost" Grid.Column="1" Classes="Panel" />
         </Grid>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />

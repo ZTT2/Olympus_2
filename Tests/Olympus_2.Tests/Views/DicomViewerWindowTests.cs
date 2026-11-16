@@ -68,7 +68,7 @@ public class DicomViewerWindowTests
         window.Show();
         try
         {
-            var panel = view.FindControl<ViewerSidePanelView>("SidePanel")!;
+            var panel = view.SidePanel;
             vm.PopOutSidePanelCommand.Execute(null);
             var side = view.SidePanelWindow;
             Assert.NotNull(side);

@@ -89,12 +89,14 @@ public partial class StudyScreenView : UserControl
         ViewerView.KeepSidePanelWindowOnDetach = false;
     }
 
-    /// <summary>Takes the viewer out of its slot (it may join only one parent), keeping its side-panel window open.</summary>
+    /// <summary>
+    /// Takes the viewer out of its slot (it may join only one parent), keeping its side-panel window open and letting no hidden part of
+    /// it hold on to the view it leaves (<see cref="DicomViewerView.MoveOutOf"/>).
+    /// </summary>
     private void DetachViewer()
     {
         if (ViewerView?.Parent is not Decorator slot) return;
-        ViewerView.KeepSidePanelWindowOnDetach = true;
-        slot.Child = null;
+        ViewerView.MoveOutOf(slot);
     }
 
     /// <summary>Ctrl+Shift+L (⌘⇧L) opens the Workspace menu; the viewer's own keys take no modifier, so they never see it.</summary>

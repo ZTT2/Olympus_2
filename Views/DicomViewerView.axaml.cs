@@ -19,6 +19,9 @@ public partial class DicomViewerView : UserControl
     {
         InitializeComponent();
         ViewerRibbonTabs.ShareNames(this);
+        // After the names are shared: the side panel's own names stay out of this view's name scope (it would keep a replaced panel).
+        SidePanel = new ViewerSidePanelView();
+        SidePanelHost.Child = SidePanel;
         RibbonTabs.PaneFocusRequested += (_, _) => FocusActivePane();
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnAnyPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -61,6 +64,9 @@ public partial class DicomViewerView : UserControl
     }
 
     private DicomViewerViewModel? _watchedVm;
+
+    /// <summary>The side panel (Series, Measurements, Header, Profile): in the side column, or in the side panel window when popped out.</summary>
+    internal ViewerSidePanelView SidePanel { get; private set; }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -129,6 +135,26 @@ public partial class DicomViewerView : UserControl
     /// the detach that comes with the move keeps the side panel window open.
     /// </summary>
     internal bool KeepSidePanelWindowOnDetach { get; set; }
+
+    /// <summary>
+    /// Takes the view out of <paramref name="slot"/> for a move to another parent (the Simulation study screen's workspace switch),
+    /// keeping the side panel window open. A side panel hidden while the view sat in the slot (Measurements opened and closed in a
+    /// workspace) is replaced by a fresh one: a hidden visual's borders keep the composition visuals they last drew with, whose parents
+    /// run up to the slot, until the panel is shown again, so the old side panel would keep the slot's view alive (found with a
+    /// reference walk in the Measurements leak test). The selected tab lives on the view model, so the fresh panel opens on it. The panel is made
+    /// in code (no name in the markup's name scope, which would keep the old one).
+    /// </summary>
+    internal void MoveOutOf(Decorator slot)
+    {
+        ArgumentNullException.ThrowIfNull(slot);
+        KeepSidePanelWindowOnDetach = true;
+        slot.Child = null;
+        if (SidePanelHost.IsVisible || SidePanelWindow is not null) return;
+        SidePanelHost.Child = null;
+        var fresh = new ViewerSidePanelView();
+        SidePanel = fresh;
+        SidePanelHost.Child = fresh;
+    }
 
     /// <summary>Leaving the page (navigation, or its window closing) closes the side panel window with it, unless the view is only being moved.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
