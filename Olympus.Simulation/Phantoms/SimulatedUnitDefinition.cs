@@ -21,6 +21,19 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
     [JsonIgnore]
     public string KeyAtVersion => $"{Key}@{Version}";
 
+    /// <summary>
+    /// The smallest detector aperture at the isocentre a unit may set, mm: a tenth of a millimetre, below any CT detector element and well
+    /// above the kernel calibration's wire quadrature step (0.033 mm).
+    /// </summary>
+    public const double MinApertureMm = 0.1;
+
+    /// <summary>
+    /// The largest detector aperture a unit may set, in channel pitches at the isocentre: wider overlaps the neighbours more than twice over
+    /// and puts the aperture's first sinc zero (1/a) far below the parallel bins' Nyquist frequency. 2.5 keeps the 1.2 mm edited unit
+    /// (2.08 pitches on <c>generic-ct-64@1</c>) that tests the limited kernels.
+    /// </summary>
+    public const double MaxApertureOverPitch = 2.5;
+
     /// <summary>Checks identity and value ranges; throws <see cref="InvalidDataException"/> naming the problem.</summary>
     public void Validate()
     {
@@ -37,8 +50,13 @@ public sealed record SimulatedUnitDefinition(int SchemaVersion, string Key, int 
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': gantry geometry is not physical.");
         if (!(ct.Detector.Rows > 0 && ct.Detector.Channels > 0 && ct.Detector.RowWidthAtIsocentreMm > 0))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': detector sizes must be positive.");
-        if (ct.Detector.ApertureMm is { } aperture && !(aperture > 0 && double.IsFinite(aperture)))
-            throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the detector aperture (apertureMm) must be positive when set.");
+        if (ct.Detector.ApertureMm is { } aperture)
+        {
+            double pitchMm = g.SourceToIsocentreMm * double.DegreesToRadians(g.FanAngleDeg) / ct.Detector.Channels;
+            if (!(aperture >= MinApertureMm && aperture <= MaxApertureOverPitch * pitchMm))
+                throw new InvalidDataException(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"Simulated unit '{KeyAtVersion}': the detector aperture (apertureMm) {aperture} mm must lie between {MinApertureMm} mm and {MaxApertureOverPitch} × the channel pitch at the isocentre ({MaxApertureOverPitch * pitchMm:0.000} mm)."));
+        }
         if (ct.Source.Target != XraySourceParameters.TungstenTarget || !(ct.Source.AnodeAngleDeg > 0) || !(ct.Source.FocalSpotFwhmMm > 0)
             || !(ct.Source.TubeOutputFactor > 0) || !double.IsFinite(ct.Source.TubeOutputFactor))
             throw new InvalidDataException($"Simulated unit '{KeyAtVersion}': the x-ray source needs a tungsten ('W') target, a positive anode angle, focal spot and tube output factor.");

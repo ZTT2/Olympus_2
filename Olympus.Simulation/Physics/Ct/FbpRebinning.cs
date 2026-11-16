@@ -100,6 +100,7 @@ public static class FanToParallelRebinning
         var tapStart = new int[bins + 1];
         var taps = new List<Tap>(bins * 4);
         double[] gammas = merged.Select(m => m.GammaRad).ToArray();
+        double centreFraction = 0.0;
         for (int i = 0; i < bins; i++)
         {
             tapStart[i] = taps.Count;
@@ -107,12 +108,16 @@ public static class FanToParallelRebinning
             int k = Array.BinarySearch(gammas, gamma);
             int k0 = Math.Clamp(k >= 0 ? k : ~k - 1, 0, gammas.Length - 2);
             double f = Math.Clamp((gamma - gammas[k0]) / (gammas[k0 + 1] - gammas[k0]), 0.0, 1.0);
+            if (i == half) centreFraction = f;
             foreach (Tap t in merged[k0].Taps) taps.Add(t with { Weight = t.Weight * (1.0 - f) });
             foreach (Tap t in merged[k0 + 1].Taps) taps.Add(t with { Weight = t.Weight * f });
         }
         tapStart[bins] = taps.Count;
         return new FanToParallelTaps(bins, ds, geometry.ViewsPerRotation, geometry.Channels, tapStart,
-            taps.Select(t => t.Channel).ToArray(), taps.Select(t => t.ViewAddend).ToArray(), taps.Select(t => t.Weight).ToArray());
+            taps.Select(t => t.Channel).ToArray(), taps.Select(t => t.ViewAddend).ToArray(), taps.Select(t => t.Weight).ToArray())
+        {
+            CentreFraction = centreFraction,
+        };
     }
 
     /// <summary>Rebins <paramref name="fan"/> (acquired with <paramref name="geometry"/>) to a half-turn <see cref="ParallelSinogram"/>.</summary>
@@ -242,6 +247,14 @@ public sealed class FanToParallelTaps
 
     /// <summary>s of bin 0, mm.</summary>
     public double FirstBinMm => -(Bins - 1) / 2.0 * BinSpacingMm;
+
+    /// <summary>
+    /// The linear-interpolation fraction in γ of the centre bin (s = 0) between its two merged samples: ½ with a quarter-detector offset
+    /// (the merged samples sit at ±¼, ±¾ … of the pitch, every bin near the isocentre midway between two), ½ or 0 without one (even or
+    /// odd channel count). Every bin within a few cm of the isocentre has the same fraction (γ_i = asin(s_i/SID) ≈ s_i/SID there), so the
+    /// rebinning there is a fixed two-point average, not an interpolation at a random offset.
+    /// </summary>
+    public double CentreFraction { get; internal init; }
 
     internal int[] Start { get; }
 

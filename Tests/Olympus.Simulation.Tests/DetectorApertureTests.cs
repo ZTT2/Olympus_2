@@ -80,4 +80,26 @@ public class DetectorApertureTests
         Assert.Contains("apertureMm", e.Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => new FanBeamGeometry(570, 1040, 896, 0.001, true, 1000, 0.7, apertureMm));
     }
+
+    [Theory]
+    [InlineData(0.05)]
+    [InlineData(0.099)]
+    [InlineData(1.5)]
+    public void An_aperture_outside_0_1_mm_to_2_5_pitches_is_refused_with_the_range(double apertureMm)
+    {
+        string text = SimulatedUnitJson.Write(WithAperture(EditedApertureMm)).Replace("\"apertureMm\": 1.2", FormattableString.Invariant($"\"apertureMm\": {apertureMm:R}"));
+        var e = Assert.Throws<InvalidDataException>(() => SimulatedUnitJson.Read(text));
+        Assert.Contains("apertureMm", e.Message);
+        Assert.Contains("between 0.1 mm and 2.5 × the channel pitch at the isocentre (1.443 mm)", e.Message);
+    }
+
+    [Theory]
+    [InlineData(0.1)]
+    [InlineData(0.25)]
+    [InlineData(1.44)]
+    public void An_aperture_inside_the_range_is_read(double apertureMm)
+    {
+        string text = SimulatedUnitJson.Write(WithAperture(EditedApertureMm)).Replace("\"apertureMm\": 1.2", FormattableString.Invariant($"\"apertureMm\": {apertureMm:R}"));
+        Assert.Equal(apertureMm, SimulatedUnitJson.Read(text).Ct!.Detector.ApertureMm);
+    }
 }

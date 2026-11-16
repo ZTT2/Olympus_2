@@ -19,7 +19,7 @@ public class OlderKernelMappingTests
     /// <summary>
     /// The older kernel mapped by measurement, not by the band-centre rule: measured data beats the nominal rule. B60 takes the whole Br
     /// index whose reached ρ10 (the calibration's wire on <c>generic-ct-64@1</c>, Realistic) lies closest to the DKFZ MTF10 of B60f, 9.6
-    /// lp/cm (sweep Br48–Br69: Br56 reaches 9.69, +0.9 %; the rule's Br50 reached 8.03, −16.4 %). Its nominal ρ10 (12.55) lies above
+    /// lp/cm (Br56 reaches 9.87, +2.8 %, Br55 9.29, −3.2 %; the rule's Br50 reaches 8.11, −15.5 %). Its nominal ρ10 (12.55) lies above
     /// VA40's band, so it is reported, not checked against the band.
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> MeasurementPicked = new Dictionary<string, string>(StringComparer.Ordinal) { ["B60"] = "Br56" };

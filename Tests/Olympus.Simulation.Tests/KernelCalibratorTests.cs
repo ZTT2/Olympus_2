@@ -167,4 +167,138 @@ public class KernelCalibratorTests
         p.Run(Request(FbpKernel.Standard), progress, Ct); // generic kernels need none
         Assert.DoesNotContain(CtAcquisitionPipeline.KernelCalibrationStage, stages);
     }
+
+    [Fact]
+    public void A_calibration_cached_for_another_scan_mode_fingerprints_the_requested_kernel()
+    {
+        CtAcquisitionPipeline p = Pipeline();
+        CtAcquisitionResult f = p.Run(Request(SiemensStyleKernel.Parse("Br40f")), null, Ct);
+        CtAcquisitionResult s = p.Run(Request(SiemensStyleKernel.Parse("Br40s")), null, Ct); // the same calibration key: a cache hit
+        Assert.Equal(f.Fingerprint.ReconKernel!.CalibrationKey, s.Fingerprint.ReconKernel!.CalibrationKey);
+        Assert.Equal("Br40s-style", s.Fingerprint.ReconKernel.Name);
+        Assert.Equal(SiemensStyleKernel.Parse("Br40s").KeyText(), s.Fingerprint.ReconKernel.KeyText);
+        Assert.Equal("Br40s-style", s.Fingerprint.Kernel);
+        Assert.Equal("Br40s-style", s.Volume.Kernel);
+        Assert.Equal("Br40f-style", f.Fingerprint.ReconKernel.Name);
+    }
+
+    /// <summary>A stage cache that keeps what the disk cache writes as stage files only as those bytes (a restart's view of the cache).</summary>
+    private sealed class StageFileCache : IStageCache
+    {
+        private readonly Dictionary<string, object> _items = new(StringComparer.Ordinal);
+
+        public bool TryGet(string key, out object? value)
+        {
+            if (!_items.TryGetValue(key, out object? v))
+            {
+                value = null;
+                return false;
+            }
+            value = v is byte[] bytes ? Olympus.Simulation.Io.StageResultFormat.Read(new MemoryStream(bytes)) : v;
+            return true;
+        }
+
+        public void Set(string key, object value)
+        {
+            if (!Olympus.Simulation.Io.StageResultFormat.Supports(value))
+            {
+                _items[key] = value;
+                return;
+            }
+            using var stream = new MemoryStream();
+            Olympus.Simulation.Io.StageResultFormat.Write(stream, value);
+            _items[key] = stream.ToArray();
+        }
+    }
+
+    [Fact]
+    public void The_calibration_survives_the_stage_files_and_a_cached_reconstruction_does_not_redo_it()
+    {
+        var cache = new StageFileCache();
+        var stages = new List<string>();
+        var progress = new SyncProgress<PipelineProgress>(x => stages.Add(x.Stage));
+        var first = new CtAcquisitionPipeline(ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0)), cache) { KernelCalibrationThreshold = TimeSpan.Zero };
+        CtAcquisitionResult a = first.Run(Request(SiemensStyleKernel.Parse("Br69")), progress, Ct);
+        Assert.Contains(CtAcquisitionPipeline.KernelCalibrationStage, stages);
+
+        stages.Clear();
+        var second = new CtAcquisitionPipeline(ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 0)), cache) { KernelCalibrationThreshold = TimeSpan.Zero };
+        CtAcquisitionResult b = second.Run(Request(SiemensStyleKernel.Parse("Br69")), progress, Ct);
+        Assert.DoesNotContain(CtAcquisitionPipeline.KernelCalibrationStage, stages); // read back from its stage file, not measured again
+        Assert.True(b.Fingerprint.Stages.Single(x => x.Stage == "reconstruct").CacheHit);
+        Assert.Equal(a.Fingerprint.ReconKernel, b.Fingerprint.ReconKernel);
+        Assert.StartsWith("Br69 limited to MTF50 ", b.Fingerprint.ReconKernel!.ImageComments);
+
+        KernelCalibration c = KernelCalibrator.Calibrate(SiemensStyleKernel.Parse("Hr56"), Realistic(Unit), cancellationToken: Ct);
+        using var stream = new MemoryStream();
+        Olympus.Simulation.Io.StageResultFormat.Write(stream, c.State);
+        stream.Position = 0;
+        Assert.Equal(c.State, Olympus.Simulation.Io.StageResultFormat.Read(stream));
+        KernelCalibration restored = KernelCalibration.Restore(SiemensStyleKernel.Parse("Hr56s"), c.System, c.State);
+        Assert.Equal(c.ReachedRho50LpPerCm, restored.ReachedRho50LpPerCm);
+        Assert.Equal(c.AnalyticRho10LpPerCm, restored.AnalyticRho10LpPerCm);
+        Assert.Equal(c.WindowGain(0.6, 1.7), restored.WindowGain(0.6, 1.7));
+    }
+
+    /// <summary>A stand-in wire that reads the filter's analytic MTF stretched by <paramref name="factor"/> (factor &lt; 1: the wire reads low).</summary>
+    private static Func<KernelCalibration, Olympus.Simulation.Truth.MtfCurve> StretchedWire(double factor) => trial =>
+    {
+        double[] f = Enumerable.Range(0, 401).Select(i => i * 0.05).ToArray();
+        return new Olympus.Simulation.Truth.MtfCurve(f, f.Select(x => trial.ReachedMtf(x / factor)).ToArray());
+    };
+
+    [Fact]
+    public void A_correction_that_would_pass_a_limit_stops_at_it_and_makes_the_kernel_limited_everywhere()
+    {
+        SystemMtf system = Realistic(Unit);
+        // Br64 runs just under the 12.3 lp/cm cap: a wire reading 5 % low asks for k ≈ 1.05, past the cap
+        KernelCalibration c = KernelCalibrator.Calibrate(SiemensStyleKernel.Parse("Br64"), system, null, StretchedWire(0.95), null, Ct);
+        Assert.True(c.Limited);
+        Assert.InRange(c.FrequencyScale, 1.0, 1.01);
+        Assert.True(c.FrequencyScale * c.TargetRho10LpPerCm <= KernelCalibrator.MaxTargetRho10LpPerCm + 1e-9, $"scaled rho10 {c.FrequencyScale * c.TargetRho10LpPerCm}");
+        Assert.True(c.AnalyticRho10LpPerCm <= KernelCalibrator.MaxTargetRho10LpPerCm + 1e-3, $"reached rho10 {c.AnalyticRho10LpPerCm}");
+        Assert.True(c.PeakGain <= KernelCalibrator.MaxGain);
+        Assert.Equal(2, c.WireMeasurements); // the first, then once at the limit
+        Assert.Equal(c.WireRho50LpPerCm, c.ReachedRho50LpPerCm); // one reached value: the wire's
+        Assert.Equal(FormattableString.Invariant($"Br64 limited to MTF50 {c.WireRho50LpPerCm:0.0} of 7.4 lp/cm"), c.LimitedNote);
+
+        // a kernel limited by the analytic step keeps its scale: the wire only checks it
+        KernelCalibration analytic = KernelCalibrator.Analytic(SiemensStyleKernel.Parse("Qr69"), system);
+        KernelCalibration qr69 = KernelCalibrator.Calibrate(SiemensStyleKernel.Parse("Qr69"), system, null, StretchedWire(0.95), null, Ct);
+        Assert.True(qr69.Limited);
+        Assert.Equal(analytic.FrequencyScale, qr69.FrequencyScale);
+        Assert.Equal(analytic.PeakGain, qr69.PeakGain);
+        Assert.Equal(1, qr69.WireMeasurements);
+
+        // an unlimited kernel's correction inside the limits stays unlimited
+        KernelCalibration br40 = KernelCalibrator.Calibrate(SiemensStyleKernel.Parse("Br40"), system, null, StretchedWire(0.98), null, Ct);
+        Assert.False(br40.Limited);
+        Assert.InRange(br40.FrequencyScale, 1.01, 1.03);
+        Assert.InRange(br40.WireRho50LpPerCm / br40.AimRho50LpPerCm, 1.0 - KernelCalibrator.WireTolerance, 1.0 + KernelCalibrator.WireTolerance);
+    }
+
+    [Theory]
+    [InlineData(0.1)]
+    [InlineData(0.25)]
+    public void Small_apertures_calibrate_on_the_wire(double apertureMm)
+    {
+        KernelCalibration c = KernelCalibrator.Calibrate(SiemensStyleKernel.Parse("Br40"), Realistic(WithAperture(apertureMm)), cancellationToken: Ct);
+        Assert.False(c.Limited);
+        Assert.InRange(c.WireRho50LpPerCm / c.AimRho50LpPerCm, 1.0 - KernelCalibrator.WireTolerance, 1.0 + KernelCalibrator.WireTolerance);
+    }
+
+    [Fact]
+    public void A_kernel_whose_target_rho10_lies_beyond_a_coarse_units_nyquist_is_limited_with_the_reached_value()
+    {
+        // 449 channels without the quarter offset: 1.15 mm bins, Nyquist 4.33 lp/cm; a 0.3 mm aperture keeps M_sys well above T/3 up to it
+        SystemMtf coarse = Realistic(Edit(ct => ct with { Detector = ct.Detector with { Channels = 449, QuarterDetectorOffset = false, ApertureMm = 0.3 } }));
+        Assert.InRange(coarse.NyquistLpPerCm, 4.3, 4.4);
+        KernelCalibration c = KernelCalibrator.Analytic(SiemensStyleKernel.Parse("Br40"), coarse);
+        Assert.True(c.TargetRho10LpPerCm > coarse.NyquistLpPerCm);
+        Assert.True(c.Limited);
+        Assert.True(c.AimRho50LpPerCm < c.TargetRho50LpPerCm);
+        Assert.True(c.ScaledTarget(coarse.NyquistLpPerCm) <= KernelCalibrator.StopLevel + 1e-6, $"T_k at Nyquist {c.ScaledTarget(coarse.NyquistLpPerCm)}");
+        Assert.Equal(c.AimRho50LpPerCm, c.ReachedRho50LpPerCm, 2);
+        Assert.Equal(FormattableString.Invariant($"Br40 limited to MTF50 {c.ReachedRho50LpPerCm:0.0} of 3.6 lp/cm"), c.LimitedNote);
+    }
 }

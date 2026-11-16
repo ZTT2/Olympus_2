@@ -46,9 +46,15 @@
     "br38Rho50LpPerCm": 3.31,
     "rho50RelativeTolerance": 0.03,
     "hr60OverHr40": 3.9,
-    "hr56OverHr40": 3.0,
+    "hr56OverHr40": 2.58,
+    "hr56OverHr40AtTheirStrengths": 3.0,
     "ratioRelativeTolerance": 0.25,
-    "ratioSource": "Hr60/Hr40: insert-ROI SDs at the same technique (polyethylene 17.0 / 4.3, acrylic 18.6 / 4.8). Hr56/Hr40: Hr56's central SD (10-12 HU, 120 kV, 265 mAs) against Hr40's (5.53 HU, 100 kV, 196 mAs), scaled to equal kV and mAs by the square-root mAs rule and the model's kV noise ratio."
+    "ratioSource": "Hr60/Hr40: insert-ROI SDs at the same technique and the same iterative strength 3 (polyethylene 17.0 / 4.3, acrylic 18.6 / 4.8), no correction. Hr56/Hr40: Hr56's central SD (10-12 HU, 120 kV, 265 mAs, strength 2) against Hr40's (5.53 HU, 100 kV, 196 mAs, strength 3), scaled to equal kV and mAs by the square-root mAs rule and the model's kV noise ratio (3.0), then to FBP-equivalent by dividing each SD by its strength's noise factor: 3.0 x 0.67 / 0.78 = 2.58.",
+    "iterativeNoiseFactorByStrength": {
+      "2": 0.78,
+      "3": 0.67
+    },
+    "iterativeNoiseFactorSource": "The SAFIRE-style engine's noise targets (kernels addendum section 2.5): noise SD relative to FBP, 0.67 at strength 3 (von Falck 2013, I3 vs B30f), 0.78 at strength 2 (interpolated between I1 0.89 and I3)."
   },
   "goTopHead": {
     "source": "The user's SOMATOM go.Top, ACR CT 464 (digest F, PIC_ACR), uniformity-module centre and insert ROIs (radius 8.75 mm). Iterative at the tagged strength.",

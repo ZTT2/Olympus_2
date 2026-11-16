@@ -6,8 +6,8 @@ namespace Olympus.Simulation.Tests;
 /// <summary>
 /// Step 5.7d2 (explicit, physics tier): older Siemens kernel names (VA40 scheme, e.g. B30f) through the mapping in
 /// <c>siemens-style.json</c>. Their nominal ρ10 (Siemens' table ρ50 × the shape's MTF10/MTF50 ratio) inside their VA40 description bands
-/// (pure; B60, mapped by measurement to Br56, is reported only); their reached ρ10 (the calibration's wire on <c>generic-ct-64@1</c>, Realistic) within 10 % of the DKFZ MTF10 for B30f, B40f,
-/// B50f and B60f; the B20, B40 and H40 noise SD ratios reported against VA40's σ bands (not asserted: the bands are "rough ratios").
+/// (pure; B60, mapped by measurement to Br56, is reported only); their reached ρ10 (the calibration's wire on <c>generic-ct-64@1</c>, Realistic) within 10 % of the DKFZ MTF10 for B30f, B40f
+/// and B50f (independent) and B60f (a replay: B60 was mapped by that measurement); the B20, B40 and H40 noise SD ratios reported against VA40's σ bands (not asserted: the bands are "rough ratios").
 /// </summary>
 public partial class SiemensKernelRealismPhysicsTests
 {
@@ -49,8 +49,16 @@ public partial class SiemensKernelRealismPhysicsTests
     [InlineData("B30f")]
     [InlineData("B40f")]
     [InlineData("B50f")]
-    [InlineData("B60f")]
-    public void Older_kernels_reached_rho10_is_within_10_percent_of_the_dkfz_mtf10(string older)
+    public void Older_kernels_reached_rho10_is_within_10_percent_of_the_dkfz_mtf10(string older) => CheckDkfzMtf10(older);
+
+    /// <summary>
+    /// Replay, not validation: B60 was mapped to Br56 by this very measurement (the Br index whose reached ρ10 lies closest to the DKFZ MTF10),
+    /// so this guards the mapping against drift only.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void B60_reached_rho10_replays_the_dkfz_mtf10_it_was_mapped_by() => CheckDkfzMtf10("B60f");
+
+    private static void CheckDkfzMtf10(string older)
     {
         using JsonDocument targets = OlderKernelMappingTests.Targets();
         JsonElement dkfz = targets.RootElement.GetProperty("dkfzMtf10");

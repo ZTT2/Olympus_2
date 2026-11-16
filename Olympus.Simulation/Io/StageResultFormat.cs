@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Ct.ReconKernels;
 using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
 
@@ -11,13 +12,14 @@ namespace Olympus.Simulation.Io;
 /// <summary>
 /// The binary stage file (.ostage) for the pipeline stage results that are not a plain sinogram or volume: the detector stage's
 /// <see cref="DetectedSinogram"/> (mean line integrals and the <see cref="DetectorQuanta"/> tables), the scatter stage's
-/// <see cref="ScatterStageResult"/> (signal and each rotation's coarse estimate) and the kernel calibration
-/// (<see cref="ScatterKernelCalibration"/>). Every value is stored bit-exactly (floats and doubles as written), so a result read back
-/// gives the same downstream numbers as the one computed. Layout, little-endian:
+/// <see cref="ScatterStageResult"/> (signal and each rotation's coarse estimate), the scatter kernel calibration
+/// (<see cref="ScatterKernelCalibration"/>) and a Siemens-style reconstruction kernel's calibration (<see cref="KernelCalibrationState"/>).
+/// Every value is stored bit-exactly (floats and doubles as written), so a result read back gives the same downstream numbers as the one
+/// computed. Layout, little-endian:
 /// <code>
 ///   0  8 bytes  magic  89 'O' 'S' 'T' 'G' 0D 0A 1A
 ///   8  i32      format version (1)
-///  12  i32      kind (1 detected, 2 scatter, 3 kernel calibration)
+///  12  i32      kind (1 detected, 2 scatter, 3 scatter kernel calibration, 4 reconstruction kernel calibration)
 ///  16  i64      payload length, bytes
 ///  24  32 bytes SHA-256 of the payload
 ///  56  payload
@@ -36,11 +38,11 @@ public static class StageResultFormat
     private const long MaxArrayLength = int.MaxValue - 1024;
 
     private const int HeaderBytes = 56, Sha256Bytes = 32;
-    private const int DetectedKind = 1, ScatterKind = 2, CalibrationKind = 3;
+    private const int DetectedKind = 1, ScatterKind = 2, CalibrationKind = 3, ReconKernelKind = 4;
     private static readonly byte[] Magic = [0x89, (byte)'O', (byte)'S', (byte)'T', (byte)'G', 0x0D, 0x0A, 0x1A];
 
     /// <summary>True when <paramref name="value"/> is a type this format stores.</summary>
-    public static bool Supports(object value) => value is DetectedSinogram or ScatterStageResult or ScatterKernelCalibration;
+    public static bool Supports(object value) => value is DetectedSinogram or ScatterStageResult or ScatterKernelCalibration or KernelCalibrationState;
 
     /// <summary>Writes <paramref name="value"/> (a type <see cref="Supports"/> accepts) to <paramref name="output"/>.</summary>
     public static void Write(Stream output, object value)
@@ -85,6 +87,18 @@ public static class StageResultFormat
                     w.Write(t.AmplitudeFactor);
                 }
                 break;
+            case KernelCalibrationState k:
+                kind = ReconKernelKind;
+                w.Write(k.Key);
+                w.Write(k.FrequencyScale);
+                w.Write(k.StopLpPerCm);
+                w.Write(k.PeakGain);
+                w.Write(k.Limited);
+                w.Write(k.AimRho50LpPerCm);
+                w.Write(k.WireRho50LpPerCm);
+                w.Write(k.WireRho10LpPerCm);
+                w.Write(k.WireMeasurements);
+                break;
             default:
                 throw new ArgumentException($"{value.GetType().Name} has no stage file form.", nameof(value));
         }
@@ -121,6 +135,8 @@ public static class StageResultFormat
             DetectedKind => new DetectedSinogram(ReadSinogram(r), new DetectorQuanta(ReadJagged(r), ReadJagged(r), ReadDoubles(r))),
             ScatterKind => ReadScatter(r),
             CalibrationKind => new ScatterKernelCalibration(Enumerable.Range(0, Count(r)).Select(_ => new RotationKernelTable(r.ReadDouble(), r.ReadString(), r.ReadDouble())).ToArray()),
+            ReconKernelKind => new KernelCalibrationState(r.ReadString(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadBoolean(), r.ReadDouble(),
+                r.ReadDouble(), r.ReadDouble(), r.ReadInt32()),
             _ => throw new InvalidDataException($"Unknown stage file kind {kind}."),
         };
         if (input.ReadByte() >= 0) throw new InvalidDataException("The stage file is longer than its header declares.");

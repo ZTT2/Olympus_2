@@ -50,17 +50,22 @@ public sealed partial class CtAcquisitionPipeline
         var k => throw new NotSupportedException($"The reconstruction kernel '{k.Name}' has no filter window."),
     };
 
-    /// <summary>The cached calibration, or a new one (reported as <see cref="KernelCalibrationStage"/> once it is slow).</summary>
+    /// <summary>
+    /// The cached calibration, or a new one (reported as <see cref="KernelCalibrationStage"/> once it is slow). The cache keeps its
+    /// <see cref="KernelCalibrationState"/>, which the disk cache stores as a stage file, so after a restart a reconstruct-stage hit does not
+    /// redo the wire check just to fill the fingerprint.
+    /// </summary>
     private KernelCalibration CalibrateReconKernel(RunContext run, SiemensStyleKernel s)
     {
         if (run.ReconKernelCalibration is { } done) return done;
         string key = ReconKernelCalibrationKey(run, s);
-        if (_cache.TryGet(key, out object? hit) && hit is KernelCalibration cached) return run.ReconKernelCalibration = cached;
+        if (_cache.TryGet(key, out object? hit) && hit is KernelCalibrationState cached && cached.Key == key)
+            return run.ReconKernelCalibration = KernelCalibration.Restore(s, run.ReconKernelSystem, cached);
         var clock = Stopwatch.StartNew();
         var progress = new SlowStageProgress(run, clock, KernelCalibrationThreshold);
         KernelCalibration made = KernelCalibrator.Calibrate(s, run.ReconKernelSystem, key, _maxThreads, progress, run.CancellationToken);
         progress.Report(1.0);
-        _cache.Set(key, made);
+        _cache.Set(key, made.State);
         return run.ReconKernelCalibration = made;
     }
 
@@ -82,10 +87,12 @@ public sealed partial class CtAcquisitionPipeline
         public ReconKernelFingerprint? KernelFingerprint()
         {
             if (Request.Recipe.Method != ReconstructionMethod.Fbp) return null;
-            if (ReconKernelCalibration is { } c)
+            // the calibration may be a cached one made for the same kernel in another scan mode (its key ignores the mode letter): the
+            // name and key text are the request's
+            if (ReconKernelCalibration is { } c && Request.Kernel is SiemensStyleKernel requested)
                 return new ReconKernelFingerprint
                 {
-                    Name = c.Kernel.Name, Family = ReconKernelFingerprint.SiemensStyleFamily, KeyText = c.Kernel.KeyText(), CalibrationKey = c.Key,
+                    Name = requested.Name, Family = ReconKernelFingerprint.SiemensStyleFamily, KeyText = requested.KeyText(), CalibrationKey = c.Key,
                     TableVersion = c.TableKeyAtVersion, CalibratorVersion = KernelCalibrator.Version, NominalRho50LpPerCm = c.NominalRho50LpPerCm,
                     TargetRho50LpPerCm = c.TargetRho50LpPerCm, CutoffLpPerCm = c.CutoffLpPerCm, FrequencyScale = c.FrequencyScale, PeakGain = c.PeakGain,
                     StopLpPerCm = c.StopLpPerCm, ReachedRho50LpPerCm = c.ReachedRho50LpPerCm, ReachedRho10LpPerCm = c.ReachedRho10LpPerCm,

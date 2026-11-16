@@ -11,15 +11,25 @@ namespace Olympus.Simulation.Tests;
 
 /// <summary>
 /// Step 5.7c2 (explicit, physics tier): Siemens-style kernels calibrated per simulated unit. The wire ρ50 is the calibration's own
-/// noise-free 0.1 mm wire (continuous aperture and focal spot, <see cref="KernelCalibrator.WireSinogram"/>); as an independent check the
-/// edge of <see cref="EdgeMtf"/>'s 40 mm water cylinder is projected by the analytic projector with the recipe's own views and sub-rays,
-/// reconstructed with the calibrated filter and measured as the Br38f calibration was (<c>FbpKernelCalibrationPhysicsTests</c>). Noise is
-/// white Gaussian noise on the fan sinogram through the real rebinner, filter and backprojector on a 0.25 mm grid (Nyquist 20 lp/cm),
-/// measured with <see cref="Nps"/>. Every number goes to %TEMP%/olympus-kernel-calibration-report.txt.
+/// noise-free 0.1 mm wire (continuous aperture and focal spot, 3 mm off the axis, <see cref="KernelCalibrator.WireSinogram"/>): it checks
+/// the calibration against its own M_sys. The independent check is the edge of <see cref="EdgeMtf"/>'s 40 mm-radius water cylinder,
+/// projected by the analytic projector with the recipe's own views and sub-rays, reconstructed with the calibrated filter and measured as
+/// the Br38f calibration was (<c>FbpKernelCalibrationPhysicsTests</c>): asserted with the cylinder off the axis (its edges cross the bins at
+/// every phase over the views, as most objects' do), reported centred (every view samples the edge at the same phase, which adds the bins'
+/// aliases coherently: +2 to +4 % on ρ50). Noise is white Gaussian noise on the fan sinogram through the real rebinner, filter and
+/// backprojector on a 0.25 mm grid (Nyquist 20 lp/cm), measured with <see cref="Nps"/>. Every number goes to
+/// %TEMP%/olympus-kernel-calibration-report.txt.
 /// </summary>
 public class KernelCalibratorPhysicsTests
 {
     private const double WireRelTolerance = 0.01;
+    private const double EdgeRelTolerance = 0.03;
+
+    /// <summary>The off-axis edge cylinder's centre, mm (12.8 mm from the axis in no special direction).</summary>
+    private const double OffCentreEdgeXMm = -11.7, OffCentreEdgeYMm = 5.3;
+
+    /// <summary>Slack on the ρ10 cap for the bisection and the scans' 0.005 lp/cm step, lp/cm.</summary>
+    private const double CapSlackLpPerCm = 1e-3;
     private const double MaxNoiseFractionAbove = 0.05;
     private const double MinFineNoiseMeanShift = 1.05;
     private const double EditedApertureMm = 1.2;
@@ -140,26 +150,54 @@ public class KernelCalibratorPhysicsTests
     }
 
     [Fact(Explicit = true)]
-    public void Unlimited_kernels_keep_at_most_5_percent_of_noise_variance_above_13_9_lp_per_cm()
+    public void Shipped_kernels_keep_at_most_5_percent_of_noise_variance_above_13_9_lp_per_cm_and_rho10_under_the_cap()
     {
         SystemMtf system = SystemOf(Unit, SimulationRecipe.Realistic);
         var failures = new List<string>();
         foreach (SiemensStyleFamily family in SiemensStyleKernels.OfferedFamilies())
         {
-            // the family's range ends, its mid index, and its highest unlimited index on this unit
-            var indices = new SortedSet<int> { family.MinIndex, (family.MinIndex + family.MaxIndex) / 2 };
+            // the family's range ends, its mid index, its highest unlimited index on this unit and the next (limited) one
+            var indices = new SortedSet<int> { family.MinIndex, (family.MinIndex + family.MaxIndex) / 2, family.MaxIndex };
             int top = family.MaxIndex;
             while (top > family.MinIndex && KernelCalibrator.Analytic(SiemensStyleKernel.Parse($"{family.Family}{top}"), system).Limited) top--;
             indices.Add(top);
+            if (top < family.MaxIndex) indices.Add(top + 1);
             foreach (int index in indices)
             {
-                KernelCalibration c = KernelCalibrator.Analytic(SiemensStyleKernel.Parse($"{family.Family}{index}"), system);
-                if (c.Limited) continue;
+                // the filter the pipeline ships: the full calibration's, wire correction included
+                KernelCalibration c = Calibrated($"{family.Family}{index}", system, out _);
                 NoisePowerSpectrum nps = WhiteNoiseNps(system.Geometry, c);
-                double above = nps.FractionAbove(KernelCalibrator.ResolvableLpPerCm);
-                Report($"noise {family.Family}{index}: variance above {KernelCalibrator.ResolvableLpPerCm} lp/cm {F(100 * above, "0.00")} %, NPS mean {F(nps.MeanLpPerCm)} lp/cm, peak gain {F(c.PeakGain)}, f_s {F(c.StopLpPerCm)}");
-                if (!(above <= MaxNoiseFractionAbove)) failures.Add($"{family.Family}{index}: {F(100 * above, "0.00")} %");
+                double above = nps.FractionAbove(KernelCalibrator.ResolvableLpPerCm), scaledRho10 = c.FrequencyScale * c.TargetRho10LpPerCm;
+                Report($"noise {family.Family}{index}{(c.Limited ? " (limited)" : "")}: variance above {KernelCalibrator.ResolvableLpPerCm} lp/cm {F(100 * above, "0.00")} %, NPS mean {F(nps.MeanLpPerCm)} lp/cm, "
+                    + $"peak gain {F(c.PeakGain)}, f_s {F(c.StopLpPerCm)}, k {F(c.FrequencyScale, "0.0000")}, scaled target rho10 {F(scaledRho10)}, analytic rho10 {F(c.AnalyticRho10LpPerCm)}, wire rho10 {F(c.WireRho10LpPerCm)}");
+                if (!(above <= MaxNoiseFractionAbove)) failures.Add($"{family.Family}{index}: {F(100 * above, "0.00")} % above {KernelCalibrator.ResolvableLpPerCm}");
+                if (!(scaledRho10 <= KernelCalibrator.MaxTargetRho10LpPerCm + CapSlackLpPerCm && c.AnalyticRho10LpPerCm <= KernelCalibrator.MaxTargetRho10LpPerCm + CapSlackLpPerCm))
+                    failures.Add($"{family.Family}{index}: rho10 {F(scaledRho10)}/{F(c.AnalyticRho10LpPerCm)} over the {KernelCalibrator.MaxTargetRho10LpPerCm} cap");
+                if (!(c.PeakGain <= KernelCalibrator.MaxGain)) failures.Add($"{family.Family}{index}: peak gain {F(c.PeakGain)}");
             }
+        }
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact(Explicit = true)]
+    public void Independent_projected_edge_of_sharp_kernels_is_within_3_percent_of_the_target()
+    {
+        SystemMtf system = SystemOf(Unit, SimulationRecipe.Realistic);
+        Sinogram centred = EdgeSinogram(system);
+        Sinogram offCentre = EdgeMtf.Sinogram(system.Geometry, Ct, new ProjectorOptions { DetectorSubRays = system.DetectorSubRays, FocalSpotSubRays = system.FocalSpotSubRays },
+            offsetXMm: OffCentreEdgeXMm, offsetYMm: OffCentreEdgeYMm);
+        var grid = ReconstructionGrid.ForFieldOfView(512, Fbp.DefaultFieldOfViewMm);
+        var failures = new List<string>();
+        foreach (string name in new[] { "Br56", "Hr60", "Br64" })
+        {
+            KernelCalibration c = Calibrated(name, system, out _);
+            (double c50, double c10) = EdgeRho(centred, system, c);
+            EdgeMtf m = EdgeMtf.Measure(Fbp.ReconstructMu(offCentre, system.Geometry, c, grid, cancellationToken: Ct), grid, OffCentreEdgeXMm, OffCentreEdgeYMm);
+            double o50 = m.FrequencyAt(SiemensStyleTarget.HalfLevel), o10 = m.FrequencyAt(SiemensStyleTarget.TenthLevel), err = o50 / c.TargetRho50LpPerCm - 1.0;
+            Report($"Realistic edge {KernelCalibrator.Describe(c)}; off-centre edge ({OffCentreEdgeXMm}, {OffCentreEdgeYMm}) mm {F(o50)}/{F(o10)} ({F(100 * err, "+0.00;-0.00")} % of target, tol ±3 %); "
+                + $"centred edge {F(c50)}/{F(c10)} ({F(100 * (c50 / c.TargetRho50LpPerCm - 1), "+0.00;-0.00")} %, reported: the centred cylinder's edge sits at one phase of the bins in every view)");
+            if (c.Limited) failures.Add($"{name} limited");
+            if (!(Math.Abs(err) <= EdgeRelTolerance)) failures.Add($"{name}: off-centre edge rho50 {F(o50)} vs target {F(c.TargetRho50LpPerCm)} ({F(100 * err, "0.00")} %)");
         }
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }

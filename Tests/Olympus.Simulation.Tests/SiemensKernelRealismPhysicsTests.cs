@@ -16,11 +16,12 @@ namespace Olympus.Simulation.Tests;
 /// <item><b>Br38 inside the Siemens constancy band</b>, measured twice on <c>generic-ct-64@1</c> with the Realistic recipe: the
 /// calibration's own noise-free 0.1 mm wire and, independently of the calibrator, the projected edge of a 40 mm water cylinder
 /// (<see cref="EdgeMtf"/>, the method the generic Standard kernel was fitted with). <b>Independent:</b> ρ10 against the user's
-/// Definition AS (5.71 ± 3 %, FBP). <b>Calibration replay:</b> ρ50 3.31 ± 3 % (η passes through it).</item>
-/// <item><b>Head noise ratios</b> (replay: η_H was fitted to them): Hr60/Hr40 3.9 ± 25 % and Hr56/Hr40 3.0 ± 25 % at equal kV and mAs
-/// (100 kV, 196 mAs, 3 mm), noise SD of the noisy-minus-noise-free difference in a 40 mm radius ROI at the centre of ACR 464 module 3
-/// (Realistic recipe with scatter off: scatter adds no kernel dependence). The Hr56 target scaled from the raw go.Top numbers with the
-/// model's own 100/120 kV noise ratio is reported beside the fixed 3.0.</item>
+/// Definition AS (5.71 ± 3 %, FBP). <b>Calibration replay</b> (its own test, named so): ρ50 3.31 ± 3 % (η passes through it).</item>
+/// <item><b>Head noise ratios</b> (replay: η_H was fitted to them by least squares): Hr60/Hr40 3.9 ± 25 % and Hr56/Hr40 2.58 ± 25 % at
+/// equal kV and mAs (100 kV, 196 mAs, 3 mm), noise SD of the noisy-minus-noise-free difference in a 40 mm radius ROI at the centre of ACR
+/// 464 module 3 (Realistic recipe with scatter off: scatter adds no kernel dependence). The go.Top series are iterative: Hr40 and Hr60 at
+/// strength 3, Hr56 at strength 2, so the Hr56 ratio is taken FBP-equivalent, 3.0 × 0.67/0.78 (the SAFIRE-style noise factors). The Hr56
+/// target scaled from the raw go.Top numbers with the model's own 100/120 kV noise ratio and those factors is reported beside it.</item>
 /// <item><b>Limiting resolution</b> with the Rose-type rule of <see cref="Phase5ValidationPhysicsTests"/> (bar–gap amplitude ≥ 3 × the
 /// module-3 pixel noise SD, not aliased): ≥ 6 lp/cm with Br40 on the Adult Abdomen preset (120 kV, 200 mAs, 5 mm) and ≥ 8 lp/cm with
 /// Bl60 on the High-Resolution Chest preset (140 kV, 150 mAs, 1 mm; the ACR asks 8 lp/cm on that protocol), Realistic recipe with Monte
@@ -92,26 +93,42 @@ public partial class SiemensKernelRealismPhysicsTests
     private static bool Within(double value, double target, double relativeTolerance) => Math.Abs(value / target - 1.0) <= relativeTolerance;
 
     [Fact(Explicit = true)]
-    public void Br38_is_inside_the_siemens_constancy_band_and_matches_the_definition_as()
+    public void Br38_is_inside_the_siemens_constancy_band_and_its_rho10_matches_the_definition_as()
     {
         using JsonDocument targets = OlderKernelMappingTests.Targets();
         JsonElement root = targets.RootElement, constancy = root.GetProperty("definitionAsConstancy");
         (double lo50, double hi50) = Pair(constancy.GetProperty("mtf50LpPerCm").GetProperty("siemensBand"));
         (double lo10, double hi10) = Pair(constancy.GetProperty("mtf10LpPerCm").GetProperty("siemensBand"));
-        JsonElement independent = root.GetProperty("independent"), replay = root.GetProperty("calibrationReplay");
+        JsonElement independent = root.GetProperty("independent");
         double rho10 = independent.GetProperty("br38Rho10LpPerCm").GetDouble(), tol10 = independent.GetProperty("relativeTolerance").GetDouble();
-        double rho50 = replay.GetProperty("br38Rho50LpPerCm").GetDouble(), tol50 = replay.GetProperty("rho50RelativeTolerance").GetDouble();
 
         (KernelCalibration c, double edge50, double edge10) = Measured("Br38f", RealisticSystem());
         var failures = new List<string>();
         Report($"== Br38 on generic-ct-64@1, Realistic: {KernelCalibrator.Describe(c)} ==");
         foreach ((string how, double m50, double m10) in new[] { ("wire", c.WireRho50LpPerCm, c.WireRho10LpPerCm), ("projected edge", edge50, edge10) })
         {
-            bool band = m50 >= lo50 && m50 <= hi50 && m10 >= lo10 && m10 <= hi10, ind = Within(m10, rho10, tol10), rep = Within(m50, rho50, tol50);
-            Report($"  {how}: rho50 {F(m50)} (Siemens band {lo50}-{hi50}; replay {rho50} {Pct(m50 / rho50)}, tol ±{F(100 * tol50, "0")} % {(rep ? "PASS" : "FAIL")}), "
-                + $"rho10 {F(m10)} (band {lo10}-{hi10}; independent: Definition AS {rho10} {Pct(m10 / rho10)}, tol ±{F(100 * tol10, "0")} % {(ind ? "PASS" : "FAIL")}); constancy band {(band ? "PASS" : "FAIL")}");
+            bool band = m50 >= lo50 && m50 <= hi50 && m10 >= lo10 && m10 <= hi10, ind = Within(m10, rho10, tol10);
+            Report($"  {how}: rho50 {F(m50)} (Siemens band {lo50}-{hi50}), rho10 {F(m10)} (band {lo10}-{hi10}; independent: Definition AS {rho10} {Pct(m10 / rho10)}, "
+                + $"tol ±{F(100 * tol10, "0")} % {(ind ? "PASS" : "FAIL")}); constancy band {(band ? "PASS" : "FAIL")}");
             if (!band) failures.Add($"{how}: {F(m50)}/{F(m10)} outside the Siemens constancy band");
             if (!ind) failures.Add($"{how}: rho10 {F(m10)} vs Definition AS {rho10}");
+        }
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    /// <summary>Replay, not validation: η passes through Br38 = 3.31 lp/cm by construction, so this guards against drift only.</summary>
+    [Fact(Explicit = true)]
+    public void Br38_rho50_replays_the_definition_as_point_eta_was_fitted_through()
+    {
+        using JsonDocument targets = OlderKernelMappingTests.Targets();
+        JsonElement replay = targets.RootElement.GetProperty("calibrationReplay");
+        double rho50 = replay.GetProperty("br38Rho50LpPerCm").GetDouble(), tol50 = replay.GetProperty("rho50RelativeTolerance").GetDouble();
+        (KernelCalibration c, double edge50, _) = Measured("Br38f", RealisticSystem());
+        var failures = new List<string>();
+        foreach ((string how, double m50) in new[] { ("wire", c.WireRho50LpPerCm), ("projected edge", edge50) })
+        {
+            bool rep = Within(m50, rho50, tol50);
+            Report($"  Br38 replay ({how}): rho50 {F(m50)} vs {rho50} {Pct(m50 / rho50)}, tol ±{F(100 * tol50, "0")} % {(rep ? "PASS" : "FAIL")}");
             if (!rep) failures.Add($"{how}: rho50 {F(m50)} vs {rho50}");
         }
         Assert.True(failures.Count == 0, string.Join("; ", failures));
@@ -132,13 +149,18 @@ public partial class SiemensKernelRealismPhysicsTests
         double kv56 = hr56.GetProperty("kv").GetDouble(), mAs56 = hr56.GetProperty("mAs").GetDouble();
         double sdHr40AtKv56 = NoiseSd(kv56, mAs, slice, "Hr40f")["Hr40f"];
         double kvRatio = sd["Hr40f"] / sdHr40AtKv56; // σ(100 kV)/σ(120 kV) at equal mAs, the model's own
-        double scaled56 = hr56.GetProperty("centreSdHu").GetDouble() / hr40.GetProperty("centreSdHu").GetDouble() * Math.Sqrt(mAs56 / mAs) * kvRatio;
+        // FBP-equivalent: each iterative SD over its strength's SAFIRE-style noise factor (Hr56 at strength 2, Hr40 at 3)
+        JsonElement factors = replay.GetProperty("iterativeNoiseFactorByStrength");
+        double Factor(JsonElement s) => factors.GetProperty(s.GetProperty("strength").GetInt32().ToString(CultureInfo.InvariantCulture)).GetDouble();
+        double scaled56 = hr56.GetProperty("centreSdHu").GetDouble() / hr40.GetProperty("centreSdHu").GetDouble() * Math.Sqrt(mAs56 / mAs) * kvRatio
+            * Factor(hr40) / Factor(hr56);
+        Assert.Equal(Factor(hr40), Factor(series["Hr60f"])); // Hr60/Hr40 at one strength: no correction
         double m60 = sd["Hr60f"] / sd["Hr40f"], m56 = sd["Hr56f"] / sd["Hr40f"];
         bool ok60 = Within(m60, r60, tol), ok56 = Within(m56, r56, tol);
         Report($"== Head noise ratios, ACR module 3 centre r {NoiseRoiRadiusMm} mm, {F(kv, "0")} kV, {F(mAs, "0")} mAs, {F(slice, "0")} mm, Realistic, scatter off ==");
         Report($"  SD Hr40 {F(sd["Hr40f"], "0.00")}, Hr56 {F(sd["Hr56f"], "0.00")}, Hr60 {F(sd["Hr60f"], "0.00")} HU; Hr40 at {F(kv56, "0")} kV {F(sdHr40AtKv56, "0.00")} HU (model kV ratio {F(kvRatio)})");
         Report($"  Hr60/Hr40 {F(m60)} vs {r60} ({Pct(m60 / r60)}, tol ±{F(100 * tol, "0")} %) {(ok60 ? "PASS" : "FAIL")}");
-        Report($"  Hr56/Hr40 {F(m56)} vs {r56} ({Pct(m56 / r56)}, tol ±{F(100 * tol, "0")} %) {(ok56 ? "PASS" : "FAIL")}; raw go.Top centre SDs scaled with the model's kV ratio give {F(scaled56)} ({Pct(m56 / scaled56)})");
+        Report($"  Hr56/Hr40 {F(m56)} vs {r56} ({Pct(m56 / r56)}, tol ±{F(100 * tol, "0")} %) {(ok56 ? "PASS" : "FAIL")}; raw go.Top centre SDs scaled with the model's kV ratio and the strength factors give {F(scaled56)} ({Pct(m56 / scaled56)})");
         Assert.True(ok60 && ok56, $"Hr60/Hr40 {F(m60)} (target {r60}), Hr56/Hr40 {F(m56)} (target {r56})");
     }
 

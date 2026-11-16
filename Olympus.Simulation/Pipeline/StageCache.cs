@@ -105,7 +105,7 @@ public static class StageResultSize
         Compute.DetectedSinogram d => Bytes(d.Mean) + d.Quanta.SizeBytes,
         ScatterStageResult r => Bytes(r.Signal) + r.Rotations.Sum(x => Estimate(x.Estimate)),
         Physics.Ct.CtImageVolume v => v.Hu.LongLength * sizeof(float),
-        Physics.Ct.HuCalibration or ScatterKernelCalibration or Physics.Ct.ReconKernels.KernelCalibration => 1024,
+        Physics.Ct.HuCalibration or ScatterKernelCalibration or Physics.Ct.ReconKernels.KernelCalibration or Physics.Ct.ReconKernels.KernelCalibrationState => 1024,
         _ => OtherBytes,
     };
 
