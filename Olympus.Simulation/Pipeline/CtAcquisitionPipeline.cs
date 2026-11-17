@@ -152,9 +152,9 @@ public sealed partial class CtAcquisitionPipeline
         string calibrationKey = CalibrationKey(run);
         string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(run))
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
-            .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(_operators.Backprojector)).Hash();
+            .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(ReconstructionOperator(request.Recipe))).Hash();
         HuCalibration? calibration = null;
-        CtImageVolume volume = run.Stage(6, _operators.Backprojector, reconKey, p =>
+        CtImageVolume volume = run.Stage(6, ReconstructionOperator(request.Recipe), reconKey, p =>
         {
             calibration = Calibration(run, calibrationKey, new ScaledProgress(p, 0.0, 0.5));
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
@@ -260,7 +260,7 @@ public sealed partial class CtAcquisitionPipeline
             .Add("basis", r.Recipe.UseBasisLookup ? "water-bone" : "none").Add("detector", run.DetectorText)
             .Add("bhc", r.Recipe.WaterBeamHardeningCorrection ? "water" : "none").Add("kernel", ReconKernelKey(run)).Add("method", CalibrationMethodText(r.Recipe)).Add("matrix", r.Recipe.Matrix)
             .Add("fovMm", CalibrationFieldOfViewMm(r)).Add("projector", OperatorText(_operators.ForwardProjector))
-            .Add("backprojector", OperatorText(_operators.Backprojector)).Hash();
+            .Add("backprojector", OperatorText(ReconstructionOperator(r.Recipe))).Hash(); // FBP keys unchanged; OS-SART names its own operator
     }
 
     private static double CalibrationFieldOfViewMm(CtAcquisitionRequest r) => Math.Max(r.FieldOfViewMm, 2.0 * HuCalibration.AirRoiOuterMm + 10.0);

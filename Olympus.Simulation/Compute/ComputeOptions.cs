@@ -21,16 +21,22 @@ public enum ComputeBackend
 }
 
 /// <summary>
-/// Creates GPU devices for the simulation. Declared here so the core library can accept one; implemented in Olympus.Simulation.Gpu
-/// (Phase 7). Until then no implementation exists and every operator runs on the CPU.
+/// The simulation's GPU: declared here so the core library can accept one without referencing the GPU library; implemented in
+/// Olympus.Simulation.Gpu (<c>GpuDeviceFactory</c>, Phase 7) and built by the app (<c>ComputeSetup</c>).
 /// </summary>
 public interface IGpuDeviceFactory
 {
-    /// <summary>Human-readable name of the factory (e.g. the GPU API).</summary>
+    /// <summary>Human-readable name of the GPU and its API, e.g. "WebGPU on NVIDIA GeForce RTX 5080 (D3D12)".</summary>
     string Name { get; }
 
-    /// <summary>True when a usable device is present.</summary>
+    /// <summary>True while a usable device is present (false once it is lost or turned off).</summary>
     bool IsAvailable { get; }
+
+    /// <summary>
+    /// <paramref name="cpu"/> with every operator that has a GPU twin replaced by it; each twin finishes its call on the CPU operator it
+    /// replaces when the device is lost.
+    /// </summary>
+    OperatorSet Operators(OperatorSet cpu);
 }
 
 /// <summary>The compute choice of one simulation run (plan §2.4).</summary>
@@ -48,7 +54,11 @@ public sealed record ComputeOptions(ComputePolicy Policy, IGpuDeviceFactory? Gpu
 
 /// <summary>The operators of one run, resolved from <see cref="ComputeOptions"/> by <see cref="ComputeResolver.Resolve"/>.</summary>
 public sealed record OperatorSet(IForwardProjector ForwardProjector, IPhotonTransport PhotonTransport, IDetectorResponse DetectorResponse,
-    INoiseOperator Noise, IBackprojector Backprojector);
+    INoiseOperator Noise, IBackprojector Backprojector)
+{
+    /// <summary>The OS-SART reconstruction of the OS-SART recipes (the CPU one on all cores unless set).</summary>
+    public IOsSartReconstructor OsSart { get; init; } = new CpuOsSart(0);
+}
 
 /// <summary>
 /// The one entry point that turns <see cref="ComputeOptions"/> into an <see cref="OperatorSet"/> (named ComputeResolver, not Compute, so
@@ -60,9 +70,9 @@ public static class ComputeResolver
     private static readonly Physics.Ct.MemoryScatterKernelCache ProcessKernels = new();
 
     /// <summary>
-    /// The operators for <paramref name="options"/>. With no GPU factory (or no device under <see cref="ComputePolicy.Auto"/>) every
-    /// operator is the CPU one; <see cref="ComputePolicy.GpuRequired"/> without a device throws. GPU operators arrive in Phase 7, so a
-    /// present device still yields CPU operators for now.
+    /// The operators for <paramref name="options"/>: the GPU twins (<see cref="IGpuDeviceFactory.Operators"/>, CPU operators where an
+    /// operation has none) when the policy is <see cref="ComputePolicy.Auto"/> or <see cref="ComputePolicy.GpuRequired"/> and the
+    /// factory has a usable device; otherwise every operator is the CPU one. <see cref="ComputePolicy.GpuRequired"/> without a device throws.
     /// </summary>
     public static OperatorSet Resolve(ComputeOptions options)
     {
@@ -70,8 +80,9 @@ public static class ComputeResolver
         bool gpu = options.Policy != ComputePolicy.CpuOnly && options.Gpu is { IsAvailable: true };
         if (options.Policy == ComputePolicy.GpuRequired && !gpu)
             throw new InvalidOperationException("A GPU was required but no GPU device is available.");
-        return new OperatorSet(new CpuForwardProjector(options.MaxThreads), new CpuPhotonTransport(options.MaxThreads, options.ScatterKernels ?? ProcessKernels),
+        var cpu = new OperatorSet(new CpuForwardProjector(options.MaxThreads), new CpuPhotonTransport(options.MaxThreads, options.ScatterKernels ?? ProcessKernels),
             new CpuDetectorResponse(options.MaxThreads),
-            new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads));
+            new CpuQuantumNoise(options.MaxThreads), new CpuBackprojector(options.MaxThreads)) { OsSart = new CpuOsSart(options.MaxThreads) };
+        return gpu ? options.Gpu!.Operators(cpu) : cpu;
     }
 }

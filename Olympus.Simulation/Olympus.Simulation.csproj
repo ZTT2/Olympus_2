@@ -10,6 +10,8 @@
     <ItemGroup>
         <!-- Lets the test project use internal helpers (e.g. the 16-bit-halves multiply). -->
         <InternalsVisibleTo Include="Olympus.Simulation.Tests" />
+        <!-- The GPU twins read the transport grid's and materials' tables (Physics/Transport) to upload them. -->
+        <InternalsVisibleTo Include="Olympus.Simulation.Gpu" />
         <!-- The cross-section generator writes xcom.bin with the library's own format code (Reference/CrossSectionFormat.cs). -->
         <InternalsVisibleTo Include="XsecGen" />
         <InternalsVisibleTo Include="FormFactorGen" />

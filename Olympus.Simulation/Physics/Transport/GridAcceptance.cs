@@ -21,6 +21,21 @@ public static class GridAcceptance
     {
         ArgumentNullException.ThrowIfNull(detector);
         ArgumentNullException.ThrowIfNull(grid);
+        (double[] nx, double[] ny) = FocalDirections(detector);
+        double d = grid.InterspaceWidthMm, h = grid.HeightMm, period = grid.PeriodMm;
+        return (bin, u) =>
+        {
+            double along = u.X * nx[bin] + u.Y * ny[bin];
+            if (!(along > 0)) return 0.0;
+            double across = -u.X * ny[bin] + u.Y * nx[bin];
+            return Math.Max(0.0, d - h * Math.Abs(across / along)) / period;
+        };
+    }
+
+    /// <summary>Per bin of <paramref name="detector"/>, the unit in-plane direction (x, y) from the focal spot to the bin centre (shared with the GPU twin).</summary>
+    internal static (double[] Nx, double[] Ny) FocalDirections(ArcScatterDetector detector)
+    {
+        ArgumentNullException.ThrowIfNull(detector);
         int bins = detector.BinCount;
         var nx = new double[bins];
         var ny = new double[bins];
@@ -32,13 +47,6 @@ public static class GridAcceptance
             nx[b] = dx / len;
             ny[b] = dy / len;
         }
-        double d = grid.InterspaceWidthMm, h = grid.HeightMm, period = grid.PeriodMm;
-        return (bin, u) =>
-        {
-            double along = u.X * nx[bin] + u.Y * ny[bin];
-            if (!(along > 0)) return 0.0;
-            double across = -u.X * ny[bin] + u.Y * nx[bin];
-            return Math.Max(0.0, d - h * Math.Abs(across / along)) / period;
-        };
+        return (nx, ny);
     }
 }

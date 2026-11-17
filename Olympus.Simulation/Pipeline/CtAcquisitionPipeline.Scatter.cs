@@ -156,6 +156,7 @@ public sealed partial class CtAcquisitionPipeline
                 run.AcceptanceFor, r.Recipe.Scatter, r.Recipe.ScatterOptions, ScatterVoxelMm, unchecked(r.Seed + (ulong)g * RotationSeedStride), table)
             {
                 SliceThicknessMm = run.SliceThicknessMm,
+                AcceptanceGrid = run.Grid,
             };
             CtScatterResult estimate = _operators.PhotonTransport.Estimate(request, new ScaledProgress(progress, (double)g / groups.Count, 1.0 / groups.Count),
                 run.CancellationToken);

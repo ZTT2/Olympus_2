@@ -21,6 +21,9 @@ public sealed class Ellipsoid : ISolid
     /// <inheritdoc />
     public Box3 Bounds => _valid ? _place.WorldBounds(-_semi, _semi) : Box3.Empty;
 
+    /// <summary>Semi-axes (mm) and the local-to-world placement of the centre (for the GPU scene).</summary>
+    internal (Vec3 SemiAxesMm, Transform3 LocalToWorld) Shape => (_semi, _place.LocalToWorld);
+
     /// <inheritdoc />
     public bool Contains(Vec3 p)
     {
@@ -60,6 +63,9 @@ public sealed class EllipticCylinder : ISolid
 
     /// <inheritdoc />
     public Box3 Bounds => _valid ? _place.WorldBounds(new Vec3(-_a, -_b, -_h), new Vec3(_a, _b, _h)) : Box3.Empty;
+
+    /// <summary>Semi-axes a, b and half-length (mm) and the local-to-world placement (for the GPU scene).</summary>
+    internal (Vec3 SizeMm, Transform3 LocalToWorld) Shape => (new Vec3(_a, _b, _h), _place.LocalToWorld);
 
     /// <inheritdoc />
     public bool Contains(Vec3 p)
@@ -106,6 +112,9 @@ public sealed class Box : ISolid
 
     /// <inheritdoc />
     public Box3 Bounds => _valid ? _place.WorldBounds(-_half, _half) : Box3.Empty;
+
+    /// <summary>Half-sizes (mm) and the local-to-world placement (for the GPU scene).</summary>
+    internal (Vec3 HalfSizesMm, Transform3 LocalToWorld) Shape => (_half, _place.LocalToWorld);
 
     /// <inheritdoc />
     public bool Contains(Vec3 p)

@@ -1,0 +1,73 @@
+using Olympus.Simulation.Compute;
+
+namespace Olympus.Simulation.Gpu.Operators;
+
+/// <summary>
+/// Shared behaviour of the GPU twins: the same name and version as the CPU operator they replace (the same algorithm), the backend and
+/// API for the fingerprint, and the safety net — a call that loses the device turns the GPU off for the session and finishes on the CPU
+/// twin, so the job still completes (plan §2.4). <see cref="Backend"/> is the GPU (the operator's identity in stage keys);
+/// <see cref="LastCallBackend"/> and <see cref="LastCallApi"/> say where the latest call ran (the CPU for a call that fell back or that
+/// the GPU does not cover, and once the GPU is off), so a stage that fell back mid-job is fingerprinted as CPU.
+/// </summary>
+public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : IComputeOperator where TCpu : IComputeOperator
+{
+    private volatile bool _lastCallOnCpu;
+
+    /// <summary>The device and its session state.</summary>
+    protected GpuDeviceFactory Gpu { get; } = gpu ?? throw new ArgumentNullException(nameof(gpu));
+
+    /// <summary>The CPU operator this one replaces (and falls back to).</summary>
+    protected TCpu Cpu { get; } = cpu ?? throw new ArgumentNullException(nameof(cpu));
+
+    /// <inheritdoc />
+    public string Name => Cpu.Name;
+
+    /// <inheritdoc />
+    public string Version => Cpu.Version;
+
+    /// <inheritdoc />
+    public ComputeBackend Backend => ComputeBackend.Gpu;
+
+    /// <inheritdoc />
+    public string Api => $"WebGPU, {Gpu.Device.Adapter.Library}, {Gpu.Device.Adapter.DisplayName}";
+
+    /// <inheritdoc />
+    public ComputeBackend LastCallBackend => _lastCallOnCpu || !Gpu.IsAvailable ? ComputeBackend.Cpu : ComputeBackend.Gpu;
+
+    /// <inheritdoc />
+    public string LastCallApi => LastCallBackend == ComputeBackend.Cpu ? Cpu.Api : Api;
+
+    /// <inheritdoc />
+    public bool IsPlaceholder => false;
+
+    /// <summary>
+    /// Runs <paramref name="onGpu"/> holding the device, or <paramref name="onCpu"/> when the GPU is off; a lost device turns the GPU
+    /// off and the call finishes with <paramref name="onCpu"/>. Cancellation passes through.
+    /// </summary>
+    protected T Run<T>(Func<T> onGpu, Func<T> onCpu)
+    {
+        ArgumentNullException.ThrowIfNull(onGpu);
+        ArgumentNullException.ThrowIfNull(onCpu);
+        if (!Gpu.IsAvailable) return OnCpu(onCpu);
+        try
+        {
+            T result;
+            lock (Gpu.Gate) result = onGpu();
+            _lastCallOnCpu = false;
+            return result;
+        }
+        catch (GpuDeviceLostException e)
+        {
+            Gpu.TurnOff($"{e.Message} ({Name} on the GPU)");
+            return OnCpu(onCpu);
+        }
+    }
+
+    /// <summary>Runs <paramref name="onCpu"/> on the CPU twin for a call the GPU does not take (a size or setting it does not cover), and records it.</summary>
+    protected T OnCpu<T>(Func<T> onCpu)
+    {
+        ArgumentNullException.ThrowIfNull(onCpu);
+        _lastCallOnCpu = true;
+        return onCpu();
+    }
+}

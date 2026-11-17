@@ -61,6 +61,20 @@ public sealed class ParallelJosephProjector
     /// <summary>Image pixels per slice.</summary>
     public int PixelsPerSlice => _m * _m;
 
+    /// <summary>
+    /// The sampling line of view <paramref name="view"/>, as <see cref="ForwardView"/> and <see cref="BackView"/> use it (and the GPU twin
+    /// uploads it): along columns or rows, the sample coordinate v = V00 + PerBin·bin + Slope·line in pixels, the weight per sample (mm),
+    /// and the bins whose line can touch the image (none when Hi &lt; Lo).
+    /// </summary>
+    internal (bool Columns, double V00, double PerBin, double Slope, double Weight, int Lo, int Hi) ViewLine(int view)
+    {
+        double c = _cos[view], s = _sin[view];
+        bool columns = Math.Abs(s) >= Math.Abs(c);
+        double major = columns ? s : c, minor = columns ? c : s;
+        return (columns, (_s0 / major - minor / major * (columns ? _x0 : _y0) - (columns ? _y0 : _x0)) / _ps, _ds / (major * _ps), -minor / major,
+            _ps / Math.Abs(major), _binLo[view], _binHi[view]);
+    }
+
     /// <summary>Writes A·image for view <paramref name="view"/> into <paramref name="bins"/> (length Bins; bins that miss the image get 0).</summary>
     public void ForwardView(double[] image, int view, double[] bins)
     {

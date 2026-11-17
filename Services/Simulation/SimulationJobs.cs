@@ -458,11 +458,12 @@ public static partial class SimulationJobs
     // ------------------------------------------------------------------ set-up and tests
 
     /// <summary>
-    /// An acquisition: the stage cache on disk, held for this job (released when it ends), and the persistent scatter kernel and CTDI
-    /// tables under the simulation cache (<see cref="SimulationStore.ScatterKernelsRoot"/>, <see cref="SimulationStore.CtdiRoot"/>).
+    /// An acquisition: this computer's compute choice and GPU (<see cref="ComputeSetup.Options"/>), the stage cache on disk, held for
+    /// this job (released when it ends), and the persistent scatter kernel and CTDI tables under the simulation cache
+    /// (<see cref="SimulationStore.ScatterKernelsRoot"/>, <see cref="SimulationStore.CtdiRoot"/>).
     /// </summary>
     private static ISimulationRunner DefaultAcquisitionRunner(SimulationStore store) =>
-        new PipelineSimulationRunner(ComputeOptions.Default with { ScatterKernels = KernelTables(store) }, DiskStageCache.For(store).Hold(),
+        new PipelineSimulationRunner(ComputeSetup.Options() with { ScatterKernels = KernelTables(store) }, DiskStageCache.For(store).Hold(),
             new DirectoryNormalisedCtdiCache(store.CtdiRoot));
 
     /// <summary>

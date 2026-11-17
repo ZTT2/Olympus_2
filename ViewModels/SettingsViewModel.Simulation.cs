@@ -40,6 +40,7 @@ public partial class SettingsViewModel
     {
         if (!CanUseSimulation) return;
         LoadSimulationStorage();
+        LoadComputeSettings();
         _ = Loading.Run("the simulation settings", UserSimulationSettingsManager.Get, settings =>
         {
             _loadingWorkspace = true;

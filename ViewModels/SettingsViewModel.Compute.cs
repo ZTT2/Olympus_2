@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus.Simulation.Compute;
+using Olympus_2.Services.Simulation;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>A choice in Settings › Compute.</summary>
+public sealed record ComputeOption(ComputePolicy Policy, string Label, string Description)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// Settings › Compute (step 7.1): where acquisitions run on this computer — Auto (the GPU when one is available) or CPU only, saved at
+/// once — and the GPU's state: the adapter's name, or why there is none, with Try the GPU Again after a failed or lost GPU.
+/// Opening the page starts the GPU check in the background when the choice is Auto.
+/// </summary>
+public partial class SettingsViewModel
+{
+    private bool _loadingCompute;
+
+    /// <summary>Auto and CPU only, in menu order.</summary>
+    public IReadOnlyList<ComputeOption> ComputeChoices { get; } =
+    [
+        new(ComputePolicy.Auto, "Auto", "Acquisitions use the GPU when this computer has one that works, otherwise the CPU."),
+        new(ComputePolicy.CpuOnly, "CPU only", "Acquisitions always run on the CPU: slower, for comparing results or when the GPU misbehaves."),
+    ];
+
+    /// <summary>The choice in effect. Saved at once.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ComputeChoiceDescription))]
+    private ComputeOption? _computeChoice;
+
+    public string ComputeChoiceDescription => ComputeChoice?.Description ?? string.Empty;
+
+    /// <summary>"GPU: NVIDIA GeForce RTX 5080 (D3D12)", "Checking the GPU…" or why the GPU is not used.</summary>
+    [ObservableProperty] private string _gpuStatusText = string.Empty;
+
+    /// <summary>The GPU failed, timed out, crashed an earlier check or was lost: the user may try it again.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TryGpuAgainCommand))]
+    private bool _canTryGpuAgain;
+
+    /// <summary>The GPU check the page started (tests await it).</summary>
+    internal Task ComputeProbeTask { get; private set; } = Task.CompletedTask;
+
+    private void LoadComputeSettings()
+    {
+        _loadingCompute = true;
+        ComputeChoice = ComputeChoices.FirstOrDefault(c => c.Policy == ComputeSetup.Policy) ?? ComputeChoices[0];
+        _loadingCompute = false;
+        RefreshCompute();
+        if (ComputeSetup.Policy == ComputePolicy.Auto) ComputeProbeTask = RefreshWhenDone(ComputeSetup.StartProbe());
+    }
+
+    partial void OnComputeChoiceChanged(ComputeOption? value)
+    {
+        if (_loadingCompute || value is null) return;
+        if (!ComputeSetup.SetPolicy(value.Policy))
+        {
+            NotifyUser("Settings", "The compute choice could not be saved; it applies until Olympus closes.", success: false);
+        }
+        else
+        {
+            NotifyUser("Settings", value.Policy == ComputePolicy.CpuOnly ? "Acquisitions run on the CPU." : "Acquisitions use the GPU when one is available.");
+        }
+        RefreshCompute();
+        if (value.Policy == ComputePolicy.Auto) ComputeProbeTask = RefreshWhenDone(ComputeSetup.StartProbe());
+    }
+
+    [RelayCommand(CanExecute = nameof(CanTryGpuAgain))]
+    private Task TryGpuAgain()
+    {
+        var probing = ComputeSetup.TryAgain();
+        RefreshCompute();
+        ComputeProbeTask = RefreshWhenDone(probing);
+        return ComputeProbeTask;
+    }
+
+    private async Task RefreshWhenDone(Task probing)
+    {
+        await probing;
+        RefreshCompute();
+    }
+
+    private void RefreshCompute()
+    {
+        var state = ComputeSetup.State;
+        GpuStatusText = state == GpuState.Ready ? $"GPU: {ComputeSetup.StatusText}" : ComputeSetup.StatusText;
+        CanTryGpuAgain = state is GpuState.Unavailable or GpuState.TurnedOff;
+    }
+}

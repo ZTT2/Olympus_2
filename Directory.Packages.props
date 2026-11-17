@@ -23,6 +23,8 @@
         <PackageVersion Include="ShadUI" Version="0.2.4" />
         <PackageVersion Include="SkiaSharp" Version="3.119.4" />
         <PackageVersion Include="TreeDataGrid.Controls.Avalonia" Version="12.0.0.7" />
+        <!-- Dawn (WebGPU) for Olympus.Simulation.Gpu; pinned exactly (plan decision P11: the version the spike passed with). -->
+        <PackageVersion Include="WebGPUSharp" Version="[0.5.8]" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
         <PackageVersion Include="xunit.v3" Version="3.2.2" />
     </ItemGroup>

@@ -23,6 +23,15 @@ public interface IComputeOperator
 
     /// <summary>True for a placeholder that a later phase replaces.</summary>
     bool IsPlaceholder { get; }
+
+    /// <summary>
+    /// The back end the operator's latest call actually ran on (the fingerprint's record of a computed stage): <see cref="Backend"/>, except
+    /// for a GPU twin whose call fell back to the CPU (device lost mid-job, or a request the GPU does not cover).
+    /// </summary>
+    ComputeBackend LastCallBackend => Backend;
+
+    /// <summary>The API of the latest call, matching <see cref="LastCallBackend"/>.</summary>
+    string LastCallApi => Api;
 }
 
 /// <summary>Inputs of a forward projection: the placed phantom, its materials, the gantry, the detected spectrum and the detector rows.</summary>
@@ -61,6 +70,13 @@ public sealed record ScatterRequest(CompiledPhantom Phantom, PhantomMaterialLibr
 {
     /// <summary>The reconstructed slice thickness, mm, whose scatter noise the stopping rule's proxy predicts (0 = thin slices).</summary>
     public double SliceThicknessMm { get; init; }
+
+    /// <summary>
+    /// The anti-scatter grid that <see cref="Acceptance"/> models as <see cref="GridAcceptance"/> (null when there is none or the acceptance
+    /// is another function): a GPU twin, which cannot call <see cref="Acceptance"/>, evaluates the same geometric limit from it, and runs
+    /// on the CPU when an acceptance comes without it.
+    /// </summary>
+    public AntiScatterGrid? AcceptanceGrid { get; init; }
 }
 
 /// <summary>Scatter (Phase 5): the coarse scatter estimate of one rotation, and the unit's scatter kernel tables (for the Kernel model and the correction).</summary>
@@ -94,6 +110,13 @@ public interface INoiseOperator : IComputeOperator
 {
     /// <summary>A noisy copy of <paramref name="signal"/>'s mean; deterministic for a seed and independent of the thread count.</summary>
     Sinogram Apply(DetectedSinogram signal, NoiseSettings settings, CancellationToken cancellationToken);
+}
+
+/// <summary>Ordered-subset SART of rebinned half-turn parallel projections (<see cref="OsSart"/>): 1/mm per slice, row and column.</summary>
+public interface IOsSartReconstructor : IComputeOperator
+{
+    /// <summary>Reconstructs every row of <paramref name="data"/> with <paramref name="settings"/>.</summary>
+    float[] Reconstruct(ParallelSinogram data, ReconstructionGrid grid, OsSartSettings settings, IProgress<double>? progress, CancellationToken cancellationToken);
 }
 
 /// <summary>Backprojection of filtered parallel projections onto an image grid (1/mm).</summary>

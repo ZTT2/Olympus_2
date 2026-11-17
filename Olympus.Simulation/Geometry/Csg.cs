@@ -55,6 +55,9 @@ public static class IntervalOps
 /// <summary>Union of two solids.</summary>
 public sealed class Union(ISolid left, ISolid right) : ISolid
 {
+    /// <summary>The two operands (for the GPU scene).</summary>
+    internal (ISolid Left, ISolid Right) Operands => (left, right);
+
     /// <inheritdoc />
     public Box3 Bounds => left.Bounds.Union(right.Bounds);
 
@@ -75,6 +78,9 @@ public sealed class Union(ISolid left, ISolid right) : ISolid
 /// <summary>Intersection (common part) of two solids.</summary>
 public sealed class Intersection(ISolid left, ISolid right) : ISolid
 {
+    /// <summary>The two operands (for the GPU scene).</summary>
+    internal (ISolid Left, ISolid Right) Operands => (left, right);
+
     /// <inheritdoc />
     public Box3 Bounds => left.Bounds.Intersect(right.Bounds);
 
@@ -95,6 +101,9 @@ public sealed class Intersection(ISolid left, ISolid right) : ISolid
 /// <summary>Left solid with the right solid removed.</summary>
 public sealed class Difference(ISolid left, ISolid right) : ISolid
 {
+    /// <summary>The two operands (for the GPU scene).</summary>
+    internal (ISolid Left, ISolid Right) Operands => (left, right);
+
     /// <inheritdoc />
     public Box3 Bounds => left.Bounds;
 

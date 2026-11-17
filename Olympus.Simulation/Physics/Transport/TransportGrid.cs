@@ -106,6 +106,24 @@ public sealed partial class TransportGrid
     internal int BlocksY { get; }
     internal int BlocksZ { get; }
 
+    /// <summary>Per voxel (x fastest): its composition index, −1 for vacuum (read by the GPU twin to upload the grid).</summary>
+    internal ReadOnlySpan<int> CompositionIndices => _composition;
+
+    /// <summary>Per composition: its number of (material, density) pairs.</summary>
+    internal ReadOnlySpan<int> CompositionCounts => _compCount;
+
+    /// <summary>Per composition and slot (<see cref="SlotsPerVoxel"/> slots each): the material slot.</summary>
+    internal ReadOnlySpan<int> CompositionMaterials => _compMaterial;
+
+    /// <summary>Per composition and slot: the partial density, g/cm³.</summary>
+    internal ReadOnlySpan<double> CompositionDensities => _compDensity;
+
+    /// <summary>Per block and material: the largest partial density in the block, g/cm³ (the local majorant's density).</summary>
+    internal ReadOnlySpan<double> BlockMaxDensities => _blockMaxDensity;
+
+    /// <summary>Per block: true when every voxel of the block is vacuum.</summary>
+    internal ReadOnlySpan<bool> BlocksEmpty => _blockEmpty;
+
     /// <summary>
     /// Rasterises <paramref name="phantom"/> (already placed) onto cubic voxels of <paramref name="voxelMm"/> covering its regions; each
     /// voxel keeps its regions' materials with density = material density × region density scale × volume fraction.
