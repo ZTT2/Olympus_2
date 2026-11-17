@@ -50,3 +50,19 @@ modification, are permitted provided that the following conditions are met:
 
 THIS SOFTWARE IS PROVIDED BY Bruno Golosio, Antonio Brunetti, Manuel Sanchez del Rio, Tom Schoonjans and Teemu Ikonen ''AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL Bruno Golosio, Antonio Brunetti, Manuel Sanchez del Rio, Tom Schoonjans and Teemu Ikonen BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## WebGPUSharp (WebGPU bindings for the simulation's GPU back end)
+
+Olympus.Simulation.Gpu uses WebGPUSharp 0.5.8 by Emil Vad (https://github.com/EmilSV/WebGPUSharp, commit 92efeb053e7d6e73bb65bfc81e4c75acfdab6766), from NuGet, which is distributed under the MIT licence (package licence expression `MIT`):
+
+```
+TODO: the MIT licence text of WebGPUSharp 0.5.8 with its copyright line. The NuGet package carries only the licence expression, and no LICENSE file of WebGPUSharp was found on this computer; copy it from the repository's LICENSE at the commit above.
+```
+
+## Dawn (WebGPU implementation)
+
+The WebGPUSharp package ships native builds of Dawn (https://dawn.googlesource.com/dawn), Google's WebGPU implementation (`webgpu_dawn.dll`, `webgpu_dawn.dylib` and `webgpu_dawn.so` under `runtimes/<rid>/native`), which Olympus copies to its application folder. Dawn is distributed under the BSD-3-Clause licence:
+
+```
+TODO: the BSD-3-Clause licence text of Dawn with its copyright line. No Dawn LICENSE file was found on this computer (the WebGPUSharp package does not include one); copy it from https://dawn.googlesource.com/dawn/+/HEAD/LICENSE at the Dawn revision WebGPUSharp 0.5.8 was built from.
+```
