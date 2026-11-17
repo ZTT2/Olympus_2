@@ -383,6 +383,171 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends:
 - Notes: Found during the CHG-006 rebuild.
 
+### CHG-010 · Simulation: finish the 2.6.1 build
+- Kind: CHG
+- Status: in-progress
+- Priority: P2
+- Area: Simulation
+- Where: Simulation page (2.6.0 is on master; 2.6.1 is the follow-up release)
+- Observed: 2.6.0 was shipped fast ("just make it work, improve later"); the deferred follow-ups are not done.
+- Expected: Finish the current 2.6.1 build for the simulation.
+- Repro: n/a
+- Evidence: project doc `claude/olympus-2.6.1-followups.md` (GPU robustness, multi-slab parity tests, Realistic ACR study on GPU, Release-only timing guard, THIRD-PARTY-NOTICES for Dawn, CPU scatter running views concurrently, three flaky tests)
+- Acceptance:
+- Size: large
+- Depends:
+- Notes: ASK: is 2.6.1 exactly that follow-ups list, or is more in it? The Mac (Metal) parity run is the user's to do.
+
+### ADD-011 · Simulation: X-ray, MRI and ultrasound
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Simulation
+- Where: Simulation page (Simulated Units, Studies)
+- Observed: Only CT can be simulated.
+- Expected: Include X-ray, MRI and ultrasound in the simulation tab.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: CHG-010
+- Notes: The approved plan (`claude/phantom-simulation-plan.md`) already names X-ray, Fluoro, CT, MRI, PET, SPECT and Ultrasound; CT was built first as the vertical slice. Each new modality needs its own plan and approval before it is built. ASK: does X-ray mean radiography only, or fluoroscopy too? ASK: which of the three goes first?
+
+### ADD-012 · Simulation: isometric 3D view of the phantom in the bore, table in and out, alignment views
+- Kind: ADD
+- Status: open
+- Priority: P3
+- Area: Simulation
+- Where: Simulation page › study setup (before Acquire / reconstruction)
+- Observed: Setup shows the phantom position only in the 2D Gantry schematic (Instrument console).
+- Expected: An isometric 3D model showing where the phantom is relative to the bore, and simulating moving it in and out of the bore while setting up for the reconstruction. Plus zoomable sagittal, coronal and axial views (axial looking down the bore, from wherever you would stand) showing where the simulated alignment laser falls, to fine-tune the phantom position in the bore. User called it a nice-to-have add-on to ADD-011.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends: ADD-011
+- Notes: DECIDED (2026-11-16): isometric 3D view ("asymmetric" was a dictation slip); zoomable sagittal, coronal and axial alignment views with the laser added. Earlier decision: every arrangement exposes every feature, so this goes in all four. ASK: for X-ray (no bore), show the table and tube instead?
+
+### CHG-011 · Resources: update the data, revise reference models, add units
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Resources and reference data
+- Where: Resources page (Reference Models, resource tabs)
+- Observed: The Resources tab does not hold the data we have now.
+- Expected: Update the resources tab with the data we have now. Make a few changes to the reference models in terms of what data we need and what we're going to be tracking, and start adding units: some we should have in a folder, some will be added separately.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends:
+- Notes: DECIDED (2026-11-16): reference models (make and model) first, then site units once those are set up; mostly entered by hand or looked up on the internet, with some from a folder. ASK: which folder holds the ones that exist? ASK: which reference fields to add or drop per modality group (a working session with the user).
+
+### ADD-013 · Test Suites: build the base test suites (rad room, then CT, then the rest)
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page (one test suite per unit modality)
+- Observed: The base tests are not set up.
+- Expected: Set up all of our base tests in the test suite. Start with the rad room (X-Ray (Room)), then CT second ("pretty easy"), then the rest, completely set up so we can start testing out the utility of the app.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: CHG-012, CHG-013
+- Notes: ASK: where do the tests, limits and formulas come from (the company's current procedures or spreadsheets)? No limits filled from memory.
+
+### CHG-012 · Testing: data input on one sheet, each test on its own tab
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: both: the testing dialog in a test session and Test Suites page › Edit Test
+- Observed: The test editor "doesn't track quite the way I want it to. Not bad, but we need to make a few additions."
+- Expected: An even bigger separation between the tests and the data input, more like an Excel sheet: all data inputs on one page (first tab), with a quick summary on the right-hand side of that page showing how things are going. The second, third and later tabs are the tests themselves with all the details, formulas and limits, with the summary at the very end, much as it is now.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: ADD-006
+- Notes: Builds on input pages (ADD-006). ASK: which "few additions" to the test editor? Mockups before building.
+
+### CHG-013 · Test Suites: make the manufacturer overrides clearer
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › suite editor (override layers per make, or make + model)
+- Observed: The manufacturer overrides are a little bit confusing as they currently stand.
+- Expected: Revamp the manufacturer overrides.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends:
+- Notes: ASK: what confuses most (finding them, seeing what differs from the base test, creating one)? Mockups before building.
+
+### CHG-014 · Report Templates: default reports match what the company sends
+- Kind: CHG
+- Status: open
+- Priority: P2
+- Area: Testing
+- Where: Report Templates page (default test report templates)
+- Observed: The report template designer works well, but the default reports are not what we want to send out, at least for our current company.
+- Expected: Default reports updated to what the company sends out.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends: ADD-013
+- Notes: Blocked until the user sends a sample of a current company report (PDF); they will, later; lower on their list.
+
+### ADD-014 · Client applications: client dashboard
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: App structure
+- Where: Sidebar › Client applications (next to Client Report Viewer)
+- Observed: Clients have only the Client Report Viewer.
+- Expected: A client dashboard similar to the physicist or admin Dashboard: what's overdue, what's due, and when we're planning to go there. Clients see only their units and things that involve their units, plus some graphs or data, "just something that they can actually look at".
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends:
+- Notes: ASK: desktop app only, or also the planned client web portal (`claude/multi-user-sync-plan.md`)? Planned visits would come from calendar tasks, which today match units by name; check what a client may see before showing them.
+
+### ADD-015 · DICOM Viewer: automatic ACR analysis of real CT and MR series
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: DICOM and images
+- Where: DICOM Viewer, probably attached to one of the CT tests (test session)
+- Observed: ACR values are extracted automatically only for simulated series (Simulation page, Ground truth / ACR-style metrics).
+- Expected: An automated ACR test function that goes through a real CT or MRI ACR series and extracts all the relevant data, like the ACR comparison on the Simulation page: a feature detector, automatic ROIs, and the numbers and values filled in.
+- Repro: n/a
+- Evidence: Real ACR phantom scans: ZZMEDPHYS "ACR" series in `Olympus2_DataResources`.
+- Acceptance:
+- Size: large
+- Depends: ADD-013
+- Notes: Earlier DICOM Viewer decision: the analysis fills readings for the physicist to review and accept; covers ACR 464 CT, water phantoms, ACR MRI large and medium; Admin validation against real images. Reuse the Simulation criteria tables (`acr-ct-2017`) and ACR-style metrics. ASK: CT first, then MR?
+
+### ADD-016 · Simulation: scan range by start and end, or first slice and direction
+- Kind: ADD
+- Status: open
+- Priority: P2
+- Area: Simulation
+- Where: Simulation page › study Set-up (scan range: slice thickness, slice count, centre of the range)
+- Observed: The scan range is set only as slice thickness, number of slices and the centre of the range (e.g. 5 mm slices, 10 of them, centred here).
+- Expected: Also set a start and an end location, which sets the number of slices needed automatically; or set the first slice and the direction.
+- Repro: always
+- Evidence:
+- Acceptance:
+- Size: medium
+- Depends:
+- Notes: ASK: when start to end is not a whole number of slices, round the count up (cover the whole range) or down? Pairs well with ADD-012's alignment views.
+
 ## Parked / won't do
 
 One line each with the reason, e.g. `- ADD-004 · Dark-mode logo: parked until OLY-31 lands`.
