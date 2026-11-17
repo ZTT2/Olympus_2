@@ -38,6 +38,12 @@ Your **Username** and access level cannot be changed here. An administrator chan
 
 A new password needs at least 5 characters and cannot start or end with a space. If you were sent here with the message "Your account is using a default or temporary password. Please choose a new one.", this is where you do it (see the [README](README.md) for signing in).
 
+## Choose where simulations run
+
+Physicists and administrators see a **Simulation** panel. Under its **Compute** heading, **Auto** runs simulated
+acquisitions and reconstructions on the GPU when this computer has one that works, and **CPU only** always uses the CPU. The line under it shows the GPU's state, and **Try the GPU Again** checks it
+again. This belongs to the computer. See [Simulation › GPU or CPU](simulation.md#gpu-or-cpu) for what runs where.
+
 ## Find the data folder and version
 
 Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Click **Open Data Folder** to open the data folder in your file manager.

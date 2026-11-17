@@ -147,6 +147,39 @@ on the clipboard. Acquire Again gives a statistically equivalent result: the sam
   the Studies tab warns) and the **Stage cache cap (GB)** (above it the least recently used stage results are deleted).
   **Clear Cache** deletes the stage results, thumbnails and stage previews; raw data and reconstructions are kept.
 
+## GPU or CPU
+
+**Settings › Compute** (in the Simulation panel) chooses where acquisitions and reconstructions run on this computer:
+
+- **Auto** (the default): the GPU when this computer has one that works, otherwise the CPU.
+- **CPU only**: always the CPU. Slower; use it to compare results or when the GPU misbehaves.
+
+Under the choice, Settings shows the GPU's state: "The GPU is checked the first time a simulation runs.", "Checking the
+GPU.", the GPU's name once it is ready (for example "GPU: NVIDIA GeForce RTX 5080 (D3D12)"), or why it is not used.
+**Try the GPU Again** checks it again. The choice belongs to this computer, not to your account.
+
+| Part of the job | Where it runs under Auto |
+|---|---|
+| Primary projections (the analytic projector) | GPU |
+| Monte Carlo scatter | GPU (its stopping rule, smoothing and the scatter kernel tables stay on the CPU) |
+| FBP (the backprojection) | GPU |
+| OS-SART | GPU |
+| SAFIRE-style and ADMIRE-style | CPU, always (only their FBP steps, for the HU calibration and the bone correction, use the GPU) |
+| Kernel scatter, detector and noise | CPU |
+| Preview Image, the Ground truth true values and the set-up estimate | CPU |
+
+GPU and CPU images agree closely (within 0.1 HU on the ACR phantom's inserts in Olympus's own tests) but are not identical
+to the last digit, so GPU and CPU stage results are cached separately.
+
+**If the GPU fails.** When the GPU is lost or stops answering during a job, Olympus turns it off for the rest of the
+session, shows "GPU turned off" and finishes the job on the CPU, so the job still completes. The GPU stays off until you
+click **Try the GPU Again** in Settings or restart Olympus. A part the GPU does not cover (a size or setting it can't take)
+also runs on the CPU.
+
+**In the fingerprint.** The **Details** tab lists each stage with where it actually ran: GPU or CPU, then the operator. A
+stage that fell back to the CPU reads CPU, and so does every stage after it; SAFIRE-style and ADMIRE-style's Reconstruct
+stage always reads CPU. A stage taken from the stage cache says "from the stage cache".
+
 ## Keys
 
 | Where | Key | Does |
