@@ -27,6 +27,7 @@
                         <ComboBox HorizontalAlignment="Stretch"
                                   PlaceholderText="{Binding ComponentPlaceholder}"
                                   shadUi:ControlAssist.Label="{Binding ComponentLabel}"
+                                  AutomationProperties.Name="Catalogue entry"
                                   ItemsSource="{Binding Options}"
                                   SelectedItem="{Binding SelectedComponent}"
                                   IsEnabled="{Binding IsNew}"

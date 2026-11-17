@@ -48,6 +48,8 @@ public class ReferenceFieldListTests
         Assert.Contains("maxLuminance", monitor);
         Assert.DoesNotContain("maxKvp", monitor);
         Assert.DoesNotContain("dicomModelNames", monitor);          // a monitor has no DICOM identity
+        Assert.Contains("aliases", monitor);                        // …but Other names and the source apply to every list
+        Assert.Contains("specSource", monitor);
         Assert.Contains("maxKvp", room);
         Assert.Contains("dicomModelNames", room);
 

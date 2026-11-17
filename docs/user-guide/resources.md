@@ -14,6 +14,10 @@ Resources is in the PHYSICS TOOLS group of the sidebar, so only Administrator an
 4. Type in the filter box to narrow the list; if nothing matches, click **Clear Filter**. In the resource list you can also pick one type to show (tooltip "Show one type of resource"), or "All types". The reload button (F5) reloads the lists.
 5. Select an item to see its **Details** on the right.
 
+## Built-in reference models
+
+Olympus comes with about 800 makes and models from the major manufacturers (CT, MRI, X-ray, fluoroscopy, mammography and monitors, ultrasound, gamma cameras and PET), each on its modality tab with its unit type, other names and the source it came from. They are added once, the first time this version starts; a unit already in the Equipment Manager with the same make and model is linked to its model straight away. Their specifications are empty: fill them in from the spec sheet. A model whose notes say "Name not yet confirmed on a real unit" came from a weaker source; correct or delete it. A model you delete is not added back, and a model you had already entered yourself is left as it is.
+
 ## Create or edit a reference model
 
 1. With the models list showing, click **Create Reference Model** (or the pencil button, tooltip "Edit the selected reference model", for the selected one).

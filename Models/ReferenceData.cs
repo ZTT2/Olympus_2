@@ -237,7 +237,7 @@ public static partial class ReferenceModelSchema
             _ when Is(group, ModalityGroup.MRI) => MriList,
             _ when Is(group, ModalityGroup.Ultrasound) => UltrasoundList,
             _ when Is(group, ModalityGroup.Mammography) =>
-                Is(type, Data.Modalities.MammoMonitor) ? MammographyMonitorFields : MammographyList,
+                Is(type, Data.Modalities.MammoMonitor) ? MammographyMonitorList : MammographyList,
             _ when Is(group, ModalityGroup.NuclearMedicine) => Is(type, Data.Modalities.NMPET) ? PetList : GammaCameraList,
             _ => Array.Empty<ReferenceField>()
         };
@@ -245,17 +245,23 @@ public static partial class ReferenceModelSchema
 
     private static IEnumerable<IReadOnlyList<ReferenceField>> ListsOf(string? group)
     {
-        if (Is(group, ModalityGroup.Mammography)) return new[] { MammographyList, (IReadOnlyList<ReferenceField>)MammographyMonitorFields };
+        if (Is(group, ModalityGroup.Mammography)) return new[] { MammographyList, MammographyMonitorList };
         if (Is(group, ModalityGroup.NuclearMedicine)) return new[] { GammaCameraList, PetList };
         return new[] { ListFor(group, null) };
     }
 
     private static bool Is(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The common identity fields first, then the modality's fields, then the specification source.</summary>
-    private static IReadOnlyList<ReferenceField> Compose(ReferenceField[] modality) =>
-        CommonFields.Where(f => f.Section != DocumentsSection).Concat(modality)
-            .Concat(CommonFields.Where(f => f.Section == DocumentsSection)).ToArray();
+    /// <summary>
+    /// The common identity fields first, then the modality's fields, then the specification source. Without
+    /// <paramref name="dicomIdentity"/> the DICOM match strings are left out (a list for something that makes no images).
+    /// </summary>
+    private static IReadOnlyList<ReferenceField> Compose(ReferenceField[] modality, bool dicomIdentity = true)
+    {
+        var common = CommonFields.Where(f => dicomIdentity || f.Key is not ("dicomManufacturer" or "dicomModelNames")).ToArray();
+        return common.Where(f => f.Section != DocumentsSection).Concat(modality)
+            .Concat(common.Where(f => f.Section == DocumentsSection)).ToArray();
+    }
 
 }
 

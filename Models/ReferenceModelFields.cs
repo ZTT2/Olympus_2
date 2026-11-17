@@ -282,6 +282,8 @@ public static partial class ReferenceModelSchema
     private static readonly IReadOnlyList<ReferenceField> MriList = Compose(MriFields);
     private static readonly IReadOnlyList<ReferenceField> UltrasoundList = Compose(UltrasoundFields);
     private static readonly IReadOnlyList<ReferenceField> MammographyList = Compose(MammographyFields);
+    // A display makes no images, so no DICOM identity; Other names and Specification source apply to every list.
+    private static readonly IReadOnlyList<ReferenceField> MammographyMonitorList = Compose(MammographyMonitorFields, dicomIdentity: false);
     private static readonly IReadOnlyList<ReferenceField> GammaCameraList = Compose(GammaCameraFields);
     private static readonly IReadOnlyList<ReferenceField> PetList = Compose(PetFields);
 

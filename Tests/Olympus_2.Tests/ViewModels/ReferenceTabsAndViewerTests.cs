@@ -200,7 +200,7 @@ public class CtProtocolTests
         Assert.Equal("32 cm", model["ctp.pedAbdomen.phantom"]);
         Assert.Null(model["ctp.adultAbdomen.kvp"]);
         Assert.Equal(2, CtProtocols.RecordedCount(model));
-        Assert.Equal($"0/{ReferenceModelSchema.FieldsFor(ModalityGroup.CT).Count}", model.Completeness);   // basic fields only
+        Assert.Equal($"0/{ReferenceModelSchema.FieldsFor(ModalityGroup.CT).Count(f => f.IsCore)}", model.Completeness);   // basic Core fields only
 
         // Protocol values don't show up as "Other" basic details, and read back into a read-only view.
         Assert.DoesNotContain(ModalityResourcesViewModel.BuildSections(model), s => s.Name == "Other");

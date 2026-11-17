@@ -156,6 +156,10 @@ public static class DatabaseSchema
         LinkUnitsToReferenceModels();
 
         if (includeSuites) SuiteSeeder.Run();
+
+        // The built-in reference models (D118) need the AppSettings table the suite step creates; legacy units
+        // whose make and model are among them are linked straight away.
+        if (ReferenceModelSeeder.Run() > 0) LinkUnitsToReferenceModels();
     }
 
     private static bool? _suiteSeedPending;
