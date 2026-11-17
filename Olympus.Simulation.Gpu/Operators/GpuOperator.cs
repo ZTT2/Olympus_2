@@ -7,7 +7,8 @@ namespace Olympus.Simulation.Gpu.Operators;
 /// API for the fingerprint, and the safety net — a call that loses the device turns the GPU off for the session and finishes on the CPU
 /// twin, so the job still completes (plan §2.4). <see cref="Backend"/> is the GPU (the operator's identity in stage keys);
 /// <see cref="LastCallBackend"/> and <see cref="LastCallApi"/> say where the latest call ran (the CPU for a call that fell back or that
-/// the GPU does not cover, and once the GPU is off), so a stage that fell back mid-job is fingerprinted as CPU.
+/// the GPU does not cover, and once the GPU is off). Each call is also recorded in the stage's <see cref="ComputeCallLog"/>, which is
+/// what the fingerprint reads, so a stage that fell back mid-job is fingerprinted as CPU and a stage never takes another's call.
 /// </summary>
 public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : IComputeOperator where TCpu : IComputeOperator
 {
@@ -54,6 +55,7 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
             T result;
             lock (Gpu.Gate) result = onGpu();
             _lastCallOnCpu = false;
+            ComputeCallLog.Record(this, ComputeBackend.Gpu, Api);
             return result;
         }
         catch (GpuDeviceLostException e)
@@ -68,6 +70,7 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
     {
         ArgumentNullException.ThrowIfNull(onCpu);
         _lastCallOnCpu = true;
+        ComputeCallLog.Record(this, ComputeBackend.Cpu, Cpu.Api);
         return onCpu();
     }
 }

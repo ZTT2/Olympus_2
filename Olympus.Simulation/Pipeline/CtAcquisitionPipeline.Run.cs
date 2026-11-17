@@ -118,18 +118,36 @@ public sealed partial class CtAcquisitionPipeline
                     DetectorSubRays = Request.Recipe.DetectorSubRays, FocalSpotSubRays = Request.Recipe.FocalSpotSubRays, UseBasisLookup = Request.Recipe.UseBasisLookup,
                 }, rowsZMm);
 
-        /// <summary>Runs (or fetches from the cache) stage <paramref name="index"/> and records it in the fingerprint.</summary>
-        public T Stage<T>(int index, IComputeOperator op, string key, Func<IProgress<double>, T> compute) where T : class
+        /// <summary>
+        /// Runs (or fetches from the cache) stage <paramref name="index"/> and records it in the fingerprint. <paramref name="cpuEngine"/>:
+        /// the stage's result is made by a CPU engine outside <paramref name="op"/> (the SAFIRE-style/ADMIRE-style image loops), so it is
+        /// fingerprinted as CPU whatever <paramref name="op"/>'s calls ran on; the key still names <paramref name="op"/>.
+        /// </summary>
+        public T Stage<T>(int index, IComputeOperator op, string key, Func<IProgress<double>, T> compute, bool cpuEngine = false) where T : class
         {
             CancellationToken.ThrowIfCancellationRequested();
             Report(index, 0.0);
             bool hit = _owner._cache.TryGet(key, out object? value) && value is T;
-            T result = hit ? (T)value! : compute(new StageProgress(this, index));
-            if (!hit) _owner._cache.Set(key, result);
-            // a computed stage records where its operator's call actually ran (a GPU twin that fell back mid-job ran on the CPU); a cache
-            // hit records the operator the key names
-            _stages.Add(new StageFingerprint(StageNames[index], (hit ? op.Backend : op.LastCallBackend).ToString(), hit ? op.Api : op.LastCallApi, op.Name,
-                op.Version, op.IsPlaceholder, key, hit, false));
+            (ComputeBackend Backend, string Api)? ran = null;
+            T result;
+            if (hit) result = (T)value!;
+            else
+            {
+                // only the calls made inside this stage count, never the operator's latest call of another stage, job or run
+                using (ComputeCallLog log = ComputeCallLog.Begin())
+                {
+                    result = compute(new StageProgress(this, index));
+                    ran = log.Ran(op);
+                }
+                _owner._cache.Set(key, result);
+            }
+            // a CPU engine is CPU; a computed stage records where its operator's calls ran (a GPU twin that fell back mid-job ran on the
+            // CPU; no recorded call: the operator's own back end for a CPU operator, else the pipeline's managed CPU code); a cache hit
+            // records the operator the key names
+            (ComputeBackend backend, string api) = cpuEngine ? (ComputeBackend.Cpu, CpuOperator.ManagedApi)
+                : hit ? (op.Backend, op.Api)
+                : ran ?? (op.Backend == ComputeBackend.Cpu ? (op.Backend, op.Api) : (ComputeBackend.Cpu, CpuOperator.ManagedApi));
+            _stages.Add(new StageFingerprint(StageNames[index], backend.ToString(), api, op.Name, op.Version, op.IsPlaceholder, key, hit, false));
             Report(index, 1.0);
             return result;
         }

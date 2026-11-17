@@ -30,7 +30,8 @@ public sealed partial class CtAcquisitionPipeline
 
     /// <summary>
     /// The operator of the reconstruct stage: the OS-SART operator for an OS-SART recipe, else the backprojector (FBP, and the iterative
-    /// methods, whose FBP passes use it; their engine stays on the CPU, so their keys are unchanged).
+    /// methods, whose FBP passes use it; their engine stays on the CPU, so their keys are unchanged and their stage is fingerprinted as
+    /// CPU by the run's Stage).
     /// </summary>
     private IComputeOperator ReconstructionOperator(SimulationRecipe r) => r.Method == ReconstructionMethod.OsSart ? _operators.OsSart : _operators.Backprojector;
 }

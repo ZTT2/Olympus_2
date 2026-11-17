@@ -158,7 +158,7 @@ public sealed partial class CtAcquisitionPipeline
         {
             calibration = Calibration(run, calibrationKey, new ScaledProgress(p, 0.0, 0.5));
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
-        });
+        }, cpuEngine: IsIterative(request.Recipe)); // SAFIRE-style/ADMIRE-style images are made on the CPU (JosephIrOperators)
         calibration ??= Calibration(run, calibrationKey, null);
         var stageProjections = new Dictionary<string, Sinogram>(StringComparer.Ordinal) { ["primary"] = primary };
         if (scatter is not null) stageProjections["scatter"] = scattered;

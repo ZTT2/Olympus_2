@@ -25,8 +25,9 @@ public interface IComputeOperator
     bool IsPlaceholder { get; }
 
     /// <summary>
-    /// The back end the operator's latest call actually ran on (the fingerprint's record of a computed stage): <see cref="Backend"/>, except
-    /// for a GPU twin whose call fell back to the CPU (device lost mid-job, or a request the GPU does not cover).
+    /// The back end the operator's latest call actually ran on, whichever stage or job made it: <see cref="Backend"/>, except for a GPU twin
+    /// whose call fell back to the CPU (device lost mid-job, or a request the GPU does not cover). A diagnostic only: the fingerprint
+    /// records the calls made inside each stage (<see cref="ComputeCallLog"/>), never this value, which can be another stage's.
     /// </summary>
     ComputeBackend LastCallBackend => Backend;
 

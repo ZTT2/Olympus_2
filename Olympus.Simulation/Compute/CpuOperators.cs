@@ -15,8 +15,11 @@ public abstract class CpuOperator : IComputeOperator
     /// <inheritdoc />
     public ComputeBackend Backend => ComputeBackend.Cpu;
 
+    /// <summary>The API of managed CPU work: every CPU operator's, and the pipeline's own (a stage whose work ran outside any operator call).</summary>
+    public static string ManagedApi => $"managed .NET {Environment.Version} (TPL)";
+
     /// <inheritdoc />
-    public string Api => $"managed .NET {Environment.Version} (TPL)";
+    public string Api => ManagedApi;
 
     /// <inheritdoc />
     public virtual bool IsPlaceholder => false;
