@@ -37,17 +37,19 @@ public static class UnitAttributeReader
             ["manufactureDate"] = new("Manufacture date",
                 unit.ManufactureDate is { } made ? FormulaValue.Of(DateNumber(made)) : null)
         };
-        foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.ForModality(unit.Modality)?.Name))
+        var group = ModalityGroup.ForModality(unit.Modality)?.Name;
+        var unitType = Olympus_2.Data.Modalities.Normalize(unit.Modality);
+        foreach (var field in ReferenceModelSchema.FieldsFor(group, unitType))
         {
-            if (values.ContainsKey(field.Key)) continue;
-            var text = referenceModel?[field.Key];
-            values[field.Key] = new UnitAttributeValue(field.Label, field.Kind switch
-            {
-                ReferenceFieldKind.Number => ReadingKeys.ParseNumber(text) is { } number ? FormulaValue.Of(number) : null,
-                ReferenceFieldKind.YesNo => YesNo(text),
-                _ => TextValue(text)
-            });
+            if (values.ContainsKey(field.Key) || field.Kind == ReferenceFieldKind.Link) continue;
+            values[field.Key] = new UnitAttributeValue(field.Label, ValueOf(field.Kind, field.NumericItems, referenceModel?[field.Key]));
         }
+
+        // Keys of earlier field lists stay readable (D116): derived from the fields that replaced them, else the stored value.
+        foreach (var retired in ReferenceModelSchema.RetiredKeysFor(group, unitType))
+            if (!values.ContainsKey(retired.Key))
+                values[retired.Key] = new UnitAttributeValue(retired.Label,
+                    ValueOf(retired.Kind, false, referenceModel is null ? null : retired.Derive(referenceModel)));
 
         return values;
     }
@@ -66,8 +68,13 @@ public static class UnitAttributeReader
     {
         var keys = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
         foreach (var (key, label, kind) in UnitRecordKeys) keys[key] = new UnitAttributeInfo(label, kind);
-        foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.ForModality(modality)?.Name))
-            keys.TryAdd(field.Key, new UnitAttributeInfo(field.Label, KindOf(field.Kind)));
+        var group = ModalityGroup.ForModality(modality)?.Name;
+        var unitType = Olympus_2.Data.Modalities.Normalize(modality);
+        foreach (var field in ReferenceModelSchema.FieldsFor(group, unitType))
+            if (field.Kind != ReferenceFieldKind.Link)
+                keys.TryAdd(field.Key, new UnitAttributeInfo(field.Label, KindOf(field.Kind, field.NumericItems)));
+        foreach (var retired in ReferenceModelSchema.RetiredKeysFor(group, unitType))
+            keys.TryAdd(retired.Key, new UnitAttributeInfo(retired.Label, KindOf(retired.Kind, false)));
         return keys;
     }
 
@@ -77,8 +84,13 @@ public static class UnitAttributeReader
         foreach (var (k, label, _) in UnitRecordKeys)
             if (k == key) return label;
         foreach (var group in ModalityGroup.All)
-            foreach (var field in ReferenceModelSchema.FieldsFor(group.Name))
+        {
+            foreach (var field in ReferenceModelSchema.AllFieldsFor(group.Name))
                 if (field.Key == key) return field.Label;
+            foreach (var retired in ReferenceModelSchema.RetiredKeysFor(group.Name))
+                if (retired.Key == key) return retired.Label;
+        }
+
         return null;
     }
 
@@ -92,6 +104,7 @@ public static class UnitAttributeReader
             if (values.TryGetValue(key, out var attribute) && attribute.Value is { } value)
             {
                 if (value.IsText) node = JsonValue.Create(value.Text);
+                else if (value.IsList) node = new JsonArray(value.List.Select(n => (JsonNode?)JsonValue.Create(n)).ToArray());
                 else if (value.IsBoolean) node = JsonValue.Create(value.Boolean);
                 else if (value.IsNumber) node = JsonValue.Create(value.Number);
             }
@@ -129,6 +142,11 @@ public static class UnitAttributeReader
                         break;
                     case JsonValueKind.String:
                         value = FormulaValue.Of(property.Value.GetString() ?? string.Empty);
+                        break;
+                    case JsonValueKind.Array:
+                        value = FormulaValue.Of(property.Value.EnumerateArray()
+                            .Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out var n) && double.IsFinite(n))
+                            .Select(e => e.GetDouble()).ToArray());
                         break;
                 }
 
@@ -209,11 +227,21 @@ public static class UnitAttributeReader
         });
     }
 
-    private static UnitAttributeKind KindOf(ReferenceFieldKind kind) => kind switch
+    private static UnitAttributeKind KindOf(ReferenceFieldKind kind, bool numericItems) => kind switch
     {
         ReferenceFieldKind.Number => UnitAttributeKind.Number,
         ReferenceFieldKind.YesNo => UnitAttributeKind.Boolean,
+        ReferenceFieldKind.List when numericItems => UnitAttributeKind.List,
         _ => UnitAttributeKind.Text
+    };
+
+    /// <summary>A stored field value as a formula value: numbers parse invariantly, Yes/No is boolean, a number list is a list, the rest text.</summary>
+    private static FormulaValue? ValueOf(ReferenceFieldKind kind, bool numericItems, string? text) => kind switch
+    {
+        ReferenceFieldKind.Number => ReadingKeys.ParseNumber(text) is { } number ? FormulaValue.Of(number) : null,
+        ReferenceFieldKind.YesNo => YesNo(text),
+        ReferenceFieldKind.List when numericItems => ReferenceModelSchema.NumbersOf(text) is { Count: > 0 } list ? FormulaValue.Of(list) : null,
+        _ => TextValue(text)
     };
 
     private static FormulaValue? TextValue(string? text) =>

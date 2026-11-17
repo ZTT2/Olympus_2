@@ -12,46 +12,6 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One editable reference-model field in the editor.</summary>
-public partial class ReferenceFieldEditor : ObservableObject
-{
-    /// <summary>Shown first in drop-downs; choosing it clears the value.</summary>
-    public const string NotSpecified = "—";
-
-    public ReferenceFieldEditor(ReferenceField field, string? value)
-    {
-        Field = field;
-        _value = value;
-        Options = new[] { NotSpecified }.Concat(field.Options).ToArray();
-        _selectedOption = string.IsNullOrWhiteSpace(value) ? NotSpecified : value;
-    }
-
-    public ReferenceField Field { get; }
-    public string Label => Field.DisplayLabel;
-    public string Placeholder => Field.Hint ?? (Field.Kind == ReferenceFieldKind.Number ? "Number" : "");
-    public bool IsChoice => Field.Kind is ReferenceFieldKind.Choice or ReferenceFieldKind.YesNo;
-    public bool IsTextEntry => !IsChoice;
-    public IReadOnlyList<string> Options { get; }
-
-    [ObservableProperty] private string? _value;
-    [ObservableProperty] private string _selectedOption;
-
-    /// <summary>The value to store (null when empty or "not specified").</summary>
-    public string? EffectiveValue
-    {
-        get
-        {
-            var v = IsChoice ? SelectedOption : Value;
-            return string.IsNullOrWhiteSpace(v) || v == NotSpecified ? null : v.Trim();
-        }
-    }
-}
-
-public sealed record ReferenceFieldSection(string Name, IReadOnlyList<ReferenceFieldEditor> Fields)
-{
-    public string Header => Name.ToUpperInvariant();
-}
-
 /// <summary>
 /// Create or edit a reference unit model. Tabs: Basic Details (make, model, unit type and the modality's
 /// fields), Performance Averages (read-only, tabulated from matching units) and, for CT, Default
@@ -62,7 +22,8 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly ReferenceModel? _existing;
 
-    public ReferenceModelEditorViewModel(DialogManager dialog, string modality, ReferenceModel? existing)
+    public ReferenceModelEditorViewModel(DialogManager dialog, string modality, ReferenceModel? existing,
+        Func<ReferenceLinkTarget, string?, IReadOnlyList<LinkOption>>? linkSource = null)
     {
         _dialog = dialog;
         _existing = existing;
@@ -74,14 +35,80 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         _notes = existing?.Notes;
         _unitType = existing?.UnitType ?? (UnitTypeOptions.Count == 1 ? UnitTypeOptions[0] : null);
 
-        var fields = ReferenceModelSchema.FieldsFor(modality);
-        Sections = ReferenceModelSchema.SectionsFor(modality)
-            .Select(name => new ReferenceFieldSection(name, fields.Where(f => f.Section == name)
-                .Select(f => new ReferenceFieldEditor(f, existing?[f.Key])).ToList()))
-            .ToList();
+        // An older model opens with its new fields filled from the keys they replaced (D116); those keys go on save.
+        if (existing is not null)
+        {
+            foreach (var (key, value) in existing.Values) _values[key] = value;
+            _upgrade = ReferenceModelSchema.Upgrade(existing);
+            foreach (var (key, value) in _upgrade.Values) _values[key] = value;
+        }
+
+        _linkSource = linkSource ?? DefaultLinkSource;
+        BuildSections();
 
         if (IsCt) Protocols = new CtProtocolsViewModel(existing, editable: true);
     }
+
+    private readonly Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ReferenceModelUpgrade? _upgrade;
+    private readonly Func<ReferenceLinkTarget, string?, IReadOnlyList<LinkOption>> _linkSource;
+
+    /// <summary>
+    /// The records a link field of a model of <paramref name="unitType"/> may pick. Hybrid: the CT reference models (and
+    /// MR for PET); component catalogues: their entries.
+    /// </summary>
+    public static IReadOnlyList<LinkOption> DefaultLinkSource(ReferenceLinkTarget target, string? unitType)
+    {
+        if (target != ReferenceLinkTarget.Hybrid) return ReferenceComponentLinks.OptionsFor(target);
+        var groups = Olympus_2.Data.Modalities.Is(unitType, Olympus_2.Data.Modalities.NMPET)
+            ? new[] { ModalityGroup.CT, ModalityGroup.MRI }
+            : new[] { ModalityGroup.CT };
+        return groups.SelectMany(ReferenceDataManager.GetReferenceModels)
+            .Where(m => !string.IsNullOrWhiteSpace(m.Uid))
+            .Select(m => new LinkOption(m.Uid!, m.DisplayName)).ToList();
+    }
+
+    /// <summary>
+    /// Builds the field sections for the chosen unit type: Core and Recommended fields in <see cref="Sections"/>,
+    /// Optional ones in <see cref="MoreSections"/> (shown under More details). Values typed so far are kept.
+    /// </summary>
+    private void BuildSections()
+    {
+        foreach (var editor in Sections.Concat(MoreSections).SelectMany(s => s.Fields))
+            _values[editor.Field.Key] = editor.EffectiveValue;
+
+        var links = new Dictionary<ReferenceLinkTarget, IReadOnlyList<LinkOption>>();
+        IReadOnlyList<LinkOption> LinksFor(ReferenceLinkTarget target)
+        {
+            if (!links.TryGetValue(target, out var options))
+                links[target] = options = SafeLinks(target);
+            return options;
+        }
+
+        var fields = ReferenceModelSchema.FieldsFor(Modality, UnitType);
+        List<ReferenceFieldSection> Build(Func<ReferenceField, bool> keep) => fields.Where(keep).GroupBy(f => f.Section)
+            .Select(g => new ReferenceFieldSection(g.Key, g.Select(f => new ReferenceFieldEditor(f, _values.GetValueOrDefault(f.Key),
+                f.Kind == ReferenceFieldKind.Link ? LinksFor(f.LinkTarget) : null)).ToList()))
+            .ToList();
+
+        Sections = Build(f => f.Tier != ReferenceFieldTier.Optional);
+        MoreSections = Build(f => f.Tier == ReferenceFieldTier.Optional);
+    }
+
+    private IReadOnlyList<LinkOption> SafeLinks(ReferenceLinkTarget target)
+    {
+        try
+        {
+            return _linkSource(target, UnitType);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Services.LogService.Warn($"Could not list the records for {target} links", e);
+            return Array.Empty<LinkOption>();
+        }
+    }
+
+    partial void OnUnitTypeChanged(string? value) => BuildSections();
 
     public const int BasicDetailsTab = 0;
     public const int PerformanceTab = 1;
@@ -135,7 +162,15 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
 
     public IReadOnlyList<string> UnitTypeOptions { get; }
     public bool HasUnitTypeChoice => UnitTypeOptions.Count > 1;
-    public IReadOnlyList<ReferenceFieldSection> Sections { get; }
+    /// <summary>The Core and Recommended fields of the chosen unit type, by section.</summary>
+    [ObservableProperty] private IReadOnlyList<ReferenceFieldSection> _sections = Array.Empty<ReferenceFieldSection>();
+
+    /// <summary>The Optional fields, shown under the collapsed More details.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMoreSections))]
+    private IReadOnlyList<ReferenceFieldSection> _moreSections = Array.Empty<ReferenceFieldSection>();
+
+    public bool HasMoreSections => MoreSections.Count > 0;
 
     [ObservableProperty] private string? _make;
     [ObservableProperty] private string? _model;
@@ -168,7 +203,7 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
             return null;
         }
 
-        var errors = Sections.SelectMany(s => s.Fields)
+        var errors = Sections.Concat(MoreSections).SelectMany(s => s.Fields)
             .Select(f => ReferenceModelSchema.Validate(f.Field, f.EffectiveValue))
             .Where(e => e is not null).ToList();
         if (errors.Count > 0)
@@ -192,7 +227,9 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         model.Model = Model.Trim();
         model.UnitType = string.IsNullOrWhiteSpace(UnitType) ? null : UnitType;
         model.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
-        foreach (var f in Sections.SelectMany(s => s.Fields))
+        foreach (var key in _upgrade?.Replaced ?? new HashSet<string>()) model.Values.Remove(key);
+        foreach (var (key, value) in _upgrade?.Values ?? new Dictionary<string, string>()) model[key] = value;
+        foreach (var f in Sections.Concat(MoreSections).SelectMany(s => s.Fields))
             model[f.Field.Key] = f.EffectiveValue;
         Protocols?.ApplyTo(model);
         return model;

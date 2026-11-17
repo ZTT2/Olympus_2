@@ -181,8 +181,10 @@ public class ReferenceEditorTests
         Assert.Equal(Modalities.MRI, editor.UnitType);       // only one unit type: preselected
         Assert.False(editor.HasUnitTypeChoice);
         var keys = editor.Sections.SelectMany(s => s.Fields).Select(f => f.Field.Key).ToList();
+        var more = editor.MoreSections.SelectMany(s => s.Fields).Select(f => f.Field.Key).ToList();
         Assert.Contains("fieldStrength", keys);
-        Assert.Equal(ReferenceModelSchema.FieldsFor(ModalityGroup.MRI).Count, keys.Count);
+        Assert.Contains("homogeneity", more);                   // Optional fields wait under More details
+        Assert.Equal(ReferenceModelSchema.FieldsFor(ModalityGroup.MRI).Count, keys.Count + more.Count);
         Assert.Contains("MRI", editor.Title);
 
         var fluoro = new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.Fluoroscopy, null);

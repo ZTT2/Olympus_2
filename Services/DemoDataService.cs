@@ -64,15 +64,15 @@ public static partial class DemoDataService
     {
         new(ModalityGroup.XRay, Modalities.XRayRoom, "Siemens", "Ysio Max", new[] { ("maxKvp", "150"), ("detectorType", "DR flat panel") }),
         new(ModalityGroup.XRay, Modalities.XRayRoom, "Carestream", "DRX-Evolution Plus", new[] { ("maxKvp", "150"), ("detectorType", "DR flat panel") }),
-        new(ModalityGroup.XRay, Modalities.XRayPortable, "GE", "AMX Navigate", new[] { ("maxKvp", "125"), ("generatorType", "Battery / capacitor") }),
+        new(ModalityGroup.XRay, Modalities.XRayPortable, "GE", "AMX Navigate", new[] { ("maxKvp", "125"), ("generatorType", "High frequency"), ("powerSource", "Battery") }),
         new(ModalityGroup.Fluoroscopy, Modalities.FluoroRoom, "Siemens", "Luminos dRF Max", new[] { ("detectorType", "Flat panel") }),
-        new(ModalityGroup.Fluoroscopy, Modalities.FluoroCArm, "GE", "OEC Elite CFD", new[] { ("detectorType", "Flat panel"), ("kapMeter", "Yes") }),
+        new(ModalityGroup.Fluoroscopy, Modalities.FluoroCArm, "GE", "OEC Elite CFD", new[] { ("detectorType", "Flat panel"), ("kapMeter", "Built-in chamber") }),
         new(ModalityGroup.CT, Modalities.CT, "GE", "Revolution EVO", new[] { ("detectorRows", "64"), ("bore", "70") }),
         new(ModalityGroup.CT, Modalities.CT, "Siemens", "SOMATOM go.Up", new[] { ("detectorRows", "32"), ("bore", "70") }),
         new(ModalityGroup.MRI, Modalities.MRI, "Siemens", "MAGNETOM Altea", new[] { ("fieldStrength", "1.5"), ("bore", "70") }),
         new(ModalityGroup.Ultrasound, Modalities.Ultrasound, "GE", "LOGIQ E10", new[] { ("formFactor", "Cart") }),
-        new(ModalityGroup.Mammography, Modalities.MammoRoom, "Hologic", "Selenia Dimensions", new[] { ("tomosynthesis", "Yes"), ("targetFilter", "W/Rh, W/Ag") }),
-        new(ModalityGroup.NuclearMedicine, Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", new[] { ("heads", "2"), ("hybridCt", "Yes") })
+        new(ModalityGroup.Mammography, Modalities.MammoRoom, "Hologic", "Selenia Dimensions", new[] { ("fdaModes", "2D; DBT; Synthesized 2D"), ("targetFilter", "W/Rh; W/Ag") }),
+        new(ModalityGroup.NuclearMedicine, Modalities.NMGammaCamera, "Siemens", "Symbia Intevo", new[] { ("heads", "2"), ("ctOption", "Diagnostic CT") })
     };
 
     private static readonly DemoUnit[] DemoUnits =

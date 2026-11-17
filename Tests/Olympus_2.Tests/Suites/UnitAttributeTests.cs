@@ -181,8 +181,10 @@ public sealed class UnitAttributeTests : IDisposable
     [Fact]
     public void No_linked_reference_model_leaves_every_reference_key_without_a_value()
     {
-        var values = UnitAttributeReader.ValuesFor(XRayUnit(), null);
-        foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.XRay))
+        var unit = XRayUnit();
+        var values = UnitAttributeReader.ValuesFor(unit, null);
+        // Link fields are not unit attributes; fields for other unit types (Portable) are not shown for a room.
+        foreach (var field in ReferenceModelSchema.FieldsFor(ModalityGroup.XRay, unit.Modality).Where(f => f.Kind != ReferenceFieldKind.Link))
         {
             Assert.True(values.ContainsKey(field.Key));
             Assert.Null(values[field.Key].Value);
@@ -267,7 +269,7 @@ public sealed class UnitAttributeTests : IDisposable
         Assert.True(back["dapMeter"].Value!.Value.IsBoolean);
         Assert.Equal("CR", back["generatorType"].Value!.Value.Text);
         Assert.Null(back["powerKw"].Value);
-        Assert.Equal("Generator power", back["powerKw"].Label);
+        Assert.Equal("Max generator power", back["powerKw"].Label);
     }
 
     [Theory]

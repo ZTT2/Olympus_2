@@ -34,6 +34,7 @@ public partial class ResourceViewModel : PageViewModel
     {
         Dialog = new DialogManager();
         Dialog.Register<ReferenceModelEditorView, ReferenceModelEditorViewModel>();
+        Dialog.Register<ReferenceComponentEditorView, ReferenceComponentEditorViewModel>();
         Dialog.Register<ResourceEditorView, ResourceEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
@@ -49,12 +50,14 @@ public partial class ResourceViewModel : PageViewModel
     public void Reload()
     {
         _ = Loading.Run("the reference models and resources",
-            () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources()),
+            () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources(),
+                Components: ReferenceComponents.GetComponents()),
             loaded =>
             {
                 foreach (var tab in Tabs)
                     tab.Load(loaded.Models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
-                        loaded.Resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)));
+                        loaded.Resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
+                        loaded.Components.Where(c => c.Kind == tab.ComponentKind));
             });
     }
 }
@@ -78,13 +81,18 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     {
         Group = group;
         _page = page;
+        ComponentKind = ReferenceComponents.KindForGroup(group.Name);
         ViewOptions = group.IsGeneral
             ? new[] { ResourceViewModel.ResourcesView }
-            : new[] { ResourceViewModel.ModelsView, ResourceViewModel.ResourcesView };
+            : ComponentKind is null
+                ? new[] { ResourceViewModel.ModelsView, ResourceViewModel.ResourcesView }
+                : new[] { ResourceViewModel.ModelsView, ComponentsViewLabel, ResourceViewModel.ResourcesView };
         _selectedView = ViewOptions[0];
         SubTypeFilterOptions = new[] { AllTypes }.Concat(ResourceSubTypes.For(group.Name)).ToArray();
         ModelSource = BuildModelSource();
         ResourceSource = BuildResourceSource();
+        ComponentSource = BuildComponentSource();
+        ComponentSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedComponent();
         ModelSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedModel();
         ResourceSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedResource();
     }
@@ -105,29 +113,33 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public string[] ViewOptions { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(ListTitle), nameof(CreateTip),
+    [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(IsComponentsView), nameof(ListTitle), nameof(CreateTip),
         nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(EmptyListText), nameof(ShowEmptyList),
         nameof(ShowNoSelection), nameof(NoSelectionText), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary), nameof(DetailTitle))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
-    public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView;
-    public bool IsResourcesView => !IsModelsView;
+    public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView && !IsComponentsView;
+    public bool IsResourcesView => !IsModelsView && !IsComponentsView;
 
     /// <summary>How many entries the current list holds ("6 reference models"), shown in the page header row.</summary>
     public string Summary => IsModelsView
         ? $"{ModelCount} reference {(ModelCount == 1 ? "model" : "models")}"
-        : $"{ResourceCount} {(ResourceCount == 1 ? "resource" : "resources")}";
+        : IsComponentsView
+            ? $"{ComponentCount} {(ComponentCount == 1 ? ComponentLower : ComponentLower + "s")}"
+            : $"{ResourceCount} {(ResourceCount == 1 ? "resource" : "resources")}";
 
-    public string ListTitle => IsModelsView ? $"{Name} reference models" : $"{Name} resources";
-    public string CreateTip => (IsModelsView ? "Create a reference model" : "Add a resource") + " (Ctrl+N)";
-    public string EditTip => (IsModelsView ? "Edit the selected reference model" : "Edit the selected resource") + " (F2)";
-    public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : "Delete the selected resource") + " (Delete)";
+    public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} resources";
+    public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a resource") + " (Ctrl+N)";
+    public string EditTip => (IsModelsView ? "Edit the selected reference model" : IsComponentsView ? "Edit the selected catalogue entry" : "Edit the selected resource") + " (F2)";
+    public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : IsComponentsView ? "Delete the selected catalogue entry" : "Delete the selected resource") + " (Delete)";
 
     /// <summary>Placeholder of the filter box: names the fields the current list is filtered by.</summary>
     public string FilterPlaceholder => IsModelsView
         ? "Filter by make, model or type"
-        : "Filter by title, publisher, year or type";
-    public string CreateText => IsModelsView ? "Create Reference Model" : "Add Resource";
+        : IsComponentsView
+            ? "Filter by make, model or specification"
+            : "Filter by title, publisher, year or type";
+    public string CreateText => IsModelsView ? "Create Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Resource";
 
     // ------------------------------------------------------------- lists
 
@@ -146,7 +158,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private int _resourceCount;
 
     /// <summary>The list has nothing at all (before any filter).</summary>
-    public bool ShowEmptyList => IsModelsView ? ModelCount == 0 : ResourceCount == 0;
+    public bool ShowEmptyList => IsModelsView ? ModelCount == 0 : IsComponentsView ? ComponentCount == 0 : ResourceCount == 0;
 
     /// <summary>The list has entries but the filter text or the resource type filter hides all of them.</summary>
     public bool NoMatches
@@ -155,6 +167,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         {
             if (ShowEmptyList) return false;
             var text = _filterText.Trim();
+            if (IsComponentsView) return !Components.Any(c => ComponentMatches(c, text));
             return IsModelsView
                 ? !Models.Any(m => ModelMatches(m, text))
                 : !Resources.Any(r => ResourceMatches(r, text, SubTypeFilter));
@@ -171,7 +184,9 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     public string EmptyListText => IsModelsView
         ? $"No {Name} reference models yet"
-        : $"No {Name} resources yet";
+        : IsComponentsView
+            ? $"No {ComponentLower}s yet."
+            : $"No {Name} resources yet";
 
     /// <summary>Resource types for the type filter: "All types" first.</summary>
     public IReadOnlyList<string> SubTypeFilterOptions { get; }
@@ -192,15 +207,19 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         }
     }
 
-    internal void Load(IEnumerable<ReferenceModel> models, IEnumerable<ResourceItem> resources)
+    internal void Load(IEnumerable<ReferenceModel> models, IEnumerable<ResourceItem> resources,
+        IEnumerable<ReferenceComponent>? components = null)
     {
         Models.ReplaceAll(models);
         Resources.ReplaceAll(resources);
+        Components.ReplaceAll(components ?? Array.Empty<ReferenceComponent>());
         ModelCount = Models.Count;
         ResourceCount = Resources.Count;
+        ComponentCount = Components.Count;
         ApplyFilters();
         UpdateSelectedModel();
         UpdateSelectedResource();
+        UpdateSelectedComponent();
     }
 
     private void ApplyFilters()
@@ -211,6 +230,9 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         else
             ModelSource.Filter(m => ModelMatches(m, text));
         ModelSource.RefreshFilter();
+
+        ComponentSource.Filter(text.Length == 0 ? null : c => ComponentMatches(c, text));
+        ComponentSource.RefreshFilter();
 
         var type = SubTypeFilter;
         var allTypes = string.IsNullOrEmpty(type) || type == AllTypes;
@@ -263,13 +285,13 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private ResourceItem? _selectedResource;
 
     /// <summary>The detail pane's title: the selected reference model or resource, or "Details" while nothing is selected.</summary>
-    public string DetailTitle => (IsModelsView ? SelectedModel?.DisplayName : SelectedResource?.Title) is { Length: > 0 } name ? name : "Details";
+    public string DetailTitle => (IsModelsView ? SelectedModel?.DisplayName : IsComponentsView ? SelectedComponent?.DisplayName : SelectedResource?.Title) is { Length: > 0 } name ? name : "Details";
 
     [ObservableProperty] private IReadOnlyList<DetailSection> _modelSections = Array.Empty<DetailSection>();
 
     public bool HasSelectedModel => SelectedModel is not null;
     public bool HasSelectedResource => SelectedResource is not null;
-    public bool CanEdit => IsModelsView ? HasSelectedModel : HasSelectedResource;
+    public bool CanEdit => IsModelsView ? HasSelectedModel : IsComponentsView ? HasSelectedComponent : HasSelectedResource;
 
     /// <summary>Show the "pick something" placeholder on the right while nothing is selected.</summary>
     public bool ShowNoSelection => !CanEdit;
@@ -283,11 +305,13 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         _ => "The resource will be removed from Olympus. The linked file itself is not deleted."
     };
 
-    public string NoSelectionText => (IsModelsView, ShowEmptyList) switch
+    public string NoSelectionText => (IsModelsView ? 0 : IsComponentsView ? 1 : 2, ShowEmptyList) switch
     {
-        (true, true) => "A reference model's details appear here once you create one",
-        (true, false) => "Select a reference model to see its details",
-        (false, true) => "A resource's details appear here once you add one",
+        (0, true) => "A reference model's details appear here once you create one",
+        (0, false) => "Select a reference model to see its details",
+        (1, true) => $"A {ComponentLower}'s details appear here once you add one",
+        (1, false) => $"Select a {ComponentLower} to see its details",
+        (_, true) => "A resource's details appear here once you add one",
         _ => "Select a resource to see its details"
     };
 
@@ -346,7 +370,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     /// <summary>Details of a model grouped by schema section; values for fields no longer in the schema go under "Other".</summary>
     public static IReadOnlyList<DetailSection> BuildSections(ReferenceModel model)
     {
-        var fields = ReferenceModelSchema.FieldsFor(model.Modality);
+        var fields = ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType);
         var sections = new List<DetailSection>
         {
             new("Unit", new[]
@@ -356,15 +380,25 @@ public partial class ModalityResourcesViewModel : ViewModelBase
             })
         };
 
-        foreach (var section in ReferenceModelSchema.SectionsFor(model.Modality))
+        foreach (var section in ReferenceModelSchema.SectionsFor(model.Modality, model.UnitType))
             sections.Add(new DetailSection(section, fields.Where(f => f.Section == section)
-                .Select(f => Row(f.DisplayLabel, model[f.Key])).ToList()));
+                .Select(f => Row(f.DisplayLabel, DisplayValue(f, model[f.Key]))).ToList()));
 
         var known = fields.Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var other = model.Values.Where(kv => !known.Contains(kv.Key) && !CtProtocols.IsProtocolKey(kv.Key))
             .Select(kv => Row(kv.Key, kv.Value)).ToList();
         if (other.Count > 0) sections.Add(new DetailSection("Other", other));
         return sections;
+    }
+
+    /// <summary>A stored value as shown: link Uids become the linked record's name.</summary>
+    private static string? DisplayValue(ReferenceField field, string? value)
+    {
+        if (field.Kind != ReferenceFieldKind.Link || string.IsNullOrWhiteSpace(value)) return value;
+        var names = ReferenceModelSchema.SplitList(value).Select(uid => field.LinkTarget == ReferenceLinkTarget.Hybrid
+            ? ReferenceDataManager.GetReferenceModelByUid(uid)?.DisplayName ?? uid
+            : ReferenceComponentLinks.NameOf(field.LinkTarget, uid) ?? uid);
+        return ReferenceModelSchema.JoinList(names);
     }
 
     private static DetailRow Row(string label, string? value) =>
@@ -377,6 +411,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     {
         if (IsModelsView)
             OpenModelEditor(null);
+        else if (IsComponentsView)
+            OpenComponentEditor(null);
         else
             OpenResourceEditor(null);
     }
@@ -386,6 +422,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     {
         if (IsModelsView && SelectedModel is { } m)
             OpenModelEditor(m);
+        else if (IsComponentsView && SelectedComponent is { } c)
+            OpenComponentEditor(c);
         else if (IsResourcesView && SelectedResource is { } r)
             OpenResourceEditor(r);
     }
@@ -403,6 +441,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
                     Models.Remove(model);
                     ModelCount = Models.Count;
                 });
+        else if (IsComponentsView && SelectedComponent is { } component)
+            DeleteComponent(component);
         else if (IsResourcesView && SelectedResource is { } item)
             Confirm($"Delete \"{item.Title}\"?",
                 DeleteMessage(item),

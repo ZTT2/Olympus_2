@@ -18,8 +18,17 @@ Resources is in the PHYSICS TOOLS group of the sidebar, so only Administrator an
 
 1. With the models list showing, click **Create Reference Model** (or the pencil button, tooltip "Edit the selected reference model", for the selected one).
 2. Enter the **Make** and **Model** (both required), optionally the **Unit type**, and any **Notes**.
-3. Fill in the reference fields for that modality. These are the baseline values recorded for every make and model.
+3. Fill in the reference fields for that modality. These are the specifications shared by every unit of that make and model. The **Unit type** decides the list: a mammography monitor or a PET scanner gets its own fields, and fields that apply only to another unit type (for example **Power source** on portables) are hidden. Hover over a field to see why a physicist needs it.
+   - Fields with several values (kV settings, collimations, target/filter combinations) take one item at a time: type it and press Enter, or pick the chips that apply. Separate several typed items with **;**.
+   - Link fields pick a record instead of typing it: a room's **Compatible detectors**, an ultrasound system's **Compatible transducers**, a gamma camera's **Collimators**, or the CT reference model of a SPECT/CT or PET/CT.
+   - Less-used fields wait under **More details**.
 4. Select **Save**.
+
+The **Filled** column counts only the Core fields, the ones needed to set up or judge a test, a regulation check or DICOM matching. Opening a model saved before November 2026 fills the new fields from the old values (for example **DAP meter fitted: Yes** becomes **KAP (DAP) meter: Built-in chamber**); saving keeps the change. Test suites that read the old names still work.
+
+## X-ray detectors, transducers and collimators
+
+The X-Ray, Ultrasound and Nuclear Medicine tabs have a third list in the view menu: **X-ray Detectors**, **Transducers** or **Collimators**. These are catalogues of parts that are optional, swapped between units and tested one by one. Add an entry once (make, model and its specifications) and link it from the reference models and from each unit's **Components** tab in the [Equipment Manager](equipment-manager.md). An entry fitted to a unit can't be deleted.
 
 A selected reference model has these tabs:
 

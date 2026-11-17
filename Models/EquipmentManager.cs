@@ -256,6 +256,7 @@ public static class EquipmentManager
 
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
+        ReferenceComponents.DeleteForUnit(transaction, id);
         ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
         Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);
         var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, id);

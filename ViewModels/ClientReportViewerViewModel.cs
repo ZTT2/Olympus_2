@@ -28,6 +28,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     protected override int DesignsTabIndex => 4;
     protected override int ReportsTabIndex => 5;
     protected override int ServiceLogTabIndex => -1;
+    protected override int ComponentsTabIndex => -1;
     protected override int TasksTabIndex => -1;
 
     /// <summary>True for client accounts (whose sites are limited); false for physicists and administrators.</summary>

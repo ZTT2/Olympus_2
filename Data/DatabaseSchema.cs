@@ -131,6 +131,7 @@ public static class DatabaseSchema
         DoseReports.CreateTables();
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
+        ReferenceComponents.CreateTables();
         ClientAccess.CreateTables();
         UnitReportManager.CreateTables();
         TestManager.CreateTables();

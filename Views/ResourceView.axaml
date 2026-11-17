@@ -89,7 +89,7 @@
                                         <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto"
                                               ColumnSpacing="{DynamicResource SpaceMd}">
                                             <ComboBox Grid.Column="0" MinWidth="{DynamicResource ComboMinWidth}"
-                                                      ToolTip.Tip="Show reference models or resources"
+                                                      ToolTip.Tip="Choose what the list shows"
                                                       ItemsSource="{Binding ViewOptions}"
                                                       IsEnabled="{Binding HasViewChoice}"
                                                       SelectedItem="{Binding SelectedView}" />
@@ -111,6 +111,9 @@
 
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ModelSource}" SelectionMode="Row"
                                               IsVisible="{Binding IsModelsView}"
+                                              controls:ListShortcuts.OpenCommand="{Binding EditCommand}" />
+                                <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" SelectionMode="Row"
+                                              IsVisible="{Binding IsComponentsView}"
                                               controls:ListShortcuts.OpenCommand="{Binding EditCommand}" />
                                 <TreeDataGrid Grid.Row="1" Source="{Binding ResourceSource}" SelectionMode="Row"
                                               IsVisible="{Binding IsResourcesView}"
@@ -238,6 +241,53 @@
                                         </TabItem>
                                     </TabControl>
                                 </Grid>
+
+                                <!-- Catalogue entry details -->
+                                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                                              IsVisible="{Binding IsComponentsView}">
+                                    <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}"
+                                                IsVisible="{Binding HasSelectedComponent}">
+                                        <TextBlock Classes="GroupLabel" Text="{Binding ComponentHeader}" />
+                                        <ItemsControl ItemsSource="{Binding ComponentSections}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DetailSection">
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
+                                                        <Rectangle Classes="HDivider" />
+                                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:DetailRow">
+                                                                    <Grid Classes="DetailRow" ColumnDefinitions="Auto,*"
+                                                                          ColumnSpacing="{DynamicResource SpaceLg}">
+                                                                        <TextBlock Grid.Column="0" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}"
+                                                                                   TextWrapping="Wrap" Text="{Binding Label}" />
+                                                                        <TextBlock Grid.Column="1" Classes="FieldValue"
+                                                                                   Classes.Empty="{Binding IsEmpty}"
+                                                                                   TextWrapping="Wrap" Text="{Binding Value}" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                            <Rectangle Classes="HDivider" />
+                                            <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap"
+                                                           Text="{Binding SelectedComponent.Notes, TargetNullValue='No notes recorded.'}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
 
                                 <!-- Resource details -->
                                 <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"

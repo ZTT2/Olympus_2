@@ -358,6 +358,8 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         {
             case UnitAttributeKind.Number:
                 return NumberOf(text) is { } number ? FormulaValue.Of(number) : null;
+            case UnitAttributeKind.List:
+                return ReferenceModelSchema.NumbersOf(text) is { Count: > 0 } list ? FormulaValue.Of(list) : null;
             case UnitAttributeKind.Boolean:
                 return text.ToLowerInvariant() switch
                 {
@@ -493,6 +495,7 @@ public sealed partial class UnitSampleRow : ObservableObject
     {
         UnitAttributeKind.Number => "Number",
         UnitAttributeKind.Boolean => "Yes or No",
+        UnitAttributeKind.List => "Numbers separated by ;",
         _ => IsChoice ? "Pick one" : "Text"
     };
 

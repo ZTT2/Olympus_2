@@ -90,6 +90,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
         Dialog.Register<ServiceCallEditorView, ServiceCallEditorViewModel>();
+        Dialog.Register<UnitComponentEditorView, UnitComponentEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
@@ -104,6 +105,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);
         ServiceLogTab = new UnitServiceLogViewModel(Dialog, IsReadOnly, NotifyUser);
+        Components = new UnitComponentsViewModel(Dialog, IsReadOnly, NotifyUser);
         TasksTab = new Boards.UnitTasksViewModel(Dialog, IsReadOnly, NotifyUser);
         DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 

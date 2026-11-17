@@ -63,7 +63,9 @@ public static class ReferenceDataManager
     {
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate FROM ReferenceUnitModels" +
+        // Uid exists once SyncStore.EnsureSchema has run (the end of start-up); link fields store it (D116).
+        var uid = Olympus_2.Data.Db.HasColumn(connection, "ReferenceUnitModels", "Uid") ? "Uid" : "NULL";
+        command.CommandText = $"SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, {uid} FROM ReferenceUnitModels" +
                               (modality is null ? "" : " WHERE Modality = $modality") +
                               " ORDER BY Make COLLATE NOCASE, Model COLLATE NOCASE";
         if (modality is not null) command.Parameters.AddWithValue("$modality", modality);
@@ -82,7 +84,8 @@ public static class ReferenceDataManager
                 Values = ReferenceModel.ValuesFromJson(Str(reader, 5)),
                 Notes = Str(reader, 6),
                 CreatedDate = Date(reader, 7),
-                ModifiedDate = Date(reader, 8)
+                ModifiedDate = Date(reader, 8),
+                Uid = Str(reader, 9)
             });
         }
 
@@ -91,6 +94,10 @@ public static class ReferenceDataManager
 
     public static ReferenceModel? GetReferenceModel(int? id) =>
         id is null ? null : GetReferenceModels().FirstOrDefault(m => m.Id == id);
+
+    /// <summary>The model a link field names by its sync Uid, or null.</summary>
+    public static ReferenceModel? GetReferenceModelByUid(string? uid) =>
+        string.IsNullOrWhiteSpace(uid) ? null : GetReferenceModels().FirstOrDefault(m => string.Equals(m.Uid, uid.Trim(), StringComparison.Ordinal));
 
     /// <summary>Adds a model; returns its new ID. Throws when the make and model already exist for that modality.</summary>
     public static int AddReferenceModel(ReferenceModel model)

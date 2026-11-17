@@ -74,7 +74,39 @@ public enum ReferenceFieldKind
     Text,
     Number,
     Choice,
-    YesNo
+    YesNo,
+
+    /// <summary>Several values, stored as one text joined with <see cref="ReferenceModelSchema.ListSeparator"/>.</summary>
+    List,
+
+    /// <summary>Another record picked from a list (a reference model or a component catalogue entry), stored by its sync Uid.</summary>
+    Link
+}
+
+/// <summary>How much a field matters: Core fields set up or judge a test, a regulation check or DICOM matching.</summary>
+public enum ReferenceFieldTier
+{
+    Core,
+    Recommended,
+    Optional
+}
+
+/// <summary>What a <see cref="ReferenceFieldKind.Link"/> field points at.</summary>
+public enum ReferenceLinkTarget
+{
+    None,
+
+    /// <summary>X-ray detector catalogue entries.</summary>
+    XrayDetector,
+
+    /// <summary>Ultrasound transducer catalogue entries.</summary>
+    Transducer,
+
+    /// <summary>Nuclear medicine collimator catalogue entries.</summary>
+    Collimator,
+
+    /// <summary>The CT (or MR) reference model of a hybrid system (SPECT/CT, PET/CT, PET/MR).</summary>
+    Hybrid
 }
 
 /// <summary>One piece of information recorded for every reference model of a modality.</summary>
@@ -87,173 +119,153 @@ public sealed record ReferenceField(
     IReadOnlyList<string>? Choices = null,
     string? Hint = null)
 {
+    public ReferenceFieldTier Tier { get; init; } = ReferenceFieldTier.Recommended;
+
+    /// <summary>Why a physicist needs the value (shown as the field's help).</summary>
+    public string? Why { get; init; }
+
+    /// <summary>The unit modalities the field applies to; null = every unit modality of its list.</summary>
+    public IReadOnlyList<string>? AppliesTo { get; init; }
+
+    /// <summary>For a <see cref="ReferenceFieldKind.List"/>: every item is a number (formulas read it as a list of numbers).</summary>
+    public bool NumericItems { get; init; }
+
+    public ReferenceLinkTarget LinkTarget { get; init; }
+
+    /// <summary>For a <see cref="ReferenceFieldKind.Link"/>: several records may be picked.</summary>
+    public bool LinkMany { get; init; }
+
     /// <summary>Label with the unit, e.g. "Max tube potential (kV)".</summary>
     public string DisplayLabel => Unit is null ? Label : $"{Label} ({Unit})";
 
     public IReadOnlyList<string> Options => Kind == ReferenceFieldKind.YesNo ? ReferenceModelSchema.YesNo : Choices ?? Array.Empty<string>();
+
+    public bool IsCore => Tier == ReferenceFieldTier.Core;
+
+    /// <summary>True when the field is shown for a model of <paramref name="unitType"/> (always when the unit type is not set).</summary>
+    public bool AppliesToUnitType(string? unitType) =>
+        AppliesTo is null || string.IsNullOrWhiteSpace(unitType) ||
+        AppliesTo.Contains(Data.Modalities.Normalize(unitType), StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// The information recorded for reference unit models of each modality. Every make and model within
-/// a modality records the same fields; different modalities record different fields.
+/// The information recorded for reference models: one field list per modality group, with separate lists for
+/// Mammography (Monitor) and Nuclear Medicine (PET) inside their groups (architecture.md D116). The lists themselves
+/// are in ReferenceModelFields.cs; keys that older builds used stay readable to formulas through ReferenceModelRetiredKeys.cs.
 /// <para>
-/// This is a first draft to be refined. Values are stored by <see cref="ReferenceField.Key"/> as
-/// JSON, so fields can be added, relabelled or reordered later without a database change; a value
-/// whose key is no longer in the schema is kept and shown under "Other".
+/// Values are stored by <see cref="ReferenceField.Key"/> as JSON text, so fields can be added, relabelled or reordered
+/// without a database change; a value whose key is no longer in the schema is kept and shown under "Other".
 /// </para>
 /// </summary>
-public static class ReferenceModelSchema
+public static partial class ReferenceModelSchema
 {
     public static readonly IReadOnlyList<string> YesNo = new[] { "Yes", "No" };
 
-    private const string Generator = "Generator";
-    private const string Tube = "X-ray tube";
-    private const string Imaging = "Imaging";
-    private const string Dose = "Dose & safety";
-    private const string Physical = "Physical";
+    /// <summary>Joins the items of a list value. Items may hold "/" (target/filter W/Rh), so the separator is ";".</summary>
+    public const string ListSeparator = "; ";
 
-    private static ReferenceField F(string key, string label, string section, string? unit = null, string? hint = null) =>
-        new(key, label, section, ReferenceFieldKind.Text, unit, null, hint);
+    /// <summary>
+    /// The fields shown for a model of <paramref name="group"/> and <paramref name="unitType"/>: the group's list (the
+    /// monitor or PET list for those unit types), without fields that apply only to other unit types. Empty for an
+    /// unknown group.
+    /// </summary>
+    public static IReadOnlyList<ReferenceField> FieldsFor(string? group, string? unitType = null) =>
+        ListFor(group, unitType).Where(f => f.AppliesToUnitType(unitType)).ToArray();
 
-    private static ReferenceField N(string key, string label, string section, string? unit = null, string? hint = null) =>
-        new(key, label, section, ReferenceFieldKind.Number, unit, null, hint);
-
-    private static ReferenceField C(string key, string label, string section, params string[] choices) =>
-        new(key, label, section, ReferenceFieldKind.Choice, null, choices);
-
-    private static ReferenceField Y(string key, string label, string section) =>
-        new(key, label, section, ReferenceFieldKind.YesNo);
-
-    private static readonly Dictionary<string, IReadOnlyList<ReferenceField>> Schemas = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [ModalityGroup.XRay] = new[]
-        {
-            C("generatorType", "Generator type", Generator, "High frequency", "Three-phase", "Single-phase", "Battery / capacitor"),
-            N("maxKvp", "Max tube potential", Generator, "kV"),
-            N("maxMa", "Max tube current", Generator, "mA"),
-            N("powerKw", "Generator power", Generator, "kW"),
-            F("tubeModel", "Tube model", Tube),
-            F("focalSpots", "Focal spots", Tube, "mm", "e.g. 0.6 / 1.2"),
-            N("anodeHeat", "Anode heat capacity", Tube, "kHU"),
-            N("inherentFiltration", "Inherent filtration", Tube, "mm Al"),
-            F("addedFiltration", "Added filtration options", Tube, null, "e.g. 0.1 mm Cu + 1 mm Al"),
-            C("detectorType", "Detector type", Imaging, "DR flat panel", "CR", "Screen-film"),
-            F("detectorSize", "Detector size", Imaging, "cm", "e.g. 43 × 43"),
-            N("pixelPitch", "Pixel pitch", Imaging, "µm"),
-            N("aecChambers", "AEC chambers", Dose),
-            Y("dapMeter", "DAP meter fitted", Dose)
-        },
-        [ModalityGroup.Fluoroscopy] = new[]
-        {
-            N("maxKvp", "Max tube potential", Generator, "kV"),
-            N("maxMa", "Max tube current", Generator, "mA"),
-            N("powerKw", "Generator power", Generator, "kW"),
-            F("focalSpots", "Focal spots", Tube, "mm"),
-            N("anodeHeat", "Anode heat capacity", Tube, "kHU"),
-            C("detectorType", "Detector type", Imaging, "Flat panel", "Image intensifier"),
-            F("fieldSizes", "Field sizes / magnification modes", Imaging, "cm", "e.g. 48 / 42 / 32 / 22"),
-            F("pulseRates", "Pulse rates", Imaging, "pps", "e.g. 30 / 15 / 7.5 / 3.75"),
-            N("maxAkrNormal", "Max air kerma rate, normal mode", Dose, "mGy/min"),
-            N("maxAkrHigh", "Max air kerma rate, high-level mode", Dose, "mGy/min"),
-            F("referencePoint", "Reference point", Dose, null, "e.g. 15 cm toward the source from isocentre"),
-            Y("kapMeter", "KAP meter fitted", Dose),
-            Y("lastImageHold", "Last image hold", Dose)
-        },
-        [ModalityGroup.CT] = new[]
-        {
-            N("maxKvp", "Max tube potential", Generator, "kV"),
-            F("kvSettings", "kV settings", Generator, "kV", "e.g. 70 / 80 / 100 / 120 / 140"),
-            N("maxMa", "Max tube current", Generator, "mA"),
-            N("powerKw", "Generator power", Generator, "kW"),
-            N("detectorRows", "Detector rows", Imaging),
-            N("coverage", "Detector coverage", Imaging, "mm"),
-            N("minRotation", "Fastest rotation", Imaging, "s"),
-            N("scanFov", "Max scan field of view", Imaging, "cm"),
-            F("reconstruction", "Iterative reconstruction", Imaging),
-            F("doseModulation", "Tube current modulation", Dose),
-            N("ctdiHead", "CTDIvol per 100 mAs, head", Dose, "mGy"),
-            N("ctdiBody", "CTDIvol per 100 mAs, body", Dose, "mGy"),
-            N("bore", "Gantry bore", Physical, "cm"),
-            N("tableLimit", "Table weight limit", Physical, "kg")
-        },
-        [ModalityGroup.MRI] = new[]
-        {
-            N("fieldStrength", "Field strength", "Magnet", "T"),
-            C("magnetType", "Magnet type", "Magnet", "Superconducting", "Permanent", "Resistive"),
-            F("cryogen", "Helium / cryogen", "Magnet", null, "e.g. sealed, zero boil-off"),
-            N("gradientAmplitude", "Max gradient amplitude", "Gradients", "mT/m"),
-            N("slewRate", "Max slew rate", "Gradients", "T/m/s"),
-            N("bore", "Bore diameter", Physical, "cm"),
-            N("fringeField", "5 G line extent", Dose, "m"),
-            F("coils", "Coils available", Imaging),
-            N("tableLimit", "Table weight limit", Physical, "kg")
-        },
-        [ModalityGroup.Ultrasound] = new[]
-        {
-            C("formFactor", "Form factor", Physical, "Cart", "Portable", "Handheld"),
-            F("transducers", "Transducers", Imaging),
-            N("maxFrequency", "Max transducer frequency", Imaging, "MHz"),
-            F("modes", "Imaging modes", Imaging, null, "e.g. B, M, colour, PW, CW"),
-            Y("elastography", "Elastography", Imaging),
-            Y("contrast", "Contrast imaging", Imaging)
-        },
-        [ModalityGroup.Mammography] = new[]
-        {
-            N("maxKvp", "Max tube potential", Generator, "kV"),
-            F("targetFilter", "Target / filter combinations", Tube, null, "e.g. W/Rh, W/Ag"),
-            F("focalSpots", "Focal spots", Tube, "mm", "e.g. 0.1 / 0.3"),
-            C("detectorType", "Detector type", Imaging, "DR flat panel", "CR", "Screen-film"),
-            F("detectorSize", "Detector size", Imaging, "cm"),
-            N("pixelPitch", "Pixel pitch", Imaging, "µm"),
-            Y("tomosynthesis", "Tomosynthesis", Imaging),
-            N("tomoAngle", "Tomosynthesis angular range", Imaging, "°"),
-            Y("contrastEnhanced", "Contrast-enhanced", Imaging),
-            Y("biopsy", "Biopsy capable", Imaging),
-            F("monitorResolution", "Diagnostic monitor resolution", Imaging, "MP", "for review workstations")
-        },
-        [ModalityGroup.NuclearMedicine] = new[]
-        {
-            N("heads", "Detector heads", "Detector"),
-            C("crystal", "Crystal", "Detector", "NaI(Tl)", "CZT", "LSO", "LYSO", "BGO"),
-            N("crystalThickness", "Crystal thickness", "Detector", "mm"),
-            F("fov", "Field of view", "Detector", "cm"),
-            N("intrinsicResolution", "Intrinsic resolution", Imaging, "mm"),
-            F("collimators", "Collimators", Imaging),
-            Y("tof", "Time of flight (PET)", Imaging),
-            N("axialFov", "Axial field of view (PET)", Imaging, "cm"),
-            Y("hybridCt", "CT attached", Physical)
-        }
-    };
-
-    /// <summary>Fields for a modality group (empty for an unknown group).</summary>
-    public static IReadOnlyList<ReferenceField> FieldsFor(string? group) =>
-        group is not null && Schemas.TryGetValue(group, out var f) ? f : Array.Empty<ReferenceField>();
+    /// <summary>Every field of every list in the group, first occurrence of each key (known keys, labels).</summary>
+    public static IReadOnlyList<ReferenceField> AllFieldsFor(string? group) =>
+        ListsOf(group).SelectMany(l => l).GroupBy(f => f.Key, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToArray();
 
     /// <summary>Section names in the order they first appear.</summary>
-    public static IEnumerable<string> SectionsFor(string? group) => FieldsFor(group).Select(f => f.Section).Distinct();
+    public static IEnumerable<string> SectionsFor(string? group, string? unitType = null) =>
+        FieldsFor(group, unitType).Select(f => f.Section).Distinct();
 
     /// <summary>Checks a value against its field; returns an error message or null.</summary>
     public static string? Validate(ReferenceField field, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        return field.Kind switch
+        switch (field.Kind)
         {
-            ReferenceFieldKind.Number when !TryParseNumber(value, out _) => $"{field.Label} must be a number.",
-            ReferenceFieldKind.Choice or ReferenceFieldKind.YesNo when !field.Options.Contains(value.Trim()) =>
-                $"{field.Label} must be one of: {string.Join(", ", field.Options)}.",
-            _ => null
-        };
+            case ReferenceFieldKind.Number when !TryParseNumber(value, out _):
+                return $"{field.Label} must be a number.";
+            case ReferenceFieldKind.Choice or ReferenceFieldKind.YesNo when !field.Options.Contains(value.Trim()):
+                return $"{field.Label} must be one of: {string.Join(", ", field.Options)}.";
+            case ReferenceFieldKind.List:
+                var items = SplitList(value, field.NumericItems);
+                if (field.NumericItems && items.FirstOrDefault(i => !TryParseNumber(i, out _)) is { } bad)
+                    return $"{field.Label}: \"{bad}\" is not a number.";
+                if (field.Choices is { Count: > 0 } && items.FirstOrDefault(i => !field.Choices.Contains(i)) is { } unknown)
+                    return $"{field.Label}: \"{unknown}\" is not one of: {string.Join(", ", field.Choices)}.";
+                return null;
+            default:
+                return null;
+        }
     }
+
+    /// <summary>The items of a list value: split on ";" or new lines (and "," for number lists), trimmed, empties dropped.</summary>
+    public static IReadOnlyList<string> SplitList(string? value, bool numeric = false)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return Array.Empty<string>();
+        var separators = numeric ? new[] { ';', '\n', '\r', ',' } : new[] { ';', '\n', '\r' };
+        return value.Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    /// <summary>A list value from its items (null when there are none).</summary>
+    public static string? JoinList(IEnumerable<string> items)
+    {
+        var kept = items.Select(i => i.Trim()).Where(i => i.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        return kept.Count == 0 ? null : string.Join(ListSeparator, kept);
+    }
+
+    /// <summary>The numbers of a number-list value (items that don't parse are skipped).</summary>
+    public static IReadOnlyList<double> NumbersOf(string? value) =>
+        SplitList(value, numeric: true).Select(i => TryParseNumber(i, out var n) ? n : double.NaN).Where(double.IsFinite).ToArray();
 
     public static bool TryParseNumber(string? text, out double value) =>
         double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
         double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>The list a model of the group and unit type uses (before the applies-to filter).</summary>
+    private static IReadOnlyList<ReferenceField> ListFor(string? group, string? unitType)
+    {
+        var type = Data.Modalities.Normalize(unitType);
+        return group switch
+        {
+            _ when Is(group, ModalityGroup.XRay) => XRayList,
+            _ when Is(group, ModalityGroup.Fluoroscopy) => FluoroscopyList,
+            _ when Is(group, ModalityGroup.CT) => CtList,
+            _ when Is(group, ModalityGroup.MRI) => MriList,
+            _ when Is(group, ModalityGroup.Ultrasound) => UltrasoundList,
+            _ when Is(group, ModalityGroup.Mammography) =>
+                Is(type, Data.Modalities.MammoMonitor) ? MammographyMonitorFields : MammographyList,
+            _ when Is(group, ModalityGroup.NuclearMedicine) => Is(type, Data.Modalities.NMPET) ? PetList : GammaCameraList,
+            _ => Array.Empty<ReferenceField>()
+        };
+    }
+
+    private static IEnumerable<IReadOnlyList<ReferenceField>> ListsOf(string? group)
+    {
+        if (Is(group, ModalityGroup.Mammography)) return new[] { MammographyList, (IReadOnlyList<ReferenceField>)MammographyMonitorFields };
+        if (Is(group, ModalityGroup.NuclearMedicine)) return new[] { GammaCameraList, PetList };
+        return new[] { ListFor(group, null) };
+    }
+
+    private static bool Is(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The common identity fields first, then the modality's fields, then the specification source.</summary>
+    private static IReadOnlyList<ReferenceField> Compose(ReferenceField[] modality) =>
+        CommonFields.Where(f => f.Section != DocumentsSection).Concat(modality)
+            .Concat(CommonFields.Where(f => f.Section == DocumentsSection)).ToArray();
+
 }
 
 /// <summary>Baseline information for one make and model of unit.</summary>
 public class ReferenceModel
 {
     public int? Id { get; set; }
+
+    /// <summary>The sync identifier (null until the row is saved and read back): what link fields store (D116).</summary>
+    public string? Uid { get; set; }
 
     /// <summary>The <see cref="ModalityGroup"/> name (the Resources tab it appears on).</summary>
     public string Modality { get; set; } = ModalityGroup.XRay;
@@ -283,14 +295,18 @@ public class ReferenceModel
         }
     }
 
-    /// <summary>Number of schema fields that have a value (for the list's "Filled" column).</summary>
-    public int FilledCount => ReferenceModelSchema.FieldsFor(Modality).Count(f => !string.IsNullOrWhiteSpace(this[f.Key]));
+    /// <summary>The Core fields of this model's list (completeness counts only these, so Optional data isn't needed).</summary>
+    private IEnumerable<ReferenceField> CoreFields => ReferenceModelSchema.FieldsFor(Modality, UnitType).Where(f => f.IsCore);
 
+    /// <summary>Number of Core fields that have a value (for the list's "Filled" column).</summary>
+    public int FilledCount => CoreFields.Count(f => !string.IsNullOrWhiteSpace(this[f.Key]));
+
+    /// <summary>Filled Core fields over all Core fields, e.g. "9/11".</summary>
     public string Completeness
     {
         get
         {
-            var total = ReferenceModelSchema.FieldsFor(Modality).Count;
+            var total = CoreFields.Count();
             return total == 0 ? "—" : $"{FilledCount}/{total}";
         }
     }
@@ -301,7 +317,7 @@ public class ReferenceModel
 
     public ReferenceModel Clone() => new()
     {
-        Id = Id, Modality = Modality, Make = Make, Model = Model, UnitType = UnitType, Notes = Notes,
+        Id = Id, Uid = Uid, Modality = Modality, Make = Make, Model = Model, UnitType = UnitType, Notes = Notes,
         CreatedDate = CreatedDate, ModifiedDate = ModifiedDate,
         Values = new Dictionary<string, string?>(Values, StringComparer.OrdinalIgnoreCase)
     };

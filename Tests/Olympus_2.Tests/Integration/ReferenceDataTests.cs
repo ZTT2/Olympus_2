@@ -62,7 +62,7 @@ public class ReferenceSchemaTests
         var kvp = ReferenceModelSchema.FieldsFor(ModalityGroup.XRay).Single(f => f.Key == "maxKvp");
         Assert.Equal("Max tube potential (kV)", kvp.DisplayLabel);
         Assert.Equal(new[] { "Yes", "No" },
-            ReferenceModelSchema.FieldsFor(ModalityGroup.XRay).Single(f => f.Key == "dapMeter").Options);
+            ReferenceModelSchema.FieldsFor(ModalityGroup.XRay).Single(f => f.Key == "pbl").Options);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class ReferenceSchemaTests
         var fields = ReferenceModelSchema.FieldsFor(ModalityGroup.XRay);
         var number = fields.Single(f => f.Key == "maxKvp");
         var choice = fields.Single(f => f.Key == "detectorType");
-        var yesNo = fields.Single(f => f.Key == "dapMeter");
+        var yesNo = fields.Single(f => f.Key == "pbl");
         var text = fields.Single(f => f.Key == "tubeModel");
 
         TestEnvironment.UseInvariantNumbers();
@@ -104,13 +104,14 @@ public class ReferenceSchemaTests
     [Fact]
     public void Completeness_counts_filled_schema_fields()
     {
+        // Only Core fields count (D116): modes is Core, elastography is Recommended.
         var m = new ReferenceModel { Modality = ModalityGroup.Ultrasound };
-        var total = ReferenceModelSchema.FieldsFor(ModalityGroup.Ultrasound).Count;
+        var total = ReferenceModelSchema.FieldsFor(ModalityGroup.Ultrasound).Count(f => f.IsCore);
         Assert.Equal($"0/{total}", m.Completeness);
-        m["maxFrequency"] = "18";
-        m["elastography"] = "Yes";
+        m["modes"] = "B; Colour";
+        m["elastography"] = "Strain";
         m["notInSchema"] = "x";
-        Assert.Equal($"2/{total}", m.Completeness);
+        Assert.Equal($"1/{total}", m.Completeness);
     }
 
     [Fact]

@@ -13,7 +13,7 @@ The Equipment Manager is where you keep your sites and their units, record tests
 4. At the top of the open site, the site band shows its photo, a **SITE** drop-down (tooltip "Change site") to jump to another site, and its **Address**, **Contact**, **Facility** and **Phone**. Click **Site details** (tooltip "Site details: shortcode, test status, primary physicist") to see **Shortcode**, **Site test status**, **Primary physicist** and the **UNITS AT SITE** count, split by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE). Click **All Sites** (tooltip "Back to the list of sites") to return to the cards.
 5. Beside the band are **Edit Site**, **Plan Visit** and a **...** button (tooltip "More site actions") with **Manage contacts…** and **Delete site…**.
 6. The **Units** pane lists the units at the site, grouped by modality, with the columns Unit, Serial, Room and Status. Filter it with "Filter by modality, make, model or serial", then click a unit.
-7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images** and **Service Log**.
+7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images**, **Service Log** and, for X-ray, ultrasound and gamma camera units, **Components**.
 
 You can also use the search box in the header ("Search sites, units, serial numbers, tests…  (Ctrl+K)") to jump straight to a site, unit or test.
 
@@ -118,6 +118,13 @@ Until the site acknowledges the report of the unit's latest signed test, the Das
 3. When the vendor has finished, select the call, click **Edit** and enter the **Closed** date.
 
 While a service call has no closed date, the Dashboard shows the unit as **Awaiting service**.
+
+## Record a unit's detectors, transducers or collimators
+1. Open the **Components** tab (X-ray, ultrasound and gamma camera units).
+2. Click **Add**, pick the detector, transducer or collimator from the catalogue and enter its serial number and an optional label (for example "Wall stand" or "Probe 2").
+3. To change the serial number, label or notes, select it and click **Edit**; to take it off the unit, click **Remove** (the catalogue entry stays).
+
+The list to pick from is the catalogue on the [Resources](resources.md) page. When it is empty, add the entries there first.
 
 ## See a unit's tasks
 1. Open the **Tasks** tab. The tasks linked to the unit are shown as cards in the columns **To do**, **In progress**, **Review** and **Done**, each with its board and column, date and assignee.

@@ -522,6 +522,71 @@
                                 </Grid>
                             </TabItem>
 
+                            <TabItem Header="Components" IsVisible="{Binding Components.IsAvailable}">
+                                <Grid RowDefinitions="Auto,*">
+                                    <controls:LoadErrorBanner DataContext="{Binding Components.Loading}" />
+                                    <Grid Grid.Row="1" DataContext="{Binding Components}" x:DataType="vm:UnitComponentsViewModel"
+                                          RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                              IsVisible="{Binding UnitSelected}">
+                                            <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                       Text="{Binding ToolbarHint}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Button Classes="Primary" ToolTip.Tip="Fit a component from the catalogue to this unit (Ctrl+N)"
+                                                        IsEnabled="{Binding CanAddComponent}"
+                                                        Command="{Binding AddComponentCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Plus" />
+                                                        <TextBlock Text="Add" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="Outline" IsEnabled="{Binding CanChangeComponent}"
+                                                        ToolTip.Tip="Edit the selected component's serial number, label or notes"
+                                                        Command="{Binding EditComponentCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Pencil" />
+                                                        <TextBlock Text="Edit" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Rectangle Classes="VDivider Toolbar" />
+                                                <Button Classes="Destructive" IsEnabled="{Binding CanChangeComponent}"
+                                                        ToolTip.Tip="Remove the selected component from this unit (Delete)"
+                                                        Command="{Binding RemoveComponentCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Trash" />
+                                                        <TextBlock Text="Remove" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" SelectionMode="Row"
+                                                      controls:ListShortcuts.AddCommand="{Binding AddComponentCommand}"
+                                                      controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
+                                                      controls:ListShortcuts.OpenCommand="{Binding EditComponentCommand}"
+                                                      IsVisible="{Binding UnitSelected}" />
+                                        <StackPanel Grid.Row="1" Classes="EmptyState">
+                                            <StackPanel.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="ShowNone" />
+                                                    <Binding Path="!Loading.HasError" />
+                                                </MultiBinding>
+                                            </StackPanel.IsVisible>
+                                            <LucideIcon Kind="Plus" />
+                                            <TextBlock Text="{Binding EmptyText}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmptyHint}" />
+                                            <Button Classes="Outline" HorizontalAlignment="Center"
+                                                    IsEnabled="{Binding CanAddComponent}"
+                                                    Command="{Binding AddComponentCommand}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Plus" />
+                                                    <TextBlock Text="Add" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </TabItem>
+
                             <!-- Tasks: the tasks linked to this unit, as a board by stage (the board control of the Boards page) -->
                             <TabItem Header="Tasks">
                                 <Grid RowDefinitions="Auto,*">

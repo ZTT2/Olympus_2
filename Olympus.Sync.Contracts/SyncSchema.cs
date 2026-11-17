@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 5;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115)
+    public const int Version = 6;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117)
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -147,7 +147,7 @@ public static class SyncSchema
     /// <summary>Every <c>AuditLog.Entity</c> name that points at a record table, with that table.</summary>
     public static FrozenDictionary<string, string> AuditEntities { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Site"] = "Sites", ["Unit"] = "Units", ["User"] = "Users", ["ReferenceModel"] = "ReferenceUnitModels",
+        ["Site"] = "Sites", ["Unit"] = "Units", ["User"] = "Users", ["ReferenceModel"] = "ReferenceUnitModels", ["ReferenceComponent"] = "ReferenceComponents", ["UnitComponent"] = "UnitComponents",
         ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
@@ -227,6 +227,11 @@ public static class SyncSchema
                 "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit ActivityReferenceTime"),
             Root("ReferenceUnitModels", B, "ID# Modality Make Model UnitType Data Notes CreatedDate ModifiedDate",
                 natural: new[] { "Make", "Model", "Modality" }),
+            Root("ReferenceComponents", B, "ID# Kind Make Model Data Notes CreatedDate ModifiedDate",
+                natural: new[] { "Kind", "Make", "Model" },
+                note: "Component catalogues (D117). Link fields in ReferenceUnitModels.Data name entries by Uid, never by ID."),
+            Root("UnitComponents", B, "ID# UnitID>Units ComponentID>ReferenceComponents SerialNumber Label Notes SortOrder AddedDate",
+                site: "UnitID>Units.SiteID"),
             Root("Resources", B,
                 "ID# Modality SubType Title FilePath@Resources/{file} Url Publisher Year Description AddedDate",
                 note: "No natural key: ReferenceDataManager enforces none (design Q-1b). A linked resource with an absolute path syncs as text only."),

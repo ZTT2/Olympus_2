@@ -29,7 +29,10 @@ public enum UnitAttributeKind
 {
     Number,
     Boolean,
-    Text
+    Text,
+
+    /// <summary>A list of numbers (a reference-model number list such as kV settings).</summary>
+    List
 }
 
 /// <summary>A unit attribute a formula may read: its field label and its kind (Stage B spec §5).</summary>
@@ -526,6 +529,7 @@ public static partial class FormulaValidator
                 {
                     UnitAttributeKind.Boolean => Kind.Boolean,
                     UnitAttributeKind.Text => Kind.Text,
+                    UnitAttributeKind.List => Kind.List,
                     _ => Kind.Number
                 };
             default:

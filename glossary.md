@@ -63,7 +63,14 @@ use the **canonical term**.
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
 | Reference model | The baseline specification for one make and model in a modality group, kept on the Resources page. *Avoid:* reference unit model, model (alone). | Resources › Reference Models | `ReferenceModel`, `ReferenceDataManager`; table `ReferenceUnitModels`; `Units.ReferenceModelID` |
-| Reference field | One specification field of a reference model, defined per modality group. | Basic Details tab | `ReferenceField`, `ReferenceModelSchema`; JSON in `ReferenceUnitModels.Data` |
+| Reference field | One specification field of a reference model, defined per modality group, with its own lists for Mammography (Monitor) and Nuclear Medicine (PET) (D116). Each has a field tier, the unit modalities it applies to and why a physicist needs it (shown as its help). | Basic Details tab | `ReferenceField`, `ReferenceModelSchema`; JSON in `ReferenceUnitModels.Data` |
+| Field tier | How much a reference field matters: Core (needed to set up or judge a test, a regulation check or DICOM matching; the Filled count counts only these), Recommended, Optional (under More details). | More details | `ReferenceFieldTier`; `ReferenceField.Tier`, `IsCore` |
+| List field | A reference field holding several values, stored as one text joined with "; " (target/filter values contain "/"). A number list reaches formulas as a list of numbers. | chips | `ReferenceFieldKind.List`, `ReferenceField.NumericItems`, `ReferenceModelSchema.SplitList`, `JoinList` |
+| Link field | A reference field that points at another record picked from a list: a catalogue entry or, for a hybrid system, the CT or MR reference model. Stores the record's sync Uid. *Avoid:* reference (alone). | | `ReferenceFieldKind.Link`, `ReferenceLinkTarget`, `LinkOption` |
+| Retired field key | A key an earlier field list used that formulas may still read as `{unit.<key>}`: derived from the fields that replaced it, else the value still stored under it. *Avoid:* legacy key (legacy unit means something else). | | `RetiredReferenceKey`, `ReferenceModelSchema.RetiredKeysFor`; `Upgrade` fills the new fields when an older model is opened |
+| Component catalogue | A reference list of parts that are optional, swapped and tested one by one: X-ray detectors, transducers and collimators, each on its modality's Resources tab. *Avoid:* component list, parts list. | Resources › X-ray Detectors / Transducers / Collimators | `ReferenceComponentKind`, `ReferenceComponents`; table `ReferenceComponents` |
+| Catalogue entry | One make and model in a component catalogue, with its specification fields. *Avoid:* component model. | | `ReferenceComponent` |
+| Fitted component | A catalogue entry fitted to a unit, with the part's own serial number and label. | Components tab | `UnitComponent`; table `UnitComponents`; `ReferenceComponents.Fit`, `GetFitted` |
 | Linked unit | A unit whose `ReferenceModelID` points at a reference model. | | `Units.ReferenceModelID` |
 | Legacy unit | A unit not yet linked to a reference model; it can't be compared until linked. *Avoid:* unlinked unit. | | `ReferenceModelID IS NULL` |
 | Fleet | Every unit linked to the same reference model at any site, the unit itself included. | Units compared | `ComparisonRow.Fleet`, `PerformanceAverages.FindUnits` |
@@ -697,6 +704,7 @@ Words that mean several things. Always qualify them.
 | protocol | test protocol (legacy name of a test suite) · CT default protocol |
 | modality | unit modality · modality group |
 | model | model (text) · reference model · view model (MVVM) |
+| catalogue | sync catalogue (`SyncSchema`) · block catalogue · kernel catalogue (simulation) · component catalogue (Resources) |
 | physicist | Physicist access level · primary physicist · test session's physicist |
 | facility | parent facility only; a client location is a site |
 | check | QC check only |

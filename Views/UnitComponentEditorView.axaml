@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.UnitComponentEditorView"
+             x:DataType="vm:UnitComponentEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="DETAILS" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
+                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="{Binding ComponentPlaceholder}"
+                                  shadUi:ControlAssist.Label="{Binding ComponentLabel}"
+                                  ItemsSource="{Binding Options}"
+                                  SelectedItem="{Binding SelectedComponent}"
+                                  IsEnabled="{Binding IsNew}"
+                                  Classes.Error="{Binding ComponentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:ReferenceComponent">
+                                    <TextBlock Text="{Binding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="ErrorText" Text="{Binding ComponentError}"
+                                   IsVisible="{Binding ComponentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Serial number" Text="{Binding SerialNumber}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Label"
+                             PlaceholderText="e.g. Wall stand, Table, Probe 2" Text="{Binding Label}" />
+                    <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                             Text="{Binding Notes}" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

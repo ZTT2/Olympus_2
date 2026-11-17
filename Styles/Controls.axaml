@@ -1397,6 +1397,29 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
 
+    <!-- ===== Reference model list fields (D116) =====
+         ValueChip: one item of a free list or a picked link, with a remove button. ChoiceChip: one choice of a list
+         field with fixed choices, on when picked. Both wrap in a WrapPanel under the field's FormLabel. -->
+    <Style Selector="Border.ValueChip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+    </Style>
+    <Style Selector="Border.ValueChip TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.ChoiceChip">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+    </Style>
+    <!-- ===== end reference model list fields ===== -->
+
     <!-- ===== Date field (step 3.3) =====
          The one date entry of dialogs and forms (Controls/DateField.cs): ShadUI's label above a date picker that also
          takes a typed yyyy-MM-dd date, and the field's error line under it. The picker carries the label, so it is
