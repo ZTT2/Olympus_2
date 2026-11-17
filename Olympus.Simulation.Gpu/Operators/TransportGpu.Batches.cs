@@ -70,6 +70,10 @@ public sealed partial class TransportGpu
             while (g * perRound < options.MinHistoriesPerView && (g + 1) * perRound <= options.MaxHistoriesPerView) g++;
             _guaranteedRounds = g;
             (uint[] u, float[] f, _params, _scale) = Tables(grid, views, seed, acceptanceGrid);
+            // a grid or table set too big for one storage binding runs on the CPU twin before anything is allocated (the GPU stays on)
+            ulong bindingLimit = _device.Limits.MaxStorageBufferBindingSize;
+            GpuCapacityException.ThrowIfOver((ulong)u.Length * sizeof(uint), bindingLimit, "The transport grid");
+            GpuCapacityException.ThrowIfOver((ulong)f.Length * sizeof(float), bindingLimit, "The transport tables");
             _groupJobs = (int)Math.Clamp(TallyBudgetBytes / (_bins * 2L * sizeof(uint) + sizeof(uint)), 1, _perRound * (long)_views * _guaranteedRounds);
             _pBuf = _device.CreateBuffer((ulong)_params.Length * sizeof(uint), "transport-params");
             _uBuf = _device.CreateBuffer((ulong)u.Length * sizeof(uint), "transport-grid");

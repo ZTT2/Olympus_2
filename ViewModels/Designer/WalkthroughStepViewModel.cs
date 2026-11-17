@@ -51,7 +51,10 @@ public sealed class WalkthroughStepViewModel : ObservableObject
         private set => SetProperty(ref _imageBytes, value);
     }
 
-    /// <summary>The latest pool read of the picture file (finished when none is running); a pure pool task, so tests may wait on it.</summary>
+    /// <summary>
+    /// Every pool read of the picture files that may still be running (finished when none is; never faulted), so tests may wait for the
+    /// files to be closed before deleting them: setting two pictures in a row starts two reads, and the first may still hold its file.
+    /// </summary>
     internal Task PoolRead => _poolRead;
 
     /// <summary>Reads the stored step image on the thread pool and then publishes it as <see cref="ImageBytes"/>; a newer call, or <see cref="ReleaseImage"/>, makes an older result be ignored.</summary>
@@ -66,7 +69,8 @@ public sealed class WalkthroughStepViewModel : ObservableObject
 
         var path = Step.Image;
         var read = Task.Run(() => _store.ReadBytes(path));
-        _poolRead = read;
+        Task settled = read.ContinueWith(_ => { }, TaskScheduler.Default);
+        _poolRead = _poolRead.IsCompleted ? settled : Task.WhenAll(_poolRead, settled);
         return PublishAsync(read, version);
     }
 

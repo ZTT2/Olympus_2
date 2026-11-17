@@ -17,7 +17,10 @@ public enum GpuProbeOutcome
     /// <summary>The adapter did not answer within the timeout; the native call may still be running, so the sentinel stays.</summary>
     TimedOut,
 
-    /// <summary>The crash sentinel of an earlier probe was found: that probe never finished, so the GPU stays off until the user retries.</summary>
+    /// <summary>
+    /// The crash sentinel of an earlier probe, or of an operator's first GPU run in a session, was found: that call never finished, so
+    /// the GPU stays off until the user retries.
+    /// </summary>
     CrashedBefore,
 }
 
@@ -36,18 +39,24 @@ public static class DeviceProbe
     public const string SentinelFileName = "gpu-probe.sentinel";
 
     /// <summary>
-    /// Opens a device with <paramref name="create"/> (null = no adapter) unless <paramref name="sentinelPath"/> exists, waiting at most
-    /// <paramref name="timeout"/>. A device that arrives after the timeout is disposed.
+    /// Opens a device with <paramref name="create"/> (null = no adapter) unless a crash sentinel stands, waiting at most
+    /// <paramref name="timeout"/>. A device that arrives after the timeout is disposed. The sentinels are the probe's own
+    /// (<paramref name="sentinelPath"/>) and the operators' first-run sentinel beside it (<see cref="RunSentinelPath"/>); a first-run
+    /// sentinel written by this process is a run still going on, not a crash, and is ignored.
     /// </summary>
     public static GpuProbeResult Run(Func<IGpuDevice?> create, string sentinelPath, TimeSpan timeout)
     {
         ArgumentNullException.ThrowIfNull(create);
         ArgumentException.ThrowIfNullOrEmpty(sentinelPath);
-        if (File.Exists(sentinelPath))
+        foreach (string path in new[] { sentinelPath, RunSentinelPath(sentinelPath) })
+        {
+            if (!File.Exists(path)) continue;
+            (string when, string what, int? process) = ReadSentinel(path);
+            if (path != sentinelPath && process == Environment.ProcessId) continue;
             return new GpuProbeResult(GpuProbeOutcome.CrashedBefore, null,
-                $"The last GPU check did not finish ({SentinelTime(sentinelPath)}): it may have crashed Olympus, so the simulation runs on the CPU.");
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(sentinelPath))!);
-        File.WriteAllText(sentinelPath, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                $"The last {what} did not finish ({when}): it may have crashed Olympus, so the simulation runs on the CPU.");
+        }
+        WriteSentinel(sentinelPath, ProbeActivity);
 
         var finished = new ManualResetEventSlim();
         IGpuDevice? device = null;
@@ -94,31 +103,74 @@ public static class DeviceProbe
             : new GpuProbeResult(GpuProbeOutcome.Available, device, $"{device.Adapter.DisplayName}");
     }
 
-    /// <summary>Deletes the sentinel (the user asked to try the GPU again); false when it could not be deleted.</summary>
-    public static bool ClearSentinel(string sentinelPath)
+    /// <summary>What the probe's sentinel names: "The last GPU check did not finish".</summary>
+    public const string ProbeActivity = "GPU check";
+
+    /// <summary>The operators' first-run sentinel's file name (beside the probe's): its own file, so a run and a probe never delete each other's.</summary>
+    public const string RunSentinelFileName = "gpu-first-run.sentinel";
+
+    /// <summary>The operators' first-run sentinel beside the probe's <paramref name="sentinelPath"/>.</summary>
+    public static string RunSentinelPath(string sentinelPath) =>
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(sentinelPath))!, RunSentinelFileName);
+
+    /// <summary>
+    /// Writes a sentinel: the time (UTC, round-trip format), <paramref name="activity"/> (e.g. "GPU check", "GPU run of
+    /// fbp-backprojector (its first this session)"), which the next start's message names, and this process's id, one per line.
+    /// </summary>
+    public static void WriteSentinel(string sentinelPath, string activity)
     {
-        try
+        ArgumentException.ThrowIfNullOrEmpty(sentinelPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(sentinelPath))!);
+        File.WriteAllText(sentinelPath, string.Join('\n', DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), activity,
+            Environment.ProcessId.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>
+    /// Deletes the probe's sentinel and the first-run sentinel beside it (the user asked to try the GPU again); false when either could
+    /// not be deleted.
+    /// </summary>
+    public static bool ClearSentinel(string sentinelPath) => DeleteSentinel(sentinelPath) & DeleteSentinel(RunSentinelPath(sentinelPath));
+
+    /// <summary>Deletes one sentinel file, retrying once after a short wait (a virus scanner may hold a new file); false when it stays.</summary>
+    public static bool DeleteSentinel(string path)
+    {
+        for (int attempt = 0; ; attempt++)
         {
-            File.Delete(sentinelPath);
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return false;
+            try
+            {
+                File.Delete(path);
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (attempt > 0) return false;
+                Thread.Sleep(DeleteRetryMs);
+            }
         }
     }
 
-    private static string SentinelTime(string path)
+    /// <summary>The wait before a sentinel's delete is retried, ms.</summary>
+    private const int DeleteRetryMs = 100;
+
+    /// <summary>
+    /// The sentinel's local time ("time unknown" when unreadable), activity (a sentinel of the first format, time only, is a probe's) and
+    /// writer's process id (null when absent).
+    /// </summary>
+    private static (string When, string What, int? Process) ReadSentinel(string path)
     {
+        string[] lines;
         try
         {
-            return DateTime.TryParse(File.ReadAllText(path), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime t)
-                ? t.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
-                : "time unknown";
+            lines = File.ReadAllText(path).Split('\n', 3, StringSplitOptions.TrimEntries);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return "time unknown";
+            return ("time unknown", ProbeActivity, null);
         }
+        string when = DateTime.TryParse(lines[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime t)
+            ? t.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+            : "time unknown";
+        int? process = lines.Length > 2 && int.TryParse(lines[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) ? id : null;
+        return (when, lines.Length > 1 && lines[1].Length > 0 ? lines[1] : ProbeActivity, process);
     }
 }

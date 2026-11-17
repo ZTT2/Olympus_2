@@ -16,3 +16,23 @@ public sealed class GpuDeviceLostException : Exception
     {
     }
 }
+
+/// <summary>
+/// A call needs more than the device allows (a buffer above <see cref="GpuLimits.MaxBufferSize"/> or a binding above
+/// <see cref="GpuLimits.MaxStorageBufferBindingSize"/>). Thrown before anything reaches the GPU: the device stays healthy, so that one call
+/// runs on the CPU twin and the GPU stays on for the next job.
+/// </summary>
+public sealed class GpuCapacityException : Exception
+{
+    /// <summary>Creates the exception with what did not fit.</summary>
+    public GpuCapacityException(string message) : base(message)
+    {
+    }
+
+    /// <summary>Throws when <paramref name="bytes"/> exceeds <paramref name="limitBytes"/> (<paramref name="what"/> names the buffer or binding).</summary>
+    public static void ThrowIfOver(ulong bytes, ulong limitBytes, string what)
+    {
+        if (bytes > limitBytes)
+            throw new GpuCapacityException($"{what} needs {bytes >> 20} MiB, more than the GPU allows ({limitBytes >> 20} MiB).");
+    }
+}

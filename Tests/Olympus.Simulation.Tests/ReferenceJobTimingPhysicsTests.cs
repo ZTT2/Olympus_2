@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Reflection;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Pipeline;
 
 namespace Olympus.Simulation.Tests;
 
@@ -24,6 +27,9 @@ public class ReferenceJobTimingPhysicsTests
     [Fact(Explicit = true)]
     public void Reference_job_time_cold_and_warm_is_within_the_budget()
     {
+        // timings compare only with the JIT optimiser on (a Release build; Debug is about 6.5 times slower: architecture D112)
+        if (!IsOptimised(typeof(CtAcquisitionPipeline).Assembly) || !IsOptimised(typeof(ReferenceJobTimingPhysicsTests).Assembly))
+            Assert.Skip("The reference job's timing needs a Release build (dotnet test -c Release): this build has the JIT optimiser off.");
         string folder = Path.Combine(Path.GetTempPath(), "olympus-reference-job-kernels-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -36,4 +42,7 @@ public class ReferenceJobTimingPhysicsTests
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
     }
+
+    /// <summary>True when <paramref name="assembly"/> was built with the JIT optimiser on (Release).</summary>
+    internal static bool IsOptimised(Assembly assembly) => assembly.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled != true;
 }

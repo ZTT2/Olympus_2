@@ -42,44 +42,65 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
     public bool IsPlaceholder => false;
 
     /// <summary>
-    /// Runs <paramref name="onGpu"/> holding the device, or <paramref name="onCpu"/> when the GPU is off. Any failure drops the work the
-    /// call recorded but did not submit (<see cref="IGpuDevice.DiscardPending"/>), so the next GPU job never submits a pass of this one.
-    /// Cancellation then passes through; any other failure (a lost device, a shader that does not compile, a rejected bind group) turns
-    /// the GPU off for the session with the reason and the call finishes with <paramref name="onCpu"/>.
+    /// Runs <paramref name="onGpu"/> holding the device, or <paramref name="onCpu"/> when the GPU is off or was closed while the call
+    /// waited for it. The operator's first GPU run of the session is guarded by the crash sentinel (<see cref="GpuDeviceFactory.Guarded{T}"/>).
+    /// Any failure drops the work the call recorded but did not submit (<see cref="IGpuDevice.DiscardPending"/>), so the next GPU job
+    /// never submits a pass of this one. Cancellation then passes through; a call too big for the device (<see cref="GpuCapacityException"/>)
+    /// finishes with <paramref name="onCpu"/> and leaves the GPU on; any other failure (a lost device, a shader that does not compile, a
+    /// rejected bind group) turns the GPU off for the session with the reason and the call finishes with <paramref name="onCpu"/>.
     /// </summary>
     protected T Run<T>(Func<T> onGpu, Func<T> onCpu)
     {
         ArgumentNullException.ThrowIfNull(onGpu);
         ArgumentNullException.ThrowIfNull(onCpu);
         if (!Gpu.IsAvailable) return OnCpu(onCpu);
+        T result = default!;
+        bool ran = false;
         try
         {
-            T result;
             lock (Gpu.Gate)
             {
                 try
                 {
-                    result = onGpu();
+                    // closed or turned off while this call waited for the gate: the CPU runs it (outside the gate, below)
+                    if (Gpu.IsAvailable)
+                    {
+                        result = Gpu.Guarded(Name, onGpu);
+                        ran = true;
+                    }
                 }
                 catch
                 {
                     Gpu.Device.DiscardPending();
                     throw;
                 }
+                finally
+                {
+                    Gpu.DisposeDeviceIfClosed();
+                }
             }
-            _lastCallOnCpu = false;
-            ComputeCallLog.Record(this, ComputeBackend.Gpu, Api);
-            return result;
         }
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (GpuCapacityException)
+        {
+            return OnCpu(onCpu);
         }
         catch (Exception e)
         {
             Gpu.TurnOff(e is GpuDeviceLostException ? $"{e.Message} ({Name} on the GPU)" : $"The GPU failed: {e.Message} ({Name} on the GPU)");
             return OnCpu(onCpu);
         }
+        finally
+        {
+            Gpu.DisposeDeviceIfClosedAndFree(); // a close that landed after the check inside the gate
+        }
+        if (!ran) return OnCpu(onCpu);
+        _lastCallOnCpu = false;
+        ComputeCallLog.Record(this, ComputeBackend.Gpu, Api);
+        return result;
     }
 
     /// <summary>Runs <paramref name="onCpu"/> on the CPU twin for a call the GPU does not take (a size or setting it does not cover), and records it.</summary>

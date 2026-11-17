@@ -64,6 +64,7 @@ public class ViewerPaneTests
         var a = await SeriesIn(Path.Combine(t.Path, "a"), size: 64);
         var b = await SeriesIn(Path.Combine(t.Path, "b"), size: 32);
         var release = new ManualResetEventSlim(false);
+        var started = new ManualResetEventSlim(false);
         var finished = new ManualResetEventSlim(false);
         using var pane = new ViewerPaneViewModel();
         try
@@ -71,10 +72,15 @@ public class ViewerPaneTests
             // Series A's first slice decodes slowly; B is dropped on the pane before A's slice arrives.
             pane.Load(a, (_, _) =>
             {
+                started.Set();
                 release.Wait(TimeSpan.FromSeconds(10));
                 try { return new ImageFrame(64, 64, new float[64 * 64]); }
                 finally { finished.Set(); }
             });
+            Task superseded = pane.LoadTask; // A's load: it ends only after its slow decode and the continuation that must ignore it
+            // A's decode must be running before B arrives: loading B cancels A's cache, and a decode not yet started is then skipped
+            // (under load the thread pool had not started it, so A's decoder never ran and "finished" never came)
+            Assert.True(started.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             pane.Load(b, (_, _) => new ImageFrame(32, 32, new float[32 * 32]));
             await pane.LoadTask;
             Assert.Same(b, pane.Series);
@@ -82,7 +88,8 @@ public class ViewerPaneTests
 
             release.Set();
             Assert.True(finished.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
-            await Task.Delay(50, TestContext.Current.CancellationToken);   // let the superseded decode's continuation run
+            // the superseded load has ended (it ends cancelled: B's load cancelled A's cache), so nothing of A can still reach the pane
+            await superseded.ContinueWith(_ => { }, TaskScheduler.Default).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.Same(b, pane.Series);
             Assert.Equal(32, pane.Frame!.Width);
         }

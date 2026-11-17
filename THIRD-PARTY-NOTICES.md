@@ -81,12 +81,10 @@ SOFTWARE.
 
 ## Dawn (WebGPU implementation)
 
-The WebGPUSharp package ships native builds of Dawn (https://dawn.googlesource.com/dawn), Google's WebGPU implementation (`webgpu_dawn.dll`, `webgpu_dawn.dylib` and `webgpu_dawn.so` under `runtimes/<rid>/native`), which Olympus copies to its application folder. Dawn is distributed under the BSD-3-Clause licence ("Files: *" below); the other sections of its LICENSE cover files that are not part of the native library, except the MurmurHash3 note, which covers code compiled into it. The text below is Dawn's LICENSE file as published at https://dawn.googlesource.com/dawn/+/refs/heads/main/LICENSE (identical to https://raw.githubusercontent.com/google/dawn/main/LICENSE; retrieved 2026-11-16). The package does not say which Dawn revision its binaries were built from; WebGPUSharp's build script at the commit above checks out the branch chromium/6544, whose LICENSE has the same BSD-3-Clause terms with "Copyright 2017-2023 The Dawn & Tint Authors".
+The WebGPUSharp package ships native builds of Dawn (https://dawn.googlesource.com/dawn), Google's WebGPU implementation (`webgpu_dawn.dll`, `webgpu_dawn.dylib` and `webgpu_dawn.so` under `runtimes/<rid>/native`), which Olympus copies to its application folder. The package does not name the Dawn revision of its binaries; WebGPUSharp's build script at the commit above (`script/setup_dawn.ps1`) clones Dawn's branch chromium/6544, so the text below is Dawn's LICENSE on that branch (https://dawn.googlesource.com/dawn/+/refs/heads/chromium/6544/LICENSE, retrieved 2026-11-17), the BSD-3-Clause licence. Later Dawn LICENSE files also note that `src/tint/utils/math/hash.h` contains MurmurHash3, written by Austin Appleby and placed in the public domain.
 
 ```
-Files: *
-
-// Copyright 2017-2026 The Dawn & Tint Authors
+// Copyright 2017-2023 The Dawn & Tint Authors
 //
 // Redistribution and use in source and binary forms, with or without
 // modification, are permitted provided that the following conditions are met:
@@ -112,11 +110,22 @@ Files: *
 // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
-------------------
+## Libraries compiled into Dawn
 
-Files: generator/templates/art/*
-Files: tools/android/webgpu/*
+The Dawn binaries contain these libraries (found in the binaries themselves; their revisions are those that Dawn's DEPS file pins on chromium/6544, https://dawn.googlesource.com/dawn/+/refs/heads/chromium/6544/DEPS, retrieved 2026-11-17). The Vulkan loader is not among them: Dawn loads the system's `vulkan-1` library at run time when it uses Vulkan.
+
+- **Abseil** (abseil-cpp, https://github.com/abseil/abseil-cpp; Chromium's copy at f81f6c011baf9b0132a5594c034fe0060820711d), in every platform's binary: Apache License 2.0, text below.
+- **SPIRV-Tools** (https://github.com/KhronosGroup/SPIRV-Tools, commit 7bf2d0275e480852abfccc5ff9a4cabd388286b2), in the Windows and Linux binaries: Apache License 2.0, text below.
+- **SPIRV-Headers** (https://github.com/KhronosGroup/SPIRV-Headers, commit 2acb319af38d43be3ea76bfabf3998e5281d8d12), used by SPIRV-Tools: its LICENSE below.
+- **Vulkan-Headers** (https://github.com/KhronosGroup/Vulkan-Headers, commit 8f034f6b48fd2d30f711396a021e1dc050c8941c), in the Windows and Linux binaries (Dawn's Vulkan back end): Apache-2.0 OR MIT, used here under the Apache License 2.0; its LICENSE.md below.
+
+### Apache License 2.0 (Abseil, SPIRV-Tools, Vulkan-Headers)
+
+The text of SPIRV-Tools' LICENSE at the commit above (https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/7bf2d0275e480852abfccc5ff9a4cabd388286b2/LICENSE, retrieved 2026-11-17); Abseil's LICENSE (https://github.com/abseil/abseil-cpp/blob/master/LICENSE) is the same licence.
+
+```
 
                                  Apache License
                            Version 2.0, January 2004
@@ -295,10 +304,163 @@ Files: tools/android/webgpu/*
 
    END OF TERMS AND CONDITIONS
 
-------------------
+   APPENDIX: How to apply the Apache License to your work.
 
-Files: src/tint/utils/math/hash.h
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
 
-MurmurHash3 was written by Austin Appleby, and is placed in the public
-domain. The author hereby disclaims copyright to this source code.
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+```
+
+### SPIRV-Headers
+
+The text of its LICENSE at the commit above (https://raw.githubusercontent.com/KhronosGroup/SPIRV-Headers/2acb319af38d43be3ea76bfabf3998e5281d8d12/LICENSE, retrieved 2026-11-17):
+
+```
+Files: All files except for those called out below.
+Copyright (c) 2015-2024 The Khronos Group Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and/or associated documentation files (the
+"Materials"), to deal in the Materials without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Materials, and to
+permit persons to whom the Materials are furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Materials.
+
+MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+   https://www.khronos.org/registry/
+
+THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+MATERIALS OR THE USE OR OTHER DEALINGS IN THE MATERIALS.
+
+---
+
+Files: include/spirv/spir-v.xml
+Copyright (c) 2015-2024 The Khronos Group Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and/or associated documentation files (the
+"Materials"), to deal in the Materials without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Materials, and to
+permit persons to whom the Materials are furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Materials.
+
+THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+MATERIALS OR THE USE OR OTHER DEALINGS IN THE MATERIALS.
+
+---
+
+Files: tools/buildHeaders/jsoncpp/*
+The JsonCpp library's source code, including accompanying documentation,
+tests and demonstration applications, are licensed under the following
+conditions...
+
+The author (Baptiste Lepilleur) explicitly disclaims copyright in all
+jurisdictions which recognize such a disclaimer. In such jurisdictions,
+this software is released into the Public Domain.
+
+In jurisdictions which do not recognize Public Domain property (e.g. Germany as of
+2010), this software is Copyright (c) 2007-2010 by Baptiste Lepilleur, and is
+released under the terms of the MIT License (see below).
+
+In jurisdictions which recognize Public Domain property, the user of this
+software may choose to accept it either as 1) Public Domain, 2) under the
+conditions of the MIT License (see below), or 3) under the terms of dual
+Public Domain/MIT License conditions described here, as they choose.
+
+The MIT License is about as close to Public Domain as a license can get, and is
+described in clear, concise terms at:
+
+   http://en.wikipedia.org/wiki/MIT_License
+
+The full text of the MIT License follows:
+
+========================================================================
+Copyright (c) 2007-2010 Baptiste Lepilleur
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+========================================================================
+
+---
+```
+
+### Vulkan-Headers
+
+The text of its LICENSE.md at the commit above (https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/8f034f6b48fd2d30f711396a021e1dc050c8941c/LICENSE.md, retrieved 2026-11-17):
+
+```
+Copyright 2015-2023 The Khronos Group Inc.
+
+Files in this repository fall under one of these licenses:
+
+- `Apache-2.0`
+- `MIT`
+
+Note: With the exception of `parse_dependency.py` the files using `MIT` license
+also fall under `Apache-2.0`. Example:
+
+```
+SPDX-License-Identifier: Apache-2.0 OR MIT
+```
+
+Full license text of these licenses is available at:
+
+  * Apache-2.0: https://opensource.org/licenses/Apache-2.0
+  * MIT: https://opensource.org/licenses/MIT
 ```

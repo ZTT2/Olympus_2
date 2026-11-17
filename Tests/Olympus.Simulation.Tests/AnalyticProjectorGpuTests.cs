@@ -59,6 +59,32 @@ public class AnalyticProjectorGpuTests
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
+    /// <summary>
+    /// Deferred from 2.6.0: the projector as the app resolves it (its scene from <see cref="RayCastScene.Of"/>, not the tests' own scene
+    /// builder), over three ACR rows in three slabs (slab rows r0 = 0, 1 and 2), against the CPU within 1e-4 of the largest line integral.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Production_scene_over_several_slabs_matches_the_CPU_within_1e_4()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var compiled = CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get("acr-ct-464@1"), PhantomPlacement.Default);
+        Assert.NotNull(RayCastScene.Of(compiled));
+        ForwardProjectionRequest request = Request(compiled, [0.0, 40.0, 80.0]);
+        Sinogram onCpu = new CpuForwardProjector(0).Project(request, null, ct);
+        var twin = new AnalyticProjectorGpu(gpu, new CpuForwardProjector(0), RayCastScene.Of) { SlabRowLimit = 1 };
+
+        Sinogram onGpu = twin.Project(request, null, ct);
+
+        Assert.True(gpu.IsAvailable, "the GPU fell back to the CPU: " + gpu.OffReason);
+        Assert.Equal(ComputeBackend.Gpu, twin.LastCallBackend);
+        double maxP = onCpu.Values.Max(), maxErr = 0.0;
+        for (long i = 0; i < onCpu.Values.Length; i++) maxErr = Math.Max(maxErr, Math.Abs(onGpu.Values[i] - onCpu.Values[i]));
+        string line = F($"projector parity acr-ct-464 via RayCastScene.Of, 3 rows in 3 slabs: max |d| {maxErr:E2} = {maxErr / maxP:E2} of max p {maxP:F3} (limit {RelativeTolerance:E0})");
+        GpuTestDevice.Report(gpu, line);
+        Assert.True(maxErr <= RelativeTolerance * maxP, line);
+    }
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_projection_speed_on_a_rotation_slab_of_the_reference_job()
     {

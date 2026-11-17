@@ -6,18 +6,27 @@ namespace Olympus.Simulation.Gpu;
 /// <summary>
 /// The simulation's GPU for one app session: one open <see cref="IGpuDevice"/>, the GPU twins of the CPU operators, and the switch
 /// that turns the GPU off for the rest of the session when the device is lost (<see cref="TurnedOff"/> tells the app, which shows a
-/// notice). The operators share <see cref="Gate"/>, so one GPU job runs at a time.
+/// notice). The operators share <see cref="Gate"/>, so one GPU job runs at a time. With a sentinel path, each operator's first GPU run
+/// of the session is guarded like the probe (<see cref="Guarded{T}"/>): a driver that crashes Olympus on its first dispatch leaves the
+/// sentinel, and the next start keeps the GPU off instead of crashing on every study.
 /// </summary>
 public sealed class GpuDeviceFactory : IGpuDeviceFactory, IDisposable
 {
     private readonly Lock _stateGate = new();
+    private readonly HashSet<string> _proven = [];
+    private readonly string? _sentinelPath;
     private string? _offReason;
+    private bool _closed, _deviceDisposed;
 
-    /// <summary>Wraps an open device (from <see cref="DeviceProbe"/>).</summary>
-    public GpuDeviceFactory(IGpuDevice device)
+    /// <summary>
+    /// Wraps an open device (from <see cref="DeviceProbe"/>); <paramref name="sentinelPath"/> is the operators' first-run crash sentinel
+    /// (<see cref="DeviceProbe.RunSentinelPath"/>, beside the probe's), which the next probe reads (null: no guard, as in the GPU tests).
+    /// </summary>
+    public GpuDeviceFactory(IGpuDevice device, string? sentinelPath = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         Device = device;
+        _sentinelPath = sentinelPath;
     }
 
     /// <summary>Raised once, with the reason, when the GPU is turned off for the session (device lost or hung); may come from any thread.</summary>
@@ -37,7 +46,7 @@ public sealed class GpuDeviceFactory : IGpuDeviceFactory, IDisposable
     {
         get
         {
-            lock (_stateGate) return _offReason is null && !Device.IsLost;
+            lock (_stateGate) return _offReason is null && !_closed && !Device.IsLost;
         }
     }
 
@@ -79,6 +88,86 @@ public sealed class GpuDeviceFactory : IGpuDeviceFactory, IDisposable
         TurnedOff?.Invoke(reason);
     }
 
-    /// <inheritdoc />
-    public void Dispose() => Device.Dispose();
+    /// <summary>
+    /// Runs <paramref name="work"/> (an operator's GPU call, under <see cref="Gate"/>). The first call of operator <paramref name="name"/>
+    /// this session writes the crash sentinel first and deletes it when the call returns or throws; only a call that takes the process
+    /// down leaves it. Later calls of the same operator run unguarded.
+    /// </summary>
+    internal T Guarded<T>(string name, Func<T> work)
+    {
+        if (_sentinelPath is null || _proven.Contains(name)) return work();
+        bool written = TryWriteSentinel($"GPU run of {name} (its first this session)");
+        try
+        {
+            T result = work();
+            _proven.Add(name);
+            return result;
+        }
+        finally
+        {
+            if (written) DeviceProbe.DeleteSentinel(_sentinelPath);
+        }
+    }
+
+    /// <summary>
+    /// Closes the GPU for this session without a notice (the user chose CPU only, or Try the GPU Again opens a new one): <see cref="IsAvailable"/>
+    /// is false at once, so no new GPU call starts. The device is disposed now when no operator holds <see cref="Gate"/>, otherwise by
+    /// that operator as its call ends (<see cref="DisposeDeviceIfClosed"/>, then <see cref="DisposeDeviceIfClosedAndFree"/>), so a running
+    /// call never loses its device and the caller (the UI thread) never waits for a job.
+    /// </summary>
+    public void Dispose()
+    {
+        lock (_stateGate)
+        {
+            if (_closed) return;
+            _closed = true;
+        }
+        DisposeDeviceIfClosedAndFree();
+    }
+
+    /// <summary>
+    /// Disposes the device of a closed factory when no call holds <see cref="Gate"/>: from <see cref="Dispose"/>, and from an operator
+    /// after it has left the gate (a close that came after the operator's own check, before it let go, is not missed). Not on a thread
+    /// that holds the gate (it is reentrant): that thread's operator disposes the device as its call ends.
+    /// </summary>
+    internal void DisposeDeviceIfClosedAndFree()
+    {
+        lock (_stateGate)
+        {
+            if (!_closed || _deviceDisposed) return;
+        }
+        if (Gate.IsHeldByCurrentThread || !Gate.TryEnter()) return;
+        try
+        {
+            DisposeDeviceIfClosed();
+        }
+        finally
+        {
+            Gate.Exit();
+        }
+    }
+
+    /// <summary>Disposes the device once the factory is closed; called holding <see cref="Gate"/>.</summary>
+    internal void DisposeDeviceIfClosed()
+    {
+        lock (_stateGate)
+        {
+            if (!_closed || _deviceDisposed) return;
+            _deviceDisposed = true;
+        }
+        Device.Dispose();
+    }
+
+    private bool TryWriteSentinel(string activity)
+    {
+        try
+        {
+            DeviceProbe.WriteSentinel(_sentinelPath!, activity);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false; // no sentinel: the call still runs (the guard is a safety net, not a precondition)
+        }
+    }
 }

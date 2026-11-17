@@ -87,4 +87,45 @@ public class DeviceGpuTests
         }
         Assert.False(device.IsLost);
     }
+
+    /// <summary>
+    /// A buffer or binding above the device's limits is refused before it reaches the GPU (<see cref="GpuCapacityException"/>), so the
+    /// device stays healthy and the operator runs that call on the CPU.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_buffer_or_binding_over_the_limits_is_refused_and_the_device_stays_healthy()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        IGpuDevice device = gpu.Device;
+        lock (gpu.Gate)
+        {
+            Assert.Throws<GpuCapacityException>(() => device.CreateBuffer(device.Limits.MaxBufferSize + 4, "too-big"));
+            ulong overBinding = device.Limits.MaxStorageBufferBindingSize + 4;
+            if (overBinding <= device.Limits.MaxBufferSize)
+            {
+                using IGpuBuffer big = device.CreateBuffer(overBinding, "over-binding");
+                using IGpuPipeline pipeline = device.CreatePipeline(ShaderSource.Load("backproject.wgsl"), "main", "over-binding");
+                Assert.Throws<GpuCapacityException>(() => device.Dispatch(pipeline, [new GpuBinding(0, big)], 1));
+                device.DiscardPending();
+            }
+            device.WaitIdle();
+        }
+        Assert.False(device.IsLost);
+    }
+
+    /// <summary>Disposing a device destroys it (its GPU memory is freed) without reporting a loss; a second dispose does nothing.</summary>
+    [Fact(Explicit = true)]
+    public void Disposing_a_device_destroys_it_without_a_loss()
+    {
+        GpuTestDevice.Require();
+        DawnGpuDevice device = DawnGpuDevice.Create()!;
+        using (IGpuBuffer buffer = device.CreateBuffer(1 << 20, "dispose-test")) device.Upload<uint>(buffer, new uint[1 << 18]);
+        device.WaitIdle();
+
+        device.Dispose();
+        device.Dispose();
+
+        Assert.False(device.IsLost);
+        Assert.Throws<ObjectDisposedException>(() => device.CreateBuffer(4, "after-dispose"));
+    }
 }

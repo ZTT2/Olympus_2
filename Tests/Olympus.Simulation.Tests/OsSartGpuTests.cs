@@ -114,6 +114,48 @@ public class OsSartGpuTests
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
+    /// <summary>
+    /// Deferred from 2.6.0: several slices in several slabs (slabs are sized by time, starting at one slice), each slice its own data, against
+    /// the CPU slice by slice; every subset is one submit, well under the plan's 50 ms.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_os_sart_on_several_slices_in_several_slabs_matches_the_CPU_slice_by_slice()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        const int Slices = 9;
+        ParallelSinogram water = Parallel("water-200@1"), acr = Parallel("acr-ct-464@1");
+        var data = new ParallelSinogram(Enumerable.Range(0, Slices).Select(i => 5.0 * i).ToArray(), acr.Views, acr.Bins, acr.BinSpacingMm, acr.FirstAngleRad);
+        for (int s = 0; s < Slices; s++) (s % 2 == 0 ? acr : water).Values.CopyTo(data.Values, (long)s * acr.Values.Length);
+        var settings = new OsSartSettings(20, 3, 1.0, TvWeight: 0.1, TvSteps: 2, NonNegative: true);
+        var cpu = new CpuOsSart(0);
+        var twin = new OsSartGpu(gpu, cpu);
+        HuCalibration cal = HuCalibration.Measure(cpu.Reconstruct(water, Grid, settings, null, Ct), Grid);
+
+        float[] onCpu = cpu.Reconstruct(data, Grid, settings, null, Ct), onGpu = twin.Reconstruct(data, Grid, settings, null, Ct);
+
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        Assert.True(twin.LastSlabs.Count > 1, $"one slab only: {string.Join(", ", twin.LastSlabs)}");
+        Assert.Equal(Slices, twin.LastSlabs.Sum());
+        int pixels = Grid.Matrix * Grid.Matrix;
+        var worst = new List<string>();
+        for (int s = 0; s < Slices; s++)
+        {
+            (double rms, _) = HuDifference(onCpu.AsSpan(s * pixels, pixels).ToArray(), onGpu.AsSpan(s * pixels, pixels).ToArray(), cal);
+            if (rms > MaxRmsHu) worst.Add(F($"slice {s}: RMS {rms:F3} HU"));
+        }
+        GpuTestDevice.Report(gpu, F($"os-sart {Slices} slices, slabs {string.Join("+", twin.LastSlabs)}, longest submit {twin.LastLongestSubmitMs:F1} ms"));
+        Assert.True(worst.Count == 0, string.Join("; ", worst));
+        Assert.True(twin.LastLongestSubmitMs < 50.0 * OsSartGpu.MaxSlabGrowth, F($"a submit took {twin.LastLongestSubmitMs:F1} ms"));
+    }
+
+    [Theory]
+    [InlineData(1, 3.0, 64, 4)]      // fast: grows, at most 4-fold
+    [InlineData(4, 60.0, 64, 2)]     // 15 ms a slice: 2 fit 30 ms
+    [InlineData(8, 500.0, 64, 1)]    // slow: never below one slice
+    [InlineData(16, 1.0, 20, 20)]    // capped by memory
+    public void The_next_slab_fits_the_target_submit_time(int slices, double longestMs, int memoryLimit, int expected) =>
+        Assert.Equal(expected, OsSartGpu.NextSlab(slices, longestMs, memoryLimit));
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_os_sart_speed_on_8_slices()
     {

@@ -62,6 +62,39 @@ public class BackprojectorGpuTests
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
+    /// <summary>
+    /// Deferred from 2.6.0: three slices with different data in three slabs (the second and third slab start at s0 = 1 and 2), each against
+    /// the CPU to the same limits.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void Gpu_backprojection_over_several_slabs_matches_the_CPU_slice_by_slice()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        ParallelSinogram water = Filtered("water-200@1", ct), acr = Filtered("acr-ct-464@1", ct);
+        var filtered = new ParallelSinogram([0.0, 5.0, 10.0], acr.Views, acr.Bins, acr.BinSpacingMm, acr.FirstAngleRad);
+        acr.Values.CopyTo(filtered.Values, 0);
+        water.Values.CopyTo(filtered.Values, acr.Values.Length);
+        acr.Values.CopyTo(filtered.Values, 2L * acr.Values.Length);
+        var cpu = new CpuBackprojector(0);
+        HuCalibration cal = HuCalibration.Measure(cpu.Backproject(water, Grid, null, ct), Grid);
+
+        float[] onCpu = cpu.Backproject(filtered, Grid, null, ct);
+        float[] onGpu = new BackprojectorGpu(gpu, cpu) { SlabSliceLimit = 1 }.Backproject(filtered, Grid, null, ct);
+
+        Assert.True(gpu.IsAvailable, "the GPU fell back to the CPU: " + gpu.OffReason);
+        int pixels = Grid.Matrix * Grid.Matrix;
+        var failures = new List<string>();
+        for (int s = 0; s < 3; s++)
+        {
+            (double rms, double max) = Difference(onCpu.AsSpan(s * pixels, pixels).ToArray(), onGpu.AsSpan(s * pixels, pixels).ToArray(), cal);
+            string line = F($"backprojector slab {s + 1} of 3: RMS {rms:F4} HU (limit {MaxRmsDifferenceHu}), max |d| {max:F3} HU");
+            GpuTestDevice.Report(gpu, line);
+            if (rms > MaxRmsDifferenceHu) failures.Add(line);
+        }
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
     [Fact(Explicit = true)]
     public void Gpu_and_CPU_backprojection_speed_on_the_reference_job_size()
     {

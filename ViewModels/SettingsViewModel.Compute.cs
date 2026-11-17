@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Compute;
@@ -17,11 +19,12 @@ public sealed record ComputeOption(ComputePolicy Policy, string Label, string De
 /// <summary>
 /// Settings › Compute (step 7.1): where acquisitions run on this computer — Auto (the GPU when one is available) or CPU only, saved at
 /// once — and the GPU's state: the adapter's name, or why there is none, with Try the GPU Again after a failed or lost GPU.
-/// Opening the page starts the GPU check in the background when the choice is Auto.
+/// Opening the page starts the GPU check in the background when the choice is Auto; the state follows <see cref="ComputeSetup.Changed"/>
+/// while the page is open (a GPU lost by a running job shows at once). Leaving the page disposes it, which stops following.
 /// </summary>
-public partial class SettingsViewModel
+public partial class SettingsViewModel : IDisposable
 {
-    private bool _loadingCompute;
+    private bool _loadingCompute, _followingCompute;
 
     /// <summary>Auto and CPU only, in menu order.</summary>
     public IReadOnlyList<ComputeOption> ComputeChoices { get; } =
@@ -48,8 +51,21 @@ public partial class SettingsViewModel
     /// <summary>The GPU check the page started (tests await it).</summary>
     internal Task ComputeProbeTask { get; private set; } = Task.CompletedTask;
 
+    /// <summary>Stops following the compute state (the page was left).</summary>
+    public void Dispose()
+    {
+        if (_followingCompute) ComputeSetup.Changed -= OnComputeChanged;
+        _followingCompute = false;
+        GC.SuppressFinalize(this);
+    }
+
     private void LoadComputeSettings()
     {
+        if (!_followingCompute)
+        {
+            ComputeSetup.Changed += OnComputeChanged;
+            _followingCompute = true;
+        }
         _loadingCompute = true;
         ComputeChoice = ComputeChoices.FirstOrDefault(c => c.Policy == ComputeSetup.Policy) ?? ComputeChoices[0];
         _loadingCompute = false;
@@ -87,10 +103,17 @@ public partial class SettingsViewModel
         RefreshCompute();
     }
 
+    /// <summary>The compute state changed (on any thread): refresh on the UI thread.</summary>
+    private void OnComputeChanged()
+    {
+        if (Dispatcher.UIThread.CheckAccess()) RefreshCompute();
+        else Dispatcher.UIThread.Post(RefreshCompute);
+    }
+
     private void RefreshCompute()
     {
         var state = ComputeSetup.State;
         GpuStatusText = state == GpuState.Ready ? $"GPU: {ComputeSetup.StatusText}" : ComputeSetup.StatusText;
-        CanTryGpuAgain = state is GpuState.Unavailable or GpuState.TurnedOff;
+        CanTryGpuAgain = (state is GpuState.Unavailable or GpuState.TurnedOff) && ComputeSetup.Policy == ComputePolicy.Auto;
     }
 }

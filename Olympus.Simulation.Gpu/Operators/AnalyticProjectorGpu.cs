@@ -41,6 +41,9 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
     /// <summary>The longest submit of the last projection, ms (dispatch to queue idle; the plan's limit is 50 ms).</summary>
     public double LastLongestSubmitMs { get; private set; }
 
+    /// <summary>The most detector rows per slab (tests: several slabs from a few rows; otherwise the device limits decide).</summary>
+    internal int SlabRowLimit { get; init; } = int.MaxValue;
+
     /// <inheritdoc />
     public Sinogram Project(ForwardProjectionRequest request, IProgress<double>? progress, CancellationToken cancellationToken)
     {
@@ -56,7 +59,7 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
     {
         GpuLimits limits = Gpu.Device.Limits;
         long rowBytes = (long)request.Geometry.ViewsPerRotation * request.Geometry.Channels * sizeof(float);
-        return (int)Math.Min(Math.Min(request.RowZMm.Count, limits.MaxComputeWorkgroupsPerDimension), (long)limits.MaxStorageBufferBindingSize / rowBytes);
+        return (int)Math.Min(Math.Min(Math.Min(request.RowZMm.Count, SlabRowLimit), limits.MaxComputeWorkgroupsPerDimension), (long)limits.MaxStorageBufferBindingSize / rowBytes);
     }
 
     private Sinogram OnGpu(ForwardProjectionRequest request, Tables t, IProgress<double>? progress, CancellationToken cancellationToken)

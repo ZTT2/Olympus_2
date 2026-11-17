@@ -238,9 +238,13 @@ public sealed partial class StudyScreenViewModel
         CtdiText = CtdiFor(settings, settled);
     }
 
-    /// <summary>The benchmark (once per computer) is read or run; the estimate is made again when it is known.</summary>
+    /// <summary>
+    /// The benchmark (once per computer) is read or run; the estimate is made again when it is known. Under Auto the GPU check starts too
+    /// (in the background, as Settings does), so the estimate can name the GPU before the first job runs.
+    /// </summary>
     private void StartBenchmark()
     {
+        if (ComputeSetup.Policy == Olympus.Simulation.Compute.ComputePolicy.Auto) _ = ComputeSetup.StartProbe();
         var task = SimulationEstimates.EnsureBenchmarkAsync();
         if (task.IsCompleted) return;
         _ = task.ContinueWith(_ => Dispatcher.UIThread.Post(RefreshEstimate), TaskScheduler.Default);

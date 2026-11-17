@@ -37,7 +37,9 @@ public sealed record ComputeSettings(ComputePolicy Policy);
 /// computer) and this session's GPU. The GPU is probed lazily — on the first acquisition that resolves its operators (on the job's
 /// thread) or when Settings opens (on the thread pool) — through <see cref="DeviceProbe"/>, with a timeout and a crash sentinel
 /// (an earlier probe that never finished keeps the GPU off, with an explanation, until the user chooses Try the GPU Again). A device
-/// lost mid-job finishes that job on the CPU and turns the GPU off for the session with a notice. <see cref="Probe"/> is the test seam.
+/// lost mid-job finishes that job on the CPU and turns the GPU off for the session with a notice. The same sentinel guards each GPU
+/// operator's first run of the session. Choosing CPU only closes the GPU (its memory is freed; a running job finishes its GPU call
+/// first). <see cref="Probe"/> is the test seam.
 /// </summary>
 public static class ComputeSetup
 {
@@ -56,7 +58,7 @@ public static class ComputeSetup
     private static TimeSpan _timeout = DefaultProbeTimeout;
     private static ComputeSettings? _settings;
     private static GpuState _state = GpuState.NotChecked;
-    private static string _status = "The GPU is checked the first time a simulation runs.";
+    private static string _status = NotCheckedStatus;
     private static GpuDeviceFactory? _factory;
     private static Task? _probing;
 
@@ -84,12 +86,12 @@ public static class ComputeSetup
         }
     }
 
-    /// <summary>The adapter's name when ready, otherwise why there is no GPU (one sentence).</summary>
+    /// <summary>The adapter's name when ready, otherwise why there is no GPU (one sentence); <see cref="CpuOnlyStatus"/> under CPU only.</summary>
     public static string StatusText
     {
         get
         {
-            lock (Gate) return _status;
+            lock (Gate) return (_settings ??= Load()).Policy == ComputePolicy.CpuOnly ? CpuOnlyStatus : _status;
         }
     }
 
@@ -112,7 +114,11 @@ public static class ComputeSetup
             LogService.Error($"Could not save {FileName}", e);
             saved = false;
         }
-        lock (Gate) _settings = settings;
+        lock (Gate)
+        {
+            _settings = settings;
+            if (settings.Policy == ComputePolicy.CpuOnly) CloseLocked();
+        }
         Changed?.Invoke();
         if (settings.Policy == ComputePolicy.Auto) _ = StartProbe();
         return saved;
@@ -124,7 +130,7 @@ public static class ComputeSetup
         lock (Gate)
         {
             if (_probing is not null) return _probing;
-            if (_state != GpuState.NotChecked) return Task.CompletedTask;
+            if (_state != GpuState.NotChecked || (_settings ??= Load()).Policy == ComputePolicy.CpuOnly) return Task.CompletedTask;
             _state = GpuState.Checking;
             _status = "Checking the GPU…";
             _probing = Task.Run(RunProbe);
@@ -140,9 +146,9 @@ public static class ComputeSetup
         lock (Gate)
         {
             if (_probing is not null) return _probing;
-            _factory?.Dispose();
-            _factory = null;
-            _state = GpuState.NotChecked;
+            CloseLocked();
+            _state = GpuState.NotChecked; // the user asked: a GPU that failed or was turned off is checked again
+            _status = NotCheckedStatus;
         }
         return StartProbe();
     }
@@ -158,13 +164,39 @@ public static class ComputeSetup
             _timeout = timeout ?? DefaultProbeTimeout;
             _settings = null;
             _state = GpuState.NotChecked;
-            _status = "The GPU is checked the first time a simulation runs.";
+            _status = NotCheckedStatus;
             _probing = null;
             Probe = probe ?? DawnGpuDevice.Create;
         }
     }
 
     private static string Folder => _folder ?? GlobalConfig.appFolder;
+
+    /// <summary>The status before the GPU is checked (or after it was closed).</summary>
+    internal const string NotCheckedStatus = "The GPU is checked the first time a simulation runs.";
+
+    /// <summary>The status while CPU only is chosen and the GPU is closed.</summary>
+    internal const string CpuOnlyStatus = "CPU only: the GPU is not used on this computer.";
+
+    /// <summary>
+    /// Closes this session's GPU (under <see cref="Gate"/>; never while a probe runs, whose result is handled by <see cref="RunProbe"/>):
+    /// the factory stops taking calls at once and frees the device when its running call, if any, ends. A GPU that is unavailable or was
+    /// turned off keeps that state and its reason (only Try the GPU Again or a restart checks it again), so CPU only and back to Auto
+    /// never reopens a GPU that failed.
+    /// </summary>
+    private static void CloseLocked()
+    {
+        if (_probing is not null) return;
+        if (_factory is { } factory)
+        {
+            factory.TurnedOff -= OnTurnedOff;
+            factory.Dispose();
+        }
+        _factory = null;
+        if (_state is GpuState.Unavailable or GpuState.TurnedOff) return;
+        _state = GpuState.NotChecked;
+        _status = NotCheckedStatus;
+    }
 
     private static string SentinelPath => Path.Combine(Folder, DeviceProbe.SentinelFileName);
 
@@ -195,17 +227,24 @@ public static class ComputeSetup
         lock (Gate)
         {
             _probing = null;
-            if (result.Device is { } device)
+            if (result.Device is { } device && (_settings ??= Load()).Policy == ComputePolicy.CpuOnly)
             {
-                _factory = new GpuDeviceFactory(device);
+                device.Dispose(); // CPU only was chosen while the probe ran
+                _state = GpuState.NotChecked;
+                _status = NotCheckedStatus;
+            }
+            else if (result.Device is { } opened)
+            {
+                _factory = new GpuDeviceFactory(opened, DeviceProbe.RunSentinelPath(SentinelPath));
                 _factory.TurnedOff += OnTurnedOff;
                 _state = GpuState.Ready;
+                _status = result.Explanation;
             }
             else
             {
                 _state = GpuState.Unavailable;
+                _status = result.Explanation;
             }
-            _status = result.Explanation;
         }
         Changed?.Invoke();
     }

@@ -72,14 +72,44 @@ public class TransportGpuTests
         Assert.True(gpu.IsAvailable, "the GPU was turned off: " + gpu.OffReason);
     }
 
+    /// <summary>
+    /// A quick check of the block crossing at voxel sizes f32 cannot represent exactly (2.2 and 1.7 mm): a few batches of two views, with
+    /// no safety-guard event (a flight dropped past 65 536 block steps).
+    /// </summary>
     [Theory(Explicit = true)]
-    [InlineData("water-200@1")]
-    [InlineData("acr-ct-464@1")]
-    public void Gpu_scatter_map_matches_the_CPU_statistically(string phantom)
+    [InlineData(2.2)]
+    [InlineData(1.7)]
+    public void Gpu_transport_drops_no_photons_at_a_voxel_size_f32_cannot_represent(double voxelMm)
     {
         GpuDeviceFactory gpu = GpuTestDevice.Require();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        Scene scene = Scene.Build(phantom, ct);
+        Scene scene = Scene.Build("acr-ct-464@1", ct, voxelMm);
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        var sw = Stopwatch.StartNew();
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            foreach (int v in new[] { 0, scene.Views.Count / 3 }) runner.RunBatches(v, 0, 4, ct);
+        }
+        Assert.True(gpu.IsAvailable, "the GPU was lost: " + gpu.OffReason);
+        GpuTestDevice.Report(gpu, F($"transport at {voxelMm} mm: guard events {op.LastGuardEvents}, {sw.Elapsed.TotalSeconds:F1} s"));
+        Assert.Equal(0, op.LastGuardEvents);
+    }
+
+    /// <summary>
+    /// The GPU's scatter maps against the CPU's, with no safety-guard events. 2.2 mm is a voxel size that f32 cannot represent exactly,
+    /// so block faces are not exact multiples of it (deferred from 2.6.0: crossing a face by its snapped position once sent photons back
+    /// into the block they left, until the 65 536-step guard dropped them).
+    /// </summary>
+    [Theory(Explicit = true)]
+    [InlineData("water-200@1", 2.0)]
+    [InlineData("acr-ct-464@1", 2.0)]
+    [InlineData("acr-ct-464@1", 2.2)]
+    public void Gpu_scatter_map_matches_the_CPU_statistically(string phantom, double voxelMm)
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Scene scene = Scene.Build(phantom, ct, voxelMm);
         int[] views = Enumerable.Range(0, ParityViews).Select(i => i * scene.Views.Count / ParityViews).ToArray();
 
         var sw = Stopwatch.StartNew();
@@ -107,8 +137,9 @@ public class TransportGpuTests
         (double chi2B, int dofB, double zB, _, _, double ratioB) = Compare(second, onGpu);
         (double cChi2, int cDof, double cZ, double cFraction, _, double cRatio) = Compare(cpu, second);
         long histories = (long)ParityViews * ParityBatches * scene.Options.Transport.HistoriesPerBatch;
-        string line = F($"transport parity {phantom} (GPU vs pooled CPU seeds {CpuSeed}+{ControlSeed}): chi2/dof {chi2 / dof:F4} over {dof} bins (limit 1 ± {ChiSquareTolerance}), total scatter GPU/CPU {ratio:F4} z {zTotal:F2} (limit {TotalSigmas}), |z| < {BinZLimit} in {100 * zFraction:F3} % of bins (limit {100 * BinZFraction:F1} %, worst {worstZ:F2}); GPU vs seed {CpuSeed} alone chi2/dof {chi2A / dofA:F4}, ratio {ratioA:F4} z {zA:F2}; vs seed {ControlSeed} alone chi2/dof {chi2B / dofB:F4}, ratio {ratioB:F4} z {zB:F2}; CPU-vs-CPU control chi2/dof {cChi2 / cDof:F4}, ratio {cRatio:F4} z {cZ:F2}, {100 * cFraction:F3} %; {histories:N0} histories per run: CPU {cpuS:F1} s ({histories / cpuS / 1e6:F2} M/s, {Environment.ProcessorCount} threads), GPU {gpuS:F2} s ({histories / gpuS / 1e6:F1} M/s), guard events {op.LastGuardEvents}, longest submit {op.LastLongestSubmitMs:F1} ms");
+        string line = F($"transport parity {phantom} at {voxelMm} mm (GPU vs pooled CPU seeds {CpuSeed}+{ControlSeed}): chi2/dof {chi2 / dof:F4} over {dof} bins (limit 1 ± {ChiSquareTolerance}), total scatter GPU/CPU {ratio:F4} z {zTotal:F2} (limit {TotalSigmas}), |z| < {BinZLimit} in {100 * zFraction:F3} % of bins (limit {100 * BinZFraction:F1} %, worst {worstZ:F2}); GPU vs seed {CpuSeed} alone chi2/dof {chi2A / dofA:F4}, ratio {ratioA:F4} z {zA:F2}; vs seed {ControlSeed} alone chi2/dof {chi2B / dofB:F4}, ratio {ratioB:F4} z {zB:F2}; CPU-vs-CPU control chi2/dof {cChi2 / cDof:F4}, ratio {cRatio:F4} z {cZ:F2}, {100 * cFraction:F3} %; {histories:N0} histories per run: CPU {cpuS:F1} s ({histories / cpuS / 1e6:F2} M/s, {Environment.ProcessorCount} threads), GPU {gpuS:F2} s ({histories / gpuS / 1e6:F1} M/s), guard events {op.LastGuardEvents}, longest submit {op.LastLongestSubmitMs:F1} ms");
         GpuTestDevice.Report(gpu, line);
+        Assert.Equal(0, op.LastGuardEvents);
         Assert.True(Math.Abs(chi2 / dof - 1) <= ChiSquareTolerance && Math.Abs(zTotal) <= TotalSigmas && zFraction >= BinZFraction, line);
     }
 
@@ -212,7 +243,7 @@ public class TransportGpuTests
     /// <summary>A CT scatter run's sparse views as <see cref="CtScatterSimulation.Run(TransportGrid, FanBeamGeometry, int, double, Func{double, XraySpectrum}, ScatterResponse, ulong, CtScatterOptions?, Func{ArcScatterDetector, ScatterAcceptance}?, IProgress{double}?, CancellationToken, ScatterKernelTable?, double)"/> builds them (Realistic settings, 120 kV body bowtie, the unit's grid).</summary>
     private sealed record Scene(TransportGrid Grid, IReadOnlyList<MonteCarloScatter> Views, CtScatterOptions Options, AntiScatterGrid AcceptanceGrid)
     {
-        public static Scene Build(string phantom, CancellationToken ct)
+        public static Scene Build(string phantom, CancellationToken ct, double voxelMm = CtAcquisitionPipeline.ScatterVoxelMm)
         {
             SimulatedUnitDefinition unit = CtTestHelpers.Unit;
             CtUnitParameters p = unit.Ct!;
@@ -222,7 +253,7 @@ public class TransportGpuTests
             ScatterResponse response = e => e >= 1.0 ? EnergyIntegratingDetector.GenericGos.Response(e).FirstMomentKeV : 0.0;
             AntiScatterGrid antiScatter = AntiScatterGrid.GenericCt(g.SourceToDetectorMm * g.ChannelPitchRad);
             TransportGrid grid = TransportGrid.FromPhantom(CompiledPhantom.Compile(BuiltInDefinitions.Phantoms.Get(phantom), PhantomPlacement.Default),
-                PhantomMaterialLibrary.BuiltIn, CtAcquisitionPipeline.ScatterVoxelMm, 0, ct);
+                PhantomMaterialLibrary.BuiltIn, voxelMm, 0, ct);
             FanBeamGeometry sparse = CtScatterSimulation.SparseGeometry(g, o.SparseViews);
             var views = new List<MonteCarloScatter>();
             ScatterSpectrum? spectrum = null;

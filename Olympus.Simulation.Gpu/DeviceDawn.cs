@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using WebGpuSharp;
+using WebGpuSharp.Marshalling;
 using WBuffer = WebGpuSharp.Buffer;
 
 namespace Olympus.Simulation.Gpu;
@@ -22,6 +23,13 @@ public sealed class DawnGpuDevice : IGpuDevice
     /// </summary>
     public static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// The longest a shader compile and pipeline creation may take before the device counts as hung. <c>CreateComputePipelineSync</c>
+    /// takes no timeout, so the compile runs on its own thread and is abandoned after this; a cold driver compiles the transport shader
+    /// in a few seconds at most.
+    /// </summary>
+    public static readonly TimeSpan CompileTimeout = TimeSpan.FromSeconds(30);
+
     private const ulong NanosecondsPerSecond = 1_000_000_000UL;
     private const uint CopyAlignmentBytes = 4; // WebGPU: buffer sizes, offsets and copy sizes are multiples of 4
 
@@ -33,7 +41,7 @@ public sealed class DawnGpuDevice : IGpuDevice
     private WBuffer? _staging;
     private ulong _stagingSize;
     private volatile string? _lostReason;
-    private bool _disposed;
+    private bool _disposed, _compileAbandoned;
 
     private DawnGpuDevice(Instance instance, Adapter adapter)
     {
@@ -88,6 +96,7 @@ public sealed class DawnGpuDevice : IGpuDevice
         {
             ThrowIfUnusable();
             ulong size = Math.Max(CopyAlignmentBytes, RoundUp(sizeBytes));
+            GpuCapacityException.ThrowIfOver(size, Limits.MaxBufferSize, $"The buffer {label}");
             var descriptor = new BufferDescriptor { Usage = BufferUsage.Storage | BufferUsage.CopySrc | BufferUsage.CopyDst, Size = size, Label = new WGPURefText(label) };
             WBuffer buffer = _device.CreateBuffer(ref descriptor) ?? throw Lost($"The GPU could not allocate {size} bytes for {label}.");
             return new DawnBuffer(buffer, size);
@@ -133,33 +142,69 @@ public sealed class DawnGpuDevice : IGpuDevice
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The compile runs on a thread of its own, waited for at most <see cref="CompileTimeout"/> (the native call takes no timeout): a
+    /// compile that hangs marks the device lost and is abandoned, so the job falls back to the CPU instead of hanging. The error scope is
+    /// pushed and popped on that same thread, so it captures the compile's errors whether the implementation keeps error scopes per thread
+    /// or per device. Nothing else uses the device meanwhile: the caller holds the device's lock until the compile returns or is abandoned.
+    /// </remarks>
     public IGpuPipeline CreatePipeline(string wgsl, string entryPoint, string label)
     {
         lock (_gate)
         {
             ThrowIfUnusable();
-            var sw = Stopwatch.StartNew();
-            _device.PushErrorScope(ErrorFilter.Validation);
-            var source = new ShaderModuleWGSLDescriptor { Code = new WGPURefText(wgsl) };
-            ShaderModule module = _device.CreateShaderModuleWGSL(new WGPURefText(label), in source)
-                ?? throw new InvalidOperationException($"The GPU could not create the shader module {label}.");
-            var messages = new List<string>();
-            module.GetCompilationInfoSync((_, info) =>
+            IGpuPipeline? pipeline = null;
+            Exception? error = null;
+            var finished = new ManualResetEventSlim();
+            var thread = new Thread(() =>
             {
-                foreach (var m in info) messages.Add($"{m.Type} {m.LineNum}:{m.LinePos} {Encoding.UTF8.GetString(m.Message)}");
-            }, TimeoutNs(WaitTimeout));
-            var descriptor = new ComputePipelineDescriptor
+                try
+                {
+                    pipeline = CompileLocked(wgsl, entryPoint, label);
+                }
+                catch (Exception e)
+                {
+                    error = e;
+                }
+                finished.Set();
+            })
+            { IsBackground = true, Name = "Olympus GPU shader compile" };
+            thread.Start();
+            if (!finished.Wait(CompileTimeout))
             {
-                Label = new WGPURefText(label),
-                Compute = new ComputeState { Module = module, EntryPoint = new WGPURefText(entryPoint) },
-            };
-            ComputePipeline? pipeline = _device.CreateComputePipelineSync(in descriptor);
-            (ErrorType error, var errorMessage) = _device.PopErrorScopeSync(TimeoutNs(WaitTimeout));
-            ThrowIfUnusable();
-            if (pipeline is null || error != ErrorType.NoError)
-                throw new InvalidOperationException($"The shader {label} did not compile ({error}: {errorMessage}). {string.Join(" | ", messages)}");
-            return new DawnPipeline(pipeline, pipeline.GetBindGroupLayout(0), sw.Elapsed.TotalMilliseconds);
+                _compileAbandoned = true;
+                throw Lost($"The GPU did not compile the shader {label} within {CompileTimeout.TotalSeconds:F0} s.");
+            }
+            finished.Dispose();
+            if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+            return pipeline!;
         }
+    }
+
+    /// <summary>Compiles one entry point and creates its pipeline (on the compile thread, while the caller holds the device's lock).</summary>
+    private DawnPipeline CompileLocked(string wgsl, string entryPoint, string label)
+    {
+        var sw = Stopwatch.StartNew();
+        _device.PushErrorScope(ErrorFilter.Validation);
+        var source = new ShaderModuleWGSLDescriptor { Code = new WGPURefText(wgsl) };
+        ShaderModule module = _device.CreateShaderModuleWGSL(new WGPURefText(label), in source)
+            ?? throw new InvalidOperationException($"The GPU could not create the shader module {label}.");
+        var messages = new List<string>();
+        module.GetCompilationInfoSync((_, info) =>
+        {
+            foreach (var m in info) messages.Add($"{m.Type} {m.LineNum}:{m.LinePos} {Encoding.UTF8.GetString(m.Message)}");
+        }, TimeoutNs(WaitTimeout));
+        var descriptor = new ComputePipelineDescriptor
+        {
+            Label = new WGPURefText(label),
+            Compute = new ComputeState { Module = module, EntryPoint = new WGPURefText(entryPoint) },
+        };
+        ComputePipeline? pipeline = _device.CreateComputePipelineSync(in descriptor);
+        (ErrorType error, var errorMessage) = _device.PopErrorScopeSync(TimeoutNs(WaitTimeout));
+        ThrowIfUnusable();
+        if (pipeline is null || error != ErrorType.NoError)
+            throw new InvalidOperationException($"The shader {label} did not compile ({error}: {errorMessage}). {string.Join(" | ", messages)}");
+        return new DawnPipeline(pipeline, pipeline.GetBindGroupLayout(0), sw.Elapsed.TotalMilliseconds);
     }
 
     /// <inheritdoc />
@@ -174,6 +219,7 @@ public sealed class DawnGpuDevice : IGpuDevice
             {
                 var b = (DawnBuffer)bindings[i].Buffer;
                 ulong size = bindings[i].SizeBytes != 0 ? bindings[i].SizeBytes : b.SizeBytes - bindings[i].OffsetBytes;
+                GpuCapacityException.ThrowIfOver(size, Limits.MaxStorageBufferBindingSize, $"Binding {bindings[i].Binding}");
                 entries[i] = new BindGroupEntry { Binding = bindings[i].Binding, Buffer = b.Native, Offset = bindings[i].OffsetBytes, Size = size };
             }
             var groupDescriptor = new BindGroupDescriptor { Layout = p.Layout, Entries = entries };
@@ -232,14 +278,23 @@ public sealed class DawnGpuDevice : IGpuDevice
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Destroys the read-back buffer and the device: destroying the device frees all its GPU memory at once (buffers, pipelines, bind
+    /// groups), where WebGPUSharp 0.5.8's wrappers would otherwise release their handles only when the garbage collector finalises them.
+    /// The device's lost callback then reports <c>Destroyed</c>, which is not a loss. Work recorded and not submitted is dropped.
+    /// </remarks>
     public void Dispose()
     {
         lock (_gate)
         {
             if (_disposed) return;
             _disposed = true;
+            _encoder = null;
             _staging?.Destroy();
-            // The device, queue and instance are released by WebGPUSharp's safe handles; the instance must outlive the device.
+            _staging = null;
+            // a compile that hung may still be inside the device: leave the device to the finaliser rather than destroy it under that call
+            if (!_compileAbandoned) WebGPUMarshal.GetHandle(_device).Destroy();
+            // The instance must outlive the device; WebGPUSharp releases the handles themselves.
             GC.KeepAlive(_instance);
         }
     }
