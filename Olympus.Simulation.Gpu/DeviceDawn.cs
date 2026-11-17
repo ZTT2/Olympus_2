@@ -217,6 +217,21 @@ public sealed class DawnGpuDevice : IGpuDevice
     }
 
     /// <inheritdoc />
+    public void DiscardPending()
+    {
+        lock (_gate) _encoder = null; // never finished: its passes are never submitted
+    }
+
+    /// <summary>True while work is recorded and not yet submitted (for tests).</summary>
+    internal bool HasPendingWork
+    {
+        get
+        {
+            lock (_gate) return _encoder is not null;
+        }
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         lock (_gate)

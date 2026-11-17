@@ -17,7 +17,8 @@ namespace Olympus_2.Services.Simulation;
 /// (the key is the SHA-256 of a stage's inputs, so a file never changes once written). Sinograms and reconstructed volumes
 /// are .osim containers (<see cref="OsimFormat"/>, the volume as slices × rows "views" of one detector row), the detector
 /// and scatter stages' results and the kernel calibration are .ostage files (<see cref="StageResultFormat"/>; the Monte Carlo
-/// scatter is minutes of work, so it survives a restart), an HU calibration is a JSON file; the small derived values with no file
+/// scatter is minutes of work, so it survives a restart), an HU calibration and a GPU set's result's producer
+/// (<see cref="StageProducer"/>, under its own key) are JSON files; the small derived values with no file
 /// form (beam, spectrum, beam-hardening corrections) are kept in a small in-memory cache, at most <see cref="MemoryCapBytes"/>,
 /// least recently used out. A file is written to a temporary name and then renamed, so a reader never
 /// sees half a file; a missing, damaged or unreadable entry is a miss (the stage is computed again) and a damaged file is
@@ -43,6 +44,10 @@ public sealed class DiskStageCache : IStageCache
     /// <summary>Cap of the in-memory part (the derived values with no file form), bytes: 512 MB, our choice (they are a few MB each).</summary>
     public const long MemoryCapBytes = 512L * 1024 * 1024;
     private const string CalibrationExtension = ".hucal.json";
+
+    /// <summary>Where a cached result was made (<see cref="StageProducer"/>): a small JSON file under its own key, beside the result's file.</summary>
+    private const string ProducerExtension = ".producer.json";
+
     private const string SinogramKind = "sinogram";
     private const string VolumeKind = "ct-volume";
 
@@ -118,6 +123,9 @@ public sealed class DiskStageCache : IStageCache
                 break;
             case HuCalibration calibration:
                 Write(PathOf(key, CalibrationExtension), s => JsonSerializer.Serialize(s, calibration, Json));
+                break;
+            case StageProducer producer:
+                Write(PathOf(key, ProducerExtension), s => JsonSerializer.Serialize(s, producer, Json));
                 break;
             case var stage when StageResultFormat.Supports(stage):
                 Write(PathOf(key, StageExtension), s => StageResultFormat.Write(s, stage));
@@ -269,9 +277,12 @@ public sealed class DiskStageCache : IStageCache
     private static object ReadCalibration(Stream stream) =>
         JsonSerializer.Deserialize<HuCalibration>(stream, Json) ?? throw new InvalidDataException("An empty calibration entry.");
 
+    private static object ReadProducer(Stream stream) =>
+        JsonSerializer.Deserialize<StageProducer>(stream, Json) is { Api: not null } producer ? producer : throw new InvalidDataException("An empty producer entry.");
+
     /// <summary>The file forms a key may have on disk, in the order <see cref="TryGet"/> looks for them.</summary>
     private static readonly (string Extension, Func<Stream, object> Read)[] FileForms =
-        [(OsimExtension, ReadOsim), (StageExtension, StageResultFormat.Read), (CalibrationExtension, ReadCalibration)];
+        [(OsimExtension, ReadOsim), (StageExtension, StageResultFormat.Read), (CalibrationExtension, ReadCalibration), (ProducerExtension, ReadProducer)];
 
     // ------------------------------------------------------------------ files
 

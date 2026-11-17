@@ -115,6 +115,68 @@ public class StageBackendFingerprintTests
         using (ComputeCallLog next = ComputeCallLog.Begin()) Assert.Null(next.Ran(op)); // a new stage starts empty
     }
 
+    [Fact]
+    public void A_cpu_call_by_design_never_overrides_the_stages_gpu_calls_and_a_fallback_still_wins()
+    {
+        var op = new FakeGpuBackprojector(Cpu.Backprojector);
+        using (ComputeCallLog log = ComputeCallLog.Begin())
+        {
+            ComputeCallLog.RecordByDesign(op, "cpu");
+            Assert.Equal((ComputeBackend.Cpu, "cpu"), log.Ran(op)); // alone, it is what ran
+            ComputeCallLog.Record(op, ComputeBackend.Gpu, FakeGpuApi);
+            ComputeCallLog.RecordByDesign(op, "cpu");
+            Assert.Equal((ComputeBackend.Gpu, FakeGpuApi), log.Ran(op));
+            ComputeCallLog.Record(op, ComputeBackend.Cpu, "fallback");
+            ComputeCallLog.RecordByDesign(op, "cpu");
+            ComputeCallLog.Record(op, ComputeBackend.Gpu, FakeGpuApi);
+            Assert.Equal((ComputeBackend.Cpu, "fallback"), log.Ran(op));
+        }
+    }
+
+    [Fact]
+    public void A_cache_hit_reports_the_results_producer_not_the_operator_that_asks_for_it()
+    {
+        StageFingerprint Fbp(bool fallBack, IStageCache cache) => Reconstruct(new CtAcquisitionPipeline(Cpu with
+        {
+            Backprojector = new FakeGpuBackprojector(Cpu.Backprojector, fallBack),
+        }, cache).Run(Request(ReconstructionMethod.Fbp), null, Ct));
+
+        // made on the CPU by a GPU set that fell back: a later GPU job's hit (same key) reads CPU
+        var cache = new InMemoryStageCache();
+        StageFingerprint made = Fbp(fallBack: true, cache), hit = Fbp(fallBack: false, cache);
+        Assert.False(made.CacheHit);
+        Assert.True(hit.CacheHit);
+        Assert.Equal(made.CacheKey, hit.CacheKey);
+        Assert.Equal((nameof(ComputeBackend.Cpu), CpuOperator.ManagedApi), (hit.Backend, hit.Api));
+
+        // made on the GPU: a hit reads GPU
+        var onGpu = new InMemoryStageCache();
+        Fbp(fallBack: false, onGpu);
+        StageFingerprint gpuHit = Fbp(fallBack: true, onGpu);
+        Assert.True(gpuHit.CacheHit);
+        Assert.Equal((nameof(ComputeBackend.Gpu), FakeGpuApi), (gpuHit.Backend, gpuHit.Api));
+
+        // a result cached without a producer (an older entry) reads as the operator its key names, as before
+        var old = new NoProducerCache();
+        Fbp(fallBack: true, old);
+        StageFingerprint oldHit = Fbp(fallBack: true, old);
+        Assert.True(oldHit.CacheHit);
+        Assert.Equal((nameof(ComputeBackend.Gpu), FakeGpuApi), (oldHit.Backend, oldHit.Api));
+    }
+
+    /// <summary>A stage cache that keeps no producers (as one filled before they were kept).</summary>
+    private sealed class NoProducerCache : IStageCache
+    {
+        private readonly InMemoryStageCache _inner = new();
+
+        public bool TryGet(string key, out object? value) => _inner.TryGet(key, out value);
+
+        public void Set(string key, object value)
+        {
+            if (value is not StageProducer) _inner.Set(key, value);
+        }
+    }
+
     /// <summary>A GPU twin of the backprojector that computes on its CPU twin and records each call as the GPU's (or as a fallback's).</summary>
     private sealed class FakeGpuBackprojector(IBackprojector cpu, bool fallBack = false) : IBackprojector
     {

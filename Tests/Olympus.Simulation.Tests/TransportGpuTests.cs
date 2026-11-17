@@ -47,6 +47,31 @@ public class TransportGpuTests
         Assert.Equal(0, mismatches);
     }
 
+    /// <summary>
+    /// A scatter cancelled on the GPU leaves nothing in the device's encoder: its runner's buffers are destroyed when it is disposed, and
+    /// a pass of it would go out with the next GPU job's submit, binding destroyed buffers. The next GPU job then runs with the GPU on.
+    /// </summary>
+    [Fact(Explicit = true)]
+    public void A_cancelled_gpu_scatter_leaves_the_GPU_on_for_the_next_job()
+    {
+        GpuDeviceFactory gpu = GpuTestDevice.Require();
+        Scene scene = Scene.Build("water-200@1", TestContext.Current.CancellationToken);
+        var op = new TransportGpu(gpu, new CpuPhotonTransport(0, new MemoryScatterKernelCache()));
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        lock (gpu.Gate)
+        {
+            using TransportGpu.Batches runner = op.Runner(scene.Grid, scene.Views, GpuSeed, scene.Options, scene.AcceptanceGrid);
+            Assert.ThrowsAny<OperationCanceledException>(() => runner.RunBatches(0, 0, 1, cancelled.Token));
+            Assert.False(Assert.IsType<DawnGpuDevice>(gpu.Device).HasPendingWork, "the cancelled scatter left a pass in the encoder");
+        }
+
+        uint[] blocks = op.PhiloxBlocks(new uint[6 * 64]); // the next GPU job: submits, waits and reads back
+        Assert.Equal(4 * 64, blocks.Length);
+        Assert.False(gpu.Device.IsLost, "the device was lost after the cancel");
+        Assert.True(gpu.IsAvailable, "the GPU was turned off: " + gpu.OffReason);
+    }
+
     [Theory(Explicit = true)]
     [InlineData("water-200@1")]
     [InlineData("acr-ct-464@1")]

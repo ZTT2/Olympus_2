@@ -4,8 +4,8 @@ namespace Olympus.Simulation.Gpu.Operators;
 
 /// <summary>
 /// Shared behaviour of the GPU twins: the same name and version as the CPU operator they replace (the same algorithm), the backend and
-/// API for the fingerprint, and the safety net — a call that loses the device turns the GPU off for the session and finishes on the CPU
-/// twin, so the job still completes (plan §2.4). <see cref="Backend"/> is the GPU (the operator's identity in stage keys);
+/// API for the fingerprint, and the safety net — a call that fails on the GPU (a lost device or any other GPU error) turns the GPU off
+/// for the session and finishes on the CPU twin, so the job still completes (plan §2.4). <see cref="Backend"/> is the GPU (the operator's identity in stage keys);
 /// <see cref="LastCallBackend"/> and <see cref="LastCallApi"/> say where the latest call ran (the CPU for a call that fell back or that
 /// the GPU does not cover, and once the GPU is off). Each call is also recorded in the stage's <see cref="ComputeCallLog"/>, which is
 /// what the fingerprint reads, so a stage that fell back mid-job is fingerprinted as CPU and a stage never takes another's call.
@@ -42,8 +42,10 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
     public bool IsPlaceholder => false;
 
     /// <summary>
-    /// Runs <paramref name="onGpu"/> holding the device, or <paramref name="onCpu"/> when the GPU is off; a lost device turns the GPU
-    /// off and the call finishes with <paramref name="onCpu"/>. Cancellation passes through.
+    /// Runs <paramref name="onGpu"/> holding the device, or <paramref name="onCpu"/> when the GPU is off. Any failure drops the work the
+    /// call recorded but did not submit (<see cref="IGpuDevice.DiscardPending"/>), so the next GPU job never submits a pass of this one.
+    /// Cancellation then passes through; any other failure (a lost device, a shader that does not compile, a rejected bind group) turns
+    /// the GPU off for the session with the reason and the call finishes with <paramref name="onCpu"/>.
     /// </summary>
     protected T Run<T>(Func<T> onGpu, Func<T> onCpu)
     {
@@ -53,14 +55,29 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
         try
         {
             T result;
-            lock (Gpu.Gate) result = onGpu();
+            lock (Gpu.Gate)
+            {
+                try
+                {
+                    result = onGpu();
+                }
+                catch
+                {
+                    Gpu.Device.DiscardPending();
+                    throw;
+                }
+            }
             _lastCallOnCpu = false;
             ComputeCallLog.Record(this, ComputeBackend.Gpu, Api);
             return result;
         }
-        catch (GpuDeviceLostException e)
+        catch (OperationCanceledException)
         {
-            Gpu.TurnOff($"{e.Message} ({Name} on the GPU)");
+            throw;
+        }
+        catch (Exception e)
+        {
+            Gpu.TurnOff(e is GpuDeviceLostException ? $"{e.Message} ({Name} on the GPU)" : $"The GPU failed: {e.Message} ({Name} on the GPU)");
             return OnCpu(onCpu);
         }
     }
@@ -71,6 +88,18 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
         ArgumentNullException.ThrowIfNull(onCpu);
         _lastCallOnCpu = true;
         ComputeCallLog.Record(this, ComputeBackend.Cpu, Cpu.Api);
+        return onCpu();
+    }
+
+    /// <summary>
+    /// Runs <paramref name="onCpu"/> on the CPU twin for work that is on the CPU by design (the scatter kernel tables), not a fallback:
+    /// it is recorded so that it does not override the stage's GPU calls (<see cref="ComputeCallLog.RecordByDesign"/>).
+    /// </summary>
+    protected T OnCpuByDesign<T>(Func<T> onCpu)
+    {
+        ArgumentNullException.ThrowIfNull(onCpu);
+        _lastCallOnCpu = true;
+        ComputeCallLog.RecordByDesign(this, Cpu.Api);
         return onCpu();
     }
 }

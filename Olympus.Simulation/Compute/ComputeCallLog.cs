@@ -11,7 +11,7 @@ public sealed class ComputeCallLog : IDisposable
     private static readonly AsyncLocal<ComputeCallLog?> CurrentLog = new();
 
     private readonly ComputeCallLog? _outer;
-    private readonly Dictionary<IComputeOperator, (ComputeBackend Backend, string Api)> _calls = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<IComputeOperator, (ComputeBackend Backend, string Api, bool ByDesign)> _calls = new(ReferenceEqualityComparer.Instance);
     private readonly Lock _gate = new();
 
     private ComputeCallLog(ComputeCallLog? outer) => _outer = outer;
@@ -35,16 +35,28 @@ public sealed class ComputeCallLog : IDisposable
         if (CurrentLog.Value is not { } log) return;
         lock (log._gate)
         {
-            if (log._calls.TryGetValue(op, out var seen) && seen.Backend == ComputeBackend.Cpu) return;
-            log._calls[op] = (backend, api);
+            if (log._calls.TryGetValue(op, out var seen) && seen.Backend == ComputeBackend.Cpu && !seen.ByDesign) return;
+            log._calls[op] = (backend, api, false);
         }
+    }
+
+    /// <summary>
+    /// Records that <paramref name="op"/> made a call that runs on the CPU by design (a GPU twin's kernel tables), not a fallback: it is
+    /// what the stage reads only when the operator made no other call in the log; any other call replaces it.
+    /// </summary>
+    public static void RecordByDesign(IComputeOperator op, string api)
+    {
+        ArgumentNullException.ThrowIfNull(op);
+        ArgumentNullException.ThrowIfNull(api);
+        if (CurrentLog.Value is not { } log) return;
+        lock (log._gate) log._calls.TryAdd(op, (ComputeBackend.Cpu, api, true));
     }
 
     /// <summary>Where <paramref name="op"/>'s calls inside this log ran (CPU if any fell back), or null when it made none or does not record them.</summary>
     public (ComputeBackend Backend, string Api)? Ran(IComputeOperator op)
     {
         ArgumentNullException.ThrowIfNull(op);
-        lock (_gate) return _calls.TryGetValue(op, out var call) ? call : null;
+        lock (_gate) return _calls.TryGetValue(op, out var call) ? (call.Backend, call.Api) : null;
     }
 
     /// <summary>Closes the log and restores the one it was opened in.</summary>

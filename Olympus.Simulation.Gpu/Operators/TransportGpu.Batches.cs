@@ -182,6 +182,9 @@ public sealed partial class TransportGpu
             IGpuPipeline main = _op.MainPipeline(), clear = _op.ClearPipeline();
             for (int g0 = 0; g0 < jobs.Count; g0 += _groupJobs)
             {
+                // cancellation is checked only while nothing is recorded: a pass left in the device's encoder would go out with the next
+                // GPU job's submit, binding these buffers after they are destroyed
+                ct.ThrowIfCancellationRequested();
                 int n = Math.Min(_groupJobs, jobs.Count - g0);
                 var list = new uint[n * 2];
                 for (int j = 0; j < n; j++) { list[2 * j] = (uint)jobs[g0 + j].View; list[2 * j + 1] = (uint)jobs[g0 + j].Batch; }
@@ -193,7 +196,7 @@ public sealed partial class TransportGpu
                 _params[ParamGroupJobs] = (uint)n;
                 for (int s0 = 0; s0 < n;)
                 {
-                    ct.ThrowIfCancellationRequested();
+                    if (s0 > 0) ct.ThrowIfCancellationRequested(); // after a WaitIdle: the encoder is empty (the first submit carries the clear)
                     int count = (int)Math.Clamp(Math.Round(_op._jobsPerSubmit), 1, n - s0);
                     _params[ParamJobStart] = (uint)s0;
                     _params[ParamJobCount] = (uint)count;

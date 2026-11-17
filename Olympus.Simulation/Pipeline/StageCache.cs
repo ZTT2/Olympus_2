@@ -92,6 +92,17 @@ public sealed class InMemoryStageCache : IStageCache
     }
 }
 
+/// <summary>
+/// Where a cached stage result was made (its fingerprint's back end and API), kept in the stage cache beside the result under
+/// <see cref="KeyFor"/> (the stage key itself is unchanged), so a cache hit reports the producer, not the operator that asks for it: a
+/// result a GPU set made on the CPU after a fallback stays CPU. A result cached without one reads as before (the operator the key names).
+/// </summary>
+public sealed record StageProducer(Compute.ComputeBackend Backend, string Api)
+{
+    /// <summary>The cache key of the producer of the result cached under <paramref name="stageKey"/>.</summary>
+    public static string KeyFor(string stageKey) => StageKey.Sha256("producer\n" + stageKey);
+}
+
 /// <summary>Estimated memory of a stage cache entry, bytes: the arrays of the known results, a nominal size for the small derived values.</summary>
 public static class StageResultSize
 {
@@ -106,7 +117,7 @@ public static class StageResultSize
         ScatterStageResult r => Bytes(r.Signal) + r.Rotations.Sum(x => Estimate(x.Estimate)),
         Physics.Ct.CtImageVolume v => v.Hu.LongLength * sizeof(float),
         Physics.Ct.HuCalibration or ScatterKernelCalibration or Physics.Ct.ReconKernels.KernelCalibration or Physics.Ct.ReconKernels.KernelCalibrationState
-            or Physics.Ct.IrWaterCheckResult => 1024,
+            or Physics.Ct.IrWaterCheckResult or StageProducer => 1024,
         _ => OtherBytes,
     };
 

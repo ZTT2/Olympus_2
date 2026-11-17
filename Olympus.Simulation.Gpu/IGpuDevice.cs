@@ -76,4 +76,10 @@ public interface IGpuDevice : IDisposable
 
     /// <summary>Submits the recorded work and blocks until the queue has finished it.</summary>
     void WaitIdle();
+
+    /// <summary>
+    /// Drops the recorded work without submitting it (a call that failed or was cancelled part-way: its passes may bind buffers it has
+    /// since destroyed). Never throws, also after a device loss.
+    /// </summary>
+    void DiscardPending();
 }

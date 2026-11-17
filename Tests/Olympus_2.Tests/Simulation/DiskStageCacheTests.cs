@@ -53,6 +53,18 @@ public sealed class DiskStageCacheTests : IDisposable
     }
 
     [Fact]
+    public void A_results_producer_is_a_file_that_a_new_cache_reads_back()
+    {
+        var key = StageProducer.KeyFor(Key("scatter"));
+        var producer = new StageProducer(Olympus.Simulation.Compute.ComputeBackend.Cpu, "managed .NET");
+        new DiskStageCache(_folder).Set(key, producer);
+        Assert.Single(Directory.GetFiles(_folder, "*.producer.json"));
+
+        Assert.True(new DiskStageCache(_folder).TryGet(key, out var read));   // survives a restart, like the result it describes
+        Assert.Equal(producer, read);
+    }
+
+    [Fact]
     public void A_damaged_entry_is_a_miss_and_is_removed_so_the_stage_is_computed_again()
     {
         var cache = new DiskStageCache(_folder);

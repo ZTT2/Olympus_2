@@ -53,9 +53,12 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
     }
 
     /// <inheritdoc />
-    /// <remarks>Kernel tables are generated on the CPU twin (a cached, one-off Monte Carlo per unit and field).</remarks>
+    /// <remarks>
+    /// Kernel tables are generated on the CPU twin (a cached, one-off Monte Carlo per unit and field): by design, not a fallback, so the
+    /// call does not make a scatter stage whose Monte Carlo ran on the GPU read CPU.
+    /// </remarks>
     public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken cancellationToken) =>
-        OnCpu(() => Cpu.KernelTable(spec, progress, cancellationToken));
+        OnCpuByDesign(() => Cpu.KernelTable(spec, progress, cancellationToken));
 
     /// <summary>
     /// A runner of the GPU transport for <paramref name="views"/> (one CT scatter run's sparse views; their grid is <paramref name="grid"/>),

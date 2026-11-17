@@ -192,6 +192,10 @@ public sealed class ComputeSetupTests : IDisposable
 
         public void WaitIdle() => Use<bool>();
 
+        public void DiscardPending()
+        {
+        }
+
         public void Dispose()
         {
         }

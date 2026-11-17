@@ -130,7 +130,11 @@ public sealed partial class CtAcquisitionPipeline
             bool hit = _owner._cache.TryGet(key, out object? value) && value is T;
             (ComputeBackend Backend, string Api)? ran = null;
             T result;
-            if (hit) result = (T)value!;
+            if (hit)
+            {
+                result = (T)value!;
+                if (_owner._cache.TryGet(StageProducer.KeyFor(key), out object? producer) && producer is StageProducer p) ran = (p.Backend, p.Api);
+            }
             else
             {
                 // only the calls made inside this stage count, never the operator's latest call of another stage, job or run
@@ -142,11 +146,13 @@ public sealed partial class CtAcquisitionPipeline
                 _owner._cache.Set(key, result);
             }
             // a CPU engine is CPU; a computed stage records where its operator's calls ran (a GPU twin that fell back mid-job ran on the
-            // CPU; no recorded call: the operator's own back end for a CPU operator, else the pipeline's managed CPU code); a cache hit
-            // records the operator the key names
+            // CPU; no recorded call: the operator's own back end for a CPU operator, else the pipeline's managed CPU code) and keeps it
+            // beside the result; a cache hit records that producer, or the operator the key names for a result cached without one
             (ComputeBackend backend, string api) = cpuEngine ? (ComputeBackend.Cpu, CpuOperator.ManagedApi)
-                : hit ? (op.Backend, op.Api)
+                : hit ? ran ?? (op.Backend, op.Api)
                 : ran ?? (op.Backend == ComputeBackend.Cpu ? (op.Backend, op.Api) : (ComputeBackend.Cpu, CpuOperator.ManagedApi));
+            // (a CPU operator's result is always its own: no producer is kept)
+            if (!hit && !cpuEngine && op.Backend != ComputeBackend.Cpu) _owner._cache.Set(StageProducer.KeyFor(key), new StageProducer(backend, api));
             _stages.Add(new StageFingerprint(StageNames[index], backend.ToString(), api, op.Name, op.Version, op.IsPlaceholder, key, hit, false));
             Report(index, 1.0);
             return result;

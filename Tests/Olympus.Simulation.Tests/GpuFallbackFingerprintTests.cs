@@ -54,10 +54,98 @@ public class GpuFallbackFingerprintTests
         Assert.Equal(ComputeBackend.Cpu, operators.PhotonTransport.LastCallBackend);
     }
 
+    [Fact]
+    public void Any_GPU_error_falls_back_to_the_CPU_turns_the_GPU_off_and_is_fingerprinted_as_CPU()
+    {
+        var device = new LosingDevice();
+        using var gpu = new GpuDeviceFactory(device);
+        var transportCpu = new FakeTransport();
+        var twin = new TwinTransport(gpu, transportCpu, new InvalidOperationException("The GPU rejected a bind group."));
+
+        SimulationFingerprint f = new CtAcquisitionPipeline(CpuSet(twin)).Run(SmallJob(7), cancellationToken: TestContext.Current.CancellationToken).Fingerprint;
+
+        Assert.Equal(1, transportCpu.Calls); // the scatter stage finished on the CPU twin instead of failing the job
+        Assert.Equal(1, device.Discards); // the failed call's recorded work was dropped
+        Assert.False(gpu.IsAvailable);
+        Assert.Contains("rejected a bind group", gpu.OffReason);
+        StageFingerprint scatter = f.Stages.Single(s => s.Stage == "scatter");
+        Assert.Equal((nameof(ComputeBackend.Cpu), transportCpu.Api), (scatter.Backend, scatter.Api));
+    }
+
+    [Fact]
+    public void A_cancelled_GPU_call_drops_its_recorded_work_and_leaves_the_GPU_on()
+    {
+        var device = new LosingDevice();
+        using var gpu = new GpuDeviceFactory(device);
+        var transportCpu = new FakeTransport();
+        var twin = new TwinTransport(gpu, transportCpu, new OperationCanceledException());
+
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            new CtAcquisitionPipeline(CpuSet(twin)).Run(SmallJob(7), cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, device.Discards);
+        Assert.Equal(0, transportCpu.Calls); // no fallback: cancellation passes through
+        Assert.True(gpu.IsAvailable, gpu.OffReason);
+    }
+
+    [Fact]
+    public void A_kernel_table_made_on_the_CPU_by_design_does_not_make_a_GPU_scatter_stage_read_CPU()
+    {
+        var device = new LosingDevice();
+        using var gpu = new GpuDeviceFactory(device);
+        var twin = new TwinTransport(gpu, new FakeTransport());
+        var pipeline = new CtAcquisitionPipeline(CpuSet(twin));
+        CtAcquisitionRequest Smoothed(ulong seed) =>
+            SmallJob(seed, Small with { ScatterOptions = new CtScatterOptions { SparseViews = 4, RatioSmoothing = true } });
+        pipeline.Run(Smoothed(7), cancellationToken: TestContext.Current.CancellationToken);
+        int tables = twin.KernelTables;
+
+        // a new seed: the kernel calibration is a cache hit, so the scatter stage asks for its kernel table itself (on the CPU) and runs
+        // its Monte Carlo on the GPU
+        SimulationFingerprint f = pipeline.Run(Smoothed(8), cancellationToken: TestContext.Current.CancellationToken).Fingerprint;
+        Assert.True(f.Stages.Single(s => s.Stage == "calibrate scatter correction").CacheHit);
+        Assert.True(twin.KernelTables > tables, "the scatter stage made a kernel-table call");
+        StageFingerprint scatter = f.Stages.Single(s => s.Stage == "scatter");
+        Assert.False(scatter.CacheHit);
+        Assert.Equal((nameof(ComputeBackend.Gpu), twin.Api), (scatter.Backend, scatter.Api));
+    }
+
+    private static OperatorSet CpuSet(IPhotonTransport transport) =>
+        ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 1)) with { ForwardProjector = new FakeProjector(), PhotonTransport = transport };
+
+    private static CtAcquisitionRequest SmallJob(ulong seed, SimulationRecipe? recipe = null) => new()
+    {
+        Phantom = BuiltInDefinitions.Phantoms.Get("water-200@1"), Unit = Unit, Kv = 120, MAs = 100, Recipe = recipe ?? Small, Seed = seed,
+    };
+
+    /// <summary>
+    /// A GPU twin of the fake transport: its Monte Carlo "runs on the GPU" (the CPU fake, recorded as the GPU's, or <paramref name="gpuFailure"/>
+    /// thrown) through <see cref="GpuOperator{TCpu}"/>'s Run, and its kernel tables are CPU by design, as <see cref="TransportGpu"/>'s.
+    /// </summary>
+    private sealed class TwinTransport(GpuDeviceFactory gpu, FakeTransport cpu, Exception? gpuFailure = null) : GpuOperator<FakeTransport>(gpu, cpu), IPhotonTransport
+    {
+        private int _kernelTables;
+
+        public int KernelTables => Volatile.Read(ref _kernelTables);
+
+        public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken ct) =>
+            Run(() => gpuFailure is null ? PipelineScatterTests.FakeEstimate(request, 0.1) : throw gpuFailure, () => Cpu.Estimate(request, progress, ct));
+
+        public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken ct)
+        {
+            Interlocked.Increment(ref _kernelTables);
+            return OnCpuByDesign(() => Cpu.KernelTable(spec, progress, ct));
+        }
+    }
+
     /// <summary>A GPU whose buffers, uploads and pipelines work, and that is lost at the first dispatch (every call after it throws).</summary>
     private sealed class LosingDevice : IGpuDevice
     {
         public int Dispatches { get; private set; }
+
+        public int Discards { get; private set; }
+
+        public void DiscardPending() => Discards++;
 
         public GpuAdapterInfo Adapter { get; } = new("Fake GPU 9000", "Fake", "Fake vendor", "Fake driver 1.0", "Fake WebGPU", false);
 
