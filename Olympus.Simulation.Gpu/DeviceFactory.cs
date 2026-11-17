@@ -52,7 +52,8 @@ public sealed class GpuDeviceFactory : IGpuDeviceFactory, IDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// The twins that are at least 8× their CPU operator on the reference job (plan rule, Phase 7): the analytic projector (its scene from
+    /// The twins that are faster than their CPU operator in a Release build (the user's rule, 2026-11-16: a GPU operator ships if it is
+    /// faster at all; timings compare only in Release, architecture D112): the analytic projector (its scene from
     /// <see cref="RayCastScene.Of"/>), the Monte Carlo transport, the backprojector and OS-SART.
     /// </remarks>
     public OperatorSet Operators(OperatorSet cpu)

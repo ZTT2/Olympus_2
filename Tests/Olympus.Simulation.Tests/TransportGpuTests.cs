@@ -134,7 +134,7 @@ public class TransportGpuTests
     }
 
     /// <summary>
-    /// The reference job's scatter stage on the GPU alone (the CPU job takes about 25 minutes: its time comes from the test above), with
+    /// The reference job's scatter stage on the GPU alone (the CPU job takes about 4 minutes in Release: its time comes from the test above), with
     /// the GPU projector and backprojector to shorten the other stages; the kernel tables are kept in %TEMP% between runs.
     /// </summary>
     [Fact(Explicit = true)]
