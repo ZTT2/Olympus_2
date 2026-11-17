@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Physics.Ct;
 using static Olympus.Simulation.Gpu.Operators.ParallelJosephProjectorGpu;
@@ -9,7 +10,10 @@ namespace Olympus.Simulation.Gpu.Operators;
 /// (OS-SART's own matched Joseph pair; the FBP backprojector is pixel-driven and not its transpose, so it is not reused). The same
 /// subsets (<see cref="OsSart.SubsetOrder"/>), row sums A·1 and per-subset column sums Aₛᵀ·1 with the same floors, the update
 /// x ← x + λ·Aₛᵀ((b − Aₛx)/R)/Cₛ with the optional clamp, and the smoothed-TV steps after every iteration; all slices of a slab at once.
-/// The sums are computed on the GPU; the image starts at 0.
+/// The sums are computed on the GPU; the image starts at 0. Each subset (and each iteration's TV steps) is one submit that is waited for,
+/// and slabs are sized by measured time: the first slab is one slice, each later one as many slices as fit
+/// <see cref="TargetSubmitMs"/> per submit (growing at most <see cref="MaxSlabGrowth"/>-fold), within the memory limit. Slices are
+/// independent, so the slab sizes never change the image.
 /// </summary>
 public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : GpuOperator<IOsSartReconstructor>(gpu, cpu), IOsSartReconstructor
 {
@@ -21,6 +25,21 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
 
     /// <summary>Share of the progress that the iterations take (OsSart reports 0.95 over its subsets, then 1).</summary>
     private const double IterationShare = 0.95;
+
+    /// <summary>
+    /// The submit length the slab sizing aims at, ms: well under the plan's 50 ms ceiling (§2.4) and the 2 s Windows display-driver
+    /// timeout, as for the transport (TransportGpu.Batches).
+    /// </summary>
+    public const double TargetSubmitMs = 30.0;
+
+    /// <summary>Largest growth of the slab from one slab to the next.</summary>
+    public const int MaxSlabGrowth = 4;
+
+    /// <summary>The longest submit of the last reconstruction, ms (one subset of a slab, or its TV steps).</summary>
+    public double LastLongestSubmitMs { get; private set; }
+
+    /// <summary>The slab sizes (slices) of the last reconstruction, in order.</summary>
+    public IReadOnlyList<int> LastSlabs { get; private set; } = [];
 
     /// <inheritdoc />
     public float[] Reconstruct(ParallelSinogram data, ReconstructionGrid grid, OsSartSettings settings, IProgress<double>? progress, CancellationToken cancellationToken)
@@ -49,6 +68,8 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
         IGpuDevice device = Gpu.Device;
         int m = grid.Matrix, pixels = m * m, views = data.Views, bins = data.Bins, slices = data.RowZMm.Count;
         int subsets = Math.Min(settings.Subsets, views), slab = SlabSlices(data, grid, settings);
+        LastLongestSubmitMs = 0;
+        var slabs = new List<int>();
         int[] order = OsSart.SubsetOrder(subsets);
         // the view lists: all views, then each subset's (views ≡ order[k] mod subsets, in increasing order)
         var lists = new List<uint>(Enumerable.Range(0, views).Select(v => (uint)v));
@@ -76,6 +97,7 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
         device.Upload<float>(x, ones.AsSpan(0, pixels));
         uint[] p = projector.Params(views, 1);
         projector.Run("forward", p, [new GpuBinding(2, x), new GpuBinding(3, rowSum), new GpuBinding(7, list)], GroupsOf(bins, 64), (uint)views, 1);
+        device.WaitIdle();
         device.Upload<float>(q, ones.AsSpan(0, longest * bins));
         for (int k = 0; k < subsets; k++)
         {
@@ -83,6 +105,7 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
             p[PListOffset] = (uint)offsets[k];
             p[POutOffset] = (uint)(k * pixels);
             projector.Run("back", p, [new GpuBinding(2, colSum), new GpuBinding(3, q), new GpuBinding(7, list)], GroupsOf(m, 16), GroupsOf(m, 16), 1);
+            device.WaitIdle(); // one subset per submit
         }
         var sums = new float[Math.Max((long)views * bins, (long)subsets * pixels)];
         device.Download<float>(rowSum, sums.AsSpan(0, views * bins));
@@ -94,16 +117,21 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
         var image = new float[(long)slices * pixels];
         long totalSteps = (long)slices * settings.Iterations * subsets, done = 0;
         var zeros = new float[slab * pixels];
-        for (int s0 = 0; s0 < slices; s0 += slab)
+        var sw = new Stopwatch();
+        int next = 1;
+        for (int s0 = 0; s0 < slices;)
         {
-            int n = Math.Min(slab, slices - s0);
+            int n = Math.Min(next, slices - s0);
+            slabs.Add(n);
+            double longestMs = 0;
             device.Upload<float>(b, data.Values.AsSpan((int)data.Index(s0, 0, 0), n * views * bins));
             device.Upload<float>(x, zeros.AsSpan(0, n * pixels));
             for (int it = 0; it < settings.Iterations; it++)
             {
                 for (int k = 0; k < subsets; k++)
                 {
-                    ct.ThrowIfCancellationRequested();
+                    ct.ThrowIfCancellationRequested(); // after a WaitIdle: nothing is recorded (the first subset's submit carries the uploads)
+                    sw.Restart();
                     p = projector.Params(lengths[k], n);
                     p[PListOffset] = (uint)offsets[k];
                     p[PRowFloor] = Bits(rowFloor);
@@ -115,16 +143,38 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
                     p[PNonNeg] = settings.NonNegative ? 1u : 0u;
                     projector.Run("update", p, [new GpuBinding(2, x), new GpuBinding(3, q), new GpuBinding(6, colSum), new GpuBinding(7, list)],
                         GroupsOf(m, 16), GroupsOf(m, 16), (uint)n);
+                    device.WaitIdle();
+                    longestMs = Math.Max(longestMs, sw.Elapsed.TotalMilliseconds);
                     done += n;
                 }
-                if (settings.TvWeight > 0.0) SmoothTv(projector, settings, x, q, n);
-                device.WaitIdle();
+                if (settings.TvWeight > 0.0)
+                {
+                    sw.Restart();
+                    SmoothTv(projector, settings, x, q, n);
+                    device.WaitIdle();
+                    longestMs = Math.Max(longestMs, sw.Elapsed.TotalMilliseconds);
+                }
                 progress?.Report((double)done / totalSteps * IterationShare);
             }
             device.Download<float>(x, image.AsSpan(s0 * pixels, n * pixels));
+            LastLongestSubmitMs = Math.Max(LastLongestSubmitMs, longestMs);
+            s0 += n;
+            next = NextSlab(n, longestMs, slab);
         }
+        LastSlabs = slabs;
         progress?.Report(1.0);
         return image;
+    }
+
+    /// <summary>
+    /// The next slab's slices from this one's (<paramref name="slices"/>) longest submit: as many as fit <see cref="TargetSubmitMs"/> at
+    /// the measured time per slice, at most <see cref="MaxSlabGrowth"/> times this slab and <paramref name="memoryLimit"/>, at least 1.
+    /// </summary>
+    internal static int NextSlab(int slices, double longestMs, int memoryLimit)
+    {
+        double perSlice = Math.Max(longestMs, 0.01) / slices;
+        double fit = Math.Floor(TargetSubmitMs / perSlice);
+        return (int)Math.Clamp(fit, 1, Math.Min((long)slices * MaxSlabGrowth, memoryLimit));
     }
 
     /// <summary>TotalVariation.Smooth's steps on every slice of the slab (gradient, then divergence step), then the optional clamp.</summary>

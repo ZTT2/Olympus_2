@@ -152,6 +152,7 @@ public sealed partial class StudyScreenViewModel
         SimulationJobs.Changed += OnJobsChanged;
         SimulationJobs.Completed += OnJobEnded;
         SimulationJobs.Failed += OnJobFailed;
+        ComputeSetup.Changed += OnComputeChanged;
     }
 
     private void UnsubscribeJobs()
@@ -161,9 +162,23 @@ public sealed partial class StudyScreenViewModel
         SimulationJobs.Changed -= OnJobsChanged;
         SimulationJobs.Completed -= OnJobEnded;
         SimulationJobs.Failed -= OnJobFailed;
+        ComputeSetup.Changed -= OnComputeChanged;
     }
 
     private void OnJobsChanged() => Dispatcher.UIThread.Post(RefreshJob);
+
+    /// <summary>
+    /// The compute choice or the GPU's state changed (Settings, a probe, a lost GPU; raised on any thread): the estimate names where the
+    /// job runs. The posted refresh holds the screen weakly: a change raised just as the page is left must not keep the screen alive.
+    /// </summary>
+    private void OnComputeChanged()
+    {
+        var screen = new WeakReference<StudyScreenViewModel>(this);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (screen.TryGetTarget(out var s)) s.RefreshEstimate();
+        });
+    }
 
     private void OnJobEnded(SimulationJobInfo info) => Dispatcher.UIThread.Post(() => AfterJob(info));
 

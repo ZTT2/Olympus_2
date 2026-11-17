@@ -1,17 +1,23 @@
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Gpu;
 using Olympus.Simulation.Physics.Ct;
+using Olympus_2.Data;
 using Olympus_2.Services;
 using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.Simulation;
 
 /// <summary>
 /// Step 7.1: the lazy GPU probe behind Settings › Compute and the acquisitions, through the <see cref="ComputeSetup.Probe"/> seam with
 /// fake devices — Auto with and without a GPU, CPU only, the crash sentinel, a hung and a failing probe, Try the GPU Again, and a device
-/// lost mid-job (the job finishes on the CPU, the GPU turns off for the session with a notice).
+/// lost mid-job (the job finishes on the CPU, the GPU turns off for the session with a notice). In the "Compute setup" collection with the
+/// tests that read the compute state, because <see cref="ComputeSetup"/> is the session's (static) state.
 /// </summary>
+[Collection(ComputeSetupCollection.Name)]
 public sealed class ComputeSetupTests : IDisposable
 {
     private readonly string _folder = Path.Combine(TestEnvironment.Root, "compute-" + Guid.NewGuid().ToString("N"));
@@ -98,6 +104,43 @@ public sealed class ComputeSetupTests : IDisposable
     }
 
     [Fact]
+    public async Task Choosing_CPU_only_closes_the_GPU_and_Auto_opens_it_again()
+    {
+        var first = new FakeGpuDevice();
+        ComputeSetup.UseForTests(_folder, Counting(() => _probes == 1 ? first : new FakeGpuDevice()));
+        await ComputeSetup.StartProbe();
+        Assert.Equal(GpuState.Ready, ComputeSetup.State);
+
+        ComputeSetup.SetPolicy(ComputePolicy.CpuOnly);
+
+        Assert.Equal(1, first.Disposals); // its memory is freed at once (no job holds it)
+        Assert.Equal(GpuState.NotChecked, ComputeSetup.State);
+        Assert.Equal(ComputeSetup.CpuOnlyStatus, ComputeSetup.StatusText);
+        Assert.Equal(ComputeBackend.Cpu, ComputeResolver.Resolve(ComputeSetup.Options()).Backprojector.Backend);
+
+        ComputeSetup.SetPolicy(ComputePolicy.Auto);
+        await ComputeSetup.StartProbe();
+
+        Assert.Equal(2, _probes);
+        Assert.Equal(GpuState.Ready, ComputeSetup.State);
+    }
+
+    [Fact]
+    public async Task A_sentinel_left_by_an_operators_first_GPU_run_names_it()
+    {
+        // written by an earlier Olympus (another process) that crashed during that run
+        File.WriteAllText(DeviceProbe.RunSentinelPath(Sentinel),
+            $"2026-11-17T10:00:00.0000000Z\nGPU run of fbp-backprojector (its first this session)\n{Environment.ProcessId + 1}");
+        ComputeSetup.UseForTests(_folder, Counting(() => new FakeGpuDevice()));
+
+        await ComputeSetup.StartProbe();
+
+        Assert.Equal(0, _probes);
+        Assert.Equal(GpuState.Unavailable, ComputeSetup.State);
+        Assert.StartsWith("The last GPU run of fbp-backprojector (its first this session) did not finish", ComputeSetup.StatusText);
+    }
+
+    [Fact]
     public async Task A_hung_probe_times_out_and_leaves_the_sentinel()
     {
         using var release = new ManualResetEventSlim();
@@ -157,6 +200,70 @@ public sealed class ComputeSetupTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Settings_Compute_follows_a_GPU_lost_by_a_running_job_while_the_page_is_open()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var signedIn = GlobalConfig.currentUser;
+        GlobalConfig.currentUser = Models.UserManager.GetUsers().First(u => u.Username == "Admin"); // Settings › Compute is for physicists and administrators
+        ComputeSetup.UseForTests(_folder, () => new FakeGpuDevice { LoseOnFirstUse = true });
+        using var settings = new SettingsViewModel();
+        try
+        {
+            await settings.ComputeProbeTask;
+            Assert.Equal("GPU: Fake GPU 9000 (Fake)", settings.GpuStatusText);
+            Assert.False(settings.CanTryGpuAgain);
+
+            // a job on another thread loses the GPU: the open page shows it without being reopened
+            await Task.Run(() => ComputeResolver.Resolve(ComputeSetup.Options()).Backprojector.Backproject(SmallFilteredSinogram(),
+                new ReconstructionGrid(16, 2.0), null, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains("fake device reset", settings.GpuStatusText);
+            Assert.True(settings.CanTryGpuAgain);
+
+            settings.Dispose(); // the page was left: it stops following
+            ComputeSetup.SetPolicy(ComputePolicy.CpuOnly);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("fake device reset", settings.GpuStatusText);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = signedIn;
+        }
+    }
+
+    [Fact]
+    public async Task CPU_only_and_back_to_Auto_keeps_a_GPU_that_was_turned_off_off_until_the_user_tries_again()
+    {
+        ComputeSetup.UseForTests(_folder, Counting(() => new FakeGpuDevice { LoseOnFirstUse = true }));
+        ComputeResolver.Resolve(ComputeSetup.Options()).Backprojector.Backproject(SmallFilteredSinogram(), new ReconstructionGrid(16, 2.0), null,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(GpuState.TurnedOff, ComputeSetup.State);
+
+        ComputeSetup.SetPolicy(ComputePolicy.CpuOnly);
+        await ComputeSetup.StartProbe(); // CPU only never probes
+        ComputeSetup.SetPolicy(ComputePolicy.Auto);
+        await ComputeSetup.StartProbe();
+
+        Assert.Equal(1, _probes);
+        Assert.Equal(GpuState.TurnedOff, ComputeSetup.State);
+        Assert.Contains("fake device reset", ComputeSetup.StatusText);
+
+        await ComputeSetup.TryAgain(); // only the user's Try the GPU Again checks it again
+        Assert.Equal(2, _probes);
+        Assert.Equal(GpuState.Ready, ComputeSetup.State);
+    }
+
+    [Theory]
+    [InlineData(ComputePolicy.Auto, GpuState.Ready, "GPU · Fake GPU 9000 (Fake) + CPU · 16 threads")]
+    [InlineData(ComputePolicy.Auto, GpuState.NotChecked, "CPU · 16 threads")]
+    [InlineData(ComputePolicy.Auto, GpuState.TurnedOff, "CPU · 16 threads")]
+    [InlineData(ComputePolicy.CpuOnly, GpuState.Ready, "CPU · 16 threads")]
+    public void The_estimate_names_the_GPU_only_when_acquisitions_will_use_it(ComputePolicy policy, GpuState state, string expected) =>
+        Assert.Equal(expected, SimulationEstimates.ComputeText(policy, state, "Fake GPU 9000 (Fake)", 16));
+
     /// <summary>Two views of a four-bin ramp in one slice (values are arbitrary: the test compares backprojections).</summary>
     private static ParallelSinogram SmallFilteredSinogram()
     {
@@ -171,6 +278,8 @@ public sealed class ComputeSetupTests : IDisposable
         private bool _lost;
 
         public bool LoseOnFirstUse { get; init; }
+
+        public int Disposals { get; private set; }
 
         public GpuAdapterInfo Adapter { get; } = new("Fake GPU 9000", "Fake", "Fake vendor", "Fake driver 1.0", "Fake WebGPU", false);
 
@@ -196,9 +305,7 @@ public sealed class ComputeSetupTests : IDisposable
         {
         }
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() => Disposals++;
 
         private T Use<T>()
         {
@@ -210,4 +317,11 @@ public sealed class ComputeSetupTests : IDisposable
             throw new NotSupportedException("The fake GPU computes nothing.");
         }
     }
+}
+
+/// <summary>Tests that change or read <see cref="ComputeSetup"/>, the session's static compute state, run one at a time.</summary>
+[CollectionDefinition(Name)]
+public sealed class ComputeSetupCollection
+{
+    public const string Name = "Compute setup";
 }

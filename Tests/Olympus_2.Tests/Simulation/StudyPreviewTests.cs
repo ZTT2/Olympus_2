@@ -15,6 +15,7 @@ namespace Olympus_2.Tests.Simulation;
 /// Step 6.5b: Preview Image (the shared preview pane, never stored; again 600 ms after a change with Auto Preview; paused while an
 /// acquisition uses the CPU) and the set-up estimate (time, raw data, compute, instant CTDIvol from the unit's cached table).
 /// </summary>
+[Collection(ComputeSetupCollection.Name)]
 public class StudyPreviewTests
 {
     /// <summary>Pumps the UI thread (with real time passing, for the timers) until <paramref name="done"/> holds.</summary>

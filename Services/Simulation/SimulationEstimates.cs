@@ -160,9 +160,19 @@ public static class SimulationEstimates
         return (long)request.Recipe.Views * request.ReconstructedSlicesZMm.Count * SubSlicesOf(request) * channels * sizeof(float);
     }
 
-    /// <summary>Where acquisitions run today: the CPU with all its threads (GPU operators arrive in Phase 7).</summary>
-    public static string ComputeText() =>
-        string.Create(CultureInfo.CurrentCulture, $"CPU · {Environment.ProcessorCount} threads");
+    /// <summary>
+    /// Where acquisitions run on this computer: "GPU · NVIDIA GeForce RTX 5080 (D3D12) + CPU · 16 threads" while Auto has a working GPU
+    /// (the GPU stages and the CPU's), otherwise "CPU · 16 threads". The time estimate stays the CPU benchmark's, so with a GPU it is an
+    /// upper bound; the job strip's time left switches to the measured rate once the job runs.
+    /// </summary>
+    public static string ComputeText() => ComputeText(ComputeSetup.Policy, ComputeSetup.State, ComputeSetup.StatusText, Environment.ProcessorCount);
+
+    /// <summary><see cref="ComputeText()"/> for the given choice and GPU state (pure, for tests).</summary>
+    public static string ComputeText(ComputePolicy policy, GpuState state, string adapter, int threads)
+    {
+        string cpu = string.Create(CultureInfo.CurrentCulture, $"CPU · {threads} threads");
+        return policy == ComputePolicy.Auto && state == GpuState.Ready ? $"GPU · {adapter} + {cpu}" : cpu;
+    }
 
     /// <summary>"about 3 min", "about 40 s", "under 5 s".</summary>
     public static string DurationText(double seconds)

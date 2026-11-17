@@ -385,7 +385,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### CHG-010 · Simulation: finish the 2.6.1 build
 - Kind: CHG
-- Status: in-progress
+- Status: fixed (82ada10)
 - Priority: P2
 - Area: Simulation
 - Where: Simulation page (2.6.0 is on master; 2.6.1 is the follow-up release)
@@ -393,10 +393,10 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: Finish the current 2.6.1 build for the simulation.
 - Repro: n/a
 - Evidence: project doc `claude/olympus-2.6.1-followups.md` (GPU robustness, multi-slab parity tests, Realistic ACR study on GPU, Release-only timing guard, THIRD-PARTY-NOTICES for Dawn, CPU scatter running views concurrently, three flaky tests)
-- Acceptance:
+- Acceptance: Every item of the follow-ups list is done and tested on the RTX 5080 (GPU tier) and in the default suite; full build with warnings as errors and the full suite green twice.
 - Size: large
 - Depends:
-- Notes: ASK: is 2.6.1 exactly that follow-ups list, or is more in it? The Mac (Metal) parity run is the user's to do.
+- Notes: DECIDED (2026-11-17): 2.6.1 is the follow-ups list ("get started on chg-010"). DONE on branch `claude/simulation-2.6.1` (version 2.6.1, architecture D113–D114): first-run crash sentinel per GPU operator (own file, ignored while this process runs it); jobs too big for the GPU run on the CPU and leave it on; CPU only closes the GPU and frees its memory; 30 s shader-compile timeout; OS-SART waits per subset with time-sized slabs; transport block crossing at voxel sizes f32 cannot represent (2,841 dropped photons at 2.2 mm and 5,392 at 1.7 mm before, 0 after; GPU/CPU scatter 1.003); Settings › Compute and the set-up estimate follow the GPU's state; CPU scatter runs views in parallel (bit-identical); tests for multi-slab projector, backprojector and OS-SART, the projector through `RayCastScene.Of`, the Realistic ACR study with GPU transport against the Phase 5 targets, a Release-only timing guard; THIRD-PARTY-NOTICES for Dawn chromium/6544, Abseil, SPIRV-Tools, SPIRV-Headers and Vulkan-Headers; the three flaky tests fixed at their cause. LEFT for the user: Mac (Metal) parity and the published osx-arm64 `.app` running a GPU study.
 
 ### ADD-011 · Simulation: X-ray, MRI and ultrasound
 - Kind: ADD

@@ -110,6 +110,101 @@ public class GpuFallbackFingerprintTests
         Assert.Equal((nameof(ComputeBackend.Gpu), twin.Api), (scatter.Backend, scatter.Api));
     }
 
+    [Fact]
+    public void A_job_too_big_for_the_GPU_runs_on_the_CPU_and_leaves_the_GPU_on()
+    {
+        var device = new LosingDevice();
+        using var gpu = new GpuDeviceFactory(device);
+        var transportCpu = new FakeTransport();
+        var twin = new TwinTransport(gpu, transportCpu, new GpuCapacityException("The transport grid needs 300 MiB, more than the GPU allows (128 MiB)."));
+
+        SimulationFingerprint f = new CtAcquisitionPipeline(CpuSet(twin)).Run(SmallJob(7), cancellationToken: TestContext.Current.CancellationToken).Fingerprint;
+
+        Assert.Equal(1, transportCpu.Calls);
+        Assert.Equal(1, device.Discards);
+        Assert.True(gpu.IsAvailable, gpu.OffReason); // the device is healthy: only that call moved to the CPU
+        StageFingerprint scatter = f.Stages.Single(s => s.Stage == "scatter");
+        Assert.Equal((nameof(ComputeBackend.Cpu), transportCpu.Api), (scatter.Backend, scatter.Api));
+    }
+
+    [Fact]
+    public void An_operators_first_GPU_run_of_the_session_is_guarded_by_the_crash_sentinel()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "olympus-sentinel-" + Guid.NewGuid().ToString("N"));
+        string probeSentinel = Path.Combine(folder, DeviceProbe.SentinelFileName), sentinel = DeviceProbe.RunSentinelPath(probeSentinel);
+        try
+        {
+            using var gpu = new GpuDeviceFactory(new LosingDevice(), sentinel);
+            var seen = new List<bool>();
+            var twin = new TwinTransport(gpu, new FakeTransport(), during: () => seen.Add(File.Exists(sentinel)));
+            var pipeline = new CtAcquisitionPipeline(CpuSet(twin));
+
+            pipeline.Run(SmallJob(7), cancellationToken: TestContext.Current.CancellationToken);
+            Assert.False(File.Exists(sentinel)); // removed once the first run returned
+            pipeline.Run(SmallJob(8), cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal([true, false], seen); // written for the first run only
+
+            // a first run still going on in this process is not a crash: a probe now (the user chose CPU only, then Auto) opens the GPU
+            DeviceProbe.WriteSentinel(sentinel, $"GPU run of {twin.Name} (its first this session)");
+            GpuProbeResult now = DeviceProbe.Run(() => null, probeSentinel, TimeSpan.FromSeconds(5));
+            Assert.Equal(GpuProbeOutcome.NoAdapter, now.Outcome);
+            Assert.True(File.Exists(sentinel), "the probe left the running call's sentinel alone");
+
+            // a first run that never returned (Olympus crashed: another process wrote it) keeps the GPU off at the next start, naming the operator
+            File.WriteAllText(sentinel, $"2026-11-17T10:00:00.0000000Z\nGPU run of {twin.Name} (its first this session)\n{Environment.ProcessId + 1}");
+            GpuProbeResult next = DeviceProbe.Run(() => throw new InvalidOperationException("not called"), probeSentinel, TimeSpan.FromSeconds(1));
+            Assert.Equal(GpuProbeOutcome.CrashedBefore, next.Outcome);
+            Assert.Contains($"The last GPU run of {twin.Name} (its first this session) did not finish", next.Explanation);
+            Assert.True(DeviceProbe.ClearSentinel(probeSentinel)); // Try the GPU Again clears both
+            Assert.False(File.Exists(sentinel));
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Closing_the_GPU_during_a_call_waits_for_the_call_and_sends_later_calls_to_the_CPU()
+    {
+        var device = new LosingDevice();
+        var gpu = new GpuDeviceFactory(device);
+        var transportCpu = new FakeTransport();
+        int disposalsDuringCall = -1;
+        var twin = new TwinTransport(gpu, transportCpu, during: () =>
+        {
+            // another thread (the UI choosing CPU only) closes the GPU while this call holds it
+            Task.Run(gpu.Dispose, TestContext.Current.CancellationToken).Wait(TestContext.Current.CancellationToken);
+            disposalsDuringCall = device.Disposals;
+        });
+        var pipeline = new CtAcquisitionPipeline(CpuSet(twin));
+
+        pipeline.Run(SmallJob(7), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, disposalsDuringCall); // the running call kept its device
+        Assert.Equal(1, device.Disposals); // and disposed it as the call ended
+        Assert.False(gpu.IsAvailable);
+        Assert.Null(gpu.OffReason); // closed, not turned off: no notice
+        pipeline.Run(SmallJob(8), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(1, transportCpu.Calls); // the next call ran on the CPU twin
+        gpu.Dispose();
+        Assert.Equal(1, device.Disposals);
+    }
+
+    [Fact]
+    public void Closing_an_idle_GPU_disposes_its_device_at_once()
+    {
+        var device = new LosingDevice();
+        var gpu = new GpuDeviceFactory(device);
+
+        gpu.Dispose();
+        gpu.Dispose();
+
+        Assert.Equal(1, device.Disposals);
+        Assert.False(gpu.IsAvailable);
+    }
+
     private static OperatorSet CpuSet(IPhotonTransport transport) =>
         ComputeResolver.Resolve(new ComputeOptions(ComputePolicy.CpuOnly, null, 1)) with { ForwardProjector = new FakeProjector(), PhotonTransport = transport };
 
@@ -122,14 +217,19 @@ public class GpuFallbackFingerprintTests
     /// A GPU twin of the fake transport: its Monte Carlo "runs on the GPU" (the CPU fake, recorded as the GPU's, or <paramref name="gpuFailure"/>
     /// thrown) through <see cref="GpuOperator{TCpu}"/>'s Run, and its kernel tables are CPU by design, as <see cref="TransportGpu"/>'s.
     /// </summary>
-    private sealed class TwinTransport(GpuDeviceFactory gpu, FakeTransport cpu, Exception? gpuFailure = null) : GpuOperator<FakeTransport>(gpu, cpu), IPhotonTransport
+    private sealed class TwinTransport(GpuDeviceFactory gpu, FakeTransport cpu, Exception? gpuFailure = null, Action? during = null)
+        : GpuOperator<FakeTransport>(gpu, cpu), IPhotonTransport
     {
         private int _kernelTables;
 
         public int KernelTables => Volatile.Read(ref _kernelTables);
 
         public CtScatterResult Estimate(ScatterRequest request, IProgress<double>? progress, CancellationToken ct) =>
-            Run(() => gpuFailure is null ? PipelineScatterTests.FakeEstimate(request, 0.1) : throw gpuFailure, () => Cpu.Estimate(request, progress, ct));
+            Run(() =>
+            {
+                during?.Invoke();
+                return gpuFailure is null ? PipelineScatterTests.FakeEstimate(request, 0.1) : throw gpuFailure;
+            }, () => Cpu.Estimate(request, progress, ct));
 
         public ScatterKernelTable KernelTable(ScatterKernelSpec spec, IProgress<double>? progress, CancellationToken ct)
         {
@@ -144,6 +244,8 @@ public class GpuFallbackFingerprintTests
         public int Dispatches { get; private set; }
 
         public int Discards { get; private set; }
+
+        public int Disposals { get; private set; }
 
         public void DiscardPending() => Discards++;
 
@@ -172,9 +274,7 @@ public class GpuFallbackFingerprintTests
 
         public void WaitIdle() => Alive(0);
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() => Disposals++;
 
         private T Alive<T>(T value) => IsLost ? throw new GpuDeviceLostException("The fake device reset.") : value;
     }

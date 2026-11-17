@@ -255,6 +255,18 @@ public class AccessibleNameTests
         Assert.Equal("Reading 2", AutomationProperties.GetName(after));
     }
 
+    /// <summary>
+    /// Shows <paramref name="window"/> and lets layout and the Loaded events run: under load one pass of the dispatcher after Show was
+    /// not always enough for Loaded (which names the inputs) to have been raised.
+    /// </summary>
+    private static void ShowAndSettle(Window window)
+    {
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+    }
+
     [AvaloniaFact]
     public void The_name_follows_the_field_label_text_and_is_set_when_the_view_loads()
     {
@@ -262,7 +274,7 @@ public class AccessibleNameTests
         var label = FieldLabel("Tube voltage");
         var box = new TextBox();
         var window = new Window { Width = 400, Height = 300, Content = new StackPanel { Children = { label, box } } };
-        window.Show(); Dispatcher.UIThread.RunJobs();
+        ShowAndSettle(window);
         try
         {
             // No Refresh: the Loaded class handler named it.
@@ -315,7 +327,7 @@ public class AccessibleNameTests
         var editor = Olympus_2.Tests.ViewModels.TestSessionEditorPagesTests.Open(site, unit, suite, session);
         var card = new TestEntryCard { DataContext = editor.Tests[0] };
         var window = new Window { Width = 1200, Height = 1000, Content = card };
-        window.Show(); Dispatcher.UIThread.RunJobs();
+        ShowAndSettle(window);
         try
         {
             var readings = card.GetLogicalDescendants().OfType<TextBox>()

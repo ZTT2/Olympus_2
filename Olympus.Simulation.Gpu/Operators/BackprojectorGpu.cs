@@ -27,6 +27,9 @@ public sealed class BackprojectorGpu(GpuDeviceFactory gpu, IBackprojector cpu) :
 
     private IGpuPipeline? _pipeline;
 
+    /// <summary>The most slices per slab (tests: several slabs from a few slices; otherwise the device limits decide).</summary>
+    internal int SlabSliceLimit { get; init; } = int.MaxValue;
+
     /// <inheritdoc />
     public float[] Backproject(ParallelSinogram filtered, ReconstructionGrid grid, IProgress<double>? progress, CancellationToken cancellationToken)
     {
@@ -41,7 +44,7 @@ public sealed class BackprojectorGpu(GpuDeviceFactory gpu, IBackprojector cpu) :
     {
         GpuLimits limits = Gpu.Device.Limits;
         long perSlice = Math.Max((long)filtered.Views * filtered.Bins, (long)grid.Matrix * grid.Matrix) * sizeof(float);
-        return (int)Math.Min(Math.Min(filtered.RowZMm.Count, limits.MaxComputeWorkgroupsPerDimension), (long)limits.MaxStorageBufferBindingSize / perSlice);
+        return (int)Math.Min(Math.Min(Math.Min(filtered.RowZMm.Count, SlabSliceLimit), limits.MaxComputeWorkgroupsPerDimension), (long)limits.MaxStorageBufferBindingSize / perSlice);
     }
 
     private float[] OnGpu(ParallelSinogram filtered, ReconstructionGrid grid, IProgress<double>? progress, CancellationToken cancellationToken)

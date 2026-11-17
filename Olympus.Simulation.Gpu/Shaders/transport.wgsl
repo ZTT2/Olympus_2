@@ -9,7 +9,9 @@
 // two words per draw (the high word gives the f32 in (0, 1]). Tallies: 64-bit fixed point per (batch, bin) as two u32 words (low word
 // atomically added, its carry added to the high word), so sums are exact integers and independent of the order the threads finish in.
 // Positions are grid-local (mm from the grid's minimum corner); a block face is crossed by snapping to it and choosing the next cell
-// by the direction of travel (f32 has no room for the CPU's 1e-7 mm nudge). Core WGSL only (no f16, no f64, no 64-bit atomics).
+// by the direction of travel (f32 has no room for the CPU's 1e-7 mm nudge). A position within a few f32 steps of a voxel boundary
+// counts as on it (cell), so a snapped face of a voxel size f32 cannot represent exactly (2.2 mm) still maps to the next block.
+// Core WGSL only (no f16, no f64, no 64-bit atomics).
 
 struct Params {
   nx : u32, ny : u32, nz : u32, nMat : u32,
@@ -59,6 +61,8 @@ const T_S : u32 = 10506u;
 const T_F2CUM : u32 = 18007u;
 const T_SMAX : u32 = 25508u;
 const VIEW_HEADER : u32 = 20u;      // per view: source, axes, aperture, area, fixed-point scale, then 8 floats per bin
+const ON_FACE_ULPS : f32 = 8.0;          // f32 steps within which a coordinate counts as on a voxel boundary (cell)
+const F32_EPSILON : f32 = 1.1920929e-7;  // 2^-23
 const TRACK_GUARD : u32 = 65536u;   // block steps per flight before a photon is dropped (diagnostic 0)
 const COLLISION_GUARD : u32 = 4096u; // collisions per history (diagnostic 1)
 const SAMPLE_GUARD : u32 = 1024u;   // rejection-sampling tries (diagnostic 2)
@@ -137,9 +141,16 @@ fn diag(i : u32) {
 }
 
 // ---------------- grid ----------------
+// The cell of coordinate x (in voxels) for a photon moving with direction component u; a boundary belongs to the cell the photon
+// moves into. x within ON_FACE_ULPS f32 steps of an integer is on that boundary: a face snapped in mm (k · 8 · h) and divided by h
+// lands a step or two off the integer when h is not exactly representable, and would otherwise put the photon back in the block it
+// left (until TRACK_GUARD dropped it). The tolerance is far below a micrometre at any grid size, so no real position is affected.
 fn cell(x : f32, u : f32) -> i32 {
-  var i = floor(x);
-  if (x == i && u < 0.0) { i = i - 1.0; }
+  let k = round(x);
+  var xs = x;
+  if (abs(x - k) <= ON_FACE_ULPS * F32_EPSILON * max(abs(k), 1.0)) { xs = k; }
+  var i = floor(xs);
+  if (xs == i && u < 0.0) { i = i - 1.0; }
   return i32(i);
 }
 
