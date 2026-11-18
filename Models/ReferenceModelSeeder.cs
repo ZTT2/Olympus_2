@@ -15,12 +15,15 @@ namespace Olympus_2.Models;
 /// (<c>reports/imaging-equipment-reference</c>), embedded as <c>ReferenceModels/built-in-models.json</c> by
 /// <c>tools/ReferenceModelGen/gen.py</c> and added to the Resources page at start-up, after the suite seed.
 /// <list type="bullet">
-/// <item>Each model is added once per catalogue version (<c>AppSettings['ReferenceModelSeedVersion']</c>), so a
-/// model deleted on purpose stays deleted until a later catalogue version.</item>
+/// <item>A model is added when its catalogue version (<c>since</c>) is newer than the version this database last
+/// had (<c>AppSettings['ReferenceModelSeedVersion']</c>), so a model deleted on purpose stays deleted.</item>
+/// <item>A later catalogue version fills specification values into the built-in models already present, but
+/// only fields that are blank, or that still hold the value the previous version seeded (<c>replaces</c>):
+/// a value someone entered is never overwritten.</item>
 /// <item>A make and model already in its modality group (any spelling case) is left as it is.</item>
 /// <item>The Uid is computed from the group, make and model, so every installation seeds the same record.</item>
-/// <item>Only identity data is filled (unit modality, Other names, Specification source, Notes); the
-/// specifications are for the physicist to enter.</item>
+/// <item>Values come from the reviewed lists and the triple-checked specification research (evidence in
+/// <c>reports/imaging-equipment-reference/specifications/</c>).</item>
 /// </list>
 /// Not audited: a system seed like the default <c>Admin</c>; one log line says how many were added.
 /// </summary>
@@ -39,7 +42,17 @@ public static class ReferenceModelSeeder
 
     public sealed record Entry(
         string Modality, string UnitType, string Make, string Model, string? Notes,
-        IReadOnlyList<string> Aliases, string? SpecSource, string? Source);
+        IReadOnlyList<string> Aliases, string? SpecSource, string? Source)
+    {
+        /// <summary>The catalogue version that first added this model.</summary>
+        public int Since { get; init; } = 1;
+
+        /// <summary>Specification values by field key (beyond Other names and Specification source).</summary>
+        public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>Values an earlier catalogue version seeded that this version may replace when still unchanged.</summary>
+        public IReadOnlyDictionary<string, string> Replaces { get; init; } = new Dictionary<string, string>();
+    }
 
     public sealed record Catalogue(int Version, IReadOnlyList<Entry> Models);
 
@@ -55,7 +68,10 @@ public static class ReferenceModelSeeder
         [property: JsonPropertyName("notes")] string? Notes,
         [property: JsonPropertyName("aliases")] List<string>? Aliases,
         [property: JsonPropertyName("specSource")] string? SpecSource,
-        [property: JsonPropertyName("source")] string? Source);
+        [property: JsonPropertyName("source")] string? Source,
+        [property: JsonPropertyName("since")] int? Since,
+        [property: JsonPropertyName("values")] Dictionary<string, string>? Values,
+        [property: JsonPropertyName("replaces")] Dictionary<string, string>? Replaces);
 
     private static Catalogue? _catalogue;
 
@@ -69,7 +85,12 @@ public static class ReferenceModelSeeder
                    ?? throw new InvalidDataException($"{ResourceName} is empty.");
         return _catalogue = new Catalogue(file.Version, file.Models.Select(m => new Entry(
             m.Modality, m.UnitType, m.Make.Trim(), m.Model.Trim(), m.Notes,
-            (IReadOnlyList<string>?)m.Aliases ?? Array.Empty<string>(), m.SpecSource, m.Source)).ToArray());
+            (IReadOnlyList<string>?)m.Aliases ?? Array.Empty<string>(), m.SpecSource, m.Source)
+        {
+            Since = m.Since ?? 1,
+            Values = m.Values ?? new Dictionary<string, string>(),
+            Replaces = m.Replaces ?? new Dictionary<string, string>()
+        }).ToArray());
     }
 
     /// <summary>The natural key a seeded model is matched on: group, make and model, trimmed, any case.</summary>
@@ -80,20 +101,46 @@ public static class ReferenceModelSeeder
     public static string UidOf(Entry entry) =>
         SyncStore.Seeded("ReferenceUnitModels", KeyOf(entry.Modality, entry.Make, entry.Model));
 
-    /// <summary>The field values a seeded model starts with: Other names and Specification source.</summary>
+    /// <summary>The field values a seeded model starts with: its specifications, Other names and Specification source.</summary>
     public static Dictionary<string, string?> ValuesOf(Entry entry)
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in entry.Values)
+            if (!string.IsNullOrWhiteSpace(value)) values[key] = value.Trim();
         if (ReferenceModelSchema.JoinList(entry.Aliases) is { } aliases) values["aliases"] = aliases;
         if (!string.IsNullOrWhiteSpace(entry.SpecSource)) values["specSource"] = entry.SpecSource.Trim();
         return values;
     }
 
     /// <summary>
-    /// Adds the catalogue's models that are missing, when this database hasn't had this catalogue version yet.
+    /// The values of a model already in the database after this catalogue entry is applied: each catalogue
+    /// value goes into a field that is blank, or that still holds what <see cref="Entry.Replaces"/> says an
+    /// earlier version seeded. Returns null when nothing changes.
+    /// </summary>
+    public static Dictionary<string, string?>? Fill(Dictionary<string, string?> current, Entry entry)
+    {
+        var changed = false;
+        var result = new Dictionary<string, string?>(current, StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in ValuesOf(entry))
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            current.TryGetValue(key, out var existing);
+            var replaceable = string.IsNullOrWhiteSpace(existing)
+                              || (entry.Replaces.TryGetValue(key, out var old) && string.Equals(existing.Trim(), old.Trim(), StringComparison.Ordinal));
+            if (!replaceable || string.Equals(existing?.Trim(), value, StringComparison.Ordinal)) continue;
+            result[key] = value;
+            changed = true;
+        }
+        return changed ? result : null;
+    }
+
+    /// <summary>
+    /// Brings this database up to the catalogue version: adds the models newer than the version it last had
+    /// (all of them the first time) and fills catalogue values into the built-in models it already has (see
+    /// <see cref="Fill"/>). A model is recognised by its computed Uid, so a renamed built-in model is still filled.
     /// Needs the <c>AppSettings</c> table and the <c>Uid</c> column (the suite step and sync schema of
     /// <see cref="DatabaseSchema.EnsureCreated"/>); without them it waits for the next start. Never throws:
-    /// a failure rolls back, is logged and is retried at the next start. Returns how many models it added.
+    /// a failure rolls back, is logged and is retried at the next start. Returns how many models it added or filled.
     /// </summary>
     public static int Run()
     {
@@ -107,23 +154,34 @@ public static class ReferenceModelSeeder
 
             var catalogue = Load();
             var stored = AppSettings.Get(connection, SeedVersionKey);
-            if (int.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, out var done) && done >= catalogue.Version)
-                return 0;
+            var done = int.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+            if (done >= catalogue.Version) return 0;
 
-            var existing = Db.Query(connection, "SELECT Modality, Make, Model, Uid FROM ReferenceUnitModels",
-                r => (Key: KeyOf(r.Str(0), r.Str(1), r.Str(2)), Uid: r.Str(3)));
+            var existing = Db.Query(connection, "SELECT ID, Modality, Make, Model, Uid, Data FROM ReferenceUnitModels",
+                r => (Id: r.GetInt64(0), Key: KeyOf(r.Str(1), r.Str(2), r.Str(3)), Uid: r.Str(4), Data: r.Str(5)));
             var keys = existing.Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
-            var uids = existing.Where(e => e.Uid is not null).Select(e => e.Uid!).ToHashSet(StringComparer.Ordinal);
+            var byUid = existing.Where(e => e.Uid is not null).ToDictionary(e => e.Uid!, StringComparer.Ordinal);
             var date = SeedDate.ToString("O", CultureInfo.InvariantCulture);
 
-            var added = 0;
+            int added = 0, filled = 0;
             using (var transaction = connection.BeginTransaction())
             {
                 foreach (var entry in catalogue.Models)
                 {
                     var uid = UidOf(entry);
-                    // Present already (the user's own row, or ours renamed since): leave it.
-                    if (!keys.Add(KeyOf(entry.Modality, entry.Make, entry.Model)) || !uids.Add(uid)) continue;
+                    if (byUid.TryGetValue(uid, out var row))
+                    {
+                        // Ours already: fill blank (or still-seeded) fields, never what someone entered.
+                        if (Fill(ReferenceModel.ValuesFromJson(row.Data), entry) is { } values)
+                        {
+                            Db.Execute(transaction, "UPDATE ReferenceUnitModels SET Data = $data WHERE ID = $id",
+                                ("$data", JsonSerializer.Serialize(values)), ("$id", row.Id));
+                            filled++;
+                        }
+                        continue;
+                    }
+                    // Added by an earlier version and deleted since, or the user's own row of that name: leave it.
+                    if (entry.Since <= done || !keys.Add(KeyOf(entry.Modality, entry.Make, entry.Model))) continue;
                     Db.Execute(transaction, """
                                             INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, Uid)
                                             VALUES ($modality, $make, $model, $type, $data, $notes, $date, $date, $uid)
@@ -138,9 +196,8 @@ public static class ReferenceModelSeeder
                 transaction.Commit();
             }
 
-            LogService.Info($"Built-in reference models, catalogue version {catalogue.Version}: {added} added, " +
-                            $"{catalogue.Models.Count - added} already present.");
-            return added;
+            LogService.Info($"Built-in reference models, catalogue version {catalogue.Version}: {added} added, {filled} filled in.");
+            return added + filled;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

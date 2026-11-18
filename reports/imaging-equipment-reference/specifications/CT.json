@@ -1,0 +1,2062 @@
+{
+  "models": {
+    "Canon Medical Systems|Aquilion 16": {
+      "values": {
+        "collimations": "4 × 0.5; 4 × 1; 4 × 2; 4 × 3; 4 × 4; 4 × 6; 4 × 8",
+        "ctdiHead": "25.91",
+        "ctdiBody": "14.28",
+        "ctdiByKv": "Head 80/100/120/135 kV: 9.46/16.77/25.91/34.12; Body: 5.21/9.38/14.28/19.05",
+        "kvSettings": "80; 100; 120; 135",
+        "doseModulation": "SUREExposure",
+        "reconstruction": "None"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_ACR_QC_guide_and_FAQ_2014_with_BEAM_WIDTH_SPECS.txt",
+        "CT_Manufacturer_Documentation_Canon_Toshiba_Canon_CT_ACR_Accreditation_Guide.txt",
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Canon Medical Systems|Aquilion 64": {
+      "values": {
+        "detectorRows": "64",
+        "elementWidth": "0.5",
+        "coverage": "32",
+        "collimations": "64 × 0.5; 4 × 0.5; 4 × 1; 4 × 2; 4 × 3; 4 × 4; 4 × 6; 4 × 8",
+        "kvSettings": "80; 100; 120; 135",
+        "doseModulation": "SUREExposure3D"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_ACR_QC_guide_and_FAQ_2014_with_BEAM_WIDTH_SPECS.txt",
+        "CT_Manufacturer_Documentation_Canon_Toshiba_Canon_CT_ACR_Accreditation_Guide.txt"
+      ]
+    },
+    "Canon Medical Systems|Aquilion CX": {
+      "values": {
+        "detectorRows": "64",
+        "powerKw": "72"
+      },
+      "sources": [
+        "https://us.medical.canon/news/press-releases/2009/05/20/427"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Exceed LB": {
+      "values": {
+        "dicomManufacturer": "Canon Medical Systems",
+        "dicomModelNames": "Aquilion Exceed LB",
+        "detectorRows": "80",
+        "elementWidth": "0.5",
+        "coverage": "40",
+        "bore": "90",
+        "scanFov": "70",
+        "extendedFov": "90",
+        "minRotation": "0.4"
+      },
+      "sources": [
+        "https://medical.canon/Interoperability/dicom/2G985-094ENB.pdf",
+        "https://pdf.medicalexpo.com/pdf/canon-medical-systems-europe/aquilion-exceed-lb/70354-239807.html",
+        "https://us.medical.canon/products/computed-tomography/aquilion-exceed-lb"
+      ]
+    },
+    "Canon Medical Systems|Aquilion LB": {
+      "values": {
+        "detectorRows": "16",
+        "bore": "90",
+        "scanFov": "70"
+      },
+      "sources": [
+        "https://nl.medical.canon/product-solutions/computed-tomography/aquilion-lb"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Lightning": {
+      "values": {
+        "dicomManufacturer": "Canon Medical Systems",
+        "dicomModelNames": "Aquilion Lightning",
+        "detectorRows": "16",
+        "channelsPerRow": "800",
+        "coverage": "20",
+        "scanFov": "50",
+        "powerKw": "50.4",
+        "kvSettings": "80; 100; 120; 135",
+        "maxMa": "420",
+        "minRotation": "0.5",
+        "bore": "78",
+        "doseModulation": "SUREExposure3D",
+        "reconstruction": "AIDR3D"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_Canon_CT_ACR_Accreditation_Guide.txt",
+        "https://medical.canon/Interoperability/dicom/2G985-094ENB.pdf",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K170019.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Lightning 80": {
+      "values": {
+        "dicomManufacturer": "Canon Medical Systems",
+        "dicomModelNames": "Aquilion Lightning",
+        "detectorRows": "80",
+        "channelsPerRow": "896",
+        "kvSettings": "80; 100; 120; 135",
+        "maxMa": "420",
+        "powerKw": "50.4",
+        "bore": "78",
+        "scanFov": "50",
+        "minRotation": "0.5",
+        "elementWidth": "0.5",
+        "doseModulation": "SUREExposure 3D",
+        "autoKv": "SUREkV",
+        "reconstruction": "AIDR 3D Enhanced",
+        "coverage": "40"
+      },
+      "sources": [
+        "https://global.medical.canon/products/computed-tomography/aquilion_lightning_80_technology",
+        "https://medical.canon/Interoperability/dicom/2G985-094ENB.pdf",
+        "https://us.medical.canon/download/ct-br-aquilion-lightning-80",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K170019.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion ONE": {
+      "values": {
+        "dicomManufacturer": "CANON_MEC; Canon Medical Systems",
+        "dicomModelNames": "Aquilion ONE",
+        "detectorRows": "320",
+        "collimations": "320 × 0.5; 160 × 0.5; 80 × 0.5; 4 × 8; 4 × 5; 4 × 4",
+        "coverage": "160",
+        "elementWidth": "0.5",
+        "doseModulation": "SUREExposure3D",
+        "reconstruction": "AIDR3D; FIRST"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_ACR_QC_guide_and_FAQ_2014_with_BEAM_WIDTH_SPECS.txt",
+        "CT_Manufacturer_Documentation_Canon_Toshiba_Canon_CT_ACR_Accreditation_Guide.txt",
+        "CT_Reference_Wide_Beam_CT_Dosimetry.txt",
+        "https://www.medical.canon/Interoperability/dicom/2G985-101EN.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion ONE GENESIS Edition": {
+      "values": {
+        "dicomManufacturer": "Canon Medical Systems",
+        "dicomModelNames": "Aquilion ONE",
+        "elementWidth": "0.5",
+        "bore": "78",
+        "minRotation": "0.275",
+        "reconstruction": "AIDR 3D Enhanced; AiCE",
+        "doseModulation": "SUREExposure3D"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_Canon_CT_ACR_Accreditation_Guide.txt",
+        "https://medical.canon/Interoperability/dicom/2G985-094ENB.pdf",
+        "https://www.eksagrupa.hr/wp-content/uploads/2020/10/Aquilion-ONE-GENESIS-Edition-Brochure-MCACT0290EC.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion ONE INSIGHT Edition": {
+      "values": {
+        "minRotation": "0.241",
+        "elementWidth": "0.5",
+        "detectorRows": "320",
+        "coverage": "160",
+        "bore": "80",
+        "kvSettings": "70; 80; 100; 120; 135",
+        "maxMa": "1400",
+        "powerKw": "100",
+        "tubeModel": "CoolNovus",
+        "reconstruction": "Precise IQ Engine (PIQE)"
+      },
+      "sources": [
+        "https://global.medical.canon/products/computed-tomography/aq-one-insight"
+      ]
+    },
+    "Canon Medical Systems|Aquilion ONE PRISM Edition": {
+      "values": {
+        "bore": "78",
+        "detectorRows": "320",
+        "elementWidth": "0.5",
+        "coverage": "160",
+        "minRotation": "0.275",
+        "scanFov": "50",
+        "spectral": "kV switching",
+        "reconstruction": "AIDR 3D; AIDR 3D Enhanced; AiCE; PIQE",
+        "doseModulation": "SUREExposure 3D",
+        "autoKv": "SUREkV"
+      },
+      "sources": [
+        "https://storage.mtender.gov.md/get/9ac72093-76d1-409d-ad81-82faf6e685a7-1786516484520"
+      ]
+    },
+    "Canon Medical Systems|Aquilion ONE Vision Edition": {
+      "values": {
+        "detectorRows": "320",
+        "coverage": "160",
+        "minRotation": "0.275",
+        "bore": "78"
+      },
+      "sources": [
+        "https://www.itnonline.com/node/61730"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Precision": {
+      "values": {
+        "detectorRows": "160",
+        "elementWidth": "0.25",
+        "reconstruction": "AIDR 3D; AIDR 3D Enhanced; FIRST 3.0; AiCE",
+        "channelsPerRow": "1792"
+      },
+      "sources": [
+        "https://fr.medical.canon/products/aquilion-precision/",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K182901.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Premium": {
+      "values": {
+        "detectorRows": "160",
+        "coverage": "80",
+        "bore": "72",
+        "collimations": "160 × 0.5; 80 × 0.5; 4 × 8; 4 × 5; 4 × 4"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_ACR_QC_guide_and_FAQ_2014_with_BEAM_WIDTH_SPECS.txt",
+        "https://us.medical.canon/news/press-releases/2009/05/20/427"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Prime": {
+      "values": {
+        "bore": "78",
+        "powerKw": "72",
+        "minRotation": "0.35",
+        "elementWidth": "0.5",
+        "tableLimit": "300",
+        "noiseSpec": "6 ± 1.2 HU SD at 120 kV, 300 mA, 1.0 s, 8 mm (4x4.0mm), FC70, 240 mm (S) water phantom",
+        "collimations": "80 × 0.5; 64 × 0.5; 40 × 0.5; 32 × 0.5; 20 × 0.5; 16 × 0.5; 4 × 3"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_ACR_QC_guide_and_FAQ_2014_with_BEAM_WIDTH_SPECS.txt",
+        "https://radiomed.ru/sites/default/files/comparison_charts__ct_systems.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Prime SP": {
+      "values": {
+        "scanFov": "50",
+        "extendedFov": "70",
+        "powerKw": "72",
+        "minRotation": "0.35",
+        "detectorRows": "80",
+        "elementWidth": "0.5",
+        "tableLimit": "315",
+        "reconstruction": "AIDR 3D Enhanced; AiCE",
+        "doseModulation": "SUREExposure",
+        "autoKv": "SUREkV"
+      },
+      "sources": [
+        "https://www.eksagrupa.hr/wp-content/uploads/2020/10/Aquilion-Prime-SP-Brochure-MCACT0308EA.pdf"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Serve": {
+      "values": {
+        "bore": "80",
+        "kvSettings": "80; 100; 120; 135",
+        "powerKw": "50.4",
+        "minRotation": "0.35",
+        "detectorRows": "80",
+        "elementWidth": "0.5",
+        "tableLimit": "315",
+        "reconstruction": "AiCE"
+      },
+      "sources": [
+        "https://us.medical.canon/products/computed-tomography/aquilion-serve/"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Serve SP": {
+      "values": {
+        "bore": "80",
+        "kvSettings": "80; 100; 120; 135",
+        "maxMa": "600",
+        "powerKw": "72",
+        "detectorRows": "80",
+        "channelsPerRow": "896",
+        "elementWidth": "0.5",
+        "collimations": "80 × 0.5; 40 × 0.5; 40 × 1; 20 × 0.5; 4 × 0.5; 4 × 1; 4 × 2; 4 × 3; 4 × 4; 4 × 5; 4 × 8; 1 × 1",
+        "fanAngle": "49.2",
+        "minRotation": "0.35",
+        "scanFov": "50",
+        "extendedFov": "80",
+        "reconstruction": "AIDR 3D; AIDR 3D Enhanced; AiCE",
+        "doseModulation": "SUREExposure 3D",
+        "autoKv": "SUREkV",
+        "xr29": "Available (listed in product data, software V1.3)",
+        "noiseSpec": "< 0.5 % at 120 kV, 300 mA, 1 s, 10 mm, QC kernel, 18 cm water",
+        "mtfSpec": "16.5 lp/cm at MTF 2%; 11.5 lp/cm at MTF 50%",
+        "coverage": "40"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Canon_Toshiba_982235298-Bilaga-4-5a-TSX-307B-2-Aquilion-Serve-SP-MPDCT0954EA.txt"
+      ]
+    },
+    "Canon Medical Systems|Aquilion Start": {
+      "values": {
+        "bore": "78",
+        "tableLimit": "220",
+        "reconstruction": "AIDR 3D Enhanced",
+        "autoKv": "SUREkV"
+      },
+      "sources": [
+        "https://uk.medical.canon/wp-content/uploads/sites/8/2020/11/Aquilion-Start-Brochure-MCACT0337EA_compressed.pdf"
+      ]
+    },
+    "Fujifilm|ECLOS": {
+      "values": {
+        "minRotation": "0.8"
+      },
+      "sources": [
+        "https://www.medwrench.com/equipment/8105/hitachi-medical-systems-eclos"
+      ]
+    },
+    "Fujifilm|FCT iStream": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "670",
+        "powerKw": "60",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "scanFov": "50",
+        "minRotation": "0.5",
+        "tableLimit": "227",
+        "reconstruction": "Intelli IP Advanced; Intelli IPV",
+        "doseModulation": "IntelliEC; IntelliEC Plus",
+        "qaPhantom": "165 mm and 305 mm diameter water phantoms",
+        "noiseSpec": "SD 2.34-3.16 HU, 165 mm water, 120 kV 300 mA 1.0 s 5 mm F12, central slices",
+        "bore": "75"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Fuji_Whole_Body_X-ray_CT_System_FCT_iStream_2023.txt",
+        "https://www.itnonline.com/content/new-128-slice-ct-delivers-big-performance-small-footprint"
+      ]
+    },
+    "Fujifilm|FCT iStream Plus": {
+      "values": {
+        "detectorRows": "64",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "670",
+        "powerKw": "60",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "scanFov": "50",
+        "minRotation": "0.5",
+        "tableLimit": "227",
+        "reconstruction": "Intelli IP Advanced; Intelli IPV",
+        "doseModulation": "IntelliEC; IntelliEC Plus",
+        "qaPhantom": "165 mm and 305 mm diameter water phantoms",
+        "noiseSpec": "SD 2.34-3.16 HU, 165 mm water, 120 kV 300 mA 1.0 s 5 mm F12, central slices",
+        "bore": "75"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Fuji_Whole_Body_X-ray_CT_System_FCT_iStream_2023.txt",
+        "https://www.fujifilm.com/jp/ja/healthcare/mri-and-ct/ct-system/fct-istream-plus",
+        "https://www.itnonline.com/content/new-128-slice-ct-delivers-big-performance-small-footprint"
+      ]
+    },
+    "Fujifilm|SCENARIA View": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "700",
+        "powerKw": "84",
+        "detectorTech": "Energy-integrating",
+        "detectorRows": "64",
+        "coverage": "40",
+        "bore": "80",
+        "scanFov": "50",
+        "minRotation": "0.35",
+        "tableLimit": "250",
+        "reconstruction": "Intelli IPV",
+        "doseModulation": "Intelli EC Plus",
+        "xr29": "Meets and surpasses Smart Dose Standard XR-29",
+        "autoKv": "Reduced kV Imaging"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Fuji_scenaria-view-product-data-2021-09-24.txt"
+      ]
+    },
+    "Fujifilm|SCENARIA View Plus": {
+      "values": {
+        "detectorRows": "64",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "700",
+        "powerKw": "84",
+        "detectorTech": "Energy-integrating",
+        "coverage": "40",
+        "scanFov": "50",
+        "tableLimit": "250",
+        "reconstruction": "Intelli IPV",
+        "doseModulation": "Intelli EC Plus",
+        "xr29": "Meets and surpasses Smart Dose Standard XR-29",
+        "autoKv": "Reduced kV Imaging",
+        "minRotation": "0.35"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Fuji_scenaria-view-product-data-2021-09-24.txt",
+        "https://www.fujifilm.com/jp/ja/healthcare/mri-and-ct/ct-system/scenaria-view-plus",
+        "https://www.fujifilm.com/jp/ja/healthcare/mri-and-ct/ct-system/scenaria-view-plus/functions"
+      ]
+    },
+    "Fujifilm|Supria 128": {
+      "values": {
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40"
+      },
+      "sources": [
+        "https://www.fujifilm.com/uk/en/healthcare/mri-and-ct/ct-system/supria-128"
+      ]
+    },
+    "Fujifilm|Supria 16": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "detectorRows": "16",
+        "bore": "75",
+        "minRotation": "0.75",
+        "tableLimit": "227",
+        "scanFov": "50",
+        "xr29": "Smart-Dose (XR-29) compliant"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163528.pdf",
+        "https://www.appliedradiology.com/news/rsna-2015-hitachi-introduces-three-new-xr-29-compliant-ct-systems"
+      ]
+    },
+    "Fujifilm|Supria Advance FR": {
+      "values": {
+        "detectorRows": "16",
+        "dicomManufacturer": "FUJIFILM Corporation",
+        "dicomModelNames": "Supria"
+      },
+      "sources": [
+        "https://asset.fujifilm.com/master/jp/files/2024-05/70d49692f2b740a6804771df23145ff0/E1ja-FC0001-A1.pdf",
+        "https://asset.fujifilm.com/master/jp/files/2024-05/a726d8584a9b0bf4118217cd3e0fd607/E1ja-FC0020-A1.pdf",
+        "https://www.fujifilm.com/jp/ja/healthcare/mri-and-ct/ct-system/supria-advance-fr"
+      ]
+    },
+    "Fujifilm|Supria Optica": {
+      "values": {
+        "bore": "75",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "dicomManufacturer": "FUJIFILM Corporation",
+        "dicomModelNames": "Supria"
+      },
+      "sources": [
+        "https://asset.fujifilm.com/master/jp/files/2024-05/a726d8584a9b0bf4118217cd3e0fd607/E1ja-FC0020-A1.pdf",
+        "https://www.fujifilm.com/jp/ja/healthcare/mri-and-ct/ct-system/supria-optica/system2"
+      ]
+    },
+    "GE HealthCare|BrightSpeed Edge": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/content/dam/gehc/sitecore-migrated-assets/widen/2018/01/25/0204/gehealthcarecom/migrated/2018/02/19/0840/ography-gehc-dicom-conformance_brightspeed-lightspeed-discovery-optima_doc0860282_rev4_pdf.pdf"
+      ]
+    },
+    "GE HealthCare|BrightSpeed Elite": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/content/dam/gehc/sitecore-migrated-assets/widen/2018/01/25/0204/gehealthcarecom/migrated/2018/02/19/0840/ography-gehc-dicom-conformance_brightspeed-lightspeed-discovery-optima_doc0860282_rev4_pdf.pdf"
+      ]
+    },
+    "GE HealthCare|BrightSpeed Excel": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/content/dam/gehc/sitecore-migrated-assets/widen/2018/01/25/0204/gehealthcarecom/migrated/2018/02/19/0840/ography-gehc-dicom-conformance_brightspeed-lightspeed-discovery-optima_doc0860282_rev4_pdf.pdf"
+      ]
+    },
+    "GE HealthCare|Brivo CT315": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.in/-/jssmedia/f698bace73db4d4eb015a959aa15751a.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|Brivo CT325": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.in/-/jssmedia/f698bace73db4d4eb015a959aa15751a.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|Discovery CT590 RT": {
+      "values": {
+        "sources": "1",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "800",
+        "powerKw": "100",
+        "anodeAngle": "7",
+        "tubeModel": "Performix Pro VCT100",
+        "beamFiltration": "4.3 mm Al nominal (3.9 mm min) tube assembly; + added filter per SFOV",
+        "detectorTech": "Energy-integrating",
+        "detectorRows": "24",
+        "elementWidth": "0.625",
+        "coverage": "20",
+        "bore": "80",
+        "scanFov": "49.69",
+        "extendedFov": "80",
+        "sourceIso": "606",
+        "sourceDetector": "1062.5",
+        "channelsPerRow": "888",
+        "minRotation": "0.5",
+        "reconstruction": "ASiR",
+        "doseModulation": "AutomA",
+        "ctdiHead": "13.47",
+        "ctdiBody": "6.99",
+        "noiseSpec": "0.32 % +/-0.03 % at 41.75 mGy CTDIvol, 120 kV, 310 mA, 1 s, 10 mm, 20 cm water (head)",
+        "qaPhantom": "GE Quality Assurance phantom (8.5 in / 20 cm water)",
+        "mtfSpec": "MTF50 >=4.0, MTF10 >=6.5 (Standard); >=8.5 / >=13.0 (Edge)",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Optima_CT580_Discovery_RT_Technical_Reference_Manual_UM_5767529-1EN_4.txt",
+        "https://www.gehealthcare.com/content/dam/gehc/sitecore-migrated-assets/widen/2018/01/25/0204/gehealthcarecom/migrated/2018/02/19/0840/ography-gehc-dicom-conformance_brightspeed-lightspeed-discovery-optima_doc0860282_rev4_pdf.pdf"
+      ]
+    },
+    "GE HealthCare|Discovery CT750 HD": {
+      "values": {
+        "bore": "70",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "835",
+        "powerKw": "100",
+        "coverage": "40",
+        "minRotation": "0.35",
+        "tubeModel": "Performix HD",
+        "reconstruction": "ASiR; Veo",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "doseModulation": "OptiDose; AutomA"
+      },
+      "sources": [
+        "CT_Reference_GE_CT_Radiation_Dose_Management.txt",
+        "https://www.gehealthcare.com/-/jssmedia/8a6cb4a932da47308852e2b2f72a241d.pdf?la=en-us",
+        "https://www.gehealthcare.com/-/media/ef2543c54fbc471185ea21197442f4d3.pdf?la=en-us"
+      ]
+    },
+    "GE HealthCare|HiSpeed DX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "HiSpeed"
+      },
+      "sources": [
+        "https://www.gehealthcare.ca/-/jssmedia/4a95e36543044116844c3d57bf50aec6.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|HiSpeed FX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "HiSpeed",
+        "ctdiHead": "18.91",
+        "ctdiBody": "8.45",
+        "ctdiByKv": "Head 80/120/140 kV: 7.73/18.91/25.42; Body: 3.30/8.45/11.67"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.ca/-/jssmedia/4a95e36543044116844c3d57bf50aec6.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|HiSpeed LX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "HiSpeed",
+        "ctdiHead": "18.91",
+        "ctdiBody": "8.45",
+        "ctdiByKv": "Head 80/120/140 kV: 7.73/18.91/25.42; Body: 3.30/8.45/11.67"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.ca/-/jssmedia/4a95e36543044116844c3d57bf50aec6.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|HiSpeed NX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "HiSpeed NX/i",
+        "ctdiHead": "14.69",
+        "ctdiBody": "6.62",
+        "ctdiByKv": "Head 80/120/140 kV: 4.90/14.69/20.46; Body: 2.09/6.62/9.51"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.ca/-/jssmedia/417b28736fd04913a0df788f15cd5a99.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|HiSpeed ZX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "HiSpeed",
+        "ctdiHead": "14.69",
+        "ctdiBody": "6.62",
+        "ctdiByKv": "Head 80/120/140 kV: 4.90/14.69/20.46; Body: 2.09/6.62/9.51"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.in/-/jssmedia/450e22bdd25742e083a3b19958ff0b81.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed Plus": {
+      "values": {
+        "ctdiHead": "20.78",
+        "ctdiBody": "10.12",
+        "ctdiByKv": "Head 80/100/120/140 kV: 7.47/13.55/20.78/28.87; Body: 3.26/6.33/10.12/14.49",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.ca/-/jssmedia/9a2026c99178445884c1ba25918e4d66.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|LightSpeed Pro16": {
+      "values": {
+        "ctdiHead": "20.82",
+        "ctdiBody": "9.94",
+        "ctdiByKv": "Head 80/100/120/140 kV: 7.89/13.85/20.82/28.67; Body: 3.31/6.30/9.94/14.11",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed Pro32": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed QX/i": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "ctdiHead": "20.78",
+        "ctdiBody": "10.12",
+        "ctdiByKv": "Head 80/100/120/140 kV: 7.47/13.55/20.78/28.87; Body: 3.26/6.33/10.12/14.49",
+        "detectorRows": "16",
+        "elementWidth": "1.25",
+        "collimations": "4 × 1.25; 4 × 2.5; 4 × 3.75; 4 × 5",
+        "coverage": "20"
+      },
+      "sources": [
+        "CT_Reference_Computed_Tomography_for_Technologists.txt",
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.in/-/jssmedia/bb99851c837a437eb2e51deb66d00733.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed RT16": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed Ultra": {
+      "values": {
+        "ctdiHead": "22.41",
+        "ctdiBody": "11.51",
+        "ctdiByKv": "Head 80/100/120/140 kV: 8.07/14.63/22.41/31.17; Body: 3.58/6.95/11.51/15.90",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed VCT": {
+      "values": {
+        "sources": "1",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "800",
+        "powerKw": "100.1",
+        "anodeAngle": "7",
+        "tubeModel": "Performix Pro VCT 100",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "collimations": "64 × 0.625; 32 × 0.625; 16 × 0.625; 8 × 0.625; 4 × 0.625; 2 × 0.625",
+        "bore": "70",
+        "sourceIso": "541",
+        "sourceDetector": "949",
+        "tableLimit": "227",
+        "minRotation": "0.35",
+        "bowties": "Small; Medium; Large",
+        "reconstruction": "ASiR",
+        "kernels": "Standard; Edge; Detail",
+        "doseModulation": "AutomA; SmartmA",
+        "ctdiHead": "17.94",
+        "ctdiBody": "7.92",
+        "ctdiByKv": "Head 80/100/120/140 kV: 6.53/11.73/17.94/24.93; Body: 2.67/5.06/7.92/11.23",
+        "mtfSpec": "Std 50% 4.2, 10% 6.8; Edge 50% 10.1, 10% 13.5 (typical, 120 kV, 10 cm DFOV)",
+        "lcdSpec": "5 mm at 0.32 % contrast, 14.2 mGy, 120 kV 105 mA helical, 20 cm CATPHAN 600",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "beamFiltration": "Total QEF 4.21 mm Al (small/medium body, min); 6.61 mm Al incl. 0.068 mm Cu (large body, min)",
+        "detectorTech": "Energy-integrating",
+        "noiseSpec": "0.43% ± 0.05% at 18.1 mGy CTDIvol, 120 kVp, 260 mAs, 5 mm, axial, Small Body FOV, 25 cm DFOV, standard algorithm",
+        "qaPhantom": "GE VCT QA Phantom (Section 1 resolution block; Section 3 water uniformity/noise section)"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_LightSpeed_GE-LightSpeed-CT.txt",
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed VCT Select": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed VCT XT": {
+      "values": {
+        "sources": "1",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "800",
+        "powerKw": "100.1",
+        "anodeAngle": "7",
+        "tubeModel": "Performix Pro VCT 100",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "collimations": "64 × 0.625; 32 × 0.625; 16 × 0.625; 8 × 0.625; 4 × 0.625; 2 × 0.625",
+        "bore": "70",
+        "sourceIso": "541",
+        "sourceDetector": "949",
+        "tableLimit": "227",
+        "minRotation": "0.35",
+        "bowties": "Small; Medium; Large",
+        "reconstruction": "ASiR",
+        "kernels": "Standard; Edge; Detail",
+        "doseModulation": "AutomA; SmartmA",
+        "ctdiHead": "17.94",
+        "ctdiBody": "7.92",
+        "ctdiByKv": "Head 80/100/120/140 kV: 6.53/11.73/17.94/24.93; Body: 2.67/5.06/7.92/11.23",
+        "mtfSpec": "Std 50% 4.2, 10% 6.8; Edge 50% 10.1, 10% 13.5 (typical, 120 kV, 10 cm DFOV)",
+        "lcdSpec": "5 mm at 0.32 % contrast, 14.2 mGy, 120 kV 105 mA helical, 20 cm CATPHAN 600",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "beamFiltration": "Total QEF 4.21 mm Al (small/medium body, min); 6.61 mm Al incl. 0.068 mm Cu (large body, min)",
+        "detectorTech": "Energy-integrating",
+        "noiseSpec": "0.43% ± 0.05% at 18.1 mGy CTDIvol, 120 kVp, 260 mAs, 5 mm, axial, Small Body FOV, 25 cm DFOV, standard algorithm",
+        "qaPhantom": "GE VCT QA Phantom (Section 1 resolution block; Section 3 water uniformity/noise section)"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_LightSpeed_GE-LightSpeed-CT.txt",
+        "https://www.gehealthcare.in/-/jssmedia/4d65ac6baca142d4b7a163beb76ded69.pdf?la=en-in"
+      ]
+    },
+    "GE HealthCare|LightSpeed VCT XTe": {
+      "values": {
+        "sources": "1",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "800",
+        "powerKw": "100.1",
+        "anodeAngle": "7",
+        "tubeModel": "Performix Pro VCT 100",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "collimations": "64 × 0.625; 32 × 0.625; 16 × 0.625; 8 × 0.625; 4 × 0.625; 2 × 0.625",
+        "bore": "70",
+        "sourceIso": "541",
+        "sourceDetector": "949",
+        "tableLimit": "227",
+        "minRotation": "0.35",
+        "bowties": "Small; Medium; Large",
+        "reconstruction": "ASiR",
+        "kernels": "Standard; Edge; Detail",
+        "doseModulation": "AutomA; SmartmA",
+        "ctdiHead": "17.94",
+        "ctdiBody": "7.92",
+        "ctdiByKv": "Head 80/100/120/140 kV: 6.53/11.73/17.94/24.93; Body: 2.67/5.06/7.92/11.23",
+        "mtfSpec": "Std 50% 4.2, 10% 6.8; Edge 50% 10.1, 10% 13.5 (typical, 120 kV, 10 cm DFOV)",
+        "lcdSpec": "5 mm at 0.32 % contrast, 14.2 mGy, 120 kV 105 mA helical, 20 cm CATPHAN 600",
+        "beamFiltration": "Total QEF 4.21 mm Al (small/medium body, min); 6.61 mm Al incl. 0.068 mm Cu (large body, min)",
+        "detectorTech": "Energy-integrating",
+        "noiseSpec": "0.43% ± 0.05% at 18.1 mGy CTDIvol, 120 kVp, 260 mAs, 5 mm, axial, Small Body FOV, 25 cm DFOV, standard algorithm",
+        "qaPhantom": "GE VCT QA Phantom (Section 1 resolution block; Section 3 water uniformity/noise section)"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_LightSpeed_GE-LightSpeed-CT.txt"
+      ]
+    },
+    "GE HealthCare|LightSpeed16": {
+      "values": {
+        "ctdiHead": "20.91",
+        "ctdiBody": "11.58",
+        "ctdiByKv": "Head 80/100/120/140 kV: 7.42/13.58/20.91/29.22; Body: 3.12/6.80/11.58/16.00"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "GE HealthCare|Optima CT520": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS"
+      },
+      "sources": [
+        "CT_Reference_aphy-gehc-dicom-conformance_brightspeed-elite-select-optimact520-ct540_doc1998585_rev1_pdf.txt"
+      ]
+    },
+    "GE HealthCare|Optima CT540": {
+      "values": {
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "bore": "70",
+        "detectorRows": "16",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "440",
+        "powerKw": "53.2",
+        "minRotation": "0.5",
+        "reconstruction": "ASiR",
+        "doseModulation": "OptiDose; AutoMA"
+      },
+      "sources": [
+        "CT_Reference_aphy-gehc-dicom-conformance_brightspeed-elite-select-optimact520-ct540_doc1998585_rev1_pdf.txt",
+        "https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal/goldseal-ct-redesign/sell-sheet-goldseal-optima-540-asir-ser-us-jb03283us_v3.pdf?rev=-1"
+      ]
+    },
+    "GE HealthCare|Optima CT580": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "800",
+        "powerKw": "100",
+        "anodeAngle": "7",
+        "tubeModel": "Performix Pro VCT100",
+        "detectorRows": "24",
+        "elementWidth": "0.625",
+        "collimations": "16 × 0.625; 16 × 1.25; 8 × 1.25; 8 × 2.5; 4 × 3.75",
+        "bore": "80",
+        "scanFov": "49.7",
+        "sourceIso": "606",
+        "sourceDetector": "1062.5",
+        "minRotation": "0.5",
+        "reconstruction": "ASiR",
+        "detectorTech": "Energy-integrating",
+        "qaPhantom": "GE Performance Phantom; Catphan 600",
+        "beamFiltration": "4.3 mm Al (nominal tube QEF); + Cu 0.076 mm (Filter 2/large SFOV collimator filter)",
+        "bowties": "Filter 1 (small/Ped Head); Filter 2 (large)",
+        "doseModulation": "SmartmA; AutomA",
+        "mtfSpec": "Standard kernel 50%/10%: 4.2/6.8 lp/cm; Edge kernel 50%/10%: 10.5/13.9 lp/cm",
+        "lcdSpec": "5 mm at 0.30% at 7.52 mGy CTDIvol (16-slice, helical, no ASiR)"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Optima_CT580_Discovery_RT_Technical_Reference_Manual_UM_5767529-1EN_4.txt"
+      ]
+    },
+    "GE HealthCare|Optima CT660": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "600",
+        "powerKw": "72",
+        "anodeAngle": "7",
+        "tubeModel": "Performix 40",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "coverage": "40",
+        "bore": "70",
+        "scanFov": "50",
+        "sourceIso": "541",
+        "sourceDetector": "949",
+        "minRotation": "0.35",
+        "reconstruction": "ASiR",
+        "doseModulation": "AutomA; SmartmA",
+        "ctdiHead": "16.7",
+        "ctdiBody": "8.7",
+        "noiseSpec": "0.43 % ± 0.05 % at 19.8 mGy CTDIvol, axial, 120 kV, 5 mm, small body",
+        "detectorTech": "Energy-integrating",
+        "fanAngle": "56.37",
+        "beamFiltration": "4.8 mm Al (min tube QEF); + Cu 0.068 mm (Filter 3-large/body collimator filter)",
+        "bowties": "Filter 1 - small; Filter 3 - large",
+        "qaPhantom": "GE Performance Phantom; Catphan 600"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Optima_CT660_Optima_CT660_TRM__Phase_2.5_UM_5447266-1EN_3.txt"
+      ]
+    },
+    "GE HealthCare|Revolution ACT": {
+      "values": {
+        "bore": "65",
+        "scanFov": "43",
+        "detectorRows": "16",
+        "coverage": "20",
+        "minRotation": "0.98",
+        "dicomManufacturer": "GE MEDICAL SYSTEMS",
+        "dicomModelNames": "Revolution ACT"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K171013.pdf",
+        "https://www.gehealthcare.ca/-/jssmedia/a629cee48d6148ec842e692f7fdf7b85.pdf?la=en-ca"
+      ]
+    },
+    "GE HealthCare|Revolution ACTs": {
+      "values": {
+        "bore": "65",
+        "scanFov": "43",
+        "detectorRows": "8",
+        "coverage": "10"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K171013.pdf"
+      ]
+    },
+    "GE HealthCare|Revolution Altitude": {
+      "values": {
+        "minRotation": "0.35",
+        "reconstruction": "TrueFidelity"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/en-us/products/computed-tomography/revolution/revolution-altitude"
+      ]
+    },
+    "GE HealthCare|Revolution Apex": {
+      "values": {
+        "bore": "80",
+        "minRotation": "0.23",
+        "elementWidth": "0.625",
+        "maxMa": "1200",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "reconstruction": "ASiR-V; Xtream Recon",
+        "doseModulation": "3D Dose Modulation; Organ Dose Modulation",
+        "spectral": "kV switching"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Revolution_Ascend_Revolution_Ascend_Family_User_Manual_UM_5971513-1EN_1.txt",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K213715.pdf",
+        "https://www.gehealthcare.com/content/dam/gehc/global/products/goldseal-systems/computed-tomography/documents/goldseal-rev-apex-ds-jb02124xu-en.pdf"
+      ]
+    },
+    "GE HealthCare|Revolution Ascend": {
+      "values": {
+        "kvSettings": "80; 100; 120; 140",
+        "powerKw": "72",
+        "minRotation": "0.35",
+        "scanFov": "50",
+        "reconstruction": "ASiR-V; TrueFidelity",
+        "doseModulation": "SmartmA",
+        "bore": "74.5",
+        "sourceIso": "541",
+        "sourceDetector": "949",
+        "detectorRows": "64",
+        "elementWidth": "0.625",
+        "collimations": "2 × 0.625; 4 × 0.625; 8 × 0.625; 16 × 0.625; 32 × 0.625; 64 × 0.625",
+        "tubeModel": "Performix™ 40 Plus / Performix™ Plus"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Revolution_Ascend_Revolution_Ascend_Family_User_Manual_UM_5971513-1EN_1.txt"
+      ]
+    },
+    "GE HealthCare|Revolution Aspire": {
+      "values": {
+        "bore": "70",
+        "tableLimit": "180",
+        "minRotation": "0.8",
+        "powerKw": "42",
+        "reconstruction": "ASiR",
+        "doseModulation": "Organ Dose Modulation"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/-/jssmedia/GEHC/UK/Files/Products/Computed-Tomography/RevolutionAspireCT-brochure-Global"
+      ]
+    },
+    "GE HealthCare|Revolution CT": {
+      "values": {
+        "kvSettings": "70; 80; 100; 120; 140",
+        "maxMa": "740",
+        "powerKw": "88.9",
+        "anodeAngle": "10.5",
+        "beamFiltration": "3.9 mm Al at 75 kV (tube); total 4.2 mm Al (small/medium filter), 6.7 mm Al incl. 0.07 mm Cu (large filter)",
+        "tubeModel": "Performix HDw (5402800)",
+        "detectorTech": "Energy-integrating",
+        "elementWidth": "0.625",
+        "collimations": "8 × 0.625; 64 × 0.625; 128 × 0.625; 192 × 0.625; 224 × 0.625; 256 × 0.625",
+        "bore": "79.5",
+        "scanFov": "50",
+        "sourceIso": "625.6",
+        "sourceDetector": "1097.6",
+        "minRotation": "0.28",
+        "bowties": "Small; Medium; Large",
+        "reconstruction": "ASiR-V",
+        "doseModulation": "SmartmA",
+        "autoKv": "kV Assist",
+        "qaPhantom": "Revolution QA Phantom; 20 cm water phantom",
+        "ctdiHead": "15.11",
+        "noiseSpec": "Head 20 cm water <= 0.50 % (5.0 HU); body 30 cm water <= 1.38 % (13.8 HU)",
+        "mtfSpec": "MTF50 >= 3.6 lp/cm, MTF10 >= 5.8 lp/cm (Standard); HD Edge 11.7 / 16.2 lp/cm",
+        "lcdSpec": "5 mm object contrast @ 95% CL <= 3.5 HU (20 cm water phantom)",
+        "spectral": "kV switching"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_GE_Revolution_Revolution_CT_Reference_Manual.txt",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163213.pdf"
+      ]
+    },
+    "GE HealthCare|Revolution EVO": {
+      "values": {
+        "bore": "70",
+        "scanFov": "50",
+        "kvSettings": "80; 100; 120; 140",
+        "powerKw": "72",
+        "minRotation": "0.35",
+        "sourceIso": "541",
+        "coverage": "40",
+        "collimations": "64 × 0.625; 32 × 1.25; 32 × 0.625; 16 × 0.625; 8 × 0.625; 4 × 0.625; 2 × 0.625",
+        "reconstruction": "ASiR; ASiR-V",
+        "doseModulation": "SmartmA; AutomA; Organ Dose Modulation",
+        "kernels": "Soft Tissue; Standard; Detail; Chest; Bone; Bone Plus; Lung; Ultra; Edge; Edge Plus; Soft#; Standard#"
+      },
+      "sources": [
+        "https://landing1.gehealthcare.com/rs/005-SHS-767/images/Revolution EVO 3.7_Global r5.pdf",
+        "https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal/goldseal-ct-redesign/sell-sheet-goldseal-revolution-evo-ex-ser-us-jb11520xx_v5.pdf?rev=-1"
+      ]
+    },
+    "GE HealthCare|Revolution Frontier": {
+      "values": {
+        "bore": "70",
+        "scanFov": "50",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "835",
+        "powerKw": "100",
+        "tubeModel": "Performix HD Plus",
+        "minRotation": "0.35",
+        "detectorTech": "Energy-integrating",
+        "spectral": "kV switching",
+        "reconstruction": "ASiR-V",
+        "mtfSpec": "21.4 lp/cm"
+      },
+      "sources": [
+        "https://landing1.gehealthcare.com/rs/005-SHS-767/images/Revolution Frontier Brochure_JB56757XX.pdf"
+      ]
+    },
+    "GE HealthCare|Revolution HD": {
+      "values": {
+        "bore": "70",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "835",
+        "powerKw": "100",
+        "coverage": "40",
+        "tubeModel": "Performix HD",
+        "minRotation": "0.35",
+        "detectorRows": "64",
+        "reconstruction": "ASiR; ASiR-V; Veo",
+        "doseModulation": "Organ Dose Modulation; AutoMA",
+        "spectral": "kV switching"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal/goldseal-ct-redesign/sell-sheet-goldseal-revolution-evo-hd-ser-us-jb18140xx_v3.pdf?rev=-1",
+        "https://www.gehealthcare.com/en/products/computed-tomography/revolution/hd"
+      ]
+    },
+    "GE HealthCare|Revolution Maxima": {
+      "values": {
+        "bore": "70",
+        "minRotation": "0.35",
+        "coverage": "40",
+        "reconstruction": "ASiR-V"
+      },
+      "sources": [
+        "https://healthcare-in-europe.com/en/radbook/ct/3438-revolution-maxima.html",
+        "https://www.gehealthcare.com/en-us/products/computed-tomography/revolution-maxima",
+        "https://www.gehealthcare.com/products/computed-tomography/revolution-maxima"
+      ]
+    },
+    "GE HealthCare|Revolution RT": {
+      "values": {
+        "bore": "82",
+        "extendedFov": "80"
+      },
+      "sources": [
+        "https://www.gehealthcare.com/en-us/products/computed-tomography/revolution-rt"
+      ]
+    },
+    "GE HealthCare|Revolution Vibe": {
+      "values": {
+        "bore": "80",
+        "minRotation": "0.23",
+        "spectral": "kV switching",
+        "reconstruction": "ASiR-V; DLIR",
+        "elementWidth": "0.625",
+        "collimations": "256 × 0.625; 64 × 0.625"
+      },
+      "sources": [
+        "https://510k.innolitics.com/device/K250941",
+        "https://fda.innolitics.com/device/K250941"
+      ]
+    },
+    "NeuroLogica (Samsung)|BodyTom 64": {
+      "values": {
+        "bore": "85",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "300",
+        "sourceDetector": "1041.9",
+        "minRotation": "1",
+        "doseModulation": "AEC",
+        "ctdiBody": "9.56",
+        "ctdiHead": "27.50",
+        "ctdiByKv": "Head (16-row coll.) 80/100/120/140 kV: 9.28/17.38/27.50/39.68; Body (64-row coll.): 3.25/6.02/9.56/13.77",
+        "scanFov": "60",
+        "beamFiltration": "1.0 mm Al"
+      },
+      "sources": [
+        "https://fda.innolitics.com/device/K213649",
+        "https://usa.samsunghealthcare.com/hubfs/mCT-BodyTom-64-1-NL4100-060%20rev04.pdf"
+      ]
+    },
+    "NeuroLogica (Samsung)|CereTom Elite": {
+      "values": {
+        "bore": "32",
+        "scanFov": "25",
+        "kvSettings": "100; 120; 140",
+        "maxMa": "7",
+        "detectorRows": "8",
+        "coverage": "10",
+        "elementWidth": "1.25",
+        "collimations": "8 × 1.25",
+        "minRotation": "2",
+        "detectorTech": "Energy-integrating",
+        "focalSpots": "1.0",
+        "sourceDetector": "408.593",
+        "beamFiltration": "4.5 mm Al",
+        "ctdiHead": "287.14"
+      },
+      "sources": [
+        "https://fda.innolitics.com/device/K172539",
+        "https://usa.samsunghealthcare.com/hubfs/CereTom-1-NL3000-060rev35.pdf"
+      ]
+    },
+    "NeuroLogica (Samsung)|OmniTom Elite": {
+      "values": {
+        "bore": "40",
+        "scanFov": "30",
+        "detectorRows": "16",
+        "elementWidth": "0.625",
+        "coverage": "10",
+        "collimations": "16 × 0.625",
+        "kvSettings": "70; 80; 100; 120",
+        "maxMa": "45",
+        "minRotation": "1",
+        "focalSpots": "1.0",
+        "sourceDetector": "596",
+        "kernels": "Soft Tissue; Posterior Fossa; Sharp; Bone",
+        "doseModulation": "AEC",
+        "beamFiltration": "2.54 mm Al"
+      },
+      "sources": [
+        "https://usa.samsunghealthcare.com/hubfs/mCT-OmniTom-Elite-1-NL5000-060rev18.pdf",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223447.pdf"
+      ]
+    },
+    "NeuroLogica (Samsung)|OmniTom Elite with PCD": {
+      "values": {
+        "bore": "40",
+        "maxMa": "20",
+        "detectorTech": "Photon-counting",
+        "focalSpots": "1.0",
+        "sourceDetector": "596",
+        "minRotation": "1",
+        "kernels": "Soft Tissue; Posterior Fossa; Sharp; Bone",
+        "doseModulation": "AEC",
+        "qaPhantom": "Two-sided phantom used for Daily Calibration and QA test",
+        "beamFiltration": "2.54 mm Al",
+        "ctdiHead": "83.30",
+        "ctdiByKv": "Head 70/80/100/120 kV: 23.5/33.5/56.0/83.3 (mGy/100 mAs)"
+      },
+      "sources": [
+        "https://usa.samsunghealthcare.com/hubfs/mCT-OmniTom-PCD-1-NL5100-060rev01.pdf",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223447.pdf"
+      ]
+    },
+    "Philips|Access CT": {
+      "values": {
+        "bore": "65",
+        "scanFov": "45",
+        "maxMa": "233",
+        "powerKw": "28"
+      },
+      "sources": [
+        "https://www.scribd.com/document/698439909/PDS-Access-CT-16"
+      ]
+    },
+    "Philips|Brilliance 16": {
+      "values": {
+        "ctdiHead": "15.56",
+        "ctdiBody": "7.90"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Philips|Brilliance 40": {
+      "values": {
+        "ctdiHead": "16.45",
+        "ctdiBody": "8.35",
+        "coverage": "40",
+        "elementWidth": "0.6"
+      },
+      "sources": [
+        "CT_Reference_Computed_Tomography_for_Technologists.txt",
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Philips|Brilliance 64": {
+      "values": {
+        "minRotation": "0.4",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "500",
+        "powerKw": "60",
+        "beamFiltration": "Min. housing filtration 1.0 mm Al eq.; HVL 8.9 mm Al at 120 kV",
+        "collimations": "2 × 0.5; 2 × 0.625; 4 × 0.625; 8 × 0.625; 12 × 0.625; 12 × 1.25; 16 × 0.625; 16 × 2.5; 20 × 0.625; 32 × 1.25; 40 × 0.625; 64 × 0.625",
+        "coverage": "40",
+        "doseModulation": "ACS; Z-Dom; D-Dom",
+        "noiseSpec": "0.41 % ± 0.06 at 120 kV, 250 mAs, 32 x 1.25, 5 mm, 0.75 s, 200 mm phantom"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Philips_61e062b0a5a249828976ac1e00ad238b.txt",
+        "CT_Manufacturer_Documentation_Philips_ACR_Guidance_Supplement_for_BR64_Philips.txt"
+      ]
+    },
+    "Philips|Brilliance Big Bore": {
+      "values": {
+        "bore": "85",
+        "scanFov": "60",
+        "ctdiHead": "10.68",
+        "ctdiBody": "5.98",
+        "ctdiByKv": "Head 90/120/140 kV: 4.74/10.68/15.47; Body: 2.64/5.98/8.79",
+        "dicomManufacturer": "Philips"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20220223/b6552bbe67764e41879eae4501157158.pdf",
+        "https://www.itnonline.com/content/philips-brilliance-ct-big-bore-oncology-configuration-offers-85-cm"
+      ]
+    },
+    "Philips|CT 5000 Ingenuity": {
+      "values": {
+        "bore": "70",
+        "scanFov": "50",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "665",
+        "coverage": "40",
+        "anodeAngle": "7",
+        "tubeModel": "MRC Ice",
+        "collimations": "64 × 0.625; 40 × 0.625; 32 × 1.25; 20 × 0.625; 16 × 0.625; 12 × 1.25; 12 × 0.625; 8 × 0.625; 4 × 0.625; 2 × 0.625",
+        "minRotation": "0.4",
+        "doseModulation": "DoseRight angular dose modulation; DoseRight Z-DOM; 3D-DOM",
+        "reconstruction": "IMR Platinum; iDose4 Premium Package; HyperSight IMR reconstructor",
+        "spectral": "Sequential",
+        "xr29": "Compliant with NEMA XR-29",
+        "tableLimit": "204",
+        "sourceIso": "570",
+        "sourceDetector": "1040"
+      },
+      "sources": [
+        "https://www.philips.co.uk/c-dam/b2bhc/gb/resource-catalog/landing/brightontender/ct-ingenuity-elite-with-imr-product-specification-lr.pdf"
+      ]
+    },
+    "Philips|CT 5100 Incisive": {
+      "values": {
+        "bore": "72",
+        "scanFov": "50",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "maxMa": "667",
+        "powerKw": "80",
+        "anodeAngle": "7",
+        "coverage": "40",
+        "minRotation": "0.35",
+        "reconstruction": "iDose4; Precise Image; O-MAR; COBRA; ClearRay",
+        "doseModulation": "3D-DOM",
+        "detectorTech": "Energy-integrating",
+        "collimations": "64 × 0.625; 32 × 0.625; 32 × 1.25; 12 × 1.25; 16 × 0.625; 12 × 0.625; 2 × 0.625; 4 × 0.625",
+        "xr29": "Compliant with NEMA XR-29",
+        "lcdSpec": "4 mm @ 0.3%; ≤ 15.5 mGy CTDIvol (body)",
+        "tableLimit": "205",
+        "sourceIso": "570",
+        "sourceDetector": "1040",
+        "spectral": "Sequential"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/20250204/bf3fb67b61304c7ea02cb27a0146e22b.pdf",
+        "https://www.philips.com/c-dam/b2bhc/br/marketing/incisive_ct_essentials.pdf",
+        "https://www.philips.com/c-dam/b2bhc/br/marketing/incisive_ct_plus.pdf"
+      ]
+    },
+    "Philips|CT 5300": {
+      "values": {
+        "bore": "72",
+        "scanFov": "50",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "maxMa": "667",
+        "powerKw": "80",
+        "coverage": "40",
+        "minRotation": "0.35",
+        "detectorTech": "Energy-integrating",
+        "reconstruction": "iDose4; Precise Image; Precise Position",
+        "doseModulation": "DOM",
+        "noiseSpec": "0.27% at 120 kV, 230 mAs, 10 mm slice thickness"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf23/K232491.pdf",
+        "https://www.documents.philips.com/assets/20250204/bf3fb67b61304c7ea02cb27a0146e22b.pdf"
+      ]
+    },
+    "Philips|CT 6000 iCT": {
+      "values": {
+        "minRotation": "0.27",
+        "powerKw": "120",
+        "bore": "70",
+        "scanFov": "50",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "1000",
+        "coverage": "80"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf16/K162838.pdf"
+      ]
+    },
+    "Philips|CT Areta RT": {
+      "values": {
+        "bore": "85",
+        "scanFov": "60",
+        "extendedFov": "85",
+        "powerKw": "80",
+        "coverage": "20",
+        "kvSettings": "70; 80; 100; 120; 140"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252992.pdf",
+        "https://www.philips.com.au/healthcare/product/728382/areta-rt-728382-ct-simulator"
+      ]
+    },
+    "Philips|CT Aura": {
+      "values": {
+        "ctdiHead": "24.26",
+        "ctdiBody": "11.96",
+        "ctdiByKv": "Head 120 kV: 24.26; Body 120 kV: 11.96"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Philips|CT Rembra": {
+      "values": {
+        "bore": "85",
+        "scanFov": "60",
+        "extendedFov": "85",
+        "coverage": "40"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252992.pdf",
+        "https://www.philips.com.au/healthcare/product/728383/rembra-728383-ct-scanner"
+      ]
+    },
+    "Philips|CT Rembra RT": {
+      "values": {
+        "bore": "85",
+        "scanFov": "60",
+        "extendedFov": "85",
+        "powerKw": "80",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "coverage": "40",
+        "reconstruction": "iDose4",
+        "detectorTech": "Energy-integrating"
+      },
+      "sources": [
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252992.pdf",
+        "https://www.usa.philips.com/healthcare/product/728381/rembra-rt-728381-ct-simulator"
+      ]
+    },
+    "Philips|CT Secura": {
+      "values": {
+        "ctdiHead": "14.25",
+        "ctdiBody": "7.59",
+        "ctdiByKv": "Head 120/140 kV: 14.25/20.30; Body: 7.59/11.00",
+        "dicomManufacturer": "Philips Medical Systems",
+        "dicomModelNames": "CT Secura"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20220223/60e05793fdae4a86afbcae4501182256.pdf"
+      ]
+    },
+    "Philips|CT Tomoscan EG": {
+      "values": {
+        "dicomManufacturer": "Philips Medical Systems",
+        "dicomModelNames": "CT Tomoscan M-EG"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20220223/48685f1bc6014f78a012ae4501183a59.pdf"
+      ]
+    },
+    "Philips|CT Tomoscan EG Compact": {
+      "values": {
+        "dicomManufacturer": "Philips Medical Systems",
+        "dicomModelNames": "CT Tomoscan M-EG"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20220223/48685f1bc6014f78a012ae4501183a59.pdf"
+      ]
+    },
+    "Philips|CT Tomoscan M": {
+      "values": {
+        "dicomManufacturer": "Philips Medical Systems",
+        "dicomModelNames": "CT Tomoscan M-EG"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20220223/48685f1bc6014f78a012ae4501183a59.pdf"
+      ]
+    },
+    "Philips|iCT-SP": {
+      "values": {
+        "minRotation": "0.27",
+        "powerKw": "120"
+      },
+      "sources": [
+        "https://diagnosticimaging.com/view/philips-expands-ct-portfolio-128-slice-scanner"
+      ]
+    },
+    "Philips|Ingenuity Core": {
+      "values": {
+        "dicomManufacturer": "Philips",
+        "reconstruction": "iDose4; O-MAR; IMR"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM%20Conformance%20Statement/20250528/2ccb59b3a5b345a9b1efb2eb00680020.pdf",
+        "https://www.philips.co.in/healthcare/product/HCNCTD320/ingenuity-core-ct-scanner"
+      ]
+    },
+    "Philips|Ingenuity Core 128": {
+      "values": {
+        "dicomManufacturer": "Philips"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM%20Conformance%20Statement/20250528/2ccb59b3a5b345a9b1efb2eb00680020.pdf"
+      ]
+    },
+    "Philips|Mx8000": {
+      "values": {
+        "ctdiHead": "15.63",
+        "ctdiBody": "7.83"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Philips|Mx8000 IDT": {
+      "values": {
+        "ctdiHead": "15.56",
+        "ctdiBody": "7.90",
+        "ctdiByKv": "Head 90/120/140 kV: 7.11/15.56/22.61; Body: 3.51/7.90/11.35"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Philips|Spectral CT 7500": {
+      "values": {
+        "dicomManufacturer": "Philips",
+        "dicomModelNames": "Spectral CT 7500",
+        "bore": "80",
+        "coverage": "80",
+        "minRotation": "0.27",
+        "powerKw": "120",
+        "kvSettings": "80; 100; 120; 140",
+        "spectral": "Dual-layer detector",
+        "reconstruction": "iDose4"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20231129/cb27c3ed3ba14584a0c9b0c900db5a83.pdf",
+        "https://www.philips.co.uk/healthcare/product/728333"
+      ]
+    },
+    "Philips|Spectral CT 7500 RT": {
+      "values": {
+        "dicomManufacturer": "Philips",
+        "dicomModelNames": "Spectral CT 7500 RT",
+        "bore": "80",
+        "scanFov": "50",
+        "extendedFov": "80",
+        "kvSettings": "80; 100; 120; 140",
+        "maxMa": "1000",
+        "powerKw": "120",
+        "anodeAngle": "8",
+        "sourceIso": "570",
+        "coverage": "80",
+        "minRotation": "0.27",
+        "spectral": "Dual-layer detector",
+        "reconstruction": "iDose4; IMR",
+        "doseModulation": "DoseRight Z-DOM; 3D-DOM; ECG Dose Modulation"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/20250306/ca8043425d684acc9044b2980101e86d.pdf",
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20231129/cb27c3ed3ba14584a0c9b0c900db5a83.pdf"
+      ]
+    },
+    "Philips|Spectral CT 7600": {
+      "values": {
+        "dicomManufacturer": "Philips",
+        "dicomModelNames": "Spectral CT 7600"
+      },
+      "sources": [
+        "https://www.documents.philips.com/assets/DICOM Conformance Statement/20231129/cb27c3ed3ba14584a0c9b0c900db5a83.pdf"
+      ]
+    },
+    "Philips|Spectral CT Verida": {
+      "values": {
+        "bore": "80",
+        "powerKw": "120",
+        "coverage": "80",
+        "kvSettings": "80; 100; 120; 140",
+        "spectral": "Dual-layer detector",
+        "minRotation": "0.27",
+        "scanFov": "50",
+        "extendedFov": "80"
+      },
+      "sources": [
+        "https://fda.innolitics.com/device/K253649",
+        "https://www.philips.com/c-dam/b2bhc/br/marketing/philips_verida_spectral_ct_brochure.pdf"
+      ]
+    },
+    "Siemens Healthineers|NAEOTOM Alpha": {
+      "values": {
+        "dicomManufacturer": "SIEMENS Healthineers",
+        "dicomModelNames": "NAEOTOM Alpha",
+        "sources": "2",
+        "kvSettings": "70; 90; 120; 140",
+        "maxMa": "1300",
+        "tubeModel": "Vectron",
+        "detectorTech": "Photon-counting",
+        "collimations": "144 × 0.4; 120 × 0.2",
+        "bore": "82",
+        "minRotation": "0.25",
+        "anodeAngle": "8",
+        "reconstruction": "QIR",
+        "tableLimit": "307",
+        "powerKw": "120"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/358113cc7cf4f651/8f3e60d17f5e/ct_naeotom_alpha_whitepaper.pdf",
+        "https://marketing.webassets.siemens-healthineers.com/3bd0c1e510195a49/3269cedc2b07/CT_Somaris10_VA40A_DICOM_Conformance_Statement.pdf",
+        "https://www.siemens-healthineers.com/en-my/computed-tomography/photon-counting-ct-scanner/naeotom-alpha"
+      ]
+    },
+    "Siemens Healthineers|NAEOTOM Alpha.Peak": {
+      "values": {
+        "sources": "2",
+        "kvSettings": "70; 90; 120; 140",
+        "maxMa": "1300",
+        "tubeModel": "Vectron",
+        "detectorTech": "Photon-counting",
+        "collimations": "144 × 0.4; 120 × 0.2",
+        "detectorRows": "288",
+        "tableLimit": "340",
+        "powerKw": "120"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/naeotom/naeotom-alpha-peak"
+      ]
+    },
+    "Siemens Healthineers|NAEOTOM Alpha.Prime": {
+      "values": {
+        "dicomManufacturer": "SIEMENS Healthineers",
+        "dicomModelNames": "NAEOTOM Alpha.Prime",
+        "sources": "1",
+        "kvSettings": "70; 90; 120; 140",
+        "maxMa": "1300",
+        "powerKw": "120",
+        "tubeModel": "Vectron",
+        "detectorTech": "Photon-counting",
+        "collimations": "144 × 0.4; 120 × 0.2",
+        "detectorRows": "288",
+        "tableLimit": "340"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/3b68c0fe41215483/05f8490ebcfb/CT_Somaris10_VB20A_DICOM_Conformance_Statement.pdf",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/naeotom/naeotom-alpha-prime"
+      ]
+    },
+    "Siemens Healthineers|NAEOTOM Alpha.Pro": {
+      "values": {
+        "dicomModelNames": "NAEOTOM Alpha.Pro",
+        "sources": "2",
+        "kvSettings": "70; 90; 120; 140",
+        "maxMa": "1300",
+        "tubeModel": "Vectron",
+        "detectorTech": "Photon-counting",
+        "collimations": "96 × 0.4; 120 × 0.2",
+        "powerKw": "120",
+        "detectorRows": "192",
+        "tableLimit": "340"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/3b68c0fe41215483/05f8490ebcfb/CT_Somaris10_VB20A_DICOM_Conformance_Statement.pdf",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/naeotom/naeotom-alpha-pro"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Confidence": {
+      "values": {
+        "bore": "80",
+        "scanFov": "50",
+        "extendedFov": "80",
+        "tubeModel": "STRATON MX P",
+        "maxMa": "666",
+        "powerKw": "100",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "reconstruction": "SAFIRE; ADMIRE"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/1800000006831499/74db3164b44e/siemens-healthineers_somatom_confidence_brochure_1800000006831499.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition": {
+      "values": {
+        "sources": "2",
+        "spectral": "Dual-source"
+      },
+      "sources": [
+        "CT_Reference_Computed_Tomography_for_Technologists.txt"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition AS": {
+      "values": {
+        "kvSettings": "70; 80; 100; 120; 140",
+        "minRotation": "0.3",
+        "detectorTech": "Energy-integrating",
+        "ctdiHead": "11.67",
+        "ctdiBody": "5.59",
+        "ctdiByKv": "Head 80/100/120/140 kV: 3.52/6.93/11.67/17.05; Body: 1.61/3.26/5.59/8.31",
+        "collimations": "8 × 0.6; 12 × 1.2; 32 × 1.2; 64 × 0.6"
+      },
+      "sources": [
+        "IA_EAG_RVR_CT_2026_Quality_Constancy_2026-08-23_12-52-34.txt",
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://marketing.webassets.siemens-healthineers.com/1800000000032845/f98fd15f1a4c/ct_somatom_definition_as_brochure_1800000000032845.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition AS Open": {
+      "values": {
+        "bore": "80",
+        "scanFov": "50",
+        "extendedFov": "80",
+        "powerKw": "100"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/1800000003122109/5a488cc3dcd8/Radition-Therapy_Imaging_CT-RT_SOMATOM-Definition-AS-Open_Brochure_EN_1800000003122109.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition AS+": {
+      "values": {
+        "kvSettings": "70; 80; 100; 120; 140",
+        "powerKw": "100",
+        "tableLimit": "307",
+        "detectorTech": "Energy-integrating",
+        "doseModulation": "CARE Dose4D",
+        "reconstruction": "SAFIRE",
+        "tubeModel": "STRATON tube with z-Sharp",
+        "collimations": "64 × 0.6; 128 × 0.6",
+        "elementWidth": "0.6"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/1800000000032845/f98fd15f1a4c/ct_somatom_definition_as_brochure_1800000000032845.pdf",
+        "https://marketing.webassets.siemens-healthineers.com/1800000002679773/9f60edfc57b7/Stellar-Detector_1800000002679773.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition Edge": {
+      "values": {
+        "bore": "78",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "powerKw": "100",
+        "maxMa": "800",
+        "minRotation": "0.28",
+        "scanFov": "50",
+        "tableLimit": "307",
+        "collimations": "16 × 0.3; 32 × 1.2; 64 × 0.6; 128 × 0.6",
+        "tubeModel": "Straton MX",
+        "reconstruction": "SAFIRE; ADMIRE",
+        "autoKv": "CARE kV",
+        "dicomManufacturer": "SIEMENS",
+        "dicomModelNames": "SOMATOM Definition Edge",
+        "detectorTech": "Energy-integrating",
+        "elementWidth": "0.3"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/12d385b7e388419c/f6c311cf2729/CT_Somaris7_VB30_DICOM_Conformance_Statement.pdf",
+        "https://marketing.webassets.siemens-healthineers.com/1800000000024835/7842a8f234be/SOMATOM_Definition_Edge_Brochure_1800000000024835.pdf",
+        "https://www.siemens-healthineers.com/en-us/refurbished-systems-medical-imaging-and-therapy/ecoline-refurbished-systems/computed-tomography-ecoline/somatom-edge-eco"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Definition Flash": {
+      "values": {
+        "sources": "2",
+        "bore": "78",
+        "kvSettings": "70; 80; 100; 120; 140",
+        "minRotation": "0.28",
+        "tableLimit": "307",
+        "powerKw": "200",
+        "spectral": "Dual-source",
+        "reconstruction": "ADMIRE",
+        "autoKv": "CARE kV",
+        "doseModulation": "CARE Dose4D",
+        "coverage": "38.4",
+        "collimations": "64 × 0.6",
+        "elementWidth": "0.6",
+        "detectorTech": "Energy-integrating",
+        "dicomManufacturer": "SIEMENS",
+        "dicomModelNames": "SOMATOM Definition Flash"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/12d385b7e388419c/f6c311cf2729/CT_Somaris7_VB30_DICOM_Conformance_Statement.pdf",
+        "https://marketing.webassets.siemens-healthineers.com/1800000000292513/54360735a718/CT_WS_SOMATOM_Definition_Flash_international_1800000000292513.pdf",
+        "https://marketing.webassets.siemens-healthineers.com/1800000002679773/9f60edfc57b7/Stellar-Detector_1800000002679773.pdf",
+        "https://www.siemens-healthineers.com/fr-lu/computed-tomography/dual-source-ct/somatom-definition-flash"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Drive": {
+      "values": {
+        "sources": "2",
+        "bore": "78",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140",
+        "tableLimit": "307",
+        "powerKw": "200",
+        "tubeModel": "Straton MX Sigma",
+        "coverage": "131",
+        "minRotation": "0.28",
+        "detectorTech": "Energy-integrating",
+        "dicomManufacturer": "SIEMENS",
+        "dicomModelNames": "SOMATOM Drive"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/12d385b7e388419c/f6c311cf2729/CT_Somaris7_VB30_DICOM_Conformance_Statement.pdf",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/dual-source-ct/somatom-drive"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Edge Plus": {
+      "values": {
+        "bore": "78",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140",
+        "powerKw": "100",
+        "minRotation": "0.28",
+        "tableLimit": "307",
+        "extendedFov": "78",
+        "detectorTech": "Energy-integrating",
+        "sources": "1",
+        "dicomManufacturer": "SIEMENS",
+        "dicomModelNames": "SOMATOM Edge Plus"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/12d385b7e388419c/f6c311cf2729/CT_Somaris7_VB30_DICOM_Conformance_Statement.pdf",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/single-source-ct-scanner/somatom-edge-plus",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-edge-plus"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Emotion 6": {
+      "values": {
+        "ctdiByKv": "Head 80/110/130 kV: 5.66/13.24/18.86; Body: 2.56/6.34/9.33",
+        "collimations": "6 × 0.5"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/ecoline-refurbished-systems/somatom-emotion"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Emotion Duo": {
+      "values": {
+        "ctdiByKv": "Head 80/110/130 kV: 6.06/14.52/21.50; Body: 2.58/6.54/10.01"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Force": {
+      "values": {
+        "sources": "2",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140; 150",
+        "powerKw": "240",
+        "bore": "78",
+        "minRotation": "0.25",
+        "spectral": "Dual-source"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/dual-source-ct/somatom-force"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM go.All": {
+      "values": {
+        "bore": "70",
+        "collimations": "32 × 0.7",
+        "maxMa": "825",
+        "powerKw": "75",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140",
+        "minRotation": "0.33"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-go-platform/somatom-go-all"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM go.Now": {
+      "values": {
+        "bore": "70",
+        "collimations": "16 × 0.7",
+        "maxMa": "400",
+        "powerKw": "32",
+        "kvSettings": "80; 110; 130",
+        "minRotation": "0.5"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-go-platform/somatom-go-now"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM go.Sim": {
+      "values": {
+        "bore": "85",
+        "scanFov": "60",
+        "coverage": "19.2",
+        "minRotation": "0.353"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-my/radiotherapy/ct-for-rt/somatom-go-sim"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM go.Top": {
+      "values": {
+        "bore": "70",
+        "collimations": "64 × 0.6",
+        "maxMa": "825",
+        "powerKw": "75",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140",
+        "minRotation": "0.33",
+        "spectral": "Split filter"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-go-platform/somatom-go-go-top",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-go-platform/somatom-go-top"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM go.Up": {
+      "values": {
+        "bore": "70",
+        "collimations": "32 × 0.7",
+        "maxMa": "400",
+        "powerKw": "32",
+        "kvSettings": "80; 110; 130",
+        "minRotation": "0.5"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-go-platform/somatom-go-up"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM On.site": {
+      "values": {
+        "kvSettings": "80; 120",
+        "elementWidth": "0.75",
+        "bore": "35",
+        "collimations": "32 × 0.75",
+        "coverage": "24",
+        "minRotation": "1.0",
+        "reconstruction": "ADMIRE",
+        "detectorTech": "Energy-integrating"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/1800000007104974/b5357b843d55/siemens-healthineers-ct_somatom_on.site-flyer-radiology_1800000007104974.pdf",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-on-site"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Perspective": {
+      "values": {
+        "kvSettings": "80; 110; 130",
+        "doseModulation": "CARE Dose4D",
+        "minRotation": "0.48",
+        "coverage": "38.4",
+        "reconstruction": "SAFIRE; iTRIM"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Siemens_Perspective-som_dip.txt",
+        "https://marketing.webassets.siemens-healthineers.com/1800000003567274/4d740ae69225/somatom_perspective_brochure-03567274_1800000003567274.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Plus 4": {
+      "values": {
+        "ctdiHead": "14.57",
+        "ctdiBody": "7.91",
+        "ctdiByKv": "Head 80/120/140 kV: 4.11/14.57/20.65; Body: 2.35/7.91/11.43",
+        "dicomManufacturer": "SIEMENS"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://marketing.webassets.siemens-healthineers.com/1800000000130418/5aa064773acc/somatom_plus4_vc10-00130418_1800000000130418.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Pro.Pulse": {
+      "values": {
+        "sources": "2",
+        "spectral": "Dual-source",
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140",
+        "powerKw": "150",
+        "minRotation": "0.33",
+        "tableLimit": "307",
+        "tubeModel": "Athlon DS",
+        "detectorTech": "Energy-integrating",
+        "bore": "70",
+        "scanFov": "50",
+        "detectorRows": "64",
+        "elementWidth": "0.6",
+        "coverage": "38.4",
+        "maxMa": "825",
+        "reconstruction": "ADMIRE; iMAR",
+        "autoKv": "CARE kV"
+      },
+      "sources": [
+        "https://marketing.webassets.siemens-healthineers.com/e020b42985a281aa/10f21d42c5a0/Siemens-Healthineers_DI-CT_SOMATOM-Pro-Pulse-VB10-brochure.pdf",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf23/K232206.pdf",
+        "https://www.siemens-healthineers.com/computed-tomography/somatom/somatom-propulse"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Scope": {
+      "values": {
+        "bore": "70",
+        "doseModulation": "CARE Dose4D",
+        "reconstruction": "IRIS; SureView",
+        "detectorRows": "24",
+        "channelsPerRow": "1472",
+        "elementWidth": "0.6",
+        "kvSettings": "80; 110; 130",
+        "powerKw": "26",
+        "minRotation": "0.8",
+        "tubeModel": "DURA 202 MV",
+        "collimations": "16 × 0.6; 16 × 1.2"
+      },
+      "sources": [
+        "https://siemens-healthineers.com/en-us/computed-tomography/ecoline-refurbished-systems/somatom-scope",
+        "https://www.accessdata.fda.gov/cdrh_docs/pdf14/K140912.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation 10": {
+      "values": {
+        "ctdiHead": "15.34",
+        "ctdiBody": "6.35",
+        "ctdiByKv": "Head 80/100/120 kV: 6.21/11.37/15.34; Body 80/100/120/140: 2.10/4.07/6.35/9.33"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation 16": {
+      "values": {
+        "ctdiHead": "16.58",
+        "ctdiBody": "6.83",
+        "ctdiByKv": "Head 80/100/120 kV: 6.31/11.97/16.58; Body 80/100/120/140: 2.11/4.30/6.83/9.81",
+        "collimations": "16 × 0.75; 16 × 1.5"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://bioclinicalservices.com.au/siemens/clinical/sensation-16-application-guide-sw-ver-a60"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation 4": {
+      "values": {
+        "ctdiHead": "20.61",
+        "ctdiBody": "8.38",
+        "ctdiByKv": "Head 80/120 kV: 8.35/20.61; Body 80/120/140: 2.76/8.38/11.94"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation 40": {
+      "values": {
+        "minRotation": "0.37"
+      },
+      "sources": [
+        "https://healthimaging.com/node/22418"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation 64": {
+      "values": {
+        "ctdiHead": "11.96",
+        "ctdiBody": "5.82",
+        "ctdiByKv": "Head 80/100/120 kV: 3.39/7.20/11.96; Body 80/100/120/140 kV: 1.50/3.37/5.82/9.38",
+        "dicomManufacturer": "SIEMENS",
+        "minRotation": "0.33"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://marketing.webassets.siemens-healthineers.com/afb14da70bdfa7f9/6a3662600a84/c2-023.610.16.01.02_dicom_vb42_p30_p15_p10-02449686.pdf",
+        "https://www.siemens-healthineers.com/it/refurbished-systems-medical-imaging-and-therapy/computed-tomography-ecoline/multislice-ct-ecoline/somatom-sensation-64-eco"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Sensation Open": {
+      "values": {
+        "ctdiHead": "16.11",
+        "ctdiBody": "7.74",
+        "ctdiByKv": "Head 80/100/120 kV: 5.41/10.29/16.11; Body 80/100/120/140 kV: 2.37/4.77/7.74/11.55",
+        "dicomManufacturer": "SIEMENS"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt",
+        "https://marketing.webassets.siemens-healthineers.com/afb14da70bdfa7f9/6a3662600a84/c2-023.610.16.01.02_dicom_vb42_p30_p15_p10-02449686.pdf"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM Volume Zoom": {
+      "values": {
+        "ctdiHead": "19.77",
+        "ctdiBody": "7.98",
+        "ctdiByKv": "Head 80/120/140 kV: 7.61/19.77/27.32; Body: 2.64/7.98/11.60"
+      },
+      "sources": [
+        "ImPACT_CTDosimetry_1.0.4_scanner_CTDI_tables.txt"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM X.ceed": {
+      "values": {
+        "kvSettings": "70; 80; 90; 100; 110; 120; 130; 140; 150",
+        "maxMa": "1300",
+        "powerKw": "120",
+        "bore": "82",
+        "minRotation": "0.25",
+        "coverage": "38.4",
+        "bowties": "Standard; Narrow",
+        "beamFiltration": "Min. 5.7 mm Al at 150 kV (tube housing) + 0.5 mm Al beam limiter; optional 0.4 mm Sn (Sn LD)",
+        "reconstruction": "ADMIRE",
+        "doseModulation": "CARE Dose4D",
+        "autoKv": "CARE kV",
+        "spectral": "Split filter",
+        "ctdiHead": "18.21",
+        "ctdiBody": "8.42",
+        "ctdiByKv": "Head 80/100/120/140 kV: 6.37/11.75/18.21/25.57; Body: 2.68/5.23/8.42/12.15",
+        "noiseSpec": "5.06 HU ±15% at 120 kV, 129 eff mAs, 5 mm, Br40, 20 cm water",
+        "mtfSpec": "Typical Head Hr40: 50% 4.00, 10% 7.02; Typical Body Br40: 4.0, 6.42",
+        "detectorRows": "64",
+        "elementWidth": "0.6",
+        "collimations": "6 × 0.6; 3 × 3; 3 × 5; 32 × 0.6; 64 × 0.6",
+        "kernels": "Hr; Br",
+        "sources": "1"
+      },
+      "sources": [
+        "CT_Manufacturer_Documentation_Siemens_SOMATOM_X.ceed_System_Owner_Manual_VA40_SAPEDM_C2-060B-G.629.02.02.02_Online.txt",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/single-source-ct-scanner/somatom-xceed"
+      ]
+    },
+    "Siemens Healthineers|SOMATOM X.cite": {
+      "values": {
+        "bore": "82",
+        "powerKw": "105",
+        "maxMa": "1200",
+        "minRotation": "0.3",
+        "tubeModel": "Vectron",
+        "sources": "1",
+        "spectral": "Split filter"
+      },
+      "sources": [
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/single-source-ct-scanner/somatom-xcite",
+        "https://www.siemens-healthineers.com/en-us/computed-tomography/somatom/somatom-x-platform/somatom-xcite"
+      ]
+    }
+  }
+}

@@ -8,18 +8,26 @@ reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx.
   Merge        -> no model; the name becomes an Other name of the target row
   Remove       -> left out
 
+Specification values come from reports/imaging-equipment-reference/specifications/<group>.json (one
+file per modality group: values that passed the three-pass check, with their evidence), keyed by
+"<make>|<model>". A model's Specification source then names those documents after the model-list source.
+
 Run from the repository root:  python tools/ReferenceModelGen/gen.py
-Needs openpyxl. Output is sorted and stable, so re-running on the same workbook changes nothing.
-Raise CATALOGUE_VERSION whenever the output changes: the app adds the new models at the next start.
+Needs openpyxl. Output is sorted and stable, so re-running on the same inputs changes nothing.
+Raise CATALOGUE_VERSION whenever the output changes: the app adds models whose "since" is newer than the
+version a database last had and fills blank fields of the built-in models it has (architecture.md D118).
 """
 import json, re, sys
 from pathlib import Path
 import openpyxl
 
-CATALOGUE_VERSION = 1
+CATALOGUE_VERSION = 2
+# Version 1 added every model in the list; a model added later gets the version that first lists it.
+FIRST_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx"
 OUTPUT = ROOT / "ReferenceModels/built-in-models.json"
+SPECS = ROOT / "reports/imaging-equipment-reference/specifications"
 
 GROUPS = {
     "X-Ray (Room)": "X-Ray", "X-Ray (Portable)": "X-Ray",
@@ -98,6 +106,11 @@ def main():
             else:
                 problems.append(f"{r[0]}: merge target {t} is not imported")
 
+    specs = {}
+    for f in sorted(SPECS.glob("*.json")) if SPECS.exists() else []:
+        for key, entry in json.load(open(f, encoding="utf-8"))["models"].items():
+            specs[key.lower()] = entry
+
     seen, out = {}, []
     for rid, m in models.items():
         key = (m["modality"].lower(), m["make"].lower(), m["model"].lower())
@@ -108,7 +121,19 @@ def main():
         own = m["model"].lower()
         m["aliases"] = sorted({a for a in m["aliases"] if a.lower() != own}, key=str.lower)
         m["source"] = rid
+        m["since"] = FIRST_VERSION
+        spec = specs.pop(f"{m['make']}|{m['model']}".lower(), None)
+        if spec and spec.get("values"):
+            m["values"] = dict(sorted(spec["values"].items()))
+            docs = "; ".join(spec.get("sources", []))
+            if docs:
+                # The v1 text names only the model list; it is replaced while nobody has changed it.
+                m["replaces"] = {"specSource": m["specSource"]} if m["specSource"] else {}
+                m["specSource"] = f"Model: {m['specSource']}. Specifications (checked three times): {docs}" \
+                    if m["specSource"] else f"Specifications (checked three times): {docs}"
         out.append(m)
+    for key in specs:
+        problems.append(f"specifications for {key} match no model in the list")
     out.sort(key=lambda m: (m["modality"], m["make"].lower(), m["model"].lower()))
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

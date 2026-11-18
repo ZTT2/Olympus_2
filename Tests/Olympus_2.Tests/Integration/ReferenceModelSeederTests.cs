@@ -56,6 +56,66 @@ public class ReferenceModelSeederTests
     }
 
     [Fact]
+    public void Every_catalogue_value_is_valid_for_its_field()
+    {
+        foreach (var m in Catalogue.Models)
+        {
+            var fields = ReferenceModelSchema.FieldsFor(m.Modality, m.UnitType).ToDictionary(f => f.Key, StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, value) in m.Values)
+            {
+                Assert.True(fields.TryGetValue(key, out var field), $"{m.Make} {m.Model}: {key} is not a field of its list");
+                Assert.Null(ReferenceModelSchema.Validate(field!, value));
+            }
+        }
+    }
+
+    private static ReferenceModelSeeder.Entry Entry(Dictionary<string, string> values, string? specSource = null,
+        Dictionary<string, string>? replaces = null) =>
+        new(ModalityGroup.CT, Modalities.CT, "Acme", "Scan 1", null, Array.Empty<string>(), specSource, null)
+        {
+            Values = values, Replaces = replaces ?? new Dictionary<string, string>()
+        };
+
+    [Fact]
+    public void A_later_catalogue_fills_blank_fields_and_never_overwrites_an_entered_value()
+    {
+        var current = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            { ["kvSettings"] = "80; 120", ["specSource"] = "Model list" };
+        var filled = ReferenceModelSeeder.Fill(current,
+            Entry(new() { ["kvSettings"] = "70; 80; 100", ["bore"] = "70" }, "Datasheet", new() { ["specSource"] = "Model list" }))!;
+
+        Assert.Equal("80; 120", filled["kvSettings"]);   // entered (or changed) by someone: kept
+        Assert.Equal("70", filled["bore"]);               // blank: filled
+        Assert.Equal("Datasheet", filled["specSource"]);  // still what the earlier version seeded: replaced
+
+        current["specSource"] = "My own notes";
+        Assert.Equal("My own notes", ReferenceModelSeeder.Fill(current,
+            Entry(new(), "Datasheet", new() { ["specSource"] = "Model list" }))?["specSource"] ?? current["specSource"]);
+        Assert.Null(ReferenceModelSeeder.Fill(new Dictionary<string, string?> { ["bore"] = "70" }, Entry(new() { ["bore"] = "70" })));
+    }
+
+    [Fact]
+    public void Upgrading_fills_the_built_in_models_and_does_not_bring_back_deleted_ones()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        using var on = new SeederOn();
+        ReferenceModelSeeder.Run();
+
+        var withValues = Catalogue.Models.First(m => m.Values.Count > 0);
+        var key = withValues.Values.Keys.First();
+        var model = ReferenceDataManager.GetReferenceModels().Single(m => m.Uid == ReferenceModelSeeder.UidOf(withValues));
+        model[key] = null;                              // as a database seeded by the first version has it
+        ReferenceDataManager.UpdateReferenceModel(model);
+        var deleted = ReferenceDataManager.GetReferenceModels().First(m => m.Uid != model.Uid);
+        ReferenceDataManager.DeleteReferenceModel(deleted.Id!.Value);
+        using (var c = db.Open()) AppSettings.Set(c, ReferenceModelSeeder.SeedVersionKey, "1");
+
+        Assert.True(ReferenceModelSeeder.Run() >= 1);
+        Assert.Equal(withValues.Values[key], ReferenceDataManager.GetReferenceModel(model.Id!.Value)![key]);
+        Assert.DoesNotContain(ReferenceDataManager.GetReferenceModels(), m => m.Uid == deleted.Uid);
+    }
+
+    [Fact]
     public void The_seed_adds_every_model_once_with_computed_uids_and_fixed_dates()
     {
         using var db = TestDatabase.Create(includeSuites: true);
