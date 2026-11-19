@@ -1,0 +1,511 @@
+{
+ "models": {
+  "Fujifilm|AMULET Innovality": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "pixelPitch": "50",
+    "aecModes": "Conventional AEC; Manual sensor AEC; Automatic sensor AEC; intelligent AEC"
+   },
+   "sources": [
+    "https://asset.fujifilm.com/www/za/files/2022-02/890452060120834af0e8d7a2057532c3/AMULET_Innovality.pdf"
+   ]
+  },
+  "Fujifilm|AMULET SOPHINITY": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "pixelPitch": "50",
+    "aecModes": "Intelligent AEC; Automatic sensor method; Manual sensor method"
+   },
+   "sources": [
+    "https://seelearn-emea.fujifilm.com/wp-content/uploads/2024/09/AMULET-SOPHINITY-Brochure_EN_240318-1.pdf"
+   ]
+  },
+  "Fujifilm|ASPIRE Cristalle": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "pixelPitch": "50",
+    "aecModes": "Intelligent Automatic Exposure Control (iAEC)"
+   },
+   "sources": [
+    "https://prod.mxrimaging.com/getattachment/a2f88654-04d1-459d-9f71-3c2c590e4f49/Fuji_ASPIRE-Cristalle-brochure_MXR-DOC-0004525-D.pdf?lang=en-US"
+   ]
+  },
+  "GE HealthCare|Senographe 2000D": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/P990066"
+   ]
+  },
+  "GE HealthCare|Senographe 800T": {
+   "values": {
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "aecModes": "AEC; AOP; MAN"
+   },
+   "sources": [
+    "https://manuals.online/ge/medical-equipment/senographe-800t/user-manual/1l2yx"
+   ]
+  },
+  "GE HealthCare|Senographe Crystal Nova": {
+   "values": {
+    "dicomManufacturer": "GE HEALTHCARE",
+    "dicomModelNames": "Senographe_Crystal",
+    "targetFilter": "W/Rh"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/media/131fe22197f243eeb2c5398989109486.pdf?la=en-us"
+   ]
+  },
+  "GE HealthCare|Senographe DS": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf10/k103485.pdf"
+   ]
+  },
+  "GE HealthCare|Senographe Essential": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf10/k103485.pdf"
+   ]
+  },
+  "GE HealthCare|Senographe Pristina": {
+   "values": {
+    "minKvp": "22",
+    "maxKvp": "49",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "66",
+    "magFactors": "1.5; 1.8",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "24 × 29",
+    "pixelPitch": "100",
+    "aecModes": "AOP Standard+; AOP Standard; AOP Dose-; Manual",
+    "grid": "Universal grid compatible with 2D Conventional",
+    "doseDisplay": "Dose calculated and displayed on the image after every exposure (Entrance Skin Dose and Average Glandular Dose)",
+    "maxCompression": "200"
+   },
+   "sources": [
+    "https://landing1.gehealthcare.com/rs/005-SHS-767/images/Senographe Pristina Datasheet.pdf"
+   ]
+  },
+  "Hologic|3Dimensions": {
+   "values": {
+    "minKvp": "20",
+    "maxKvp": "49",
+    "targetFilter": "W/Rh; W/Ag; W/Al; W/Cu",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "70",
+    "magFactors": "1.5; 1.8",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29",
+    "pixelPitch": "70",
+    "tomoAngle": "15",
+    "biopsy": "Yes",
+    "aecModes": "Manual; Auto-Time; Auto-kV; Auto-Filter",
+    "grid": "Linear grid, auto-retracts for magnified 2D and 3D views"
+   },
+   "sources": [
+    "https://hologic.com/sites/default/files/2024-08/3Dimensions%E2%84%A2%20Mammography%20System%20Data%20Sheet%20CA%20EN.pdf"
+   ]
+  },
+  "Hologic|Selenia": {
+   "values": {
+    "detectorSize": "24 × 29",
+    "targetFilter": "Mo/Mo; Mo/Rh",
+    "grid": "High Transmission Cellular (HTC) grid",
+    "aecModes": "Auto-Filter; AutoTime; Auto-kV",
+    "qcProgram": "ACR mammographic accreditation phantom (annual Phys QC)"
+   },
+   "sources": [
+    "https://es.scribd.com/document/271617541/LoradSelQCManRev7"
+   ]
+  },
+  "Hologic|Selenia Dimensions 8000": {
+   "values": {
+    "minKvp": "20",
+    "maxKvp": "49",
+    "targetFilter": "W/Rh; W/Ag; W/Al",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "70",
+    "magFactors": "1.5; 1.8",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29",
+    "pixelPitch": "70",
+    "biopsy": "Yes",
+    "aecModes": "Manual; Auto-Time; Auto-kV; Auto-Filter",
+    "grid": "HTC Grid with Auto-Retract for magnification and tomosynthesis"
+   },
+   "sources": [
+    "https://www.infrastructurebc.com/files-4/project-prhpct-schedules/Appendix_2E_Attachment_2/3021_Mammography_Hologic_Dimensions_8000.pdf"
+   ]
+  },
+  "Planmed|Clarity 2D": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
+    "minKvp": "23",
+    "maxKvp": "35",
+    "targetFilter": "W/Rh; W/Ag",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "65",
+    "magFactors": "1.6; 1.8",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "pixelPitch": "83",
+    "aecModes": "AEC; kV-fixed AEC; Manual",
+    "grid": "31 l/cm; 5:1 ratio, anti-scatter",
+    "maxCompression": "196",
+    "biopsy": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211720.pdf",
+    "https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-2d_v1.pdf"
+   ]
+  },
+  "Planmed|Clarity 3D": {
+   "values": {
+    "minKvp": "23",
+    "maxKvp": "35",
+    "targetFilter": "W/Rh; W/Ag",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "65",
+    "magFactors": "1.6; 1.8",
+    "tomoAngle": "30",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "pixelPitch": "83",
+    "aecModes": "AEC (kV locked); AEC (kV unlocked); Manual",
+    "biopsy": "Yes"
+   },
+   "sources": [
+    "https://assets.publishing.service.gov.uk/media/5e3812b6e5274a08e1d0922c/Planmed_Clarity_3D_digital_breast_tomosynthesis_system_technical_evaluation.pdf",
+    "https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-3d_v1.pdf"
+   ]
+  },
+  "Planmed|Clarity S": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
+    "minKvp": "23",
+    "maxKvp": "35",
+    "targetFilter": "W/Rh; W/Ag",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "sid": "65",
+    "magFactors": "1.6; 1.8",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "pixelPitch": "83",
+    "aecModes": "AEC; kV-fixed AEC; Manual",
+    "grid": "31 l/cm; 5:1 ratio, anti-scatter; tailor-made special grid",
+    "maxCompression": "196"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211720.pdf",
+    "https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-s_v1.pdf"
+   ]
+  },
+  "Siemens Healthineers|MAMMOMAT B.brilliant": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
+    "minKvp": "23",
+    "targetFilter": "W/Al; W/Ti",
+    "tomoAngle": "50",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 30",
+    "pixelPitch": "85",
+    "biopsy": "Yes"
+   },
+   "sources": [
+    "https://siemens-healthineers.com/en-us/mammography/digital-mammography/mammomat-bbrilliant",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf23/K233539.pdf"
+   ]
+  },
+  "Siemens Healthineers|MAMMOMAT Fusion": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis",
+    "targetFilter": "W/Rh",
+    "sid": "65",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23 × 30"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K151645",
+    "https://www.siemens-healthineers.com/en-sa/mammography/digital-mammography/mammomat-fusion"
+   ]
+  },
+  "Siemens Healthineers|MAMMOMAT Inspiration": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis; Biopsy",
+    "targetFilter": "Mo/Mo; Mo/Rh; W/Rh",
+    "tomoAngle": "50",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 30",
+    "pixelPitch": "85",
+    "aecModes": "OPDOSE; AEC; Manual",
+    "grid": "Removed for tomo (outside FOV); in for 2D in combined scan",
+    "biopsy": "Yes"
+   },
+   "sources": [
+    "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/505808/nhsbsp-equipment-report-1306v2_uploaded_070316.pdf",
+    "https://fda.innolitics.com/device/K122286",
+    "https://marketing.webassets.siemens-healthineers.com/1800000000008193/6cd09b9d2921/MAMMOMAT-Inspiration-product-brochure_1800000000008193.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf14/p140011c.pdf"
+   ]
+  },
+  "Siemens Healthineers|MAMMOMAT Novation DR": {
+   "values": {
+    "targetFilter": "Mo/Mo; Mo/Rh; W/Rh",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030010B.pdf"
+   ]
+  },
+  "Siemens Healthineers|MAMMOMAT Revelation": {
+   "values": {
+    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
+    "targetFilter": "W/Rh",
+    "focalSpotLarge": "0.37",
+    "focalSpotSmall": "0.17",
+    "sid": "65.6",
+    "magFactors": "1.5; 1.8",
+    "tomoAngle": "50",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "30.46 × 23.94",
+    "pixelPitch": "85",
+    "aecModes": "OPDOSE; PRIME",
+    "grid": "Gridless; software scatter correction",
+    "doseDisplay": "Displayed dose (mGy)",
+    "biopsy": "Yes"
+   },
+   "sources": [
+    "https://assets.publishing.service.gov.uk/media/60dafba78fa8f50ac1ee8ab5/Technical_Evaluation_of_Siemens_Revelation_digital_mammography_system_in_2D_mode.pdf",
+    "https://fda.innolitics.com/device/K193166",
+    "https://marketing.webassets.siemens-healthineers.com/5db872547f6d1aac/a2d5af86ae8c/XP_MAMMOMAT-Revelation-Brochure-VC20_USA.pdf"
+   ]
+  },
+  "Hologic|Affirm Prone Biopsy System": {
+   "values": {
+    "systemType": "Prone biopsy table",
+    "minKvp": "20",
+    "maxKvp": "49",
+    "targetFilter": "W/Al; W/Ag",
+    "focalSpotLarge": "0.3",
+    "sid": "80",
+    "detectorType": "DR flat panel",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "33 × 21.5",
+    "pixelPitch": "70",
+    "stereoAngle": "±15°",
+    "dicomManufacturer": "HOLOGIC, Inc.",
+    "dicomModelNames": "Affirm prone biopsy system"
+   },
+   "sources": [
+    "https://hologic.com/sites/default/files/downloads/DS-08547_Rev004_AffirmProne.pdf",
+    "https://www.hologic.com/sites/default/files/2020-01/Affirm%20Prone%20v1.1%20DICOM%20Conformance%20Statement%20%28MAN-06084%29%20English%20Rev_001%2011-2019.pdf"
+   ]
+  },
+  "Hologic|Digital StereoLoc II": {
+   "values": {
+    "systemType": "Upright biopsy add-on",
+    "stereoAngle": "±15°"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf7/K071542.pdf"
+   ]
+  },
+  "Hologic|MultiCare Platinum": {
+   "values": {
+    "systemType": "Prone biopsy table"
+   },
+   "sources": [
+    "https://hologic.com/sites/default/files/EOL/MultiCare%20Platinum%20EOS-EOL.PDF"
+   ]
+  },
+  "Barco|Coronis 5MP LED (MDCG-5221)": {
+   "values": {
+    "monitorResolution": "2560 x 2048",
+    "displayPitch": "0.165",
+    "colour": "Grayscale",
+    "maxLuminance": "1200",
+    "calLuminance": "600",
+    "contrastRatio": "1200",
+    "frontSensor": "Yes",
+    "qaSoftware": "MediCal QAWeb",
+    "fdaMammo": "Mammography 2D"
+   },
+   "sources": [
+    "https://assets.barco.com/m/3b31878839bd4619/original/Coronis-5MP-LED-MDCG-5221-nl-Spec-sheet.pdf"
+   ]
+  },
+  "Barco|Coronis 5MP Mammo (MDMG-5121)": {
+   "values": {
+    "monitorResolution": "2560 x 2048",
+    "displayPitch": "0.1650",
+    "colour": "Grayscale",
+    "maxLuminance": "1600",
+    "calLuminance": "600",
+    "contrastRatio": "900",
+    "qaSoftware": "MediCal QAWeb",
+    "fdaMammo": "Mammography 2D"
+   },
+   "sources": [
+    "https://assets.barco.com/m/c1a5a836951fe17/original/Coronis-5MP-Mammo-MDMG-5121-en-Spec-sheet.pdf"
+   ]
+  },
+  "Barco|Coronis OneLook (MDMC-32133)": {
+   "values": {
+    "monitorResolution": "6848 x 4656",
+    "displayPitch": "0.103",
+    "colour": "Colour",
+    "maxLuminance": "2300",
+    "calLuminance": "1200",
+    "contrastRatio": "1300",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb Enterprise",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://assets.barco.com/m/2d105517ba354daf/original/Coronis-OneLook-MDMC-32133-en-Spec-sheet.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242008.pdf"
+   ]
+  },
+  "Barco|Coronis Uniti (MDMC-12133)": {
+   "values": {
+    "monitorResolution": "4200 x 2800",
+    "displayPitch": "0.1686",
+    "colour": "Colour",
+    "maxLuminance": "2100",
+    "calLuminance": "1000",
+    "contrastRatio": "1200",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://assets.barco.com/m/79699ec98faa3e77/original/Coronis-Uniti-MDMC-12133-en-Spec-sheet.pdf"
+   ]
+  },
+  "Barco|Nio 5MP LED (MDNG-5221)": {
+   "values": {
+    "monitorResolution": "2560 x 2048",
+    "displayPitch": "0.165",
+    "colour": "Grayscale",
+    "maxLuminance": "1020",
+    "calLuminance": "600",
+    "contrastRatio": "1200",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb",
+    "fdaMammo": "Mammography 2D"
+   },
+   "sources": [
+    "https://manuals.plus/m/1b335b2896d081cd060d4ef0513494c93665c5cd6ad2b726fd061f0f41d19ff3.pdf"
+   ]
+  },
+  "Barco|Nio Color 5.8MP (MDNC-6121)": {
+   "values": {
+    "monitorResolution": "2100 x 2800",
+    "displayPitch": "0.1545",
+    "colour": "Colour",
+    "maxLuminance": "1560",
+    "calLuminance": "600",
+    "contrastRatio": "1400",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb Enterprise",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://assets.barco.com/m/437978205a8543c1/original/Nio-Color-5-8MP-MDNC-6121-en-Spec-sheet.pdf"
+   ]
+  },
+  "Barco|Nio Fusion 12MP (MDNC-12130)": {
+   "values": {
+    "monitorResolution": "4200 x 2800",
+    "displayPitch": "0.1554",
+    "colour": "Colour",
+    "maxLuminance": "1200",
+    "calLuminance": "600",
+    "contrastRatio": "1500",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb Enterprise",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://assets.barco.com/asset/423fd4e6-565e-4907-b60d-0fab63883998/Nio-Fusion-12MP-MDNC-12130-en-Spec-sheet.pdf"
+   ]
+  },
+  "Barco|Nio Gray 5.8MP (MDNG-6221)": {
+   "values": {
+    "monitorResolution": "2100 x 2800",
+    "displayPitch": "0.1545",
+    "colour": "Grayscale",
+    "maxLuminance": "1560",
+    "calLuminance": "600",
+    "contrastRatio": "1400",
+    "frontSensor": "Yes",
+    "qaSoftware": "QAWeb Enterprise",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://assets.barco.com/asset/06c4ac68-1b9c-4bee-ad6e-49660d01df4d/Nio-Gray-5-8MP-MDNG-6221-en-Spec-sheet.pdf"
+   ]
+  },
+  "LG Electronics|21HQ613D": {
+   "values": {
+    "monitorResolution": "2048 x 2560",
+    "displayPitch": "0.165",
+    "colour": "Colour",
+    "calLuminance": "600",
+    "contrastRatio": "1800",
+    "frontSensor": "Yes",
+    "qaSoftware": "LG Calibration Studio Medical",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://www.lg.com/global/business/monitors-pcs/medical-displays/diagnostic-monitors/21hq613d/"
+   ]
+  },
+  "LG Electronics|31HN713D-B": {
+   "values": {
+    "monitorResolution": "4200 x 2800",
+    "displayPitch": "0.18159",
+    "colour": "Colour",
+    "contrastRatio": "1800",
+    "frontSensor": "Yes",
+    "qaSoftware": "LG PerfectLum",
+    "fdaMammo": "Mammography incl. DBT"
+   },
+   "sources": [
+    "https://solutions.lg.com/us/diagnostic-monitors/lg-31hn713d-b",
+    "https://www.LG.com/us/business/download/resources/CT40000311/SPEC_31HN713D-B_122020_f[20210312_082211].pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf20/K201777.pdf"
+   ]
+  }
+ }
+}

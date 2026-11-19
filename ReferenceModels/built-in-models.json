@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -6330,9 +6330,23 @@
    "model": "Coronis 5MP LED (MDCG-5221)",
    "notes": "Mammography diagnostic display",
    "aliases": [],
-   "specSource": "Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208",
+   "specSource": "Model: Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208. Specifications (checked three times): https://assets.barco.com/m/3b31878839bd4619/original/Coronis-5MP-LED-MDCG-5221-nl-Spec-sheet.pdf",
    "source": "IM-00277",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Grayscale",
+    "contrastRatio": "1200",
+    "displayPitch": "0.165",
+    "fdaMammo": "Mammography 2D",
+    "frontSensor": "Yes",
+    "maxLuminance": "1200",
+    "monitorResolution": "2560 x 2048",
+    "qaSoftware": "MediCal QAWeb"
+   },
+   "replaces": {
+    "specSource": "Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208"
+   }
   },
   {
    "modality": "Mammography",
@@ -6341,9 +6355,22 @@
    "model": "Coronis 5MP Mammo (MDMG-5121)",
    "notes": "Grayscale mammography diagnostic display",
    "aliases": [],
-   "specSource": "Coronis 5MP Mammo data sheet — https://assets.barco.com/m/c1a5a836951fe17/original/Coronis-5MP-Mammo-MDMG-5121-en-Spec-sheet.pdf",
+   "specSource": "Model: Coronis 5MP Mammo data sheet — https://assets.barco.com/m/c1a5a836951fe17/original/Coronis-5MP-Mammo-MDMG-5121-en-Spec-sheet.pdf. Specifications (checked three times): https://assets.barco.com/m/c1a5a836951fe17/original/Coronis-5MP-Mammo-MDMG-5121-en-Spec-sheet.pdf",
    "source": "IM-00278",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Grayscale",
+    "contrastRatio": "900",
+    "displayPitch": "0.1650",
+    "fdaMammo": "Mammography 2D",
+    "maxLuminance": "1600",
+    "monitorResolution": "2560 x 2048",
+    "qaSoftware": "MediCal QAWeb"
+   },
+   "replaces": {
+    "specSource": "Coronis 5MP Mammo data sheet — https://assets.barco.com/m/c1a5a836951fe17/original/Coronis-5MP-Mammo-MDMG-5121-en-Spec-sheet.pdf"
+   }
   },
   {
    "modality": "Mammography",
@@ -6352,9 +6379,23 @@
    "model": "Coronis OneLook (MDMC-32133)",
    "notes": "Color breast imaging diagnostic display",
    "aliases": [],
-   "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview",
+   "specSource": "Model: Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview. Specifications (checked three times): https://assets.barco.com/m/2d105517ba354daf/original/Coronis-OneLook-MDMC-32133-en-Spec-sheet.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242008.pdf",
    "source": "IM-00279",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "1200",
+    "colour": "Colour",
+    "contrastRatio": "1300",
+    "displayPitch": "0.103",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "maxLuminance": "2300",
+    "monitorResolution": "6848 x 4656",
+    "qaSoftware": "QAWeb Enterprise"
+   },
+   "replaces": {
+    "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview"
+   }
   },
   {
    "modality": "Mammography",
@@ -6363,9 +6404,23 @@
    "model": "Coronis Uniti (MDMC-12133)",
    "notes": "Color breast imaging diagnostic display",
    "aliases": [],
-   "specSource": "Coronis Uniti data sheet — https://assets.barco.com/m/188b7c4672942594/original/Coronis-Uniti-MDMC-12133-nl-Spec-sheet.pdf",
+   "specSource": "Model: Coronis Uniti data sheet — https://assets.barco.com/m/188b7c4672942594/original/Coronis-Uniti-MDMC-12133-nl-Spec-sheet.pdf. Specifications (checked three times): https://assets.barco.com/m/79699ec98faa3e77/original/Coronis-Uniti-MDMC-12133-en-Spec-sheet.pdf",
    "source": "IM-00280",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "1000",
+    "colour": "Colour",
+    "contrastRatio": "1200",
+    "displayPitch": "0.1686",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "maxLuminance": "2100",
+    "monitorResolution": "4200 x 2800",
+    "qaSoftware": "QAWeb"
+   },
+   "replaces": {
+    "specSource": "Coronis Uniti data sheet — https://assets.barco.com/m/188b7c4672942594/original/Coronis-Uniti-MDMC-12133-nl-Spec-sheet.pdf"
+   }
   },
   {
    "modality": "Mammography",
@@ -6374,9 +6429,23 @@
    "model": "Nio 5MP LED (MDNG-5221)",
    "notes": "Mammography diagnostic display",
    "aliases": [],
-   "specSource": "Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208",
+   "specSource": "Model: Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208. Specifications (checked three times): https://manuals.plus/m/1b335b2896d081cd060d4ef0513494c93665c5cd6ad2b726fd061f0f41d19ff3.pdf",
    "source": "IM-00281",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Grayscale",
+    "contrastRatio": "1200",
+    "displayPitch": "0.165",
+    "fdaMammo": "Mammography 2D",
+    "frontSensor": "Yes",
+    "maxLuminance": "1020",
+    "monitorResolution": "2560 x 2048",
+    "qaSoftware": "QAWeb"
+   },
+   "replaces": {
+    "specSource": "Recommended Quality Assurance for Barco Mammography Display Systems — https://www.barco.com/en/support/docs/K5905208"
+   }
   },
   {
    "modality": "Mammography",
@@ -6385,9 +6454,23 @@
    "model": "Nio Color 5.8MP (MDNC-6121)",
    "notes": "Color breast imaging diagnostic display",
    "aliases": [],
-   "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview",
+   "specSource": "Model: Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview. Specifications (checked three times): https://assets.barco.com/m/437978205a8543c1/original/Nio-Color-5-8MP-MDNC-6121-en-Spec-sheet.pdf",
    "source": "IM-00282",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Colour",
+    "contrastRatio": "1400",
+    "displayPitch": "0.1545",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "maxLuminance": "1560",
+    "monitorResolution": "2100 x 2800",
+    "qaSoftware": "QAWeb Enterprise"
+   },
+   "replaces": {
+    "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview"
+   }
   },
   {
    "modality": "Mammography",
@@ -6396,9 +6479,23 @@
    "model": "Nio Fusion 12MP (MDNC-12130)",
    "notes": "Color breast imaging diagnostic display",
    "aliases": [],
-   "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview",
+   "specSource": "Model: Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview. Specifications (checked three times): https://assets.barco.com/asset/423fd4e6-565e-4907-b60d-0fab63883998/Nio-Fusion-12MP-MDNC-12130-en-Spec-sheet.pdf",
    "source": "IM-00283",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Colour",
+    "contrastRatio": "1500",
+    "displayPitch": "0.1554",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "maxLuminance": "1200",
+    "monitorResolution": "4200 x 2800",
+    "qaSoftware": "QAWeb Enterprise"
+   },
+   "replaces": {
+    "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview"
+   }
   },
   {
    "modality": "Mammography",
@@ -6407,9 +6504,23 @@
    "model": "Nio Gray 5.8MP (MDNG-6221)",
    "notes": "Grayscale breast imaging diagnostic display",
    "aliases": [],
-   "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview",
+   "specSource": "Model: Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview. Specifications (checked three times): https://assets.barco.com/asset/06c4ac68-1b9c-4bee-ad6e-49660d01df4d/Nio-Gray-5-8MP-MDNG-6221-en-Spec-sheet.pdf",
    "source": "IM-00284",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Grayscale",
+    "contrastRatio": "1400",
+    "displayPitch": "0.1545",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "maxLuminance": "1560",
+    "monitorResolution": "2100 x 2800",
+    "qaSoftware": "QAWeb Enterprise"
+   },
+   "replaces": {
+    "specSource": "Compare breast imaging displays — https://www.barco.com/en/products/medical-displays/breast-imaging-displays/overview"
+   }
   },
   {
    "modality": "Mammography",
@@ -6418,9 +6529,18 @@
    "model": "AMULET Innovality",
    "notes": "Digital mammography / digital breast tomosynthesis",
    "aliases": [],
-   "specSource": "Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography",
+   "specSource": "Model: Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography. Specifications (checked three times): https://asset.fujifilm.com/www/za/files/2022-02/890452060120834af0e8d7a2057532c3/AMULET_Innovality.pdf",
    "source": "IM-00244",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Conventional AEC; Manual sensor AEC; Automatic sensor AEC; intelligent AEC",
+    "detectorMaterial": "a-Se direct",
+    "detectorType": "DR flat panel",
+    "pixelPitch": "50"
+   },
+   "replaces": {
+    "specSource": "Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography"
+   }
   },
   {
    "modality": "Mammography",
@@ -6429,9 +6549,17 @@
    "model": "AMULET SOPHINITY",
    "notes": "Digital mammography / digital breast tomosynthesis",
    "aliases": [],
-   "specSource": "Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography",
+   "specSource": "Model: Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography. Specifications (checked three times): https://seelearn-emea.fujifilm.com/wp-content/uploads/2024/09/AMULET-SOPHINITY-Brochure_EN_240318-1.pdf",
    "source": "IM-00245",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Intelligent AEC; Automatic sensor method; Manual sensor method",
+    "detectorType": "DR flat panel",
+    "pixelPitch": "50"
+   },
+   "replaces": {
+    "specSource": "Fujifilm Women's Health — https://www.fujifilm.com/in/en/healthcare/mammography/digital-mammography"
+   }
   },
   {
    "modality": "Mammography",
@@ -6440,9 +6568,18 @@
    "model": "ASPIRE Cristalle",
    "notes": "Full-field digital mammography with DBT option (a-Se)",
    "aliases": [],
-   "specSource": "ASPIRE Cristalle (Fujifilm Canada) — https://fujifilm.com/ca/en/healthcare/x-ray/mammography/aspire-cristalle",
+   "specSource": "Model: ASPIRE Cristalle (Fujifilm Canada) — https://fujifilm.com/ca/en/healthcare/x-ray/mammography/aspire-cristalle. Specifications (checked three times): https://prod.mxrimaging.com/getattachment/a2f88654-04d1-459d-9f71-3c2c590e4f49/Fuji_ASPIRE-Cristalle-brochure_MXR-DOC-0004525-D.pdf?lang=en-US",
    "source": "IM-10248",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Intelligent Automatic Exposure Control (iAEC)",
+    "detectorMaterial": "a-Se direct",
+    "detectorType": "DR flat panel",
+    "pixelPitch": "50"
+   },
+   "replaces": {
+    "specSource": "ASPIRE Cristalle (Fujifilm Canada) — https://fujifilm.com/ca/en/healthcare/x-ray/mammography/aspire-cristalle"
+   }
   },
   {
    "modality": "Mammography",
@@ -6451,9 +6588,16 @@
    "model": "Senographe 2000D",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://fda.innolitics.com/device/P990066",
    "source": "IM-00247",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "CsI indirect",
+    "detectorType": "DR flat panel"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Mammography",
@@ -6477,9 +6621,17 @@
    "aliases": [
     "Senographe 800-T"
    ],
-   "specSource": "FDA Medical Device Recalls - Senographe 800T Mammography X-Ray Systems (2004) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=31789",
+   "specSource": "Model: FDA Medical Device Recalls - Senographe 800T Mammography X-Ray Systems (2004) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=31789. Specifications (checked three times): https://manuals.online/ge/medical-equipment/senographe-800t/user-manual/1l2yx",
    "source": "IM-00249",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "AEC; AOP; MAN",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1"
+   },
+   "replaces": {
+    "specSource": "FDA Medical Device Recalls - Senographe 800T Mammography X-Ray Systems (2004) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=31789"
+   }
   },
   {
    "modality": "Mammography",
@@ -6488,9 +6640,17 @@
    "model": "Senographe Crystal Nova",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.gehealthcare.com/-/media/131fe22197f243eeb2c5398989109486.pdf?la=en-us",
    "source": "IM-00251",
-   "since": 1
+   "since": 1,
+   "values": {
+    "dicomManufacturer": "GE HEALTHCARE",
+    "dicomModelNames": "Senographe_Crystal",
+    "targetFilter": "W/Rh"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Mammography",
@@ -6510,9 +6670,16 @@
    "model": "Senographe DS",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf10/k103485.pdf",
    "source": "IM-00253",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "CsI indirect",
+    "detectorType": "DR flat panel"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Mammography",
@@ -6521,9 +6688,16 @@
    "model": "Senographe Essential",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf10/k103485.pdf",
    "source": "IM-00254",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "CsI indirect",
+    "detectorType": "DR flat panel"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Mammography",
@@ -6532,9 +6706,28 @@
    "model": "Senographe Pristina",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://landing1.gehealthcare.com/rs/005-SHS-767/images/Senographe Pristina Datasheet.pdf",
    "source": "IM-00255",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "AOP Standard+; AOP Standard; AOP Dose-; Manual",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "24 × 29",
+    "detectorType": "DR flat panel",
+    "doseDisplay": "Dose calculated and displayed on the image after every exposure (Entrance Skin Dose and Average Glandular Dose)",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "grid": "Universal grid compatible with 2D Conventional",
+    "magFactors": "1.5; 1.8",
+    "maxCompression": "200",
+    "maxKvp": "49",
+    "minKvp": "22",
+    "pixelPitch": "100",
+    "sid": "66"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Mammography",
@@ -6543,9 +6736,29 @@
    "model": "3Dimensions",
    "notes": "Digital breast tomosynthesis",
    "aliases": [],
-   "specSource": "3Dimensions Mammography System Package Inserts — https://www.hologic.com/package-inserts/breast-skeletal-health-products/3dimensions-mammography-system",
+   "specSource": "Model: 3Dimensions Mammography System Package Inserts — https://www.hologic.com/package-inserts/breast-skeletal-health-products/3dimensions-mammography-system. Specifications (checked three times): https://hologic.com/sites/default/files/2024-08/3Dimensions%E2%84%A2%20Mammography%20System%20Data%20Sheet%20CA%20EN.pdf",
    "source": "IM-00256",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Manual; Auto-Time; Auto-kV; Auto-Filter",
+    "biopsy": "Yes",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "grid": "Linear grid, auto-retracts for magnified 2D and 3D views",
+    "magFactors": "1.5; 1.8",
+    "maxKvp": "49",
+    "minKvp": "20",
+    "pixelPitch": "70",
+    "sid": "70",
+    "targetFilter": "W/Rh; W/Ag; W/Al; W/Cu",
+    "tomoAngle": "15"
+   },
+   "replaces": {
+    "specSource": "3Dimensions Mammography System Package Inserts — https://www.hologic.com/package-inserts/breast-skeletal-health-products/3dimensions-mammography-system"
+   }
   },
   {
    "modality": "Mammography",
@@ -6554,9 +6767,27 @@
    "model": "Affirm Prone Biopsy System",
    "notes": "Dedicated prone stereotactic/tomosynthesis-guided breast biopsy system",
    "aliases": [],
-   "specSource": "Affirm Prone Breast Biopsy System (Hologic) — https://www.hologic.com/node/5611",
+   "specSource": "Model: Affirm Prone Breast Biopsy System (Hologic) — https://www.hologic.com/node/5611. Specifications (checked three times): https://hologic.com/sites/default/files/downloads/DS-08547_Rev004_AffirmProne.pdf; https://www.hologic.com/sites/default/files/2020-01/Affirm%20Prone%20v1.1%20DICOM%20Conformance%20Statement%20%28MAN-06084%29%20English%20Rev_001%2011-2019.pdf",
    "source": "IM-10253",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "33 × 21.5",
+    "detectorType": "DR flat panel",
+    "dicomManufacturer": "HOLOGIC, Inc.",
+    "dicomModelNames": "Affirm prone biopsy system",
+    "focalSpotLarge": "0.3",
+    "maxKvp": "49",
+    "minKvp": "20",
+    "pixelPitch": "70",
+    "sid": "80",
+    "stereoAngle": "±15°",
+    "systemType": "Prone biopsy table",
+    "targetFilter": "W/Al; W/Ag"
+   },
+   "replaces": {
+    "specSource": "Affirm Prone Breast Biopsy System (Hologic) — https://www.hologic.com/node/5611"
+   }
   },
   {
    "modality": "Mammography",
@@ -6567,9 +6798,16 @@
    "aliases": [
     "Lorad Digital StereoLoc II"
    ],
-   "specSource": "510(k) Premarket Notification - DIGITAL STEREOLOC II (K071542), Lorad/Hologic — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071542",
+   "specSource": "Model: 510(k) Premarket Notification - DIGITAL STEREOLOC II (K071542), Lorad/Hologic — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071542. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf7/K071542.pdf",
    "source": "IM-10254",
-   "since": 1
+   "since": 1,
+   "values": {
+    "stereoAngle": "±15°",
+    "systemType": "Upright biopsy add-on"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - DIGITAL STEREOLOC II (K071542), Lorad/Hologic — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071542"
+   }
   },
   {
    "modality": "Mammography",
@@ -6604,9 +6842,15 @@
    "aliases": [
     "Lorad MultiCare Platinum"
    ],
-   "specSource": "MultiCare Platinum EOS-EOL letter (Hologic) — https://hologic.com/sites/default/files/EOL/MultiCare%20Platinum%20EOS-EOL.PDF",
+   "specSource": "Model: MultiCare Platinum EOS-EOL letter (Hologic) — https://hologic.com/sites/default/files/EOL/MultiCare%20Platinum%20EOS-EOL.PDF. Specifications (checked three times): https://hologic.com/sites/default/files/EOL/MultiCare%20Platinum%20EOS-EOL.PDF",
    "source": "IM-10255",
-   "since": 1
+   "since": 1,
+   "values": {
+    "systemType": "Prone biopsy table"
+   },
+   "replaces": {
+    "specSource": "MultiCare Platinum EOS-EOL letter (Hologic) — https://hologic.com/sites/default/files/EOL/MultiCare%20Platinum%20EOS-EOL.PDF"
+   }
   },
   {
    "modality": "Mammography",
@@ -6615,9 +6859,19 @@
    "model": "Selenia",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life",
+   "specSource": "Model: Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life. Specifications (checked three times): https://es.scribd.com/document/271617541/LoradSelQCManRev7",
    "source": "IM-00258",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Auto-Filter; AutoTime; Auto-kV",
+    "detectorSize": "24 × 29",
+    "grid": "High Transmission Cellular (HTC) grid",
+    "qcProgram": "ACR mammographic accreditation phantom (annual Phys QC)",
+    "targetFilter": "Mo/Mo; Mo/Rh"
+   },
+   "replaces": {
+    "specSource": "Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life"
+   }
   },
   {
    "modality": "Mammography",
@@ -6648,9 +6902,28 @@
    "model": "Selenia Dimensions 8000",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life",
+   "specSource": "Model: Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life. Specifications (checked three times): https://www.infrastructurebc.com/files-4/project-prhpct-schedules/Appendix_2E_Attachment_2/3021_Mammography_Hologic_Dimensions_8000.pdf",
    "source": "IM-00262",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "Manual; Auto-Time; Auto-kV; Auto-Filter",
+    "biopsy": "Yes",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "grid": "HTC Grid with Auto-Retract for magnification and tomosynthesis",
+    "magFactors": "1.5; 1.8",
+    "maxKvp": "49",
+    "minKvp": "20",
+    "pixelPitch": "70",
+    "sid": "70",
+    "targetFilter": "W/Rh; W/Ag; W/Al"
+   },
+   "replaces": {
+    "specSource": "Hologic Imaging Product Obsolescence and End-of-Life Guide — https://www.hologic.com/imaging-product-obsolescence-eol-end-life"
+   }
   },
   {
    "modality": "Mammography",
@@ -6683,9 +6956,22 @@
    "model": "21HQ613D",
    "notes": "Color mammography diagnostic display",
    "aliases": [],
-   "specSource": "LG Medical Display Digital Showroom — https://digital-showroom.lge.com/global/business/medical-display",
+   "specSource": "Model: LG Medical Display Digital Showroom — https://digital-showroom.lge.com/global/business/medical-display. Specifications (checked three times): https://www.lg.com/global/business/monitors-pcs/medical-displays/diagnostic-monitors/21hq613d/",
    "source": "IM-00296",
-   "since": 1
+   "since": 1,
+   "values": {
+    "calLuminance": "600",
+    "colour": "Colour",
+    "contrastRatio": "1800",
+    "displayPitch": "0.165",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "monitorResolution": "2048 x 2560",
+    "qaSoftware": "LG Calibration Studio Medical"
+   },
+   "replaces": {
+    "specSource": "LG Medical Display Digital Showroom — https://digital-showroom.lge.com/global/business/medical-display"
+   }
   },
   {
    "modality": "Mammography",
@@ -6694,9 +6980,21 @@
    "model": "31HN713D-B",
    "notes": "Color mammography diagnostic display",
    "aliases": [],
-   "specSource": "LG 31-inch 12MP IPS Diagnostic Monitor for Mammography — https://solutions.lg.com/us/diagnostic-monitors/lg-31hn713d-b",
+   "specSource": "Model: LG 31-inch 12MP IPS Diagnostic Monitor for Mammography — https://solutions.lg.com/us/diagnostic-monitors/lg-31hn713d-b. Specifications (checked three times): https://solutions.lg.com/us/diagnostic-monitors/lg-31hn713d-b; https://www.LG.com/us/business/download/resources/CT40000311/SPEC_31HN713D-B_122020_f[20210312_082211].pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf20/K201777.pdf",
    "source": "IM-00297",
-   "since": 1
+   "since": 1,
+   "values": {
+    "colour": "Colour",
+    "contrastRatio": "1800",
+    "displayPitch": "0.18159",
+    "fdaMammo": "Mammography incl. DBT",
+    "frontSensor": "Yes",
+    "monitorResolution": "4200 x 2800",
+    "qaSoftware": "LG PerfectLum"
+   },
+   "replaces": {
+    "specSource": "LG 31-inch 12MP IPS Diagnostic Monitor for Mammography — https://solutions.lg.com/us/diagnostic-monitors/lg-31hn713d-b"
+   }
   },
   {
    "modality": "Mammography",
@@ -6705,9 +7003,30 @@
    "model": "Clarity 2D",
    "notes": "2D digital mammography; optional tomosynthesis",
    "aliases": [],
-   "specSource": "Planmed Mammography — https://www.planmed.com/mammography/",
+   "specSource": "Model: Planmed Mammography — https://www.planmed.com/mammography/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211720.pdf; https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-2d_v1.pdf",
    "source": "IM-00270",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "AEC; kV-fixed AEC; Manual",
+    "biopsy": "Yes",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "detectorType": "DR flat panel",
+    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "grid": "31 l/cm; 5:1 ratio, anti-scatter",
+    "magFactors": "1.6; 1.8",
+    "maxCompression": "196",
+    "maxKvp": "35",
+    "minKvp": "23",
+    "pixelPitch": "83",
+    "sid": "65",
+    "targetFilter": "W/Rh; W/Ag"
+   },
+   "replaces": {
+    "specSource": "Planmed Mammography — https://www.planmed.com/mammography/"
+   }
   },
   {
    "modality": "Mammography",
@@ -6716,9 +7035,28 @@
    "model": "Clarity 3D",
    "notes": "Digital breast tomosynthesis",
    "aliases": [],
-   "specSource": "Planmed Mammography — https://www.planmed.com/mammography/",
+   "specSource": "Model: Planmed Mammography — https://www.planmed.com/mammography/. Specifications (checked three times): https://assets.publishing.service.gov.uk/media/5e3812b6e5274a08e1d0922c/Planmed_Clarity_3D_digital_breast_tomosynthesis_system_technical_evaluation.pdf; https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-3d_v1.pdf",
    "source": "IM-00271",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "AEC (kV locked); AEC (kV unlocked); Manual",
+    "biopsy": "Yes",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "magFactors": "1.6; 1.8",
+    "maxKvp": "35",
+    "minKvp": "23",
+    "pixelPitch": "83",
+    "sid": "65",
+    "targetFilter": "W/Rh; W/Ag",
+    "tomoAngle": "30"
+   },
+   "replaces": {
+    "specSource": "Planmed Mammography — https://www.planmed.com/mammography/"
+   }
   },
   {
    "modality": "Mammography",
@@ -6727,9 +7065,29 @@
    "model": "Clarity S",
    "notes": "2D digital mammography; optional tomosynthesis",
    "aliases": [],
-   "specSource": "Planmed Mammography — https://www.planmed.com/mammography/",
+   "specSource": "Model: Planmed Mammography — https://www.planmed.com/mammography/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211720.pdf; https://www.examion.com/fileadmin/Documents/Data_sheets/technical-specifications-planmed-clarity-s_v1.pdf",
    "source": "IM-00272",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "AEC; kV-fixed AEC; Manual",
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23.2 × 29.7",
+    "detectorType": "DR flat panel",
+    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
+    "focalSpotLarge": "0.3",
+    "focalSpotSmall": "0.1",
+    "grid": "31 l/cm; 5:1 ratio, anti-scatter; tailor-made special grid",
+    "magFactors": "1.6; 1.8",
+    "maxCompression": "196",
+    "maxKvp": "35",
+    "minKvp": "23",
+    "pixelPitch": "83",
+    "sid": "65",
+    "targetFilter": "W/Rh; W/Ag"
+   },
+   "replaces": {
+    "specSource": "Planmed Mammography — https://www.planmed.com/mammography/"
+   }
   },
   {
    "modality": "Mammography",
@@ -6760,9 +7118,23 @@
    "model": "MAMMOMAT B.brilliant",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography",
+   "specSource": "Model: IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography. Specifications (checked three times): https://siemens-healthineers.com/en-us/mammography/digital-mammography/mammomat-bbrilliant; https://www.accessdata.fda.gov/cdrh_docs/pdf23/K233539.pdf",
    "source": "IM-00273",
-   "since": 1
+   "since": 1,
+   "values": {
+    "biopsy": "Yes",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 30",
+    "detectorType": "DR flat panel",
+    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
+    "minKvp": "23",
+    "pixelPitch": "85",
+    "targetFilter": "W/Al; W/Ti",
+    "tomoAngle": "50"
+   },
+   "replaces": {
+    "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography"
+   }
   },
   {
    "modality": "Mammography",
@@ -6771,9 +7143,20 @@
    "model": "MAMMOMAT Fusion",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography",
+   "specSource": "Model: IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography. Specifications (checked three times): https://fda.innolitics.com/device/K151645; https://www.siemens-healthineers.com/en-sa/mammography/digital-mammography/mammomat-fusion",
    "source": "IM-00274",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "CsI indirect",
+    "detectorSize": "23 × 30",
+    "detectorType": "DR flat panel",
+    "fdaModes": "Screening; Diagnosis",
+    "sid": "65",
+    "targetFilter": "W/Rh"
+   },
+   "replaces": {
+    "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography"
+   }
   },
   {
    "modality": "Mammography",
@@ -6782,9 +7165,24 @@
    "model": "MAMMOMAT Inspiration",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography",
+   "specSource": "Model: IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography. Specifications (checked three times): https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/505808/nhsbsp-equipment-report-1306v2_uploaded_070316.pdf; https://fda.innolitics.com/device/K122286; https://marketing.webassets.siemens-healthineers.com/1800000000008193/6cd09b9d2921/MAMMOMAT-Inspiration-product-brochure_1800000000008193.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf14/p140011c.pdf",
    "source": "IM-00275",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "OPDOSE; AEC; Manual",
+    "biopsy": "Yes",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 30",
+    "detectorType": "DR flat panel",
+    "fdaModes": "Screening; Diagnosis; Biopsy",
+    "grid": "Removed for tomo (outside FOV); in for 2D in combined scan",
+    "pixelPitch": "85",
+    "targetFilter": "Mo/Mo; Mo/Rh; W/Rh",
+    "tomoAngle": "50"
+   },
+   "replaces": {
+    "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography"
+   }
   },
   {
    "modality": "Mammography",
@@ -6795,9 +7193,18 @@
    "aliases": [
     "MAMMOMAT NovationDR"
    ],
-   "specSource": "Premarket Approval (PMA) - SIEMENS MAMMOMAT NOVATIONDR FULL FIELD DIGITAL MAMMOGRAPHY SYSTEM (P030010) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P030010",
+   "specSource": "Model: Premarket Approval (PMA) - SIEMENS MAMMOMAT NOVATIONDR FULL FIELD DIGITAL MAMMOGRAPHY SYSTEM (P030010) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P030010. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030010B.pdf",
    "source": "IM-10252",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "24 × 29",
+    "detectorType": "DR flat panel",
+    "targetFilter": "Mo/Mo; Mo/Rh; W/Rh"
+   },
+   "replaces": {
+    "specSource": "Premarket Approval (PMA) - SIEMENS MAMMOMAT NOVATIONDR FULL FIELD DIGITAL MAMMOGRAPHY SYSTEM (P030010) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P030010"
+   }
   },
   {
    "modality": "Mammography",
@@ -6806,9 +7213,29 @@
    "model": "MAMMOMAT Revelation",
    "notes": "Mammography acquisition unit; configuration not established",
    "aliases": [],
-   "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography",
+   "specSource": "Model: IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography. Specifications (checked three times): https://assets.publishing.service.gov.uk/media/60dafba78fa8f50ac1ee8ab5/Technical_Evaluation_of_Siemens_Revelation_digital_mammography_system_in_2D_mode.pdf; https://fda.innolitics.com/device/K193166; https://marketing.webassets.siemens-healthineers.com/5db872547f6d1aac/a2d5af86ae8c/XP_MAMMOMAT-Revelation-Brochure-VC20_USA.pdf",
    "source": "IM-00276",
-   "since": 1
+   "since": 1,
+   "values": {
+    "aecModes": "OPDOSE; PRIME",
+    "biopsy": "Yes",
+    "detectorMaterial": "a-Se direct",
+    "detectorSize": "30.46 × 23.94",
+    "detectorType": "DR flat panel",
+    "doseDisplay": "Displayed dose (mGy)",
+    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
+    "focalSpotLarge": "0.37",
+    "focalSpotSmall": "0.17",
+    "grid": "Gridless; software scatter correction",
+    "magFactors": "1.5; 1.8",
+    "pixelPitch": "85",
+    "sid": "65.6",
+    "targetFilter": "W/Rh",
+    "tomoAngle": "50"
+   },
+   "replaces": {
+    "specSource": "IHE - Mammography — https://www.siemens-healthineers.com/en-uk/services/it-standards/ihe-mammography"
+   }
   },
   {
    "modality": "Nuclear Medicine",
