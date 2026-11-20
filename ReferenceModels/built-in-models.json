@@ -1,5 +1,5 @@
 {
- "version": 5,
+ "version": 6,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -9505,9 +9505,15 @@
    "model": "Aplio a450",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212960.pdf",
    "source": "IM-00407",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9516,9 +9522,16 @@
    "model": "Aplio a550",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212960.pdf; https://us.medical.canon/download/ul-br-aplio-a550",
    "source": "IM-00408",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9549,9 +9562,15 @@
    "model": "Aplio i700",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf",
    "source": "IM-00411",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9560,9 +9579,16 @@
    "model": "Aplio i800",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf; https://us.medical.canon/download/ul-br-aplio-i800",
    "source": "IM-00412",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9571,9 +9597,15 @@
    "model": "Aplio i900",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf",
    "source": "IM-00413",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9648,9 +9680,15 @@
    "model": "Viamo c100",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/",
+   "specSource": "Model: Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/. Specifications (checked three times): https://global.medical.canon/products/Ultrasound/viamoc100",
    "source": "IM-00419",
-   "since": 1
+   "since": 1,
+   "values": {
+    "formFactor": "Portable"
+   },
+   "replaces": {
+    "specSource": "Canon IHE Past Products — https://global.medical.canon/service-support/interoperability/ihe-pastproducts/"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9923,9 +9961,15 @@
    "model": "Sonosite PX",
    "notes": "Portable point-of-care ultrasound",
    "aliases": [],
-   "specSource": "Sonosite Portable Ultrasound Machines — https://www.sonosite.com/products/ultrasound-machines-and-accessories",
+   "specSource": "Model: Sonosite Portable Ultrasound Machines — https://www.sonosite.com/products/ultrasound-machines-and-accessories. Specifications (checked three times): https://www.fujifilm.com/jp/ja/healthcare/ultrasound/sonosite/px/specifications",
    "source": "IM-00459",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Sonosite Portable Ultrasound Machines — https://www.sonosite.com/products/ultrasound-machines-and-accessories"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -9989,9 +10033,16 @@
    "model": "Sonosite ZX",
    "notes": "Point of care, cart/portable",
    "aliases": [],
-   "specSource": "Sonosite Products DICOM Conformance Statements — https://www.sonosite.com/support/connectivity",
+   "specSource": "Model: Sonosite Products DICOM Conformance Statements — https://www.sonosite.com/support/connectivity. Specifications (checked three times): https://sonosite.com/sites/default/files/brochures/2024-08/MKT03692%20Rev%20A%20Sonosite%20ZX%20Product%20Brochure.pdf",
    "source": "IM-10175",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Point of care",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "Sonosite Products DICOM Conformance Statements — https://www.sonosite.com/support/connectivity"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10000,9 +10051,15 @@
    "model": "Invenia ABUS 2.0",
    "notes": "Automated breast ultrasound",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P110006S007",
    "source": "IM-00462",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Breast (automated)"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10099,9 +10156,15 @@
    "model": "LOGIQ e",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133533.pdf",
    "source": "IM-00463",
-   "since": 1
+   "since": 1,
+   "values": {
+    "formFactor": "Portable"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10110,9 +10173,16 @@
    "model": "LOGIQ E10",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211488.pdf; https://gehealthcare.com/-/media/e11cad9495c2499db83c314fe1eecfa9.pdf",
    "source": "IM-00464",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10121,9 +10191,17 @@
    "model": "LOGIQ E10s",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251963.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf23/K231989.pdf",
    "source": "IM-00465",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10165,9 +10243,16 @@
    "model": "LOGIQ Focus",
    "notes": "General imaging ultrasound",
    "aliases": [],
-   "specSource": "FDA 510(k) K261835 - LOGIQ Focus — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K261835",
+   "specSource": "Model: FDA 510(k) K261835 - LOGIQ Focus — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K261835. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf26/K261835.pdf",
    "source": "IM-00467",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K261835 - LOGIQ Focus — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm?ID=K261835"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10176,9 +10261,17 @@
    "model": "LOGIQ Fortis",
    "notes": "General imaging ultrasound",
    "aliases": [],
-   "specSource": "LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq",
+   "specSource": "Model: LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253366.pdf; https://www.gehealthcare.com/en/products/ultrasound/logiq/fortis",
    "source": "IM-00468",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10200,9 +10293,16 @@
    "aliases": [
     "LOGIQ P10 XDclear"
    ],
-   "specSource": "LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq",
+   "specSource": "Model: LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K214039.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf20/K203114.pdf",
    "source": "IM-00469",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "LOGIQ General Imaging Ultrasound Machines — https://www.gehealthcare.com/en-us/products/ultrasound/logiq"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10233,9 +10333,15 @@
    "model": "LOGIQ P7",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181783.pdf",
    "source": "IM-00470",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10246,9 +10352,16 @@
    "aliases": [
     "LOGIQ P9 XDclear"
    ],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K214039.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181783.pdf",
    "source": "IM-00471",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10279,9 +10392,15 @@
    "model": "LOGIQ S8",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf15/K152195.pdf",
    "source": "IM-00474",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10477,9 +10596,17 @@
    "model": "Vivid E95",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf20/K200743.pdf; https://www.gehealthcare.ca/-/jssmedia/624573a7dd9f413bb85f29578c412d5a.pdf?la=fr-ca",
    "source": "IM-00486",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10543,9 +10670,15 @@
    "model": "Vivid S60",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://fda.innolitics.com/device/K142323",
    "source": "IM-00488",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10554,9 +10687,15 @@
    "model": "Vivid S70",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): https://www.gehealthcare.com/en-in/products/vivid-s70",
    "source": "IM-00489",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10598,9 +10737,15 @@
    "model": "Voluson E10",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning",
+   "specSource": "Model: GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning. Specifications (checked three times): /mnt/Olympus2_DataResources/Ultrasound/Ultrasound References/US System Manuals/GE Voluson E10 Manual.pdf",
    "source": "IM-00492",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; Power; PW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Site Planning — https://www.gehealthcare.com/en/support/site-planning"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10653,9 +10798,15 @@
    "model": "Voluson Expert 22",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson",
+   "specSource": "Model: GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson. Specifications (checked three times): https://landing1.gehealthcare.com/voluson-expert22-emea-en-lp1.html",
    "source": "IM-00495",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10730,9 +10881,15 @@
    "model": "Voluson Signature 20",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson",
+   "specSource": "Model: GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson. Specifications (checked three times): https://www.gehealthcare.com/en-gb/products/ultrasound/voluson/voluson-signature20",
    "source": "IM-00502",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Voluson — https://www.gehealthcare.com/en-us/products/ultrasound/voluson"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10763,9 +10920,17 @@
    "model": "Vscan Air CL",
    "notes": "Handheld wireless ultrasound",
    "aliases": [],
-   "specSource": "GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound",
+   "specSource": "Model: GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/global/files/vscan-air/new-pdfs/doc3067854_vscanaircl_datasheets_r3_2025_final.pdf?rev=-1",
    "source": "IM-00505",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "formFactor": "Handheld",
+    "modes": "B; M; Colour; PW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10774,9 +10939,17 @@
    "model": "Vscan Air SL",
    "notes": "Handheld wireless ultrasound",
    "aliases": [],
-   "specSource": "GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound",
+   "specSource": "Model: GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/gehc/us/files/products/ultrasound/handheld-ultrasound/doc3067867_vscanairsl_datasheet_r3_2025_final.pdf?rev=-1",
    "source": "IM-00506",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "formFactor": "Handheld",
+    "modes": "B; M; Colour; PW"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare Vscan Handheld Ultrasound Systems — https://www.gehealthcare.com.sg/products/ultrasound/handheld-ultrasound"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10785,9 +10958,16 @@
    "model": "Vscan Extend",
    "notes": "Handheld pocket ultrasound",
    "aliases": [],
-   "specSource": "GE ultrasound DICOM conformance statements — https://www.gehealthcare.com/en-us/products/interoperability/dicom-conformance-statements/ultrasound",
+   "specSource": "Model: GE ultrasound DICOM conformance statements — https://www.gehealthcare.com/en-us/products/interoperability/dicom-conformance-statements/ultrasound. Specifications (checked three times): https://www.gehealthcare.com/-/media/fdbbc3f456914f5dbc3cc44cb866ffb5.pdf",
    "source": "IM-10203",
-   "since": 1
+   "since": 1,
+   "values": {
+    "formFactor": "Handheld",
+    "modes": "B; Colour"
+   },
+   "replaces": {
+    "specSource": "GE ultrasound DICOM conformance statements — https://www.gehealthcare.com/en-us/products/interoperability/dicom-conformance-statements/ultrasound"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10831,9 +11011,16 @@
    "model": "SuperSonic MACH 40",
    "notes": "Cart-based, breast/general",
    "aliases": [],
-   "specSource": "Hologic SuperSonic MACH 40 data sheet — https://hologic.com/sites/default/files/Supersonic%E2%84%A2%20Mach%2040%20Ultrasound%20data%20sheet.pdf",
+   "specSource": "Model: Hologic SuperSonic MACH 40 data sheet — https://hologic.com/sites/default/files/Supersonic%E2%84%A2%20Mach%2040%20Ultrasound%20data%20sheet.pdf. Specifications (checked three times): https://hologic.com/sites/default/files/Supersonic%E2%84%A2%20Mach%2040%20Ultrasound%20data%20sheet.pdf",
    "source": "IM-10207",
-   "since": 1
+   "since": 1,
+   "values": {
+    "elastography": "2D shear wave",
+    "modes": "B; Colour; Power; PW"
+   },
+   "replaces": {
+    "specSource": "Hologic SuperSonic MACH 40 data sheet — https://hologic.com/sites/default/files/Supersonic%E2%84%A2%20Mach%2040%20Ultrasound%20data%20sheet.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10864,9 +11051,15 @@
    "model": "Affiniti 70",
    "notes": "Diagnostic ultrasound; form factor not established",
    "aliases": [],
-   "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products",
+   "specSource": "Model: Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products. Specifications (checked three times): https://www.usa.philips.com/healthcare/product/HC795210/affiniti-70-ultrasound-system",
    "source": "IM-00532",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -10897,9 +11090,15 @@
    "model": "ClearVue 550",
    "notes": "General imaging",
    "aliases": [],
-   "specSource": "ClearVue 550 ultrasound system (Philips product page) — https://www.philips.ch/fr/healthcare/product/HC795094/clearvue-550-ultrasound-machine",
+   "specSource": "Model: ClearVue 550 ultrasound system (Philips product page) — https://www.philips.ch/fr/healthcare/product/HC795094/clearvue-550-ultrasound-machine. Specifications (checked three times): https://www.philips.ch/fr/healthcare/product/HC795094/clearvue-550-ultrasound-machine",
    "source": "IM-10209",
-   "since": 1
+   "since": 1,
+   "values": {
+    "formFactor": "Cart"
+   },
+   "replaces": {
+    "specSource": "ClearVue 550 ultrasound system (Philips product page) — https://www.philips.ch/fr/healthcare/product/HC795094/clearvue-550-ultrasound-machine"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11000,9 +11199,15 @@
    "model": "EPIQ CVx",
    "notes": "Cardiovascular ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products",
+   "specSource": "Model: Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products. Specifications (checked three times): https://www.usa.philips.com/healthcare/product/HC795231/epiq-cvx-premium-cardiology-ultrasound-system",
    "source": "IM-00537",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11033,9 +11238,16 @@
    "model": "Flash Ultrasound System 5100 POC",
    "notes": "Cart-based point-of-care ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products",
+   "specSource": "Model: Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products. Specifications (checked three times): https://www.documents.philips.com/assets/20250507/2f2a82833fe24c4985a2b2d6012af27d.pdf",
    "source": "IM-00540",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Point of care",
+    "formFactor": "Cart"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11134,9 +11346,15 @@
    "model": "Lumify",
    "notes": "Handheld app-based ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products",
+   "specSource": "Model: Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products. Specifications (checked three times): https://www.documents.philips.com/assets/20250701/a0a69c9f60f041569522b30d003780d2.pdf",
    "source": "IM-00542",
-   "since": 1
+   "since": 1,
+   "values": {
+    "modes": "B; M; Colour; PW"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Systems and Software — https://acc.usa.philips.com/healthcare/solutions/ultrasound/all-ultrasound-products"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11178,9 +11396,16 @@
    "model": "Accuvix V20",
    "notes": "General imaging / OB-GYN",
    "aliases": [],
-   "specSource": "FDA 510(k) K092159 — https://www.accessdata.fda.gov/cdrh_docs/pdf9/K092159.pdf",
+   "specSource": "Model: FDA 510(k) K092159 — https://www.accessdata.fda.gov/cdrh_docs/pdf9/K092159.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf9/K092159.pdf",
    "source": "IM-10225",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K092159 — https://www.accessdata.fda.gov/cdrh_docs/pdf9/K092159.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11189,9 +11414,16 @@
    "model": "Accuvix XG",
    "notes": "General imaging / OB-GYN",
    "aliases": [],
-   "specSource": "FDA 510(k) K103397 — https://www.accessdata.fda.gov/cdrh_docs/pdf10/K103397.pdf",
+   "specSource": "Model: FDA 510(k) K103397 — https://www.accessdata.fda.gov/cdrh_docs/pdf10/K103397.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf10/K103397.pdf",
    "source": "IM-10226",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K103397 — https://www.accessdata.fda.gov/cdrh_docs/pdf10/K103397.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11200,9 +11432,15 @@
    "model": "HERA W10 Elite",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00543",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11233,9 +11471,15 @@
    "model": "HS40",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00544",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11244,9 +11488,16 @@
    "model": "HS50",
    "notes": "General imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf",
+   "specSource": "Model: FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf",
    "source": "IM-10229",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11255,9 +11506,16 @@
    "model": "HS60",
    "notes": "General imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf",
+   "specSource": "Model: FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf",
    "source": "IM-10230",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K181336 — https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11266,9 +11524,16 @@
    "model": "HS70A",
    "notes": "General imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K163691 — https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163691.pdf",
+   "specSource": "Model: FDA 510(k) K163691 — https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163691.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163691.pdf",
    "source": "IM-10231",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K163691 — https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163691.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11299,9 +11564,18 @@
    "model": "RS80 EVO",
    "notes": "Premium general imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K192030 — https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192030.pdf",
+   "specSource": "Model: FDA 510(k) K192030 — https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192030.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192030.pdf; https://previous.samsunghealthcare.com/en/products/UltrasoundSystem/RS80 EVO/General Imaging/benefit",
    "source": "IM-10233",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "formFactor": "Cart",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K192030 — https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192030.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11310,9 +11584,16 @@
    "model": "RS80A",
    "notes": "Premium general imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K153539 — https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153539.pdf",
+   "specSource": "Model: FDA 510(k) K153539 — https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153539.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153539.pdf",
    "source": "IM-10234",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K153539 — https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153539.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11332,9 +11613,16 @@
    "model": "SonoAce R7",
    "notes": "General imaging",
    "aliases": [],
-   "specSource": "FDA 510(k) K133505 — https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133505.pdf",
+   "specSource": "Model: FDA 510(k) K133505 — https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133505.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133505.pdf",
    "source": "IM-10236",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K133505 — https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133505.pdf"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11343,9 +11631,15 @@
    "model": "V4",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00546",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11354,9 +11648,15 @@
    "model": "V5",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00547",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11365,9 +11665,15 @@
    "model": "V6",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00548",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11376,9 +11682,15 @@
    "model": "V7",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00549",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11387,9 +11699,15 @@
    "model": "V8",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00550",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11398,9 +11716,15 @@
    "model": "Z20",
    "notes": "Women's health ultrasound",
    "aliases": [],
-   "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health",
+   "specSource": "Model: Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health. Specifications (checked three times): https://usa.samsunghealthcare.com/ultrasound/womens-health",
    "source": "IM-00551",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Women's health"
+   },
+   "replaces": {
+    "specSource": "Samsung Women's Health Ultrasound — https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11420,9 +11744,15 @@
    "model": "ACUSON Bonsai",
    "notes": "Point of care, compact",
    "aliases": [],
-   "specSource": "DICOM Conformance Statements - Ultrasound Legacy Systems — https://www.siemens-healthineers.com/en-uk/services/it-standards/dicom-conformance-statements-ultrasound/ultrasound-legacy-systems",
+   "specSource": "Model: DICOM Conformance Statements - Ultrasound Legacy Systems — https://www.siemens-healthineers.com/en-uk/services/it-standards/dicom-conformance-statements-ultrasound/ultrasound-legacy-systems. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/ultrasound/cardiovascular/acuson-bonsai",
    "source": "IM-10238",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "DICOM Conformance Statements - Ultrasound Legacy Systems — https://www.siemens-healthineers.com/en-uk/services/it-standards/dicom-conformance-statements-ultrasound/ultrasound-legacy-systems"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11433,9 +11763,15 @@
    "aliases": [
     "ACUSON Freestyle Series"
    ],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/ultrasound-point-of-care/acuson-freestyle-ultrasound-machine",
    "source": "IM-00552",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Point of care"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11444,9 +11780,17 @@
    "model": "ACUSON Juniper",
    "notes": "General imaging ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-juniper",
    "source": "IM-00553",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "elastography": "Strain; Point shear wave"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11455,9 +11799,15 @@
    "model": "ACUSON Maple",
    "notes": "Ultrasound (general imaging; form factor not established)",
    "aliases": [],
-   "specSource": "Siemens Healthineers Sharpens Ultrasound to Focus on the Future of Procedural Imaging — https://www.siemens-healthineers.com/press/releases/ultrasound",
+   "specSource": "Model: Siemens Healthineers Sharpens Ultrasound to Focus on the Future of Procedural Imaging — https://www.siemens-healthineers.com/press/releases/ultrasound. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/general-imaging/acuson-maple",
    "source": "IM-00554",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers Sharpens Ultrasound to Focus on the Future of Procedural Imaging — https://www.siemens-healthineers.com/press/releases/ultrasound"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11490,9 +11840,15 @@
    "model": "ACUSON Origin",
    "notes": "Cardiovascular ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/ultrasound",
+   "specSource": "Model: Ultrasound Machines - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/ultrasound. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/cardiovascular/acuson-origin",
    "source": "IM-00557",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/ultrasound"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11523,9 +11879,15 @@
    "model": "ACUSON P500",
    "notes": "Portable ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/ultrasound-point-of-care/acuson-p500-ultrasound-machine",
    "source": "IM-00558",
-   "since": 1
+   "since": 1,
+   "values": {
+    "formFactor": "Portable"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11534,9 +11896,16 @@
    "model": "ACUSON Redwood",
    "notes": "General imaging ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-redwood",
    "source": "IM-00559",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "elastography": "Strain; Point shear wave; 2D shear wave"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11578,9 +11947,15 @@
    "model": "ACUSON SC2000 PRIME",
    "notes": "Cardiovascular ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/cardiovascular/acuson-sc2000-ultrasound-system",
    "source": "IM-00562",
-   "since": 1
+   "since": 1,
+   "values": {
+    "application": "Cardiac"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",
@@ -11589,9 +11964,16 @@
    "model": "ACUSON Sequoia",
    "notes": "General imaging ultrasound",
    "aliases": [],
-   "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family",
+   "specSource": "Model: Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-sequoia",
    "source": "IM-00563",
-   "since": 1
+   "since": 1,
+   "values": {
+    "contrast": "Yes",
+    "elastography": "Point shear wave; 2D shear wave"
+   },
+   "replaces": {
+    "specSource": "Ultrasound Machines by Product Family — https://www.siemens-healthineers.com/en-uk/ultrasound/products-by-family"
+   }
   },
   {
    "modality": "Ultrasound",

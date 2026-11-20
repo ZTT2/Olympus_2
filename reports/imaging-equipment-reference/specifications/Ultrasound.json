@@ -1,0 +1,511 @@
+{
+ "models": {
+  "Canon Medical Systems|Aplio a450": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212960.pdf"
+   ]
+  },
+  "Canon Medical Systems|Aplio a550": {
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212960.pdf",
+    "https://us.medical.canon/download/ul-br-aplio-a550"
+   ]
+  },
+  "Canon Medical Systems|Aplio i700": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf"
+   ]
+  },
+  "Canon Medical Systems|Aplio i800": {
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf",
+    "https://us.medical.canon/download/ul-br-aplio-i800"
+   ]
+  },
+  "Canon Medical Systems|Aplio i900": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252074.pdf"
+   ]
+  },
+  "Canon Medical Systems|Viamo c100": {
+   "values": {
+    "formFactor": "Portable"
+   },
+   "sources": [
+    "https://global.medical.canon/products/Ultrasound/viamoc100"
+   ]
+  },
+  "Fujifilm Sonosite|Sonosite PX": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.fujifilm.com/jp/ja/healthcare/ultrasound/sonosite/px/specifications"
+   ]
+  },
+  "Fujifilm Sonosite|Sonosite ZX": {
+   "values": {
+    "application": "Point of care",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://sonosite.com/sites/default/files/brochures/2024-08/MKT03692%20Rev%20A%20Sonosite%20ZX%20Product%20Brochure.pdf"
+   ]
+  },
+  "GE HealthCare|Invenia ABUS 2.0": {
+   "values": {
+    "application": "Breast (automated)"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id=P110006S007"
+   ]
+  },
+  "GE HealthCare|LOGIQ E10": {
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211488.pdf",
+    "https://gehealthcare.com/-/media/e11cad9495c2499db83c314fe1eecfa9.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ E10s": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251963.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf23/K231989.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ Focus": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf26/K261835.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ Fortis": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253366.pdf",
+    "https://www.gehealthcare.com/en/products/ultrasound/logiq/fortis"
+   ]
+  },
+  "GE HealthCare|LOGIQ P10": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K214039.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf20/K203114.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ P7": {
+   "values": {
+    "contrast": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181783.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ P9": {
+   "values": {
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K214039.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181783.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ S8": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf15/K152195.pdf"
+   ]
+  },
+  "GE HealthCare|LOGIQ e": {
+   "values": {
+    "formFactor": "Portable"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133533.pdf"
+   ]
+  },
+  "GE HealthCare|Vivid E95": {
+   "values": {
+    "application": "Cardiac",
+    "contrast": "Yes",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf20/K200743.pdf",
+    "https://www.gehealthcare.ca/-/jssmedia/624573a7dd9f413bb85f29578c412d5a.pdf?la=fr-ca"
+   ]
+  },
+  "GE HealthCare|Vivid S60": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K142323"
+   ]
+  },
+  "GE HealthCare|Vivid S70": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-in/products/vivid-s70"
+   ]
+  },
+  "GE HealthCare|Voluson E10": {
+   "values": {
+    "modes": "B; M; Colour; Power; PW"
+   },
+   "sources": [
+    "/mnt/Olympus2_DataResources/Ultrasound/Ultrasound References/US System Manuals/GE Voluson E10 Manual.pdf"
+   ]
+  },
+  "GE HealthCare|Voluson Expert 22": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://landing1.gehealthcare.com/voluson-expert22-emea-en-lp1.html"
+   ]
+  },
+  "GE HealthCare|Voluson Signature 20": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-gb/products/ultrasound/voluson/voluson-signature20"
+   ]
+  },
+  "GE HealthCare|Vscan Air CL": {
+   "values": {
+    "application": "General",
+    "formFactor": "Handheld",
+    "modes": "B; M; Colour; PW"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/global/files/vscan-air/new-pdfs/doc3067854_vscanaircl_datasheets_r3_2025_final.pdf?rev=-1"
+   ]
+  },
+  "GE HealthCare|Vscan Air SL": {
+   "values": {
+    "application": "General",
+    "formFactor": "Handheld",
+    "modes": "B; M; Colour; PW"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/gehc/us/files/products/ultrasound/handheld-ultrasound/doc3067867_vscanairsl_datasheet_r3_2025_final.pdf?rev=-1"
+   ]
+  },
+  "GE HealthCare|Vscan Extend": {
+   "values": {
+    "formFactor": "Handheld",
+    "modes": "B; Colour"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/media/fdbbc3f456914f5dbc3cc44cb866ffb5.pdf"
+   ]
+  },
+  "Hologic|SuperSonic MACH 40": {
+   "values": {
+    "elastography": "2D shear wave",
+    "modes": "B; Colour; Power; PW"
+   },
+   "sources": [
+    "https://hologic.com/sites/default/files/Supersonic%E2%84%A2%20Mach%2040%20Ultrasound%20data%20sheet.pdf"
+   ]
+  },
+  "Philips|Affiniti 70": {
+   "values": {
+    "contrast": "Yes"
+   },
+   "sources": [
+    "https://www.usa.philips.com/healthcare/product/HC795210/affiniti-70-ultrasound-system"
+   ]
+  },
+  "Philips|ClearVue 550": {
+   "values": {
+    "formFactor": "Cart"
+   },
+   "sources": [
+    "https://www.philips.ch/fr/healthcare/product/HC795094/clearvue-550-ultrasound-machine"
+   ]
+  },
+  "Philips|EPIQ CVx": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://www.usa.philips.com/healthcare/product/HC795231/epiq-cvx-premium-cardiology-ultrasound-system"
+   ]
+  },
+  "Philips|Flash Ultrasound System 5100 POC": {
+   "values": {
+    "application": "Point of care",
+    "formFactor": "Cart"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20250507/2f2a82833fe24c4985a2b2d6012af27d.pdf"
+   ]
+  },
+  "Philips|Lumify": {
+   "values": {
+    "modes": "B; M; Colour; PW"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20250701/a0a69c9f60f041569522b30d003780d2.pdf"
+   ]
+  },
+  "Samsung Medison|Accuvix V20": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf9/K092159.pdf"
+   ]
+  },
+  "Samsung Medison|Accuvix XG": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf10/K103397.pdf"
+   ]
+  },
+  "Samsung Medison|HERA W10 Elite": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|HS40": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|HS50": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf"
+   ]
+  },
+  "Samsung Medison|HS60": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181336.pdf"
+   ]
+  },
+  "Samsung Medison|HS70A": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf16/K163691.pdf"
+   ]
+  },
+  "Samsung Medison|RS80 EVO": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "formFactor": "Cart",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192030.pdf",
+    "https://previous.samsunghealthcare.com/en/products/UltrasoundSystem/RS80 EVO/General Imaging/benefit"
+   ]
+  },
+  "Samsung Medison|RS80A": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153539.pdf"
+   ]
+  },
+  "Samsung Medison|SonoAce R7": {
+   "values": {
+    "application": "General",
+    "modes": "B; M; Colour; Power; PW; CW"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133505.pdf"
+   ]
+  },
+  "Samsung Medison|V4": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|V5": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|V6": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|V7": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|V8": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Samsung Medison|Z20": {
+   "values": {
+    "application": "Women's health"
+   },
+   "sources": [
+    "https://usa.samsunghealthcare.com/ultrasound/womens-health"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Bonsai": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/ultrasound/cardiovascular/acuson-bonsai"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Freestyle": {
+   "values": {
+    "application": "Point of care"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/ultrasound-point-of-care/acuson-freestyle-ultrasound-machine"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Juniper": {
+   "values": {
+    "application": "General",
+    "contrast": "Yes",
+    "elastography": "Strain; Point shear wave"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-juniper"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Maple": {
+   "values": {
+    "contrast": "Yes"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/general-imaging/acuson-maple"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Origin": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/cardiovascular/acuson-origin"
+   ]
+  },
+  "Siemens Healthineers|ACUSON P500": {
+   "values": {
+    "formFactor": "Portable"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/ultrasound-point-of-care/acuson-p500-ultrasound-machine"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Redwood": {
+   "values": {
+    "contrast": "Yes",
+    "elastography": "Strain; Point shear wave; 2D shear wave"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-redwood"
+   ]
+  },
+  "Siemens Healthineers|ACUSON SC2000 PRIME": {
+   "values": {
+    "application": "Cardiac"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/cardiovascular/acuson-sc2000-ultrasound-system"
+   ]
+  },
+  "Siemens Healthineers|ACUSON Sequoia": {
+   "values": {
+    "contrast": "Yes",
+    "elastography": "Point shear wave; 2D shear wave"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/ultrasound/new-era-ultrasound/acuson-sequoia"
+   ]
+  }
+ }
+}
