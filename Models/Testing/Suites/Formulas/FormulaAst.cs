@@ -65,7 +65,16 @@ public enum VariableKind
     /// <c>{fleet.id.mean}</c>: a statistic (mean, min, max, count) of the latest result of test <c>id</c> on the other units
     /// of the same make and model. <see cref="VariableExpr.Name"/> is the test id, <see cref="VariableExpr.Property"/> the statistic.
     /// </summary>
-    Fleet
+    Fleet,
+
+    /// <summary>
+    /// <c>{probe.key}</c>, <c>{detector.key}</c>, <c>{collimator.key}</c>: a field of the component under test in a for-each
+    /// test (<see cref="ForEachKinds"/>). <see cref="VariableExpr.Name"/> is the key, <see cref="VariableExpr.Property"/> the prefix.
+    /// </summary>
+    Component,
+
+    /// <summary><c>{hybrid.key}</c>: a CT or MR field of the reference model the unit's <c>hybridModel</c> names. <see cref="VariableExpr.Name"/> is the key.</summary>
+    Hybrid
 }
 
 public sealed class VariableExpr : Expr

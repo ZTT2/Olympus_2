@@ -205,6 +205,7 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         var typed = CaptureReadings();
         SyncOtherResults();
         SyncUnitSamples();
+        SyncForEachSamples();
 
         var samples = SampleReadings(typed, out var defaults);
         var others = OtherResults.ToList();
@@ -230,14 +231,17 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
         };
 
         var unitValues = UnitValues();
+        var snapshot = ExpandSample(resolved, UnitAttributeReader.ToSnapshot(unitValues, unitValues.Keys), out resolved);
+        var resultTest = ForEachKind is null ? _test
+            : resolved.Tests.Select(t => t.Test).FirstOrDefault(t => t.ComponentKey == ForEachExpander.SampleKey && ForEachKinds.BaseId(t.Id) == _test.Id) ?? _test;
         var session = new TestSession
         {
             UnitType = _modality ?? string.Empty,
             ProtocolName = "Live preview",
             // A retest holds only the tests it has a stored result for, and reads the others from carried results: that is how the other results get in.
             RetestOfSessionId = 1,
-            UnitAttributes = UnitAttributeReader.ToSnapshot(unitValues, unitValues.Keys),
-            Results = { new TestResult { TestId = _test.Id, TestName = _test.Name, Inputs = samples } }
+            UnitAttributes = snapshot,
+            Results = { new TestResult { TestId = resultTest.Id, TestName = resultTest.Name, Inputs = samples } }
         };
         foreach (var row in others)
         {

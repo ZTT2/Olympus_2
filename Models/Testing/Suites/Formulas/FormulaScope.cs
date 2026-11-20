@@ -127,6 +127,37 @@ public sealed class FormulaScope
 
     /// <summary>The unit attributes of the unit under test, by key (<c>{unit.key}</c>).</summary>
     public Dictionary<string, UnitAttributeValue> Unit { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The fields of the component under test in a for-each test, by key (<c>{probe.key}</c>…); empty otherwise.</summary>
+    public Dictionary<string, UnitAttributeValue> Component { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The fields of the hybrid CT or MR reference model, by key (<c>{hybrid.key}</c>).</summary>
+    public Dictionary<string, UnitAttributeValue> Hybrid { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>True when <see cref="Component"/> was filled for a component under test (a for-each instance).</summary>
+    public bool HasComponent { get; set; }
+
+    /// <summary>
+    /// Fills <see cref="Unit"/>, <see cref="Hybrid"/> and <see cref="Component"/> from one unit dictionary: plain keys are unit
+    /// attributes, <c>hybrid.key</c> keys the hybrid model, and <c>@componentKey.key</c> keys the fitted components, of which only
+    /// <paramref name="componentKey"/>'s are taken (<see cref="ForEachKinds.ComponentValueKey"/>).
+    /// </summary>
+    public void AddUnitValues(IEnumerable<KeyValuePair<string, UnitAttributeValue>>? values, string? componentKey = null)
+    {
+        if (!string.IsNullOrEmpty(componentKey)) HasComponent = true;
+        if (values is null) return;
+        var hybrid = ForEachKinds.HybridPrefix + ".";
+        var component = string.IsNullOrEmpty(componentKey) ? null : ForEachKinds.ComponentValueKey(componentKey, string.Empty);
+        foreach (var (key, value) in values)
+        {
+            if (key.Length > 0 && key[0] == ForEachKinds.InstanceSeparator)
+            {
+                if (component is not null && key.StartsWith(component, StringComparison.Ordinal)) Component[key[component.Length..]] = value;
+            }
+            else if (key.StartsWith(hybrid, StringComparison.Ordinal)) Hybrid[key[hybrid.Length..]] = value;
+            else Unit[key] = value;
+        }
+    }
     public Dictionary<string, PageSlots> Pages { get; } = new(StringComparer.Ordinal);
     public RowSlot? Row { get; set; }
 

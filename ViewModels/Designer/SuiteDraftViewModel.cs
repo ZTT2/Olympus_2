@@ -616,7 +616,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
         var version = SuiteManager.GetVersion(VersionId) ?? new SuiteVersion { Id = VersionId };
         var suite = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId);
-        var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
+        // For-each tests (D119) repeat for the trial unit's fitted components, as in a real session.
+        var snapshot = ForEachExpander.WithComponents(UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition)),
+            unit, resolved, definition, attributes);
+        resolved = ForEachExpander.Expand(resolved, snapshot);
         var assignment = new SuiteAssignment(version, null, TrialSource, resolved.Make, resolved.Model, null, suite, resolved, snapshot);
         var unitType = Olympus_2.Data.Modalities.Normalize(unit.Modality) ?? unit.Modality ?? string.Empty;
         var session = TestSessionFactory.NewFromSuite(unit.id ?? 0, unitType, TestSession.TestTypes[0], DateTime.Today,

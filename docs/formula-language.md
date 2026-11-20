@@ -74,6 +74,30 @@ and model (the fleet of the Performance Averages tab). The statistics are `mean`
 formulas and limits, not in conditions. The values are taken when the test session is created and kept with it. When no
 other unit has a result, a formula that reads one is Incomplete (E306).
 
+### 2.3b Component and hybrid values
+
+A test can be marked **For each** X-ray detector, transducer or collimator (see the test suites guide). In such a test
+the formula reads the component under test: `{probe.freqMax}` in an "Each transducer" test (probe is the formula name
+of a transducer), `{detector.pixelPitch}` in an "Each X-ray detector" test, `{collimator.sensitivity}` in an "Each
+collimator" test. The keys are the fields of that component's catalogue (link fields excluded) plus `make`, `model`,
+`serial` and `label` of the fitted component. A number list reads as a list.
+
+`{hybrid.detectorRows}` is a field of the CT or MR reference model named by the unit's Hybrid CT reference model
+field, plus `make` and `model`. On a gamma camera it has the CT keys; on a PET unit it has the CT and MR keys.
+
+* Component variables are allowed in formulas and limits of a for-each test of the same kind. They are not allowed in
+  conditions, applies conditions or input page formulas. In a test not marked for each of that kind they are F228
+  (`{probe.freqMax}` needs a test marked "Each transducer").
+* Hybrid variables are allowed in formulas, limits and conditions, not in a report block's condition. In a suite whose
+  modality has no hybrid link they are F230.
+* An unknown key is F229, with a suggestion. A component or hybrid model with no value for the key makes the result
+  Incomplete (E310). A component variable evaluated outside a for-each instance is E300.
+* An input whose id is `probe`, `detector`, `collimator` or `hybrid` keeps its meaning: `{probe.average}` stays the input.
+* A for-each test that reads no component variable in any formula or limit gets warning W513, because every row would
+  give the same result.
+
+Fleet values and Performance Averages of a for-each test pool all components of all units into one statistic.
+
 ### 2.4 Constants
 
 `{const.mmAlPerMmCu}` — a constant from the suite's Constants table (id, value, unit, symbol).
@@ -383,7 +407,7 @@ is Fail.
 
 ## 8. Editor help
 
-* Type `{` to list inputs, `test.`, `unit.` and `const.`; type `.` after an input to list its
+* Type `{` to list inputs, `test.`, `unit.` and `const.` (and `probe.`, `detector.` or `collimator.` in a for-each test, `hybrid.` where the modality has a hybrid link); type `.` after an input to list its
   properties; Ctrl+Space lists functions.
 * Colours: inputs blue, tests purple, unit attributes teal, constants orange, functions bold,
   numbers green, strings grey, comments muted; errors are underlined in red — hover for the

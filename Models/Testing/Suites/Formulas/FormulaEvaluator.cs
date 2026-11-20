@@ -167,6 +167,15 @@ public static class FormulaEvaluator
                     return FormulaValue.Of(TestResult(v));
                 case VariableKind.Unit:
                     return UnitAttribute(v);
+                case VariableKind.Component when v.Property is { } prefix && _scope.Inputs.ContainsKey(prefix):
+                case VariableKind.Hybrid when _scope.Inputs.ContainsKey(ForEachKinds.HybridPrefix):
+                    // An input named like a prefix ({probe.average}) keeps its meaning.
+                    return Input(new VariableExpr(VariableKind.Input, v.Property ?? ForEachKinds.HybridPrefix, v.Name, v.Raw, v.Start, v.Length));
+                case VariableKind.Component:
+                    if (!_scope.HasComponent) throw Fail("E300", $"{{{v.Raw}}} is only available in a for-each test", v);
+                    return Attribute(_scope.Component, v, "This component");
+                case VariableKind.Hybrid:
+                    return Attribute(_scope.Hybrid, v, "The hybrid reference model");
                 case VariableKind.Fleet:
                     return _scope.Unit.TryGetValue(FleetAverages.Key(v.Name, v.Property ?? string.Empty), out var fleet) && fleet.Value is { } fleetValue
                         ? fleetValue
@@ -369,6 +378,14 @@ public static class FormulaEvaluator
             return attribute.Value ?? throw new EvalAbort(FormulaError.NoUnitValue(attribute.Label, v.Start, v.Length));
         }
 
+        /// <summary>A component or hybrid field: E310 when it has no value, naming the field.</summary>
+        private static FormulaValue Attribute(Dictionary<string, UnitAttributeValue> values, VariableExpr v, string owner)
+        {
+            if (values.TryGetValue(v.Name, out var attribute) && attribute.Value is { } value) return value;
+            var label = attribute?.Label ?? v.Name;
+            throw new EvalAbort(new FormulaError("E310", $"{owner} has no value for \"{label}\"", v.Start, v.Length));
+        }
+
         private int? BoundIndex(string name)
         {
             for (var binding = _bindings; binding is not null; binding = binding.Outer)
@@ -536,7 +553,7 @@ public static class FormulaEvaluator
             return FormulaValue.Of(b.Op == "=" ? same : !same);
         }
 
-        private bool IsComparableText(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session or VariableKind.Data }
+        private bool IsComparableText(Expr e) => e is VariableExpr { Kind: VariableKind.Unit or VariableKind.Session or VariableKind.Data or VariableKind.Component or VariableKind.Hybrid }
             || e is VariableExpr { Kind: VariableKind.Input } v && _scope.Row?.Table.Definition.Columns.Any(c => c.Id == v.Name && c.Kind == PageColumn.Choice) == true;
 
         private static bool AlmostEqual(double a, double b) =>

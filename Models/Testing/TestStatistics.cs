@@ -55,7 +55,7 @@ public static class TestStatistics
     public static List<TestAverage> Summarize(IEnumerable<ResultPoint> points, Func<string, IReadOnlyList<string>>? idsOf = null)
     {
         var averages = new List<TestAverage>();
-        var all = points.Where(Counts).ToList();
+        var all = ByBaseTest(points).Where(Counts).ToList();
         var map = KeyMap(all, idsOf);
         foreach (var group in all.GroupBy(p => KeyOf(map, p.TestId), StringComparer.OrdinalIgnoreCase))
         {
@@ -93,7 +93,7 @@ public static class TestStatistics
     public static List<YearPoint> ByYear(IEnumerable<ResultPoint> points, string testId, Func<string, IReadOnlyList<string>>? idsOf = null)
     {
         var ids = idsOf?.Invoke(testId) ?? new[] { testId };
-        return points.Where(p => Counts(p) && p.Value is not null && ids.Contains(p.TestId, StringComparer.OrdinalIgnoreCase))
+        return ByBaseTest(points).Where(p => Counts(p) && p.Value is not null && ids.Contains(p.TestId, StringComparer.OrdinalIgnoreCase))
             .GroupBy(p => p.Date.Year)
             .OrderBy(g => g.Key)
             .Select(g =>
@@ -120,6 +120,22 @@ public static class TestStatistics
         if (values.Count < 2) return 0;
         var mean = values.Average();
         return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1));
+    }
+
+    /// <summary>
+    /// The points with each for-each instance (<c>testId@component</c>, architecture.md D119) under its suite test's id and name, so
+    /// the components of every unit pool into one average.
+    /// </summary>
+    public static IEnumerable<ResultPoint> ByBaseTest(IEnumerable<ResultPoint> points) =>
+        points.Select(p => Suites.Formulas.ForEachKinds.IsInstanceId(p.TestId)
+            ? p with { TestId = Suites.Formulas.ForEachKinds.BaseId(p.TestId), TestName = BaseName(p.TestName) }
+            : p);
+
+    /// <summary>A for-each instance's name without its component part ("Gain — L12-5 (SN 4)" → "Gain").</summary>
+    private static string BaseName(string name)
+    {
+        var dash = name.LastIndexOf(" — ", StringComparison.Ordinal);
+        return dash > 0 ? name[..dash] : name;
     }
 
     /// <summary>Results that take part in averages and history: Pass, Fail and Recorded.</summary>

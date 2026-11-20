@@ -267,8 +267,8 @@ public static class TestSessionFactory
 
     /// <summary>The resolved suite of the assignment, resolved from its stamped layers when it wasn't supplied.</summary>
     private static ResolvedSuite ResolvedOf(SuiteAssignment assignment, string? modality) =>
-        assignment.Resolved ?? SuiteResolver.Resolve(assignment.SuiteVersion.ParseDefinition(), assignment.OverrideMake, assignment.OverrideModel,
-            UnitAttributeReader.FromSnapshot(assignment.UnitAttributes, modality));
+        assignment.Resolved ?? ForEachExpander.Expand(SuiteResolver.Resolve(assignment.SuiteVersion.ParseDefinition(), assignment.OverrideMake,
+            assignment.OverrideModel, UnitAttributeReader.FromSnapshot(assignment.UnitAttributes, modality)), assignment.UnitAttributes);
 
     /// <summary>The resolved test that has this stored id as its id or one of its previous ids, or null.</summary>
     private static ResolvedTest? CurrentTestOf(ResolvedSuite resolved, string storedId) =>
@@ -282,15 +282,21 @@ public static class TestSessionFactory
         return null;
     }
 
-    private static TestResult EmptyResult(SuiteTest test, int sortOrder) => new()
+    /// <summary>A new result row of a suite test; the row of a for-each test with no component fitted starts Not performed (D119).</summary>
+    private static TestResult EmptyResult(SuiteTest test, int sortOrder) => test.ComponentKey == string.Empty && ForEachKinds.IsKnown(test.ForEach)
+        ? NewResult(test, sortOrder, TestStatus.NotPerformed, ForEachKinds.NoneFittedText(test.ForEach!) + ".")
+        : NewResult(test, sortOrder, TestStatus.Incomplete, null);
+
+    private static TestResult NewResult(SuiteTest test, int sortOrder, string status, string? notes) => new()
     {
+        Notes = notes,
         TestId = test.Id,
         TestName = test.Name,
         Section = test.Section,
         Method = test.IsChecklist ? TestMethods.Checklist : test.IsInformational ? InformationalMethod : FormulaMethod,
         ResultUnit = test.ResultUnit,
         Decimals = test.Decimals,
-        Status = TestStatus.Incomplete,
+        Status = status,
         Inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase),
         SortOrder = sortOrder
     };
@@ -372,8 +378,8 @@ public static class TestSessionFactory
         if (SuiteManager.GetVersion(last.SuiteVersionId) is { } lastVersion)
         {
             var diff = SuiteDiff.Compare(
-                AsDefinition(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel,
-                    UnitAttributeReader.FromSnapshot(last.UnitAttributes, last.UnitType))),
+                AsDefinition(ForEachExpander.Expand(SuiteResolver.Resolve(lastVersion.ParseDefinition(), last.OverrideMake, last.OverrideModel,
+                    UnitAttributeReader.FromSnapshot(last.UnitAttributes, last.UnitType)), last.UnitAttributes)),
                 AsDefinition(resolved));
             changes = ": " + (diff.IsEmpty ? "no changes to the tests" : diff.Summary());
         }

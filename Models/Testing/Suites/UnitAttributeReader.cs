@@ -60,6 +60,7 @@ public static class UnitAttributeReader
         var values = new Dictionary<string, UnitAttributeValue>(
             ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID)), StringComparer.Ordinal);
         foreach (var (key, value) in FleetAverages.For(unit)) values[key] = value;
+        foreach (var (key, value) in ForEachExpander.HybridValues(unit)) values[key] = value;
         return values;
     }
 
@@ -100,19 +101,65 @@ public static class UnitAttributeReader
         var snapshot = new JsonObject();
         foreach (var key in usedKeys.Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal))
         {
-            JsonNode? node = null;
-            if (values.TryGetValue(key, out var attribute) && attribute.Value is { } value)
-            {
-                if (value.IsText) node = JsonValue.Create(value.Text);
-                else if (value.IsList) node = new JsonArray(value.List.Select(n => (JsonNode?)JsonValue.Create(n)).ToArray());
-                else if (value.IsBoolean) node = JsonValue.Create(value.Boolean);
-                else if (value.IsNumber) node = JsonValue.Create(value.Number);
-            }
-
-            snapshot[key] = node;
+            snapshot[key] = ToNode(values.TryGetValue(key, out var attribute) ? attribute.Value : null);
         }
 
         return snapshot.Count == 0 ? null : snapshot.ToJsonString();
+    }
+
+    /// <summary>A formula value as snapshot JSON: number, boolean, string, number array, or null.</summary>
+    internal static JsonNode? ToNode(FormulaValue? value)
+    {
+        if (value is not { } v) return null;
+        if (v.IsText) return JsonValue.Create(v.Text);
+        if (v.IsList) return new JsonArray(v.List.Select(n => (JsonNode?)JsonValue.Create(n)).ToArray());
+        if (v.IsBoolean) return JsonValue.Create(v.Boolean);
+        return v.IsNumber ? JsonValue.Create(v.Number) : null;
+    }
+
+    private static FormulaValue? FromNode(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Number when element.TryGetDouble(out var number) && double.IsFinite(number) => FormulaValue.Of(number),
+        JsonValueKind.True => FormulaValue.Of(true),
+        JsonValueKind.False => FormulaValue.Of(false),
+        JsonValueKind.String => FormulaValue.Of(element.GetString() ?? string.Empty),
+        JsonValueKind.Array => FormulaValue.Of(element.EnumerateArray()
+            .Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out var n) && double.IsFinite(n))
+            .Select(e => e.GetDouble()).ToArray()),
+        _ => null
+    };
+
+    /// <summary>
+    /// The <c>@components</c> and <c>@hybrid</c> objects of a snapshot (architecture.md D119) as unit-dictionary entries:
+    /// <c>@componentKey.field</c> and <c>hybrid.field</c> (<see cref="ForEachKinds"/>).
+    /// </summary>
+    private static void ReadForEach(JsonProperty property, string? modality, Dictionary<string, UnitAttributeValue> values)
+    {
+        if (property.Value.ValueKind != JsonValueKind.Object) return;
+        if (property.Name == ForEachExpander.HybridProperty)
+        {
+            var keys = ForEachExpander.HybridKeys(modality);
+            foreach (var field in property.Value.EnumerateObject())
+                values[ForEachKinds.HybridValueKey(field.Name)] = new UnitAttributeValue(
+                    keys?.TryGetValue(field.Name, out var info) == true ? info.Label : field.Name, FromNode(field.Value));
+            return;
+        }
+
+        if (property.Name != ForEachExpander.ComponentsProperty) return;
+        foreach (var component in property.Value.EnumerateObject())
+        {
+            if (component.Value.ValueKind != JsonValueKind.Object) continue;
+            var kind = component.Value.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+            if (!ForEachKinds.IsKnown(kind)) continue;
+            var keys = ForEachExpander.ComponentKeys(kind!);
+            string Label(string field) => keys.TryGetValue(field, out var info) ? info.Label : field;
+            foreach (var field in new[] { "make", "model", "serial", "label" })
+                values[ForEachKinds.ComponentValueKey(component.Name, field)] = new UnitAttributeValue(Label(field),
+                    component.Value.TryGetProperty(field, out var text) ? FromNode(text) : null);
+            if (component.Value.TryGetProperty("values", out var fields) && fields.ValueKind == JsonValueKind.Object)
+                foreach (var field in fields.EnumerateObject())
+                    values[ForEachKinds.ComponentValueKey(component.Name, field.Name)] = new UnitAttributeValue(Label(field.Name), FromNode(field.Value));
+        }
     }
 
     /// <summary>Reads a stored snapshot back into attribute values, with labels from the modality's keys; an empty set for null or unreadable JSON.</summary>
@@ -127,6 +174,12 @@ public static class UnitAttributeReader
             var keys = KeysFor(modality);
             foreach (var property in document.RootElement.EnumerateObject())
             {
+                if (property.Name.StartsWith('@'))
+                {
+                    ReadForEach(property, modality, values);
+                    continue;
+                }
+
                 var label = keys.TryGetValue(property.Name, out var info) ? info.Label : LabelFor(property.Name) ?? property.Name;
                 FormulaValue? value = null;
                 switch (property.Value.ValueKind)
@@ -162,39 +215,46 @@ public static class UnitAttributeReader
     }
 
     /// <summary>The unit-attribute keys the formulas, limits and conditions of a suite definition read (including its override layers).</summary>
-    public static IReadOnlyCollection<string> UsedKeys(SuiteDefinition definition)
+    public static IReadOnlyCollection<string> UsedKeys(SuiteDefinition definition) => UsedKeys(definition, VariableKind.Unit);
+
+    /// <summary>
+    /// The keys of one variable family that a suite definition reads: <see cref="VariableKind.Unit"/> (with the fleet keys, which
+    /// unit attributes carry), <see cref="VariableKind.Hybrid"/> or <see cref="VariableKind.Component"/>.
+    /// </summary>
+    internal static IReadOnlyCollection<string> UsedKeys(SuiteDefinition definition, VariableKind family)
     {
         var keys = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var test in definition.Tests) Collect(test, keys);
-        foreach (var page in definition.Pages) Collect(page,keys);
+        void Add(string? formula) => Collect(formula, family, keys);
+        foreach (var test in definition.Tests) Collect(test, Add);
+        foreach (var page in definition.Pages) Collect(page, Add);
         foreach (var layer in definition.Overrides)
             foreach (var op in layer.Ops)
             {
-                if (op.Test is { } test) Collect(test, keys);
-                if (op.Page is { } page) Collect(page,keys);
-                if (op.Set is { } set) CollectPatch(set, keys);
+                if (op.Test is { } test) Collect(test, Add);
+                if (op.Page is { } page) Collect(page, Add);
+                if (op.Set is { } set) CollectPatch(set, Add);
             }
 
         return keys.ToList();
     }
 
-    private static void Collect(SuitePage page,ISet<string> keys)
+    private static void Collect(SuitePage page, Action<string?> add)
     {
-        foreach (var table in page.Tables) foreach (var column in table.Columns) Collect(column.Formula,keys);
-        foreach (var cell in page.Cells) Collect(cell.Formula,keys);
+        foreach (var table in page.Tables) foreach (var column in table.Columns) add(column.Formula);
+        foreach (var cell in page.Cells) add(cell.Formula);
     }
 
-    private static void Collect(SuiteTest test, ISet<string> keys)
+    private static void Collect(SuiteTest test, Action<string?> add)
     {
-        Collect(test.Formula, keys);
-        Collect(test.When, keys);
-        Collect(test.Applies, keys);
-        Collect(test.Limits?.Min, keys);
-        Collect(test.Limits?.Max, keys);
-        Collect(test.Limits?.Pass, keys);
+        add(test.Formula);
+        add(test.When);
+        add(test.Applies);
+        add(test.Limits?.Min);
+        add(test.Limits?.Max);
+        add(test.Limits?.Pass);
     }
 
-    private static void CollectPatch(JsonNode? node, ISet<string> keys)
+    private static void CollectPatch(JsonNode? node, Action<string?> add)
     {
         switch (node)
         {
@@ -203,31 +263,32 @@ public static class UnitAttributeReader
                 {
                     var isFormula = name.ToLowerInvariant() is "formula" or "when" or "applies" or "min" or "max" or "pass";
                     if (isFormula && child is JsonValue value && value.TryGetValue<string>(out var text))
-                        Collect(text, keys);
+                        add(text);
                     else
-                        CollectPatch(child, keys);
+                        CollectPatch(child, add);
                 }
 
                 break;
             case JsonArray array:
-                foreach (var child in array) CollectPatch(child, keys);
+                foreach (var child in array) CollectPatch(child, add);
                 break;
         }
     }
 
-    private static void Collect(string? formula, ISet<string> keys)
+    private static void Collect(string? formula, VariableKind family, ISet<string> keys)
     {
         if (string.IsNullOrWhiteSpace(formula)) return;
         var parsed = FormulaParser.Parse(formula);
         if (parsed.Root is null) return;
         FormulaWalker.Walk(parsed.Root, e =>
         {
-            if (e is VariableExpr { Kind: VariableKind.Unit } v) keys.Add(v.Name);
-            else if (e is VariableExpr { Kind: VariableKind.Fleet } f) keys.Add(FleetAverages.Key(f.Name, f.Property ?? string.Empty));
+            if (e is not VariableExpr v) return;
+            if (v.Kind == family) keys.Add(v.Name);
+            else if (family == VariableKind.Unit && v.Kind == VariableKind.Fleet) keys.Add(FleetAverages.Key(v.Name, v.Property ?? string.Empty));
         });
     }
 
-    private static UnitAttributeKind KindOf(ReferenceFieldKind kind, bool numericItems) => kind switch
+    internal static UnitAttributeKind KindOf(ReferenceFieldKind kind, bool numericItems) => kind switch
     {
         ReferenceFieldKind.Number => UnitAttributeKind.Number,
         ReferenceFieldKind.YesNo => UnitAttributeKind.Boolean,
@@ -236,7 +297,7 @@ public static class UnitAttributeReader
     };
 
     /// <summary>A stored field value as a formula value: numbers parse invariantly, Yes/No is boolean, a number list is a list, the rest text.</summary>
-    private static FormulaValue? ValueOf(ReferenceFieldKind kind, bool numericItems, string? text) => kind switch
+    internal static FormulaValue? ValueOf(ReferenceFieldKind kind, bool numericItems, string? text) => kind switch
     {
         ReferenceFieldKind.Number => ReadingKeys.ParseNumber(text) is { } number ? FormulaValue.Of(number) : null,
         ReferenceFieldKind.YesNo => YesNo(text),
@@ -244,7 +305,7 @@ public static class UnitAttributeReader
         _ => TextValue(text)
     };
 
-    private static FormulaValue? TextValue(string? text) =>
+    internal static FormulaValue? TextValue(string? text) =>
         string.IsNullOrWhiteSpace(text) ? null : FormulaValue.Of(text.Trim());
 
     private static FormulaValue? YesNo(string? text) => text?.Trim().ToLowerInvariant() switch

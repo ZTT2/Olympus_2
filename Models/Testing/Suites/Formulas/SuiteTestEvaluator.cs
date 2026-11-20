@@ -89,13 +89,17 @@ public static class SuiteTestEvaluator
         IReadOnlyDictionary<string,SuiteTestResult>? others,bool notPerformed,IReadOnlyDictionary<string,UnitAttributeValue>? unit,
         IReadOnlyCollection<string>? leftOut,IReadOnlyDictionary<string,PageSlots>? pages)
     {
+        // The one row of a for-each test on a unit with none of that kind fitted (ForEachExpander).
+        if (test.ComponentKey == string.Empty && ForEachKinds.IsKnown(test.ForEach))
+            return new SuiteTestResult(test.Id,test.Name,new TestEvaluation(null,TestStatus.NotPerformed,ForEachKinds.NoneFittedText(test.ForEach!) + "."),null,null,null,null,null)
+                { NotApplicable = true,Notice = ForEachKinds.NoneFittedText(test.ForEach!) + "." };
         if (notPerformed) return Make(test,null,TestStatus.NotPerformed,"Marked as not performed.");
         string? notice = null;
         if (!string.IsNullOrWhiteSpace(test.Applies))
         {
             var scope = new FormulaScope();
             foreach (var c in constants) scope.Constants[c.Id] = c.Value;
-            if (unit is not null) foreach (var u in unit) scope.Unit[u.Key] = u.Value;
+            scope.AddUnitValues(unit,test.ComponentKey);
             if (pages is not null) foreach (var p in pages) scope.Pages[p.Key] = p.Value;
             var applies = FormulaEvaluator.Evaluate(test.Applies,scope);
             if (applies.Value is { IsBoolean: true, Boolean: false })
@@ -239,10 +243,7 @@ public static class SuiteTestEvaluator
             }
         }
 
-        if (unit is not null)
-        {
-            foreach (var (key, attribute) in unit) scope.Unit.TryAdd(key, attribute);
-        }
+        scope.AddUnitValues(unit, test.ComponentKey);
 
         foreach (var c in constants) scope.Constants.TryAdd(c.Id, c.Value);
         if (others is not null)

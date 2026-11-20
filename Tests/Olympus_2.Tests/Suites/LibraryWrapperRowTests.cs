@@ -46,7 +46,7 @@ public sealed class LibraryWrapperRowTests : IDisposable
         var json = Stored(id);
         var entry = TestLibrary.Get(id)!;
 
-        Assert.Contains("\"schemaVersion\":4", json.Replace(" ", ""));
+        Assert.Contains("\"schemaVersion\":5", json.Replace(" ", ""));
         Assert.Equal("kv", entry.Test.Id);
         Assert.Equal("kvp_run", Assert.Single(entry.Pages).Id);
     }

@@ -53,4 +53,40 @@ public static partial class FormulaValidator
         if (checklist)
             errors.Add(new FormulaError("F207", $"\"{v.Name}\" is a checklist and has no numeric result", v.Start, v.Length));
     }
+
+    /// <summary>{probe.key}, {detector.key}, {collimator.key} (F228, F229) and {hybrid.key} (F229, F230); architecture.md D119.</summary>
+    private static Kind CheckComponentOrHybrid(VariableExpr v, ValidationContext ctx, List<FormulaError> errors)
+    {
+        if (v.Kind == VariableKind.Component)
+        {
+            var kind = ForEachKinds.KindOfPrefix(v.Property);
+            if (kind is null || ctx.ForEach != kind)
+            {
+                errors.Add(FormulaError.ComponentWithoutForEach(v.Raw, kind ?? string.Empty, v.Start, v.Length));
+                return Kind.Unknown;
+            }
+
+            if (ctx.ComponentAttributes.TryGetValue(v.Name, out var field)) return KindOf(field);
+            errors.Add(FormulaError.UnknownComponentKey(v.Property!, v.Name, ctx.ComponentAttributes.Keys, v.Start, v.Length));
+            return Kind.Unknown;
+        }
+
+        if (ctx.HybridAttributes is not { } hybrid)
+        {
+            errors.Add(FormulaError.NoHybridLink(v.Raw, v.Start, v.Length));
+            return Kind.Unknown;
+        }
+
+        if (hybrid.TryGetValue(v.Name, out var hybridField)) return KindOf(hybridField);
+        errors.Add(FormulaError.UnknownComponentKey(ForEachKinds.HybridPrefix, v.Name, hybrid.Keys, v.Start, v.Length));
+        return Kind.Unknown;
+    }
+
+    private static Kind KindOf(UnitAttributeInfo attribute) => attribute.Kind switch
+    {
+        UnitAttributeKind.Boolean => Kind.Boolean,
+        UnitAttributeKind.Text => Kind.Text,
+        UnitAttributeKind.List => Kind.List,
+        _ => Kind.Number
+    };
 }

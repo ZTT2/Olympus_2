@@ -90,7 +90,7 @@ public static class FormulaTypesetter
     {
         VariableKind.Input or VariableKind.Data or VariableKind.Row => MathHue.Input,
         VariableKind.Test or VariableKind.Fleet => MathHue.Test,
-        VariableKind.Unit => MathHue.Unit,
+        VariableKind.Unit or VariableKind.Component or VariableKind.Hybrid => MathHue.Unit,
         VariableKind.Const => MathHue.Const,
         _ => MathHue.None,
     };
@@ -399,6 +399,10 @@ public static class FormulaTypesetter
 
             if (v.Kind == VariableKind.Fleet)
                 return new MathText($"fleet {v.Property} ({v.Name})", MathStyle.Upright, hue);
+
+            if (v.Kind is VariableKind.Component or VariableKind.Hybrid)
+                return new MathText(SafeSymbol(path) is { } named && !string.IsNullOrWhiteSpace(named) ? named
+                    : $"{v.Property ?? ForEachKinds.HybridPrefix} {v.Name}", MathStyle.Upright, hue);
 
             if (v.Kind == VariableKind.Unit)
                 return new MathText(SafeSymbol(path) is { } label && !string.IsNullOrWhiteSpace(label) ? label : v.Name,

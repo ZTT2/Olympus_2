@@ -30,22 +30,22 @@ public class SuitePagesExportImportTests : IDisposable
         var read = SuiteJson.Read(file); Assert.True(read.Ok); Assert.Equal(v.ContentHash,SuiteJson.ComputeHash(SuiteJson.Canonical(read.Definition!)));
         Assert.Equal(v.Definition,SuiteManager.GetVersion(v.Id)!.Definition);
     }
-    [Fact] public void Export_of_a_draft_says_schema_4()
+    [Fact] public void Export_of_a_draft_says_the_current_schema()
     {
-        var v = SuiteManager.CreateDraft(Suite.Id,null); Assert.Equal(4,JsonNode.Parse(SuiteManager.ExportVersion(v.Id))!["schemaVersion"]!.GetValue<int>());
+        var v = SuiteManager.CreateDraft(Suite.Id,null); Assert.Equal(SuiteDefinition.CurrentSchemaVersion,JsonNode.Parse(SuiteManager.ExportVersion(v.Id))!["schemaVersion"]!.GetValue<int>());
     }
     [Fact] public void Import_of_a_schema_4_file_with_pages_creates_a_draft_that_keeps_them()
     {
-        var d = SuiteManager.ImportDraft(SuiteJson.Read(PageFixtures.D2Example),"Test",false); Assert.Equal(SuiteStates.Draft,d.State); Assert.Equal(4,d.SchemaVersion); Assert.Null(d.ContentHash);
+        var d = SuiteManager.ImportDraft(SuiteJson.Read(PageFixtures.D2Example),"Test",false); Assert.Equal(SuiteStates.Draft,d.State); Assert.Equal(SuiteDefinition.CurrentSchemaVersion,d.SchemaVersion); Assert.Null(d.ContentHash);
         var definition = SuiteDefinition.FromJson(SuiteManager.GetVersion(d.Id)!.Definition); Assert.Equal("kvpRun",Assert.Single(definition.Pages).Id); Assert.Equal(2,definition.Overrides.Count);
         SuiteManager.SaveDraft(d.Id,definition); Assert.Single(SuiteDefinition.FromJson(SuiteManager.GetVersion(d.Id)!.Definition).Pages);
         Assert.DoesNotContain(SuiteManager.Publish(d.Id,"Pages",Array.Empty<string>()).Problems,p => p.Code == "S425");
     }
-    [Fact] public void Import_of_a_published_schema_3_file_saves_as_schema_4_without_a_published_hash()
+    [Fact] public void Import_of_a_published_schema_3_file_saves_as_the_current_schema_without_a_published_hash()
     {
         var original = Stored(SuiteDefinition.FromJson(SuiteManager.GetLatestPublished(Suite.Id)!.Definition),3);
         var read = SuiteJson.Read(SuiteManager.ExportVersion(original.Id)); var imported = SuiteManager.ImportDraft(read,"Test",false);
-        Assert.Equal(4,imported.SchemaVersion); Assert.Null(imported.ContentHash); Assert.Equal(SuiteStates.Draft,imported.State);
+        Assert.Equal(SuiteDefinition.CurrentSchemaVersion,imported.SchemaVersion); Assert.Null(imported.ContentHash); Assert.Equal(SuiteStates.Draft,imported.State);
         // SchemaVersion is metadata, outside the canonical definition and its hash.
         Assert.Equal(original.ContentHash,SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(imported.Definition)));
     }
@@ -55,9 +55,9 @@ public class SuitePagesExportImportTests : IDisposable
         ReleaseManager.SaveDraftRelease(r.Id,"Page fixture",null,Release.StandardTemplate,new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = version.Id } });
         var bytes = ReleaseBundle.Export(r.Id,out var notices); Assert.Empty(notices); var read = ReleaseBundle.Read(bytes); Assert.True(read.Ok,string.Join("; ",read.Errors)); Assert.Equal(version.ContentHash,Assert.Single(read.Items).SuiteHash);
     }
-    [Fact] public void A_schema_5_file_is_refused_with_the_existing_message()
+    [Fact] public void A_schema_6_file_is_refused_with_the_existing_message()
     {
-        var n = JsonNode.Parse(PageFixtures.D2Example)!; n["schemaVersion"] = 5; var read = SuiteJson.Read(n.ToJsonString()); Assert.Equal(SuiteJson.NewerSchemaMessage,Assert.Single(read.Errors).Message);
+        var n = JsonNode.Parse(PageFixtures.D2Example)!; n["schemaVersion"] = 6; var read = SuiteJson.Read(n.ToJsonString()); Assert.Equal(SuiteJson.NewerSchemaMessage,Assert.Single(read.Errors).Message);
         var before = SuiteManager.GetVersions(Suite.Id).Count; Assert.Throws<SuiteLifecycleException>(() => SuiteManager.ImportDraft(read,null,false)); Assert.Equal(before,SuiteManager.GetVersions(Suite.Id).Count);
     }
     [Fact] public void A_bad_page_file_stores_nothing()

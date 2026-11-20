@@ -14,7 +14,7 @@ namespace Olympus_2.Models.Testing.Suites;
 public sealed class SuiteDefinition
 {
     /// <summary>The definition format written by this build (<c>TestSuiteVersions.SchemaVersion</c>).</summary>
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -95,6 +95,22 @@ public sealed class SuiteTest
 
     /// <summary>Ids this test had in earlier suite versions, so its history stays linked after a rename; null means none (schema 2).</summary>
     public List<string>? PreviousIds { get; set; }
+
+    /// <summary>
+    /// The for-each kind (schema 5): <see cref="ForEachKinds.Detector"/>, <see cref="ForEachKinds.Transducer"/> or
+    /// <see cref="ForEachKinds.Collimator"/>. The test then repeats once per fitted component of that kind inside one
+    /// test session (architecture.md D119); null means an ordinary test.
+    /// </summary>
+    public string? ForEach { get; set; }
+
+    /// <summary>
+    /// Set only on a for-each instance, never stored: the key of the fitted component under test (<see cref="ForEachExpander"/>).
+    /// Empty on the one Not performed row of a unit with none of that kind fitted.
+    /// </summary>
+    [JsonIgnore] public string? ComponentKey { get; set; }
+
+    /// <summary>True for a for-each instance made by <see cref="ForEachExpander"/>.</summary>
+    [JsonIgnore] public bool IsInstance => ComponentKey is not null;
 
     [JsonIgnore] public bool IsChecklist => string.Equals(Kind, Checklist, StringComparison.OrdinalIgnoreCase);
 

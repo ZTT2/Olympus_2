@@ -225,7 +225,18 @@ public static class ReportContextBuilder
         foreach (var s in RecentSessions(stored, session, count))
         {
             var hit = s.Results.FirstOrDefault(r => ids.Contains(r.TestId, StringComparer.OrdinalIgnoreCase));
-            if (hit.TestId is null) continue;
+            if (hit.TestId is null)
+            {
+                // A for-each test (D119): its components' rows (testId@key) pool into one point, their mean.
+                var rows = s.Results.Where(r => ids.Contains(ForEachKinds.BaseId(r.TestId), StringComparer.OrdinalIgnoreCase)
+                    && ForEachKinds.IsInstanceId(r.TestId)).ToList();
+                if (rows.Count == 0) continue;
+                var values = rows.Where(r => r.Value is not null).Select(r => r.Value!.Value).ToList();
+                var status = rows.Any(r => r.Status == TestStatus.Fail) ? TestStatus.Fail : rows[0].Status;
+                points.Add(new ReportHistoryPoint(s.Date, values.Count > 0 ? values.Average() : null, status));
+                continue;
+            }
+
             points.Add(new ReportHistoryPoint(s.Date, hit.Value, hit.Status));
         }
         return points;
@@ -401,7 +412,9 @@ public static class ReportContextBuilder
     {
         foreach (var block in blocks.Where(b => b.Type == "formula"))
         {
-            if (block.Str("testId") is not { Length: > 0 } id || suite.Find(id) is not { } test) continue;
+            // A for-each test's block names the suite test; its instances share the formula, so the first one is drawn (D119).
+            if (block.Str("testId") is not { Length: > 0 } id
+                || (suite.Find(id) ?? suite.Tests.FirstOrDefault(t => string.Equals(ForEachKinds.BaseId(t.Test.Id), id, StringComparison.OrdinalIgnoreCase))) is not { } test) continue;
             AddFormula(bitmaps, suite, session, test.Test, work: false);
             if (block.Flag("showWork")) AddFormula(bitmaps, suite, session, test.Test, work: true);
 

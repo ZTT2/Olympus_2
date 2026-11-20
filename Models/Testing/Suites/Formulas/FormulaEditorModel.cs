@@ -145,7 +145,7 @@ public static class FormulaEditorModel
     private static HighlightClass ClassOf(Token token) => token.Kind switch
     {
         TokenKind.Variable => token.Text.StartsWith("test.", StringComparison.Ordinal) ? HighlightClass.Test
-            : token.Text.StartsWith("unit.", StringComparison.Ordinal) ? HighlightClass.Unit
+            : token.Text.StartsWith("unit.", StringComparison.Ordinal) || IsComponentOrHybrid(token.Text) ? HighlightClass.Unit
             : token.Text.StartsWith("const.", StringComparison.Ordinal) ? HighlightClass.Const
             : HighlightClass.Input,
         TokenKind.Word when FormulaFunctions.IsKnown(token.Text) => HighlightClass.Function,
@@ -230,6 +230,11 @@ public static class FormulaEditorModel
                 if ((conditionOnly || pageFormula || applies) && ns == "test.") continue;
                 list.Add(new Completion(ns, ns, NamespaceDetail(ns)));
             }
+            // For-each tests read their component; suites with a hybrid link read {hybrid.…} (D119).
+            if (context?.ForEach is { } kind && !conditionOnly && !pageFormula && !applies && ForEachKinds.IsKnown(kind))
+                list.Add(new Completion(ForEachKinds.VariablePrefix(kind) + ".", ForEachKinds.VariablePrefix(kind) + ".", "component under test"));
+            if (context?.HybridAttributes is not null && !pageFormula && !applies)
+                list.Add(new Completion(ForEachKinds.HybridPrefix + ".", ForEachKinds.HybridPrefix + ".", "hybrid CT / MR model"));
         }
         else if (before == '.')
         {
@@ -278,6 +283,16 @@ public static class FormulaEditorModel
                         foreach (var (key, info) in context.UnitAttributes)
                             list.Add(new Completion(key, key + "}", info.Label));
                     }
+                    break;
+                case "probe" or "detector" or "collimator":
+                    if (context is not null && context.ForEach == ForEachKinds.KindOfPrefix(path))
+                        foreach (var (key, info) in context.ComponentAttributes)
+                            list.Add(new Completion(key, key + "}", info.Label));
+                    break;
+                case "hybrid":
+                    if (context?.HybridAttributes is { } hybrid)
+                        foreach (var (key, info) in hybrid)
+                            list.Add(new Completion(key, key + "}", info.Label));
                     break;
                 case "const":
                     var constants = (context?.ConstantIds ?? Array.Empty<string>()).Concat(BuiltInConstants)
@@ -366,6 +381,14 @@ public static class FormulaEditorModel
         "n" => "input, readings",
         _ => $"input, {rule} readings",
     };
+
+    private static bool IsComponentOrHybrid(string text)
+    {
+        var dot = text.IndexOf('.');
+        if (dot <= 0) return false;
+        var prefix = text[..dot];
+        return prefix == ForEachKinds.HybridPrefix || ForEachKinds.KindOfPrefix(prefix) is not null;
+    }
 
     private static string NamespaceDetail(string ns) => ns switch
     {

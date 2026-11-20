@@ -53,7 +53,7 @@ public static class PageEvaluator
         var scope = new FormulaScope();
         foreach (var p in pages) scope.Pages[p.Key] = p.Value;
         foreach (var c in constants ?? Array.Empty<SuiteConstant>()) scope.Constants[c.Id] = c.Value;
-        if (unit is not null) foreach (var u in unit) scope.Unit[u.Key] = u.Value;
+        scope.AddUnitValues(unit);
         foreach (var id in graph.Order.Where(required.Contains))
         {
             var node = nodes[id]; var parsed = FormulaParser.Parse(node.Formula,false,node.Table is not null);

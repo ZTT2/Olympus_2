@@ -139,9 +139,9 @@ public class SchemaThreeTests
     }
 
     [Fact]
-    public void Schema_5_is_refused_as_newer()
+    public void Schema_6_is_refused_as_newer()
     {
-        var result = ReadSteps("['One']", 5);
+        var result = ReadSteps("['One']", 6);
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);
@@ -151,14 +151,14 @@ public class SchemaThreeTests
     // ---------------------------------------------------------------- writing
 
     [Fact]
-    public void Export_writes_schema_4_with_every_step_as_an_object_and_leaves_out_null_members()
+    public void Export_writes_the_current_schema_with_every_step_as_an_object_and_leaves_out_null_members()
     {
         var exported = JsonNode.Parse(ExportOf(DefinitionWithSteps(
             new WalkthroughStep { Text = "One" },
             new WalkthroughStep { Text = "Two", Image = "TestSuites/images/b.png", Caption = "Cap" },
             new WalkthroughStep { Image = "TestSuites/images/c.png" })))!;
 
-        Assert.Equal(4, exported["schemaVersion"]!.GetValue<int>());
+        Assert.Equal(SuiteDefinition.CurrentSchemaVersion, exported["schemaVersion"]!.GetValue<int>());
         var steps = exported["definition"]!["tests"]![0]!["walkthrough"]!["steps"]!.AsArray();
         Assert.Equal(3, steps.Count);
         Assert.All(steps, s => Assert.IsType<JsonObject>(s));

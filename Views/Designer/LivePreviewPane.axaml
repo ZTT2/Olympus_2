@@ -57,7 +57,8 @@
         </StackPanel>
 
         <!-- Unit attributes: a unit picker and a two-column form, each label above its input -->
-        <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding HasUnitSamples}">
+        <StackPanel Grid.Column="1" Classes="Sections" VerticalAlignment="Top">
+            <Border Classes="Panel" IsVisible="{Binding HasUnitSamples}">
             <StackPanel>
                 <Border Classes="SectionHeader">
                     <TextBlock Classes="PanelTitle" Text="Unit attributes" />
@@ -99,6 +100,61 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </Border>
+            </Border>
+            <Border Classes="Panel" IsVisible="{Binding HasComponentSamples}">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="PanelTitle" Text="Sample component" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Sample values of the one component this test repeats for. A formula reads them as the component variable, for example {probe.freqMax}." />
+                            <ItemsControl ItemsSource="{Binding ComponentSamples}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UnitSampleRow">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel Stacked" TextWrapping="Wrap" Text="{Binding Label}" />
+                                            <TextBox TextAlignment="Left" HorizontalAlignment="Stretch" PlaceholderText="{Binding Placeholder}" Text="{Binding Value}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+            <Border Classes="Panel" IsVisible="{Binding HasHybridSamples}">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="PanelTitle" Text="Sample hybrid model" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Sample values of the hybrid CT or MR model this test reads." />
+                            <ItemsControl ItemsSource="{Binding HybridSamples}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UnitSampleRow">
+                                        <StackPanel Classes="StackXs">
+                                            <TextBlock Classes="FieldLabel Stacked" TextWrapping="Wrap" Text="{Binding Label}" />
+                                            <TextBox TextAlignment="Left" HorizontalAlignment="Stretch" PlaceholderText="{Binding Placeholder}" Text="{Binding Value}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

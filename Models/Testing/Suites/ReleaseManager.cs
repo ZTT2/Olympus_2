@@ -185,7 +185,10 @@ public static class ReleaseManager
         var definition = version.ParseDefinition();
         var attributes = UnitAttributeReader.ValuesFor(unit);
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
-        var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition));
+        // For-each tests (D119): the fitted components and used hybrid values join the snapshot, and the tests expand from it.
+        var snapshot = ForEachExpander.WithComponents(UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition)),
+            unit, resolved, definition, attributes);
+        resolved = ForEachExpander.Expand(resolved, snapshot);
         var assignment = new SuiteAssignment(version, release, source!, resolved.Make, resolved.Model, WithNotices(notice, resolved),
             SuiteManager.GetSuiteByModality(modality), resolved, snapshot, item.TemplateVersionID);
         return AssignmentResult.Testable(assignment);
@@ -205,7 +208,8 @@ public static class ReleaseManager
         var release = GetRelease(session.ReleaseId);
         // The stored snapshot, not the unit as it is now: the same tests come back whatever happens to the unit later.
         var attributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
-        var resolved = SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes);
+        var resolved = ForEachExpander.Expand(
+            SuiteResolver.Resolve(version.ParseDefinition(), session.OverrideMake, session.OverrideModel, attributes), session.UnitAttributes);
         var suite = SuiteManager.GetSuites().FirstOrDefault(x => x.Id == version.SuiteId);
         return new SuiteAssignment(version, release, source ?? AssignmentSources.Retest, session.OverrideMake, session.OverrideModel,
             WithNotices(null, resolved), suite, resolved, session.UnitAttributes, session.TemplateVersionID);

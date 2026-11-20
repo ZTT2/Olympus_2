@@ -108,6 +108,7 @@ Each group can be collapsed by clicking its heading.
   **Formula Reference** button opens the formula syntax and the list of functions.
 - **Limits**: the pass and fail limits. **Within ± % Of Target** fills both limits at once: enter a
   target and a percentage, and the limits become the target minus and plus that percentage of it.
+- **For each**: makes the test repeat for every X-ray detector, transducer or collimator fitted to the unit. The choices are **None**, **Each X-ray detector**, **Each transducer** and **Each collimator**; a suite offers only the kind that fits its modality (detectors for X-ray, transducers for ultrasound, collimators for gamma cameras). When the test runs, the tester gets one row per fitted component, all in the same test, each named after the component and its serial number. A unit with none of that kind fitted gets one row, marked Not performed, with a note such as "No transducers fitted." In the formula, `{probe.…}` (transducer), `{detector.…}` or `{collimator.…}` reads the component's own values, for example `{probe.freqMax}`; type the prefix and a dot to see the list. A test marked for each cannot own an input page; it reads a shared page. The live preview uses sample component values.
 - **Live preview**: the test as the tester will see it, with sample readings you type in. Results of
   other tests used in a formula appear in the **other results** table. Enter sample values for the
   unit details the test depends on to check which tests apply.

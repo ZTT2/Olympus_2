@@ -10,8 +10,8 @@
     "schemaVersion": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 4,
-      "description": "The file format version. This build reads versions 1, 2, 3 and 4 and writes 4; a newer version is refused. Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change. Version 3 lets a walkthrough step be an object with text, image and caption; a step written as a plain string is still read as text only."
+      "maximum": 5,
+      "description": "The file format version. This build reads versions 1 to 5 and writes 5; a newer version is refused. Version 5 adds a test's forEach (additive). Version 2 adds informational tests, when, previousIds, readings, symbol and dicom; a version 1 file needs no change. Version 3 lets a walkthrough step be an object with text, image and caption; a step written as a plain string is still read as text only."
     },
     "exportedAt": { "type": "string", "description": "Informational, ignored on import. ISO-8601 UTC." },
     "exportedBy": { "type": "string", "description": "Informational, ignored on import." },
@@ -91,6 +91,7 @@
         "applies": { "type": "string", "minLength": 1, "description": "Live condition over choice cells, unit attributes and suite constants." },
         "when": { "type": "string", "minLength": 1, "description": "A boolean formula over {unit.…} and {const.…} only. False leaves the test out of that unit's resolved suite. Absent means always included." },
         "previousIds": { "type": "array", "items": { "$ref": "#/$defs/previousId" }, "default": [], "description": "Ids this test had in earlier suite versions, so its history stays linked." },
+        "forEach": { "enum": [ "detector", "transducer", "collimator" ], "description": "Schema 5. The test repeats once per fitted component of this kind in one test session, one result row each. Detectors only in X-ray suites, transducers only in Ultrasound, collimators only in the NM gamma camera suite. Absent means an ordinary test." },
         "reference": { "type": "string" },
         "criteria": { "type": "string" },
         "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },

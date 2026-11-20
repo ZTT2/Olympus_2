@@ -77,6 +77,15 @@ public sealed record UnitComponent(int Id, int UnitId, int ComponentId, string? 
     public ReferenceComponent? Component { get; init; }
 
     public string Name => Component?.DisplayName ?? "(missing catalogue entry)";
+
+    /// <summary>The sync identifier, when the table has one (D116).</summary>
+    public string? Uid { get; init; }
+
+    /// <summary>
+    /// The key a for-each test instance names this fitted component by (<c>testId@key</c>, architecture.md D119): the sync
+    /// identifier, else the row ID.
+    /// </summary>
+    public string Key => string.IsNullOrWhiteSpace(Uid) ? Id.ToString(CultureInfo.InvariantCulture) : Uid.Trim();
     public string KindLabel => Component?.KindLabel ?? string.Empty;
 }
 
@@ -261,7 +270,10 @@ public static class ReferenceComponents
         var catalogue = GetComponents().Where(c => c.Id is not null).ToDictionary(c => c.Id!.Value);
         try
         {
-            return Db.Query($"SELECT {FittedColumns} FROM UnitComponents WHERE UnitID = $u ORDER BY SortOrder, ID", ReadFitted, ("$u", unitId))
+            using var connection = Db.Open();
+            var uid = Db.HasColumn(connection, "UnitComponents", "Uid") ? "Uid" : "NULL";
+            return Db.Query(connection, $"SELECT {FittedColumns}, {uid} FROM UnitComponents WHERE UnitID = $u ORDER BY SortOrder, ID",
+                    r => ReadFitted(r) with { Uid = r.Str(7) }, ("$u", unitId))
                 .Select(f => f with { Component = catalogue.GetValueOrDefault(f.ComponentId) }).ToList();
         }
         catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))

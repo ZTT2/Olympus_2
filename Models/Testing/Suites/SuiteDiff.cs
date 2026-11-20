@@ -289,6 +289,7 @@ public static class SuiteDiff
         Plain(prefix + "name", a.Name, b.Name, into);
         Plain(prefix + "section", a.Section, b.Section, into);
         Plain(prefix + "kind", a.Kind, b.Kind, into);
+        Plain(prefix + "forEach", a.ForEach, b.ForEach, into);
         Plain(prefix + "reference", Blank(a.Reference), Blank(b.Reference), into);
         Plain(prefix + "criteria", Blank(a.Criteria), Blank(b.Criteria), into);
         Plain(prefix + "resultUnit", Blank(a.ResultUnit), Blank(b.ResultUnit), into);

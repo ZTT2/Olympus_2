@@ -37,9 +37,14 @@ public static class FleetAverages
     public static IReadOnlyDictionary<string, UnitAttributeValue> FromResults(IEnumerable<ResultPoint> points)
     {
         var values = new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal);
-        var latest = points.Where(p => p.Value is { } v && double.IsFinite(v))
+        // Each unit's latest session per test; a for-each test (D119) keeps every component of that session.
+        var latest = TestStatistics.ByBaseTest(points).Where(p => p.Value is { } v && double.IsFinite(v))
             .GroupBy(p => (p.UnitId, p.TestId))
-            .Select(g => g.OrderBy(p => p.Date).ThenBy(p => p.SessionId).Last());
+            .SelectMany(g =>
+            {
+                var last = g.OrderBy(p => p.Date).ThenBy(p => p.SessionId).Last();
+                return g.Where(p => p.SessionId == last.SessionId && p.Date == last.Date);
+            });
         foreach (var test in latest.GroupBy(p => p.TestId, StringComparer.Ordinal))
         {
             var numbers = test.Select(p => p.Value!.Value).ToList();

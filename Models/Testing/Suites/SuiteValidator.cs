@@ -51,6 +51,7 @@ public static class SuiteValidator
     {
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
+        var forEachKeys = ForEachExpander.KeysFor(modality);
 
         AddPreviousIdProblems(problems, definition, lastPublished ?? basedOn);
 
@@ -72,7 +73,8 @@ public static class SuiteValidator
             problems.Add(new SuiteProblem("S403", ProblemSeverity.Error, "base", dup.Key, $"Test id '{dup.Key}' is used more than once in the base."));
         var baseResolved = SuiteResolver.ResolveLayers(definition, null, null);
         var baseKeys = new HashSet<string>();
-        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn, basePages: definition.Pages);
+        AddSuiteChecks(problems, baseResolved, "base", checkAll: true, baseKeys, new HashSet<string>(), unitKeys, imageExists, lastPublished ?? basedOn, basePages: definition.Pages,
+            forEachKeys: forEachKeys);
 
         // Layers.
         var makeKeys = new Dictionary<string, HashSet<string>>();
@@ -114,7 +116,8 @@ public static class SuiteValidator
                 var pmd = IsModelLayer(layer) ? previousDefinition.Overrides.FirstOrDefault(l => IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make) && Norm(l.Model) == Norm(layer.Model)) : null;
                 previousScope = SuiteResolver.ResolveLayers(previousDefinition, pm, pmd);
             }
-            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope, basePages: definition.Pages);
+            AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope, basePages: definition.Pages,
+                forEachKeys: forEachKeys);
             if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
             {
                 ownKeys.UnionWith(parentKeys);
@@ -180,13 +183,14 @@ public static class SuiteValidator
 
     private static void AddSuiteChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, bool checkAll,
         HashSet<string> ownKeys, HashSet<string> parentKeys, IReadOnlyDictionary<string, UnitAttributeInfo> unitKeys,
-        Func<string, bool>? imageExists = null, SuiteDefinition? previous = null, ResolvedSuite? previousResolved = null, IReadOnlyList<SuitePage>? basePages = null)
+        Func<string, bool>? imageExists = null, SuiteDefinition? previous = null, ResolvedSuite? previousResolved = null, IReadOnlyList<SuitePage>? basePages = null,
+        ForEachKeys? forEachKeys = null)
     {
         foreach (var p in resolved.Problems.Where(p => p.Scope == scope))
             problems.Add(p);
 
         var prefix = scope == "base" ? string.Empty : scope + ": ";
-        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants, unitKeys, resolved.Pages).Concat(FormulaValidator.ValidatePages(resolved.Pages,resolved.Constants,unitKeys,resolved.TestList)))
+        foreach (var fp in FormulaValidator.ValidateTests(resolved.TestList, resolved.Constants, unitKeys, resolved.Pages, forEachKeys).Concat(FormulaValidator.ValidatePages(resolved.Pages,resolved.Constants,unitKeys,resolved.TestList)))
         {
             var key = Key(fp.Error.Code, fp.TestId, fp.Error.Message);
             ownKeys.Add(key);
@@ -211,6 +215,7 @@ public static class SuiteValidator
         }
 
         AddPageChecks(problems, resolved, scope, prefix, previousResolved ?? (previous is null ? null : SuiteResolver.ResolveLayers(previous, null, null)));
+        AddForEachChecks(problems, resolved, scope, prefix, ownKeys, parentKeys, forEachKeys ?? new ForEachKeys());
 
         // S408 (previous ids that clash inside this layer's resolved suite): only for tests the layer itself touched.
         if (!checkAll) AddLayerPreviousIdProblems(problems, resolved, scope, prefix);
@@ -517,6 +522,69 @@ public static class SuiteValidator
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// For-each tests (D119): S426 when the kind doesn't fit the suite's modality or the test owns an input page; W513 when none of
+    /// its formulas or limits reads its component (every row would then give the same result).
+    /// </summary>
+    private static void AddForEachChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, string prefix,
+        HashSet<string> ownKeys, HashSet<string> parentKeys, ForEachKeys forEachKeys)
+    {
+        void Add(string code, string id, string message)
+        {
+            var key = Key(code, id, message);
+            ownKeys.Add(key);
+            if (!parentKeys.Contains(key)) problems.Add(new SuiteProblem(code, SeverityOf(code), scope, id, prefix + message));
+        }
+
+        foreach (var test in resolved.TestList.Where(t => t.ForEach is not null))
+        {
+            var kind = test.ForEach!;
+            if (!ForEachKinds.IsKnown(kind) || !forEachKeys.Components.ContainsKey(kind))
+            {
+                var offered = forEachKeys.Components.Keys.Select(ForEachKinds.EachLabel).ToList();
+                Add("S426", test.Id, $"'{test.Id}' repeats for each {kind}, which this modality doesn't have" +
+                    (offered.Count == 0 ? "; this modality has no for-each kinds" : $"; use {string.Join(" or ", offered)}"));
+                continue;
+            }
+
+            if (resolved.Pages.Any(p => string.Equals(p.Test, test.Id, StringComparison.Ordinal)))
+                Add("S426", test.Id, $"'{test.Id}' repeats for each component, so it can't own an input page; make the page shared");
+            if (!test.IsChecklist && !ReadsComponent(test))
+                Add("W513", test.Id, $"'{test.Id}' repeats for each component but no formula reads {{{ForEachKinds.VariablePrefix(kind)}.…}}, so every row gives the same result");
+        }
+
+        // S427: a for-each test has one result per component, so no other test can read it as {test.id.result}.
+        var forEachIds = new HashSet<string>(resolved.TestList.Where(t => ForEachKinds.IsKnown(t.ForEach)).Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
+        if (forEachIds.Count == 0) return;
+        foreach (var test in resolved.TestList)
+            foreach (var id in TestsRead(test).Where(forEachIds.Contains).Distinct(StringComparer.OrdinalIgnoreCase))
+                Add("S427", test.Id, $"'{test.Id}' reads the result of '{id}', which repeats for each component and so has no single result");
+    }
+
+    private static IEnumerable<string> TestsRead(SuiteTest test)
+    {
+        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+        {
+            if (string.IsNullOrWhiteSpace(formula) || FormulaParser.Parse(formula).Root is not { } root) continue;
+            var ids = new List<string>();
+            FormulaWalker.Walk(root, e => { if (e is VariableExpr { Kind: VariableKind.Test } v) ids.Add(v.Name); });
+            foreach (var id in ids) yield return id;
+        }
+    }
+
+    private static bool ReadsComponent(SuiteTest test)
+    {
+        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+        {
+            if (string.IsNullOrWhiteSpace(formula) || FormulaParser.Parse(formula).Root is not { } root) continue;
+            var found = false;
+            FormulaWalker.Walk(root, e => found |= e is VariableExpr { Kind: VariableKind.Component });
+            if (found) return true;
+        }
+
+        return false;
     }
 
     private static void AddPageReadChecks(List<SuiteProblem> problems, ResolvedSuite resolved,string scope,string prefix,HashSet<string> ownKeys,HashSet<string> parentKeys)

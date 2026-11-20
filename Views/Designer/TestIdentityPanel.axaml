@@ -67,6 +67,13 @@
                                     <ComboBox ItemsSource="{x:Static vm:TestEditorViewModel.KindChoices}" SelectedItem="{Binding Kind}"
                                               HorizontalAlignment="Stretch" />
                                 </StackPanel>
+                                <StackPanel Grid.Column="1" IsVisible="{Binding HasForEachOptions}"
+                                            ToolTip.Tip="Repeat this test once for every fitted component, one result row each.">
+                                    <TextBlock Classes="FieldLabel Stacked" Text="For each" />
+                                    <ComboBox ItemsSource="{Binding ForEachOptions}" SelectedItem="{Binding SelectedForEach}"
+                                              HorizontalAlignment="Stretch" />
+                                    <TextBlock Classes="Hint" Text="Repeat this test once for every fitted component, one result row each." TextWrapping="Wrap" />
+                                </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Border>

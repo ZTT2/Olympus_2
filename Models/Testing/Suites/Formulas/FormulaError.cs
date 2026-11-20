@@ -33,6 +33,21 @@ public sealed record FormulaError(string Code, string Message, int Start, int Le
         return new("F215", $"Unknown unit attribute {{unit.{key}}}" + (hint is null ? string.Empty : $" — did you mean {hint}?"), start, length, hint);
     }
 
+    /// <summary>F228: a component variable (<c>{probe.key}</c>…) in a test that isn't marked for each component of that kind.</summary>
+    public static FormulaError ComponentWithoutForEach(string raw, string kind, int start, int length) =>
+        new("F228", $"{{{raw}}} needs a test marked \"{(ForEachKinds.IsKnown(kind) ? ForEachKinds.EachLabel(kind) : "For each")}\"", start, length);
+
+    /// <summary>F229: an unknown component or hybrid field key.</summary>
+    public static FormulaError UnknownComponentKey(string prefix, string key, IEnumerable<string> knownKeys, int start, int length)
+    {
+        var hint = Suggest(key, knownKeys);
+        return new("F229", $"Unknown field {{{prefix}.{key}}}" + (hint is null ? string.Empty : $" — did you mean {{{prefix}.{hint}}}?"), start, length, hint);
+    }
+
+    /// <summary>F230: <c>{hybrid.key}</c> in a suite whose modality has no hybrid reference model link.</summary>
+    public static FormulaError NoHybridLink(string raw, int start, int length) =>
+        new("F230", $"{{{raw}}}: this modality has no hybrid CT or MR reference model", start, length);
+
     /// <summary>F216: a condition reads something other than a unit attribute or a suite constant.</summary>
     public static FormulaError ConditionVariableNotAllowed(int start, int length) =>
         new("F216", "A condition may only use {unit.…} and {const.…}", start, length);

@@ -80,6 +80,15 @@ public sealed class ValidationContext
     public IReadOnlyDictionary<string, PageContext> Pages { get; init; } = new Dictionary<string, PageContext>(StringComparer.Ordinal);
     public PageTableContext? Table { get; init; }
 
+    /// <summary>The owning test's for-each kind (<see cref="SuiteTest.ForEach"/>), or null for an ordinary test.</summary>
+    public string? ForEach { get; init; }
+
+    /// <summary>The component fields a for-each test of <see cref="ForEach"/>'s kind may read (<c>{probe.key}</c>…), by key.</summary>
+    public IReadOnlyDictionary<string, UnitAttributeInfo> ComponentAttributes { get; init; } = new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
+
+    /// <summary>The hybrid fields (<c>{hybrid.key}</c>) of the suite's modality; null when the modality has no hybrid link (F230).</summary>
+    public IReadOnlyDictionary<string, UnitAttributeInfo>? HybridAttributes { get; init; }
+
     public bool IsLimit => Part is not (FormulaPart.Formula or FormulaPart.When or FormulaPart.BlockWhen or FormulaPart.Applies or FormulaPart.PageColumn or FormulaPart.PageCell);
 
     /// <summary>The readings rule of an input; "1" (the default) when <see cref="InputReadings"/> doesn't list it.</summary>
@@ -448,6 +457,9 @@ public static partial class FormulaValidator
     private static Kind CheckVariable(VariableExpr v, State s)
     {
         var ctx = s.Context;
+        // An input named like a prefix ({probe.average}) keeps its meaning.
+        if (v.Kind is VariableKind.Component or VariableKind.Hybrid && ctx.InputIds.Contains(v.Property ?? ForEachKinds.HybridPrefix, StringComparer.Ordinal))
+            v = new VariableExpr(VariableKind.Input, v.Property ?? ForEachKinds.HybridPrefix, v.Name, v.Raw, v.Start, v.Length);
         var errors = s.Errors;
         if (s.InvalidPageUses.Contains(v)) return Kind.Unknown;
         if (v.Kind == VariableKind.Row || v.Kind == VariableKind.Input && v.Name == "row" && v.Property is not null && !ctx.InputIds.Contains("row",StringComparer.Ordinal))
@@ -468,7 +480,7 @@ public static partial class FormulaValidator
         }
         if (ctx.Part == FormulaPart.PageColumn && v.Kind == VariableKind.Input && ctx.Table?.Columns.TryGetValue(v.Name,out var local) == true)
             return PageItemKind(local,false);
-        if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Fleet)
+        if (ctx.Part == FormulaPart.When && v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Fleet or VariableKind.Component)
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
             return Kind.Unknown;
@@ -489,6 +501,7 @@ public static partial class FormulaValidator
 
         if (ctx.Part == FormulaPart.BlockWhen
             && (v.Kind is VariableKind.Input or VariableKind.Result or VariableKind.Test or VariableKind.Unit or VariableKind.Fleet
+                    or VariableKind.Component or VariableKind.Hybrid
                 || (v.Kind == VariableKind.Const && !BuiltInConstants.Contains(v.Name, StringComparer.Ordinal))))
         {
             errors.Add(FormulaError.ConditionVariableNotAllowed(v.Start, v.Length));
@@ -525,13 +538,9 @@ public static partial class FormulaValidator
                     return Kind.Unknown;
                 }
 
-                return attribute.Kind switch
-                {
-                    UnitAttributeKind.Boolean => Kind.Boolean,
-                    UnitAttributeKind.Text => Kind.Text,
-                    UnitAttributeKind.List => Kind.List,
-                    _ => Kind.Number
-                };
+                return KindOf(attribute);
+            case VariableKind.Component or VariableKind.Hybrid:
+                return CheckComponentOrHybrid(v, ctx, errors);
             default:
                 errors.Add(new FormulaError("F201", $"Unknown variable {{{v.Raw}}}", v.Start, v.Length));
                 return Kind.Unknown;
@@ -589,11 +598,16 @@ public static partial class FormulaValidator
 
     /// <summary>The check context of one formula: the test's inputs with their reading rules, and the unit attributes.</summary>
     private static ValidationContext ContextFor(FormulaPart part, SuiteTest owner, IReadOnlyList<string> inputIds, IReadOnlyList<string> constantIds,
-        IReadOnlyDictionary<string, bool> byId, IReadOnlyDictionary<string, UnitAttributeInfo> attributes, IReadOnlyDictionary<string, PageContext>? pages = null)
+        IReadOnlyDictionary<string, bool> byId, IReadOnlyDictionary<string, UnitAttributeInfo> attributes, IReadOnlyDictionary<string, PageContext>? pages = null,
+        ForEachKeys? forEach = null)
     {
         var readings = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var input in owner.Inputs) readings[input.Id] = input.ReadingRule;
-        return new ValidationContext(part, owner.Id, inputIds, constantIds, byId) { InputReadings = readings, UnitAttributes = attributes, Pages = pages ?? new Dictionary<string, PageContext>() };
+        return new ValidationContext(part, owner.Id, inputIds, constantIds, byId)
+        {
+            InputReadings = readings, UnitAttributes = attributes, Pages = pages ?? new Dictionary<string, PageContext>(),
+            ForEach = owner.ForEach, ComponentAttributes = forEach?.For(owner.ForEach) ?? ForEachKeys.None, HybridAttributes = forEach?.Hybrid
+        };
     }
 
     /// <summary>
@@ -601,7 +615,7 @@ public static partial class FormulaValidator
     /// references between tests (F209, listed in suite order). Checklist tests have no formulas.
     /// </summary>
     public static IReadOnlyList<FormulaProblem> ValidateTests(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuitePage>? pages = null)
+        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuitePage>? pages = null, ForEachKeys? forEach = null)
     {
         var problems = new List<FormulaProblem>();
         var pageContext = PageContext.From(pages ?? Array.Empty<SuitePage>());
@@ -613,13 +627,13 @@ public static partial class FormulaValidator
         // A test's condition (spec §5): only {unit.…} and {const.…} (F216). Checked for every kind of test.
         foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.When)))
         {
-            var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes, pageContext));
+            var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes, pageContext, forEach));
             foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id, "when", error));
         }
 
         foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.Applies)))
         {
-            var check = Validate(test.Applies,ContextFor(FormulaPart.Applies,test,test.Inputs.Select(i => i.Id).ToList(),constantIds,byId,attributes,pageContext));
+            var check = Validate(test.Applies,ContextFor(FormulaPart.Applies,test,test.Inputs.Select(i => i.Id).ToList(),constantIds,byId,attributes,pageContext,forEach));
             foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id,"applies",error));
         }
 
@@ -645,7 +659,7 @@ public static partial class FormulaValidator
                     return;
                 }
 
-                var check = Validate(text, ContextFor(part, owner, inputIds, constantIds, byId, attributes, pageContext));
+                var check = Validate(text, ContextFor(part, owner, inputIds, constantIds, byId, attributes, pageContext, forEach));
                 foreach (var error in check.Errors) problems.Add(new FormulaProblem(owner.Id, name, error));
             }
         }

@@ -551,6 +551,8 @@ public static class FormulaParser
                     if (parts[0] == "test") return Make(VariableKind.Test, parts[1], null);
                     if (parts[0] == "unit") return Make(VariableKind.Unit, parts[1], null);
                     if (_sessionVariables && parts[0] == "session") return Make(VariableKind.Session, parts[1], null);
+                    if (Name.IsMatch(parts[1]) && ForEachKinds.KindOfPrefix(parts[0]) is not null) return Make(VariableKind.Component, parts[1], parts[0]);
+                    if (Name.IsMatch(parts[1]) && parts[0] == ForEachKinds.HybridPrefix) return Make(VariableKind.Hybrid, parts[1], null);
                     return Make(VariableKind.Input, parts[0], parts[1]);
                 case 3 when parts[0] == "test":
                     return Make(VariableKind.Test, parts[1], parts[2]);

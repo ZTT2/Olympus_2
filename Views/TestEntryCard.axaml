@@ -20,6 +20,8 @@
          than one input, a multi-reading input or a target gets one compact line per input under that row instead of the
          reading column. The row's columns share their widths across the cards (Grid.IsSharedSizeScope on TestsList). -->
     <StackPanel Classes="StackSm GapBottomSm">
+        <TextBlock Classes="Hint" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasForEachHeader}"
+                   Text="{Binding ForEachHeader}" />
         <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding ShowSectionHeader}"
                    Text="{Binding SectionHeader}" />
         <Border Classes="Panel Padded">

@@ -451,7 +451,10 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         {
             InputReadings = readings,
             UnitAttributes = UnitAttributeReader.KeysFor(_context?.Modality),
-            Pages = PageContext.From(_context?.Definition?.Pages ?? new List<SuitePage>())
+            Pages = PageContext.From(_context?.Definition?.Pages ?? new List<SuitePage>()),
+            ForEach = Test.ForEach,
+            ComponentAttributes = ForEachExpander.KeysFor(_context?.Modality).For(Test.ForEach),
+            HybridAttributes = ForEachExpander.HybridKeys(_context?.Modality)
         };
     }
 

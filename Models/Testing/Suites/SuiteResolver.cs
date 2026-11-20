@@ -55,8 +55,7 @@ public static class SuiteResolver
 
         var scope = new FormulaScope();
         foreach (var constant in resolved.Constants) scope.Constants.TryAdd(constant.Id, constant.Value);
-        if (attributes is not null)
-            foreach (var (key, value) in attributes) scope.Unit[key] = value;
+        scope.AddUnitValues(attributes);
 
         var kept = new List<ResolvedTest>();
         var leftOut = new List<string>();
@@ -146,7 +145,7 @@ public static class SuiteResolver
     private static string ScopeOf(OverrideLayer layer) =>
         string.IsNullOrWhiteSpace(layer.Model) ? layer.Make : layer.Make + " / " + layer.Model;
 
-    private static SuiteTest Clone(SuiteTest test) =>
+    internal static SuiteTest Clone(SuiteTest test) =>
         JsonSerializer.Deserialize<SuiteTest>(JsonSerializer.Serialize(test, Json), Json) ?? new SuiteTest();
 
     private static void Apply(List<(SuiteTest Test, string Origin)> tests, OverrideLayer layer, string origin, List<SuiteProblem> problems)

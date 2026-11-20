@@ -192,6 +192,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         }
 
         _loadingSuite = false;
+        ApplyForEachHeaders();
         foreach (var row in carried)
             if (resolved.Find(row.TestId) is { } found)
             {
