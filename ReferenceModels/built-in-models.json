@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -3545,9 +3545,15 @@
    "model": "Alphenix Biplane",
    "notes": "Fluoroscopy (Interventional angiography; biplane)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00155",
-   "since": 1
+   "since": 1,
+   "values": {
+    "planes": "2"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3556,9 +3562,16 @@
    "model": "Alphenix Core",
    "notes": "Fluoroscopy (Interventional angiography; floor-mounted)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00156",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Floor C-arm",
+    "planes": "1"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3567,9 +3580,16 @@
    "model": "Alphenix Core +",
    "notes": "Fluoroscopy (Interventional angiography; floor-mounted)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00157",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Floor C-arm",
+    "planes": "1"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3578,9 +3598,15 @@
    "model": "Alphenix Hybrid +",
    "notes": "Fluoroscopy (Hybrid OR angiography; ceiling-mounted)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00158",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3589,9 +3615,15 @@
    "model": "Alphenix Sky",
    "notes": "Fluoroscopy (Interventional angiography; ceiling-mounted)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00159",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3600,9 +3632,15 @@
    "model": "Alphenix Sky +",
    "notes": "Fluoroscopy (Interventional angiography; ceiling-mounted)",
    "aliases": [],
-   "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/",
+   "specSource": "Model: Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/. Specifications (checked three times): https://global.medical.canon/products/angiography/alphenix",
    "source": "IM-00160",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "replaces": {
+    "specSource": "Angiography | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/angiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3679,9 +3717,15 @@
    "model": "Raffine-i",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/",
+   "specSource": "Model: x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/. Specifications (checked three times): https://global.medical.canon/products/xray/raffine-i/",
    "source": "IM-00162",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3690,9 +3734,15 @@
    "model": "Ultimax-i",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/",
+   "specSource": "Model: x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/. Specifications (checked three times): https://global.medical.canon/products/xray/ultimax-i/",
    "source": "IM-00163",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3701,9 +3751,17 @@
    "model": "Zexira i9",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/",
+   "specSource": "Model: x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/. Specifications (checked three times): https://global.medical.canon/products/xray/zexira-i9/",
    "source": "IM-00164",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "43 × 43",
+    "detectorType": "Flat panel",
+    "sidRange": "110-180"
+   },
+   "replaces": {
+    "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3712,9 +3770,15 @@
    "model": "FDR Cross",
    "notes": "Fluoroscopy (Hybrid mobile C-arm / portable X-ray)",
    "aliases": [],
-   "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/",
+   "specSource": "Model: Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/. Specifications (checked three times): https://www.fujifilm.com/uk/en/healthcare/x-ray/mobile-c-arm/fdr-cross",
    "source": "IM-00165",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3723,9 +3787,16 @@
    "model": "Persona C",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Surgical C-Arm Fluoroscopic Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/surgical-c-arm-systems/persona-c-mobile-fluoroscopy-system/",
+   "specSource": "Model: Surgical C-Arm Fluoroscopic Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/surgical-c-arm-systems/persona-c-mobile-fluoroscopy-system/. Specifications (checked three times): https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/surgical-c-arm-systems/persona-c-mobile-fluoroscopy-system/",
    "source": "IM-00166",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "grid": "8:1, removable"
+   },
+   "replaces": {
+    "specSource": "Surgical C-Arm Fluoroscopic Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/surgical-c-arm-systems/persona-c-mobile-fluoroscopy-system/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3734,9 +3805,24 @@
    "model": "Persona RF",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/",
+   "specSource": "Model: Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/. Specifications (checked three times): https://healthcaresolutions-us.fujifilm.com/wp-content/uploads/2024/10/Fujifilm-Persona-RF-PREMIUM-Brochure_DOC-0060551-B.pdf",
    "source": "IM-00167",
-   "since": 1
+   "since": 1,
+   "values": {
+    "focalSpotLarge": "1.0",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "pixelPitch": "140",
+    "powerKw": "80",
+    "pulseRates": "15; 7.5; 3; 1",
+    "rdsr": "Yes",
+    "sidRange": "110-180"
+   },
+   "replaces": {
+    "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3745,9 +3831,27 @@
    "model": "Allia IGS 5",
    "notes": "Fluoroscopy (Interventional angiography)",
    "aliases": [],
-   "specSource": "Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions",
+   "specSource": "Model: Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions. Specifications (checked three times): X-Ray/Manufacturer Documentation/GE/Allia IGS 3  Allia IGS 5  Allia IGS 7  Allia IGS 7 OR - User Manual_UM_5990933-1EN_1.pdf",
    "source": "IM-00168",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "planes": "1",
+    "powerKw": "80",
+    "pulseRates": "30; 15; 7.5; 3.75",
+    "rdsr": "Yes",
+    "referencePoint": "IRP (15 cm toward the source from isocentre)",
+    "spectralFilters": "0.1 Cu; 0.2 Cu; 0.3 Cu; 0.6 Cu; 0.9 Cu",
+    "totalFiltration": "3.5"
+   },
+   "replaces": {
+    "specSource": "Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3756,9 +3860,28 @@
    "model": "Allia IGS 7",
    "notes": "Fluoroscopy (Interventional angiography)",
    "aliases": [],
-   "specSource": "Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions",
+   "specSource": "Model: Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions. Specifications (checked three times): X-Ray/Manufacturer Documentation/GE/Allia IGS 3  Allia IGS 5  Allia IGS 7  Allia IGS 7 OR - User Manual_UM_5990933-1EN_1.pdf",
    "source": "IM-00169",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "fieldSizes": "30; 20; 16; 12",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "planes": "1",
+    "powerKw": "80",
+    "pulseRates": "30; 15; 7.5; 3.75",
+    "rdsr": "Yes",
+    "referencePoint": "IRP (15 cm toward the source from isocentre)",
+    "spectralFilters": "0.1 Cu; 0.2 Cu; 0.3 Cu; 0.6 Cu; 0.9 Cu",
+    "totalFiltration": "3.5"
+   },
+   "replaces": {
+    "specSource": "Image Guiding Solutions — https://www.gehealthcare.com/en/products/image-guiding-solutions"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3802,9 +3925,15 @@
    "aliases": [
     "Discovery IGS 7"
    ],
-   "specSource": "Discovery IGS 740 for Interventional Radiology and Oncology — https://www.gehealthcare.com/en/products/image-guiding-solutions/discovery-igs-740",
+   "specSource": "Model: Discovery IGS 740 for Interventional Radiology and Oncology — https://www.gehealthcare.com/en/products/image-guiding-solutions/discovery-igs-740. Specifications (checked three times): https://www.gehealthcare.com/en/products/image-guiding-solutions/discovery-igs-740",
    "source": "IM-00173",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "41 × 41"
+   },
+   "replaces": {
+    "specSource": "Discovery IGS 740 for Interventional Radiology and Oncology — https://www.gehealthcare.com/en/products/image-guiding-solutions/discovery-igs-740"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3890,9 +4019,16 @@
    "model": "Innova IGS 520",
    "notes": "floor-mounted cardiovascular/EP",
    "aliases": [],
-   "specSource": "innova igs 520 (GE HealthCare) — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-520",
+   "specSource": "Model: innova igs 520 (GE HealthCare) — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-520. Specifications (checked three times): https://www.gehealthcare.com/en-my/products/interventional-image-guided-systems/igs-for-cardiology/innova-igs-520",
    "source": "IM-10056",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "20.5 × 20.5",
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "innova igs 520 (GE HealthCare) — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-520"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3912,9 +4048,16 @@
    "model": "Innova IGS 540",
    "notes": "Fluoroscopy (Interventional angiography; floor-mounted)",
    "aliases": [],
-   "specSource": "Innova IGS 540 — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-540-radiology",
+   "specSource": "Model: Innova IGS 540 — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-540-radiology. Specifications (checked three times): https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-540-radiology",
    "source": "IM-00176",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "41 × 41",
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "Innova IGS 540 — https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-540-radiology"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3923,9 +4066,17 @@
    "model": "Innova IGS 620",
    "notes": "biplane cardiovascular/EP",
    "aliases": [],
-   "specSource": "Innova IGS 620 (GE HealthCare UK) — https://www.gehealthcare.com/en-gb/products/interventional-image-guided-systems/igs-for-electrophysiology/innova-igs-620",
+   "specSource": "Model: Innova IGS 620 (GE HealthCare UK) — https://www.gehealthcare.com/en-gb/products/interventional-image-guided-systems/igs-for-electrophysiology/innova-igs-620. Specifications (checked three times): https://www.gehealthcare.com/en-gb/products/interventional-image-guided-systems/igs-for-electrophysiology/innova-igs-620",
    "source": "IM-10057",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "20.5 x 20.5",
+    "detectorType": "Flat panel",
+    "planes": "2"
+   },
+   "replaces": {
+    "specSource": "Innova IGS 620 (GE HealthCare UK) — https://www.gehealthcare.com/en-gb/products/interventional-image-guided-systems/igs-for-electrophysiology/innova-igs-620"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3945,9 +4096,36 @@
    "model": "OEC 3D",
    "notes": "Fluoroscopy (Mobile C-arm; 2D / 3D CBCT)",
    "aliases": [],
-   "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0",
+   "specSource": "Model: OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0. Specifications (checked three times): Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/OEC 3D User Manual_UM_5861836-8EN-07_2.pdf",
    "source": "IM-00178",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "300",
+    "cbct": "Yes",
+    "configuration": "Mobile C-arm",
+    "detectorSize": "30.7 x 30.7",
+    "detectorType": "Flat panel",
+    "fieldSizes": "31; 21; 15",
+    "focalSpotLarge": "0.6",
+    "focalSpotSmall": "0.3",
+    "hlc": "Yes",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "120",
+    "maxMa": "285",
+    "minKvp": "40",
+    "minSsd": "20",
+    "pixelPitch": "198",
+    "powerKw": "15",
+    "pulseRates": "4; 8; 15",
+    "rdsr": "Yes",
+    "referencePoint": "Manufacturer-defined",
+    "sidRange": "108",
+    "totalFiltration": "6.75"
+   },
+   "replaces": {
+    "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -3956,9 +4134,19 @@
    "model": "OEC 9800",
    "notes": "mobile C-arm",
    "aliases": [],
-   "specSource": "Class 2 Recall OEC MiniView 6800 (OEC 9900 Elite, OEC 9800) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=152007",
+   "specSource": "Model: Class 2 Recall OEC MiniView 6800 (OEC 9900 Elite, OEC 9800) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=152007. Specifications (checked three times): Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/GE OEC 9800 C-Arm Service Manual.pdf",
    "source": "IM-10028",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "300",
+    "configuration": "Mobile C-arm",
+    "detectorType": "Image intensifier",
+    "maxKvp": "120",
+    "minKvp": "40"
+   },
+   "replaces": {
+    "specSource": "Class 2 Recall OEC MiniView 6800 (OEC 9900 Elite, OEC 9800) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=152007"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4024,9 +4212,24 @@
    "model": "OEC MiniView 6800",
    "notes": "mini C-arm",
    "aliases": [],
-   "specSource": "Recall OEC MiniView 6800 (FDA) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=130739",
+   "specSource": "Model: Recall OEC MiniView 6800 (FDA) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=130739. Specifications (checked three times): Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/GE OEC MiniView 6800 Mobile Imaging System Operator's Manual_UM_00-881793-03_F.pdf",
    "source": "IM-10042",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mini C-arm",
+    "detectorType": "Image intensifier",
+    "fieldSizes": "15; 10",
+    "focalSpotSmall": "0.04",
+    "maxKvp": "80",
+    "maxMa": "0.16",
+    "minSsd": "10",
+    "powerKw": "0.0128",
+    "sidRange": "45",
+    "totalFiltration": "2.5"
+   },
+   "replaces": {
+    "specSource": "Recall OEC MiniView 6800 (FDA) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=130739"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4046,9 +4249,16 @@
    "model": "OEC One",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0",
+   "specSource": "Model: OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0. Specifications (checked three times): https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC One Brochure 112818.pdf",
    "source": "IM-00182",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Image intensifier",
+    "powerKw": "2.5"
+   },
+   "replaces": {
+    "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4057,9 +4267,22 @@
    "model": "OEC One CFD",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0",
+   "specSource": "Model: OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253269.pdf",
    "source": "IM-00183",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "120",
+    "maxMa": "40",
+    "minKvp": "40",
+    "powerKw": "4",
+    "sidRange": "100"
+   },
+   "replaces": {
+    "specSource": "OEC Surgery Portfolio Brochure - April 15, 2025 at 19.10.39 — https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC_Surgery_Portfolio_Brochure.pdf?version=0"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4105,9 +4328,20 @@
    "model": "Fluoroscan InSight FD",
    "notes": "mini C-arm, flat detector extremity. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Hologic Launches Fluoroscan InSight FD Mini C-Arm (Radiology Business) — https://radiologybusiness.com/topics/medical-practice-management/hologic-launches-fluoroscanr-insighttm-fd-mini-c-arm-extremities",
+   "specSource": "Model: Hologic Launches Fluoroscan InSight FD Mini C-Arm (Radiology Business) — https://radiologybusiness.com/topics/medical-practice-management/hologic-launches-fluoroscanr-insighttm-fd-mini-c-arm-extremities. Specifications (checked three times): https://hologic.com/sites/default/files/2024-09/Fluoroscan_Insight_FD_Data_Sheet_EUR_IT.pdf",
    "source": "IM-10043",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "maxKvp": "75",
+    "maxMa": "0.1",
+    "minKvp": "40",
+    "pixelPitch": "75",
+    "powerKw": "0.0075"
+   },
+   "replaces": {
+    "specSource": "Hologic Launches Fluoroscan InSight FD Mini C-Arm (Radiology Business) — https://radiologybusiness.com/topics/medical-practice-management/hologic-launches-fluoroscanr-insighttm-fd-mini-c-arm-extremities"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4149,9 +4383,17 @@
    "model": "Orthoscan TAU 1515",
    "notes": "Fluoroscopy (Mini C-arm)",
    "aliases": [],
-   "specSource": "Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/",
+   "specSource": "Model: Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/. Specifications (checked three times): https://ziehm.com/en/products/orthoscan-tau-1515",
    "source": "IM-00190",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "15 × 15",
+    "detectorType": "Flat panel",
+    "pulseRates": "30; 15; 7.5"
+   },
+   "replaces": {
+    "specSource": "Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4193,9 +4435,15 @@
    "model": "Allura Xper FD10",
    "notes": "single-plane cardiovascular",
    "aliases": [],
-   "specSource": "Allura Xper FD10 X-ray system (Philips) — https://www.philips.co.in/healthcare/product/HC722022CA/allura-xper-fd10-x-ray-system/overview",
+   "specSource": "Model: Allura Xper FD10 X-ray system (Philips) — https://www.philips.co.in/healthcare/product/HC722022CA/allura-xper-fd10-x-ray-system/overview. Specifications (checked three times): https://images.philips.com/is/content/PhilipsConsumer/Campaigns/HC20140401%5FDG/Documents/ru%5FUA/Allura%20Xper%20FD10_br_rus.pdf",
    "source": "IM-10060",
-   "since": 1
+   "since": 1,
+   "values": {
+    "pixelPitch": "184"
+   },
+   "replaces": {
+    "specSource": "Allura Xper FD10 X-ray system (Philips) — https://www.philips.co.in/healthcare/product/HC722022CA/allura-xper-fd10-x-ray-system/overview"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4215,9 +4463,15 @@
    "model": "Allura Xper FD20",
    "notes": "single-plane cardiovascular",
    "aliases": [],
-   "specSource": "Allura Xper FD20 (Philips) — https://www.philips.cz/healthcare/product/HC722012CA/alluraxperfd20cardiovascularxraysystem",
+   "specSource": "Model: Allura Xper FD20 (Philips) — https://www.philips.cz/healthcare/product/HC722012CA/alluraxperfd20cardiovascularxraysystem. Specifications (checked three times): https://images.philips.com/is/content/PhilipsConsumer/Campaigns/HC20140401%5FDG/Documents/ru%5FUA/Allura%20Xper%20FD20%5Fbr%5Frus.pdf",
    "source": "IM-10062",
-   "since": 1
+   "since": 1,
+   "values": {
+    "pixelPitch": "154"
+   },
+   "replaces": {
+    "specSource": "Allura Xper FD20 (Philips) — https://www.philips.cz/healthcare/product/HC722012CA/alluraxperfd20cardiovascularxraysystem"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4250,9 +4504,28 @@
    "model": "Azurion 3 M12",
    "notes": "Fluoroscopy (Interventional angiography; monoplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00193",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "85",
+    "sidRange": "89.0 to 123.5"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4261,9 +4534,30 @@
    "model": "Azurion 3 M15",
    "notes": "Fluoroscopy (Interventional angiography; monoplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00194",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Floor C-arm",
+    "detectorSize": "26 × 33",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "39; 37; 31; 27; 22; 19; 15",
+    "focalSpotLarge": "0.7",
+    "focalSpotSmall": "0.4",
+    "grid": "N70 (70 lines/cm), ratio r13, focus 100 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "813",
+    "minKvp": "40",
+    "pixelPitch": "184",
+    "planes": "1",
+    "powerKw": "65",
+    "sidRange": "89.5 to 119.5"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4294,9 +4588,27 @@
    "model": "Azurion 7 B12/12",
    "notes": "Fluoroscopy (Interventional angiography; biplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00197",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "2",
+    "powerKw": "85"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4305,9 +4617,21 @@
    "model": "Azurion 7 B20/12",
    "notes": "Fluoroscopy (Interventional angiography; biplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00198",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "planes": "2"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4316,9 +4640,21 @@
    "model": "Azurion 7 B20/15",
    "notes": "Fluoroscopy (Interventional angiography; biplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00199",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "planes": "2"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4327,9 +4663,28 @@
    "model": "Azurion 7 M12",
    "notes": "Fluoroscopy (Interventional angiography; monoplane)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00200",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "85",
+    "sidRange": "89.0 to 123.5"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4340,9 +4695,30 @@
    "aliases": [
     "Azurion 7 M20 with FlexArm"
    ],
-   "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)",
    "source": "IM-00201",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorSize": "30 × 40",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "48; 42; 37; 31; 27; 22; 19; 15",
+    "focalSpotLarge": "0.7",
+    "focalSpotSmall": "0.4",
+    "grid": "N44 (44 lines/cm), ratio r12, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "813",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "65",
+    "sidRange": "89.5 to 119.5"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.usa.philips.com/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4414,9 +4790,17 @@
    "model": "Veradius Unity",
    "notes": "mobile C-arm, flat detector",
    "aliases": [],
-   "specSource": "Veradius Unity (Philips USA) — https://www.usa.philips.com/healthcare/resource-catalog/landing/veradius-unity",
+   "specSource": "Model: Veradius Unity (Philips USA) — https://www.usa.philips.com/healthcare/resource-catalog/landing/veradius-unity. Specifications (checked three times): https://www.philips.co.za/healthcare/product/HC889123/veradius-unity",
    "source": "IM-10033",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "sidRange": "99.3"
+   },
+   "replaces": {
+    "specSource": "Veradius Unity (Philips USA) — https://www.usa.philips.com/healthcare/resource-catalog/landing/veradius-unity"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4447,9 +4831,20 @@
    "model": "Zenition 50",
    "notes": "mobile C-arm, image intensifier. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Zenition 50 (Philips UK) — https://www.philips.co.uk/healthcare/product/HC718096",
+   "specSource": "Model: Zenition 50 (Philips UK) — https://www.philips.co.uk/healthcare/product/HC718096. Specifications (checked three times): https://www.philips.co.uk/healthcare/product/HC718096",
    "source": "IM-10034",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Image intensifier",
+    "maxKvp": "120",
+    "maxMa": "125",
+    "powerKw": "15",
+    "sidRange": "98"
+   },
+   "replaces": {
+    "specSource": "Zenition 50 (Philips UK) — https://www.philips.co.uk/healthcare/product/HC718096"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4458,9 +4853,18 @@
    "model": "Zenition 70",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "All image-guided therapy products | Philips — https://acc.philips.co.uk/healthcare/solutions/image-guided-therapy/all-products",
+   "specSource": "Model: All image-guided therapy products | Philips — https://acc.philips.co.uk/healthcare/solutions/image-guided-therapy/all-products. Specifications (checked three times): https://www.philips.co.in/healthcare/product/HC718133",
    "source": "IM-00207",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "powerKw": "15",
+    "sidRange": "99.3"
+   },
+   "replaces": {
+    "specSource": "All image-guided therapy products | Philips — https://acc.philips.co.uk/healthcare/solutions/image-guided-therapy/all-products"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4506,9 +4910,16 @@
    "aliases": [
     "FLUOROspeed X1 edition"
    ],
-   "specSource": "Fluoroscopy : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/fluoro/index.html",
+   "specSource": "Model: Fluoroscopy : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/fluoro/index.html. Specifications (checked three times): https://www.shimadzu.com/med/virtual-exhibition/fluorospeed/pdf/C507-E013_FLUOROspeed_X1_edition.pdf",
    "source": "IM-00212",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "sidRange": "73-150"
+   },
+   "replaces": {
+    "specSource": "Fluoroscopy : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/fluoro/index.html"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4517,9 +4928,15 @@
    "model": "OPESCOPE ACTENO FD",
    "notes": "mobile C-arm, 8 in flat panel",
    "aliases": [],
-   "specSource": "OPESCOPE ACTENO FD type (Shimadzu) — https://shimadzu.com/med/products/c-arm/acteno-fd.html",
+   "specSource": "Model: OPESCOPE ACTENO FD type (Shimadzu) — https://shimadzu.com/med/products/c-arm/acteno-fd.html. Specifications (checked three times): https://shimadzu.com/med/products/c-arm/acteno-fd.html",
    "source": "IM-10035",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "OPESCOPE ACTENO FD type (Shimadzu) — https://shimadzu.com/med/products/c-arm/acteno-fd.html"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4618,9 +5035,16 @@
    "model": "Arcadis Avantic",
    "notes": "mobile C-arm",
    "aliases": [],
-   "specSource": "Arcadis Avantic (Siemens Healthineers) — https://www.siemens-healthineers.com/br/surgical-c-arms-and-navigation/mobile-c-arms/arcadis-avantic",
+   "specSource": "Model: Arcadis Avantic (Siemens Healthineers) — https://www.siemens-healthineers.com/br/surgical-c-arms-and-navigation/mobile-c-arms/arcadis-avantic. Specifications (checked three times): https://manualmachine.com/siemens/arcadisavantic/6510119-operator-manual; https://manualslib.com/manual/3007772/Siemens-Arcadis-Avantic.html?page=21",
    "source": "IM-10036",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm",
+    "maxKvp": "125"
+   },
+   "replaces": {
+    "specSource": "Arcadis Avantic (Siemens Healthineers) — https://www.siemens-healthineers.com/br/surgical-c-arms-and-navigation/mobile-c-arms/arcadis-avantic"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4640,9 +5064,16 @@
    "model": "Arcadis Varic",
    "notes": "mobile C-arm, 1K2 imaging",
    "aliases": [],
-   "specSource": "Arcadis Varic product brochure — https://marketing.webassets.siemens-healthineers.com/1800000001760974/49572a995ad4/Surgery-Mobile-C-Arm-Arcadis-Varic-Product-Brochure_1800000001760974.pdf",
+   "specSource": "Model: Arcadis Varic product brochure — https://marketing.webassets.siemens-healthineers.com/1800000001760974/49572a995ad4/Surgery-Mobile-C-Arm-Arcadis-Varic-Product-Brochure_1800000001760974.pdf. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/1800000001760974/49572a995ad4/Surgery-Mobile-C-Arm-Arcadis-Varic-Product-Brochure_1800000001760974.pdf",
    "source": "IM-10038",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Image intensifier",
+    "maxMa": "23"
+   },
+   "replaces": {
+    "specSource": "Arcadis Varic product brochure — https://marketing.webassets.siemens-healthineers.com/1800000001760974/49572a995ad4/Surgery-Mobile-C-Arm-Arcadis-Varic-Product-Brochure_1800000001760974.pdf"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4651,9 +5082,18 @@
    "model": "ARTIS icono biplane",
    "notes": "biplane angiography",
    "aliases": [],
-   "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+   "specSource": "Model: ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono. Specifications (checked three times): https://fda.innolitics.com/device/K193326; https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono; https://marketing.webassets.siemens-healthineers.com/1800000006781746/48e6c9135a85/dcs_artisicono_ve2-06781746_1800000006781746.pdf",
    "source": "IM-10065",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "planes": "2",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4662,9 +5102,17 @@
    "model": "ARTIS icono ceiling",
    "notes": "ceiling-mounted angiography",
    "aliases": [],
-   "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+   "specSource": "Model: ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf25/K254173.pdf; https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono; https://marketing.webassets.siemens-healthineers.com/ea68cecc442b76f6/1c364f6ad53d/ARTIS_VE50_DICOM_Conformance_Statement.pdf",
    "source": "IM-10066",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4673,9 +5121,18 @@
    "model": "ARTIS icono floor",
    "notes": "floor-mounted angiography",
    "aliases": [],
-   "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+   "specSource": "Model: ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono. Specifications (checked three times): https://fda.innolitics.com/device/K193326; https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono; https://marketing.webassets.siemens-healthineers.com/1800000006781746/48e6c9135a85/dcs_artisicono_ve2-06781746_1800000006781746.pdf",
    "source": "IM-10067",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Floor C-arm",
+    "detectorType": "Flat panel",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "ARTIS icono (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4697,9 +5154,17 @@
    "model": "ARTIS pheno",
    "notes": "Fluoroscopy (Robotic interventional angiography)",
    "aliases": [],
-   "specSource": "Angiography systems - Siemens Healthineers Canada — https://www.siemens-healthineers.com/en-ca/angio",
+   "specSource": "Model: Angiography systems - Siemens Healthineers Canada — https://www.siemens-healthineers.com/en-ca/angio. Specifications (checked three times): https://fda.innolitics.com/device/K201156",
    "source": "IM-00223",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Robotic",
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "Angiography systems - Siemens Healthineers Canada — https://www.siemens-healthineers.com/en-ca/angio"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4730,9 +5195,15 @@
    "model": "Artis Q floor",
    "notes": "floor-mounted angiography",
    "aliases": [],
-   "specSource": "DEVICE: Artis Q floor (04056869009971) — https://accessgudid.nlm.nih.gov/devices/04056869009971",
+   "specSource": "Model: DEVICE: Artis Q floor (04056869009971) — https://accessgudid.nlm.nih.gov/devices/04056869009971. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
    "source": "IM-10071",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "DEVICE: Artis Q floor (04056869009971) — https://accessgudid.nlm.nih.gov/devices/04056869009971"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4741,9 +5212,15 @@
    "model": "Artis Q.zen biplane",
    "notes": "biplane angiography",
    "aliases": [],
-   "specSource": "DEVICE: Artis Q.zen biplane — https://accessgudid.nlm.nih.gov/devices/04056869010038",
+   "specSource": "Model: DEVICE: Artis Q.zen biplane — https://accessgudid.nlm.nih.gov/devices/04056869010038. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
    "source": "IM-10072",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "DEVICE: Artis Q.zen biplane — https://accessgudid.nlm.nih.gov/devices/04056869010038"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4752,9 +5229,15 @@
    "model": "Artis Q.zen ceiling",
    "notes": "ceiling-mounted angiography",
    "aliases": [],
-   "specSource": "DEVICE: Artis Q.zen ceiling — https://accessgudid.nlm.nih.gov/devices/04056869010021",
+   "specSource": "Model: DEVICE: Artis Q.zen ceiling — https://accessgudid.nlm.nih.gov/devices/04056869010021. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
    "source": "IM-10073",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "DEVICE: Artis Q.zen ceiling — https://accessgudid.nlm.nih.gov/devices/04056869010021"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4763,9 +5246,15 @@
    "model": "Artis Q.zen floor",
    "notes": "floor-mounted angiography",
    "aliases": [],
-   "specSource": "DEVICE: Artis Q.zen floor — https://accessgudid.nlm.nih.gov/devices/04056869010014",
+   "specSource": "Model: DEVICE: Artis Q.zen floor — https://accessgudid.nlm.nih.gov/devices/04056869010014. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
    "source": "IM-10074",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "DEVICE: Artis Q.zen floor — https://accessgudid.nlm.nih.gov/devices/04056869010014"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4774,9 +5263,19 @@
    "model": "Artis zee biplane",
    "notes": "biplane angiography",
    "aliases": [],
-   "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee",
+   "specSource": "Model: artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf; $HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf",
    "source": "IM-10075",
-   "since": 1
+   "since": 1,
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "detectorType": "Flat panel",
+    "planes": "2",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4785,9 +5284,20 @@
    "model": "Artis zee ceiling",
    "notes": "ceiling-mounted angiography",
    "aliases": [],
-   "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee",
+   "specSource": "Model: artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf; $HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf",
    "source": "IM-10076",
-   "since": 1
+   "since": 1,
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "configuration": "Ceiling C-arm",
+    "detectorType": "Flat panel",
+    "planes": "1",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4796,9 +5306,20 @@
    "model": "Artis zee floor",
    "notes": "floor-mounted angiography",
    "aliases": [],
-   "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee",
+   "specSource": "Model: artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf; $HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf",
    "source": "IM-10077",
-   "since": 1
+   "since": 1,
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "configuration": "Floor C-arm",
+    "detectorType": "Flat panel",
+    "planes": "1",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "artis zee (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-zee"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4807,9 +5328,15 @@
    "model": "Artis zeego",
    "notes": "robotic multi-axis angiography",
    "aliases": [],
-   "specSource": "Artis zee zeego Q Q.zen VD12 DICOM Conformance Statement — https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
+   "specSource": "Model: Artis zee zeego Q Q.zen VD12 DICOM Conformance Statement — https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
    "source": "IM-10078",
-   "since": 1
+   "since": 1,
+   "values": {
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "Artis zee zeego Q Q.zen VD12 DICOM Conformance Statement — https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4884,9 +5411,17 @@
    "model": "CIARTIC Move",
    "notes": "Fluoroscopy (Robotic mobile C-arm; 2D / 3D)",
    "aliases": [],
-   "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms",
+   "specSource": "Model: Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/ciartic-move",
    "source": "IM-00225",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "replaces": {
+    "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4895,9 +5430,17 @@
    "model": "Cios Alpha",
    "notes": "mobile C-arm",
    "aliases": [],
-   "specSource": "Cios Alpha (Siemens Healthineers) — https://www.siemens-healthineers.com/pl/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha-cmos",
+   "specSource": "Model: Cios Alpha (Siemens Healthineers) — https://www.siemens-healthineers.com/pl/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha-cmos. Specifications (checked three times): https://www.siemens-healthineers.com/pl/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha-cmos",
    "source": "IM-10039",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "30 × 30",
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "replaces": {
+    "specSource": "Cios Alpha (Siemens Healthineers) — https://www.siemens-healthineers.com/pl/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha-cmos"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4906,9 +5449,16 @@
    "model": "Cios Alpha.neo",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms",
+   "specSource": "Model: Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms. Specifications (checked three times): https://www.siemens-healthineers.com/en-uk/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha",
    "source": "IM-00226",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "replaces": {
+    "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4917,9 +5467,18 @@
    "model": "Cios Connect",
    "notes": "mobile C-arm. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Cios Connect (Siemens Healthineers Canada) — https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-connect",
+   "specSource": "Model: Cios Connect (Siemens Healthineers Canada) — https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-connect. Specifications (checked three times): https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-connect",
    "source": "IM-10040",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Image intensifier",
+    "fieldSizes": "23",
+    "grid": "Fixed grid",
+    "powerKw": "2.3"
+   },
+   "replaces": {
+    "specSource": "Cios Connect (Siemens Healthineers Canada) — https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-connect"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4928,9 +5487,15 @@
    "model": "Cios Fit",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Cios Fit – Mobile C-arm machine - Siemens Healthineers — https://www.siemens-healthineers.com/surgical-c-arms-and-navigation/mobile-c-arms/cios-fit",
+   "specSource": "Model: Cios Fit – Mobile C-arm machine - Siemens Healthineers — https://www.siemens-healthineers.com/surgical-c-arms-and-navigation/mobile-c-arms/cios-fit. Specifications (checked three times): https://www.siemens-healthineers.com/surgical-c-arms-and-navigation/mobile-c-arms/cios-fit",
    "source": "IM-00227",
-   "since": 1
+   "since": 1,
+   "values": {
+    "powerKw": "2.5"
+   },
+   "replaces": {
+    "specSource": "Cios Fit – Mobile C-arm machine - Siemens Healthineers — https://www.siemens-healthineers.com/surgical-c-arms-and-navigation/mobile-c-arms/cios-fit"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4939,9 +5504,16 @@
    "model": "Cios Flow.neo",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms",
+   "specSource": "Model: Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/cios-flow",
    "source": "IM-00228",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "powerKw": "2.3"
+   },
+   "replaces": {
+    "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4950,9 +5522,18 @@
    "model": "Cios Select",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms",
+   "specSource": "Model: Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/cios-select",
    "source": "IM-00229",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Image intensifier",
+    "fieldSizes": "23",
+    "grid": "Fixed grid",
+    "powerKw": "2.5"
+   },
+   "replaces": {
+    "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4972,9 +5553,16 @@
    "model": "Cios Spin",
    "notes": "Fluoroscopy (Mobile C-arm; 2D / 3D CBCT)",
    "aliases": [],
-   "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms",
+   "specSource": "Model: Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms. Specifications (checked three times): https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-spin",
    "source": "IM-00231",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "30 x 30",
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "Mobile C-Arms - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4983,9 +5571,15 @@
    "model": "Luminos Agile",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos",
+   "specSource": "Model: RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos",
    "source": "IM-00232",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -4994,9 +5588,18 @@
    "model": "Luminos Agile Max",
    "notes": "Fluoroscopy (Room; tableside R/F)",
    "aliases": [],
-   "specSource": "Luminos-Agile-Max Fluoroscopy Machine - Siemens Healthineers — https://www.siemens-healthineers.com/fluoroscopy/under-table-systems/luminos-agile-max",
+   "specSource": "Model: Luminos-Agile-Max Fluoroscopy Machine - Siemens Healthineers — https://www.siemens-healthineers.com/fluoroscopy/under-table-systems/luminos-agile-max. Specifications (checked three times): https://www.siemens-healthineers.com/fluoroscopy/under-table-systems/luminos-agile-max",
    "source": "IM-00233",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "783",
+    "detectorSize": "43 x 43",
+    "detectorType": "Flat panel",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "Luminos-Agile-Max Fluoroscopy Machine - Siemens Healthineers — https://www.siemens-healthineers.com/fluoroscopy/under-table-systems/luminos-agile-max"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5005,9 +5608,15 @@
    "model": "Luminos dRF",
    "notes": "Fluoroscopy (Room; R/F)",
    "aliases": [],
-   "specSource": "RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos",
+   "specSource": "Model: RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos",
    "source": "IM-00234",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "replaces": {
+    "specSource": "RADical New Solutions in Fluoroscopy - Siemens Healthineers USA — https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5016,9 +5625,34 @@
    "model": "Luminos dRF Max",
    "notes": "over-table R/F",
    "aliases": [],
-   "specSource": "Siemens DICOM Conformance Statements - Fluoroscopy — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-fluoroscopy",
+   "specSource": "Model: Siemens DICOM Conformance Statements - Fluoroscopy — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-fluoroscopy. Specifications (checked three times): Operator_Manual_Luminos_dRF_Max_VF11.pdf (Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens)",
    "source": "IM-10025",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "820",
+    "detectorSize": "42.0 x 42.5",
+    "detectorType": "Flat panel",
+    "fieldSizes": "42; 30; 22; 15",
+    "focalSpotLarge": "1.0",
+    "focalSpotSmall": "0.6",
+    "grid": "15:1 / 80 / 125",
+    "kapMeter": "Chamber optional",
+    "lastImageHold": "Yes",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "pixelPitch": "148",
+    "powerKw": "80",
+    "pulseRates": "3; 7.5; 10; 15; 30",
+    "referencePoint": "AKR compliance point (table systems)",
+    "sidRange": "115; 150",
+    "spectralFilters": "0.1 mm Cu; 0.2 mm Cu; 0.3 mm Cu",
+    "tableAttenuation": "0.7",
+    "totalFiltration": "2.5"
+   },
+   "replaces": {
+    "specSource": "Siemens DICOM Conformance Statements - Fluoroscopy — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-fluoroscopy"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5038,9 +5672,17 @@
    "model": "Luminos Lotus Max",
    "notes": "over-table R/F",
    "aliases": [],
-   "specSource": "LUMINOS Lotus Max (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/fluoroscopy/over-table-systems/luminos-lotus-max",
+   "specSource": "Model: LUMINOS Lotus Max (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/fluoroscopy/over-table-systems/luminos-lotus-max. Specifications (checked three times): https://siemens-healthineers.com/en-us/fluoroscopy/over-table-systems/luminos-lotus-max",
    "source": "IM-10027",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorSize": "43 x 43",
+    "powerKw": "80",
+    "sidRange": "115; 150"
+   },
+   "replaces": {
+    "specSource": "LUMINOS Lotus Max (Siemens Healthineers US) — https://www.siemens-healthineers.com/en-us/fluoroscopy/over-table-systems/luminos-lotus-max"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5082,9 +5724,16 @@
    "model": "Ziehm Solo FD",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/",
+   "specSource": "Model: Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/. Specifications (checked three times): https://www.ziehm.com/en/products/ziehm-solo-fd/",
    "source": "IM-00237",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm",
+    "powerKw": "2.4"
+   },
+   "replaces": {
+    "specSource": "Our Product Portfolio - Ziehm Imaging | EN — https://www.ziehm.com/en/products/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5093,9 +5742,15 @@
    "model": "Ziehm Solo FD lite",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Ziehm Solo FD – the compact mobile C-arm - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-solo-fd/",
+   "specSource": "Model: Ziehm Solo FD – the compact mobile C-arm - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-solo-fd/. Specifications (checked three times): https://www.ziehm.com/en/products/ziehm-solo-fd/",
    "source": "IM-00238",
-   "since": 1
+   "since": 1,
+   "values": {
+    "configuration": "Mobile C-arm"
+   },
+   "replaces": {
+    "specSource": "Ziehm Solo FD – the compact mobile C-arm - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-solo-fd/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5126,9 +5781,19 @@
    "model": "Ziehm Vision RFD 3D",
    "notes": "Fluoroscopy (Mobile C-arm; 2D / 3D CBCT)",
    "aliases": [],
-   "specSource": "Ziehm Vision RFD 3D – the mobile C-arm with 3D imaging - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-vision-rfd-3d/",
+   "specSource": "Model: Ziehm Vision RFD 3D – the mobile C-arm with 3D imaging - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-vision-rfd-3d/. Specifications (checked three times): https://www.ziehm.com/en/products/ziehm-vision-rfd-3d/; https://www.ziehm.com/downloads/en_productbrochure_ziehmvisionrfd3d_rev10_02_2026.pdf",
    "source": "IM-00241",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "maxMa": "300",
+    "powerKw": "30"
+   },
+   "replaces": {
+    "specSource": "Ziehm Vision RFD 3D – the mobile C-arm with 3D imaging - Ziehm Imaging | EN — https://www.ziehm.com/en/products/ziehm-vision-rfd-3d/"
+   }
   },
   {
    "modality": "Fluoroscopy",
@@ -5148,9 +5813,18 @@
    "model": "Ziehm Vision RFD Hybrid Edition Cardio",
    "notes": "Fluoroscopy (Mobile C-arm)",
    "aliases": [],
-   "specSource": "Ziehm Vision RFD Hybrid Edition Cardio (Ziehm Imaging, US site) — https://ziehm.com/en/us/product-portfolio/ziehm-vision-rfd-hybrid-edition-cardio",
+   "specSource": "Model: Ziehm Vision RFD Hybrid Edition Cardio (Ziehm Imaging, US site) — https://ziehm.com/en/us/product-portfolio/ziehm-vision-rfd-hybrid-edition-cardio. Specifications (checked three times): https://www.ziehm.com/downloads/en_ziehm_visionrfd_he_brochure_rev_09_2026_08_05.pdf",
    "source": "IM-00243",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "Flat panel",
+    "maxMa": "300",
+    "pixelPitch": "100",
+    "powerKw": "30"
+   },
+   "replaces": {
+    "specSource": "Ziehm Vision RFD Hybrid Edition Cardio (Ziehm Imaging, US site) — https://ziehm.com/en/us/product-portfolio/ziehm-vision-rfd-hybrid-edition-cardio"
+   }
   },
   {
    "modality": "MRI",
@@ -10994,9 +11668,25 @@
    "model": "DR 100e",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "DR 100e - Mobile X-ray Imaging System | Digital Radiography — https://agfaradiologysolutions.com/products/dr-100e/",
+   "specSource": "Model: DR 100e - Mobile X-ray Imaging System | Digital Radiography — https://agfaradiologysolutions.com/products/dr-100e/. Specifications (checked three times): https://medimg.agfa.com/brazil/wp-content/uploads/sites/11/2023/05/DR100e-Datasheet-PORT.pdf",
    "source": "IM-00564",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "107",
+    "focalSpotLarge": "1.3",
+    "focalSpotSmall": "0.8",
+    "generatorType": "High frequency",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "125",
+    "maxMa": "400",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "32"
+   },
+   "replaces": {
+    "specSource": "DR 100e - Mobile X-ray Imaging System | Digital Radiography — https://agfaradiologysolutions.com/products/dr-100e/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11005,9 +11695,21 @@
    "model": "DR 100s",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "DR 100s - Mobile X-ray Imaging System — https://agfaradiologysolutions.com/products/dr-100s/",
+   "specSource": "Model: DR 100s - Mobile X-ray Imaging System — https://agfaradiologysolutions.com/products/dr-100s/. Specifications (checked three times): https://www.manualslib.com/manual/2772023/Agfa-Dr-100s.html?page=179",
    "source": "IM-00565",
-   "since": 1
+   "since": 1,
+   "values": {
+    "kapMeter": "Chamber optional",
+    "maxKvp": "150",
+    "maxMa": "400",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "40"
+   },
+   "replaces": {
+    "specSource": "DR 100s - Mobile X-ray Imaging System — https://agfaradiologysolutions.com/products/dr-100s/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11016,9 +11718,17 @@
    "model": "DR 400",
    "notes": "X-Ray (Room; floor-mounted)",
    "aliases": [],
-   "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/",
+   "specSource": "Model: DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/. Specifications (checked three times): https://agfaradiologysolutions.com/dr-rooms/; https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=48918061",
    "source": "IM-00566",
-   "since": 1
+   "since": 1,
+   "values": {
+    "kapMeter": "Chamber optional",
+    "mounting": "Floor",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11027,9 +11737,16 @@
    "model": "DR 600",
    "notes": "X-Ray (Room; ceiling-mounted)",
    "aliases": [],
-   "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/",
+   "specSource": "Model: DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/. Specifications (checked three times): https://agfaradiologysolutions.com/dr-rooms/; https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=52006774",
    "source": "IM-00567",
-   "since": 1
+   "since": 1,
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis",
+    "mounting": "Ceiling"
+   },
+   "replaces": {
+    "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11038,9 +11755,25 @@
    "model": "DX-D 300",
    "notes": "X-Ray (Room; U-arm)",
    "aliases": [],
-   "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/",
+   "specSource": "Model: DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/. Specifications (checked three times): https://agfaradiologysolutions.com/dr-rooms/; https://apl.agfa.com/pub/5N243GB/files/assets/common/downloads/publication.pdf",
    "source": "IM-00568",
-   "since": 1
+   "since": 1,
+   "values": {
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "grid": "8:1 / 50 / 100; 8:1 / 50 / 180",
+    "maxKvp": "150",
+    "maxMa": "800",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "mounting": "U-arm",
+    "powerKw": "80",
+    "sidRange": "100–180"
+   },
+   "replaces": {
+    "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11049,9 +11782,16 @@
    "model": "VALORY Ceiling",
    "notes": "X-Ray (Room; ceiling-mounted)",
    "aliases": [],
-   "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/",
+   "specSource": "Model: DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/. Specifications (checked three times): https://agfaradiologysolutions.com/dr-rooms/; https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=79205616",
    "source": "IM-00569",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "Ceiling",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11060,9 +11800,16 @@
    "model": "VALORY Floor",
    "notes": "X-Ray (Room; floor-mounted)",
    "aliases": [],
-   "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/",
+   "specSource": "Model: DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/. Specifications (checked three times): https://agfaradiologysolutions.com/dr-rooms/; https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=79205616",
    "source": "IM-00570",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "Floor",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "DR Rooms - Agfa Radiology Solutions — https://agfaradiologysolutions.com/dr-rooms/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11073,9 +11820,24 @@
    "aliases": [
     "Mobirex i9 / Smart Edition"
    ],
-   "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/",
+   "specSource": "Model: x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/. Specifications (checked three times): https://us.medical.canon/download/xr-br-mobirex-i9",
    "source": "IM-00571",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeAngle": "16",
+    "anodeHeat": "300",
+    "focalSpotLarge": "1.3",
+    "focalSpotSmall": "0.7",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "133",
+    "maxMa": "400",
+    "minKvp": "40",
+    "minMas": "0.32",
+    "powerKw": "32"
+   },
+   "replaces": {
+    "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11086,9 +11848,18 @@
    "aliases": [
     "Radrex i5 / Flex Edition"
    ],
-   "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/",
+   "specSource": "Model: x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/. Specifications (checked three times): https://global.medical.canon/products/xray/radrex-i5-flex/",
    "source": "IM-00574",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxKvp": "150",
+    "maxMa": "800",
+    "powerKw": "80",
+    "rdsr": "Yes"
+   },
+   "replaces": {
+    "specSource": "x-ray | Canon Medical Systems | Canon Inc. — https://global.medical.canon/products/xray/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11108,9 +11879,21 @@
    "model": "DRX-Compass",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "Family of DRX Imaging Rooms Brochure — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure_family_of_drx_imaging_rooms.pdf?sc_lang=en",
+   "specSource": "Model: Family of DRX Imaging Rooms Brochure — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure_family_of_drx_imaging_rooms.pdf?sc_lang=en. Specifications (checked three times): https://www.examion.com/fileadmin/Documents/Data_sheets/datasheet_Component_Spec_of_DRX-Compass_Rev._E_eng_v1.pdf",
    "source": "IM-00576",
-   "since": 1
+   "since": 1,
+   "values": {
+    "addedFiltration": "1 mm Al + 0.1 mm Cu; 1 mm Al + 0.2 mm Cu; 1 mm Al; 2 mm Al",
+    "advancedApps": "Stitching",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1"
+   },
+   "replaces": {
+    "specSource": "Family of DRX Imaging Rooms Brochure — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure_family_of_drx_imaging_rooms.pdf?sc_lang=en"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11141,9 +11924,17 @@
    "model": "DRX-Evolution Plus",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "Affordable. — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure-drx-family-201806.pdf",
+   "specSource": "Model: Affordable. — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure-drx-family-201806.pdf. Specifications (checked three times): https://examion.com/fileadmin/user_upload/brochure_drx_evolution_plus_system_a4_lowres_2024.pdf; https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure_family_of_drx_imaging_rooms.pdf?sc_lang=en",
    "source": "IM-00579",
-   "since": 1
+   "since": 1,
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis; Dual energy",
+    "detectorType": "DR flat panel",
+    "receptors": "Table; Wall stand"
+   },
+   "replaces": {
+    "specSource": "Affordable. — https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure-drx-family-201806.pdf"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11152,9 +11943,16 @@
    "model": "DRX-Excel Plus",
    "notes": "Combined fluoroscopy and general radiography room system. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Carestream launches new DRX-Excel Plus X-ray system with advanced features — https://www.carestream.com/newsandevents/news-releases/2024/carestream-launches-new-drx-excel-plus-x-ray-system-with-advanced-features",
+   "specSource": "Model: Carestream launches new DRX-Excel Plus X-ray system with advanced features — https://www.carestream.com/newsandevents/news-releases/2024/carestream-launches-new-drx-excel-plus-x-ray-system-with-advanced-features. Specifications (checked three times): https://www.carestream.com/en/us/medical/dr-systems/fluoroscopy/drx-excel-plus",
    "source": "IM-10001",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "sidRange": "110–180"
+   },
+   "replaces": {
+    "specSource": "Carestream launches new DRX-Excel Plus X-ray system with advanced features — https://www.carestream.com/newsandevents/news-releases/2024/carestream-launches-new-drx-excel-plus-x-ray-system-with-advanced-features"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11163,9 +11961,21 @@
    "model": "DRX-Revolution",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "Mobile X-Ray | DRX-Revolution | Carestream — https://www.carestream.com/en/us/medical/dr-systems/mobile-x-ray/carestream-drx-revolution",
+   "specSource": "Model: Mobile X-Ray | DRX-Revolution | Carestream — https://www.carestream.com/en/us/medical/dr-systems/mobile-x-ray/carestream-drx-revolution. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf19/K191025.pdf",
    "source": "IM-00580",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "32"
+   },
+   "replaces": {
+    "specSource": "Mobile X-Ray | DRX-Revolution | Carestream — https://www.carestream.com/en/us/medical/dr-systems/mobile-x-ray/carestream-drx-revolution"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11185,9 +11995,15 @@
    "model": "DRX-Rise",
    "notes": "Mobile DR x-ray system",
    "aliases": [],
-   "specSource": "CARESTREAM DRX-Rise Mobile X-ray System brochure — https://www.examion.com/fileadmin/user_upload/carestream_drx_rise_mobile_brochure_en_lores.pdf",
+   "specSource": "Model: CARESTREAM DRX-Rise Mobile X-ray System brochure — https://www.examion.com/fileadmin/user_upload/carestream_drx_rise_mobile_brochure_en_lores.pdf. Specifications (checked three times): https://www.examion.com/fileadmin/user_upload/carestream_drx_rise_mobile_brochure_en_lores.pdf",
    "source": "IM-10008",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel"
+   },
+   "replaces": {
+    "specSource": "CARESTREAM DRX-Rise Mobile X-ray System brochure — https://www.examion.com/fileadmin/user_upload/carestream_drx_rise_mobile_brochure_en_lores.pdf"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11240,9 +12056,16 @@
    "model": "FDR D-EVO Suite II",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/",
+   "specSource": "Model: Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/. Specifications (checked three times): https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/d-evo-suite-ii/",
    "source": "IM-00591",
-   "since": 1
+   "since": 1,
+   "values": {
+    "advancedApps": "Stitching",
+    "mounting": "Ceiling"
+   },
+   "replaces": {
+    "specSource": "Digital Radiography Imaging Solutions | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11297,9 +12120,16 @@
    "model": "FDR Visionary Suite",
    "notes": "X-Ray (Room; ceiling-mounted)",
    "aliases": [],
-   "specSource": "FDR Visionary Suite | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/visionary-suite/",
+   "specSource": "Model: FDR Visionary Suite | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/visionary-suite/. Specifications (checked three times): https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/visionary-suite/",
    "source": "IM-00595",
-   "since": 1
+   "since": 1,
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis; Dual energy",
+    "mounting": "Ceiling"
+   },
+   "replaces": {
+    "specSource": "FDR Visionary Suite | Fujifilm Healthcare — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/visionary-suite/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11319,9 +12149,15 @@
    "model": "Persona U Arm",
    "notes": "U-arm DR system",
    "aliases": [],
-   "specSource": "Fujifilm Digital Radiography Systems (US) — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/",
+   "specSource": "Model: Fujifilm Digital Radiography Systems (US) — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/. Specifications (checked three times): https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/persona-u-arm/",
    "source": "IM-10004",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "U-arm"
+   },
+   "replaces": {
+    "specSource": "Fujifilm Digital Radiography Systems (US) — https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11358,9 +12194,22 @@
    "aliases": [
     "AMX 240 / Optima XR240amx"
    ],
-   "specSource": "Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems",
+   "specSource": "Model: Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems. Specifications (checked three times): https://landing1.gehealthcare.com/rs/005-SHS-767/images/Optima XR240amx datasheet.pdf",
    "source": "IM-00596",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "140",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "minExposureTime": "4",
+    "minMas": "0.2",
+    "mounting": "Mobile",
+    "powerKw": "30"
+   },
+   "replaces": {
+    "specSource": "Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11380,9 +12229,15 @@
    "model": "AMX Navigate",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems",
+   "specSource": "Model: Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/gehc/us/files/services/refresh-payment-solutions/amx-navigate-lift-sell-sheet---jb26877xx.pdf?rev=-1",
    "source": "IM-00597",
-   "since": 1
+   "since": 1,
+   "values": {
+    "powerKw": "30"
+   },
+   "replaces": {
+    "specSource": "Mobile Radiography Systems | GE HealthCare (United States) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/mobile-xray-systems"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11413,9 +12268,15 @@
    "model": "Definium AMX 700",
    "notes": "Mobile x-ray system, tethered digital detector or film",
    "aliases": [],
-   "specSource": "510(k) K052897 - GE DEFINIUM AMX 700, MODEL AMX 700 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K052897",
+   "specSource": "Model: 510(k) K052897 - GE DEFINIUM AMX 700, MODEL AMX 700 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K052897. Specifications (checked three times): https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K052897",
    "source": "IM-10016",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "Mobile"
+   },
+   "replaces": {
+    "specSource": "510(k) K052897 - GE DEFINIUM AMX 700, MODEL AMX 700 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K052897"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11424,9 +12285,15 @@
    "model": "Definium Pace",
    "notes": "X-Ray (Room; floor-mounted)",
    "aliases": [],
-   "specSource": "Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
+   "specSource": "Model: Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
    "source": "IM-00600",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "Floor"
+   },
+   "replaces": {
+    "specSource": "Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11435,9 +12302,16 @@
    "model": "Definium Tempo",
    "notes": "X-Ray (Room; ceiling-mounted)",
    "aliases": [],
-   "specSource": "Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
+   "specSource": "Model: Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
    "source": "IM-00601",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Ceiling"
+   },
+   "replaces": {
+    "specSource": "Fixed Radiography Systems — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11470,9 +12344,16 @@
    "aliases": [
     "Proteus XR/f"
    ],
-   "specSource": "Fixed Radiography Systems (GE HealthCare, US) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
+   "specSource": "Model: Fixed Radiography Systems (GE HealthCare, US) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems",
    "source": "IM-00604",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Floor"
+   },
+   "replaces": {
+    "specSource": "Fixed Radiography Systems (GE HealthCare, US) — https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11507,9 +12388,24 @@
    "aliases": [
     "Radiography 5000 C / DigitalDiagnost C50"
    ],
-   "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography",
+   "specSource": "Model: Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography. Specifications (checked three times): https://www.philips.co.uk/healthcare/product/HCNOCTN502",
    "source": "IM-00607",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeAngle": "13",
+    "anodeHeat": "300",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minMas": "0.4",
+    "mounting": "Ceiling",
+    "powerKw": "65"
+   },
+   "replaces": {
+    "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11533,9 +12429,23 @@
    "aliases": [
     "Radiography 5700 M / MobileDiagnost wDR"
    ],
-   "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography",
+   "specSource": "Model: Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography. Specifications (checked three times): https://www.documents.philips.com/assets/20191115/134e72fcca144cb384daab0600c72c5a.pdf",
    "source": "IM-00609",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "generatorType": "High frequency",
+    "maxKvp": "150",
+    "maxMa": "500",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "mounting": "Mobile",
+    "powerKw": "40"
+   },
+   "replaces": {
+    "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11547,9 +12457,25 @@
     "DigitalDiagnost Rel. 4.3",
     "Radiography 7000 C / DigitalDiagnost C90"
    ],
-   "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography",
+   "specSource": "Model: Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography. Specifications (checked three times): X-Ray/Manufacturer Documentation/Philips/DigitalDiagnost C90 Eleva Workspot Instructions for Use.pdf",
    "source": "IM-00610",
-   "since": 1
+   "since": 1,
+   "values": {
+    "addedFiltration": "1 mm Al + 0.1 mm Cu; 1 mm Al + 0.2 mm Cu",
+    "advancedApps": "Stitching",
+    "detectorType": "DR flat panel",
+    "exposureMode": "Both",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.4",
+    "mounting": "Ceiling",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "Radiography | X-ray & Fluoroscopy Solutions | Philips Healthcare — https://acc.usa.philips.com/healthcare/solutions/radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11580,9 +12506,17 @@
    "model": "GC85A",
    "notes": "Ceiling-mounted DR system",
    "aliases": [],
-   "specSource": "Samsung GC85A (Samsung Healthcare USA) — https://usa.samsunghealthcare.com/samsung-gc85a",
+   "specSource": "Model: Samsung GC85A (Samsung Healthcare USA) — https://usa.samsunghealthcare.com/samsung-gc85a. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181629.pdf",
    "source": "IM-10005",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "replaces": {
+    "specSource": "Samsung GC85A (Samsung Healthcare USA) — https://usa.samsunghealthcare.com/samsung-gc85a"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11602,9 +12536,17 @@
    "model": "GF85",
    "notes": "X-Ray (Room; floor-mounted)",
    "aliases": [],
-   "specSource": "Digital Radiography Systems USA | Samsung Healthcare — https://usa.samsunghealthcare.com/radiography",
+   "specSource": "Model: Digital Radiography Systems USA | Samsung Healthcare — https://usa.samsunghealthcare.com/radiography. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242478.pdf",
    "source": "IM-00614",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "replaces": {
+    "specSource": "Digital Radiography Systems USA | Samsung Healthcare — https://usa.samsunghealthcare.com/radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11635,9 +12577,17 @@
    "model": "XGEO GU60A",
    "notes": "U-arm DR system. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Samsung XGEO GU60A U-arm-based DR system commercially released in US — https://healthmanagement.org/c/imaging/news/samsung-xgeo-gu60a-u-arm-based-dr-system-commercially-released-in-us",
+   "specSource": "Model: Samsung XGEO GU60A U-arm-based DR system commercially released in US — https://healthmanagement.org/c/imaging/news/samsung-xgeo-gu60a-u-arm-based-dr-system-commercially-released-in-us. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K180543.pdf",
    "source": "IM-10006",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "replaces": {
+    "specSource": "Samsung XGEO GU60A U-arm-based DR system commercially released in US — https://healthmanagement.org/c/imaging/news/samsung-xgeo-gu60a-u-arm-based-dr-system-commercially-released-in-us"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11646,9 +12596,16 @@
    "model": "EZy-Rad Pro",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/",
+   "specSource": "Model: Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/. Specifications (checked three times): https://www.shimadzu.com/med/products/radio/m-od0gjn0000002hca.html",
    "source": "IM-00617",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "140",
+    "generatorType": "High frequency"
+   },
+   "replaces": {
+    "specSource": "Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11659,9 +12616,19 @@
    "aliases": [
     "MOBILEART eco (MUX-10)"
    ],
-   "specSource": "Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/",
+   "specSource": "Model: Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/. Specifications (checked three times): https://www.shimadzu.com/med/sites/shimadzu.com.med/files/products/brochure-download/c504-e009m_ver2_mobileart_eco.pdf",
    "source": "IM-00618",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxKvp": "125",
+    "maxMa": "160",
+    "minKvp": "40",
+    "minMas": "0.32",
+    "powerKw": "12.5"
+   },
+   "replaces": {
+    "specSource": "Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11672,9 +12639,15 @@
    "aliases": [
     "MobileArt Evolution MX8 Version"
    ],
-   "specSource": "Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/",
+   "specSource": "Model: Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/. Specifications (checked three times): https://www.shimadzu.com/med/sites/shimadzu.com.med/files/products/brochure-download/c504-e034_mobileart_evolution_mx8_version.pdf",
    "source": "IM-00619",
-   "since": 1
+   "since": 1,
+   "values": {
+    "powerKw": "32"
+   },
+   "replaces": {
+    "specSource": "Mobile X-ray : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/mobile/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11710,9 +12683,16 @@
    "model": "RADspeed fit",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/",
+   "specSource": "Model: Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/. Specifications (checked three times): https://www.shimadzu.com/med/products/radio/m-k25cur00000060q2.html",
    "source": "IM-00623",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxMa": "630",
+    "powerKw": "56"
+   },
+   "replaces": {
+    "specSource": "Radiography : SHIMADZU CORPORATION — https://www.shimadzu.com/med/products/radio/"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11762,9 +12742,15 @@
    "aliases": [
     "RADspeed Pro XF type"
    ],
-   "specSource": "RADspeed Pro XF type - Radiography system — https://www.shimadzu.com/med/products/radio/radspeed_pro_xf.html",
+   "specSource": "Model: RADspeed Pro XF type - Radiography system — https://www.shimadzu.com/med/products/radio/radspeed_pro_xf.html. Specifications (checked three times): https://www.shimadzu.com/med/products/radio/radspeed_pro_xf.html",
    "source": "IM-00627",
-   "since": 1
+   "since": 1,
+   "values": {
+    "mounting": "Floor"
+   },
+   "replaces": {
+    "specSource": "RADspeed Pro XF type - Radiography system — https://www.shimadzu.com/med/products/radio/radspeed_pro_xf.html"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11784,9 +12770,17 @@
    "model": "Mobilett Elara Max",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.siemens-healthineers.com/radiography/mobile-x-ray/mobilett-elara-max; https://marketing.webassets.siemens-healthineers.com/dd2ee6c9386352ce/ce2107bf4276/Elara_updated_2025_XP-25-NAM-7513_v1.pdf",
    "source": "IM-00628",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxMa": "450",
+    "powerKw": "35",
+    "powerSource": "Line + battery"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11795,9 +12789,15 @@
    "model": "MOBILETT Impact",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.siemens-healthineers.com/radiography/mobile-x-ray/mobilett-impact",
    "source": "IM-00629",
-   "since": 1
+   "since": 1,
+   "values": {
+    "powerKw": "32"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11806,9 +12806,15 @@
    "model": "Mobilett Mira",
    "notes": "X-Ray (Mobile / Portable)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf11/K111912.pdf",
    "source": "IM-00630",
-   "since": 1
+   "since": 1,
+   "values": {
+    "powerKw": "35"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11828,9 +12834,16 @@
    "model": "Mobilett XP",
    "notes": "Mobile x-ray generator/system",
    "aliases": [],
-   "specSource": "AccessGUDID: Mobilett XP — https://accessgudid.nlm.nih.gov/devices/04056869009087",
+   "specSource": "Model: AccessGUDID: Mobilett XP — https://accessgudid.nlm.nih.gov/devices/04056869009087. Specifications (checked three times): https://siemens-healthineers.com/br/radiography/mobile-x-ray/mobilett-xp-family",
    "source": "IM-10018",
-   "since": 1
+   "since": 1,
+   "values": {
+    "maxMa": "450",
+    "powerKw": "30"
+   },
+   "replaces": {
+    "specSource": "AccessGUDID: Mobilett XP — https://accessgudid.nlm.nih.gov/devices/04056869009087"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11883,9 +12896,30 @@
    "model": "MULTIX Impact",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): X-Ray/Manufacturer Documentation/Siemens/Operator_Manual_-_MULTIX_Impact_for_USA-customers_only_VA11.pdf; X-Ray/Manufacturer Documentation/Siemens/Operator_Manual_-_MULTIX_Impact_Imaging_System_VA21_SAPEDM_XPB1-200G.621.30.06.02_Onlin.pdf",
    "source": "IM-00634",
-   "since": 1
+   "since": 1,
+   "values": {
+    "addedFiltration": "0.1 mm Cu; 0.2 mm Cu; 0.3 mm Cu",
+    "advancedApps": "Stitching",
+    "anodeAngle": "12",
+    "detectorType": "DR flat panel",
+    "eiConvention": "EXI",
+    "exposureMode": "Both",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.5",
+    "mounting": "Floor",
+    "powerKw": "80",
+    "receptors": "Table; Wall stand; Free detector",
+    "totalFiltration": "2.5"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11894,9 +12928,16 @@
    "model": "MULTIX Impact C",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.siemens-healthineers.com/radiography/digital-x-ray/multix-impact-c",
    "source": "IM-00635",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "350",
+    "powerKw": "80"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11905,9 +12946,16 @@
    "model": "MULTIX Impact E",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.siemens-healthineers.com/radiography/digital-x-ray/multix-impact-e",
    "source": "IM-00636",
-   "since": 1
+   "since": 1,
+   "values": {
+    "anodeHeat": "230",
+    "powerKw": "50"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",
@@ -11938,9 +12986,18 @@
    "model": "Ysio Max",
    "notes": "X-Ray (Room)",
    "aliases": [],
-   "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography",
+   "specSource": "Model: IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181279.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133259.pdf",
    "source": "IM-00639",
-   "since": 1
+   "since": 1,
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Ceiling",
+    "powerKw": "80",
+    "receptors": "Table; Wall stand; Free detector"
+   },
+   "replaces": {
+    "specSource": "IHE - Radiography - Siemens Healthineers — https://www.siemens-healthineers.com/services/it-standards/ihe-radiography"
+   }
   },
   {
    "modality": "X-Ray",

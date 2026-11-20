@@ -1,0 +1,1305 @@
+{
+ "models": {
+  "Agfa|DR 100e": {
+   "values": {
+    "anodeHeat": "107",
+    "focalSpotLarge": "1.3",
+    "focalSpotSmall": "0.8",
+    "generatorType": "High frequency",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "125",
+    "maxMa": "400",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "32"
+   },
+   "sources": [
+    "https://medimg.agfa.com/brazil/wp-content/uploads/sites/11/2023/05/DR100e-Datasheet-PORT.pdf"
+   ]
+  },
+  "Agfa|DR 100s": {
+   "values": {
+    "kapMeter": "Chamber optional",
+    "maxKvp": "150",
+    "maxMa": "400",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "40"
+   },
+   "sources": [
+    "https://www.manualslib.com/manual/2772023/Agfa-Dr-100s.html?page=179"
+   ]
+  },
+  "Agfa|DR 400": {
+   "values": {
+    "kapMeter": "Chamber optional",
+    "mounting": "Floor",
+    "powerKw": "80"
+   },
+   "sources": [
+    "https://agfaradiologysolutions.com/dr-rooms/",
+    "https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=48918061"
+   ]
+  },
+  "Agfa|DR 600": {
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis",
+    "mounting": "Ceiling"
+   },
+   "sources": [
+    "https://agfaradiologysolutions.com/dr-rooms/",
+    "https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=52006774"
+   ]
+  },
+  "Agfa|DX-D 300": {
+   "values": {
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "grid": "8:1 / 50 / 100; 8:1 / 50 / 180",
+    "maxKvp": "150",
+    "maxMa": "800",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "mounting": "U-arm",
+    "powerKw": "80",
+    "sidRange": "100–180"
+   },
+   "sources": [
+    "https://agfaradiologysolutions.com/dr-rooms/",
+    "https://apl.agfa.com/pub/5N243GB/files/assets/common/downloads/publication.pdf"
+   ]
+  },
+  "Agfa|VALORY Ceiling": {
+   "values": {
+    "mounting": "Ceiling",
+    "powerKw": "80"
+   },
+   "sources": [
+    "https://agfaradiologysolutions.com/dr-rooms/",
+    "https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=79205616"
+   ]
+  },
+  "Agfa|VALORY Floor": {
+   "values": {
+    "mounting": "Floor",
+    "powerKw": "80"
+   },
+   "sources": [
+    "https://agfaradiologysolutions.com/dr-rooms/",
+    "https://www.agfa.com/he/global/en/internet/he/library/libraryopen?ID=79205616"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Biplane": {
+   "values": {
+    "planes": "2"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Core": {
+   "values": {
+    "configuration": "Floor C-arm",
+    "planes": "1"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Core +": {
+   "values": {
+    "configuration": "Floor C-arm",
+    "planes": "1"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Hybrid +": {
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Sky": {
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Alphenix Sky +": {
+   "values": {
+    "configuration": "Ceiling C-arm"
+   },
+   "sources": [
+    "https://global.medical.canon/products/angiography/alphenix"
+   ]
+  },
+  "Canon Medical Systems|Mobirex i9": {
+   "values": {
+    "anodeAngle": "16",
+    "anodeHeat": "300",
+    "focalSpotLarge": "1.3",
+    "focalSpotSmall": "0.7",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "133",
+    "maxMa": "400",
+    "minKvp": "40",
+    "minMas": "0.32",
+    "powerKw": "32"
+   },
+   "sources": [
+    "https://us.medical.canon/download/xr-br-mobirex-i9"
+   ]
+  },
+  "Canon Medical Systems|Radrex i5": {
+   "values": {
+    "maxKvp": "150",
+    "maxMa": "800",
+    "powerKw": "80",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://global.medical.canon/products/xray/radrex-i5-flex/"
+   ]
+  },
+  "Canon Medical Systems|Raffine-i": {
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://global.medical.canon/products/xray/raffine-i/"
+   ]
+  },
+  "Canon Medical Systems|Ultimax-i": {
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://global.medical.canon/products/xray/ultimax-i/"
+   ]
+  },
+  "Canon Medical Systems|Zexira i9": {
+   "values": {
+    "detectorSize": "43 × 43",
+    "detectorType": "Flat panel",
+    "sidRange": "110-180"
+   },
+   "sources": [
+    "https://global.medical.canon/products/xray/zexira-i9/"
+   ]
+  },
+  "Carestream|DRX-Compass": {
+   "values": {
+    "addedFiltration": "1 mm Al + 0.1 mm Cu; 1 mm Al + 0.2 mm Cu; 1 mm Al; 2 mm Al",
+    "advancedApps": "Stitching",
+    "kapMeter": "Chamber optional",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1"
+   },
+   "sources": [
+    "https://www.examion.com/fileadmin/Documents/Data_sheets/datasheet_Component_Spec_of_DRX-Compass_Rev._E_eng_v1.pdf"
+   ]
+  },
+  "Carestream|DRX-Evolution Plus": {
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis; Dual energy",
+    "detectorType": "DR flat panel",
+    "receptors": "Table; Wall stand"
+   },
+   "sources": [
+    "https://examion.com/fileadmin/user_upload/brochure_drx_evolution_plus_system_a4_lowres_2024.pdf",
+    "https://www.carestream.com/en/us/-/media/publicsite/resources/radiography-and-health-it/product-brochures/radiography/dr/pdf/brochure_family_of_drx_imaging_rooms.pdf?sc_lang=en"
+   ]
+  },
+  "Carestream|DRX-Excel Plus": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "sidRange": "110–180"
+   },
+   "sources": [
+    "https://www.carestream.com/en/us/medical/dr-systems/fluoroscopy/drx-excel-plus"
+   ]
+  },
+  "Carestream|DRX-Revolution": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "powerKw": "32"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf19/K191025.pdf"
+   ]
+  },
+  "Carestream|DRX-Rise": {
+   "values": {
+    "detectorType": "DR flat panel"
+   },
+   "sources": [
+    "https://www.examion.com/fileadmin/user_upload/carestream_drx_rise_mobile_brochure_en_lores.pdf"
+   ]
+  },
+  "Fujifilm|FDR Cross": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://www.fujifilm.com/uk/en/healthcare/x-ray/mobile-c-arm/fdr-cross"
+   ]
+  },
+  "Fujifilm|FDR D-EVO Suite II": {
+   "values": {
+    "advancedApps": "Stitching",
+    "mounting": "Ceiling"
+   },
+   "sources": [
+    "https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/d-evo-suite-ii/"
+   ]
+  },
+  "Fujifilm|FDR Visionary Suite": {
+   "values": {
+    "advancedApps": "Stitching; Tomosynthesis; Dual energy",
+    "mounting": "Ceiling"
+   },
+   "sources": [
+    "https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/visionary-suite/"
+   ]
+  },
+  "Fujifilm|Persona C": {
+   "values": {
+    "detectorType": "Flat panel",
+    "grid": "8:1, removable"
+   },
+   "sources": [
+    "https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/surgical-c-arm-systems/persona-c-mobile-fluoroscopy-system/"
+   ]
+  },
+  "Fujifilm|Persona RF": {
+   "values": {
+    "focalSpotLarge": "1.0",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "pixelPitch": "140",
+    "powerKw": "80",
+    "pulseRates": "15; 7.5; 3; 1",
+    "rdsr": "Yes",
+    "sidRange": "110-180"
+   },
+   "sources": [
+    "https://healthcaresolutions-us.fujifilm.com/wp-content/uploads/2024/10/Fujifilm-Persona-RF-PREMIUM-Brochure_DOC-0060551-B.pdf"
+   ]
+  },
+  "Fujifilm|Persona U Arm": {
+   "values": {
+    "mounting": "U-arm"
+   },
+   "sources": [
+    "https://healthcaresolutions-us.fujifilm.com/products/diagnostic-imaging/digital-radiography/dr-rf-rooms/persona-u-arm/"
+   ]
+  },
+  "GE HealthCare|AMX 240": {
+   "values": {
+    "anodeHeat": "140",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "minExposureTime": "4",
+    "minMas": "0.2",
+    "mounting": "Mobile",
+    "powerKw": "30"
+   },
+   "sources": [
+    "https://landing1.gehealthcare.com/rs/005-SHS-767/images/Optima XR240amx datasheet.pdf"
+   ]
+  },
+  "GE HealthCare|AMX Navigate": {
+   "values": {
+    "powerKw": "30"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/gehc/us/files/services/refresh-payment-solutions/amx-navigate-lift-sell-sheet---jb26877xx.pdf?rev=-1"
+   ]
+  },
+  "GE HealthCare|Allia IGS 5": {
+   "values": {
+    "detectorType": "Flat panel",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "planes": "1",
+    "powerKw": "80",
+    "pulseRates": "30; 15; 7.5; 3.75",
+    "rdsr": "Yes",
+    "referencePoint": "IRP (15 cm toward the source from isocentre)",
+    "spectralFilters": "0.1 Cu; 0.2 Cu; 0.3 Cu; 0.6 Cu; 0.9 Cu",
+    "totalFiltration": "3.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/GE/Allia IGS 3  Allia IGS 5  Allia IGS 7  Allia IGS 7 OR - User Manual_UM_5990933-1EN_1.pdf"
+   ]
+  },
+  "GE HealthCare|Allia IGS 7": {
+   "values": {
+    "detectorType": "Flat panel",
+    "fieldSizes": "30; 20; 16; 12",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "planes": "1",
+    "powerKw": "80",
+    "pulseRates": "30; 15; 7.5; 3.75",
+    "rdsr": "Yes",
+    "referencePoint": "IRP (15 cm toward the source from isocentre)",
+    "spectralFilters": "0.1 Cu; 0.2 Cu; 0.3 Cu; 0.6 Cu; 0.9 Cu",
+    "totalFiltration": "3.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/GE/Allia IGS 3  Allia IGS 5  Allia IGS 7  Allia IGS 7 OR - User Manual_UM_5990933-1EN_1.pdf"
+   ]
+  },
+  "GE HealthCare|Definium AMX 700": {
+   "values": {
+    "mounting": "Mobile"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K052897"
+   ]
+  },
+  "GE HealthCare|Definium Pace": {
+   "values": {
+    "mounting": "Floor"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   ]
+  },
+  "GE HealthCare|Definium Tempo": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Ceiling"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   ]
+  },
+  "GE HealthCare|Definium XR/f": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Floor"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/radiography-and-fluoroscopy/fixed-rad-systems"
+   ]
+  },
+  "GE HealthCare|Discovery IGS 740": {
+   "values": {
+    "detectorSize": "41 × 41"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/products/image-guiding-solutions/discovery-igs-740"
+   ]
+  },
+  "GE HealthCare|Innova IGS 520": {
+   "values": {
+    "detectorSize": "20.5 × 20.5",
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-my/products/interventional-image-guided-systems/igs-for-cardiology/innova-igs-520"
+   ]
+  },
+  "GE HealthCare|Innova IGS 540": {
+   "values": {
+    "detectorSize": "41 × 41",
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/products/image-guiding-solutions/innova-igs-540-radiology"
+   ]
+  },
+  "GE HealthCare|Innova IGS 620": {
+   "values": {
+    "detectorSize": "20.5 x 20.5",
+    "detectorType": "Flat panel",
+    "planes": "2"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-gb/products/interventional-image-guided-systems/igs-for-electrophysiology/innova-igs-620"
+   ]
+  },
+  "GE HealthCare|OEC 3D": {
+   "values": {
+    "anodeHeat": "300",
+    "cbct": "Yes",
+    "configuration": "Mobile C-arm",
+    "detectorSize": "30.7 x 30.7",
+    "detectorType": "Flat panel",
+    "fieldSizes": "31; 21; 15",
+    "focalSpotLarge": "0.6",
+    "focalSpotSmall": "0.3",
+    "hlc": "Yes",
+    "kapMeter": "Calculated",
+    "lastImageHold": "Yes",
+    "maxKvp": "120",
+    "maxMa": "285",
+    "minKvp": "40",
+    "minSsd": "20",
+    "pixelPitch": "198",
+    "powerKw": "15",
+    "pulseRates": "4; 8; 15",
+    "rdsr": "Yes",
+    "referencePoint": "Manufacturer-defined",
+    "sidRange": "108",
+    "totalFiltration": "6.75"
+   },
+   "sources": [
+    "Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/OEC 3D User Manual_UM_5861836-8EN-07_2.pdf"
+   ]
+  },
+  "GE HealthCare|OEC 9800": {
+   "values": {
+    "anodeHeat": "300",
+    "configuration": "Mobile C-arm",
+    "detectorType": "Image intensifier",
+    "maxKvp": "120",
+    "minKvp": "40"
+   },
+   "sources": [
+    "Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/GE OEC 9800 C-Arm Service Manual.pdf"
+   ]
+  },
+  "GE HealthCare|OEC MiniView 6800": {
+   "values": {
+    "configuration": "Mini C-arm",
+    "detectorType": "Image intensifier",
+    "fieldSizes": "15; 10",
+    "focalSpotSmall": "0.04",
+    "maxKvp": "80",
+    "maxMa": "0.16",
+    "minSsd": "10",
+    "powerKw": "0.0128",
+    "sidRange": "45",
+    "totalFiltration": "2.5"
+   },
+   "sources": [
+    "Olympus2_DataResources/X-Ray/Manufacturer Documentation/GE/GE OEC MiniView 6800 Mobile Imaging System Operator's Manual_UM_00-881793-03_F.pdf"
+   ]
+  },
+  "GE HealthCare|OEC One": {
+   "values": {
+    "detectorType": "Image intensifier",
+    "powerKw": "2.5"
+   },
+   "sources": [
+    "https://landing1.gehealthcare.com/rs/005-SHS-767/images/OEC One Brochure 112818.pdf"
+   ]
+  },
+  "GE HealthCare|OEC One CFD": {
+   "values": {
+    "detectorType": "Flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "120",
+    "maxMa": "40",
+    "minKvp": "40",
+    "powerKw": "4",
+    "sidRange": "100"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253269.pdf"
+   ]
+  },
+  "Hologic|Fluoroscan InSight FD": {
+   "values": {
+    "detectorType": "Flat panel",
+    "maxKvp": "75",
+    "maxMa": "0.1",
+    "minKvp": "40",
+    "pixelPitch": "75",
+    "powerKw": "0.0075"
+   },
+   "sources": [
+    "https://hologic.com/sites/default/files/2024-09/Fluoroscan_Insight_FD_Data_Sheet_EUR_IT.pdf"
+   ]
+  },
+  "Orthoscan|Orthoscan TAU 1515": {
+   "values": {
+    "detectorSize": "15 × 15",
+    "detectorType": "Flat panel",
+    "pulseRates": "30; 15; 7.5"
+   },
+   "sources": [
+    "https://ziehm.com/en/products/orthoscan-tau-1515"
+   ]
+  },
+  "Philips|Allura Xper FD10": {
+   "values": {
+    "pixelPitch": "184"
+   },
+   "sources": [
+    "https://images.philips.com/is/content/PhilipsConsumer/Campaigns/HC20140401%5FDG/Documents/ru%5FUA/Allura%20Xper%20FD10_br_rus.pdf"
+   ]
+  },
+  "Philips|Allura Xper FD20": {
+   "values": {
+    "pixelPitch": "154"
+   },
+   "sources": [
+    "https://images.philips.com/is/content/PhilipsConsumer/Campaigns/HC20140401%5FDG/Documents/ru%5FUA/Allura%20Xper%20FD20%5Fbr%5Frus.pdf"
+   ]
+  },
+  "Philips|Azurion 3 M12": {
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "85",
+    "sidRange": "89.0 to 123.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 3 M15": {
+   "values": {
+    "configuration": "Floor C-arm",
+    "detectorSize": "26 × 33",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "39; 37; 31; 27; 22; 19; 15",
+    "focalSpotLarge": "0.7",
+    "focalSpotSmall": "0.4",
+    "grid": "N70 (70 lines/cm), ratio r13, focus 100 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "813",
+    "minKvp": "40",
+    "pixelPitch": "184",
+    "planes": "1",
+    "powerKw": "65",
+    "sidRange": "89.5 to 119.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 7 B12/12": {
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "2",
+    "powerKw": "85"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 7 B20/12": {
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "planes": "2"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 7 B20/15": {
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "planes": "2"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 7 M12": {
+   "values": {
+    "detectorSize": "30 (diagonal, square)",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "30; 27; 22; 19; 15",
+    "focalSpotLarge": "0.8",
+    "focalSpotSmall": "0.5",
+    "grid": "N74 (74 lines/cm), ratio r14, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "85",
+    "sidRange": "89.0 to 123.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Azurion 7 M20": {
+   "values": {
+    "cbct": "Yes",
+    "detectorSize": "30 × 40",
+    "detectorType": "Flat panel",
+    "doseModes": "Low; Normal; High",
+    "fieldSizes": "48; 42; 37; 31; 27; 22; 19; 15",
+    "focalSpotLarge": "0.7",
+    "focalSpotSmall": "0.4",
+    "grid": "N44 (44 lines/cm), ratio r12, focus 105 cm; removable",
+    "lastImageHold": "Yes",
+    "maxKvp": "125",
+    "maxMa": "813",
+    "minKvp": "40",
+    "pixelPitch": "154",
+    "planes": "1",
+    "powerKw": "65",
+    "sidRange": "89.5 to 119.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/Philips Allura Clarity.pdf (Philips Azurion Release 1.2 Instructions for Use 4523 001 01901)"
+   ]
+  },
+  "Philips|Radiography 5000 C": {
+   "values": {
+    "anodeAngle": "13",
+    "anodeHeat": "300",
+    "detectorType": "DR flat panel",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minMas": "0.4",
+    "mounting": "Ceiling",
+    "powerKw": "65"
+   },
+   "sources": [
+    "https://www.philips.co.uk/healthcare/product/HCNOCTN502"
+   ]
+  },
+  "Philips|Radiography 5700 M": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "generatorType": "High frequency",
+    "maxKvp": "150",
+    "maxMa": "500",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.1",
+    "mounting": "Mobile",
+    "powerKw": "40"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20191115/134e72fcca144cb384daab0600c72c5a.pdf"
+   ]
+  },
+  "Philips|Radiography 7000 C": {
+   "values": {
+    "addedFiltration": "1 mm Al + 0.1 mm Cu; 1 mm Al + 0.2 mm Cu",
+    "advancedApps": "Stitching",
+    "detectorType": "DR flat panel",
+    "exposureMode": "Both",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.4",
+    "mounting": "Ceiling",
+    "powerKw": "80"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Philips/DigitalDiagnost C90 Eleva Workspot Instructions for Use.pdf"
+   ]
+  },
+  "Philips|Veradius Unity": {
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "sidRange": "99.3"
+   },
+   "sources": [
+    "https://www.philips.co.za/healthcare/product/HC889123/veradius-unity"
+   ]
+  },
+  "Philips|Zenition 50": {
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Image intensifier",
+    "maxKvp": "120",
+    "maxMa": "125",
+    "powerKw": "15",
+    "sidRange": "98"
+   },
+   "sources": [
+    "https://www.philips.co.uk/healthcare/product/HC718096"
+   ]
+  },
+  "Philips|Zenition 70": {
+   "values": {
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "powerKw": "15",
+    "sidRange": "99.3"
+   },
+   "sources": [
+    "https://www.philips.co.in/healthcare/product/HC718133"
+   ]
+  },
+  "Samsung|GC85A": {
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181629.pdf"
+   ]
+  },
+  "Samsung|GF85": {
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf24/K242478.pdf"
+   ]
+  },
+  "Samsung|XGEO GU60A": {
+   "values": {
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K180543.pdf"
+   ]
+  },
+  "Shimadzu|EZy-Rad Pro": {
+   "values": {
+    "anodeHeat": "140",
+    "generatorType": "High frequency"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/products/radio/m-od0gjn0000002hca.html"
+   ]
+  },
+  "Shimadzu|FLUOROspeed X1": {
+   "values": {
+    "detectorType": "Flat panel",
+    "sidRange": "73-150"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/virtual-exhibition/fluorospeed/pdf/C507-E013_FLUOROspeed_X1_edition.pdf"
+   ]
+  },
+  "Shimadzu|MOBILEART eco": {
+   "values": {
+    "maxKvp": "125",
+    "maxMa": "160",
+    "minKvp": "40",
+    "minMas": "0.32",
+    "powerKw": "12.5"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/sites/shimadzu.com.med/files/products/brochure-download/c504-e009m_ver2_mobileart_eco.pdf"
+   ]
+  },
+  "Shimadzu|MobileArt Evolution MX8": {
+   "values": {
+    "powerKw": "32"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/sites/shimadzu.com.med/files/products/brochure-download/c504-e034_mobileart_evolution_mx8_version.pdf"
+   ]
+  },
+  "Shimadzu|OPESCOPE ACTENO FD": {
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://shimadzu.com/med/products/c-arm/acteno-fd.html"
+   ]
+  },
+  "Shimadzu|RADspeed Pro XF": {
+   "values": {
+    "mounting": "Floor"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/products/radio/radspeed_pro_xf.html"
+   ]
+  },
+  "Shimadzu|RADspeed fit": {
+   "values": {
+    "maxMa": "630",
+    "powerKw": "56"
+   },
+   "sources": [
+    "https://www.shimadzu.com/med/products/radio/m-k25cur00000060q2.html"
+   ]
+  },
+  "Siemens Healthineers|ARTIS icono biplane": {
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "planes": "2",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K193326",
+    "https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+    "https://marketing.webassets.siemens-healthineers.com/1800000006781746/48e6c9135a85/dcs_artisicono_ve2-06781746_1800000006781746.pdf"
+   ]
+  },
+  "Siemens Healthineers|ARTIS icono ceiling": {
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K254173.pdf",
+    "https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+    "https://marketing.webassets.siemens-healthineers.com/ea68cecc442b76f6/1c364f6ad53d/ARTIS_VE50_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|ARTIS icono floor": {
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Floor C-arm",
+    "detectorType": "Flat panel",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K193326",
+    "https://www.siemens-healthineers.com/en-us/angio/artis-interventional-angiography-systems/artis-icono",
+    "https://marketing.webassets.siemens-healthineers.com/1800000006781746/48e6c9135a85/dcs_artisicono_ve2-06781746_1800000006781746.pdf"
+   ]
+  },
+  "Siemens Healthineers|ARTIS pheno": {
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Robotic",
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K201156"
+   ]
+  },
+  "Siemens Healthineers|Arcadis Avantic": {
+   "values": {
+    "configuration": "Mobile C-arm",
+    "maxKvp": "125"
+   },
+   "sources": [
+    "https://manualmachine.com/siemens/arcadisavantic/6510119-operator-manual",
+    "https://manualslib.com/manual/3007772/Siemens-Arcadis-Avantic.html?page=21"
+   ]
+  },
+  "Siemens Healthineers|Arcadis Varic": {
+   "values": {
+    "detectorType": "Image intensifier",
+    "maxMa": "23"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/1800000001760974/49572a995ad4/Surgery-Mobile-C-Arm-Arcadis-Varic-Product-Brochure_1800000001760974.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis Q floor": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis Q.zen biplane": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis Q.zen ceiling": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis Q.zen floor": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis zee biplane": {
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "detectorType": "Flat panel",
+    "planes": "2",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
+    "$HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis zee ceiling": {
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "configuration": "Ceiling C-arm",
+    "detectorType": "Flat panel",
+    "planes": "1",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
+    "$HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis zee floor": {
+   "values": {
+    "acqFrameRates": "7.5; 10; 15; 30",
+    "configuration": "Floor C-arm",
+    "detectorType": "Flat panel",
+    "planes": "1",
+    "pulseRates": "0.5; 1; 2; 3; 4; 7.5; 10; 15; 30",
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf",
+    "$HOME/mnt/Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens/ARTIS-Zee-Brochure-10-2019.pdf"
+   ]
+  },
+  "Siemens Healthineers|Artis zeego": {
+   "values": {
+    "rdsr": "Yes"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/e3c20cfae6f192aa/edadc8498200/Artis_zee_zeego_Q_Q.zen_VD12_DICOM_Conformance_Statement.pdf"
+   ]
+  },
+  "Siemens Healthineers|CIARTIC Move": {
+   "values": {
+    "cbct": "Yes",
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/ciartic-move"
+   ]
+  },
+  "Siemens Healthineers|Cios Alpha": {
+   "values": {
+    "detectorSize": "30 × 30",
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/pl/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha-cmos"
+   ]
+  },
+  "Siemens Healthineers|Cios Alpha.neo": {
+   "values": {
+    "detectorType": "Flat panel",
+    "powerKw": "25"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-uk/surgical-c-arms-and-navigation/mobile-c-arms/cios-alpha"
+   ]
+  },
+  "Siemens Healthineers|Cios Connect": {
+   "values": {
+    "detectorType": "Image intensifier",
+    "fieldSizes": "23",
+    "grid": "Fixed grid",
+    "powerKw": "2.3"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-connect"
+   ]
+  },
+  "Siemens Healthineers|Cios Fit": {
+   "values": {
+    "powerKw": "2.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/surgical-c-arms-and-navigation/mobile-c-arms/cios-fit"
+   ]
+  },
+  "Siemens Healthineers|Cios Flow.neo": {
+   "values": {
+    "detectorType": "Flat panel",
+    "powerKw": "2.3"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/cios-flow"
+   ]
+  },
+  "Siemens Healthineers|Cios Select": {
+   "values": {
+    "detectorType": "Image intensifier",
+    "fieldSizes": "23",
+    "grid": "Fixed grid",
+    "powerKw": "2.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/surgical-c-arms-and-navigation/mobile-c-arms/cios-select"
+   ]
+  },
+  "Siemens Healthineers|Cios Spin": {
+   "values": {
+    "detectorSize": "30 x 30",
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-ca/surgical-c-arms-and-navigation/mobile-c-arms/cios-spin"
+   ]
+  },
+  "Siemens Healthineers|Luminos Agile": {
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos"
+   ]
+  },
+  "Siemens Healthineers|Luminos Agile Max": {
+   "values": {
+    "anodeHeat": "783",
+    "detectorSize": "43 x 43",
+    "detectorType": "Flat panel",
+    "powerKw": "80"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/fluoroscopy/under-table-systems/luminos-agile-max"
+   ]
+  },
+  "Siemens Healthineers|Luminos Lotus Max": {
+   "values": {
+    "detectorSize": "43 x 43",
+    "powerKw": "80",
+    "sidRange": "115; 150"
+   },
+   "sources": [
+    "https://siemens-healthineers.com/en-us/fluoroscopy/over-table-systems/luminos-lotus-max"
+   ]
+  },
+  "Siemens Healthineers|Luminos dRF": {
+   "values": {
+    "detectorType": "Flat panel"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/fluoroscopy/luminos"
+   ]
+  },
+  "Siemens Healthineers|Luminos dRF Max": {
+   "values": {
+    "anodeHeat": "820",
+    "detectorSize": "42.0 x 42.5",
+    "detectorType": "Flat panel",
+    "fieldSizes": "42; 30; 22; 15",
+    "focalSpotLarge": "1.0",
+    "focalSpotSmall": "0.6",
+    "grid": "15:1 / 80 / 125",
+    "kapMeter": "Chamber optional",
+    "lastImageHold": "Yes",
+    "maxKvp": "150",
+    "maxMa": "1000",
+    "minKvp": "40",
+    "pixelPitch": "148",
+    "powerKw": "80",
+    "pulseRates": "3; 7.5; 10; 15; 30",
+    "referencePoint": "AKR compliance point (table systems)",
+    "sidRange": "115; 150",
+    "spectralFilters": "0.1 mm Cu; 0.2 mm Cu; 0.3 mm Cu",
+    "tableAttenuation": "0.7",
+    "totalFiltration": "2.5"
+   },
+   "sources": [
+    "Operator_Manual_Luminos_dRF_Max_VF11.pdf (Olympus2_DataResources/X-Ray/Manufacturer Documentation/Siemens)"
+   ]
+  },
+  "Siemens Healthineers|MOBILETT Impact": {
+   "values": {
+    "powerKw": "32"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/radiography/mobile-x-ray/mobilett-impact"
+   ]
+  },
+  "Siemens Healthineers|MULTIX Impact": {
+   "values": {
+    "addedFiltration": "0.1 mm Cu; 0.2 mm Cu; 0.3 mm Cu",
+    "advancedApps": "Stitching",
+    "anodeAngle": "12",
+    "detectorType": "DR flat panel",
+    "eiConvention": "EXI",
+    "exposureMode": "Both",
+    "focalSpotLarge": "1.2",
+    "focalSpotSmall": "0.6",
+    "maxKvp": "150",
+    "minExposureTime": "1",
+    "minKvp": "40",
+    "minMas": "0.5",
+    "mounting": "Floor",
+    "powerKw": "80",
+    "receptors": "Table; Wall stand; Free detector",
+    "totalFiltration": "2.5"
+   },
+   "sources": [
+    "X-Ray/Manufacturer Documentation/Siemens/Operator_Manual_-_MULTIX_Impact_for_USA-customers_only_VA11.pdf",
+    "X-Ray/Manufacturer Documentation/Siemens/Operator_Manual_-_MULTIX_Impact_Imaging_System_VA21_SAPEDM_XPB1-200G.621.30.06.02_Onlin.pdf"
+   ]
+  },
+  "Siemens Healthineers|MULTIX Impact C": {
+   "values": {
+    "anodeHeat": "350",
+    "powerKw": "80"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/radiography/digital-x-ray/multix-impact-c"
+   ]
+  },
+  "Siemens Healthineers|MULTIX Impact E": {
+   "values": {
+    "anodeHeat": "230",
+    "powerKw": "50"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/radiography/digital-x-ray/multix-impact-e"
+   ]
+  },
+  "Siemens Healthineers|Mobilett Elara Max": {
+   "values": {
+    "maxMa": "450",
+    "powerKw": "35",
+    "powerSource": "Line + battery"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/radiography/mobile-x-ray/mobilett-elara-max",
+    "https://marketing.webassets.siemens-healthineers.com/dd2ee6c9386352ce/ce2107bf4276/Elara_updated_2025_XP-25-NAM-7513_v1.pdf"
+   ]
+  },
+  "Siemens Healthineers|Mobilett Mira": {
+   "values": {
+    "powerKw": "35"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf11/K111912.pdf"
+   ]
+  },
+  "Siemens Healthineers|Mobilett XP": {
+   "values": {
+    "maxMa": "450",
+    "powerKw": "30"
+   },
+   "sources": [
+    "https://siemens-healthineers.com/br/radiography/mobile-x-ray/mobilett-xp-family"
+   ]
+  },
+  "Siemens Healthineers|Ysio Max": {
+   "values": {
+    "detectorType": "DR flat panel",
+    "mounting": "Ceiling",
+    "powerKw": "80",
+    "receptors": "Table; Wall stand; Free detector"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf18/K181279.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf13/K133259.pdf"
+   ]
+  },
+  "Ziehm Imaging|Ziehm Solo FD": {
+   "values": {
+    "configuration": "Mobile C-arm",
+    "powerKw": "2.4"
+   },
+   "sources": [
+    "https://www.ziehm.com/en/products/ziehm-solo-fd/"
+   ]
+  },
+  "Ziehm Imaging|Ziehm Solo FD lite": {
+   "values": {
+    "configuration": "Mobile C-arm"
+   },
+   "sources": [
+    "https://www.ziehm.com/en/products/ziehm-solo-fd/"
+   ]
+  },
+  "Ziehm Imaging|Ziehm Vision RFD 3D": {
+   "values": {
+    "cbct": "Yes",
+    "configuration": "Mobile C-arm",
+    "detectorType": "Flat panel",
+    "maxMa": "300",
+    "powerKw": "30"
+   },
+   "sources": [
+    "https://www.ziehm.com/en/products/ziehm-vision-rfd-3d/",
+    "https://www.ziehm.com/downloads/en_productbrochure_ziehmvisionrfd3d_rev10_02_2026.pdf"
+   ]
+  },
+  "Ziehm Imaging|Ziehm Vision RFD Hybrid Edition Cardio": {
+   "values": {
+    "detectorType": "Flat panel",
+    "maxMa": "300",
+    "pixelPitch": "100",
+    "powerKw": "30"
+   },
+   "sources": [
+    "https://www.ziehm.com/downloads/en_ziehm_visionrfd_he_brochure_rev_09_2026_08_05.pdf"
+   ]
+  }
+ }
+}
