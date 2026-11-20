@@ -157,7 +157,6 @@
   },
   "Planmed|Clarity 2D": {
    "values": {
-    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
     "minKvp": "23",
     "maxKvp": "35",
     "targetFilter": "W/Rh; W/Ag",
@@ -203,7 +202,6 @@
   },
   "Planmed|Clarity S": {
    "values": {
-    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
     "minKvp": "23",
     "maxKvp": "35",
     "targetFilter": "W/Rh; W/Ag",
@@ -226,7 +224,6 @@
   },
   "Siemens Healthineers|MAMMOMAT B.brilliant": {
    "values": {
-    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
     "minKvp": "23",
     "targetFilter": "W/Al; W/Ti",
     "tomoAngle": "50",
@@ -243,7 +240,6 @@
   },
   "Siemens Healthineers|MAMMOMAT Fusion": {
    "values": {
-    "fdaModes": "Screening; Diagnosis",
     "targetFilter": "W/Rh",
     "sid": "65",
     "detectorType": "DR flat panel",
@@ -257,7 +253,6 @@
   },
   "Siemens Healthineers|MAMMOMAT Inspiration": {
    "values": {
-    "fdaModes": "Screening; Diagnosis; Biopsy",
     "targetFilter": "Mo/Mo; Mo/Rh; W/Rh",
     "tomoAngle": "50",
     "detectorType": "DR flat panel",
@@ -288,7 +283,6 @@
   },
   "Siemens Healthineers|MAMMOMAT Revelation": {
    "values": {
-    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
     "targetFilter": "W/Rh",
     "focalSpotLarge": "0.37",
     "focalSpotSmall": "0.17",

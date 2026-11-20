@@ -21,7 +21,7 @@ import json, re, sys
 from pathlib import Path
 import openpyxl
 
-CATALOGUE_VERSION = 2
+CATALOGUE_VERSION = 4
 # Version 1 added every model in the list; a model added later gets the version that first lists it.
 FIRST_VERSION = 1
 ROOT = Path(__file__).resolve().parents[2]

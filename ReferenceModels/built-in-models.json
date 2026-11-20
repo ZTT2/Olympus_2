@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -7012,7 +7012,6 @@
     "detectorMaterial": "CsI indirect",
     "detectorSize": "23.2 × 29.7",
     "detectorType": "DR flat panel",
-    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
     "focalSpotLarge": "0.3",
     "focalSpotSmall": "0.1",
     "grid": "31 l/cm; 5:1 ratio, anti-scatter",
@@ -7073,7 +7072,6 @@
     "detectorMaterial": "CsI indirect",
     "detectorSize": "23.2 × 29.7",
     "detectorType": "DR flat panel",
-    "fdaModes": "Screening; Diagnosis; Biopsy specimen imaging",
     "focalSpotLarge": "0.3",
     "focalSpotSmall": "0.1",
     "grid": "31 l/cm; 5:1 ratio, anti-scatter; tailor-made special grid",
@@ -7126,7 +7124,6 @@
     "detectorMaterial": "a-Se direct",
     "detectorSize": "24 × 30",
     "detectorType": "DR flat panel",
-    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
     "minKvp": "23",
     "pixelPitch": "85",
     "targetFilter": "W/Al; W/Ti",
@@ -7150,7 +7147,6 @@
     "detectorMaterial": "CsI indirect",
     "detectorSize": "23 × 30",
     "detectorType": "DR flat panel",
-    "fdaModes": "Screening; Diagnosis",
     "sid": "65",
     "targetFilter": "W/Rh"
    },
@@ -7174,7 +7170,6 @@
     "detectorMaterial": "a-Se direct",
     "detectorSize": "24 × 30",
     "detectorType": "DR flat panel",
-    "fdaModes": "Screening; Diagnosis; Biopsy",
     "grid": "Removed for tomo (outside FOV); in for 2D in combined scan",
     "pixelPitch": "85",
     "targetFilter": "Mo/Mo; Mo/Rh; W/Rh",
@@ -7223,7 +7218,6 @@
     "detectorSize": "30.46 × 23.94",
     "detectorType": "DR flat panel",
     "doseDisplay": "Displayed dose (mGy)",
-    "fdaModes": "Screening; Diagnosis; Biopsy; Dual energy (CEM)",
     "focalSpotLarge": "0.37",
     "focalSpotSmall": "0.17",
     "grid": "Gridless; software scatter correction",
@@ -7257,9 +7251,17 @@
    "model": "Aurora",
    "notes": "SPECT/CT, dual head, NaI 5/8-inch",
    "aliases": [],
-   "specSource": "GE HealthCare - FDA 510(k) clearance for Aurora dual head SPECT/CT — https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-announces-fda-510k-clearance-for-aurora-a-new-dual-head-spectct-system-and-clarify-dl-its-ai-powered-deep-learning-image-reconstruction-technology",
+   "specSource": "Model: GE HealthCare - FDA 510(k) clearance for Aurora dual head SPECT/CT — https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-announces-fda-510k-clearance-for-aurora-a-new-dual-head-spectct-system-and-clarify-dl-its-ai-powered-deep-learning-image-reconstruction-technology. Specifications (checked three times): https://store.gehealthcare.com/en-gb/products/molecular-imaging/aurora",
    "source": "IM-10256",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "General purpose",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - FDA 510(k) clearance for Aurora dual head SPECT/CT — https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-announces-fda-510k-clearance-for-aurora-a-new-dual-head-spectct-system-and-clarify-dl-its-ai-powered-deep-learning-image-reconstruction-technology"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7268,9 +7270,21 @@
    "model": "Discovery 600",
    "notes": "PET/CT",
    "aliases": [],
-   "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements",
+   "specSource": "Model: GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF; PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF",
    "source": "IM-10307",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "68",
+    "petSensitivity": "8.2",
+    "resolution10": "6.2",
+    "spatialResolution": "5.5"
+   },
+   "replaces": {
+    "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7279,9 +7293,21 @@
    "model": "Discovery 610",
    "notes": "PET/CT. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements",
+   "specSource": "Model: GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF",
    "source": "IM-10308",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "68",
+    "petSensitivity": "8.9",
+    "resolution10": "6.2",
+    "spatialResolution": "5.5"
+   },
+   "replaces": {
+    "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7292,9 +7318,20 @@
    "aliases": [
     "Discovery PET/CT 690"
    ],
-   "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements",
+   "specSource": "Model: GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF; PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF",
    "source": "IM-10309",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "petSensitivity": "6.3",
+    "resolution10": "6.1",
+    "spatialResolution": "5.4"
+   },
+   "replaces": {
+    "specSource": "GE PET DICOM conformance statements — https://www.gehealthcare.com/en-ph/products/interoperability/dicom/positron-emission-tomography-pet-dicom-conformance-statements"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7305,9 +7342,20 @@
    "aliases": [
     "Discovery PET/CT 710"
    ],
-   "specSource": "510(k) Premarket Notification - DISCOVERY PET/CT 710 (K133657) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K133657",
+   "specSource": "Model: 510(k) Premarket Notification - DISCOVERY PET/CT 710 (K133657) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K133657. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF",
    "source": "IM-10310",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "petSensitivity": "6.75",
+    "resolution10": "6.1",
+    "spatialResolution": "5.4"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - DISCOVERY PET/CT 710 (K133657) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K133657"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7318,9 +7366,15 @@
    "aliases": [
     "Discovery IQ Gen 2"
    ],
-   "specSource": "510(k) K141477 DISCOVERY IQ (GE Medical Systems, LLC) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K141477",
+   "specSource": "Model: 510(k) K141477 DISCOVERY IQ (GE Medical Systems, LLC) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K141477. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf14/K141477.pdf",
    "source": "IM-10311",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/CT"
+   },
+   "replaces": {
+    "specSource": "510(k) K141477 DISCOVERY IQ (GE Medical Systems, LLC) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K141477"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7340,9 +7394,19 @@
    "model": "Discovery MI",
    "notes": "PET/CT, LightBurst digital detector",
    "aliases": [],
-   "specSource": "FDA 510(k) K211846 Discovery MI Gen2 (names predicate Discovery MI K161574) — https://fda.innolitics.com/device/K211846",
+   "specSource": "Model: FDA 510(k) K211846 Discovery MI Gen2 (names predicate Discovery MI K161574) — https://fda.innolitics.com/device/K211846. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery MI NEMA Test Procedures_UM_5737546-1EN_4.pdf",
    "source": "IM-10313",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.0",
+    "nemaEdition": "NU 2-2012",
+    "resolution10": "5.61",
+    "scatterFraction": "45",
+    "spatialResolution": "4.84"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K211846 Discovery MI Gen2 (names predicate Discovery MI K161574) — https://fda.innolitics.com/device/K211846"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7351,9 +7415,26 @@
    "model": "Discovery MI DR",
    "notes": "PET/CT",
    "aliases": [],
-   "specSource": "GE PET/CT product page — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct",
+   "specSource": "Model: GE PET/CT product page — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct. Specifications (checked three times): https://cdn11.bigcommerce.com/s-mu3378plsq/content/pdf/GE_MIDR.pdf",
    "source": "IM-10314",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "15.7",
+    "hybrid": "PET/CT",
+    "necrConcentration": "29.5",
+    "nemaEdition": "NU 2-2012; F18 NIST 2008",
+    "peakNecr": "130",
+    "petSensitivity": "7.5",
+    "photodetector": "PMT",
+    "scatterFraction": "37",
+    "scintillator": "LBS",
+    "tof": "Yes",
+    "tofResolution": "560",
+    "transaxialFov": "70"
+   },
+   "replaces": {
+    "specSource": "GE PET/CT product page — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7362,9 +7443,22 @@
    "model": "Discovery MI Gen 2",
    "notes": "PET/CT, LightBurst digital detector",
    "aliases": [],
-   "specSource": "GE HealthCare PET/CT product page (lists Discovery MI Gen 2 separately) — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct",
+   "specSource": "Model: GE HealthCare PET/CT product page (lists Discovery MI Gen 2 separately) — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct. Specifications (checked three times): https://cdn11.bigcommerce.com/s-mu3378plsq/content/pdf/S9125CW.pdf",
    "source": "IM-10315",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2018",
+    "photodetector": "SiPM (digital)",
+    "scatterFraction": "41",
+    "scintillator": "LBS",
+    "tof": "Yes",
+    "tofResolution": "385",
+    "transaxialFov": "70"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare PET/CT product page (lists Discovery MI Gen 2 separately) — https://www.gehealthcare.com/en-us/products/molecular-imaging/pet-ct"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7373,9 +7467,15 @@
    "model": "Discovery NM 530c",
    "notes": "SPECT, dedicated cardiac, CZT multi-pinhole, no CT",
    "aliases": [],
-   "specSource": "GE GoldSeal sell sheet - Discovery NM 530c — https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal-nuclear-medicine/redesign/sell-sheet-goldseal-discovery-nm-530c-uscan-jb02110xu.pdf?rev=-1",
+   "specSource": "Model: GE GoldSeal sell sheet - Discovery NM 530c — https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal-nuclear-medicine/redesign/sell-sheet-goldseal-discovery-nm-530c-uscan-jb02110xu.pdf?rev=-1. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal-nuclear-medicine/redesign/sell-sheet-goldseal-discovery-nm-530c-uscan-jb02110xu.pdf?rev=-1",
    "source": "IM-10257",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT"
+   },
+   "replaces": {
+    "specSource": "GE GoldSeal sell sheet - Discovery NM 530c — https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal-nuclear-medicine/redesign/sell-sheet-goldseal-discovery-nm-530c-uscan-jb02110xu.pdf?rev=-1"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7384,9 +7484,19 @@
    "model": "Discovery NM 630",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine",
+   "specSource": "Model: GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine",
    "source": "IM-10258",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "General purpose",
+    "crystal": "NaI(Tl)",
+    "crystalThickness": "9.5",
+    "energyRange": "40-620",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7406,9 +7516,18 @@
    "model": "Discovery NM/CT 670",
    "notes": "SPECT/CT, dual head, NaI",
    "aliases": [],
-   "specSource": "GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine",
+   "specSource": "Model: GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine",
    "source": "IM-10260",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "General purpose",
+    "crystal": "NaI(Tl)",
+    "crystalThickness": "9.5",
+    "heads": "2"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare US - GoldSeal nuclear medicine systems — https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7417,9 +7536,18 @@
    "model": "Discovery NM/CT 670 CZT",
    "notes": "SPECT/CT, dual head, CZT detectors",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification (K153402) - Discovery NM/CT 670 CZT, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K153402",
+   "specSource": "Model: 510(k) Premarket Notification (K153402) - Discovery NM/CT 670 CZT, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K153402. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153402.pdf; https://www.gehealthcare.com/zh-cn/products/molecular-imaging/nuclear-medicine/discovery-nm-ct-670-czt",
    "source": "IM-10261",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT",
+    "fov": "39 × 51",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification (K153402) - Discovery NM/CT 670 CZT, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K153402"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7439,9 +7567,15 @@
    "model": "Discovery NM/CT 670 ES",
    "notes": "SPECT/CT, dual head. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt",
+   "specSource": "Model: GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/349cb2b11ff043d7a8c7ea4d2cca150f.pdf?la=en-us",
    "source": "IM-10263",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "General purpose"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7518,9 +7652,16 @@
    "aliases": [
     "Quasar Nuclear Medicine System"
    ],
-   "specSource": "FDA 510(k) K052434 - Hawkeye 4 Option for Infinia — https://fda.innolitics.com/device/K052434",
+   "specSource": "Model: FDA 510(k) K052434 - Hawkeye 4 Option for Infinia — https://fda.innolitics.com/device/K052434. Specifications (checked three times): https://fda.innolitics.com/device/K052434",
    "source": "IM-10266",
-   "since": 1
+   "since": 1,
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K052434 - Hawkeye 4 Option for Infinia — https://fda.innolitics.com/device/K052434"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7529,9 +7670,20 @@
    "model": "Infinia Hawkeye 4",
    "notes": "SPECT/CT, dual head",
    "aliases": [],
-   "specSource": "GE HealthCare - GoldSeal Infinia Hawkeye 4 — https://www.gehealthcare.com/en-in/products/goldseal-refurbished-systems/goldseal-nuclear-medicine/goldseal-infinia-hawkeye-4",
+   "specSource": "Model: GE HealthCare - GoldSeal Infinia Hawkeye 4 — https://www.gehealthcare.com/en-in/products/goldseal-refurbished-systems/goldseal-nuclear-medicine/goldseal-infinia-hawkeye-4. Specifications (checked three times): https://www.gehealthcare.com/en-in/products/goldseal-refurbished-systems/goldseal-nuclear-medicine/goldseal-infinia-hawkeye-4",
    "source": "IM-10267",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "General purpose",
+    "crystalThickness": "9.5",
+    "fov": "54 × 40",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - GoldSeal Infinia Hawkeye 4 — https://www.gehealthcare.com/en-in/products/goldseal-refurbished-systems/goldseal-nuclear-medicine/goldseal-infinia-hawkeye-4"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7573,9 +7725,18 @@
    "model": "MyoSPECT",
    "notes": "SPECT, dedicated cardiac, CZT 19-detector, no CT",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004",
+   "specSource": "Model: 510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212004.pdf",
    "source": "IM-10271",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT",
+    "energyRange": "60-200",
+    "energyResolution": "6.2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7584,9 +7745,18 @@
    "model": "MyoSPECT ES",
    "notes": "SPECT, dedicated cardiac, CZT 9-detector, no CT",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004",
+   "specSource": "Model: 510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212004.pdf",
    "source": "IM-10272",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT",
+    "energyRange": "60-200",
+    "energyResolution": "6.2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification: MyoSPECT, MyoSpect ES, GE Healthcare — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K212004"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7595,9 +7765,16 @@
    "model": "NM 830",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "GE HealthCare - NM 830 SPECT system — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine/nm-830",
+   "specSource": "Model: GE HealthCare - NM 830 SPECT system — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine/nm-830. Specifications (checked three times): https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine/nm-830",
    "source": "IM-10273",
-   "since": 1
+   "since": 1,
+   "values": {
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - NM 830 SPECT system — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine/nm-830"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7632,9 +7809,15 @@
    "model": "NM/CT 870 CZT",
    "notes": "SPECT/CT, dual head, CZT detectors",
    "aliases": [],
-   "specSource": "GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt",
+   "specSource": "Model: GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt. Specifications (checked three times): https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt",
    "source": "IM-10276",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - NM/CT 870 CZT — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7665,9 +7848,22 @@
    "model": "Omni Legend",
    "notes": "PET/CT",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification - Omni Legend (K221932) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K221932",
+   "specSource": "Model: 510(k) Premarket Notification - Omni Legend (K221932) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K221932. Specifications (checked three times): PET/Manufacturer Documentation/GE/Omni Legend NEMA NU 2-2018 Test Procedures_UM_5884780-1EN_4.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf22/K221932.pdf",
    "source": "IM-10321",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "5.28",
+    "bore": "70",
+    "nemaEdition": "NU 2-2018",
+    "photodetector": "SiPM (digital)",
+    "resolution10": "5.61",
+    "scatterFraction": "38.5",
+    "scintillator": "BGO",
+    "spatialResolution": "4.84"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - Omni Legend (K221932) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K221932"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7676,9 +7872,15 @@
    "model": "Optima NM/CT 640",
    "notes": "SPECT/CT, dual head",
    "aliases": [],
-   "specSource": "GE HealthCare - Optima NM/CT 640 — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/optima-nm-ct-640",
+   "specSource": "Model: GE HealthCare - Optima NM/CT 640 — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/optima-nm-ct-640. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/GE/GE NM 600 Series Quality Control Operation Guide.pdf",
    "source": "IM-10278",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "NaI(Tl)"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare - Optima NM/CT 640 — https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/optima-nm-ct-640"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7687,9 +7889,22 @@
    "model": "Optima PET/CT 560",
    "notes": "PET/CT. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification (K081496) - OPTIMA PET/CT 560, GE Medical Systems LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K081496",
+   "specSource": "Model: 510(k) Premarket Notification (K081496) - OPTIMA PET/CT 560, GE Medical Systems LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K081496. Specifications (checked three times): PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF; PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF",
    "source": "IM-10322",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "49",
+    "petSensitivity": "5.85",
+    "resolution10": "6.2",
+    "scatterFraction": "42",
+    "spatialResolution": "5.5"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification (K081496) - OPTIMA PET/CT 560, GE Medical Systems LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K081496"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7698,9 +7913,17 @@
    "model": "SIGNA PET/MR",
    "notes": "PET/MR, 3.0T",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification: SIGNA PET/MR, GE Medical Systems, LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K142098",
+   "specSource": "Model: 510(k) Premarket Notification: SIGNA PET/MR, GE Medical Systems, LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K142098. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/55579d08c9894b4cb6ef53f9081cf6fe.pdf",
    "source": "IM-10323",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/MR",
+    "petSensitivity": "21",
+    "photodetector": "SiPM (digital)"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification: SIGNA PET/MR, GE Medical Systems, LLC — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K142098"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7709,9 +7932,18 @@
    "model": "StarGuide",
    "notes": "SPECT/CT, digital 4D (CZT). Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "GE HealthCare US - Nuclear Medicine products — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine",
+   "specSource": "Model: GE HealthCare US - Nuclear Medicine products — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine. Specifications (checked three times): https://www.gehealthcare.com/-/jssmedia/gehc/us/files/products/molecular-resonance-imaging/starguide/starguide_510k-us_brochure_mi__glob_jb16057xx.pdf?rev=-1",
    "source": "IM-10279",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "CZT",
+    "crystalThickness": "7.25",
+    "energyRange": "up to 270",
+    "energyResolution": "5.9"
+   },
+   "replaces": {
+    "specSource": "GE HealthCare US - Nuclear Medicine products — https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7731,9 +7963,17 @@
    "model": "Ventri",
    "notes": "SPECT, dual head, dedicated cardiac, no CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K051855 - VENTRi — https://www.accessdata.fda.gov/cdrh_docs/pdf5/K051855.pdf",
+   "specSource": "Model: FDA 510(k) K051855 - VENTRi — https://www.accessdata.fda.gov/cdrh_docs/pdf5/K051855.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf5/K051855.pdf",
    "source": "IM-10281",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystal": "NaI(Tl)",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K051855 - VENTRi — https://www.accessdata.fda.gov/cdrh_docs/pdf5/K051855.pdf"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7742,9 +7982,22 @@
    "model": "Allegro",
    "notes": "PET (dedicated, no CT)",
    "aliases": [],
-   "specSource": "510(k) K033782 - ALLEGRO IMAGING SYSTEM — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K033782",
+   "specSource": "Model: 510(k) K033782 - ALLEGRO IMAGING SYSTEM — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K033782. Specifications (checked three times): https://jnm.snmjournals.org/content/45/6/1040",
    "source": "IM-10324",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "18",
+    "hybrid": "PET only",
+    "necrConcentration": "9.25",
+    "nemaEdition": "NU 2-2001; 410–665 keV",
+    "peakNecr": "30",
+    "petSensitivity": "4.36",
+    "scatterFraction": "40",
+    "scintillator": "GSO"
+   },
+   "replaces": {
+    "specSource": "510(k) K033782 - ALLEGRO IMAGING SYSTEM — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K033782"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7766,9 +8019,22 @@
    "model": "BrightView",
    "notes": "SPECT, dual head, variable angle, no CT",
    "aliases": [],
-   "specSource": "FDA recall Z-0677-2024 - BrightView Gamma Camera System — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRes/res.cfm?id=205007",
+   "specSource": "Model: FDA recall Z-0677-2024 - BrightView Gamma Camera System — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRes/res.cfm?id=205007. Specifications (checked three times): https://www.documents.philips.com/assets/20170523/e1f4adfa142c464c82a2a77c0162204b.pdf",
    "source": "IM-10283",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 54",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "replaces": {
+    "specSource": "FDA recall Z-0677-2024 - BrightView Gamma Camera System — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRes/res.cfm?id=205007"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7777,9 +8043,22 @@
    "model": "BrightView X",
    "notes": "SPECT, dual head, variable angle, no CT",
    "aliases": [],
-   "specSource": "FDA recall - BrightView XCT (names BrightView X) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?id=154007",
+   "specSource": "Model: FDA recall - BrightView XCT (names BrightView X) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?id=154007. Specifications (checked three times): https://www.documents.philips.com/assets/20170523/0f7f7c74320a4494a136a77c0157661e.pdf",
    "source": "IM-10284",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 53.9",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "replaces": {
+    "specSource": "FDA recall - BrightView XCT (names BrightView X) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?id=154007"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7788,9 +8067,23 @@
    "model": "BrightView XCT",
    "notes": "SPECT/CT, dual head, flat-panel cone-beam CT",
    "aliases": [],
-   "specSource": "Philips - BrightView XCT (document) — https://www.documents.philips.com/assets/20170523/b083ae487c244949b1f5a77c0157621b.pdf",
+   "specSource": "Model: Philips - BrightView XCT (document) — https://www.documents.philips.com/assets/20170523/b083ae487c244949b1f5a77c0157621b.pdf. Specifications (checked three times): https://www.documents.philips.com/assets/20170523/0f7f7c74320a4494a136a77c0157661e.pdf; https://www.documents.philips.com/assets/20170523/b083ae487c244949b1f5a77c0157621b.pdf",
    "source": "IM-10285",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "ctOption": "Low-dose CT",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 53.9",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "replaces": {
+    "specSource": "Philips - BrightView XCT (document) — https://www.documents.philips.com/assets/20170523/b083ae487c244949b1f5a77c0157621b.pdf"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7810,9 +8103,16 @@
    "model": "Forte",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "Philips - Nuclear Medicine SPECT recycling passports — https://www.philips.com.au/healthcare/resources/recycling-passports/nuclear_medicine_spect",
+   "specSource": "Model: Philips - Nuclear Medicine SPECT recycling passports — https://www.philips.com.au/healthcare/resources/recycling-passports/nuclear_medicine_spect. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf6/K062298.pdf",
    "source": "IM-10287",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "15.9",
+    "fov": "38.1 × 50.8"
+   },
+   "replaces": {
+    "specSource": "Philips - Nuclear Medicine SPECT recycling passports — https://www.philips.com.au/healthcare/resources/recycling-passports/nuclear_medicine_spect"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7856,9 +8156,26 @@
    "model": "GEMINI TF Big Bore",
    "notes": "PET/CT, time-of-flight",
    "aliases": [],
-   "specSource": "Philips GEMINI TF Big Bore product page — https://www.philips.com.tw/healthcare/product/HC882476/gemini-tf-big-bore-petct-petct-system",
+   "specSource": "Model: Philips GEMINI TF Big Bore product page — https://www.philips.com.tw/healthcare/product/HC882476/gemini-tf-big-bore-petct-petct-system. Specifications (checked three times): https://www.documents.philips.com/doclib/enc/6317889/GEMINI_TF_Big_Bore_PET_CT_Product_Specification_Datasheet.pdf",
    "source": "IM-10328",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "18",
+    "bore": "85",
+    "hybrid": "PET/CT",
+    "necrConcentration": "14",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "90",
+    "petSensitivity": "6.6",
+    "scatterFraction": "26",
+    "scintillator": "LYSO",
+    "tof": "Yes",
+    "tofResolution": "495",
+    "transaxialFov": "67.6"
+   },
+   "replaces": {
+    "specSource": "Philips GEMINI TF Big Bore product page — https://www.philips.com.tw/healthcare/product/HC882476/gemini-tf-big-bore-petct-petct-system"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7869,9 +8186,16 @@
    "aliases": [
     "GEMINI TF Ingenuity"
    ],
-   "specSource": "Philips Ingenuity TF PET/CT product page — https://www.usa.philips.com/healthcare/product/HC882456/ingenuity-tf-petct-system/relatedproducts",
+   "specSource": "Model: Philips Ingenuity TF PET/CT product page — https://www.usa.philips.com/healthcare/product/HC882456/ingenuity-tf-petct-system/relatedproducts. Specifications (checked three times): https://www.usa.philips.com/healthcare/product/HC882456/ingenuity-tf-petct-system/relatedproducts",
    "source": "IM-10329",
-   "since": 1
+   "since": 1,
+   "values": {
+    "tof": "Yes",
+    "tofResolution": "540"
+   },
+   "replaces": {
+    "specSource": "Philips Ingenuity TF PET/CT product page — https://www.usa.philips.com/healthcare/product/HC882456/ingenuity-tf-petct-system/relatedproducts"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -7944,9 +8268,20 @@
     "Ingenuity TF Digital PET/CT",
     "Vereos Digital PET/CT"
    ],
-   "specSource": "510(k) Premarket Notification - Vereos PET/CT (K210880) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K210880",
+   "specSource": "Model: 510(k) Premarket Notification - Vereos PET/CT (K210880) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K210880. Specifications (checked three times): https://www.philips.co.uk/c-dam/b2bhc/gb/resource-catalog/landing/brightontender/vereos-petct-product-specification-lr.pdf",
    "source": "IM-10331",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "16.4",
+    "bore": "70",
+    "scintillator": "LYSO",
+    "tof": "Yes",
+    "tofResolution": "310",
+    "transaxialFov": "67.6"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - Vereos PET/CT (K210880) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K210880"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8009,9 +8344,16 @@
    "aliases": [
     "Biograph 40 TruePoint"
    ],
-   "specSource": "510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631",
+   "specSource": "Model: 510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf6/K060631.pdf",
    "source": "IM-10333",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "replaces": {
+    "specSource": "510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8022,9 +8364,16 @@
    "aliases": [
     "Biograph 6 TruePoint"
    ],
-   "specSource": "510(k) Premarket Notification - BIOGRAPH 6 TRUEPOINT (K071068) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071068",
+   "specSource": "Model: 510(k) Premarket Notification - BIOGRAPH 6 TRUEPOINT (K071068) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071068. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf7/K071068.pdf",
    "source": "IM-10334",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - BIOGRAPH 6 TRUEPOINT (K071068) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K071068"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8035,9 +8384,16 @@
    "aliases": [
     "Biograph 64 TruePoint"
    ],
-   "specSource": "510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631",
+   "specSource": "Model: 510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf6/K060631.pdf",
    "source": "IM-10335",
-   "since": 1
+   "since": 1,
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "replaces": {
+    "specSource": "510(k) K060631 - BIOGRAPH 64 AND BIOGRAPH 40 — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K060631"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8046,9 +8402,16 @@
    "model": "Biograph Horizon",
    "notes": "PET/CT",
    "aliases": [],
-   "specSource": "Siemens Biograph Horizon product page — https://siemens-healthineers.com/it/molecular-imaging/pet-ct/biograph-horizon",
+   "specSource": "Model: Siemens Biograph Horizon product page — https://siemens-healthineers.com/it/molecular-imaging/pet-ct/biograph-horizon. Specifications (checked three times): https://siemens-healthineers.com/it/molecular-imaging/pet-ct/biograph-horizon",
    "source": "IM-10336",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "scintillator": "LSO"
+   },
+   "replaces": {
+    "specSource": "Siemens Biograph Horizon product page — https://siemens-healthineers.com/it/molecular-imaging/pet-ct/biograph-horizon"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8068,9 +8431,22 @@
    "model": "Biograph mMR",
    "notes": "PET/MR, 3.0T",
    "aliases": [],
-   "specSource": "Siemens Biograph mMR product page — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/mr-pet-scanner/biograph-mmr",
+   "specSource": "Model: Siemens Biograph mMR product page — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/mr-pet-scanner/biograph-mmr. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/mr-pet-scanner/biograph-mmr",
    "source": "IM-10338",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "25.8",
+    "bore": "60",
+    "necrConcentration": "21.8",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "175",
+    "petSensitivity": "13.2",
+    "scintillator": "LSO",
+    "spatialResolution": "4.4"
+   },
+   "replaces": {
+    "specSource": "Siemens Biograph mMR product page — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/mr-pet-scanner/biograph-mmr"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8079,9 +8455,15 @@
    "model": "Biograph Trinion",
    "notes": "PET/CT. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "Siemens PET/CT product page — https://www.siemens-healthineers.com/en-us/molecular-imaging/pet-ct",
+   "specSource": "Model: Siemens PET/CT product page — https://www.siemens-healthineers.com/en-us/molecular-imaging/pet-ct. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/molecular-imaging/pet-ct/biograph-trinion",
    "source": "IM-10339",
-   "since": 1
+   "since": 1,
+   "values": {
+    "scintillator": "LSO"
+   },
+   "replaces": {
+    "specSource": "Siemens PET/CT product page — https://www.siemens-healthineers.com/en-us/molecular-imaging/pet-ct"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8092,9 +8474,20 @@
    "aliases": [
     "Biograph Vision 450 Edge"
    ],
-   "specSource": "FDA 510(k) K190900 Biograph Vision PET/CT (450 / 450 Edge new models) — https://fda.innolitics.com/device/K190900",
+   "specSource": "Model: FDA 510(k) K190900 Biograph Vision PET/CT (450 / 450 Edge new models) — https://fda.innolitics.com/device/K190900. Specifications (checked three times): https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit; https://www.accessdata.fda.gov/cdrh_docs/pdf19/K190900.pdf",
    "source": "IM-10340",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "20",
+    "bore": "78",
+    "photodetector": "SiPM (digital)",
+    "scintillator": "LSO",
+    "tof": "Yes",
+    "tofResolution": "214"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K190900 Biograph Vision PET/CT (450 / 450 Edge new models) — https://fda.innolitics.com/device/K190900"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8105,9 +8498,19 @@
    "aliases": [
     "Biograph Vision 600 Edge"
    ],
-   "specSource": "Siemens Fit Upgrade to Biograph Vision 600 PET/CT (compares Vision 600 and Vision 450) — https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit",
+   "specSource": "Model: Siemens Fit Upgrade to Biograph Vision 600 PET/CT (compares Vision 600 and Vision 450) — https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit. Specifications (checked three times): https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit",
    "source": "IM-10341",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "26.3",
+    "bore": "78",
+    "scintillator": "LSO",
+    "tof": "Yes",
+    "tofResolution": "214"
+   },
+   "replaces": {
+    "specSource": "Siemens Fit Upgrade to Biograph Vision 600 PET/CT (compares Vision 600 and Vision 450) — https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8116,9 +8519,19 @@
    "model": "Biograph Vision Quadra",
    "notes": "PET/CT, extended axial FOV",
    "aliases": [],
-   "specSource": "510(k) Premarket Notification - Biograph Vision Quadra PET/CT System (K223547) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K223547",
+   "specSource": "Model: 510(k) Premarket Notification - Biograph Vision Quadra PET/CT System (K223547) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K223547. Specifications (checked three times): https://marketing.webassets.siemens-healthineers.com/3df06be092e5de00/6fdc8b779b1b/MI_Biograph_Vision_Quadra_spec_sheet_MI-5055_HOOD05162003139323.pdf; https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223547.pdf",
    "source": "IM-10342",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "106",
+    "bore": "78",
+    "hybrid": "PET/CT",
+    "scintillator": "LSO",
+    "transaxialFov": "70"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification - Biograph Vision Quadra PET/CT System (K223547) — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K223547"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8127,9 +8540,18 @@
    "model": "Biograph Vision.X",
    "notes": "PET/CT, 26.3 cm axial FOV, 178 ps TOF",
    "aliases": [],
-   "specSource": "Siemens Fit Upgrade to Biograph Vision.X PET/CT — https://www.siemens-healthineers.com/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-x-fit",
+   "specSource": "Model: Siemens Fit Upgrade to Biograph Vision.X PET/CT — https://www.siemens-healthineers.com/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-x-fit. Specifications (checked three times): https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-x-fit",
    "source": "IM-10343",
-   "since": 1
+   "since": 1,
+   "values": {
+    "axialFov": "26.3",
+    "bore": "78",
+    "tof": "Yes",
+    "tofResolution": "178"
+   },
+   "replaces": {
+    "specSource": "Siemens Fit Upgrade to Biograph Vision.X PET/CT — https://www.siemens-healthineers.com/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-x-fit"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8138,9 +8560,18 @@
    "model": "c.cam",
    "notes": "SPECT, dedicated cardiac, no CT. Name not yet confirmed on a real unit.",
    "aliases": [],
-   "specSource": "AccessGUDID - c.cam Imaging System — https://accessgudid.nlm.nih.gov/devices/04056869001272",
+   "specSource": "Model: AccessGUDID - c.cam Imaging System — https://accessgudid.nlm.nih.gov/devices/04056869001272. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/c.cam_Operating_Instructions_SAPEDM_c.cam-Operating-Instructions-_EN_10909590.03.pdf",
    "source": "IM-10295",
-   "since": 1
+   "since": 1,
+   "values": {
+    "cameraType": "Cardiac",
+    "headGeometry": "Fixed 90°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "AccessGUDID - c.cam Imaging System — https://accessgudid.nlm.nih.gov/devices/04056869001272"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8151,9 +8582,18 @@
    "aliases": [
     "e.cam Signature Series"
    ],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf; Nuclear Medicine/Manufacturer Documentation/Siemens/Ecam.pdf",
    "source": "IM-10296",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 15.9; 25.4",
+    "ctOption": "None",
+    "fov": "53.3 x 38.7",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8162,9 +8602,22 @@
    "model": "Symbia E",
    "notes": "SPECT, single or dual head, no CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia_ES_Specs_JVv5_01012009_26849324_4.pdf; Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
    "source": "IM-10297",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8173,9 +8626,20 @@
    "model": "Symbia Evo",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf; https://fda.innolitics.com/device/K142006; https://www.siemens-healthineers.com/en-us/molecular-imaging/spect-ct-scanners/symbia-evo",
    "source": "IM-10298",
-   "since": 1
+   "since": 1,
+   "values": {
+    "ctOption": "None",
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8184,9 +8648,24 @@
    "model": "Symbia Evo Excel",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/symbia_evo_excel_spec.sheet_updated_9_2_16pdf-03487895.pdf; Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf; https://fda.innolitics.com/device/K142006",
    "source": "IM-10299",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8195,9 +8674,20 @@
    "model": "Symbia Intevo",
    "notes": "SPECT/CT, dual head, diagnostic CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf; https://fda.innolitics.com/device/K142006; https://www.siemens-healthineers.com/en-us/molecular-imaging/xspect/symbia-intevo",
    "source": "IM-10300",
-   "since": 1
+   "since": 1,
+   "values": {
+    "ctOption": "Diagnostic CT",
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8206,9 +8696,16 @@
    "model": "Symbia Intevo Bold",
    "notes": "SPECT/CT, dual head, 16/32-slice CT",
    "aliases": [],
-   "specSource": "Siemens Healthineers - Symbia Intevo Bold — https://www.siemens-healthineers.com/at/molecular-imaging/spect-ct-scanners/symbia-intevo-bold",
+   "specSource": "Model: Siemens Healthineers - Symbia Intevo Bold — https://www.siemens-healthineers.com/at/molecular-imaging/spect-ct-scanners/symbia-intevo-bold. Specifications (checked three times): https://www.siemens-healthineers.com/at/molecular-imaging/spect-ct-scanners/symbia-intevo-bold",
    "source": "IM-10301",
-   "since": 1
+   "since": 1,
+   "values": {
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers - Symbia Intevo Bold — https://www.siemens-healthineers.com/at/molecular-imaging/spect-ct-scanners/symbia-intevo-bold"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8217,9 +8714,17 @@
    "model": "Symbia Intevo Excel",
    "notes": "SPECT/CT, dual head, non-diagnostic CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
    "source": "IM-10302",
-   "since": 1
+   "since": 1,
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8230,9 +8735,16 @@
    "aliases": [
     "Symbia Prospecta"
    ],
-   "specSource": "Siemens Healthineers - Symbia Pro.specta fully integrated SPECT/CT — https://marketing.webassets.siemens-healthineers.com/2e7df412d17ec164/60ec130cf100/siemens-healthineers_mi_symbia_pro.specta_fully_integrated_spect_ct.pdf",
+   "specSource": "Model: Siemens Healthineers - Symbia Pro.specta fully integrated SPECT/CT — https://marketing.webassets.siemens-healthineers.com/2e7df412d17ec164/60ec130cf100/siemens-healthineers_mi_symbia_pro.specta_fully_integrated_spect_ct.pdf. Specifications (checked three times): https://www.siemens-healthineers.com/en-in/molecular-imaging/spect-ct-scanners/symbia-prospecta",
    "source": "IM-10303",
-   "since": 1
+   "since": 1,
+   "values": {
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers - Symbia Pro.specta fully integrated SPECT/CT — https://marketing.webassets.siemens-healthineers.com/2e7df412d17ec164/60ec130cf100/siemens-healthineers_mi_symbia_pro.specta_fully_integrated_spect_ct.pdf"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8241,9 +8753,24 @@
    "model": "Symbia S",
    "notes": "SPECT, dual head, no CT",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia_ES_Specs_JVv5_01012009_26849324_4.pdf; Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf; https://fda.innolitics.com/device/K142006",
    "source": "IM-10304",
-   "since": 1
+   "since": 1,
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Nuclear Medicine",
@@ -8252,9 +8779,17 @@
    "model": "Symbia T",
    "notes": "SPECT/CT, dual head",
    "aliases": [],
-   "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006",
+   "specSource": "Model: FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006. Specifications (checked three times): Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
    "source": "IM-10305",
-   "since": 1
+   "since": 1,
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K142006 - Symbia 6.0 (Siemens) — https://fda.innolitics.com/device/K142006"
+   }
   },
   {
    "modality": "Ultrasound",

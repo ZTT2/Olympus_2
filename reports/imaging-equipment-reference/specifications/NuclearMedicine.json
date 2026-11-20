@@ -1,0 +1,673 @@
+{
+ "models": {
+  "GE HealthCare|Aurora": {
+   "values": {
+    "cameraType": "General purpose",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://store.gehealthcare.com/en-gb/products/molecular-imaging/aurora"
+   ]
+  },
+  "GE HealthCare|Discovery 600": {
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "68",
+    "petSensitivity": "8.2",
+    "resolution10": "6.2",
+    "spatialResolution": "5.5"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF",
+    "PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF"
+   ]
+  },
+  "GE HealthCare|Discovery 610": {
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "68",
+    "petSensitivity": "8.9",
+    "resolution10": "6.2",
+    "spatialResolution": "5.5"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF"
+   ]
+  },
+  "GE HealthCare|Discovery 690": {
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "petSensitivity": "6.3",
+    "resolution10": "6.1",
+    "spatialResolution": "5.4"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF",
+    "PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF"
+   ]
+  },
+  "GE HealthCare|Discovery 710": {
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "petSensitivity": "6.75",
+    "resolution10": "6.1",
+    "spatialResolution": "5.4"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF"
+   ]
+  },
+  "GE HealthCare|Discovery IQ": {
+   "values": {
+    "hybrid": "PET/CT"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf14/K141477.pdf"
+   ]
+  },
+  "GE HealthCare|Discovery MI": {
+   "values": {
+    "axialResolution": "6.0",
+    "nemaEdition": "NU 2-2012",
+    "resolution10": "5.61",
+    "scatterFraction": "45",
+    "spatialResolution": "4.84"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery MI NEMA Test Procedures_UM_5737546-1EN_4.pdf"
+   ]
+  },
+  "GE HealthCare|Discovery MI DR": {
+   "values": {
+    "axialFov": "15.7",
+    "hybrid": "PET/CT",
+    "necrConcentration": "29.5",
+    "nemaEdition": "NU 2-2012; F18 NIST 2008",
+    "peakNecr": "130",
+    "petSensitivity": "7.5",
+    "photodetector": "PMT",
+    "scatterFraction": "37",
+    "scintillator": "LBS",
+    "tof": "Yes",
+    "tofResolution": "560",
+    "transaxialFov": "70"
+   },
+   "sources": [
+    "https://cdn11.bigcommerce.com/s-mu3378plsq/content/pdf/GE_MIDR.pdf"
+   ]
+  },
+  "GE HealthCare|Discovery MI Gen 2": {
+   "values": {
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2018",
+    "photodetector": "SiPM (digital)",
+    "scatterFraction": "41",
+    "scintillator": "LBS",
+    "tof": "Yes",
+    "tofResolution": "385",
+    "transaxialFov": "70"
+   },
+   "sources": [
+    "https://cdn11.bigcommerce.com/s-mu3378plsq/content/pdf/S9125CW.pdf"
+   ]
+  },
+  "GE HealthCare|Discovery NM 530c": {
+   "values": {
+    "crystal": "CZT"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/gehc/us/images/products/goldseal-nuclear-medicine/redesign/sell-sheet-goldseal-discovery-nm-530c-uscan-jb02110xu.pdf?rev=-1"
+   ]
+  },
+  "GE HealthCare|Discovery NM 630": {
+   "values": {
+    "cameraType": "General purpose",
+    "crystal": "NaI(Tl)",
+    "crystalThickness": "9.5",
+    "energyRange": "40-620",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine"
+   ]
+  },
+  "GE HealthCare|Discovery NM/CT 670": {
+   "values": {
+    "cameraType": "General purpose",
+    "crystal": "NaI(Tl)",
+    "crystalThickness": "9.5",
+    "heads": "2"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/goldseal-systems/nuclear-medicine"
+   ]
+  },
+  "GE HealthCare|Discovery NM/CT 670 CZT": {
+   "values": {
+    "crystal": "CZT",
+    "fov": "39 × 51",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf15/K153402.pdf",
+    "https://www.gehealthcare.com/zh-cn/products/molecular-imaging/nuclear-medicine/discovery-nm-ct-670-czt"
+   ]
+  },
+  "GE HealthCare|Discovery NM/CT 670 ES": {
+   "values": {
+    "cameraType": "General purpose"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/349cb2b11ff043d7a8c7ea4d2cca150f.pdf?la=en-us"
+   ]
+  },
+  "GE HealthCare|Infinia": {
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2"
+   },
+   "sources": [
+    "https://fda.innolitics.com/device/K052434"
+   ]
+  },
+  "GE HealthCare|Infinia Hawkeye 4": {
+   "values": {
+    "cameraType": "General purpose",
+    "crystalThickness": "9.5",
+    "fov": "54 × 40",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-in/products/goldseal-refurbished-systems/goldseal-nuclear-medicine/goldseal-infinia-hawkeye-4"
+   ]
+  },
+  "GE HealthCare|MyoSPECT": {
+   "values": {
+    "crystal": "CZT",
+    "energyRange": "60-200",
+    "energyResolution": "6.2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212004.pdf"
+   ]
+  },
+  "GE HealthCare|MyoSPECT ES": {
+   "values": {
+    "crystal": "CZT",
+    "energyRange": "60-200",
+    "energyResolution": "6.2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf21/K212004.pdf"
+   ]
+  },
+  "GE HealthCare|NM 830": {
+   "values": {
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-us/products/molecular-imaging/nuclear-medicine/nm-830"
+   ]
+  },
+  "GE HealthCare|NM/CT 870 CZT": {
+   "values": {
+    "crystal": "CZT"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en-in/products/molecular-imaging/nuclear-medicine/nm-ct-870-czt"
+   ]
+  },
+  "GE HealthCare|Omni Legend": {
+   "values": {
+    "axialResolution": "5.28",
+    "bore": "70",
+    "nemaEdition": "NU 2-2018",
+    "photodetector": "SiPM (digital)",
+    "resolution10": "5.61",
+    "scatterFraction": "38.5",
+    "scintillator": "BGO",
+    "spatialResolution": "4.84"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Omni Legend NEMA NU 2-2018 Test Procedures_UM_5884780-1EN_4.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K221932.pdf"
+   ]
+  },
+  "GE HealthCare|Optima NM/CT 640": {
+   "values": {
+    "crystal": "NaI(Tl)"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/GE/GE NM 600 Series Quality Control Operation Guide.pdf"
+   ]
+  },
+  "GE HealthCare|Optima PET/CT 560": {
+   "values": {
+    "axialResolution": "6.2",
+    "hybrid": "PET/CT",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "49",
+    "petSensitivity": "5.85",
+    "resolution10": "6.2",
+    "scatterFraction": "42",
+    "spatialResolution": "5.5"
+   },
+   "sources": [
+    "PET/Manufacturer Documentation/GE/Discovery PET-CT 600 Series NEMA Test Procedures_UM_5401809-1EN_4.PDF",
+    "PET/Manufacturer Documentation/GE/Discovery PET_CT 600 Series  Release Notes_UM_5401737-1en_6.PDF"
+   ]
+  },
+  "GE HealthCare|SIGNA PET/MR": {
+   "values": {
+    "hybrid": "PET/MR",
+    "petSensitivity": "21",
+    "photodetector": "SiPM (digital)"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/55579d08c9894b4cb6ef53f9081cf6fe.pdf"
+   ]
+  },
+  "GE HealthCare|StarGuide": {
+   "values": {
+    "crystal": "CZT",
+    "crystalThickness": "7.25",
+    "energyRange": "up to 270",
+    "energyResolution": "5.9"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/jssmedia/gehc/us/files/products/molecular-resonance-imaging/starguide/starguide_510k-us_brochure_mi__glob_jb16057xx.pdf?rev=-1"
+   ]
+  },
+  "GE HealthCare|Ventri": {
+   "values": {
+    "crystal": "NaI(Tl)",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf5/K051855.pdf"
+   ]
+  },
+  "Philips|Allegro": {
+   "values": {
+    "axialFov": "18",
+    "hybrid": "PET only",
+    "necrConcentration": "9.25",
+    "nemaEdition": "NU 2-2001; 410–665 keV",
+    "peakNecr": "30",
+    "petSensitivity": "4.36",
+    "scatterFraction": "40",
+    "scintillator": "GSO"
+   },
+   "sources": [
+    "https://jnm.snmjournals.org/content/45/6/1040"
+   ]
+  },
+  "Philips|BrightView": {
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 54",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20170523/e1f4adfa142c464c82a2a77c0162204b.pdf"
+   ]
+  },
+  "Philips|BrightView X": {
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 53.9",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20170523/0f7f7c74320a4494a136a77c0157661e.pdf"
+   ]
+  },
+  "Philips|BrightView XCT": {
+   "values": {
+    "crystalThickness": "9.5; 19.1",
+    "ctOption": "Low-dose CT",
+    "diffUniformity": "2.0",
+    "energyRange": "56–920",
+    "fov": "40.6 × 53.9",
+    "headGeometry": "Variable 90–180°",
+    "nemaEdition": "NEMA NU 1-2001, 20% energy window",
+    "spect": "Yes",
+    "uniformityUfov": "2.5"
+   },
+   "sources": [
+    "https://www.documents.philips.com/assets/20170523/0f7f7c74320a4494a136a77c0157661e.pdf",
+    "https://www.documents.philips.com/assets/20170523/b083ae487c244949b1f5a77c0157621b.pdf"
+   ]
+  },
+  "Philips|Forte": {
+   "values": {
+    "crystalThickness": "15.9",
+    "fov": "38.1 × 50.8"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf6/K062298.pdf"
+   ]
+  },
+  "Philips|GEMINI TF Big Bore": {
+   "values": {
+    "axialFov": "18",
+    "bore": "85",
+    "hybrid": "PET/CT",
+    "necrConcentration": "14",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "90",
+    "petSensitivity": "6.6",
+    "scatterFraction": "26",
+    "scintillator": "LYSO",
+    "tof": "Yes",
+    "tofResolution": "495",
+    "transaxialFov": "67.6"
+   },
+   "sources": [
+    "https://www.documents.philips.com/doclib/enc/6317889/GEMINI_TF_Big_Bore_PET_CT_Product_Specification_Datasheet.pdf"
+   ]
+  },
+  "Philips|Ingenuity TF PET/CT": {
+   "values": {
+    "tof": "Yes",
+    "tofResolution": "540"
+   },
+   "sources": [
+    "https://www.usa.philips.com/healthcare/product/HC882456/ingenuity-tf-petct-system/relatedproducts"
+   ]
+  },
+  "Philips|Vereos PET/CT": {
+   "values": {
+    "axialFov": "16.4",
+    "bore": "70",
+    "scintillator": "LYSO",
+    "tof": "Yes",
+    "tofResolution": "310",
+    "transaxialFov": "67.6"
+   },
+   "sources": [
+    "https://www.philips.co.uk/c-dam/b2bhc/gb/resource-catalog/landing/brightontender/vereos-petct-product-specification-lr.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph 40": {
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf6/K060631.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph 6": {
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf7/K071068.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph 64": {
+   "values": {
+    "hybrid": "PET/CT",
+    "scintillator": "LSO"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf6/K060631.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph Horizon": {
+   "values": {
+    "bore": "70",
+    "scintillator": "LSO"
+   },
+   "sources": [
+    "https://siemens-healthineers.com/it/molecular-imaging/pet-ct/biograph-horizon"
+   ]
+  },
+  "Siemens Healthineers|Biograph Trinion": {
+   "values": {
+    "scintillator": "LSO"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/molecular-imaging/pet-ct/biograph-trinion"
+   ]
+  },
+  "Siemens Healthineers|Biograph Vision 450": {
+   "values": {
+    "axialFov": "20",
+    "bore": "78",
+    "photodetector": "SiPM (digital)",
+    "scintillator": "LSO",
+    "tof": "Yes",
+    "tofResolution": "214"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf19/K190900.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph Vision 600": {
+   "values": {
+    "axialFov": "26.3",
+    "bore": "78",
+    "scintillator": "LSO",
+    "tof": "Yes",
+    "tofResolution": "214"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-600-fit"
+   ]
+  },
+  "Siemens Healthineers|Biograph Vision Quadra": {
+   "values": {
+    "axialFov": "106",
+    "bore": "78",
+    "hybrid": "PET/CT",
+    "scintillator": "LSO",
+    "transaxialFov": "70"
+   },
+   "sources": [
+    "https://marketing.webassets.siemens-healthineers.com/3df06be092e5de00/6fdc8b779b1b/MI_Biograph_Vision_Quadra_spec_sheet_MI-5055_HOOD05162003139323.pdf",
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf22/K223547.pdf"
+   ]
+  },
+  "Siemens Healthineers|Biograph Vision.X": {
+   "values": {
+    "axialFov": "26.3",
+    "bore": "78",
+    "tof": "Yes",
+    "tofResolution": "178"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-in/molecular-imaging/options-and-upgrades/biograph-vision-fit-upgrades/biograph-vision-x-fit"
+   ]
+  },
+  "Siemens Healthineers|Biograph mMR": {
+   "values": {
+    "axialFov": "25.8",
+    "bore": "60",
+    "necrConcentration": "21.8",
+    "nemaEdition": "NU 2-2007",
+    "peakNecr": "175",
+    "petSensitivity": "13.2",
+    "scintillator": "LSO",
+    "spatialResolution": "4.4"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/mr-pet-scanner/biograph-mmr"
+   ]
+  },
+  "Siemens Healthineers|Symbia E": {
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia_ES_Specs_JVv5_01012009_26849324_4.pdf",
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf"
+   ]
+  },
+  "Siemens Healthineers|Symbia Evo": {
+   "values": {
+    "ctOption": "None",
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
+    "https://fda.innolitics.com/device/K142006",
+    "https://www.siemens-healthineers.com/en-us/molecular-imaging/spect-ct-scanners/symbia-evo"
+   ]
+  },
+  "Siemens Healthineers|Symbia Evo Excel": {
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/symbia_evo_excel_spec.sheet_updated_9_2_16pdf-03487895.pdf",
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
+    "https://fda.innolitics.com/device/K142006"
+   ]
+  },
+  "Siemens Healthineers|Symbia Intevo": {
+   "values": {
+    "ctOption": "Diagnostic CT",
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
+    "https://fda.innolitics.com/device/K142006",
+    "https://www.siemens-healthineers.com/en-us/molecular-imaging/xspect/symbia-intevo"
+   ]
+  },
+  "Siemens Healthineers|Symbia Intevo Bold": {
+   "values": {
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/at/molecular-imaging/spect-ct-scanners/symbia-intevo-bold"
+   ]
+  },
+  "Siemens Healthineers|Symbia Intevo Excel": {
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf"
+   ]
+  },
+  "Siemens Healthineers|Symbia Pro.specta": {
+   "values": {
+    "energyRange": "35-588",
+    "fov": "53.3 x 38.7"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-in/molecular-imaging/spect-ct-scanners/symbia-prospecta"
+   ]
+  },
+  "Siemens Healthineers|Symbia S": {
+   "values": {
+    "crystalThickness": "9.5; 15.9",
+    "ctOption": "None",
+    "diffUniformity": "2.7",
+    "fov": "53.3 x 38.7",
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "nemaEdition": "NU 1-2007",
+    "spect": "Yes",
+    "uniformityCfov": "2.9",
+    "uniformityUfov": "3.7"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia_ES_Specs_JVv5_01012009_26849324_4.pdf",
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
+    "https://fda.innolitics.com/device/K142006"
+   ]
+  },
+  "Siemens Healthineers|Symbia T": {
+   "values": {
+    "headGeometry": "Variable 90–180°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf"
+   ]
+  },
+  "Siemens Healthineers|c.cam": {
+   "values": {
+    "cameraType": "Cardiac",
+    "headGeometry": "Fixed 90°",
+    "heads": "2",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/c.cam_Operating_Instructions_SAPEDM_c.cam-Operating-Instructions-_EN_10909590.03.pdf"
+   ]
+  },
+  "Siemens Healthineers|e.cam": {
+   "values": {
+    "crystalThickness": "9.5; 15.9; 25.4",
+    "ctOption": "None",
+    "fov": "53.3 x 38.7",
+    "spect": "Yes"
+   },
+   "sources": [
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Symbia-Intevo-Series-Operator-Manual_EN_11294807.02 VB21.pdf",
+    "Nuclear Medicine/Manufacturer Documentation/Siemens/Ecam.pdf"
+   ]
+  }
+ }
+}
