@@ -1,0 +1,329 @@
+{
+ "models": {
+  "Canon Medical Systems|Vantage Galan 3T": {
+   "values": {
+    "bore": "71",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "45; 33",
+    "slewRate": "200; 200"
+   },
+   "sources": [
+    "https://us.medical.canon/download/vantage-galan-3t-brochure"
+   ]
+  },
+  "Canon Medical Systems|Vantage Orian": {
+   "values": {
+    "bore": "71"
+   },
+   "sources": [
+    "https://us.medical.canon/products/magnetic-resonance/vantage-orian-15t/high-productivity"
+   ]
+  },
+  "Canon Medical Systems|Vantage Titan 1.5T": {
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K170412.pdf"
+   ]
+  },
+  "Canon Medical Systems|Vantage Titan 3T": {
+   "values": {
+    "fieldStrength": "3"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf17/K172878.pdf"
+   ]
+  },
+  "GE HealthCare|Discovery MR750w": {
+   "values": {
+    "fieldStrength": "3",
+    "magnetType": "Superconducting",
+    "maxFov": "50"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/media/cd2e06174dbe4a2db5f77fe8cb433b10.pdf"
+   ]
+  },
+  "GE HealthCare|Optima MR450w": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "maxFov": "50"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/-/media/f2f9f4c0931543ffa8b46f1a826ed64e.pdf"
+   ]
+  },
+  "GE HealthCare|SIGNA Architect": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3",
+    "gradientAmplitude": "44",
+    "rxChannels": "128",
+    "slewRate": "200",
+    "tableLimit": "227"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/3t-mri-scanners/signa-architect-wide-bore-mri-scanner",
+    "https://latam.gehealthcare.com/content/dam/gehc/global/support/site-planning/documents/SIGNA-Architect-Preinstallation-Manual-PIM-5670003-15-ds-en.pdf"
+   ]
+  },
+  "GE HealthCare|SIGNA Artist": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "fringeAxial": "4.0",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.5",
+    "gradientAmplitude": "44",
+    "maxFov": "55",
+    "rxChannels": "64; 96; 128",
+    "slewRate": "200",
+    "tableLimit": "227"
+   },
+   "sources": [
+    "https://landing1.gehealthcare.com/rs/005-SHS-767/images/Artist_Datasheet.pdf"
+   ]
+  },
+  "GE HealthCare|SIGNA Explorer": {
+   "values": {
+    "bore": "60",
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/1-5t-mri-scanners/signa-explorer-mri-scanner"
+   ]
+  },
+  "GE HealthCare|SIGNA Hero": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3.0"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-names-new-3t-mri-system-for-healthcare-heroes"
+   ]
+  },
+  "GE HealthCare|SIGNA MAGNUS": {
+   "values": {
+    "fieldStrength": "3.0",
+    "geometry": "Head-only",
+    "gradientAmplitude": "300",
+    "slewRate": "750"
+   },
+   "sources": [
+    "https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-receives-fda-clearance-for-head-only-signa-magnus-3-0t-mri-system"
+   ]
+  },
+  "GE HealthCare|SIGNA Premier": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3.0",
+    "fringeAxial": "5.2",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.8",
+    "gradientAmplitude": "80",
+    "magnetType": "Superconducting",
+    "maxFov": "50",
+    "slewRate": "200",
+    "tableLimit": "250"
+   },
+   "sources": [
+    "https://nyspi.org:443/sites/default/files/inline-files/SIGNA%20Premier_Spec%20Sheet_FDA%20Cleared_Final%20071717.pdf"
+   ]
+  },
+  "GE HealthCare|SIGNA Voyager": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "magnetType": "Superconducting"
+   },
+   "sources": [
+    "https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192426.pdf"
+   ]
+  },
+  "Philips|MR 7700": {
+   "values": {
+    "gradientAmplitude": "65",
+    "slewRate": "220"
+   },
+   "sources": [
+    "https://www.philips.co.in/healthcare/product/HCNMRF429"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Aera": {
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33; 45",
+    "rxChannels": "24; 48; 64",
+    "slewRate": "125; 200"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-aera"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Altea": {
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33",
+    "rxChannels": "32",
+    "slewRate": "125"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-altea"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Amira": {
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33",
+    "slewRate": "125"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-amira"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Avanto Fit": {
+   "values": {
+    "bore": "60",
+    "fieldStrength": "1.5",
+    "fringeAxial": "4.0",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.5",
+    "gradientAmplitude": "45",
+    "heliumVolume": "1600",
+    "homogeneity": "0.8 ppm Vrms typical over 50 cm DSV",
+    "magnetType": "Superconducting",
+    "maxFov": "50",
+    "rxChannels": "48",
+    "slewRate": "200",
+    "tableLimit": "200"
+   },
+   "sources": [
+    "https://wiki.jlab.org/klproject/images/c/c8/MAGNETOM_Avanto-fit_data_sheet_E11C-min.pdf"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Cima.X": {
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "200",
+    "maxFov": "55",
+    "rxChannels": "64; 128",
+    "slewRate": "200"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/3t-mri-scanner/magnetom-cima-x"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Espree": {
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/latam/refurbished-systems-medical-imaging-and-therapy/magnetic-resonance-ecoline/magnetom-espree-eco"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Flow.Ace": {
+   "values": {
+    "bore": "60",
+    "cryogen": "Sealed low-helium",
+    "fieldStrength": "1.5",
+    "heliumVolume": "0.7"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/press-room/press-releases/magnetom-flow-ace-fda-clearance"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Free.Max": {
+   "values": {
+    "bore": "80",
+    "fieldStrength": "0.55"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/radiotherapy/mri-for-rt/magnetom-free-max-rt"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Free.XL": {
+   "values": {
+    "fieldStrength": "0.55",
+    "heliumVolume": "0.7"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/high-v-mri/magnetom-free-xl"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Lumina": {
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "36",
+    "slewRate": "200"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/3t-mri-scanner/magnetom-lumina"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Prisma": {
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "80",
+    "homogeneity": "1.1 ppm typical over 50 cm DSV",
+    "maxFov": "50",
+    "rxChannels": "48; 64",
+    "slewRate": "200"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/it/magnetic-resonance-imaging/3t-mri-scanner/magnetom-prisma"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Sempra": {
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/magnetic-resonance-imaging/0-35-to-1-5t-mri-scanner/magnetom-sempra"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Sola": {
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-sola"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Terra.X": {
+   "values": {
+    "fieldStrength": "7",
+    "gradientAmplitude": "135; 80",
+    "slewRate": "250; 200",
+    "txChannels": "8"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/magnetic-resonance-imaging/7t-mri-scanner/magnetom-terra",
+    "https://www.siemens-healthineers.com/en-ca/magnetic-resonance-imaging/7t-mri-scanner/magnetom-terra-x"
+   ]
+  },
+  "Siemens Healthineers|MAGNETOM Viato.Mobile": {
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "sources": [
+    "https://www.siemens-healthineers.com/magnetic-resonance-imaging/0-35-to-1-5t-mri-scanner/magnetom-viato-mobile"
+   ]
+  }
+ }
+}

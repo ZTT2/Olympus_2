@@ -1,5 +1,5 @@
 {
- "version": 6,
+ "version": 7,
  "source": "reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx",
  "models": [
   {
@@ -5868,9 +5868,19 @@
    "model": "Vantage Galan 3T",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/",
+   "specSource": "Model: Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/. Specifications (checked three times): https://us.medical.canon/download/vantage-galan-3t-brochure",
    "source": "IM-00302",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "71",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "45; 33",
+    "slewRate": "200; 200"
+   },
+   "replaces": {
+    "specSource": "Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/"
+   }
   },
   {
    "modality": "MRI",
@@ -5879,9 +5889,15 @@
    "model": "Vantage Orian",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/",
+   "specSource": "Model: Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/. Specifications (checked three times): https://us.medical.canon/products/magnetic-resonance/vantage-orian-15t/high-productivity",
    "source": "IM-00303",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "71"
+   },
+   "replaces": {
+    "specSource": "Canon MRI product portfolio — https://global.medical.canon/products/magnetic-resonance-imaging/"
+   }
   },
   {
    "modality": "MRI",
@@ -5893,9 +5909,15 @@
     "MRT-1510",
     "Toshiba Vantage Titan"
    ],
-   "specSource": "510(k) Premarket Notification: Vantage Titan 1.5T, MRT-1510, M-Power GX, Toshibamedical Systems Corporation — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K170412",
+   "specSource": "Model: 510(k) Premarket Notification: Vantage Titan 1.5T, MRT-1510, M-Power GX, Toshibamedical Systems Corporation — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K170412. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf17/K170412.pdf",
    "source": "IM-10136",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "510(k) Premarket Notification: Vantage Titan 1.5T, MRT-1510, M-Power GX, Toshibamedical Systems Corporation — https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K170412"
+   }
   },
   {
    "modality": "MRI",
@@ -5907,9 +5929,15 @@
     "MRT-3010",
     "Toshiba Vantage Titan 3T"
    ],
-   "specSource": "FDA 510(k) K172878 - Vantage Titan 3T, MRT-3010/A7 — https://www.accessdata.fda.gov/cdrh_docs/pdf17/K172878.pdf",
+   "specSource": "Model: FDA 510(k) K172878 - Vantage Titan 3T, MRT-3010/A7 — https://www.accessdata.fda.gov/cdrh_docs/pdf17/K172878.pdf. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf17/K172878.pdf",
    "source": "IM-10137",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "3"
+   },
+   "replaces": {
+    "specSource": "FDA 510(k) K172878 - Vantage Titan 3T, MRT-3010/A7 — https://www.accessdata.fda.gov/cdrh_docs/pdf17/K172878.pdf"
+   }
   },
   {
    "modality": "MRI",
@@ -6089,9 +6117,17 @@
    "model": "Discovery MR750w",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/-/media/cd2e06174dbe4a2db5f77fe8cb433b10.pdf",
    "source": "IM-00325",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "3",
+    "magnetType": "Superconducting",
+    "maxFov": "50"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6122,9 +6158,17 @@
    "model": "Optima MR450w",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/-/media/f2f9f4c0931543ffa8b46f1a826ed64e.pdf",
    "source": "IM-00328",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "maxFov": "50"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6144,9 +6188,20 @@
    "model": "SIGNA Architect",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/3t-mri-scanners/signa-architect-wide-bore-mri-scanner; https://latam.gehealthcare.com/content/dam/gehc/global/support/site-planning/documents/SIGNA-Architect-Preinstallation-Manual-PIM-5670003-15-ds-en.pdf",
    "source": "IM-00330",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3",
+    "gradientAmplitude": "44",
+    "rxChannels": "128",
+    "slewRate": "200",
+    "tableLimit": "227"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6155,9 +6210,24 @@
    "model": "SIGNA Artist",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://landing1.gehealthcare.com/rs/005-SHS-767/images/Artist_Datasheet.pdf",
    "source": "IM-00331",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "fringeAxial": "4.0",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.5",
+    "gradientAmplitude": "44",
+    "maxFov": "55",
+    "rxChannels": "64; 96; 128",
+    "slewRate": "200",
+    "tableLimit": "227"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6236,9 +6306,16 @@
    "model": "SIGNA Explorer",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/1-5t-mri-scanners/signa-explorer-mri-scanner",
    "source": "IM-00337",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6291,9 +6368,16 @@
    "model": "SIGNA Hero",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-names-new-3t-mri-system-for-healthcare-heroes",
    "source": "IM-00340",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3.0"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6335,9 +6419,18 @@
    "model": "SIGNA MAGNUS",
    "notes": "MRI (dedicated head)",
    "aliases": [],
-   "specSource": "GE MRI product portfolio — https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI product portfolio — https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging. Specifications (checked three times): https://www.gehealthcare.com/en/about/newsroom/press-releases/ge-healthcare-receives-fda-clearance-for-head-only-signa-magnus-3-0t-mri-system",
    "source": "IM-00343",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "3.0",
+    "geometry": "Head-only",
+    "gradientAmplitude": "300",
+    "slewRate": "750"
+   },
+   "replaces": {
+    "specSource": "GE MRI product portfolio — https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6390,9 +6483,24 @@
    "model": "SIGNA Premier",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://nyspi.org:443/sites/default/files/inline-files/SIGNA%20Premier_Spec%20Sheet_FDA%20Cleared_Final%20071717.pdf",
    "source": "IM-00348",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "3.0",
+    "fringeAxial": "5.2",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.8",
+    "gradientAmplitude": "80",
+    "magnetType": "Superconducting",
+    "maxFov": "50",
+    "slewRate": "200",
+    "tableLimit": "250"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6471,9 +6579,17 @@
    "model": "SIGNA Voyager",
    "notes": "MRI (general)",
    "aliases": [],
-   "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging",
+   "specSource": "Model: GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging. Specifications (checked three times): https://www.accessdata.fda.gov/cdrh_docs/pdf19/K192426.pdf",
    "source": "IM-00357",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5",
+    "magnetType": "Superconducting"
+   },
+   "replaces": {
+    "specSource": "GE MRI DICOM conformance statements — https://www.gehealthcare.com/en/products/interoperability/dicom-conformance-statements/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6651,9 +6767,16 @@
    "model": "MR 7700",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Philips MRI imaging systems — https://acc.usa.philips.com/healthcare/solutions/magnetic-resonance/imaging-systems",
+   "specSource": "Model: Philips MRI imaging systems — https://acc.usa.philips.com/healthcare/solutions/magnetic-resonance/imaging-systems. Specifications (checked three times): https://www.philips.co.in/healthcare/product/HCNMRF429",
    "source": "IM-00375",
-   "since": 1
+   "since": 1,
+   "values": {
+    "gradientAmplitude": "65",
+    "slewRate": "220"
+   },
+   "replaces": {
+    "specSource": "Philips MRI imaging systems — https://acc.usa.philips.com/healthcare/solutions/magnetic-resonance/imaging-systems"
+   }
   },
   {
    "modality": "MRI",
@@ -6684,9 +6807,20 @@
    "model": "MAGNETOM Aera",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-aera",
    "source": "IM-00376",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33; 45",
+    "rxChannels": "24; 48; 64",
+    "slewRate": "125; 200"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6695,9 +6829,20 @@
    "model": "MAGNETOM Altea",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-altea",
    "source": "IM-00377",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33",
+    "rxChannels": "32",
+    "slewRate": "125"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6706,9 +6851,19 @@
    "model": "MAGNETOM Amira",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-amira",
    "source": "IM-00378",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "1.5",
+    "gradientAmplitude": "33",
+    "slewRate": "125"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6730,9 +6885,27 @@
    "aliases": [
     "MAGNETOM Avantofit"
    ],
-   "specSource": "Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems",
+   "specSource": "Model: Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems. Specifications (checked three times): https://wiki.jlab.org/klproject/images/c/c8/MAGNETOM_Avanto-fit_data_sheet_E11C-min.pdf",
    "source": "IM-10153",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "fieldStrength": "1.5",
+    "fringeAxial": "4.0",
+    "fringeContour": "0.5 mT (5 G)",
+    "fringeField": "2.5",
+    "gradientAmplitude": "45",
+    "heliumVolume": "1600",
+    "homogeneity": "0.8 ppm Vrms typical over 50 cm DSV",
+    "magnetType": "Superconducting",
+    "maxFov": "50",
+    "rxChannels": "48",
+    "slewRate": "200",
+    "tableLimit": "200"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems"
+   }
   },
   {
    "modality": "MRI",
@@ -6741,9 +6914,21 @@
    "model": "MAGNETOM Cima.X",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/3t-mri-scanner/magnetom-cima-x",
    "source": "IM-00379",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "200",
+    "maxFov": "55",
+    "rxChannels": "64; 128",
+    "slewRate": "200"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6752,9 +6937,16 @@
    "model": "MAGNETOM Espree",
    "notes": "MRI 1.5T",
    "aliases": [],
-   "specSource": "Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems",
+   "specSource": "Model: Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems. Specifications (checked three times): https://www.siemens-healthineers.com/latam/refurbished-systems-medical-imaging-and-therapy/magnetic-resonance-ecoline/magnetom-espree-eco",
    "source": "IM-10154",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers MRI DICOM conformance statements - 1.5T systems — https://www.siemens-healthineers.com/en-au/services/it-standards/dicom-conformance-statements-magnetic-resonance/1-5t-systems"
+   }
   },
   {
    "modality": "MRI",
@@ -6774,9 +6966,18 @@
    "model": "MAGNETOM Flow.Ace",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/press-room/press-releases/magnetom-flow-ace-fda-clearance",
    "source": "IM-00380",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "cryogen": "Sealed low-helium",
+    "fieldStrength": "1.5",
+    "heliumVolume": "0.7"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6785,9 +6986,16 @@
    "model": "MAGNETOM Free.Max",
    "notes": "MRI (low-field whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/radiotherapy/mri-for-rt/magnetom-free-max-rt",
    "source": "IM-00381",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "80",
+    "fieldStrength": "0.55"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6807,9 +7015,16 @@
    "model": "MAGNETOM Free.XL",
    "notes": "MRI (low-field whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/high-v-mri/magnetom-free-xl",
    "source": "IM-00383",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "0.55",
+    "heliumVolume": "0.7"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6818,9 +7033,19 @@
    "model": "MAGNETOM Lumina",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging/3t-mri-scanner/magnetom-lumina",
    "source": "IM-00384",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "70",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "36",
+    "slewRate": "200"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6829,9 +7054,22 @@
    "model": "MAGNETOM Prisma",
    "notes": "MRI 3T",
    "aliases": [],
-   "specSource": "Siemens Healthineers MRI DICOM conformance statements - 3T systems — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-magnetic-resonance/3t-systems",
+   "specSource": "Model: Siemens Healthineers MRI DICOM conformance statements - 3T systems — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-magnetic-resonance/3t-systems. Specifications (checked three times): https://www.siemens-healthineers.com/it/magnetic-resonance-imaging/3t-mri-scanner/magnetom-prisma",
    "source": "IM-10156",
-   "since": 1
+   "since": 1,
+   "values": {
+    "bore": "60",
+    "cryogen": "Zero boil-off",
+    "fieldStrength": "3",
+    "gradientAmplitude": "80",
+    "homogeneity": "1.1 ppm typical over 50 cm DSV",
+    "maxFov": "50",
+    "rxChannels": "48; 64",
+    "slewRate": "200"
+   },
+   "replaces": {
+    "specSource": "Siemens Healthineers MRI DICOM conformance statements - 3T systems — https://www.siemens-healthineers.com/services/it-standards/dicom-conformance-statements-magnetic-resonance/3t-systems"
+   }
   },
   {
    "modality": "MRI",
@@ -6853,9 +7091,15 @@
    "model": "MAGNETOM Sempra",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/magnetic-resonance-imaging/0-35-to-1-5t-mri-scanner/magnetom-sempra",
    "source": "IM-00385",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6890,9 +7134,15 @@
    "aliases": [
     "MAGNETOM Sola Cardiovascular Edition"
    ],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/magnetic-resonance-imaging/1-5t-mri-scanner/magnetom-sola",
    "source": "IM-00386",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6947,9 +7197,18 @@
    "model": "MAGNETOM Terra.X",
    "notes": "MRI (whole-body)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/magnetic-resonance-imaging/7t-mri-scanner/magnetom-terra; https://www.siemens-healthineers.com/en-ca/magnetic-resonance-imaging/7t-mri-scanner/magnetom-terra-x",
    "source": "IM-00389",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "7",
+    "gradientAmplitude": "135; 80",
+    "slewRate": "250; 200",
+    "txChannels": "8"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
@@ -6982,9 +7241,15 @@
    "model": "MAGNETOM Viato.Mobile",
    "notes": "MRI (mobile)",
    "aliases": [],
-   "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging",
+   "specSource": "Model: Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging. Specifications (checked three times): https://www.siemens-healthineers.com/magnetic-resonance-imaging/0-35-to-1-5t-mri-scanner/magnetom-viato-mobile",
    "source": "IM-00390",
-   "since": 1
+   "since": 1,
+   "values": {
+    "fieldStrength": "1.5"
+   },
+   "replaces": {
+    "specSource": "Siemens MRI product portfolio — https://www.siemens-healthineers.com/en-us/magnetic-resonance-imaging"
+   }
   },
   {
    "modality": "MRI",
