@@ -1,0 +1,128 @@
+# Tests: Olympus.SyncService.Tests
+
+Part of the [Olympus architecture](../../architecture.md) file and function reference (§14). Written from the source at commit `0d8c37f` (version 2.9.3) on 20 November 2026.
+
+The sync service test project.
+
+Every file has an overview and a table of its members with inputs, outputs and behaviour. Views (`.axaml`) list their regions and controls instead.
+
+## Contents
+
+- [Tests/Olympus.SyncService.Tests](#testsolympussyncservicetests) (6 files)
+
+## Tests/Olympus.SyncService.Tests
+
+| File | Lines |
+|---|---|
+| [AuthTests.cs](#authtestscs) | 296 |
+| [FileTests.cs](#filetestscs) | 181 |
+| [HashTests.cs](#hashtestscs) | 28 |
+| [MinimumAppVersionTests.cs](#minimumappversiontestscs) | 47 |
+| [OperationsTests.cs](#operationstestscs) | 90 |
+| [ServiceFixture.cs](#servicefixturecs) | 108 |
+
+### AuthTests.cs
+
+`Tests/Olympus.SyncService.Tests/AuthTests.cs` · 296 lines
+
+Black-box HTTP tests of the sync service's accounts and authentication (bootstrap, login, forced password change, tokens and expiry, refresh rotation, device revocation, logout, device list, password change, disabled accounts, stubbed push/pull). Each test class instance builds its own `ServiceFixture` (temp data folder, in-process `WebApplicationFactory<Program>`, `ManualTime` clock) and disposes it; tests are `[Fact]` and async.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Bootstrap_CreatesTheFirstAdministratorOnce` | POST `/admin/bootstrap` twice | 201 then 409 with error "already_bootstrapped"; login (case-insensitive user name) works |
+| `Bootstrap_WithRequestsAtTheSameTime_CreatesOnlyOneAdministrator` | 8 parallel bootstrap requests | Exactly one 201, all others 409 |
+| `ForcedPasswordChange_NeedsNoTokenAndThenAllowsSignIn` | Account with `passwordChangeRequired`; POST `/auth/password` wrong, weak, valid | 401, 400, 204; old password login 401, new password 200 |
+| `Bootstrap_RefusesABlankUserName` | Username "  " | 400 |
+| `Login_WithABlankUserNameOrNoPassword_IsABadRequest` | Blank user name; missing password | 400 both |
+| `Bootstrap_RefusesAShortPassword` | Password "short" | 400 |
+| `Login_WithGoodCredentials_ReturnsTokensAndTheyWork` | Physicist account, sign in as "PHYS" | `/sync/hello` 200 with accessLevel "Physicist" |
+| `Login_WrongPasswordUnknownUserAndDisabledAccount_AllGetTheSameAnswer` | Wrong password, unknown user, disabled account | Each 401 with error "invalid_credentials" |
+| `Login_WhenPasswordChangeIsRequired_GivesNoToken` | Forced-change account | 403 "password_change_required" |
+| `ProtectedEndpoints_RefuseMissingAndUnknownTokens` | No token; bogus token | 401 both |
+| `AccessToken_ExpiresAfterFifteenMinutes_AndRefreshGivesANewOne` | Advance clock 14 then 2 minutes; refresh | 200 at 14 min, 401 at 16; refresh 200 with same device uid and a working token |
+| `RefreshToken_CanBeUsedOnce` | Refresh twice with the same token | 200 then 401 |
+| `RefreshToken_SlidesForThirtyDays_ThenExpires` | Refresh at day 25, day 50, then 31 days later | 200, 200, then 401 |
+| `Refresh_WithAnUnknownToken_IsRefused` | Token "nope" | 401 |
+| `Administrator_CanRevokeAnyDevice_AndItsTokensStopAtOnce` | Admin deletes physicist's laptop device | 204; the device's access and refresh tokens give 401 |
+| `NonAdministrator_CanRevokeOnlyOwnDevices` | Physicist deletes another user's device, then own second device | 404 and other device still works; own 204 and then 401 |
+| `Logout_RevokesTheCallingDevice` | POST `/auth/logout` | 204 then 401 |
+| `DeviceList_ShowsOwnDevicesToUsers_AndAllToAdministrators` | Admin and physicist sessions | Physicist sees 1 device, admin sees 2 |
+| `PasswordChange_RevokesOtherDevices_KeepsThisOne_AndSwitchesThePassword` | Two devices; POST `/account/password` wrong then valid | 403 then 204; current device stays, other device 401; old password login 401, new 200 |
+| `DisabledAccount_LosesAccessAtOnce` | `SetDisabled` after sign-in | Access 401 and refresh 401 |
+| `Accounts_UserNamesAreUniqueWithoutCase` (sync [Fact]) | Create "Phys" then "PHYS" via `AccountStore` | Second `Create` returns null |
+| `SyncPushAndPull_AreStubbedUntilStage2b` | Signed-in and anonymous push/pull | 501 NotImplemented when signed in; 401 anonymous |
+
+### FileTests.cs
+
+`Tests/Olympus.SyncService.Tests/FileTests.cs` · 181 lines
+
+Black-box tests of the content-addressed file endpoints (`PUT /files/{hash}`, `GET /files/{hash}`, `POST /files/check`). Its fixture sets `Sync:MaxBlobBytes = 1000`. Helpers: `Content(text)` (bytes and lowercase SHA-256 hex), `PutAsync`, `MissingAsync`, and a nested `ForwardOnlyStream` (non-seekable MemoryStream).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Upload_ThenCheck_ThenDownload_RoundTrips` | Physicist uploads "image data" | Missing before, 201 on upload, nothing missing after, download returns identical bytes |
+| `Upload_StoresTheFileUnderItsHashPath_AndASecondUploadChangesNothing` | Upload twice | File at `blobs/ab/cd/<hash>`; second upload 200; last-write time and bytes unchanged; only one blob file |
+| `Upload_WithTheWrongHash_IsRefused_AndLeavesNothingBehind` | Claimed hash differs from content | 400 "hash_mismatch"; still missing; blobs folder empty |
+| `Upload_AboveTheLimit_IsRefused_AndLeavesNothingBehind` | 1500 bytes with a 1000 limit | 413; blobs folder empty |
+| `Upload_AboveTheLimit_WithoutAContentLength_IsRefused_AndLeavesNothingBehind` | Non-seekable stream (no Content-Length) | 413; blobs folder empty |
+| `Check_RefusesMoreThanTenThousandHashes` | 10,000 and 10,001 hashes | 200 then 400 |
+| `BadHashes_AreRefusedBeforeTouchingTheDisk` (Theory: "ABCDEF", a 65-char string ending in x, an upper-case 64-hex) | GET and PUT with each | 400 both |
+| `Check_RefusesBadHashes` | `"../x"` in the hash list | 400 |
+| `ClientAccount_CannotUploadCheckOrDownload` | Staff uploads a file; client tries PUT, check, GET (existing and missing) | 403, 403, 404, 404 |
+| `Files_NeedASignedInAccount` | No token on PUT, GET, check | 401 each |
+| `Download_OfAMissingFile_IsNotFound` | Unknown valid hash | 404 |
+
+### HashTests.cs
+
+`Tests/Olympus.SyncService.Tests/HashTests.cs` · 28 lines
+
+Pure unit tests (no HTTP) for `BlobStore.IsValidHash` and `PasswordHasher`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `IsValidHash_AcceptsOnlyLowercaseSha256Hex` (Theory) | "..", "", null, upper-case 64-hex, lower-case 64-hex, lower-case with trailing newline | False, False, False, False, True, False |
+| `PasswordHashing_VerifiesTheAppsHashFormat` | A fixed `pbkdf2-sha256$1000$...` hash produced by the desktop app; "plain text" as a hash | Verify true for "correct horse", false for "wrong" and for a non-hash string; round-trip of `Hash("x", 1000)` verifies |
+
+### MinimumAppVersionTests.cs
+
+`Tests/Olympus.SyncService.Tests/MinimumAppVersionTests.cs` · 47 lines
+
+Release-consistency checks reading the repo files: `SyncOptions.MinimumAppVersion` against `Olympus_2.csproj` `<Version>` and `Packaging/macOS/Info.plist`. Plain [Fact]s; helper `RepoRoot()` walks up to a folder containing a `.sln`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `RepoRoot`, `AppVersion`, `PlistString(key)` helpers | Parse csproj and plist XML | Version / plist string |
+| `Minimum_app_version_is_the_input_pages_release_and_not_above_the_app_version` | `new SyncOptions().MinimumAppVersion` | Equals 2.0.25 and is not above the app version |
+| `Info_plist_version_strings_equal_the_app_version` | Plist keys `CFBundleVersion`, `CFBundleShortVersionString` | Both equal the csproj version |
+
+### OperationsTests.cs
+
+`Tests/Olympus.SyncService.Tests/OperationsTests.cs` · 90 lines
+
+Black-box and component tests of operational features: health, access log, server sequence allocation, backups. Its fixture sets `Sync:BackupsToKeep = 2`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Health_AnswersWithoutSignIn_AndIsNotLogged` | GET `/health` anonymous | 200; access log empty |
+| `AccessLog_HasOneRowPerRequest_WithAccountDeviceAndStatus_AndNoBodies` | Anonymous hello, bad login, good login, hello with a query string | 4 rows newest first; newest path `/sync/hello` (no query) 200 with account and device uid; login 200 with no account; login 401; hello 401 without account; `PatientFieldsSent` false on all |
+| `AllocateSeq_GivesUniqueNumbersWithoutGaps_UnderParallelCallers` (sync [Fact]) | `IRowStore.AllocateSeq` 8 threads x 25 | Sequence is exactly 1..200 with no gaps or duplicates; `CurrentSeq` 200 (0 at start) |
+| `Backup_WritesAReadableCopy_AndKeepsOnlyTheNewest` (sync [Fact]) | Run `BackupJob.RunOnce` three times a day apart | First backup deleted, two files remain; newest opens in SQLite and its Accounts row is "phys" |
+
+### ServiceFixture.cs
+
+`Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 108 lines
+
+Shared infrastructure for the sync service tests; no test methods.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `ManualTime : TimeProvider` | Starts 2026-11-08 12:00 UTC; `Advance(span)` | Controllable clock |
+| `Session` record | Device uid, access token, refresh token | Data holder |
+| `ServiceFixture(configure)` (IDisposable) | Temp folder `olympus-sync-tests-<guid>`; settings `Sync:DataFolder`, `PasswordIterations` 1000, `BackupIntervalHours` 0, plus caller overrides; `WebApplicationFactory<Program>` with the manual clock as `TimeProvider`; creates the client | Exposes `Folder`, `Time`, `Client` |
+| `Get<T>()` | Resolves a service | The service |
+| `AddAccount(username, level, passwordChangeRequired)` | Creates an account via `AccountStore` with `PasswordHasher.Hash("correct horse", 1000)` | The created `Account` |
+| `LoginAsync`, `SignInAsync`, `ReadSessionAsync` | POST `/auth/login`; parse tokens | Response / `Session` |
+| `SendAsync`, `GetAsync` | Request with optional bearer token | Response |
+| `ErrorOf(response)` | Parses `{ "error": ... }` | The error code or null |
+| `Dispose()` | Disposes client and factory, clears SQLite pools, deletes the temp folder (ignores `IOException`) | Cleanup |
+

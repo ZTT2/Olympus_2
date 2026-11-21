@@ -4,7 +4,7 @@ How Olympus (`Olympus_2`) is put together and why. This file records **structure
 decisions**; [CODEBASE.md](CODEBASE.md) is the class-by-class reference and
 [glossary.md](glossary.md) defines every term used here.
 
-Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests); module table checked against the code on 10 November 2026 (through test suites Stages A to D).
+Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests); module table checked against the code on 10 November 2026 (through test suites Stages A to D). Checked against the whole source again on 20 November 2026 (commit `0d8c37f`, version 2.9.3): §2, §2.2, §3, §9 and §12 updated, and the file and function reference (§14) added.
 
 **Keeping this file true**
 
@@ -31,6 +31,7 @@ Analysed from the source on 7 November 2026 (Avalonia 12, .NET 10, 528 tests); m
 11. [Decision record](#11-decision-record)
 12. [Known deviations and debt](#12-known-deviations-and-debt)
 13. [Where new code goes](#13-where-new-code-goes)
+14. [File and function reference](#14-file-and-function-reference)
 
 ---
 
@@ -66,6 +67,8 @@ flowchart LR
 
 A **layered MVVM monolith** in one desktop project (`Olympus_2.csproj`), with four more projects in `Olympus_2.sln`: its test project (`Olympus_2.Tests`), the sync service (`Olympus.SyncService`) and its tests (`Olympus.SyncService.Tests`), and the shared `Olympus.Sync.Contracts` library (D41, D43). The layers below describe the desktop project.
 
+Since D87 and D108 the solution also holds the simulation libraries: `Olympus.Simulation` (pure physics, geometry, phantoms and CPU operators; no Avalonia, SQLite or fo-dicom), `Olympus.Simulation.Gpu` (the WebGPU twins of the CPU operators), their tests (`Olympus.Simulation.Tests`) and three generator tools under `tools/` (`XsecGen`, `FormFactorGen`, `IrStrengthCal`). The desktop project references `Olympus.Sync.Contracts`, `Olympus.Simulation` and `Olympus.Simulation.Gpu`; `Olympus.Simulation.Gpu` references `Olympus.Simulation`; neither simulation library references the desktop project.
+
 ```mermaid
 flowchart TB
     Views["Views (Views/, Controls/)<br/>XAML + code-behind"] --> VM["ViewModels (ViewModels/, Factories/)"]
@@ -87,21 +90,25 @@ flowchart TB
 | **Services** (`Services/`) | Cross-cutting and platform work: PDF/PNG/CSV export, images, files, logging, crash handling, backups, theme, scale, shielding constants, meter import. | Models, Data, Avalonia/QuestPDF/LiveCharts. | Hold page state. |
 | **Data** (`Data/`) | `Db` helper, `DatabaseSchema` (creation/migration), `GlobalConfig` (paths, signed-in account), static lookup tables (modalities, NCRP tables, options). | SQLite; Models only so `DatabaseSchema` can call each manager's `CreateTables`. | Hold business rules. |
 
-### 2.2 Measured dependencies (9 Nov 2026)
+### 2.2 Measured dependencies (20 Nov 2026)
 
-From `using` directives per folder of the desktop project (tracked `.cs` and `.axaml` files, tests excluded):
+File and line counts of tracked `.cs`, `.axaml` and `.wgsl` files at commit `0d8c37f` (tests listed last); the "Uses" column is from `using` directives.
 
 | From | Uses |
 |---|---|
-| Data (16 files, ~1.7 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
-| Models (91 files, ~17.9 k lines) | Data (28 files), Sqlite (21), Audit (15). Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
-| Services (50 files, ~10.4 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts. |
-| ViewModels (85 files, ~19.1 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 7 files, only to catch `SqliteException`; none opens a connection. Views in 13 files, for `Dialog.Register<View, ViewModel>()`. |
-| Views (100 files, ~11.8 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
-| Controls (23 files, ~5.4 k lines) | Models (floorplan), Services (palette/rendering helpers). |
-| `Olympus.Sync.Contracts`, `Olympus.SyncService` | Contracts: no Avalonia, no database package, referenced by the app and the service. Service: Contracts and `Microsoft.Data.Sqlite`; the app does not reference it (D43). |
+| Data (17 files, ~1.8 k lines) | Sqlite; Models (schema calls each module's `CreateTables`); Services (`LogService` in `DatabaseSchema`). |
+| Models (168 files, ~36.5 k lines) | Data, Sqlite, Audit. Exceptions: `Floorplan`, `FloorplanItems`, `CalendarTask` use Avalonia/CommunityToolkit (observable geometry and bitmaps; 4 files in all); `GlobalSearch`, `TestSchedule` use `ExportService` (unit labels). |
+| Services (107 files, ~20.6 k lines) | Data, Models, Avalonia, QuestPDF, LiveCharts, fo-dicom (only under `Services/Dicom/`), `Olympus.Simulation`. One file, `Services/PageCsvRows.cs`, uses `Olympus_2.ViewModels` (§12). |
+| ViewModels (235 files, ~51.9 k lines) | Toolkit, Models, ShadUI, Services, Data. `Microsoft.Data.Sqlite` in 5 files, only to catch `SqliteException`; none opens a connection. Views in 36 files, for `Dialog.Register<View, ViewModel>()`. |
+| Views (301 files, ~28.8 k lines) | ViewModels, Avalonia; Services in `MainWindow` and `DocumentViewerView` (scale, document rendering). |
+| Controls (57 files, ~10.0 k lines) | Models (floorplan, imaging, formulas, report layout), Services (palette/rendering helpers). |
+| Styles (2 files, ~2.6 k lines) | Theme tokens (`Theme.axaml`) and control classes (`Controls.axaml`). |
+| `Olympus.Simulation` (154 files, ~22.0 k lines), `Olympus.Simulation.Gpu` (19 files, ~3.6 k lines incl. 5 WGSL shaders) | Simulation: the base class library only. Gpu: Simulation and WebGPUSharp. |
+| `Olympus.Sync.Contracts` (3 files), `Olympus.SyncService` (17 files, ~1.1 k lines) | Contracts: no Avalonia, no database package, referenced by the app and the service. Service: Contracts and `Microsoft.Data.Sqlite`; the app does not reference it (D43). |
+| `tools/` (9 files, ~1.0 k lines) | `XsecGen` and `IrStrengthCal` are also referenced by `Olympus.Simulation.Tests`. |
+| Tests | `Olympus_2.Tests` 495 files, ~107 k lines; `Olympus.Simulation.Tests` 118 files, ~15.3 k lines; `Olympus.SyncService.Tests` 6 files. |
 
-Nothing in Models, Services or Data depends on ViewModels or Views.
+Nothing in Models or Data depends on ViewModels or Views; in Services only `PageCsvRows.cs` does.
 
 ---
 
@@ -129,6 +136,8 @@ Vertical slices across the layers. Each module's manager owns its tables.
 | Operations | — | — | `AdminViewModel` (backups, intervals, demonstration data) | `BackupService`, `LogService`, `CrashHandler`, `DemoDataService` |
 | Imaging (viewer and image series) | `Models/Imaging/*` (`ImageFrame`, `WindowLevel`, `ImageGeometry`, `RoiStatistics`, `LineProfile`, `Annotation`, `FrameCache`, `ImageSeries`, `SavedAnnotationMapper`, `ImageSeriesManager`) | `ImageSeries`, `ImageSeriesFiles`, `ImageSeriesTests`, `ImageAnnotations` | `DicomViewerViewModel`, `ViewerPaneViewModel`, `UnitImagesViewModel`, `SaveSeriesViewModel`, `BlackoutEditorViewModel`, `ImageSeriesDetailsViewModel`, `ImageSeriesLinkViewModel`, `KeyImageRow`; `DicomViewerWindow` | `Services/Dicom/*` (`DicomSetup`, `DicomFileReader`, `DicomTagMap`, `DicomSeriesLoader`, `DicomPixelLoader`, `DicomAnonymiser`, `DicomBlackout`), `ImageRenderer`, `SeriesSaver`, `SeriesZipExporter`, `ReportImages`, `SavedSliceMap`, `SyntheticDicom`, `AssetBackupService`; `Controls/DicomImageCanvas` |
 | Appearance | — | — | `SettingsViewModel` | `ThemeService`, `UiScaleService`, `ChartStyle`, `ColorParser` |
+| Simulation | `Models/Simulation/*` (`SimulationManager` and its `.Actions`/`.Jobs`/`.Reconstructions` parts, `PhantomManager`, `SimulatedUnitManager`, `UserSimulationSettingsManager`, `SimulationSchema`, `StudySettings`, `ReconstructionSettings`, `SimulatedUnitPhysics`, `IterativeMethods`, `DraftAutosave`); the physics itself in `Olympus.Simulation` and `Olympus.Simulation.Gpu` | `Phantoms`, `SimulatedUnits`, `UserSimulationSettings`, `SimulatedStudies`, `SimulationReconstructions` | `SimulationViewModel` + `ViewModels/Simulation/*` (Phantoms / Simulated Units / Studies tabs, `StudyScreenViewModel`, `NewStudyViewModel`, `ReconstructViewModel`, the four workspace arrangements in `Workspaces/`) | `Services/Simulation/*` (`SimulationJobs` and parts, `SimulationStore`, `DiskStageCache`, `SimulationRequestMapper`, `SimulationDose`, `SimulationEstimates`, `SimulationThumbnails`, `ExportSimulationStudy`, `ComputeSetup`, `SimulationStorageSettings`); the shared DICOM viewer panes |
+| Sync (server side built; no client yet) | `Data/SyncStore` (the `Uid` and change columns on synced tables), `Olympus.Sync.Contracts` (catalogue, DTOs, `SyncOptions`) | sync columns on existing tables; the service's own master database | — | `Olympus.SyncService` (accounts, endpoints, row and file storage, `BackupJob`) |
 
 ---
 
@@ -487,8 +496,11 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 
 ## 9. Test architecture
 
-* One xUnit v3 project, `Tests/Olympus_2.Tests`, folders mirror concerns: `Calculation`, `Floorplan`,
-  `Integration` (real SQLite), `Services`, `ViewModels`, `Views`.
+* Three xUnit v3 projects. `Tests/Olympus_2.Tests` (the desktop app), folders mirror concerns: `Calculation`, `Designer`,
+  `Floorplan`, `Imaging`, `Infrastructure`, `Integration` (real SQLite), `Perf`, `ReportDesigner`, `Reporting`, `Services`,
+  `Simulation`, `SuiteFormulas`, `Suites`, `Sync`, `ViewModels`, `Views`. `Tests/Olympus.Simulation.Tests` (the pure library and
+  the GPU twins; slow physics checks are explicit). `Tests/Olympus.SyncService.Tests` (the service through its endpoints).
+  Every test file is described in the reference (§14).
 * **Real database, no mocks**: `TestDatabase.Create()` gives a fresh, fully migrated file in a temp
   data folder (`OLYMPUS_DATA_DIR`), so tests exercise the real SQL and migrations. It copies a **template** database
   built once per run; `Create(includeSuites: true)` still builds (and seeds the suites) per test.
@@ -646,6 +658,7 @@ Performance tab, Reference Comparisons, site summary and performance averages; d
 | D117 | Component catalogues: X-ray detectors, ultrasound transducers and NM collimators are their own reference lists (table `ReferenceComponents`, natural key Kind + Make + Model) with fitted components per unit (table `UnitComponents`, serial number and label); both sync in group B (`SyncSchema.Version` 6) and are audited (entities ReferenceComponent, UnitComponent). A catalogue entry fitted to a unit can't be deleted; deleting a unit removes its fitted components. Separate tables rather than a type column on `ReferenceUnitModels`, whose sync natural key is Make + Model + Modality and whose every query (unit links, fleets, unit editor) would need a filter. | These parts are optional, move between units, are shared across system models and are tested one by one (ACR ultrasound per transducer, NM sensitivity per collimator). | 2026-11-17 |
 | D118 | Built-in reference models: the reviewed make and model list (`reports/imaging-equipment-reference/reference-model-characteristics-review.xlsx`, rows Keep, Rename and Verify; Merge names become Other names of their target; Remove left out) is generated by `tools/ReferenceModelGen/gen.py` into the embedded `ReferenceModels/built-in-models.json` and added by `ReferenceModelSeeder.Run` at the end of `EnsureCreated`, after the suite seed (it needs `AppSettings`), then `LinkUnitsToReferenceModels` runs again. Once per catalogue version (`AppSettings['ReferenceModelSeedVersion']`), so a model deleted on purpose stays deleted until a later version; a make and model already in its group (any case) is left alone; Uid computed from group, make and model, fixed seed date (D41), so every installation seeds the same records, joined or not. Only identity data: unit modality, Other names, Specification source, Notes (equipment type; Verify rows say the name is unconfirmed). Not audited (a system seed, like `Admin`); one log line. Off in the test environment (`ReferenceModelSeeder.Enabled`). The monitor list gained Other names and Specification source, without the DICOM strings. | Every practice needs the same few hundred makes and models; typing them was the barrier to linking units. Seeding through the code keeps the database rule (§6, no script writes) and computed Uids keep synced installations from making duplicates. | 2026-11-17 |
 | D119 | Per-component tests (2.9.0). A suite test can be marked for each X-ray detector, transducer or collimator (`SuiteTest.ForEach`, suite file key `forEach`, suite schema 5, additive; the reader accepts 1–5; an ordinary test writes no `forEach`, so existing content hashes don't change). `ForEachExpander.Expand(resolved, snapshot)` turns such a test into one instance per fitted component of that kind (fitted order), id `<testId>@<componentKey>` (`UnitComponent.Key`: the sync Uid, else the row ID); `ReleaseManager.ResolveFor`, `AssignmentFor` and `TestSessionFactory` call it, so the editor, reports, Start From Last and Retest Failed see ordinary result rows, and previous ids map to `previousId@key`. A unit with none of that kind fitted gets one row with the test's own id, Not performed, with a note ("No transducers fitted."). The expansion reads the unit attribute snapshot (`TestSessions.UnitAttributes`, D58), which gains the objects `@components` (each fitted component of a used kind by key, with its catalogue values) and `@hybrid` (the hybrid values the suite reads); the `@` prefix because a real unit attribute is called `hybrid` (PET) and attribute keys never start with `@`. Reopening, amending and retesting use the snapshot, so rows and values stay the same after a component is removed. The evaluator's flat unit dictionary carries components as `@key.field` and the hybrid model as `hybrid.field` (`FormulaScope.AddUnitValues(values, componentKey)`). Statistics key by the base test id (`ForEachKinds.BaseId`, `TestStatistics.ByBaseTest`), so all components of all units pool into one average, and a fleet value takes every component of each unit's latest session. All instances are in ONE test session, not one session per component (the user's choice, 2026-11-20: it matches ACR ultrasound reporting and keeps one signature, one report). Limitation: a for-each test has no single result, so another test can't read it as `{test.x.result}` (S427, an error). Report formula and chart blocks that name the suite test draw its first instance's formula and the mean of its instances. Codes F228–F230, S426, S427, W513. | Probes, detectors and collimators are tested one by one, and the physicist should not copy a test per part or lose the per-part history. Expanding from the snapshot keeps every consumer on the ordinary row path and keeps old sessions reproducible. | 2026-11-20 |
+| D120 | The file and function reference is part of the architecture documentation but lives beside this file, in `docs/architecture/` (one file per area, a section per folder, a subsection per source file with a member table of inputs, outputs and behaviour); §14 here is the map. One file would be about 3.5 MB, too large to read by section, to diff or to render. The reference describes the code as it is and carries no rules; rules and decisions stay in this file, and the class-level narrative stays in CODEBASE.md. An agent that adds, removes or renames a file or a public member updates that file's subsection in the same change. |
 
 New decisions get the next number. A reversed decision stays in the table, marked *superseded by Dn*.
 
@@ -664,6 +677,16 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Errors | `catch (Exception` remains in view models other than `UnitTestingViewModel` (36 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |
 | Sync | The draft rule for shared input pages (highest revision wins, equal-revision difference is a conflict) is a requirement on the future sync client; sync is not built (S§8.3). | A client built without the rule loses a physicist's page data on a merge. | Stage 2b carries the rule as an acceptance test of the sync client (see the sync design note §8.7 and "Stage 2b spec must carry"). |
 | Sync | `SimulatedStudies`/`SimulationReconstructions` are local-only by catalogue declaration only; no sync code reads `LocalOnlyRows` yet, and their `AuditLog` rows (group C) carry study names. | When the sync engine is built it must honour `LocalOnlyRows` for rows and their audit entries. | Implement in the sync push. |
+| Database choice | `GlobalConfig.appState` is never set to `"Prod"` outside tests, so every installation opens `Olympus2_Test.db`; `dbLocation_prod` and the Prod branch are unreachable (review A01-01). | The Admin page says "Test database"; the sync design ("only the Prod database syncs") cannot hold. No data is at risk: one file is used consistently. | Decide the selector (one explicit `GlobalConfig.UseDatabase(path)` or a build setting) before the sync client is built; migrate the file name once. |
+| Layering | `Services/PageCsvRows.cs` uses `Olympus_2.ViewModels` (found 20 Nov 2026). | A service depends on a view model type. | Pass the rows in as a plain record. |
+| Access | Some rules are checked only in the view model: administrator for task approval (`CalendarTaskRepository.Approve`), duplicate serial on unit edit (`EquipmentManager.EditUnit`), restore and demonstration data (review A05-01, A20-02, A17-28). | A second caller, or the sync client, bypasses the rule. | Move each check into the manager (§6.1 layer 1); keep the view-model check for the message. |
+| Transactions | Saves made of several manager calls without one transaction: account + sites + release pin (`UserEditorViewModel.Save`), delete draft + create draft (New Draft From), task save + card move (review A20-03, A23-04, A19-01). | A failure in the middle leaves a half-written record and a retry that fails differently. | One manager method per user action, one transaction inside it (§6.3). |
+| Editors | Several edit dialogs write onto the live list object before the save succeeds (unit, site and others; review A19-03, A20-01). | A refused or failed save leaves unsaved values on screen until a reload. | Edit a copy; apply it to the list object after the manager returns. |
+| Audit | Regulated records whose audit entry is thinner than the change: amended shielding verification readings, key images of a signed test, shielding design inputs (review A04-17, A04-23, A05-02). | The trail cannot show what an earlier signed version said. | Audit the old and new values (or keep the superseded rows) in the same transaction. |
+| Duplication | The same code in several copies: the drag-start gesture (six views), the site picker (`ShieldingViewModel` and `EquipmentManagerViewModel`), the component and reference-model editors, the photon-transport loop (`MonteCarloScatter` and `DoseSimulation`), the per-`PropertyKind` rules (editor, JSON reader, validator), the QC status rule (three versions) (review A02-04, A19-04, A18-18, A13-03, A06-03, A04-12). | A fix must be made in each copy; some copies already disagree. | One shared helper, control or rule per item, when the area is next touched. |
+| Speed | Formula text is re-parsed on every evaluation and the page dependency graph is rebuilt on every call; designer edits re-validate or clone the whole suite on the UI thread (review A07-01, A07-02, A20-04, A20-05, A22-24). | Typing lag in test entry and the test designer on large suites. | A parse cache keyed by formula text and a dependency-graph cache keyed by suite version. |
+
+The full list behind these rows, with file and line, is the code review of 20 November 2026 (`docs/code-review-2026-11-20/README.md`).
 
 ---
 
@@ -720,3 +743,187 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Anything about the app's GPU (the probe, the compute choice, the GPU's state) | `Services/Simulation/ComputeSetup.cs`; Settings › Compute in `ViewModels/SettingsViewModel.Compute.cs` | Never probe on the UI thread; keep the timeout and the crash sentinel (`DeviceProbe`, D109); tests use `ComputeSetup.UseForTests` with a fake probe. |
 | A view that moves between parents (as the hosted viewer between workspaces) | Change what it hides while it is in no parent, or replace a part that was hidden in place when it moves (`DicomViewerView.MoveOutOf`) | A `WeakReference` leak test that draws each step (`CaptureRenderedFrame`) and keeps hidden parts hidden until the old views are collected (D104). |
 | Anything that changes this file's rules | This file + a decision record row | Say so in the plan. |
+
+---
+
+## 14. File and function reference
+
+Every source file of the solution is described in `docs/architecture/`: an overview of the file, then a table with one row per type, method, command, event handler and property with logic, giving its inputs, its output and what it does. A view (`.axaml`) is described as a screen: its regions, controls, bindings and user actions. Test files list each test with what it arranges and asserts.
+
+Written from the source at commit `0d8c37f` (version 2.9.3, 20 November 2026): 1,714 files. Keep it true as D120 says. Start at [docs/architecture/README.md](docs/architecture/README.md), which lists every file.
+
+### 14.1 How it is organised
+
+| Level | Holds |
+|---|---|
+| One file per area (`01-…md` to `12-…md`) | A layer of the desktop project, a library, or a test project. |
+| `##` section | One source folder. Starts with a table of its files. |
+| `###` subsection | One source file: path, line count, overview, member table. |
+
+### 14.2 Areas
+
+| Area | Reference file | Files | What is in it |
+|---|---|---|---|
+| Application shell, data layer and styles | [docs/architecture/01-app-shell-data-styles.md](docs/architecture/01-app-shell-data-styles.md) | 25 | Program entry, `App`, fonts, `ViewLocator`; `Data/` (the `Db` helper, schema creation and migration, `GlobalConfig`, lookup tables, `VersionedStore`); `Factories/PageFactory`; the theme tokens and control classes in `Styles/`. |
+| Custom controls | [docs/architecture/02-controls.md](docs/architecture/02-controls.md) | 57 | Reusable Avalonia controls: the floorplan canvas and renderer, DICOM image canvas, formula editor and math renderer, block canvas, board view, ribbon groups, pickers, banners and attached behaviours. |
+| Models and managers | [docs/architecture/03-models.md](docs/architecture/03-models.md) | 168 | Domain types and the static managers that own the SQL: sites and units, accounts and access, reference data, calendar and boards, QC, dosimetry, shielding, imaging, report templates, simulation records, test sessions, test suites and the formula engine. |
+| Services | [docs/architecture/04-services.md](docs/architecture/04-services.md) | 107 | Cross-cutting and platform work: backups, logging, crash handling, exports and PDF reports, shielding calculators, DICOM reading and anonymising, image rendering, report rendering from templates, and the simulation job runner and stores. |
+| View models | [docs/architecture/05-viewmodels.md](docs/architecture/05-viewmodels.md) | 235 | One view model per page, tab, pane and dialog: page state, commands, validation and dialog wiring. Sub-folders: `Boards`, `Designer` (Test Suites), `Reporting` (Report Templates), `Simulation`. |
+| Views | [docs/architecture/06-views.md](docs/architecture/06-views.md) | 301 | The XAML of every window, page, pane and dialog with its code-behind. Each `.axaml` entry describes the screen: its regions, controls, bindings and user actions. |
+| Olympus.Simulation (pure simulation library) | [docs/architecture/07-simulation-library.md](docs/architecture/07-simulation-library.md) | 154 | Geometry, materials and cross-sections, phantoms, rasterisation, CT and X-ray physics, photon transport, reconstruction kernels and iterative methods, the acquisition pipeline, ground truth and pass criteria. No Avalonia, SQLite or fo-dicom. |
+| Olympus.Simulation.Gpu (WebGPU back end) | [docs/architecture/08-simulation-gpu.md](docs/architecture/08-simulation-gpu.md) | 19 | The WebGPU device, probe and factory, the GPU twins of the CPU operators and their WGSL shaders. |
+| Sync service, sync contracts and tools | [docs/architecture/09-sync-and-tools.md](docs/architecture/09-sync-and-tools.md) | 29 | The shared sync contracts, the ASP.NET Core sync service (accounts, endpoints, row and file storage, backup job) and the data generators under `tools/`. |
+| Tests: Olympus_2.Tests | [docs/architecture/10-tests-olympus2.md](docs/architecture/10-tests-olympus2.md) | 495 | The desktop app test project: one row per test and helper, with what each arranges and asserts. |
+| Tests: Olympus.Simulation.Tests | [docs/architecture/11-tests-simulation.md](docs/architecture/11-tests-simulation.md) | 118 | The simulation library test project. |
+| Tests: Olympus.SyncService.Tests | [docs/architecture/12-tests-syncservice.md](docs/architecture/12-tests-syncservice.md) | 6 | The sync service test project. |
+
+### 14.3 Folders
+
+Each folder is a `##` section of its area file.
+
+#### 14.3.1 Application shell, data layer and styles
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`(repository root)`](docs/architecture/01-app-shell-data-styles.md#repository-root) | 5 | 340 |
+| [`Data`](docs/architecture/01-app-shell-data-styles.md#data) | 17 | 1,788 |
+| [`Factories`](docs/architecture/01-app-shell-data-styles.md#factories) | 1 | 10 |
+| [`Styles`](docs/architecture/01-app-shell-data-styles.md#styles) | 2 | 2,646 |
+
+#### 14.3.2 Custom controls
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Controls`](docs/architecture/02-controls.md#controls) | 57 | 9,962 |
+
+#### 14.3.3 Models and managers
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Models`](docs/architecture/03-models.md#models) | 34 | 7,441 |
+| [`Models/Audit`](docs/architecture/03-models.md#modelsaudit) | 1 | 148 |
+| [`Models/Boards`](docs/architecture/03-models.md#modelsboards) | 4 | 600 |
+| [`Models/Dosimetry`](docs/architecture/03-models.md#modelsdosimetry) | 3 | 612 |
+| [`Models/Imaging`](docs/architecture/03-models.md#modelsimaging) | 16 | 2,922 |
+| [`Models/Qc`](docs/architecture/03-models.md#modelsqc) | 3 | 655 |
+| [`Models/Reporting`](docs/architecture/03-models.md#modelsreporting) | 14 | 3,452 |
+| [`Models/Shielding`](docs/architecture/03-models.md#modelsshielding) | 3 | 1,402 |
+| [`Models/Simulation`](docs/architecture/03-models.md#modelssimulation) | 15 | 2,126 |
+| [`Models/Testing`](docs/architecture/03-models.md#modelstesting) | 14 | 3,087 |
+| [`Models/Testing/Suites`](docs/architecture/03-models.md#modelstestingsuites) | 36 | 7,897 |
+| [`Models/Testing/Suites/Formulas`](docs/architecture/03-models.md#modelstestingsuitesformulas) | 25 | 6,165 |
+
+#### 14.3.4 Services
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Services`](docs/architecture/04-services.md#services-1) | 46 | 9,487 |
+| [`Services/Dicom`](docs/architecture/04-services.md#servicesdicom) | 18 | 2,992 |
+| [`Services/Imaging`](docs/architecture/04-services.md#servicesimaging) | 8 | 1,140 |
+| [`Services/Reporting`](docs/architecture/04-services.md#servicesreporting) | 8 | 1,469 |
+| [`Services/Reporting/Blocks`](docs/architecture/04-services.md#servicesreportingblocks) | 7 | 1,321 |
+| [`Services/Simulation`](docs/architecture/04-services.md#servicessimulation) | 20 | 4,149 |
+
+#### 14.3.5 View models
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`ViewModels`](docs/architecture/05-viewmodels.md#viewmodels) | 130 | 28,632 |
+| [`ViewModels/Boards`](docs/architecture/05-viewmodels.md#viewmodelsboards) | 5 | 1,275 |
+| [`ViewModels/Designer`](docs/architecture/05-viewmodels.md#viewmodelsdesigner) | 43 | 11,093 |
+| [`ViewModels/Reporting`](docs/architecture/05-viewmodels.md#viewmodelsreporting) | 11 | 3,159 |
+| [`ViewModels/Simulation`](docs/architecture/05-viewmodels.md#viewmodelssimulation) | 39 | 7,086 |
+| [`ViewModels/Simulation/Workspaces`](docs/architecture/05-viewmodels.md#viewmodelssimulationworkspaces) | 7 | 685 |
+
+#### 14.3.6 Views
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Views`](docs/architecture/06-views.md#views-1) | 138 | 16,377 |
+| [`Views/Boards`](docs/architecture/06-views.md#viewsboards) | 4 | 379 |
+| [`Views/Designer`](docs/architecture/06-views.md#viewsdesigner) | 66 | 5,661 |
+| [`Views/Reporting`](docs/architecture/06-views.md#viewsreporting) | 10 | 699 |
+| [`Views/Shared`](docs/architecture/06-views.md#viewsshared) | 6 | 765 |
+| [`Views/Simulation`](docs/architecture/06-views.md#viewssimulation) | 20 | 1,540 |
+| [`Views/Simulation/Panels`](docs/architecture/06-views.md#viewssimulationpanels) | 43 | 1,852 |
+| [`Views/Simulation/Workspaces`](docs/architecture/06-views.md#viewssimulationworkspaces) | 12 | 1,302 |
+| [`Views/Simulation/Workspaces/Notebook`](docs/architecture/06-views.md#viewssimulationworkspacesnotebook) | 2 | 250 |
+
+#### 14.3.7 Olympus.Simulation (pure simulation library)
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Olympus.Simulation/Compute`](docs/architecture/07-simulation-library.md#olympussimulationcompute) | 6 | 548 |
+| [`Olympus.Simulation/Criteria`](docs/architecture/07-simulation-library.md#olympussimulationcriteria) | 1 | 167 |
+| [`Olympus.Simulation/Geometry`](docs/architecture/07-simulation-library.md#olympussimulationgeometry) | 4 | 494 |
+| [`Olympus.Simulation/Io`](docs/architecture/07-simulation-library.md#olympussimulationio) | 4 | 518 |
+| [`Olympus.Simulation/Materials`](docs/architecture/07-simulation-library.md#olympussimulationmaterials) | 6 | 535 |
+| [`Olympus.Simulation/Numerics`](docs/architecture/07-simulation-library.md#olympussimulationnumerics) | 2 | 160 |
+| [`Olympus.Simulation/Phantoms`](docs/architecture/07-simulation-library.md#olympussimulationphantoms) | 6 | 633 |
+| [`Olympus.Simulation/Phantoms/BuiltIns`](docs/architecture/07-simulation-library.md#olympussimulationphantomsbuiltins) | 2 | 320 |
+| [`Olympus.Simulation/Phantoms/Generators`](docs/architecture/07-simulation-library.md#olympussimulationphantomsgenerators) | 8 | 566 |
+| [`Olympus.Simulation/Physics/Ct`](docs/architecture/07-simulation-library.md#olympussimulationphysicsct) | 52 | 7,989 |
+| [`Olympus.Simulation/Physics/Ct/ReconKernels`](docs/architecture/07-simulation-library.md#olympussimulationphysicsctreconkernels) | 12 | 1,858 |
+| [`Olympus.Simulation/Physics/Transport`](docs/architecture/07-simulation-library.md#olympussimulationphysicstransport) | 15 | 2,802 |
+| [`Olympus.Simulation/Physics/Xray`](docs/architecture/07-simulation-library.md#olympussimulationphysicsxray) | 3 | 327 |
+| [`Olympus.Simulation/Pipeline`](docs/architecture/07-simulation-library.md#olympussimulationpipeline) | 11 | 1,962 |
+| [`Olympus.Simulation/Random`](docs/architecture/07-simulation-library.md#olympussimulationrandom) | 1 | 157 |
+| [`Olympus.Simulation/Raster`](docs/architecture/07-simulation-library.md#olympussimulationraster) | 4 | 595 |
+| [`Olympus.Simulation/Reference`](docs/architecture/07-simulation-library.md#olympussimulationreference) | 6 | 779 |
+| [`Olympus.Simulation/Truth`](docs/architecture/07-simulation-library.md#olympussimulationtruth) | 11 | 1,627 |
+
+#### 14.3.8 Olympus.Simulation.Gpu (WebGPU back end)
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Olympus.Simulation.Gpu`](docs/architecture/08-simulation-gpu.md#olympussimulationgpu) | 5 | 853 |
+| [`Olympus.Simulation.Gpu/Operators`](docs/architecture/08-simulation-gpu.md#olympussimulationgpuoperators) | 9 | 1,496 |
+| [`Olympus.Simulation.Gpu/Shaders`](docs/architecture/08-simulation-gpu.md#olympussimulationgpushaders) | 5 | 1,237 |
+
+#### 14.3.9 Sync service, sync contracts and tools
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Olympus.Sync.Contracts`](docs/architecture/09-sync-and-tools.md#olympussynccontracts) | 3 | 525 |
+| [`Olympus.SyncService`](docs/architecture/09-sync-and-tools.md#olympussyncservice) | 4 | 152 |
+| [`Olympus.SyncService/Accounts`](docs/architecture/09-sync-and-tools.md#olympussyncserviceaccounts) | 4 | 366 |
+| [`Olympus.SyncService/Data`](docs/architecture/09-sync-and-tools.md#olympussyncservicedata) | 4 | 254 |
+| [`Olympus.SyncService/Endpoints`](docs/architecture/09-sync-and-tools.md#olympussyncserviceendpoints) | 3 | 237 |
+| [`Olympus.SyncService/Files`](docs/architecture/09-sync-and-tools.md#olympussyncservicefiles) | 2 | 121 |
+| [`tools/FormFactorGen`](docs/architecture/09-sync-and-tools.md#toolsformfactorgen) | 1 | 100 |
+| [`tools/IrStrengthCal`](docs/architecture/09-sync-and-tools.md#toolsirstrengthcal) | 3 | 450 |
+| [`tools/XsecGen`](docs/architecture/09-sync-and-tools.md#toolsxsecgen) | 5 | 490 |
+
+#### 14.3.10 Tests: Olympus_2.Tests
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Tests/Olympus_2.Tests/Calculation`](docs/architecture/10-tests-olympus2.md#testsolympus_2testscalculation) | 12 | 2,640 |
+| [`Tests/Olympus_2.Tests/Designer`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsdesigner) | 57 | 10,006 |
+| [`Tests/Olympus_2.Tests/Floorplan`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsfloorplan) | 6 | 1,579 |
+| [`Tests/Olympus_2.Tests/Imaging`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsimaging) | 53 | 9,363 |
+| [`Tests/Olympus_2.Tests/Infrastructure`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsinfrastructure) | 5 | 639 |
+| [`Tests/Olympus_2.Tests/Integration`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsintegration) | 26 | 7,124 |
+| [`Tests/Olympus_2.Tests/Perf`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsperf) | 3 | 238 |
+| [`Tests/Olympus_2.Tests/ReportDesigner`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsreportdesigner) | 4 | 2,956 |
+| [`Tests/Olympus_2.Tests/Reporting`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsreporting) | 35 | 8,420 |
+| [`Tests/Olympus_2.Tests/Services`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsservices) | 19 | 3,172 |
+| [`Tests/Olympus_2.Tests/Simulation`](docs/architecture/10-tests-olympus2.md#testsolympus_2testssimulation) | 62 | 11,356 |
+| [`Tests/Olympus_2.Tests/SuiteFormulas`](docs/architecture/10-tests-olympus2.md#testsolympus_2testssuiteformulas) | 33 | 7,927 |
+| [`Tests/Olympus_2.Tests/Suites`](docs/architecture/10-tests-olympus2.md#testsolympus_2testssuites) | 53 | 11,316 |
+| [`Tests/Olympus_2.Tests/Sync`](docs/architecture/10-tests-olympus2.md#testsolympus_2testssync) | 4 | 805 |
+| [`Tests/Olympus_2.Tests/ViewModels`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsviewmodels) | 77 | 20,163 |
+| [`Tests/Olympus_2.Tests/Views`](docs/architecture/10-tests-olympus2.md#testsolympus_2testsviews) | 46 | 9,426 |
+
+#### 14.3.11 Tests: Olympus.Simulation.Tests
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Tests/Olympus.Simulation.Tests`](docs/architecture/11-tests-simulation.md#testsolympussimulationtests) | 118 | 15,297 |
+
+#### 14.3.12 Tests: Olympus.SyncService.Tests
+
+| Folder | Files | Lines |
+|---|---|---|
+| [`Tests/Olympus.SyncService.Tests`](docs/architecture/12-tests-syncservice.md#testsolympussyncservicetests) | 6 | 750 |
+

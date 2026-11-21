@@ -1,0 +1,2336 @@
+# Services
+
+Part of the [Olympus architecture](../../architecture.md) file and function reference (§14). Written from the source at commit `0d8c37f` (version 2.9.3) on 20 November 2026.
+
+Cross-cutting and platform work: backups, logging, crash handling, exports and PDF reports, shielding calculators, DICOM reading and anonymising, image rendering, report rendering from templates, and the simulation job runner and stores.
+
+Every file has an overview and a table of its members with inputs, outputs and behaviour. Views (`.axaml`) list their regions and controls instead.
+
+## Contents
+
+- [Services](#services-1) (46 files)
+- [Services/Dicom](#servicesdicom) (18 files)
+- [Services/Imaging](#servicesimaging) (8 files)
+- [Services/Reporting](#servicesreporting) (8 files)
+- [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
+- [Services/Simulation](#servicessimulation) (20 files)
+
+## Services
+
+| File | Lines |
+|---|---|
+| [AccessibleNames.cs](#accessiblenamescs) | 244 |
+| [AssetBackupService.cs](#assetbackupservicecs) | 194 |
+| [BackupService.cs](#backupservicecs) | 523 |
+| [ChartStyle.cs](#chartstylecs) | 162 |
+| [ColorParser.cs](#colorparsercs) | 140 |
+| [ContentImageStore.cs](#contentimagestorecs) | 241 |
+| [CrashHandler.cs](#crashhandlercs) | 256 |
+| [CsvWriter.cs](#csvwritercs) | 60 |
+| [CtShieldingCalculator.cs](#ctshieldingcalculatorcs) | 161 |
+| [DemoDataService.cs](#demodataservicecs) | 476 |
+| [DemoDataService.Records.cs](#demodataservicerecordscs) | 605 |
+| [DemoDataService.Shielding.cs](#demodataserviceshieldingcs) | 280 |
+| [DocumentReaders.cs](#documentreaderscs) | 635 |
+| [DoseReportService.cs](#dosereportservicecs) | 138 |
+| [ExportService.cs](#exportservicecs) | 127 |
+| [ImageService.cs](#imageservicecs) | 146 |
+| [LauncherService.cs](#launcherservicecs) | 70 |
+| [LengthParser.cs](#lengthparsercs) | 49 |
+| [LogService.cs](#logservicecs) | 211 |
+| [MeterImport.Apply.cs](#meterimportapplycs) | 61 |
+| [MeterImport.cs](#meterimportcs) | 159 |
+| [MeterImport.Table.cs](#meterimporttablecs) | 115 |
+| [NmShieldingCalculator.cs](#nmshieldingcalculatorcs) | 165 |
+| [OutsideDesign.cs](#outsidedesigncs) | 31 |
+| [PageCsvFiles.cs](#pagecsvfilescs) | 87 |
+| [PageCsvRows.cs](#pagecsvrowscs) | 56 |
+| [PageCsvText.cs](#pagecsvtextcs) | 21 |
+| [PdfText.cs](#pdftextcs) | 24 |
+| [PhotoLoader.cs](#photoloadercs) | 127 |
+| [RadionuclideData.cs](#radionuclidedatacs) | 338 |
+| [ReferenceTimes.cs](#referencetimescs) | 39 |
+| [ReportLetterhead.cs](#reportletterheadcs) | 91 |
+| [ShieldingConstants.cs](#shieldingconstantscs) | 561 |
+| [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
+| [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 384 |
+| [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 159 |
+| [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 217 |
+| [StartupTasks.cs](#startuptaskscs) | 73 |
+| [SurveyPlanner.cs](#surveyplannercs) | 273 |
+| [TableImportTypes.cs](#tableimporttypescs) | 34 |
+| [TestReportService.cs](#testreportservicecs) | 120 |
+| [ThemeService.cs](#themeservicecs) | 362 |
+| [ThicknessParser.cs](#thicknessparsercs) | 81 |
+| [UiScaleService.cs](#uiscaleservicecs) | 269 |
+| [UserNotices.cs](#usernoticescs) | 25 |
+| [VerificationPhotoStore.cs](#verificationphotostorecs) | 197 |
+
+### AccessibleNames.cs
+
+`Services/AccessibleNames.cs` · 244 lines
+
+Static helper that gives Avalonia controls an automation (screen-reader) name derived from what the screen already shows: an icon-only button takes its tooltip text, any templated control takes ShadUI `ControlAssist.Label`, and text/combo/numeric/auto-complete/date-picker inputs take the text of a nearby `TextBlock` with class `FieldLabel` or else their placeholder. A name set explicitly in XAML or code is never overwritten; the class remembers the last name it wrote per control in a `ConditionalWeakTable` and only updates or clears that one. `Register()` hooks class-level property-changed and Loaded handlers once at start-up. Threading: UI thread only (`_writing` is a static flag used to tell its own writes from explicit ones).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AccessibleNames` (static class) | - | - | Derives and maintains `AutomationProperties.Name` for buttons and input controls. |
+| `Register` | - | void | Idempotent (Interlocked flag). Adds class handlers for `ToolTip.Tip` (Button), `ContentControl.Content` (Button), `ControlAssist.Label` and `TextBox.PlaceholderText` (TemplatedControl), `Control.Loaded` (inputs only), `TextBlock.Text` (re-names inputs near a `FieldLabel` whose text changed) and `AutomationProperties.Name` (an external change while not `_writing` forgets the derived name so it counts as explicit). |
+| `Refresh` | `root` (Control) - top of a logical tree | void | Re-derives the name of every input and button under root (snapshot of logical descendants); for trees that are never shown so Loaded never fires. |
+| `NameFor` | `control` (Control) | string? - the derived name or null | Priority: ControlAssist.Label text; for inputs the field label text (trailing `*`/`:` stripped) then placeholder; for a Button whose content is not a string/TextBlock, the tooltip when it is a string. |
+| `FieldLabelFor` | `input` (Control) | TextBlock? - the visible label | Returns null for templated-part inputs or inputs without a Control parent. Looks in the parent Panel (`LabelIn`); if the input is the only field in a non-UserControl/TopLevel wrapper (`IsWrapperOf`) repeats the search one level up with the wrapper as target. |
+| `IsInput` | `control` (Control) | bool | TextBox, ComboBox, NumericUpDown, AutoCompleteBox or CalendarDatePicker. |
+| `IsField` | `control` (Control) | bool | IsInput or ToggleButton, Slider, DatePicker, TimePicker (things that own a label, so a label before them is not the next input's). |
+| `HoldsField` | `control` (Control) | bool | IsField, or a non-TextBlock with a direct logical child that is a field (one level only). |
+| `IsFieldLabel` | `control` (Control); `label` (out TextBlock) | bool | True for a TextBlock with class `FieldLabel` and non-blank `Text` (inline-only labels are skipped); also outputs the cast TextBlock. |
+| `IsWrapperOf` | `parent` (Control), `input` (Control) | bool | False for UserControl/TopLevel. For a Panel: true when it has no FieldLabel child and no other child that holds a field. Otherwise true when the parent has exactly one logical child. |
+| `LabelIn` | `panel` (Panel), `target` (Control) | TextBlock? | Non-Grid: walks siblings backwards from the target, returns the first FieldLabel, stops (null) at the first sibling holding a field. Grid: nearest label to the left in the same row, else nearest above in the same column (`NearestInGrid`). |
+| `NearestInGrid` | `children`, `target`, `sameLine` (Func<Control,bool>), `position` (Func<Control,int>), `targetPosition` (int) | TextBlock? | Among cells on the same line and before the target, picks the nearest label-or-field; on a tie a field beats a label; returns the label only if the winner is a label. |
+| `UpdateInputsNear` | `label` (TextBlock) | void | When a FieldLabel's text changes, calls `Update` for sibling inputs and inputs wrapped one level deep in non-TextBlock siblings. |
+| `Text` | `value` (string?) | string? | Trimmed text or null if blank. |
+| `LabelText` | `value` (string?) | string? | Trimmed text with trailing `*` and `:` removed repeatedly; null if nothing remains. |
+| `Update` | `control` (Control) | void | Leaves an explicit (non-derived, non-empty) name alone. Otherwise computes `NameFor`; writes it (and records it in `Derived`) or, when null, sets the name to null only if a derived one existed. Wraps writes in `_writing`. |
+
+### AssetBackupService.cs
+
+`Services/AssetBackupService.cs` · 194 lines
+
+Incremental copy of the whole Assets folder to `<destination>/Olympus Assets` for the "asset backup" feature (separate from the small verification-photo ZIP that database backups carry). A file is copied when missing at the destination or different in size or mtime (2 s tolerance); copies go to `<name>.partial` then are renamed; nothing at the destination is ever deleted; `Images/.staging/` is skipped. Each run writes one audit entry (`AuditTrail`, entity `AssetBackup`) and a log line, and a completed run stores `BackupSettings.LastAssetBackup`. Used by the Admin page (manual run with progress) and `StartupTasks` (after the automatic backup and on exit, within `ExitBudget`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AssetBackupResult` (record) | Copied (int), Skipped (int), Bytes (long), Errors (IReadOnlyList<string>), Completed (bool) | - | Outcome of one run; Completed means every file is in the backup and nothing was cancelled. |
+| `AssetBackupService` (static class) | - | - | Constants `Entity`, `DestinationFolderName`, `PartialSuffix`, `ExitBudget` (60 s). |
+| `RunAsync` | `destination` (string) - existing folder; `progress` (IProgress<(int Done,int Total)>?); `ct` (CancellationToken); `now` (DateTime? UTC, default UtcNow); `systemTask` (bool) - skips the access check | Task<AssetBackupResult> | Calls `ClientAccess.EnsureCanEdit()` unless systemTask; runs `Copy` on the thread pool (not cancelled by ct itself, ct is polled per file); writes an audit entry; if Completed stores `Settings.LastAssetBackup` and saves settings; logs Info on success or Warn (first 10 errors) otherwise. |
+| `RunAfterAutomaticBackupAsync` | `ct` (CancellationToken), `systemTask` (bool) | Task<AssetBackupResult?> | Returns null when `AssetBackupAfterAutomatic` is off or no folder is set; otherwise runs `RunAsync`, catching IO/Unauthorized/InvalidOperation exceptions into a Warn log (returns null). |
+| `Summary` | `r` (AssetBackupResult) | string | "N copied, N unchanged, size" plus ", not complete (N problem(s))" when incomplete; current culture. |
+| `Record` | `r` (AssetBackupResult), `at` (DateTime) | void | Opens a DB connection and transaction and writes one `AuditTrail.Record` (Created, new value = Summary); a SqliteException or InvalidOperationException is logged as a warning, not thrown. |
+| `InsideAssets` | `destination` (string) | string | Error text for a backup folder that overlaps the asset folder. |
+| `Overlaps` | `backupRoot` (string), `assetsRoot` (string?) | bool | True when either full path (trailing separator normalised, case-insensitive) starts with the other; false for blank assetsRoot. |
+| `IsStaging` | `relative` (string) | bool | True for paths under `Images/.staging/`. |
+| `Copy` | `destination` (string), `progress`, `ct` | AssetBackupResult | Fails (not completed) when the destination is blank/missing, overlaps the asset folder or cannot be created. Enumerates all asset files (minus staging), then per file: stop on cancellation; skip if same length and mtime within 2 s; else copy to `.partial`, set the mtime, move over the target. IO/Unauthorized errors are collected per file; a leftover `.partial` is deleted in `finally`. Reports progress after each file. |
+| `TryDelete` | `partial` (string) | void | Deletes a file, swallowing IO/Unauthorized errors. |
+| `Unavailable` | `destination` (string) | string | Error text "The backup folder isn't available". |
+
+### BackupService.cs
+
+`Services/BackupService.cs` · 523 lines
+
+Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each. Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BackupSettings` (class) | - | - | State properties: AutomaticBackups (default true), BackupOnExit (true), IntervalHours (24), KeepCount (10), AssetBackupFolder, AssetBackupAfterAutomatic, LastAssetBackup (UTC). |
+| `BackupInfo` (record) | Path (string), Created (DateTime), Size (long) | - | Derived members: FileName, IsAutomatic/IsBeforeRestore/IsBeforeUpgrade (by filename prefix), Kind (display text), CreatedDisplay ("g" current culture), SizeDisplay, AssetsPath (via `AssetsPathFor`), HasAssets (File.Exists on the ZIP). |
+| `BackupCheck` (record) | IsValid (bool), Message (string) | - | Result of `Validate`. |
+| `BackupService.Folder` / `SettingsPath` | - | string | `<appFolder>/Backups` and `<appFolder>/backup-settings.json`. |
+| `BackupService.Settings` | - | BackupSettings | Static property initialised from `LoadSettings()` at type load. |
+| `LoadSettings` | - | BackupSettings | Reads and sanitises backup-settings.json; any exception (or missing file) logs a warning and yields defaults. |
+| `ReloadSettings` | - | void | Replaces `Settings` with a fresh `LoadSettings()`. |
+| `SaveSettings` | - | bool | Under SettingsGate: sanitises, creates the app folder and writes indented JSON; returns false (logged) on any exception. |
+| `Sanitize` | `s` (BackupSettings) | BackupSettings | Clamps KeepCount to 1..365 and IntervalHours to 1..744; mutates and returns s. |
+| `BackupTo` | `path` (string) - target .db file | void | Creates the folder, deletes an existing file at path, opens the live DB and a non-pooled target and runs `BackupDatabase`; then writes the assets ZIP beside it, logging (not throwing) IO/Unauthorized failures of the ZIP. Does not take BackupGate. |
+| `AssetsPathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.zip". |
+| `WriteAssets` | `zipPath` (string) | int - files written | Deletes an existing ZIP; collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; writes nothing (no ZIP) when there are none; otherwise stores each with Fastest compression using '/'-separated entry names. |
+| `RestoreAssets` | `zipPath` (string) | int - files restored | Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
+| `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. |
+| `GetBackups` | - | List<BackupInfo> | All `*.db` files in Backups, newest (by LastWriteTime) first; files that vanish during listing are skipped. |
+| `LatestAutomatic` | - | BackupInfo? | First automatic backup from `GetBackups`. |
+| `IsDue` | `now` (DateTime) | bool | AutomaticBackups is on and there is no automatic backup or the newest is at least IntervalHours old. |
+| `RunScheduledBackup` | `now` (DateTime) | BackupInfo? | Under BackupGate: returns null if there is no/empty DB or not due; else CreateBackup(AutomaticPrefix) then Prune. Any exception is logged and null returned. |
+| `RunExitBackup` | `now` (DateTime) | BackupInfo? | Under BackupGate: null if automatic/exit backups are off or no DB; compares `LastChanged` of the live DB with the newest automatic backup's time and skips when nothing changed; else creates an automatic backup and prunes. Never throws. |
+| `LastChanged` | `dbPath` (string) | DateTime | Later of the DB file's and its `-wal` file's last-write time (local). |
+| `HasDatabase` | - | bool | Live DB file exists and is non-empty. |
+| `Prune` | - | int | Takes BackupGate and runs `PruneLocked`. |
+| `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5 (and their assets ZIPs); a delete failure is logged and skipped. |
+| `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. |
+| `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureCanEdit`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. |
+| `Serialised` | `action` (Action) | void | Runs the action under BackupGate. |
+| `RestoreLocked` | `path` (string), `now` (DateTime) | BackupInfo | Makes a before-restore safety backup; clears connection pools; `BackupDatabase` from the chosen file into the live DB path; clears pools; restores the assets ZIP (IO/Unauthorized/InvalidData logged); resets and re-runs `SuiteSeeder` start-up preparation; `DatabaseSchema.EnsureCreated()`; marks running simulations Interrupted (`SimulationManager.InterruptRunning`); prunes; clears `StartupTasks.IntegrityProblem`; logs. |
+| `FormatSize` | `bytes` (long) | string | "n B", "x.x KB" or "x.x MB" (current culture). |
+| `IncludedAssetFolders` / constants | - | - | Folders `VerificationPhotoStore.AssetSubfolder` and `PracticeBrandManager.AssetSubfolder`; prefixes "Olympus auto ", "Olympus backup ", "Olympus before restore ", "Olympus before upgrade "; `BeforeRestoreKeepCount` 5; `AssetsSuffix`. |
+| `DatabaseRestoring` / `DatabaseRestored` (events) | - | - | Pre-restore veto hook (called on the restoring thread) and post-restore notification (app signs out). |
+
+### ChartStyle.cs
+
+`Services/ChartStyle.cs` · 162 lines
+
+Shared look for LiveCharts charts: reads theme colour tokens from the running app's resources (falling back to fixed hex when there is no app), builds axes, line/column/row series and dashed tolerance lines. Also declares `ChartKey`, the key entry shown under charts. Used by the unit-testing, dashboard and trend view models.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ChartKey` (record) | Name (string), Color (string), Dashed (bool=false) | - | Legend entry; the `Brush` property is parsed once from Color with `Brush.Parse` (throws on unparseable text). |
+| `ChartStyle.Token` | `key` (string), `fallback` (string) | string "#AARRGGBB" | Looks the key up in `Application.Current` resources for the active theme variant; accepts a solid brush or a Color; otherwise returns the fallback. |
+| `ChartStyle.Hex` | `c` (Color) | string | "#AARRGGBB" text (SkiaSharp-parsable). |
+| `ChartStyle.Blend` | `from`, `to` (string colours), `amount` (double 0..1) | string | Per-channel linear mix, rounded to bytes, as hex. |
+| Colour properties | - | string | `Primary` (ForegroundColor), `Secondary` and `Label` (both MutedColor), `Limit` (ChartLimitColor), `Pass` (SuccessColor), `Grid` (BorderColor), `Background` (CardBackgroundColor); each reads the token on every access. |
+| `ChartStyle.Palette` | - | IReadOnlyList<string> | The eight `ChartSeries1..8` tokens (fallback palette), resolved on each access. |
+| `ChartStyle.PaletteColor` | `index` (int) | string | Series colour for any index, wrapping modulo 8 (also for negative indices). |
+| `ChartStyle.Axis` | `labels` (string[]?), `labeler` (Func<double,string>?) | Axis | Axis with muted 12 pt labels; separators only when numeric (labels null); categorical axes get MinStep 1 and ForceStepToMin so every label shows. |
+| `ChartStyle.Line` | `name`, `values` (IEnumerable<double?>), `color` (string? default Primary), `showPoints` (bool) | LineSeries<double?> | 3 px unsmoothed line, hollow card-coloured points (size 9, or 0). |
+| `ChartStyle.LimitLine` | `name`, `value` (double), `count` (int) | LineSeries<double?> | Dashed 2 px line of `max(count,1)` identical values, no points. |
+| `ChartStyle.Columns` | `name`, `values`, `color?` | ColumnSeries<double?> | Columns, max bar width 28. |
+| `ChartStyle.Rows` | `name`, `values`, `color?` | RowSeries<double?> | Horizontal bars, max bar width 18. |
+| `ChartStyle.AddLimits` | `series` (List<ISeries>), `key` (List<ChartKey>), `min`, `max` (double?), `count` (int) | void | Adds upper/lower limit lines and key entries; one key ("Limit") when only one bound, a single "Limits" key (replacing the last entry) when both. |
+| `ChartStyle.ShortName` | `name` (string), `max` (int=30) | string | Name cut at the first "(" (when not at index 0), trimmed, truncated with an ellipsis beyond max. |
+
+### ColorParser.cs
+
+`Services/ColorParser.cs` · 140 lines
+
+Parses and formats colours for the floorplan colour picker (`ColorPickerButton`) and the floorplan renderers. Accepts hex (#RGB, #RRGGBB, #AARRGGBB, # optional), rgb()/rgba() including percentages and bare "r,g,b", hsl()/hsla(), and named colours. Uses two source-generated regexes; numbers parse with the invariant culture.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ColorParser` (static partial class) | - | - | Colour text parsing and formatting. |
+| `Functional`, `Hex` (GeneratedRegex) | - | Regex | Functional pattern `[fn](a, b, c[, d])` with comma/space/slash separators; hex pattern of 3, 6 or 8 digits. |
+| `TryParse` | `text` (string?), `color` (out Color) | bool | Blank is false. Hex first, then functional (hsl\* via `FromHsl`, otherwise rgb with channel clamping and optional alpha), then Avalonia named-colour parsing. |
+| `ToHex` | `c` (Color) | string | "#RRGGBB" when opaque else "#AARRGGBB". |
+| `ToRgb` | `c` (Color) | string | "rgb(r, g, b)". |
+| `ToHsl` | `c` (Color) | string | "hsl(h, s%, l%)" with rounded integers, invariant culture. |
+| `FromHsl` | `h`, `s`, `l`, `alpha` (double) | Color | Hue wrapped to 0-360, s and l clamped 0..1, standard HSL to RGB conversion. |
+| `ToHslComponents` | `c` (Color) | (double H, S, L) | Standard RGB to HSL (grey gives h=s=0). |
+| `Hue` | `p`, `q`, `t` (double) | double | HSL helper for one channel. |
+| `Number` | `s` (string) | double | Invariant `double.Parse` after trimming a trailing %. |
+| `Fraction` | `s` (string) | double | Value / 100 when it ends with % or is above 1, else as is. |
+| `Alpha` | `s` (string) | double | Like Fraction, clamped 0..1. |
+| `Channel` | `s` (string) | byte | Percent scaled to 255 or raw number, clamped. |
+| `ToByte` | `v` (double) | byte | Round and clamp 0..255. |
+
+### ContentImageStore.cs
+
+`Services/ContentImageStore.cs` · 241 lines
+
+Content-addressed store for step and template images under an Assets subfolder (for example `TestSuites/images`). Images are decoded with SkiaSharp, scaled down so the long side is at most `maxPixels` (default 1600), re-encoded as PNG and named by the first 32 hex characters of the SHA-256 of the PNG bytes, so a picture is stored once. Files are written via a unique `.tmp` then moved, and never overwritten; re-adding an existing picture only touches its mtime. A start-up sweep deletes unreferenced PNGs older than a cut-off. Instance per subfolder; no static state.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ContentImageStore` (class) | `assetSubfolder` (string), `maxPixels` (int=1600) | - | Constructor validates a relative folder without ".." or "." segments (ArgumentException) and maxPixels >= 1; resolves the full folder under `GlobalConfig.assetsRoot`. |
+| `MaxSourceBytes` | - | const int | 20 MB source limit. |
+| `AddAsync` | `sourceBytes` (byte[]), `ct` | Task<string?> | Null for empty/over-limit input; otherwise on the thread pool decodes, scales and encodes PNG (null if undecodable) and writes it; returns the stored path `<subfolder>/<hash>.png`. Cancellation throws OperationCanceledException. |
+| `AddStoredAsync` | `pngBytes` (byte[]), `ct` | Task<string?> | Accepts already stored-format PNG bytes (e.g. from an imported file); null unless they decode completely as PNG; writes unscaled. |
+| `Resolve` | `storedPath` (string?) | string? | Full file path, or null for blank, rooted/drive paths, paths outside the subfolder, ".." escapes or a missing file; IO errors give null. |
+| `Exists` | `storedPath` (string?) | bool | Resolve is not null. |
+| `ReadBytes` | `storedPath` (string?) | byte[]? | File bytes or null when missing/unreadable. |
+| `Sweep` | `referenced` (IReadOnlySet<string>), `olderThan` (DateTime) | int - files deleted | Deletes `*.png` files in the folder that are not in the referenced set (case-insensitive, normalised) and whose UTC mtime is older than the cut-off; undeletable files are left. |
+| `IsDecodablePng` | `bytes` (byte[]) | bool | SKCodec says PNG and a full-size decode succeeds. |
+| `DecodeScaleAndEncode` | `source` (byte[]) | byte[]? | `SKBitmap.Decode`, resize with linear/mipmap sampling when over maxPixels, PNG encode at quality 100; null on failure. |
+| `Write` | `png` (byte[]) | string? | Computes the name, returns the stored path (touching the mtime) if the file exists, else writes temp + move (tolerating a concurrent writer) and deletes the temp; null on IO failure. |
+
+### CrashHandler.cs
+
+`Services/CrashHandler.cs` · 256 lines
+
+Last-resort error handling, installed only in the desktop app. Logs unhandled AppDomain, unobserved-task and UI-thread exceptions, saves the open test as a draft through a registered callback (`RegisterDraftSaver`, set by the testing dialog), and shows a small plain-code error window instead of closing; more than 5 UI errors in 10 s lets the app close. Static state (`Gate` lock, draft owner/saver, burst counters, a showing-message flag) is touched mainly on the UI thread.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RegisterDraftSaver` | `owner` (object), `save` (Func<string?>) | void | Under lock stores the owner and saver (replacing any previous). |
+| `UnregisterDraftSaver` | `owner` (object) | void | Clears the saver only when owner is the registered one (reference equality). |
+| `HasDraftSaver` | - | bool | True when a saver is registered. |
+| `Install` | - | void | Once only: hooks `AppDomain.UnhandledException` (log, save draft), `TaskScheduler.UnobservedTaskException` (log, mark observed) and `Dispatcher.UIThread.UnhandledException`. |
+| `OnUiThreadException` | `sender`, `e` (DispatcherUnhandledExceptionEventArgs) | void | Logs, saves the draft, updates the 10-second burst counter; over the limit it logs and leaves the exception unhandled; otherwise sets Handled and shows the message. |
+| `TrySaveDraft` | - | string? | Runs the saver outside the lock; logs on success, swallows and logs exceptions; returns the saved description or null. |
+| `MessageFor` | `error` (Exception), `savedDraft` (string?) | string | User text: advice, optional draft note, log file path and "Type: message". |
+| `ShowMessage` | `error`, `savedDraft` | void | Suppressed while a message window is open; builds the window and shows it as a dialog of the main window when visible, else plainly; failures are logged. |
+| `AppResource` | `key` (string) | object? | Theme resource lookup for the active variant, or null. |
+| `CreateMessageWindow` | `message` (string), `owner` (Window?), `resource` (Func<string,object?>) | Window | Builds a plain (non-ShadUI) window with a selectable text block, "Open Log Folder" and "Continue" buttons, theme tokens with hard-coded fallbacks (lookup exceptions tolerated), UI scale applied through a LayoutTransformControl; the log button calls `LauncherService.OpenFolderAsync`. |
+| `Token<T>` (local function) | `key` (string), `fallback` (T) | T | Reads a resource and returns it when it is of type T, else the fallback; exceptions give the fallback. |
+| `LoadIcon` | `owner` (Window?) | WindowIcon? | Owner's icon, else the app's .ico asset, else null (logged). |
+| Event handlers | - | - | `close.Click` closes the window; `openLogs.Click` opens the log folder; `window.Closed` clears the showing flag. |
+
+### CsvWriter.cs
+
+`Services/CsvWriter.cs` · 60 lines
+
+Builds CSV text for exports: quotes fields containing comma, quote or newline, and defuses spreadsheet formula injection by prefixing an apostrophe to text starting with `=`, `+`, `-`, `@`, tab or CR unless the whole field parses as an invariant number. Also holds the two export layouts (unit list and completed results). Used by `ExportService`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Build` | `headers` (IEnumerable<string>), `rows` (IEnumerable<IEnumerable<string?>>) | string | Header line then one line per row, each field passed through `Field`, lines ended with `Environment.NewLine`. |
+| `Field` | `value` (string?) | string | Null becomes empty; apostrophe-prefix for formula-like non-numeric text; quotes and doubles quotes when needed. |
+| `Number` | `value` (double?), `decimals` (int=4) | string | Invariant fixed-point text or empty. |
+| `UnitList` | `units` (IEnumerable<Units>) | string | Columns Site ID, Unit ID, Modality, Make, Model, Serial, Room, Local ID, Last tested (yyyy-MM-dd), Status, interval months. Caller must pass only permitted units. |
+| `Results` | `unitIds` (IReadOnlyCollection<int>?) | string | Reads `TestManager.GetResults(unitIds)` (null = all) and writes one row per result with value and limits at the result's own decimals. |
+
+### CtShieldingCalculator.cs
+
+`Services/CtShieldingCalculator.cs` · 161 lines
+
+NCRP 147 CT shielding by the DLP method for one barrier: computes weekly secondary kerma at 1 m from head/body workload, DLP and a contrast allowance, spreads it over one or several isocentre shares by inverse square, derives transmission B = P/(T*K0) and a thickness from the CT-scatter Archer fit for lead and concrete (other materials fall back to the Table A.1 primary-beam fit with a warning). Returns a `BarrierResult` with a step-by-step text. Pure function; reads constants from `NcrpCtData`/`NcrpTableA1`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CtBarrierInputs` (record struct) | HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, ContrastRepeatPercent (double?), Kvp (int?), Material (string?), Distance, Occupancy, DesignGoal (double?), IsPrimary (bool), Sources (IReadOnlyList<SourceShare>?) | - | Inputs for one CT barrier. |
+| `UsedFit` (private record struct) | Alpha, Beta, Gamma (double), Source (string), Fallback (bool) | - | The Archer coefficients chosen and where they came from. |
+| `FitFor` | `kvp` (int), `material` (string) | UsedFit? | CT-scatter fit if present, else Table A.1 fit flagged as fallback, else null. |
+| `WeeklyKermaAt1m` | `headN`, `bodyN`, `headDlp`, `bodyDlp`, `contrastPercent` (double?) | double? (mGy/wk) | Null when no workload or a DLP is missing for a used region; else (N_head*kappa_head*DLP + N_body*1.2*kappa_body*DLP) times the contrast factor. Used for display and the report. |
+| `Calculate` | `i` (CtBarrierInputs) | BarrierResult | Validates inputs in order (workload, DLPs, kVp 120/140, occupancy, design goal, material, distance or sources with positive distances, fit) returning a failed result with a message; computes K1/wk, K(0) (single distance or sum of share*K1/d^2), B, thickness via `ArcherCalculator.Thickness`, a lead equivalent for non-lead materials, warnings (fallback fit, primary flag ignored); result thickness is clamped at 0. |
+| `Fail` (local function) | `problem` (string) | BarrierResult | Failed result carrying the message in both text fields. |
+
+### DemoDataService.cs
+
+`Services/DemoDataService.cs` · 476 lines
+
+Main part of the partial static class that adds and removes made-up "demonstration data": reference models, 17 units at two sites ("Prov Test" must exist; "Providence Imaging Center" optional) each with years of completed, instrument-stamped tests generated from the suite sample settings, and synthetic CT/MR image series saved through the real `SeriesSaver`. Everything is marked (serial prefix `DEMO-`, `[Demonstration data]` note marker) so `Remove` can delete exactly what was created. Called by `AdminViewModel.DemoData` on a thread-pool thread; both entry points require `ClientAccess.EnsureCanEdit`. Randomness is seeded (default 20261106) so a run is reproducible; the newer-feature records use a separate stream (seed+1) so tests/images do not change. Tables touched include ReferenceModels, Units, TestSessions/results, TestIssues, image series tables, plus those of the Records and Shielding parts.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DemoDataResult` (record) | Units, Sessions, ReferenceModels (int), Message (string), ImageSeries (int=0), Extras (DemoDataExtras?) | - | Counts and user message of an add/remove. |
+| `DemoModel`, `DemoUnit` (private records) | Group, UnitType, Make, Model, Values / Site, Serial, UnitType, Make, Model, Room, Department, LocalId, Quality, IntervalMonths | - | Static definitions: 11 reference models and 17 units (`Quality` biases a unit's readings; `IntervalMonths` overrides the interval). |
+| Constants and statics | - | - | `SerialPrefix`, `Marker`, `MainSite`, `SecondSite`, `DemoPhysicist`, scan-setting names, `ImageTempRoot` (temp folder under the OS temp path), `CtImageUnits`, `MrImageUnit`, `DriftUnit`, `ArtifactUnit`, `DemoModels`, `DemoUnits`. |
+| `IsInstalled` | - | bool | True when any Units row has a SerialNumber starting `DEMO-`. |
+| `Add` | `today` (DateTime? default today), `seed` (int), `includeImages` (bool) | DemoDataResult | Resolves sites by trimmed case-insensitive name (returns a message result if "Prov Test" is missing); reuses or creates marked reference models; `EnsureInstruments`; for each demo unit not already present adds it, generates history (`AddHistory`) and optionally images (`AddImages`); removes the empty temp folder; for newly added units adds signatures/follow-ups/retests, QC, shielding, dose reports; always adds contacts and calendar tasks; finally `DatabaseSchema.LinkUnitsToReferenceModels()`. Returns the counts and message ("already there" when no unit was added). |
+| `Remove` | - | DemoDataResult | Finds units with the DEMO- serial prefix, un-signs the demo-signed records (`PrepareDemoRecordsForUnitRemoval`, throws InvalidOperationException if other signed records exist), deletes follow-ups/QC/dose reports/contacts/calendar tasks (`RemoveUnitRecords`), counts sessions and deletes each unit, unlinks and deletes marked reference models, then removes (or retires if still used) marked instruments. Not wrapped in one transaction. |
+| `AddImages` | `unit` (Units), `serial` (string) | int - series saved | Only for the CT and MR image units. Per session (oldest first) saves two series (CT: ACR abdomen and Daily water; MR: T1 and T2), the first session's as baselines; DEMO-CT-401's last series drifts +6 HU; DEMO-CT-402 additionally gets a ring-artifact series linked to its first follow-up. |
+| `SaveSeries` | `unitId`, `kind`, `scanSetting`, `baseline`, `sessionId`, `issueId`, `description`, `date`, `write` (Action<string> that writes DICOM into a folder) | int - 1 if saved else 0 | Writes the synthetic series to a unique temp folder, scans it with `DicomSeriesLoader`, saves it with `SeriesSaver.SaveAsync` (anonymised) on the thread pool and blocks for it; IO, argument, invalid-operation, DICOM, unauthorised and SQLite errors are logged and give 0; the temp folder is always deleted. |
+| `DeleteFolderIfEmpty` / `DeleteFolder` | `folder` (string) | void | Non-recursive / recursive delete swallowing IO and access errors. |
+| `AddHistory` | `unit` (Units), `quality` (double), `random` (Random), `today` (DateTime), `instruments` (name to TestInstrument) | int - sessions saved | Resolves the unit's suite via `ReleaseManager.ResolveFor`; from a random install year (2-5 years back) creates an acceptance test then annual surveys through this year, each filled by `MakeInputs` + `FillResults` with a per-test unit bias and an age drift, marked complete and stamped with `InstrumentsFor`; overdue/due-soon units skip or shift this year's test (the skip happens after the random draws so other units are unchanged). |
+| `FillResults` | `results` (IEnumerable<TestResult>), `resolved` (ResolvedSuite), `inputs` and `otherInputs` (test id to readings), `unitAttributes` (string?), `modality` (string?) | void | Adds demo page-table readings (`PageDemoData.Fill`) to the inputs of the tests that read each page, evaluates the whole suite through `SuiteTestEvaluator.EvaluateSuite` (dependency order, unit attributes, left-out tests, pages) and writes readings, stored value, status, limits and a failure note onto each matching result. Mutates the `inputs` dictionaries. |
+| `MakeInputs` | `test` (SuiteTest), `random` (Random), `offset` (double) | Dictionary<string,string?> | Checklist tests get pass/fail items (2.5 % fail); otherwise per input one reading (or fixed/open number of readings, `OpenReadingSamples` = 3) around the nominal using the test's `sample` style (linearity, repeat, absolute or relative bias/spread), rounded to four significant figures and formatted invariant. |
+| `Round` | `value` (double) | double | Rounds to four significant figures (clamped 0-6 decimals). |
+| `Gaussian` | `random` (Random) | double | Box-Muller normal variate clamped to +/-3. |
+| `Same` | `a`, `b` (string?) | bool | Trimmed, case-insensitive equality. |
+
+### DemoDataService.Records.cs
+
+`Services/DemoDataService.Records.cs` · 605 lines
+
+Second part of `DemoDataService`: the demonstration records of the newer features. Declares `DemoDataExtras` (counts of what was added plus a `Summary` text) and generates test instruments (with calibration dates and a retired old meter), the instruments each demo test used, signatures, follow-up severity/resolution, retests, daily/weekly QC checks and records, six dosimetry reports, site contacts, calendar-board tasks, and the removal helpers for all of them. Marked records use `Marker` or the `DEMO-` MRN prefix.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DemoDataExtras` (record) | Instruments, SignedTests, ResolvedFollowUps, Retests, QcChecks, QcRecords, DoseReports, ShieldingDesigns, Verifications, Contacts, CalendarTasks (int) | - | Counts; `None` is all zero; `Summary` builds "n instruments, n signed tests, ..." (singular/plural, omits zeros and QcChecks). |
+| `DemoInstrument` (private record) + `DemoInstruments` | name, category, make, model, serial, months since calibration, years valid, retired flag, check-source/survey-meter fields | - | The 11 instruments (multi-meter, retired old meter, electrometer, pencil chamber, expired spare chamber, survey meter due in 3 weeks, Cs-137 check source, four phantoms, thermometer). |
+| `EnsureInstruments` | `today` (DateTime), `byName` (out Dictionary<string,TestInstrument>) | int - instruments added | Loads marked instruments, then saves each missing demo instrument with calibration date/due, certificate number and marker note. |
+| `DemoInstrumentsInDatabase` | - | List<TestInstrument> | Instruments (including retired) whose notes contain the marker. |
+| `InstrumentsFor` | `modality`, `testDate`, `today`, `instruments` | List<SessionInstrument> | Picks the instrument set for the modality (CT, MRI, US, NM, mammography, else meter), using the retired meter for tests over three years old; the recorded calibration-due date is the first anniversary after the test date. |
+| `AddSignaturesAndFollowUps` | `units`, `random`, `today`, `instruments` | (Signed, Resolved, Retests) | Per unit: re-dates follow-ups from their test date (SQL UPDATE), gives each a random severity/responsible party/notified date, resolves all but the latest test's; for up to two units (not CT image units) whose latest test failed creates a retest and resolves its follow-ups; signs every completed test except, for every third unit, the latest. DEMO-CT-402's follow-ups are untouched. |
+| `AddRetest` | `unit`, `latestSummary` (TestSession), `random`, `today`, `instruments` | TestSession? | Rebuilds a retest of the latest test's failed items on its stamped suite version two weeks later, re-measuring (up to 30 attempts) until nothing fails, saves it complete with instruments and links it to the original (`TestIssues.LinkRetest`). Null when the session/version/retest cannot be built or no results. |
+| `AddQc` | `units`, `random`, `today` | (Checks, Records) | For the QC units adds the modality's standard checks and about six weeks of daily (weekdays, 4 % missed, last 3 days skipped for lapsed units) or weekly records. |
+| `RecordQc` | `checkId` (int), `check` (QcCheck), `day` (DateTime), `random` | int (always 1) | Generates a value with `QcValue` and records it for "Demo Technologist". |
+| `QcValue` | `name` (string), `random` | (double Value, string? Note) | Plausible reading chosen by keywords in the check name; 2.5 % are out of limits with a note. |
+| `DemoDose` + `DemoDoses` | serial, exam type, method, days ago, patient, age, inputs, notes | - | Definitions of six dose reports. |
+| `AddDoseReports` | `siteId` (int), `unitIds` (serial to id), `today` | int | Skips entirely when a DEMO- MRN report exists; otherwise runs `DoseWorksheet.Calculate` for each definition and saves a `DoseReport` with MRN `DEMO-100n`. |
+| `DemoContacts` + `AddContacts` | `siteIds` | int | Adds two marked contacts per existing site once; the first is primary only if the site had none. |
+| `AddCalendarTasks` | `today` (DateTime) | int | Needs a signed-in user and no existing marked tasks; saves seven tasks across board column kinds (dated/undated, unit-linked, one moved to Done afterwards) via `CalendarTaskRepository`. |
+| `DemoCalendarTaskIds` | - | List<int> | IDs of tasks whose description contains the marker (empty if the table does not exist). |
+| `PrepareDemoRecordsForUnitRemoval` | `unitIds` (IReadOnlyCollection<int>) | void | In one transaction: throws InvalidOperationException if any signed test or verification on those units was not signed by the demo identity; otherwise clears the demo signatures (tests, and verifications of marked designs, status set back to Complete) so the units can be deleted. |
+| `NextWeekday` | `day` (DateTime) | DateTime | Date moved forward past Saturday/Sunday. |
+| `RemoveUnitRecords` | `unitIds` | void | Deletes TestIssues, QcRecords and QcChecks of those units, then DEMO- dose reports, marked contacts and marked calendar tasks (with attachments). |
+| `RemoveDemoInstruments` | - | int | Deletes each marked instrument with no usage, otherwise marks it retired; returns how many were handled. |
+| `TableExists` | `name` (string) | bool | sqlite_master lookup. |
+| `Pick<T>` | `random`, `items` | T | Random element. |
+| `IndexOf` | `units`, `unit` | int | Reference-equality index in the list. |
+| Constants/statics | - | - | `DoseMrnPrefix`, `DemoCredentials`, `DemoTechnologist`, `OverdueUnits`, `DueSoonUnit`, `QcUnits`, `QcLapsedUnits`, `FixDescriptions`, instrument-name constants. |
+
+### DemoDataService.Shielding.cs
+
+`Services/DemoDataService.Shielding.cs` · 280 lines
+
+Third part of `DemoDataService`: builds three drawn demonstration shielding designs (radiographic room for DEMO-XR-101, CT room for DEMO-CT-401, nuclear-medicine room for DEMO-NM-801) with zones, walls and sources in a `FloorplanModel`, works out every barrier with the same calculators as the design editor, specifies the next standard lead sheet at or above the requirement, and saves the design with its floorplan JSON. Also builds two check-source verifications (Room 101 complete and signed with a failing west wall that opens a follow-up; CT room a draft with two barriers surveyed).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BarrierCalculation` (private delegate) | plan, wall, zone?, distance? | BarrierResult | Per-method barrier calculation callback. |
+| `AddShielding` | `units`, `random`, `today`, `instruments` | (Designs, Verifications) | For each of the three room units that was just added creates the design; adds verifications for the rad room (40 days ago, complete) and CT room (3 days ago, draft) when the check source and survey meter instruments exist. |
+| `AddRadRoom` / `AddCtRoom` / `AddNmRoom` | `unitId` (int), `today` | ShieldingDesign? | Build the floorplan (zones with occupancy/colour, walls with Lead material, sources) and a `ShieldingDesign` (name, revision, status, method, workload/DLP/NM inputs, back-dated CreatedDate) and call `SaveDesign` with the radiographic Archer, CT DLP or NM TG-108 calculator respectively. |
+| `SaveDesign` | `design`, `plan` (FloorplanModel), `calculate` (BarrierCalculation) | ShieldingDesign? | For every wall: adjacent zone and distance from the plan, calculation, thickness text of the first standard lead sheet >= requirement (1.2 mm when unknown, 1/4 in when none is thick enough) written to the wall and to a new `ShieldingBarrier`; stores `plan.ToJson()`, adds the design via `ShieldingManager` and re-reads it. |
+| `Zone` / `Wall` | plan and geometry/attribute arguments | void | Add a `FloorplanZone` / `FloorplanWall` (ids `demo-w<n>`, Lead, secondary unless primary with use factor 0.25) to the plan. |
+| `AddVerification` | `unitId`, `design`, `source`, `meter` (TestInstrument), `date`, `random`, `complete` (bool) | int (always 1) | Builds a check-source `ShieldingVerification` (background 0.12) with inspection items per barrier (west wall penetrations fail) and two survey points per barrier whose readings come from the expected open reading, the specified lead and noise (the failing wall's second point is 45 % thick); runs `ShieldingVerificationCalculator.Evaluate`; when complete sets Complete, saves, signs two days later and dates/assigns the follow-ups it opened; otherwise saves a draft covering the first two barriers. |
+| `Initial` | `name` (string?) | string | First letter upper-cased ("P" when blank), used in point labels. |
+| Constants/statics | - | - | `RadRoomUnit`, `CtRoomUnit`, `NmRoomUnit`, `FailingWallName`, `LeadSheets`. |
+
+### DocumentReaders.cs
+
+`Services/DocumentReaders.cs` · 635 lines
+
+Everything the document viewer and the shielding drawing importer need to read files: file-kind detection, PDF rendering through PDFium (Docnet.Core), and a dependency-free .docx reader (zip of XML parts) that produces a simple block model (paragraphs with runs, pictures, tables). Declares `DocumentKind`, `DocumentTypes`, `RenderedPage`, `PdfRenderer`, `PdfDrawingImporter`, the Doc* records, `DocxDocument`, `DocxReader` and a private `Numbering` helper. PDFium is not thread-safe, so every native call goes through the shared lock `PdfRenderer.Gate`. Used by `DocumentViewerViewModel` and `DrawingImportViewModel`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DocumentKind` (enum) | - | - | Pdf, Word, Image, Text, Unsupported. |
+| `DocumentTypes.KindOf` | `path` (string?) | DocumentKind | By extension: .pdf; .docx/.docm; image set (.png .jpg .jpeg .bmp .gif .webp .ico); text set (.txt .md .csv .log .json .xml .ini .cfg); else Unsupported. |
+| `DocumentTypes.Describe` | `kind` (DocumentKind) | string | Display name such as "PDF document". |
+| `DocumentTypes.UnsupportedReason` | `path` (string?) | string | Sentence for the viewer: special texts for .doc, .tif/.tiff and no extension, else "<ext> files can't be shown here." |
+| `RenderedPage` (record) | Bgra (byte[]), Width, Height (int) | - | A rendered page, BGRA on white. |
+| `PdfRenderer` (class, IDisposable) | `path` (string) | - | Constructor opens the PDF under the lock with page dimensions 1700 x 2200 and reads the page count. |
+| `PdfRenderer.PageCount` | - | int | Number of pages. |
+| `PdfRenderer.RenderPage` | `index` (int, 0-based) | RenderedPage | Throws ArgumentOutOfRangeException outside range; under the lock gets the page image and size, then flattens transparency onto white. |
+| `PdfRenderer.FlattenOntoWhite` | `bgra` (byte[]) | void | In place: blends every non-opaque pixel with white and sets alpha 255. |
+| `PdfRenderer.Dispose` | - | void | Disposes the reader under the lock. |
+| `PdfDrawingImporter.PageCount` | `pdf` (byte[]) | int | Opens the PDF bytes at scale 1.0 under the lock and returns the page count. |
+| `PdfDrawingImporter.ScaleFor` | `widthPoints`, `heightPoints` (double), `dpi` (double=200), `maxLongSide` (int=6000) | double | Pixels per PDF point: dpi/72, reduced so the long side stays within maxLongSide. |
+| `PdfDrawingImporter.RenderPage` | `pdf` (byte[]), `index` (int), `dpi`, `maxLongSide` | RenderedPage | Under the lock: probes the page size at scale 1.0 (ArgumentOutOfRangeException for a bad index), reopens the PDF at the computed scale, renders the page and flattens onto white. |
+| `DocAlignment` (enum) | - | - | Left, Center, Right, Justify. |
+| `DocRun` (record) | Text, Bold, Italic, Underline, Strike, SizePt, Color ("#rrggbb"), Superscript, Subscript | - | A stretch of text with one formatting. |
+| `DocBlock` / `DocParagraph` / `DocImage` / `DocTable` (records) | paragraph: Runs, HeadingLevel, IsTitle, ListMarker, ListLevel, Alignment; image: Data; table: Rows of cells of blocks | - | Block model; `DocParagraph.Text` concatenates the runs. |
+| `DocxDocument` (record) | Blocks | - | Computed `Paragraphs`, `ImageCount`, `TableCount`, `PlainText` (paragraph texts joined with newlines) over `Flatten`, which yields blocks and recurses into table cells. |
+| `DocxReader.Read(string)` | `path` (string) | DocxDocument | Opens the file and calls the stream overload. |
+| `DocxReader.Read(Stream)` | `stream` (Stream) | DocxDocument | Opens the zip (InvalidDataException with a friendly message if not a zip), finds the main part, loads styles, numbering and relationships and reads the body blocks; throws InvalidDataException if the part or body is missing. Leaves the stream open. |
+| `Context` (private record) | Zip, MainPath, Styles, Numbering, Relationships | - | Shared lookups while reading. |
+| `ReadBlocks` | `container` (XElement), `context`, `blocks` (List<DocBlock>) | void | Handles w:p, w:tbl, and w:sdt/w:customXml wrappers (recursing). |
+| `ReadTable` | `table` (XElement), `context` | DocTable | Rows and cells recursively; empty rows dropped. |
+| `ReadParagraph` | `paragraph`, `context`, `blocks` | void | Resolves style name (Title, Heading n, outline level), list marker via `Numbering.Next`, runs and alignment; adds the paragraph and then any pictures found in it as separate blocks. |
+| `HeadingLevel` | `styleName` (string) | int | 1-9 for "Heading n" (spaces ignored), else 0. |
+| `Alignment` | `jc` (string?) | DocAlignment | Maps w:jc values. |
+| `ReadInline` | `parent`, `context`, `runs`, `images` | void | Reads runs inside hyperlinks, insertions, smart tags, simple fields, custom XML, moves, sdt content; deleted text is skipped. |
+| `ReadRun` | `run`, `context`, `runs`, `images` | void | Run formatting (bold, italic, underline, strike, size from half-points, colour, super/subscript) and text, tabs, line breaks, no-break hyphens; drawings/pictures/objects become `DocImage`s or the text "[picture]" when unresolved. |
+| `Merge` | `runs` (List<DocRun>) | List<DocRun> | Joins adjacent runs with identical formatting. |
+| `Picture` | `context`, `relationshipId` (string) | DocImage? | Reads a png/jpg/gif/bmp zip entry through the relationship; null when missing or another type. |
+| `On` / `Val` | element | bool / string? | On/off property test (val 0/false/off/none means off) and the w:val attribute. |
+| `LoadXml` | `entry` (ZipArchiveEntry) | XDocument | Parses an XML part. |
+| `MainDocumentPath` | `zip` | string | Target of the officeDocument relationship in `_rels/.rels`, default `word/document.xml`. |
+| `LoadRelationships` | `zip`, `mainPath` | Dictionary<string,string> | Id to target of the main part's non-external relationships. |
+| `ResolvePart` | `mainPath`, `target` (string) | string | Relationship target as a zip entry path (handles absolute, ".." and "."). |
+| `LoadStyles` | `zip` | Dictionary<string,string> | Style id to style name from styles.xml. |
+| `LoadNumbering` | `zip` | Numbering | Parses numbering.xml or an empty numbering. |
+| `Numbering` (private class) | `numbering` (XDocument?) | - | Constructor maps each num id to its abstract numbering's levels (format, text, start). |
+| `Numbering.Next` | `numId` (string), `level` (int) | string | Increments the counter for the list and level (zeroing deeper levels) and returns the marker: bullet glyph, empty for "none", or the level text with %n replaced by formatted counters. |
+| `Numbering.FormatNumber` / `Letters` / `Roman` | value (int) [, format (string)] | string | Decimal, a/A letters (bijective base 26) and i/I roman numerals. |
+
+### DoseReportService.cs
+
+`Services/DoseReportService.cs` · 138 lines
+
+Patient dosimetry report view-model and PDF builder. `DoseReportDisplay` lays a stored `DoseReport` out for reading (site, units list, inputs with labels and units, the worked steps from `DoseWorksheet.Calculate`, results) and exposes display strings used by lists and the PDF. `DoseReportService` renders it with QuestPDF on US Letter in the same style as the test reports, with the optional practice letterhead on the first page.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DoseReportDisplay` (class) | `report` (DoseReport), `siteName` (string?), `units` (IReadOnlyList<Units>) | - | Constructor builds `UnitsText` ("label (modality, S/N x)" joined by "; " or an em dash), `Inputs` (non-blank inputs of the worksheet's fields as "Label: value unit"), `Steps` (recalculated through `DoseWorksheet.Calculate` from the stored inputs) and `Results` (stored non-null results as "name: value"). |
+| State properties | - | - | `Report`, `Letterhead` (settable, default none), `SiteName`, `UnitsText`, `Inputs`, `Steps`, `Results`. |
+| Display properties | - | string/bool | `ExamDateText` (invariant yyyy-MM-dd), `Title` ("ExamType . yyyy-MM-dd", current culture), `PatientText`, `MethodText`, `PhysicistText`, `HasNotes`, `ResultSummary` (first result or "No result"). |
+| `DoseReportService.DefaultFileName` | `d` (DoseReportDisplay) | string | "Site_Dosimetry_Exam_MRN_date.pdf" with each part made file-safe. |
+| `GeneratePdf` | `d` (DoseReportDisplay) | byte[] | Configures QuestPDF (`TestReportService.Configure`) and builds one Letter document: letterhead (first page only) and a title block with "PATIENT DOSIMETRY REPORT . CONFIDENTIAL", then facts, results, values used, calculation steps, notes, physicist line and an uncertainty disclaimer; footer with generation time and page x / y; sets PDF metadata. |
+| `Facts` | `c` (IContainer), `d` | void | Two-column table: Patient, Exam, Exam date (long format), Units, Method. |
+| `List` | `c`, `title` (string), `lines` (IEnumerable<string>), `bold` (bool) | void | Upper-case section heading with one text line per item (results semibold 10 pt). |
+
+### ExportService.cs
+
+`Services/ExportService.cs` · 127 lines
+
+Static helpers for save-dialog exports: the PNG, PDF and CSV file-type filters, default file names for floorplan/shielding exports, the generic `SaveAsync` flow, and PNG encoding of the floorplan or any bitmap. Used by view models for floorplan PNG, shielding report PDF and CSV exports; `UnitLabel` is also used by dose reports.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PngFile`, `PdfFile`, `CsvFile` | - | FilePickerFileType | Pattern, UTI and MIME definitions for the save dialog. |
+| `UnitLabel` | `unit` (Units) | string | "Make Model" without blanks, else the modality, else "Unit". |
+| `DefaultFileName` | `site` (Sites), `unit` (Units), `kind` (string), `revision` (int?), `extension` (string) | string | "Site_Unit_Kind_Rev n_yyyy-MM-dd<ext>" with site and unit made file-safe; revision defaults to 1; date is today. |
+| `SaveAsync` | `anchor` (Control?), `title`, `suggestedName` (string), `type` (FilePickerFileType), `produce` (Func<Task<byte[]>>) | Task<string?> | Finds a top level (anchor, else the main window; InvalidOperationException if none), shows the save picker with overwrite prompt, returns null on cancel; otherwise awaits `produce`, writes the bytes (truncating an existing file) and returns the local path or file name. |
+| `RenderFloorplanPng` | `model` (FloorplanModel), `underlay` (IImage?), `showGrid` (bool), `width`, `height` (int), `markers` | byte[]? | Renders through `FloorplanRenderer.RenderToBitmap` and encodes PNG; null when nothing is drawn. UI thread only. |
+| `ToPng` | `bitmap` (Bitmap?) | byte[]? | Optimal-compression PNG bytes or null. |
+
+### ImageService.cs
+
+`Services/ImageService.cs` · 146 lines
+
+Static helpers for photos and PDFs: load a stored asset image, pick an image or PDF with the native file picker, save a bitmap as PNG into an asset folder and return its portable stored path, and delete a stored photo file inside the asset folder. Every method logs and returns null/void on failure instead of throwing. Relies on `GlobalConfig.ResolveAssetPath`, `ToStoredAssetPath`, `SafeFileName` and `assetsRoot`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TryLoad` | `storedPath` (string?) - portable or legacy absolute path | Bitmap? | Resolves the path and decodes a `Bitmap` from a read stream (the file is not left open); null for an unresolvable path or any exception (logged as an error). |
+| `PickImageAsync` | `anchor` (Control?), `title` (string) | Task<Bitmap?> | Null when there is no anchor/top level; shows the image open-picker (single file) and decodes the chosen file's stream; null on cancel or decode failure (logged). |
+| `PickPdfAsync` | `anchor` (Control?), `title` (string) | Task<byte[]?> | Same flow with a PDF filter; returns the file's bytes copied into memory, or null. |
+| `SavePng` | `bitmap` (Bitmap), `assetFolder` (string) - full folder path, `fileNameWithoutExtension` (string) | string? - stored path | Creates the folder, saves `<safe name>.png` (overwriting a same-named file) with optimal compression and returns the portable stored path; null on any exception (logged). |
+| `DeleteStored` | `storedPath` (string?) | void | Deletes the file only if it resolves inside the asset root (case-insensitive on Windows); IO/Unauthorized failures logged as warnings. |
+
+### LauncherService.cs
+
+`Services/LauncherService.cs` · 70 lines
+
+Opens files, folders and web links with the operating system's default application, first through Avalonia's `ILauncher` of the anchor's top level and then through `Process.Start` with shell execute. Used by view models for "open file", "open log folder" and links.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `OpenFileAsync` | `anchor` (Control?), `path` (string) | Task<bool> | False if the file does not exist; tries `LaunchFileInfoAsync`, then `ShellOpen`. |
+| `OpenFolderAsync` | `anchor` (Control?), `path` (string) | Task<bool> | Uses the path if it is a directory, else its parent; false if none exists; tries `LaunchDirectoryInfoAsync`, then `ShellOpen`. |
+| `OpenUrlAsync` | `anchor` (Control?), `url` (string?) | Task<bool> | Validates with `TryMakeWebUri`, then `LaunchUriAsync` or `ShellOpen(AbsoluteUri)`. |
+| `TryMakeWebUri` | `text` (string?), `uri` (out Uri) | bool | Trims, prefixes "https://" when no "://" is present, and accepts only absolute http/https URIs whose host contains a dot. |
+| `ShellOpen` | `target` (string) | bool | `Process.Start` with UseShellExecute; false (logged) on any exception. |
+
+### LengthParser.cs
+
+`Services/LengthParser.cs` · 49 lines
+
+Parses a typed real-world length for the floorplan "Set Scale" tool into metres. Accepts a number with optional unit (mm, cm, m, metre(s), ft/feet/foot/', in/inch/inches/"), and feet plus inches ("12' 6\"", "12 ft 6 in"); a bare number is metres; a comma is accepted as the decimal point. Pure, invariant-culture parsing through a source-generated regex.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LengthParser` (static partial class) | - | - | Holds the regex and the metre-per-foot/inch constants. |
+| `Pattern` (GeneratedRegex) | - | Regex | `number [unit] [number [in]]`, case-insensitive. |
+| `ParseMetres` | `text` (string?) | double? | Null for blank, non-matching text, trailing inches after a non-feet unit, or a result <= 0; otherwise converts the number by unit, adds trailing inches. |
+| `Parse` | `s` (string) | double | Replaces a comma with a point and parses with the invariant culture. |
+
+### LogService.cs
+
+`Services/LogService.cs` · 211 lines
+
+Rolling daily log file `olympus-yyyy-MM-dd.log` in `<appFolder>/Logs` (14 days kept). After `Start()` the console output is tee'd into the log with a `[CONSOLE]` tag; `Info`/`Warn`/`Error` write timestamped lines (exceptions appended with their full `ToString`). All file writes are under one lock and never throw. Used app-wide, including `CrashHandler`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Folder` / `CurrentFile` / `IsStarted` | - | string / string / bool | Logs folder, today's file path, and whether `Start` succeeded. |
+| `FileNameFor` | `day` (DateTime) | string | "olympus-yyyy-MM-dd.log" (invariant). |
+| `Start` | - | void | Once: creates the folder, prunes old files, replaces `Console.Out` with a `TeeWriter`, logs a start line with the assembly version; any failure is printed to the console only. |
+| `Info` / `Warn` / `Error` | `message` (string) [, `error` (Exception?)] | void | Write a line at level INFO/WARN/ERROR. |
+| `Time` | `name` (string) | IDisposable | Returns a stopwatch timer that logs "name: N ms" once when disposed. |
+| `Timer.Dispose` | - | void | Logs the elapsed milliseconds the first time only. |
+| `Write` | `level`, `message`, `error` | void | Builds "timestamp [LEVEL] message(+newline+exception)" and calls `WriteLine`. |
+| `Timestamp` | - | string | Local time "yyyy-MM-dd HH:mm:ss.fff" (invariant). |
+| `WriteLine` | `line` (string) | void | Under the lock opens (or rolls over to) today's file in append mode with shared read/write/delete and autoflush, writes the line; swallows every exception. |
+| `Prune` | `now` (DateTime) | int | Deletes `olympus-*.log` files whose date is before `now.Date - 14 days`; undeletable files are left; unparsable names ignored. |
+| `Files` | - | string[] | Log file paths, newest name first. |
+| `TeeWriter` (private TextWriter) | `inner` (TextWriter) | - | Passes characters through to the original console (ignoring errors) and buffers them per line. |
+| `TeeWriter.Write(char / string / char[],int,int)` | value(s) | void | Per character, under a lock: forwards to the inner writer; on '\n' emits the buffered non-empty line to the log via `WriteLine2`; '\r' is dropped. |
+| `TeeWriter.Flush` | - | void | Flushes the inner writer, ignoring errors. |
+| `TeeWriter.WriteLine2` | `text` (string) | void | Writes "timestamp [CONSOLE] text" to the log unless empty. |
+| `TeeWriter.Encoding` | - | Encoding | The inner writer's encoding. |
+
+### MeterImport.Apply.cs
+
+`Services/MeterImport.Apply.cs` · 61 lines
+
+Partial of `MeterImport`: turns a parsed table import into a plan of cell changes for a page table and then into the cell writes the user ticked. Used by `MeterImportPreviewViewModel`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ApplyToTable` | `result` (TableImportResult), `table` (PageTable), `current` (TableCells) | TableImportPlan | For each imported row picks the target row: next free rows after the highest stored row for an open table, row i+1 for a fixed table, or the row whose normalised label equals the file's label when matching by label (unmatched rows are dropped with a note); rows beyond the table maximum are dropped. For each non-calculated column cell builds a `PlannedChange` (old value = stored or default, new value as invariant "R" number or text), skips unchanged values (`SameCellValue`), marks changes that overwrite existing data as "listed" (needing a tick) versus new/default fills, carries the Ambiguous flag; returns the changes with counts of automatic and ticked ones, dropped rows and notes. |
+| `SameCellValue` | `column` (PageColumn), `old` (string?), `value` (string) | bool | Reading columns compare parsed numbers; others compare ordinal text. |
+| `Apply` | `plan` (TableImportPlan), `tickedLines` (IReadOnlySet<int>) | TableImportApplication | Creates a `CellWrite` for every change that is not listed, or is listed and whose index is ticked; counts the listed ones left out. |
+
+### MeterImport.cs
+
+`Services/MeterImport.cs` · 159 lines
+
+Core of the partial static class `MeterImport` that reads dosimeter-software CSV exports (the table-aware importer is in `MeterImport.Table.cs`, the apply step in `MeterImport.Apply.cs`). Declares `MeterReading` and `MeterImportResult`. This file holds the simple name/value/unit reader, the legacy `Apply` that writes onto a session's results, and the shared CSV splitting and delimiter detection. Pure parsing, invariant culture.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MeterReading` (record) | Name (string), Value (double?), Unit (string?) | - | One reading as the meter wrote it. |
+| `MeterImportResult` (record) | Readings, Warnings | - | Parsed readings plus lines that could not be read. |
+| `Parse` | `text` (string) | MeterImportResult | Splits into non-blank lines; the first line is the header (comma-split, lower-cased) and must contain a name column (name/parameter/test/quantity) and a value column (value/result/reading/measured), optional unit/units; each later line becomes a reading, with warnings for too few columns, no name, or a non-number (invariant `double.TryParse`); an empty value gives a reading with a null value. |
+| `Apply` | `session` (TestSession), `readings` (IEnumerable<MeterReading>) | IReadOnlyList<string> - unmatched names | Legacy: for each reading with a value finds the session result whose `TestName` equals the reading name (ignoring case), else the first whose name contains it, and sets `ResultValue`; readings without a value or match are returned as unmatched. Units are ignored. |
+| `IndexOf` | `header` (List<string>), `candidates` (string[]) | int | Index of the first candidate name found in the header, else -1. |
+| `Split` | `line` (string), `delimiter` (char=',') | List<string> | CSV line split honouring double quotes and doubled quotes inside quoted fields. |
+| `DetectDelimiter` | `headerLine` (string) | char | Counts comma, semicolon and tab outside quotes; returns the unique most frequent, else comma. |
+| Column-name arrays | - | - | `NameColumns`, `ValueColumns`, `UnitColumns`. |
+
+### MeterImport.Table.cs
+
+`Services/MeterImport.Table.cs` · 115 lines
+
+Partial of `MeterImport`: parses a CSV/semicolon/tab file against a page table definition. Detects the delimiter, maps file columns to table columns (explicit mapping aliases, ids, labels, or the row-label column), skips a units row, and parses each cell by column kind (reading numbers with the decimal rule "auto"/"comma"/"point", choice items, text up to 1,000 characters), collecting warnings with line numbers.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RowLabelColumn` | - | const string ":rowLabel" | Pseudo column id for the row-label column. |
+| `ParseTable` | `text` (string), `table` (PageTable), `mapping` (PageImport?), `culture` (CultureInfo?), `importMapping` (TableImportMapping?) | TableImportResult | Strips a BOM, splits lines, takes the header at `SkipRows` (a missing header gives a warning result), builds the initial file-column map (user override from `importMapping` wins), sets `MatchRowsByLabel` for fixed-row tables with a row header, warns about unmapped row labels and duplicate mappings, then reads each data line into an `ImportedRow` (label, file line number, cell values), skipping blank lines and a first row that only repeats the units. |
+| `Warn` (local function) | `message` (string) | void | Adds "Line n, column header: message" to the warnings. |
+| `CleanHeader` | `text` (string) | string | Trims the BOM and a trailing "(unit)" from a header. |
+| `EqualHeader` | `header` (string?), `other` (string) | bool | Case-insensitive equality after `CleanHeader`. |
+| `IsUnitRow` | `cells`, `maps`, `table` | bool | True when every non-empty cell equals its mapped column's unit (optionally in parentheses). |
+| `ParseTableNumber` | `raw` (string), `unit` (string?), `rule` (string), `culture` (CultureInfo) | ParsedPageNumber | "auto" delegates to `PageClipboard.ParseNumber`; "comma"/"point" strip a trailing unit and %, validate against a strict regex with the chosen decimal and grouping characters, then parse invariantly (finite only); invalid gives an invalid result. |
+
+### NmShieldingCalculator.cs
+
+`Services/NmShieldingCalculator.cs` · 165 lines
+
+Nuclear medicine and PET shielding by the AAPM TG-108 method for one barrier. For each source location it computes the unshielded weekly dose (activity, decay before arrival, body self-attenuation, voiding, dose-rate constant, time at the location with the in-location decay reduction factor R_t, inverse square), solves the thickness numerically with each nuclide's own transmission curve, optionally applies the 0.02 mSv-in-any-hour check (P < 0.1 mSv/wk), and also gives a lead equivalent. Data comes from `RadionuclideDataService`/`Radionuclide`. Pure; returns a `BarrierResult` with the working text.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `NmBarrierInputs` (record struct) | Sources (IReadOnlyList<NmSourceInput>), Material (string?), Occupancy (double?), DesignGoal (double? mSv/wk), HourlyCheck (bool=true) | - | Inputs for one barrier. |
+| `HourlyLimitMicroSv`, `VoidingFactor` | - | const double | 20 uSv per hour; 0.85. |
+| `ReductionFactor` | `halfLifeHours` (double), `hours` (double) | double | TG-108 R_t = 1.443*(T1/2/t)*(1-exp(-0.693 t/T1/2)); 1 for t <= 0. |
+| `Term` (private record) | Source, Nuclide, Weekly (uSv/wk), Hourly (uSv in first hour) | - | Per-source unshielded doses. |
+| `Calculate` | `i` (NmBarrierInputs) | BarrierResult | Validates sources, occupancy, goal, material and each source (nuclide, data, dose-rate constant, positive activity/patients/time, non-negative delay, material data) returning failed results with messages; builds the terms; solves weekly thickness (`Solve`) and, when the hourly check applies, the hourly thickness; the larger governs; computes the lead equivalent (for non-lead materials only when every nuclide has lead data); adds notes for air-kerma-based constants; returns required thickness, lead equivalent, B = P/(T*K), total unshielded mSv/wk and the step text. |
+| `Fail` (local function) | `problem` (string) | BarrierResult | Failed result with the message. |
+| `Weekly` / `Hourly` (local functions) | `material` (string), `x` (double mm) | double | Occupancy-weighted weekly dose and unweighted first-hour dose behind x mm. |
+| `Solve` | `dose` (Func<double,double>), `goal` (double) | double? | Smallest thickness >= 0 with dose <= goal: 0 if already met, else doubling to find a bracket up to 2048 mm (null if not met) then bisection. |
+
+### OutsideDesign.cs
+
+`Services/OutsideDesign.cs` · 31 lines
+
+Barrier "calculation" for designs done by someone else: the requirement is the free text the outside designer wrote (for example "1/16 in Pb", "6 in concrete"). Parsed with `ThicknessParser`; a lead-equivalent figure on a non-lead material is kept as the lead equivalent only.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `OutsideDesign.RequirementFrom` | `text` (string?), `material` (string?) | BarrierResult | Blank text: result with only a note. Unparseable: failed result with an example message. Otherwise required thickness = mm unless it is a Pb figure on a non-lead material (then null), lead equivalent = mm when the text is Pb or the barrier is lead, and a detail line quoting the requirement. |
+
+### PageCsvFiles.cs
+
+`Services/PageCsvFiles.cs` · 87 lines
+
+File naming and disk writing for the CSV export of input pages: names are built from test/page/table ids (made file-safe), clashes inside one export get a number suffix, and `WriteAll` writes the files into a chosen folder, either replacing existing files or numbering around them. It never asks the user; the caller passes `replaceExisting` after asking. Uses `GlobalConfig.SafeFileName`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FileName` | `testId`, `pageId`, `tableId` (string) | string | "<test>-<page>-<table>.csv" with each part file-safe (fallback "item"). |
+| `CellsFileName` | `testId`, `pageId` (string) | string | "<test>-<page>-cells.csv". |
+| `MakeUnique` | `names` (IReadOnlyList<string>) | IReadOnlyList<string> | Keeps the first of equal names (ignoring case); later ones get "-2", "-3"... before the extension. |
+| `Existing` | `folder` (string), `names` | IReadOnlyList<string> | The names that already exist as files in the folder. |
+| `WriteAll` | `folder` (string), `files` (list of (Name, Bytes)), `replaceExisting` (bool) | IReadOnlyList<string> - written paths | Throws DirectoryNotFoundException if the folder is missing. When not replacing, each name that clashes with an existing file or an earlier name in this call gets the next free "-n" suffix. Then writes every file with `File.WriteAllBytes` (not atomic; an IO exception stops part-way). |
+| `Part` / `Numbered` | id (string) / name, number | string | File-safe id; "<stem>-<n><ext>". |
+
+### PageCsvRows.cs
+
+`Services/PageCsvRows.cs` · 56 lines
+
+Builds the string rows of the input-page CSV exports exactly as shown on screen: a table (header row, then displayed rows; a row-label column for fixed-row tables) or the list of page cells ("Cell", "Value"). Calculated cells are re-formatted with the invariant culture at the column's decimals so the CSV is culture-neutral. Quoting and formula protection are left to `CsvWriter.Field`. Depends on the page view models (`PageTableViewModel`, `InputPageViewModel`, `PageCellViewModel`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Table` | `table` (PageTableViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header: optional row-label heading plus each column's label (or id) with "(unit)"; then one row per displayed row with the label (fixed rows) and each cell's shown text. |
+| `PageCells` | `page` (InputPageViewModel) | IReadOnlyList<IReadOnlyList<string>> | Header ("Cell", "Value") then one row per page cell: label with unit and the shown value. |
+| `Heading` | `label` (string), `unit` (string?) | string | "label (unit)" or just the label. |
+| `Shown` | `cell` (PageCellViewModel), `decimals` (int?) | string | Cell text as displayed; for a calculated, non-empty cell whose text parses as a number in the current culture re-formats it invariantly with `decimals` (default 2, clamped 0-6) places; other text unchanged. |
+
+### PageCsvText.cs
+
+`Services/PageCsvText.cs` · 21 lines
+
+Turns the rows from `PageCsvRows` into CSV text (via `CsvWriter.Build`, which quotes and defuses formulas) and into UTF-8 bytes with a byte order mark so Excel reads special characters.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Build` | `rows` (IReadOnlyList<IReadOnlyList<string>>) | string | First row is the header; the rest are data rows. |
+| `ToBytes` | `csv` (string) | byte[] | UTF-8 BOM followed by the UTF-8 bytes. |
+
+### PdfText.cs
+
+`Services/PdfText.cs` · 24 lines
+
+Reads the text of each page of a PDF through PDFium (Docnet), used by the report preview to map document anchors to pages and by tests. No locking of its own.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PdfText.PageTexts` | `pdf` (byte[]) | IReadOnlyList<string> | Opens the bytes at scale 1.0 and returns each page's text in order (empty string for an empty page). |
+
+### PhotoLoader.cs
+
+`Services/PhotoLoader.cs` · 127 lines
+
+Static cache of width-limited decoded photos (up to 32 most recently used, LRU via a linked list under a lock). The key is path (case-insensitive), file mtime, length and requested width, so an edited file is reloaded. Despite the async signature the decode runs inline on the calling thread (`Run` is `Task.FromResult`). Cached bitmaps are never disposed because they may be on screen. Used by the equipment manager, site cards and shielding site picker.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Key` (record struct) / `KeyComparer` | Path, LastWriteUtc, Length, Width | - | Cache key and its comparer (path case-insensitive). |
+| `LoadAsync` | `storedPath` (string?), `width` (int) | Task<Bitmap?> | Resolves the stored path with `GlobalConfig.ResolveAssetPath` (null if unresolved) and loads it through `Run`. |
+| `Clear` | - | void | Empties the cache (nothing is disposed). |
+| `Load` | `path` (string), `width` (int) | Bitmap? | Cache hit moves the entry to the front; otherwise reads the header width and uses `new Bitmap(stream)` when not wider than requested, else `Bitmap.DecodeToWidth`; stores it (if another thread cached the same key first, disposes its own and returns the cached one) and evicts beyond 32; any exception except OutOfMemory is logged as a warning and gives null. |
+| `HeaderWidth` | `path` (string) | int? | Pixel width via `SKCodec.Create(path)` without decoding, or null. |
+| `Run<T>` | `work` (Func<T>) | Task<T> | Runs the work inline and returns a completed task. |
+
+### RadionuclideData.cs
+
+`Services/RadionuclideData.cs` · 338 lines
+
+Radionuclide data for shielding and verification. `Radionuclide` is the runtime object: the built-in `RadionuclideTable` entry merged with overrides/additions from `radionuclide-data.json` in the app folder (half-life, exposure-rate constant Gamma, lead HVL/QVL/TVL/CVL/MVL layers, Archer fits per material, a tabulated effective dose-rate constant). It provides decay, activity-at-time, air-kerma rates, and broad-beam transmission/thickness for a material (Archer fit, or interpolation of lead layers). `RadionuclideDataService` loads and caches the merged list (static `_all`, first-use load, no lock); the loader writes a commented template file when none exists. Override DTOs (`RadionuclideOverride`, `RadionuclideFitOverride`, `RadionuclideDataFile`) mirror the JSON.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `NuclideFit` (record) | Alpha, Beta, Gamma (double), Source (string), UserEntered (bool) | - | Archer fit (mm) for one nuclide and material. |
+| `Radionuclide` (class) | init-only properties | - | State properties: Name, HalfLifeHours, ExposureRateConstant (R cm2/(mCi h)), Lead layers, Fits (case-insensitive by material), Note, HasUserEnteredValues, TabulatedDoseRateConstant, DoseRateConstantSource, IsPositronEmitter; constants `RoentgenToMilligray` 8.76 and `ShortLivedHours` 48. |
+| `DoseRateConstant` / `DoseRateFromAirKerma` | - | double? / bool | Tabulated effective constant (uSv m2/(MBq h)) or else the air-kerma constant taken as dose; flag for the fallback. |
+| `DefaultBodyTransmission` | - | double | 0.092/0.143 (about 0.64) for positron emitters, else 1. |
+| `AirKermaRateConstant` | - | double? | Gamma x 8.76 x 1000 x 1e-4 / 37 = uGy m2/(MBq h). |
+| `DecayFactor` | `hours` (double) | double | exp(-ln2 * hours / half-life); negative hours give growth. |
+| `IsShortLived` | - | bool | Half-life under 48 h. |
+| `ActivityAt` (two overloads) | `activity` (double), `referenceDate`, `at` (DateTime local), optional `zone` (TimeZoneInfo, default local) | double | Activity after decay over the UTC interval between the two local times (DST changes count). |
+| `ActivityAtDay` | `activity`, `referenceDate`, `at` | double | Decay over the plain difference of the two values (24 h per day) when a time of day is missing. |
+| `ToUtc` | `local` (DateTime), `zone` (TimeZoneInfo) | DateTime | UTC of a local wall-clock time; UTC input is returned as is; a time skipped by the spring change uses the standard offset; an ambiguous autumn time is taken as standard time. |
+| `AirKermaRate` | `activityMBq`, `distanceMetres` (double) | double? | k * A / d^2 in uGy/h; null when no constant or distance <= 0. |
+| `HasData` | `material` (string?) | bool | An Archer fit exists, or the material is lead and lead layers exist. |
+| `DataSource` | `material` (string?) | string? | Source text of the curve ("(user-entered)" marked), or Smith & Stabin lead layers, or null. |
+| `Transmission` | `material` (string?), `thicknessMm` (double) | double? | Null for no material/negative thickness/no data; 1 at zero; Archer transmission, or lead-layer interpolation. |
+| `Thickness` | `material` (string?), `b` (double) | double? | Null for b <= 0 or no data; 0 for b >= 1; inverse Archer or inverse lead-layer interpolation. |
+| `LeadEquivalent` | `b` (double) | double? | `Thickness("Lead", b)`. |
+| `LeadEquivalentOf` | `material`, `thicknessMm` | double? | Lead thickness giving the same transmission as the material at this nuclide's energy. |
+| `IsLead` | `material` (string) | bool | Case-insensitive "Lead". |
+| `LayerX` / `LayerLogB` | lead layers | double[] | Thickness nodes (0, HVL, QVL, TVL, CVL, MVL) and ln of the matching transmissions (1, 1/2, 1/4, 1/10, 1/100, 1/1000). |
+| `LayerTransmission` | `l` (LeadLayers), `x` (double mm) | double | ln B linear in x between nodes; beyond the MVL the last slope continues. |
+| `LayerThickness` | `l`, `b` (double) | double | Inverse of `LayerTransmission`. |
+| `RadionuclideOverride` / `RadionuclideFitOverride` / `RadionuclideDataFile` | - | - | JSON DTOs: Name, HalfLifeHours, ExposureRateConstant, DoseRateConstant, Lead, Fits, Note; Alpha, Beta, Gamma, Source; Notes and Nuclides list. |
+| `RadionuclideDataService.FilePath` / `FileName` | - | string | `<appFolder>/radionuclide-data.json`. |
+| `All` / `Names` | - | IReadOnlyList | Cached merged nuclide list (lazy load) and their names. |
+| `Get` | `name` (string?) | Radionuclide? | Case-insensitive, trimmed lookup; null for blank. |
+| `Reload` | - | void | Reloads the cache from the file. |
+| `Load` | - | IReadOnlyList<Radionuclide> | For each built-in entry applies a matching override (positive half-life, constants, lead layers, complete fits, positive dose-rate constant, note) and flags user-entered values; then adds file-only nuclides that have a positive half-life (others logged and skipped). |
+| `MergeFits` | `fits` (Dictionary), `overrides` | bool | Adds fits that have non-null alpha, beta, gamma with alpha and gamma non-zero; marks them user-entered; returns whether any was added. |
+| `ReadFile` | - | RadionuclideDataFile | Reads and deserialises the JSON; when the file is missing writes a documented empty template and returns it; any exception is logged as a warning and an empty file object (built-in data only) is returned. |
+
+### ReferenceTimes.cs
+
+`Services/ReferenceTimes.cs` · 39 lines
+
+Helpers for the optional time of day (local wall-clock "HH:mm") that goes with a check source's reference date and a shielding verification's survey date, so decay of short-lived nuclides is corrected to the hour. Null means not recorded.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DayOnlyWarning` | - | const string | Warning text shown when decay can only be corrected to the day. |
+| `Combine` | `date` (DateTime), `time` (TimeSpan?) | DateTime | Date plus the time of day, or the date unchanged. |
+| `IsValid` | `time` (TimeSpan?) | bool | True for null or 00:00 up to (not including) 24:00. |
+| `Text` | `time` (TimeSpan?) | string? | "HH:mm" (invariant) or null. |
+| `Parse` | `text` (string?) | TimeSpan? | Exact "hh:mm" parse (invariant); anything else null. |
+| `DayOnlyProblem` | `nuclide` (string?), `referenceDate` (DateTime?), `referenceTime`, `surveyTime` (TimeSpan?) | string? | The warning when a reference date exists, either time is missing and the nuclide is short-lived (`RadionuclideDataService.Get(...).IsShortLived`); else null. |
+
+### ReportLetterhead.cs
+
+`Services/ReportLetterhead.cs` · 91 lines
+
+Immutable data for the practice brand printed at the top of client PDF reports (name, up to three contact lines, logo PNG bytes) plus the QuestPDF drawing code for it. Report services receive it as plain data, never reading the database or disk. The PDF image is created lazily once per letterhead instance (cached in private fields).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportLetterhead` (record) | Name (string?), ContactLines (IReadOnlyList<string>), Logo (byte[]?) | - | The brand data; `None` is the empty brand. |
+| `CreatorName` | - | string | Trimmed name or "Olympus" (PDF Creator metadata). |
+| `IsEmpty` | - | bool | No name, no logo bytes and no contact lines. |
+| `LogoImage` (private) | - | Image? | Once: checks the bytes decode as an image with SKCodec, then `Image.FromBinaryData`; null when missing/unreadable (exceptions swallowed). |
+| `Compose` | `container` (IContainer), `letterhead` (ReportLetterhead) | void | Draws nothing when there is no image, name or non-blank contact line; otherwise a row with the logo (sized by `LogoSize`) and a column with the name (10.5 pt semibold) and the contact lines (joined with " . " in one line when the total is at most 70 characters, else one per line), under a thin rule. Callers use `ShowOnce()`. |
+| `LogoSize` | `png` (byte[]?) | (float Width, float Height) | Reads width/height from the PNG header (bytes 16-23) and fits the aspect ratio inside 144 x 36 points; a square 36 pt when the header is unreadable. |
+| `ReadInt` | `b` (byte[]), `at` (int) | int | Big-endian 32-bit read. |
+
+### ShieldingConstants.cs
+
+`Services/ShieldingConstants.cs` · 561 lines
+
+Constants and the core NCRP 147 barrier calculation for radiographic shielding. Declares the JSON model of `shielding-constants.json` (`ArcherParameters`, `WorkloadDistributionConstants`, `ShieldingConstants`), `ShieldingConstantsService` (lazy cached load that also tops the file up with missing distributions, materials and preshielding options and writes it back), the calculator input/output records (`BarrierInputs`, `BarrierResult`) and `ArcherCalculator` (Archer transmission/thickness and the barrier calculation, single or multi-source, with preshielding and a lead equivalent). Used by the design editor, reports, demo data and the CT/NM calculators (`ArcherCalculator.Thickness`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ArcherParameters` | Alpha, Beta, Gamma (double?) | - | Fit parameters per material; `IsComplete` (JsonIgnore) = alpha > 0, beta set, gamma > 0. |
+| `WorkloadDistributionConstants` | - | - | State properties: Name, WorkloadPerPatient (W_norm), PrimaryKermaPerPatient, SecondaryKermaPerPatient, Primary and Secondary fit dictionaries by material. |
+| `ShieldingConstants` | - | - | State properties: Source, Notes, WorkloadDistributions, Preshielding (option to material to mm). |
+| `ShieldingConstantsService.Current` / `Reload` | - | ShieldingConstants / void | Cached load of the constants file (no lock); reload re-reads. |
+| `Distribution` | `name` (string?) | WorkloadDistributionConstants? | Case-insensitive lookup; null for blank. |
+| `Parameters` | `distribution` (string?), `primary` (bool), `material` (string?) | ArcherParameters? | The primary or secondary fit for the material in that distribution, or null. |
+| `PreshieldingFor` | `option` (string?), `material` (string?) | double? | Tabulated x_pre in mm or null. |
+| `PreshieldingOptions` | - | string[] | "None", the file's options, "Custom (mm)" (distinct). |
+| `Load` | - | ShieldingConstants | Reads the JSON (unreadable gives a fresh template, file left alone); merges the built-in template: missing distributions, missing materials per distribution, missing preshielding options/materials; writes the file back when anything was added or the file did not exist (failures logged). |
+| `Template` | - | ShieldingConstants | Empty fits for every distribution/material plus NCRP 147 Table 4.6 preshielding (table/chest bucky: lead 0.85 mm, concrete 72 mm; cross-table: 0.3 mm and 30 mm). |
+| `BarrierInputs` (record struct) | WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, IsPrimary, Material, Distance, Occupancy, UseFactor, DesignGoal, Preshielding, CustomPreshielding, Kvp, TubeOutput, SecondaryComponent, Sources | - | Inputs for one barrier. |
+| `BarrierResult` (record) | RequiredThickness, RequiredLeadEquivalent, Transmission, UnshieldedKerma (double?), PreshieldingUsed (double), Problem (string?), Detail (string), Warning (string?) | - | Outcome; `Ok` is Problem is null. Shared by the radiographic, CT, NM and outside-design paths. |
+| `ArcherCalculator.Transmission` | `x`, `alpha`, `beta`, `gamma` (double) | double | B(x) = [(1+b/a) e^(a g x) - b/a]^(-1/g). |
+| `ArcherCalculator.Thickness` | `b`, `alpha`, `beta`, `gamma` (double) | double | Inverse Archer equation in mm; 0 for b >= 1. |
+| `Fit` (private record struct) | Alpha, Beta, Gamma, Source | - | Chosen fit. |
+| `GetFit` | `i` (BarrierInputs), `material` (string), `problem` (out string?) | Fit? | With a beam kVp uses NCRP Table A.1 (problem text when absent); otherwise the distribution's complete fit from the constants file; otherwise a "missing alpha/beta/gamma" problem. |
+| `Calculate` | `i` (BarrierInputs) | BarrierResult | A single entry in `Sources` is folded into the inputs; two or more go to `CalculateCombined`. Validates patients, distance, occupancy, goal, material and use factor; obtains K1 per patient (primary: tube output x W, or Table 4.5/constants file scaled by W/W_norm; secondary: Table 4.7 or constants file scaled by W/W_norm, with a mammography note), K(0) = K1 x U x N / d^2, then `FromKerma`. |
+| `CalculateCombined` | `i`, `sources` (IReadOnlyList<SourceContribution>) | BarrierResult | Runs `Calculate` per source to get its unshielded kerma (a failing source gives "label: problem"), sums K(0), then `FromKerma`. |
+| `FromKerma` | `i`, `k0` (double), `steps` (List<string>), `mammoNote` (string?) | BarrierResult | Fit lookup, warnings (Table A.1 on a secondary barrier; molybdenum-anode range), B = P/(T K0), thickness, primary-barrier preshielding credit (x - x_pre, min 0), lead equivalent from the same data source (non-lead materials), notes and step text. |
+| `PreshieldingAmount` | `option` (string?), `custom` (double?), `material` (string?), `amount` (out double) | string? | Amount in mm: custom value as typed, or the tabulated value for the material, or 0 (note: no credit taken); null note for none. |
+
+### ShieldingReportService.cs
+
+`Services/ShieldingReportService.cs` · 700 lines
+
+Builds the shielding design summary PDF (US Letter landscape, QuestPDF, Lato font) for one design. `ShieldingReportData` carries site, unit, design, optional floorplan model, the rendered floorplan PNG and the practice letterhead; `CreateData` (UI thread) assembles it and `GeneratePdf`/`Generate` (any thread) lay it out. Barrier results are not read from the stored values: every barrier is recalculated from the design inputs with the method's calculator (radiographic Archer, CT DLP, nuclear medicine TG-108, or the outside designer's text) and the working text is printed per barrier. Sections: header with letterhead, title block, info panels (facility, design, method-specific workload), barrier requirements table (14 columns), NM source locations, floorplan image, occupied areas, per-barrier calculation details, notes, and method/assumptions bullet lists. Static state: culture `C` captured from the current culture at type load and a `_configured` flag.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ShieldingReportData` (record) | Site (Sites), Unit (Units), Design (ShieldingDesign), Floorplan (FloorplanModel?), FloorplanImage (byte[]?) | - | Report inputs plus an init-only `Letterhead` (default none). |
+| `CreateData` | `site`, `unit`, `design` | ShieldingReportData | Parses the floorplan JSON, loads its underlay bitmap, renders the floorplan PNG (no grid) or falls back to the design's stored floorplan image, passes null for an empty floorplan, and loads the practice letterhead (`PracticeBrandManager.LoadLetterhead`). UI thread. |
+| `Configure` | - | void | Once: sets the QuestPDF Community licence and `ThrowOnMissingTextGlyphs = false`. |
+| `BarrierLine` (private record) | Barrier, Result (BarrierResult), Additional (ThicknessParser.Additional?) | - | One barrier with its calculation and additional-shielding result. |
+| `GeneratePdf` | `data` (ShieldingReportData) | byte[] | Generates into a memory stream. |
+| `Generate` | `data`, `output` (Stream) | void | Configures QuestPDF, calculates every barrier, composes the document (header with once-only letterhead, content sections, footer) and writes the PDF with metadata (title, author, subject, creator). |
+| `CalculateBarrier` | `d` (ShieldingDesign), `b` (ShieldingBarrier), `plan` (FloorplanModel?) | BarrierResult | Internal test hook: the result the report would use. |
+| `Calculate` | `d`, `b`, `plan` | BarrierLine | Chooses the method: outside design (`OutsideDesign.RequirementFrom`), NM (`NmShieldingCalculator` with the wall's or distance-matched sources and the hourly-check flag), CT (`CtShieldingCalculator` with shares from the plan), else `ArcherCalculator` with combined sources, preshielding, kVp/tube output; for a successful result adds `ThicknessParser.AdditionalNeeded` against the existing thickness. |
+| `Header` / `Footer` | `c` (IContainer), `data` | void | Page header (title, design name, site and unit, revision and status) and footer ("Generated <date> by Olympus . Method: ..." and "Page n of m"). |
+| `TitleBlock` | `c`, `data` | void | Design name, site/modality/unit/room line and the site address. |
+| `InfoPanels` | `c`, `data` | void | Facility and design panels plus one method panel: outside designer, NM (source count, nuclides, patients, hourly check, data sources), CT (procedures, DLPs, contrast factor, kerma at 1 m via `WeeklyKermaAt1m`) or radiographic workload (distribution, N, W, total workload, data source, K_P1/K_sec1 sources). |
+| `ResultsTable` | `c`, `lines` (IReadOnlyList<BarrierLine>), `design` | void | "Barrier requirements" table: one row per barrier with geometry, T, U (radiographic primary only), P, preshielding/K1sec/method label, existing thickness, required thickness, lead equivalent (dash for lead barriers) and additional shielding; a failed barrier shows "Not calculated" in red and its problem is listed under the table. |
+| `FloorplanSection` | `c`, `data` | void | The floorplan image (max 320 pt high) with a caption about distances, or a "no floorplan" note. |
+| `NmSourcesTable` | `c`, `fp` (FloorplanModel) | void | Location, nuclide, activity (MBq and mCi), patients/week, delay, time and source description (vial or patient with body transmission and voiding). |
+| `ZonesTable` | `c`, `fp` | void | Area name, description, occupancy T, area type and design goal P for each floorplan zone. |
+| `CalculationDetails` | `c`, `lines` | void | A bordered block per barrier with the result headline, every step line of the calculator's detail text ("Note" lines muted) and the additional-shielding sentence and barrier notes. |
+| `MethodSection` | `c`, `design` | void | Bullet list of method and assumption text chosen by design kind (outside, NM, CT or radiographic). |
+| `Section` | `c`, `title`, `body` (Action<IContainer>) | void | Upper-case heading with rule above the body; `EnsureSpace(110)` keeps a heading with its content. |
+| `KeyValuePanel` | `c`, `title`, `rows` | void | Shaded bordered panel of key/value rows ("-" for blanks). |
+| `HeaderCell` / `Cell` | container / table, shade (bool) | IContainer | Table header cell styling; body cell with bottom rule, optional zebra fill and `ShowEntire` so rows do not split. |
+| `PreshieldLabel` | `b` (ShieldingBarrier) | string | "Custom x mm", the option name, or "None". |
+| `Num` | `v` (double?), `format` (string), `suffix` (string) | string | Culture-formatted number with suffix or an em dash. |
+| Constants/statics | - | - | Palette (`Ink`, `Muted`, `Rule`, `Fill`, `HeaderFill`, `Warn`), `CtMethodLines`, `NmMethodLines`, `OutsideMethodLines`. |
+
+### ShieldingVerificationCalculator.cs
+
+`Services/ShieldingVerificationCalculator.cs` · 384 lines
+
+The pure calculation for a shielding verification (no database or UI). It declares `VerificationEnergy` (the photon energy a verification measures at: a check-source nuclide's transmission curves or an NCRP 147 Table A.1 kVp column), the `PointEvaluation` record and the static `ShieldingVerificationCalculator`. It converts open and shielded readings (net of background, with inverse-square correction and Currie detection limit in count mode) into a transmission, infers a lead equivalent at the check energy, compares it with the specified thickness (pass fraction), and rolls points up to barriers (with the inspection and void-test sections from `ShieldingVerificationSections`) and to the verification. `Evaluate` writes results back onto the model objects. Used by the verification editor view model, the survey planner and tests.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VerificationEnergy` (sealed class) | - | - | A check energy: label, optional note, and three delegates (transmission, thickness, data source) per material |
+| `VerificationEnergy` ctor (private) | `label` (string), `note` (string?), `transmission`, `thickness`, `source` (delegates) | - | Stores them; use `ForNuclide`/`ForKvp` |
+| `VerificationEnergy.Label` / `Note` | - | string / string? | "Cs-137" or "100 kVp"; a note to print with results (user-entered nuclide values, kVp rounded to the table, molybdenum anode, broad-beam fits) |
+| `VerificationEnergy.Transmission` | `material` (string?), `mm` (double) - thickness | double? - transmission 0..1 or null without data | Returns 1 for `mm <= 0`, otherwise the delegate |
+| `VerificationEnergy.Thickness` | `material` (string?), `b` (double) - transmission | double? - thickness (mm) | 0 when `b >= 1`; null when `b <= 0` or no data; else the delegate |
+| `VerificationEnergy.LeadThickness` | `b` (double) | double? | `Thickness("Lead", b)` |
+| `VerificationEnergy.LeadEquivalentOf` | `material` (string?), `mm` (double) | double? - mm Pb | Lead is returned as is (case-insensitive); otherwise transmission through the material converted to the lead thickness with that transmission |
+| `VerificationEnergy.DataSource` | `material` (string?) | string? | Where the curve comes from, for reports |
+| `VerificationEnergy.ForNuclide` | `nuclide` (Radionuclide) | VerificationEnergy | Wraps the nuclide's `Transmission`/`Thickness`/`DataSource`; notes user-entered values |
+| `VerificationEnergy.ForKvp` | `kvp` (int) | VerificationEnergy | Chooses the nearest tabulated kVp in `NcrpTableA1.KvpValues` (ties go to the lower), builds notes (not tabulated, molybdenum anode, broad beams) and Archer-equation delegates using the table's alpha/beta/gamma |
+| `VerificationEnergy.IsLead` | `material` (string?) | bool | Case-insensitive "Lead" test |
+| `PointEvaluation` (record) | - | - | Fields: Result, Reason, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, ExpectedOpenReading, Warnings |
+| `ShieldingVerificationCalculator` (static class) | - | - | The calculation entry points |
+| `ShieldingVerificationCalculator.EnergyFor` | `v` (ShieldingVerification), `problem` (out string?) | VerificationEnergy? | X-ray: `ForKvp` when `XrayKvp > 0`, else problem "Enter the beam kVp."; check source: needs a nuclide known to `RadionuclideDataService` else a problem message |
+| `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` | `v` | double? - MBq at the survey moment | Null without activity; the raw activity without a reference moment; null for an unknown nuclide; time-aware `ActivityAt` when both reference and survey times exist, otherwise date-only `ActivityAtDay` |
+| `ShieldingVerificationCalculator.ExpectedOpenReading` | `v`, `distanceMetres` (double), `tubeOutput` (double?) - mGy/(mA·min) | double? - expected unshielded reading in the reading unit | Null for non-positive distance or count units. X-ray: integrated units only, output x mAs/60 x 1000/d² (µGy) converted via `ReadingUnits.FromMicroGray`. Check source: rate units only, nuclide `AirKermaRate(activity, d)` converted |
+| `ShieldingVerificationCalculator.CurrieDetectionLimit` | `backgroundCpm` (double), `countTimeSeconds` (double) | double? - cpm | (2.71 + 4.65 sqrt(background counts)) / minutes; null for non-positive time or negative background |
+| `ShieldingVerificationCalculator.EvaluatePoint` | `v`, `barrier`, `p` (point), `energy` (VerificationEnergy?), `energyProblem` (string?), `tubeOutput` (double?) | PointEvaluation | Steps: missing/negative readings -> Incomplete; meter-maximum and day-only-reference warnings; net open (must be above background); inverse-square correction of open reading to the shielded distance (needs both distances); cross-check of the net open reading against the expected value (warning only, beyond `ReferenceTolerancePercent`); detection (Currie in count mode with a count time, otherwise net shielded <= 0 bounded by the background); B = net shielded / open at shielded distance, capped at 1; inferred lead thickness at the energy; specification converted to lead (Pb, or material curve); `meetsRequired` against the barrier's required lead equivalent; result Pass when inferred >= `PassFraction` x specified, Inconclusive when below detection, else Fail; Incomplete with reasons when data are missing |
+| `EvaluatePoint.Incomplete` (local) | `reason` (string), `b` (double?) | PointEvaluation | Builds an Incomplete evaluation carrying the warnings list |
+| `ShieldingVerificationCalculator.Apply` | `p` (point), `e` (PointEvaluation) | void | Copies the evaluation onto the point; warnings are appended to `ResultReason` as " Warning: ...". |
+| `ShieldingVerificationCalculator.Evaluate` | `v`, `design` (ShieldingDesign?) - supplies tube output | void; mutates v, barriers, points | Per barrier: evaluates every point; Thickness section = worst point (none = Not tested); Inspection and void-test sections from `ShieldingVerificationSections`; sets `ThicknessResult`, `InspectionResult`, `VoidThreshold`, and the barrier result via `Combine`. Points whose barrier is missing become Incomplete. Verification: no barriers -> Incomplete; else the worst barrier (an untested worst barrier -> Incomplete with a count) with the reason |
+| `ShieldingVerificationCalculator.PointName` | `p`, `points` (List) | string | The point's label or "Point n" by its index |
+| `ShieldingVerificationCalculator.Fmt` | `d` (double) | string | "0.#" at >= 10, else "0.##", current culture |
+
+### ShieldingVerificationReportService.cs
+
+`Services/ShieldingVerificationReportService.cs` · 159 lines
+
+Builds the shielding verification report PDF (QuestPDF, Letter landscape) from saved values; it does not recalculate. `CreateData` runs on the UI thread and snapshots the floorplan drawing (with result-coloured point markers and void markers) and the photos as PNG bytes; `Generate`/`GeneratePdf` render on any thread. Declares `VerificationReportPhoto`, `ShieldingVerificationReportData` and the static service. Reads the practice letterhead from `PracticeBrandManager`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VerificationReportPhoto` (record) | `Caption` (string), `Image` (byte[]?) | - | A photo caption and its PNG bytes |
+| `ShieldingVerificationReportData` (record) | `Site`, `Unit`, `Design`, `Verification`, `FloorplanImage` (byte[]?), `Photos` | - | Detached inputs; `Letterhead` init property (default `ReportLetterhead.None`) |
+| `ShieldingVerificationReportService.CreateData` | `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `verification` | ShieldingVerificationReportData | Parses the design's floorplan JSON, loads the underlay, makes markers for points (Pass/Fail/Warning/Pending by result) and voids having coordinates, renders the floorplan PNG (falls back to the imported floorplan image), loads each photo (ordered by SortOrder) and builds its caption from owner kind, barrier, owner label/inspection item name and caption; loads the letterhead |
+| `CreateData` photo lambda | `p` (photo) | VerificationReportPhoto | Loads the image via `VerificationPhotoStore.Resolve`, resolves barrier/owner names, joins non-empty parts with " · "; the image is converted to PNG |
+| `ShieldingVerificationReportService.Text` (private) | `value` (object?) | string | Em dash for null/blank; doubles as "0.#####"; DateTime as "g"; otherwise ToString |
+| `ShieldingVerificationReportService.GeneratePdf` | `data` | byte[] | Generates into a memory stream |
+| `ShieldingVerificationReportService.Generate` | `data`, `output` (Stream) | void | Sets the QuestPDF community licence and glyph tolerance, then lays out: header (letterhead once, title, site/unit/date), footer (id, version, status, page n / total), summary lines (record, design reference, unit, surveyor, meter snapshot, check-source or x-ray, settings, signature, notes), then per barrier: specification snapshot, result reason, thickness result, a 5-column point table, inspection items, void test and voids; then the floorplan image and photos. Writes PDF metadata |
+| `ShieldingVerificationReportService.Status` | `v` | string | "Signed", "Complete - unsigned" or "Draft" |
+| `ShieldingVerificationReportService.Cell` | `c` (IContainer) | IContainer | Table cell style (bottom border, padding 4) |
+| `ShieldingVerificationReportService.Line` | `col` (ColumnDescriptor), `label`, `value` | void | One "label: value" text row with a semibold label |
+
+### ShieldingVerificationSections.cs
+
+`Services/ShieldingVerificationSections.cs` · 217 lines
+
+Pure calculations for the per-barrier sections of a verification: the inspection checklist, the void test (baseline, threshold, suggested voids) and the combination of sections into a barrier result. Declares `SectionResult`, `VoidTestEvaluation`, the static `ShieldingVerificationSections` and the internal `VerificationTextFormat`. Called by `ShieldingVerificationCalculator.Evaluate` and by the editor for live previews.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SectionResult` (record) | `Result` (string), `Reason` (string) | - | One section's result; `IsTested` is true unless Not tested |
+| `VoidTestEvaluation` (record) | `Result`, `Reason`, `Baseline`, `BaselineFromPoints`, `Threshold`, `ThresholdBasis`, `SuggestedPoints` | - | Void test outcome plus baseline/threshold in use; `Section` property wraps result and reason |
+| `ShieldingVerificationSections` (static class) | - | - | Constants `Thickness`, `Inspection`, `VoidTest` (section names), `DefaultThresholdFactor` = 2, `SpecificationMargin` = 1.1 |
+| `ShieldingVerificationSections.EvaluateInspection` | `barrier`, `items` (IEnumerable<ShieldingInspectionItem>) | SectionResult | Counts answered items known to `InspectionItems` (one per code); none -> Not tested; any Fail -> Fail listing them; fewer than all -> Incomplete "n of m"; else Pass |
+| `ShieldingVerificationSections.Describe` | `item` | string | Lower-cased label with trimmed notes in brackets |
+| `ShieldingVerificationSections.MedianShieldedReading` | `points` | double? | Median of the gross shielded readings that exist; null if none |
+| `ShieldingVerificationSections.ExpectedShieldedForSpecification` | `v`, `barrier`, `distance` (double, m), `energy`, `tubeOutput` | double? | Expected open reading at the distance x transmission of the specified thickness (lead when "Pb"); null when anything is unknown |
+| `ShieldingVerificationSections.EvaluateVoidTest` | `v`, `barrier`, `points`, `voids`, `energy`, `tubeOutput`, `defaultDistance` (double, default planner source + detector distances) | VoidTestEvaluation | Baseline = barrier's entered baseline else median shielded reading; threshold = lower of factor x baseline and expected reading for the specification x 1.1 + background (at the median shielded distance); points above it are suggested; result: any void -> Fail; entered Pass/Fail; else Not tested |
+| `EvaluateVoidTest` names lambda | `x` (void), `i` (int) | string | Void display name with description in brackets |
+| `ShieldingVerificationSections.Detail` | `b` | string | " (method, coverage coverage)" text for reasons |
+| `ShieldingVerificationSections.Combine` | `thickness`, `inspection`, `voidTest` (SectionResult) | SectionResult | Worst tested section (none tested -> Not tested); reason is the worst section's, prefixed with its name when several were tested, or "x, y pass. <thickness reason>" when all Pass |
+| `ShieldingVerificationSections.Fmt` | `d` | string | Delegates to `VerificationTextFormat.Show` |
+| `VerificationTextFormat.Show` | `v` (double) | string | Three significant figures for messages (0, whole, 0.#, 0.###, or exponent below 0.01), current culture |
+
+### StartupTasks.cs
+
+`Services/StartupTasks.cs` · 73 lines
+
+Start-up and exit housekeeping that scales with database size: SQLite integrity check, scheduled backup and the asset backup. Started by `App` after the first frame; tests call `RunDeferred`. Holds the last integrity finding in a volatile static.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `StartupTasks` (static class) | - | - | Start-up/exit task runner |
+| `StartupTasks.IntegrityProblem` | - | string? | First integrity-check finding (volatile read/write), null when sound or unchecked |
+| `StartupTasks.RunOnExit` | `now` (DateTime) | AssetBackupResult? | Runs the exit backup; if one was made, runs the asset backup on the pool within `AssetBackupService.ExitBudget` (+5 s wait); returns its result or null (also null on failure, which is logged) |
+| `StartupTasks.RunDeferred` | `now` (DateTime) | void | Integrity check (serialised with backups, timed in the log), then the scheduled backup if due; if one ran, starts the asset backup without awaiting it. Never throws (logs everything except OutOfMemory) |
+
+### SurveyPlanner.cs
+
+`Services/SurveyPlanner.cs` · 273 lines
+
+Guidance-only planner for check-source shielding verifications (nothing stored). For each barrier and check source it predicts the open reading (air kerma rate of the decayed source at source+detector distance), the shielded reading through the specified barrier, whether it exceeds a detection limit, the minimum and maximum useful activity, the minimum counting time and whether the open reading overloads the meter. Declares `PlannerSource`, `PlannerSettings`, `BarrierPlan` and the static `SurveyPlanner`. Used by the verification editor's planner panel.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PlannerSource` (record) | `Name`, `Nuclide`, `ActivityMBq`, `ReferenceDate`, `InstrumentId`, `ReferenceTime` | - | A candidate check source |
+| `PlannerSource.From(TestInstrument)` | `source` | PlannerSource | Builds from an inventory instrument |
+| `PlannerSource.From(ShieldingVerification)` | `v` | PlannerSource | Builds from a verification's source snapshot |
+| `PlannerSource.ReferenceMoment` | - | DateTime? | Reference date combined with time; null without date |
+| `PlannerSource.ActivityMBqOn` | `at` (DateTime), `hasSurveyTime` (bool) | double? | Activity at `at`: raw when no reference date, null for unknown nuclide, date-only decay unless both times exist |
+| `PlannerSettings` (class) | - | - | Survey conditions: Date, SurveyTime, ReadingUnit, Background, CountTimeSeconds, DetectionLimit, MeterMaxReading, CountsPerMicroSievertPerHour, SourceDistance, DetectorDistance (default 0.3 m each) |
+| `PlannerSettings.SurveyMoment` / `IsCount` | - | DateTime / bool | Date with time; whether the unit is counts |
+| `PlannerSettings.From` | `v`, `countTimeSeconds`, `detectionLimit`, `countsPerMicroSievertPerHour`, `sourceDistance`, `detectorDistance` | PlannerSettings | Takes date, time, unit, background and meter maximum from a verification, the rest from arguments |
+| `BarrierPlan` (class) | - | - | Result for one barrier: energy label, specified lead equivalent, transmission, activity, expected open/shielded readings, detection limit and basis, Detectable, MinimumActivityMBq, MinimumCountTimeSeconds, MaximumActivityMBq, OverMaximum, Problem, Warnings; `IsSuitable` = detectable and not over maximum |
+| `SurveyPlanner.PlanAll` | `barriers`, `source`, `settings` | List<BarrierPlan> | Plans each barrier |
+| `SurveyPlanner.StrongEnough` | `barrier`, `candidates` (IEnumerable<PlannerSource>), `settings` | List<BarrierPlan> | Plans per candidate, keeps suitable ones, weakest activity first |
+| `SurveyPlanner.FromInventory` | `instruments` | List<PlannerSource> | Non-retired check sources as planner sources |
+| `SurveyPlanner.Plan` | `barrier`, `source`, `settings` | BarrierPlan | Stops with a Problem for missing nuclide/data, activity, distances, exposure-rate constant, meter response (counts) or unsupported unit; computes open reading, max activity, over-maximum, day-only warning, specification transmission and lead equivalent, detection limit (user value, Currie in count mode, or the background in rate mode), shielded reading, detectability, minimum activity and count time |
+| `Plan.Stop` (local) | `problem` (string), `energy` (string?) | BarrierPlan | Early-exit plan with only the problem |
+| `SurveyPlanner.MinimumCountTimeSeconds` | `netCpm` (double), `backgroundCpm` (double) | double? - seconds | Solves S·t = 2.71 + 4.65·sqrt(B·t) for t (quadratic in sqrt t); null for rate <= 0 or negative background |
+| `SurveyPlanner.Fmt` | `d` | string | "#,0" at >= 100, otherwise 3 significant figures |
+
+### TableImportTypes.cs
+
+`Services/TableImportTypes.cs` · 34 lines
+
+Plain data shapes for the table-import feature (importing a delimited file into a test table): parsed rows and cells, column mapping, a preview plan of changes, the writes to apply, and the `TableCells` abstraction over the table being filled.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TableImportResult` (record) | `Rows`, `Warnings`, `Mapping` | - | Parsed file |
+| `ImportedRow` (record) | `Label` (string?), `FileLine` (int), `Cells` (dictionary) | - | One file row |
+| `ImportedCell` (record) | `Number` (double?), `Text` (string?), `Ambiguous` (bool) | - | One parsed value; Ambiguous when decimal separators were unclear |
+| `TableImportMapping` (record) | `Columns`, `Delimiter` (char); `MatchRowsByLabel` | - | How file columns map to table columns |
+| `FileColumnMap` (record) | `FileIndex`, `Header`, `ColumnId` (string?) | - | One file column's mapping (null = unmapped) |
+| `TableCells` (interface) | - | - | Read access to the target table: `Stored(row, column)`, `Default(row, column)`, `RowUsed(row)`, `HighestStoredRow`, `RowCount`, `IsOpen` |
+| `TableImportPlan` (record) | `Changes`, `NewCount`, `ReplaceCount`, `DroppedRows`, `Notes` | - | Preview of an import |
+| `PlannedChange` (record) | `Row`, `Label`, `ColumnId`, `Old`, `New`, `IsDefault`, `Ticked`; `Ambiguous` | - | One change; `IsListed` is true when it replaces a value or a default |
+| `CellWrite` (record) | `Row`, `ColumnId`, `Value`; `Ambiguous` | - | A write to apply |
+| `TableImportApplication` (record) | `Writes`, `LeftUnticked` | - | What to write and how many changes were unticked |
+
+### TestReportService.cs
+
+`Services/TestReportService.cs` · 120 lines
+
+The entry point for test report PDFs. Resolves a test session's protocol (stamped suite version, or the legacy protocol for the unit type), builds the report context on the calling thread and renders on the pool; also builds the combined site-visit PDF and default file names. Holds a once-only QuestPDF configuration used by the report renderers.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TestReportService` (static class) | - | - | Test report entry points |
+| `TestReportService.ProtocolFor` | `session` (TestSession) | TestProtocol? | If the session has a suite version, resolves its assignment (SQLite errors mean suites are not set up and fall through) and maps it to a protocol; otherwise the legacy protocol for the unit type; null if none |
+| `TestReportService.ProtocolOf` | `resolved` (ResolvedSuite), `session` | TestProtocol | Maps the resolved suite (equipment, notes, tests with method, formula-uses-targets flag, unit, decimals, inputs, literal limits, criteria, walkthrough) to the legacy protocol shape |
+| `TestReportService.LiteralLimits` | `limits` (SuiteLimits?) | TestLimits? | Parses min/max as invariant-culture numbers, ignoring non-numeric (formula) limits; null when neither is numeric |
+| `TestReportService.Configure` | - | void | Sets QuestPDF community licence and tolerates missing glyphs, once |
+| `TestReportService.DefaultFileName` | `site`, `unit`, `session` | string | "Site_Unit_TestType_yyyy-MM-dd.pdf" with safe file names |
+| `TestReportService.GeneratePdfAsync` | `site`, `unit`, `session`, `options` (RenderOptions), `ct` | Task<byte[]> | Looks up the layout for the session's template version, builds the context asynchronously, renders on the pool |
+| `TestReportService.GenerateCombinedPdfAsync` | `reports` (list of site/unit/session), `title`, `options`, `ct` | Task<byte[]> | Throws ArgumentException when empty; builds each report's layout and context, then renders them into one PDF on the pool |
+
+### ThemeService.cs
+
+`Services/ThemeService.cs` · 362 lines
+
+Loads colour themes (JSON) from embedded resources `Themes.*.json` and the user's Themes folder, groups them into Mode (Dark/Light/System) and Colour families ("Nord Dark" + "Nord Light" = "Nord"), and applies one by swapping a resource-dictionary overlay into the Avalonia application. Declares `ThemeDefinition` and the static `ThemeService`; its static constructor loads the themes. Apply and `Changed` must run on the UI thread.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ThemeDefinition` (class) | - | - | Name, Description, BaseVariant ("Dark"/"Light"), Colors (resource key -> colour text), Source (not serialised); `IsLight` property |
+| `ThemeService` static ctor | - | - | Calls `Reload()` |
+| `ThemeService.UserFolder` | - | string | `<app folder>/Themes` |
+| `ThemeService.Options` / `Modes` / `ColourOptions` / `Themes` | - | lists | Theme names (Dark, Light, others A-Z, System); modes; colour families (Olympus then A-Z); all theme definitions |
+| `ThemeService.Find` | `name` (string?) | ThemeDefinition? | Case-insensitive lookup of the trimmed name |
+| `ThemeService.Reload` | - | void | Reads embedded themes then user files (user files replace by name); rebuilds the option lists; IO errors in the user folder are logged |
+| `ThemeService.FamilyName` | `name` (string) | string | Name without trailing " Dark"/" Light"; "Dark"/"Light" are Olympus |
+| `ThemeService.NormalizeMode` | `mode` (string?) | string | A known mode or Dark |
+| `ThemeService.NormalizeColours` | `colours` (string?) | string | A known family or Olympus |
+| `ThemeService.Split` | `legacyName` (string?) | (string Mode, string Colours) | Maps an old single theme name to Mode and Colours |
+| `ThemeService.ThemeFor` | `themes`, `colours` (string), `light` (bool) | ThemeDefinition? | The family's theme for the variant (prefers "<family> Dark/Light"), else Olympus's |
+| `ThemeService.Normalize` | `theme` (string?) | string | A known option or Dark |
+| `ThemeService.ToVariant` | `theme` (string?) | ThemeVariant | Default for System; Light/Dark by the theme's base variant |
+| `ThemeService.Changed` | - | event Action | Raised after an overlay is swapped in |
+| `ThemeService.Apply(string?)` | `theme` | void | Legacy single-name apply (System delegates to the two-argument overload) |
+| `ThemeService.Apply(string?, string?)` | `mode`, `colours` | void | Applies mode and colour family; System mode overlays both variants and follows the OS |
+| `ThemeService.Overlay` | `requested` (ThemeVariant), `sets` | void | Builds a ResourceDictionary with theme dictionaries per variant, sets `RequestedThemeVariant`, replaces or adds the overlay in the merged dictionaries, raises `Changed`; does nothing without an Application |
+| `ThemeService.Build` | `app`, `theme`, `variant` | ResourceDictionary | Parses colours (invalid or unknown keys logged and ignored), derives alpha variants (75/60/50/30/20/10/5) when the base has such keys, logs missing keys, stores Colors where the base uses Color and immutable brushes otherwise |
+| `ThemeService.BaseColours` | `app`, `variant` | Dictionary<string,bool> | Colour/brush keys in the app's own theme dictionaries for the variant (true = Color) |
+| `ThemeService.IsReserved` | `name` | bool | Dark, Light or System |
+| `ThemeService.Parse` | `json`, `source` | ThemeDefinition? | Deserialises (comments and trailing commas allowed); rejects missing names and "System"; logs |
+| `ThemeService.Add` | `themes`, `theme` | void | Inserts by name, replacing earlier |
+
+### ThicknessParser.cs
+
+`Services/ThicknessParser.cs` · 81 lines
+
+Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb", "1/16 in", "1 1/2\"") into millimetres and a lead-equivalent flag, and computes the additional shielding needed. A source-generated regex does the matching. Used by the shielding calculators, the barrier rows and the verification calculator.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ThicknessParser` (static partial class) | - | - | Parser |
+| `ThicknessParser.Pattern` | - | Regex | Generated: optional whole number, number (comma or dot decimal), optional fraction, optional unit (mm, cm, m, in/inch/inches, ", ''), optional Pb/lead |
+| `ThicknessParser.TryParse` | `text` (string?), `millimetres` (out double), `isLeadEquivalent` (out bool) | bool | False for blank or no match, zero denominator, or "1 5" without a fraction; converts to mm (cm x10, m x1000, inch x25.4; default mm); lead flag from the Pb/lead group or the words anywhere in the text |
+| `ThicknessParser.Additional` (readonly record struct) | `Millimetres` (double), `InLead` (bool) | - | Extra shielding needed; mm and whether it is mm Pb |
+| `ThicknessParser.AdditionalNeeded` | `existing` (string?), `required` (double?), `requiredLead` (double?), `material` (string?) | Additional? | Null with no requirement or unreadable text; blank existing = none; a Pb-equivalent existing value on a non-lead material is compared with the required lead; otherwise max(0, required - have) |
+| `ThicknessParser.Parse` | `s` (string) | double | Invariant parse after replacing a comma decimal |
+
+### UiScaleService.cs
+
+`Services/UiScaleService.cs` · 269 lines
+
+Computes one uniform UI scale factor so the interface (designed for 2560x1440 DIPs) fills the screen the same way on every monitor, and persists display settings in `display-settings.json` in the app folder. Declares `DisplaySettings` and the static `UiScaleService`. Overrides: `OLYMPUS_UI_SCALE` env var, then `ScaleOverride`, then automatic x multiplier. Secondary windows follow the main window's scale through `FollowScale`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DisplaySettings` (class) | - | - | State properties: ReferenceWidth/Height (2560x1440), MinScale 0.6, MaxScale 2.5, UserScaleMultiplier, ScaleOverride, StartFullScreen, Theme (mode), Colours |
+| `UiScaleService.Settings` | - | DisplaySettings | Loaded once at type initialisation |
+| `UiScaleService.SettingsChanged` / `ScaleChanged` | - | events | After Save; when Update records a different scale |
+| `UiScaleService.Save` | - | bool | Sanitises, writes the JSON (error logged, false), raises `SettingsChanged` regardless |
+| `UiScaleService.EnvironmentOverridesScale` | - | bool | True when the env variable is non-blank |
+| `UiScaleService.CurrentScale` / `LastDetection` | - | double / string | Last scale and a description for the log |
+| `UiScaleService.ComputeScale` | `logicalArea` (Size) | double | Forced scale if set; the current scale for an empty area; else min(width ratio, height ratio) x multiplier clamped to Min/Max |
+| `UiScaleService.LogicalSize` | `screen` (Screen) | Size | Pixel bounds divided by OS scaling |
+| `UiScaleService.Update` | `screen` (Screen?), `clientArea` (Size?) | double | Computes the scale from the screen (or the smaller client area, or the client area alone), records the description, and when the scale changes by >= 0.001 invokes each `ScaleChanged` handler separately, logging handler exceptions |
+| `UiScaleService.ApplyScale` | `host` (LayoutTransformControl), `scale` | void | Sets a ScaleTransform layout transform |
+| `UiScaleService.FollowScale` | `window`, `host`, `onScale` (Action<double>?) | void | Applies the current scale now and on every change (marshalled to the UI thread) until the window closes |
+| `FollowScale.Apply` / `OnScaleChanged` (locals) | `scale` (double) / `sender`, `scale` | void | Apply to the host and callback; handler posts to the UI thread when needed |
+| `UiScaleService.GetForcedScale` | - | double? | Env var (invariant parse, > 0) or `ScaleOverride`, clamped to 0.25-4 |
+| `UiScaleService.LoadSettings` | - | DisplaySettings | Reads and sanitises the file; writes defaults when missing; falls back to defaults on any error |
+| `UiScaleService.Sanitize` | `s` | DisplaySettings | Repairs non-positive numbers, converts a legacy full theme name to mode + colours, normalises Theme/Colours |
+
+### UserNotices.cs
+
+`Services/UserNotices.cs` · 25 lines
+
+A static event hub for notices that must outlive the page that raised them; the main window subscribes and shows toasts. Nothing happens when nobody listens.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UserNotices` (static class) | - | - | Notice hub |
+| `UserNotices.Raised` / `InfoRaised` | - | events | Warning (title, message) and information (title, message, optional Open action) notices |
+| `UserNotices.Warn` | `title`, `message` | void | Raises `Raised` |
+| `UserNotices.Info` | `title`, `message`, `open` (Action?) | void | Raises `InfoRaised`; may be called from any thread |
+
+### VerificationPhotoStore.cs
+
+`Services/VerificationPhotoStore.cs` · 197 lines
+
+The files behind shielding verification photos under `Assets/Shielding/Verifications/<id>/`, with per-editor staging folders (`_staging/<session>`) for photos added before the first save. Imports, moves staged files into place after a save, removes unreferenced files, and cleans staging. Stored paths are portable (`GlobalConfig.ToStoredAssetPath`). File errors are logged, except when importing.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VerificationPhotoStore` (static class) | - | - | Constants `FolderName`, `StagingFolderName`; `Extensions` list; `AssetSubfolder` and `Root` properties |
+| `VerificationPhotoStore.FolderFor` | `verificationId` (int) | string | The verification's photo folder |
+| `VerificationPhotoStore.StagingFolder` | `session` (string) | string | The staging folder for an editor session (safe file name) |
+| `VerificationPhotoStore.IsSupported` | `path` | bool | Extension in the supported list |
+| `VerificationPhotoStore.Import` | `sourceFile`, `verificationId` (int?), `stagingSession` | string - stored path | Copies the image under a new unique name into the verification folder or staging; throws FileNotFound or InvalidOperation |
+| `VerificationPhotoStore.NewFileName` | `sourceFile` | string | `yyyyMMdd-HHmmss-<8 hex>.<ext>` |
+| `VerificationPhotoStore.Resolve` | `photo` | string? | Machine path of the photo, null if missing |
+| `VerificationPhotoStore.MoveIntoPlace` | `v`, `failed` (out int) | List<ShieldingVerificationPhoto> | For a saved verification, moves staged photos (copies other outside files) into its folder, avoiding name clashes, updates `FilePath`, returns the changed photos and counts failures (IO errors logged) |
+| `VerificationPhotoStore.RemoveUnreferenced` | `v` | int | Deletes files in the verification folder no photo refers to; returns the count |
+| `VerificationPhotoStore.DeleteFolder` / `DeleteFolders` | `verificationId` / ids | void | Deletes photo folder(s) |
+| `VerificationPhotoStore.DeleteStaging` | `session`, `keepFiles` (IReadOnlySet<string>?) | void | Deletes an editor's staging folder except kept files |
+| `VerificationPhotoStore.CleanStaleStaging` | `age` (TimeSpan), `keepFiles` | int | Deletes staging subfolders last written longer ago than `age`; returns the count |
+| `VerificationPhotoStore.DeleteStagingFolder` | `folder`, `keepFiles` | void | Deletes everything, or all but kept files (and the folder only if none kept) |
+| `VerificationPhotoStore.DeleteDirectory` | `folder` | void | Recursive delete with IO errors logged |
+| `VerificationPhotoStore.IsInside` | `path`, `folder` | bool | Full-path prefix test (case-insensitive on Windows) |
+
+## Services/Dicom
+
+| File | Lines |
+|---|---|
+| [DicomAnonymiser.cs](#dicomanonymisercs) | 225 |
+| [DicomBlackout.cs](#dicomblackoutcs) | 170 |
+| [DicomFileReader.cs](#dicomfilereadercs) | 416 |
+| [DicomHeader.cs](#dicomheadercs) | 101 |
+| [DicomHeaderSummary.cs](#dicomheadersummarycs) | 173 |
+| [DicomImportWarmUp.cs](#dicomimportwarmupcs) | 64 |
+| [DicomPixelLoader.cs](#dicompixelloadercs) | 162 |
+| [DicomSeriesLoader.cs](#dicomseriesloadercs) | 216 |
+| [DicomSetup.cs](#dicomsetupcs) | 49 |
+| [DicomSimulationWriter.cs](#dicomsimulationwritercs) | 372 |
+| [DicomTagMap.cs](#dicomtagmapcs) | 79 |
+| [FastHeaderReader.cs](#fastheaderreadercs) | 358 |
+| [NativePixelReader.cs](#nativepixelreadercs) | 107 |
+| [PrivateReconstruction.cs](#privatereconstructioncs) | 233 |
+| [SeriesPreloader.cs](#seriespreloadercs) | 78 |
+| [SimulatedSeriesGuard.cs](#simulatedseriesguardcs) | 18 |
+| [SimulationMarkers.cs](#simulationmarkerscs) | 85 |
+| [TechniqueFormat.cs](#techniqueformatcs) | 86 |
+
+### DicomAnonymiser.cs
+
+`Services/Dicom/DicomAnonymiser.cs` · 225 lines
+
+Anonymises copies of DICOM datasets before an image series is saved. Uses fo-dicom's PS3.15 basic profile (retaining long full dates and device identity), then restores technique/geometry/date tags from the source, empties or removes identifying attributes, replaces patient name and ID, removes every private tag except Siemens' reconstruction method/strength with their private creator, and removes any text element (including in sequences) that still contains a part of the original patient name or ID. One instance per series keeps the new UIDs consistent; sources are never changed. Declares `AnonymisationPreview` and `DicomAnonymiser`; used by `SeriesSaver` and `SaveSeriesViewModel`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AnonymisationPreview` (record) | `Changes` (list of (Field, Action)), `LeftoverHits` (list of strings) | - | What a sample file's anonymisation does, and leftover patient text found |
+| `DicomAnonymiser` (sealed class) | `patientNameReplacement` (string) | - | Constants `TestSeriesName` "PHANTOM", `ArtifactName` "ANON", `Method` (the de-identification method text) |
+| `DicomAnonymiser` ctor | `patientNameReplacement` (string) | - | Ensures fo-dicom is initialised; builds the basic-profile anonymizer retaining long full dates and device identity |
+| `DicomAnonymiser.LeftoverHits` | - | IReadOnlyList<string> | Fields removed by the leftover check across every dataset anonymised so far |
+| Static tag tables | - | - | `Identifying` (always removed/emptied), `EmptiedNotRemoved` (type 2 tags emptied), `Kept` (dates, device, geometry and technique restored from the source), `TextVrs` (LO, SH, ST, LT, UT, PN, UC searched by the leftover check) |
+| `DicomAnonymiser.SourceUidHash` | `seriesInstanceUid` (string) | string - 64 lower-case hex | SHA-256 of the trimmed ASCII UID, stored instead of the UID |
+| `DicomAnonymiser.Anonymise` | `source` (DicomDataset) | DicomDataset - anonymised clone | Clones, anonymises in place, removes private tags, puts back the kept Siemens reconstruction elements and `Kept` tags, empties/removes `Identifying` tags, runs the leftover removal (recording hits), then sets PatientName to the replacement, PatientID to "OLY-" + 8 hex of a hash of the (already anonymised) Study UID, PatientIdentityRemoved YES and the method text |
+| `DicomAnonymiser.Preview` | `sample` (DicomDataset) | AnonymisationPreview | Runs a throw-away anonymiser on the sample and compares each top-level element: Replaced with name / Replaced / Removed / New UID / Kept (private Siemens elements are named "Reconstruction method (gggg,eeee)"); unchanged elements are omitted; pixel data skipped |
+| `DicomAnonymiser.Text` | `ds`, `tag` | string | The string value or empty |
+| `DicomAnonymiser.KeptPrivateName` | `tag` | string | Preview label for a kept private creator, method or strength element |
+| `DicomAnonymiser.KeepReconstruction` | `source`, `result`, `patterns` | void | Re-adds the Siemens private creator and method/strength elements (creators first); a method containing patient text is not added and is recorded as a leftover hit |
+| `DicomAnonymiser.PatientPatterns` (two overloads) | dataset, or `name` (string?), `id` (string?) | List<string> | Name parts of 3+ characters (split on ^ space = ,) and the trimmed patient ID if 3+ characters, distinct, case-insensitive |
+| `DicomAnonymiser.ContainsPatientText` | `text`, `patientName`, `patientId` (strings) | bool | True when the text contains any pattern (used to avoid defaulting header text into stored values) |
+| `DicomAnonymiser.RemovePrivate` | `ds` | void | Removes private tags, recursing into sequence items |
+| `DicomAnonymiser.RemoveLeftovers` | `ds`, `patterns` | List<string> | Removes text-VR elements containing a pattern (not PatientName/PatientID), recursing into sequences; returns "(gggg,eeee) Name" per removal |
+
+### DicomBlackout.cs
+
+`Services/Dicom/DicomBlackout.cs` · 170 lines
+
+Covers burned-in text in a saved copy before anonymisation: decides whether a series needs black-out, suggests rectangles for ultrasound, and applies a plan by setting pixels under the rectangles to the minimum stored value. Compressed input is decoded to Explicit VR Little Endian first, uncompressed YBR is converted to RGB, and Burned In Annotation becomes NO. Declares `BlackoutRect`, `BlackoutPlan` and static `DicomBlackout`. Used by `BlackoutEditorViewModel`, `SaveSeriesViewModel` and `SeriesSaver`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BlackoutRect` (readonly record struct) | `X`, `Y`, `Width`, `Height` (int) | - | Pixel rectangle (x = column, y = row) |
+| `BlackoutPlan` (record) | `AllFrames`, `PerFrame` (frame index -> rectangles) | - | The plan; `None` is empty |
+| `BlackoutPlan.For` | `seriesFrame` (int) | IReadOnlyList<BlackoutRect> | All-frame rectangles plus that frame's own |
+| `DicomBlackout.RequiresBlackout(DicomHeader)` / `(DicomDataset)` | header or dataset | bool | Whether the series may carry burned-in text (see `Requires`) |
+| `DicomBlackout.Requires` | `burnedIn`, `modality`, `sopClass`, `imageType` (string?) | bool | True for Burned In Annotation YES; modality US always; absent flag with US/XA/RF/SC/OT; Secondary Capture SOP class; Image Type containing SECONDARY or SCREEN |
+| `DicomBlackout.SuggestFromUltrasoundRegions` | `ds` | IReadOnlyList<BlackoutRect> | Bounding box of the ultrasound regions; returns up to four rectangles above, below, left and right of it; empty without regions or size |
+| `DicomBlackout.Apply` | `source` (DicomDataset), `firstFrameIndex` (int), `plan` | DicomDataset - new copy | Transcodes encapsulated data (or clones), reads pixel format, converts uncompressed YBR to RGB, writes the minimum stored value (signed mono: -2^(bitsStored-1), else 0) into every rectangle for every frame (per-frame rectangles by `firstFrameIndex + frame`), rebuilds the pixel data, updates frame count and photometric interpretation, sets Burned In Annotation NO; throws `DicomPixelException` for unsupported bit depths/YBR |
+| `DicomBlackout.ToRgb` | `data` (IByteBuffer), `photometric` (string), `planar` (bool), `cols` (int) | IByteBuffer | Converts a YBR_FULL / YBR_FULL_422 / YBR_PARTIAL_422 frame to interleaved RGB; throws for others |
+| `DicomBlackout.Write` | `bytes`, `offset`, `size`, `value` (long) | void | Writes `value` little-endian into `size` bytes |
+
+### DicomFileReader.cs
+
+`Services/Dicom/DicomFileReader.cs` · 416 lines
+
+Reads DICOM headers without pixel data and never throws for a bad file (it returns a skip reason). `Read` tries `FastHeaderReader` first and falls back to fo-dicom (`ReadWithFoDicom`); `BuildHeader` turns any dataset into a `DicomHeader`; `ReadTags` lists every element for the header tab. Declares `DicomReadResult`, `DicomTagRow` and static `DicomFileReader`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomReadResult` (record) | `Header` (DicomHeader?), `SkipReason` (string?) | - | Exactly one is set |
+| `DicomTagRow` (record) | `Tag`, `Name`, `Vr`, `Value`; `Depth`, `Group`, `IsBinary`, `IsSequence`, `IsUnnamed` | - | One header-tab row |
+| `DicomFileReader.Read(string)` | `path` | DicomReadResult | Header only (no decode) |
+| `DicomFileReader.Read(string, bool, out ImageFrame?)` | `path`, `decode` (bool), `frame` (out) | DicomReadResult | DICOMDIR is skipped with a reason; otherwise the fast reader (optionally decoding a cheap single uncompressed frame), falling back to fo-dicom |
+| `DicomFileReader.UseFastReader` | - | bool | Switch off in tests comparing readers |
+| `DicomFileReader.ReadWithFoDicom` | `path` | DicomReadResult | Opens with fo-dicom (large values left in file); maps exceptions to "Not a DICOM file", "File is truncated or unreadable" or "Could not open/read: ..."; builds the header |
+| `DicomFileReader.IsNotDicom` | `e` (DicomFileException) | bool | Message sniffing for preamble/DICM errors |
+| `DicomFileReader.BuildHeader(string, DicomFile)` | `path`, `file` | DicomHeader | Takes transfer syntax and the pixel data position/size of the file buffer |
+| `DicomFileReader.BuildHeader(...)` (internal) | `path`, `ds`, `metaSopClass`, `syntax`, `hasPixelData`, `pixelOffset`, `pixelLength`, `simulationCreatorSeen`, `reconstruction` | DicomHeader | Populates every header field (kind Image/Rdsr/Other, identity, device, dose and technique via `DicomTagMap`, image info, native pixel location, simulation flag) |
+| `DicomFileReader.IsRdsr` | `ds`, `sop` | bool | RDSR SOP class, or an enhanced/comprehensive SR whose first concept name code is 113701 |
+| `DicomFileReader.NativePixelsOf` | `ds`, `syntax`, `offset`, `length` | NativePixels? | Location and layout of uncompressed little-endian pixel data; null when unknown, encapsulated, deflated or big-endian |
+| `DicomFileReader.ImageInfo` | `ds`, `reconstruction` | DicomImageInfo | Geometry (pixel or imager spacing), position/orientation, rescale, window, photometric, technique |
+| `DicomFileReader.TechniqueTags` | - | (Name, Tag)[] | kVp, mA, Exposure, CTDIvol, Kernel, Slice thickness, Pitch, FOV, TR, TE, TI, Flip angle, Sequence, Coil, Field strength |
+| `DicomFileReader.Technique` | `ds`, `reconstruction` | IReadOnlyDictionary<string,string> | Non-empty technique values plus the private-block reconstruction |
+| `DicomFileReader.Radionuclide` | `ds` | string? | Code meaning of the first radionuclide, else the radiopharmaceutical name |
+| `DicomFileReader.ReadTags` | `path` | IReadOnlyList<DicomTagRow> | Opens skipping large tags and lists meta info and dataset rows; throws on unreadable files |
+| `DicomFileReader.AddRows` | `rows`, `ds`, `depth`, `group` | void | One row per element; sequences add a summary row then nested rows |
+| `DicomFileReader.GroupOf` | `tag` | string | Heading by group number (Private, File information, Identification, Patient, Acquisition, Position, Image, Pixel data, Other) |
+| `DicomFileReader.ValueText` | `ds`, `item`, `isBinary` (out) | string | Text of a value; binary VRs and fragment sequences shown by size; multi-valued numerics joined with backslash |
+| `DicomFileReader.BinaryText` | `bytes` (long) | string | "Binary, n bytes" |
+| `DicomFileReader.Text` | `ds`, `tag` | string? | Trimmed string value, null when absent, empty or unreadable |
+| `DicomFileReader.Int` | `ds`, `tag` | int? | Rounded numeric value |
+| `DicomFileReader.Doubles` | `ds`, `tag` | double[]? | Backslash-separated invariant-culture doubles; null if any part fails |
+| `DicomFileReader.Date` | `ds`, `tag` | DateTime? | Parses yyyyMMdd |
+
+### DicomHeader.cs
+
+`Services/Dicom/DicomHeader.cs` · 101 lines
+
+Plain data records for what Olympus reads from a DICOM header: `DicomHeader` (identity, device, dose and technique values, patient fields held only in memory), `NativePixels` (where uncompressed pixel data sits in a file) and `DicomImageInfo` (geometry, pixel format and technique). Shared by the import plan and the viewer.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomHeader` (sealed record) | - | - | Properties: Kind ("Image"/"Rdsr"/"Other"), FilePath, SopClassUid, TransferSyntaxUid/Name, IsLossy, Study/Series/Sop UIDs, Modality, device fields, SeriesDescription, BurnedInAnnotation, ImageType, StudyDescription, IsSimulated, StudyDate, SeriesNumber, InstanceNumber, PatientName, PatientId, FrameCount, dose/technique numbers (Kvp, Mas, ExposureTimeMs, Ctdivol, Dlp, Kap, Kar, OrganDose, EntranceDose, CompressionForce, BodyPartThickness), Radionuclide, AdministeredActivity, Image, NativePixels |
+| `NativePixels` (record) | `Offset`, `Length` (long), `BitsAllocated`, `HighBit`, `SamplesPerPixel` (int) | - | Location and layout of uncompressed pixel data |
+| `DicomImageInfo` (record) | `Rows`, `Columns`, `RowSpacingMm`, `ColumnSpacingMm`, `Position`, `Orientation`, `SliceThicknessMm`, `SliceLocation`, `Photometric`, `BitsStored`, `Signed`, `RescaleSlope`, `RescaleIntercept`, `RescaleType`, `WindowCentre`, `WindowWidth`, `BurnedInAnnotation`, `Technique`; `PatientOrientation` init property | - | Geometry and display values of an image |
+
+### DicomHeaderSummary.cs
+
+`Services/Dicom/DicomHeaderSummary.cs` · 173 lines
+
+Builds the short, sectioned header summary the DICOM Viewer's Header tab opens on (Series, Device, Technique, Dose, Image). Pure: reads only the in-memory `DicomHeader`, never the file, and never the patient name or ID. Declares `HeaderSummaryRow`, `HeaderSummarySection` and the static `DicomHeaderSummary`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `HeaderSummaryRow` (record) | `Label`, `Value` (string), `IsWarning` (bool) | - | One labelled value; warning for e.g. lossy compression or burned-in text |
+| `HeaderSummarySection` (record) | `Title`, `Rows` | - | A titled group |
+| `DicomHeaderSummary.Build` | `header`, `sliceNumber` (int, 1-based), `sliceCount` (int), `positionText` (string) | IReadOnlyList<HeaderSummarySection> | Series, Device, Technique, Dose sections, plus Image when the header has image info; empty rows and sections are left out |
+| `DicomHeaderSummary.ToText` | `sections` | string | Title lines followed by tab-separated "Label\tValue" lines, a blank line between sections |
+| `DicomHeaderSummary.SeriesRows` | `header`, `sliceNumber`, `sliceCount` | List<HeaderSummaryRow> | Description, modality, study date (ISO), study description, series number, "n of m" |
+| `DicomHeaderSummary.DeviceRows` | `header` | List<HeaderSummaryRow> | "Manufacturer Model", station, serial number |
+| `DicomHeaderSummary.TechniqueRows` | `header` | List<HeaderSummaryRow> | The image's technique entries (except CTDIvol) in `TechniqueFormat.CornerOrder`, values formatted by `TechniqueFormat.Value`; empty without image info |
+| `DicomHeaderSummary.DoseRows` | `header` | List<HeaderSummaryRow> | CTDIvol, KAP (Gy·cm²), organ and entrance dose (mGy), exposure time (ms), compression force (N), body part thickness (mm), radionuclide, administered activity (MBq) |
+| `DicomHeaderSummary.ImageRows` | `header`, `image`, `positionText` | List<HeaderSummaryRow> | Matrix, pixel spacing, slice position, bits stored, rescale slope/intercept (+type), photometric, transfer syntax (warning when lossy), burned-in annotation (warning when YES) |
+| `DicomHeaderSummary.AddSection` / `AddNumber` / `Add` | list and values | void | Helpers that skip empty rows/sections and format numbers with a unit |
+| `DicomHeaderSummary.Clean` | `value` (string?) | string? | Trimmed text or null when blank |
+| `DicomHeaderSummary.Number` | `value` (double) | string | "0.######" in the current culture |
+
+### DicomImportWarmUp.cs
+
+`Services/Dicom/DicomImportWarmUp.cs` · 64 lines
+
+Runs the import pipeline once on a small synthetic CT series in the background the first time a viewer opens, so the first real import does not pay for JIT compilation. Writes the files to a temp folder, scans and preloads them, loads a frame the on-demand way, clears the frames and deletes the folder. Started by `DicomViewerViewModel`; disabled in tests.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomImportWarmUp` (static class) | - | - | Warm-up runner (48 slices of 64 px) |
+| `DicomImportWarmUp.Enabled` | - | bool (internal) | Off in the test suite |
+| `DicomImportWarmUp.Completion` | - | Task | The warm-up task, completed when not started or disabled |
+| `DicomImportWarmUp.Start` | - | Task | Starts it once per session (interlocked flag) on the pool and returns at once |
+| `DicomImportWarmUp.RunAsync` | - | Task | Writes a synthetic CT series, scans it, preloads, decodes frame 0 per series via `DicomPixelLoader.Load`, clears the frame store; IO/DICOM/InvalidOperation errors are logged; always deletes the temp folder |
+
+### DicomPixelLoader.cs
+
+`Services/Dicom/DicomPixelLoader.cs` · 162 lines
+
+Decodes one frame of a DICOM file into an `ImageFrame` (float values in modality units, optional RGB). Uncompressed greyscale is read directly by `NativePixelReader`; everything else goes through fo-dicom (compressed data is transcoded one frame at a time with the native codecs). Declares `DicomPixelException` (message shown to the user) and static `DicomPixelLoader`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomPixelException` (class) | `message` (string), `inner` (Exception?) | - | A frame that could not be decoded |
+| `DicomPixelLoader.CodecsAvailableProbe` | - | Func<bool> (internal) | Whether native codecs loaded; replaceable by tests |
+| `DicomPixelLoader.SingleFrame` | `source` (DicomDataset), `frame` (IByteBuffer) | DicomDataset | Uncompressed one-frame copy of the dataset around a decoded frame (RGB samples interleaved, YBR relabelled RGB) |
+| `DicomPixelLoader.Load` | `header` (DicomHeader), `frameIndex` (int) | ImageFrame | Throws when the header has no image; tries the native reader then `LoadWithFoDicom` |
+| `DicomPixelLoader.TryLoadFast(header, frameIndex)` | header, int | ImageFrame? | Native-reader frame or null (never throws) |
+| `DicomPixelLoader.TryLoadFast(header, info, open)` | header, `info`, `open` (SafeFileHandle) | ImageFrame? | Frame 0 through an already-open file handle |
+| `DicomPixelLoader.LoadWithFoDicom` | `header`, `frameIndex` | ImageFrame | Opens the file, decodes just the requested frame for encapsulated syntaxes (codec errors become "Codec not available for ..." or "Could not decode ..."), creates pixel data, builds float values (greyscale: stored x slope + intercept; colour: packed RGB plus luma), throws `DicomPixelException` for a missing frame or file errors |
+| `DicomPixelLoader.Frame` | `header`, `info`, `w`, `h`, `values`, `rgb` | ImageFrame | Wraps values with spacing, position, orientation, units ("HU" for CT/HU rescale non-colour), header window and MONOCHROME1 inversion |
+
+### DicomSeriesLoader.cs
+
+`Services/Dicom/DicomSeriesLoader.cs` · 216 lines
+
+Scans files, folders (recursively), a DICOMDIR's folder and ZIP files, reads each header in parallel, groups image files into series (by Series UID, or the file path when it is missing) sorted by slice position (or by instance number when positions are unusable), and optionally decodes uncompressed single-frame images during the scan up to a memory budget. Runs on the pool; bad files become skipped entries. Declares `SkippedFile`, `ImportedSeries`, `SeriesScanResult` and static `DicomSeriesLoader`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SkippedFile` (record) | `Path`, `Reason` | - | A file not imported, with a readable reason |
+| `ImportedSeries` (record) | `SeriesUid`, `Modality`, `Description`, `PatientName`, `StudyDescription`, `StudyDate`, `Slices`, `FrameCount`, `Warnings`; `IsSimulated` | - | One series found by an import; constants `SimulatedRefusal`, `SimulatedSaveRefusal` |
+| `ImportedSeries.FrameAt` | `index` (int, 0-based) | (DicomHeader, int) | The file and frame at a viewer index, walking the slices (multi-frame objects count all their frames); throws ArgumentOutOfRange |
+| `SeriesScanResult` (record) | `Series`, `Skipped`, `TempFolders` | - | Result of a scan, with extracted ZIP folders to delete later |
+| `DicomSeriesLoader.SortedByInstance` | - | string | Warning text for the fallback ordering |
+| `DicomSeriesLoader.ScanAsync` | `paths`, `filesRead` (IProgress<int>?), `ct`, `preloadBudgetBytes` (long) | Task<SeriesScanResult> | Runs `Scan` on the pool |
+| `DicomSeriesLoader.Scan` | same | SeriesScanResult | Wraps `ScanInto`; on cancellation or failure deletes the ZIP folders extracted so far and rethrows |
+| `DicomSeriesLoader.DeleteFolder` | `folder` | void | Recursive delete, IO errors logged |
+| `DicomSeriesLoader.ScanInto` | `paths`, `filesRead`, `temps`, `ct`, `preloadBudgetBytes` | SeriesScanResult | Expands paths (folder, DICOMDIR's folder, ZIP extracted to a temp folder, file; "File not found" otherwise), reads headers with `Parallel.For` in file order (optionally decoding frames until the budget is spent), turns results into series or skipped entries ("Not an image (kind)"), groups and orders series by study date then description, and fills the frame store of `SeriesPreloader` |
+| `DicomSeriesLoader.Build` | `slices` (List<DicomHeader>) | ImportedSeries | Sorts by position along the slice normal then instance number when positions and orientations are usable, else by instance number then path (adding the warning); description from the header, "Series n" or "Series"; sums frames; flags simulated |
+| `DicomSeriesLoader.PositionsUsable` | `slices` | bool | All slices have a 3-value position and the same 6-value orientation (within 0.01) |
+| `DicomSeriesLoader.Dot` | `a`, `b` (double[]) | double | 3-vector dot product |
+
+### DicomSetup.cs
+
+`Services/Dicom/DicomSetup.cs` · 49 lines
+
+One-time fo-dicom initialisation. Registers the native transcoder from fo-dicom.Codecs so compressed pixel data can be decoded; if that fails it uses the default services and `CodecsAvailable` is false.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomSetup` (static class) | - | - | Initialiser (lock-guarded) |
+| `DicomSetup.CodecsAvailable` | - | bool | False when the native codecs could not be registered |
+| `DicomSetup.EnsureInitialised` | - | void | Builds the fo-dicom set-up once (double-checked lock); on failure logs and builds without the native transcoder |
+
+### DicomSimulationWriter.cs
+
+`Services/Dicom/DicomSimulationWriter.cs` · 372 lines
+
+Writes a simulated `CtImageVolume` as a CT Image Storage series, one `.dcm` per slice. It is the only class that writes the simulation markers (Synthetic Data YES, Image Type DERIVED\SECONDARY\AXIAL\SIMULATED, patient SIMULATED^PHANTOM, a SIM- device serial, Contributing Equipment sequence, fresh 2.25 UIDs, a burned-in band reading SIMULATED, and a private block "OLYMPUS SIMULATION" at group 0033 with the study fingerprint JSON and, for iterative reconstructions, profile/method/strength). Pixels are unsigned 16-bit with slope 1 and intercept -1024. Declares `SimulationDicomRequest`, `SimulationReconstructionInfo`, `SimulationDoseInfo`, `SimulationDicomResult` and static `DicomSimulationWriter`; called by `SimulationJobs`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationDicomRequest` (record) | `Volume`, `UnitModelName`, `Kv`, `Mas`, `Kernel`, `PatientPosition`, `StudyDescription`, `SeriesDescription`, `FingerprintJson`, `OutputFolder`; `StudyDateTimeUtc`, `Dose`, `ImageComments`, `Reconstruction` | - | What to write and where |
+| `SimulationReconstructionInfo` (record) | `Method`, `Profile` (strings), `Strength` (int 1-5) | - | Iterative reconstruction recorded in the private block |
+| `SimulationDoseInfo` (record) | `CtdiVol`, `TubeCurrentMa`, `ExposureTimeMs`, `SingleCollimationWidthMm`, `TotalCollimationWidthMm`, `SpiralPitchFactor` | - | Dose and acquisition fields, each written only when set |
+| `SimulationDicomResult` (record) | `Folder`, `Files`, `StudyUid`, `SeriesUid`, `PatientId`, `DeviceSerial` | - | Files written and identifiers generated |
+| Public constants and tags | - | - | `BurnedInBandRows` 9, `BandTextColumn` 2, `MinimumSize` 12, `RescaleInterceptHu` -1024, default window 40/400 HU, `BandStoredValue` 4095, `PrivateBlockCreator`, `FingerprintTag` (0033,1001), `ReconstructionProfileTag` (0033,1011), `ReconstructionMethodTag` (0033,1012), `ReconstructionStrengthTag` (0033,1043) |
+| `DicomSimulationWriter.WriteAsync` | `r` (request), `slicesDone` (IProgress<int>?), `ct` | Task<SimulationDicomResult> | Validates, creates the output folder (throws IOException if it exists and is not empty), generates study/series/frame-of-reference UIDs and patient ID/serial with a shared random suffix, and saves each slice as `NNNN.dcm`, checking cancellation between slices and reporting progress |
+| `Identifiers` (private record) | `Study`, `Series`, `FrameOfReference`, `PatientId`, `Serial` | - | Identifiers shared by all slices |
+| `DicomSimulationWriter.Uid` | - | string | New 2.25 UUID-derived UID |
+| `DicomSimulationWriter.Validate` | `r` | void | Throws ArgumentException for no slices, size outside 12..65535, pixel count mismatch, unknown patient position, empty folder, non-ASCII or over-long kernel, non-ASCII comments, bad reconstruction info |
+| `DicomSimulationWriter.IsAscii` | `s` (string?) | bool | All characters printable ASCII |
+| `DicomSimulationWriter.BuildSlice` | `r`, `ids`, `whenUtc`, `slice` (int) | DicomDataset | Builds one slice: markers, identity, dates (UTC), technique (kVp, mAs, kernel, comments, dose), geometry (FOV, thickness, spacing, position per slice, orientation 1,0,0,0,1,0), rescale and window, Contributing Equipment, private block, pixels |
+| `DicomSimulationWriter.AddDose` | `ds`, `d` (SimulationDoseInfo) | void | Adds tube current, exposure time (rounded), collimation widths, pitch, CTDIvol with its IEC Head/Body phantom code sequence |
+| `DicomSimulationWriter.ContributingEquipment` | `whenUtc` | DicomDataset | The "Modifying Equipment" item describing the simulation |
+| `DicomSimulationWriter.ProgramVersion` | - | string | "Olympus x.y.z" from the assembly version |
+| `DicomSimulationWriter.AddPixels` | `ds`, `v` (CtImageVolume), `slice` | void | 16-bit MONOCHROME2 pixel module; stored = round(HU + 1024) clamped to 0..65535 (NaN becomes 0); burns the band; little-endian bytes into the pixel data |
+| `DicomSimulationWriter.BurnBand` | `stored` (ushort[]), `columns` (int) | void | Fills the top 9 rows with 4095 and draws the 5x7 letters of SIMULATED in stored 0, clipped at the right edge |
+| `DicomSimulationWriter.Ds` | `value` (double) | string | Invariant "0.######", or G10 when over 16 characters (DICOM decimal string) |
+
+### DicomTagMap.cs
+
+`Services/Dicom/DicomTagMap.cs` · 79 lines
+
+Canonical quantities read from DICOM headers (kVp, mAs, exposure time, CTDIvol, DLP, Ka,r, KAP, organ and entrance dose, administered activity) with their tags and unit conversions to Olympus units (kVp, mAs, ms, mGy, Gy·cm², MBq). DLP and Ka,r always read null from image headers.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DicomTagMap.Quantities` | - | IReadOnlyList<string> | Names of the quantities |
+| `DicomTagMap.Factors` | - | dictionary | Unit factors: dGy·cm² to Gy·cm² x0.1, µAs to mAs x0.001, dGy to mGy x100, Bq to MBq x1e-6 |
+| `DicomTagMap.Convert` | `value` (double), `fromUnit`, `toUnit` (string) | double | Identity for equal units, factor lookup otherwise; throws ArgumentException for unknown pairs |
+| `DicomTagMap.Read` | `ds`, `quantity` (string) | double? | Value of the named quantity in Olympus units or null; mAs falls back to Exposure in µAs; DLP and Ka,r are null; unknown names throw ArgumentException |
+| `DicomTagMap.Number` | `ds`, `tag` | double? | First backslash-separated value parsed invariantly whatever the VR; null when absent or unreadable (binary VRs fall back to `TryGetSingleValue<double>`) |
+| `DicomTagMap.Scaled` | `ds`, `tag`, `from`, `to` | double? | `Number` converted between units |
+| `DicomTagMap.Activity` | `ds` | double? | Radionuclide Total Dose of the first radiopharmaceutical item, Bq to MBq |
+
+### FastHeaderReader.cs
+
+`Services/Dicom/FastHeaderReader.cs` · 358 lines
+
+A fast reader for the header of an ordinary DICOM image file: one open, one 64 KB read (up to 4 MB when the header is longer), a walk over the explicit-VR little-endian elements up to the pixel data, building fo-dicom elements into a dataset that is handed to `DicomFileReader.BuildHeader`. It handles only Part 10 files with explicit VR little endian (compressed syntaxes included), plain ASCII text and none of the sequences the header needs; otherwise it returns null and fo-dicom reads the file. It detects the simulation markers (including the private creator and a Contributing Equipment Sequence containing "Olympus simulation") and collects the private-block reconstruction out of band. With `decode` it also decodes a single-frame uncompressed image through the open handle. Internal; used by `DicomFileReader.Read`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FastHeaderReader.TryRead` | `path` (string), `decode` (bool), `frame` (out ImageFrame?) | DicomHeader? | Opens the file, parses (re-reading a larger prefix once if needed), builds the header, returns null for non-image kinds, unreadable or unsure files (IO, DICOM, format, argument, invalid-operation and overflow errors are swallowed so fo-dicom decides); optionally decodes frame 0 |
+| `FastHeaderReader.Fill` | `handle`, `into` (byte[]), `from`, `count` (int) | int | Positional reads until `count` bytes or end of file; returns bytes read |
+| `Parsed` (private record struct) | `Items`, `Syntax`, `MetaSopClass`, `PixelOffset`, `PixelLength`, `NeedMore`, `SimulationCreator`, `Reconstruction` | - | Result of one parse; `GiveUp` (default) and `More` are the two non-result values |
+| `FastHeaderReader.Parse` | `data` (ReadOnlySpan<byte>), `fileLength` (long) | Parsed | Checks the DICM preamble, reads file meta (transfer syntax and SOP class; gives up on implicit, big-endian or deflated), then walks the dataset: stops at pixel data (recording offset and length), skips sequences (gives up on the needed ones or a simulation Contributing Equipment item), reads simulation creator and reconstruction private elements, never stores private elements or group lengths, creates elements via `Create`; returns More when the buffer is too short |
+| `FastHeaderReader.Element` | `data`, `pos`, `tag` (out uint), `vr` (out ushort), `start` (out int), `length` (out uint) | int - Ok, NeedMoreData or Malformed | Decodes one explicit-VR element header (2-byte or 4-byte length by VR); Malformed when the VR is not two capital letters |
+| `FastHeaderReader.Vr` / `VrCode` / `LongForm` | chars / code | ushort / string / bool | VR packing helpers and the 4-byte-length VR list |
+| `FastHeaderReader.SkipUndefined` | `data`, `pos`, `depth` (int) | int - position after, or NeedMoreData/Malformed | Walks items of an undefined-length sequence to the sequence delimiter, including nested undefined-length items (depth limit 16) |
+| `FastHeaderReader.Ascii` | `value` (span) | string | ASCII text with trailing NUL/space trimmed |
+| `FastHeaderReader.Create` | `tag`, `vr`, `value`, `unsure` (out bool) | DicomItem? | Builds the fo-dicom element for numeric/code VRs and ASCII text VRs (LO, SH, PN); null for binary and long-text VRs; `unsure` when text is not plain ASCII or the VR is unknown (UN) |
+| `FastHeaderReader.PlainText` | `value` (span) | bool | No byte >= 0x80 and no ESC |
+
+### NativePixelReader.cs
+
+`Services/Dicom/NativePixelReader.cs` · 107 lines
+
+Fast path for one frame of uncompressed, little-endian, single-sample MONOCHROME pixel data (8-bit unsigned or 16-bit): reads the bytes straight from the file offset the header scan recorded and converts to modality units (slope and intercept in double, narrowed to float, matching fo-dicom). Returns null for anything else so `DicomPixelLoader` uses fo-dicom.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `NativePixelReader.TryRead` | `header`, `info`, `frameIndex` (int), `open` (SafeFileHandle?) | float[]? | Checks the layout (endianness, samples, photometric, bit depth, high bit, sizes, frame range); reads the frame with a pooled buffer and converts; null when unsupported or the file is short or unreadable |
+| `NativePixelReader.ReadExactly` | `open`, `path`, `offset` (long), `into` (Span<byte>) | bool | Positional reads until the span is full through the given or a newly opened handle; false on short read or IO error |
+| `NativePixelReader.ConvertUnsigned` | `raw` (ushort span), `values`, `bitsStored`, `slope`, `intercept` | void | Masks to the stored bits then scales |
+| `NativePixelReader.ConvertSigned` | `raw` (short span), `values`, `highBit`, `slope`, `intercept` | void | Sign-extends when fewer than 16 bits are stored, then scales |
+| `NativePixelReader.ConvertBytes` | `raw` (byte span), `values`, `bitsStored`, `slope`, `intercept` | void | 8-bit unsigned conversion |
+
+### PrivateReconstruction.cs
+
+`Services/Dicom/PrivateReconstruction.cs` · 233 lines
+
+Finds the reconstruction method and strength that a scanner (Siemens: "SAFIRE2" and 3) or Olympus's own simulation block records in a private block and presents it as the technique value `Reconstruction` ("SAFIRE2 3"). Blocks are located by private creator and the elements by offset (method 0x11, strength 0x43), never by a fixed tag. Both header readers feed the same `Collector`. Internal; also used by `DicomAnonymiser` to keep exactly these elements.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PrivateReconstruction.TechniqueName` | - | string | "Reconstruction" |
+| `PrivateReconstruction.Source` (record) | `Group`, `Creator`, `MethodOffset`, `StrengthOffset` | - | A private block holding a method and strength |
+| `Siemens`, `Olympus`, `Sources` | - | Source / list | Siemens (0029, "SIEMENS CT EXAM IMAGE") and Olympus (0033, simulation creator), offsets 0x11 and 0x43; Siemens first |
+| `PrivateReconstruction.SourceOf` | `group` (ushort), `creator` (string?) | Source? | The known source whose group and trimmed creator match |
+| `PrivateReconstruction.Text` | `method`, `strength` (string?) | string? | "method strength", the method alone, or null without a method |
+| `PrivateReconstruction.Of` | `ds` (DicomDataset) | string? | Scans creator slots then block elements of a fo-dicom dataset through a `Collector`; null when no block holds a method |
+| `PrivateReconstruction.ElementsOf` | `ds`, `source` | IReadOnlyList<DicomElement> | The creator element and the method and strength elements of each matching block (what the anonymiser keeps) |
+| `PrivateReconstruction.MethodOf` | `e` (DicomElement) | string? | The method text of an element |
+| `PrivateReconstruction.IsStringVr` | `vr` (string) | bool | fo-dicom's own text-VR rule |
+| `PrivateReconstruction.MethodText` (two overloads) | `vr` and text, or `vr` and bytes | string? | Printable ASCII method from a text VR, or from UN bytes |
+| `PrivateReconstruction.StrengthText` (two overloads) | `vr` and text, or `vr` and bytes | string? | Strength from IS/DS/text, or from UL/US/SL/SS/UN little-endian bytes in invariant digits |
+| `PrivateReconstruction.IsTextVr` / `IsNumberText` | `vr` / `text` | bool | Helpers (LO, SH, CS, ST, LT, UT; digits . - +) |
+| `PrivateReconstruction.CreatorText` / `StringOf` | `DicomElement` | string? | First or whole string value, null when empty |
+| `PrivateReconstruction.PrintableText` (two overloads) | bytes (Latin-1) or `text` | string? | Trims NUL/space; null if empty or any non-printable-ASCII character |
+| `PrivateReconstruction.Collector` (class) | - | - | Accumulates creators and values while elements are met |
+| `Collector.NoteCreator` | `group`, `element` (ushort), `creator` (string?) | void | Remembers a block whose creator is a known source |
+| `Collector.Wants` | `group`, `element` | bool | Whether the element is the method or strength of a remembered block |
+| `Collector.NoteElement` (text and binary overloads) | `group`, `element`, `vr`, text or bytes | void | Stores the method or strength of the block (first value wins) |
+| `Collector.Note` / `IndexOf` | index and values / group, element | void / int | Merge helper; find the block index or -1 |
+| `Collector.Result` | - | string? | First block with a method, formatted with its strength |
+
+### SeriesPreloader.cs
+
+`Services/Dicom/SeriesPreloader.cs` · 78 lines
+
+Decodes every frame of imported series ahead of viewing on all cores, up to a memory budget, so panes never wait for a slice. Frames live in a `ConditionalWeakTable` keyed by the `ImportedSeries`, so they are released with it.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SeriesPreloader.FramesOf` | `series` | DecodedFrames | The series' frame store, created empty on first use |
+| `SeriesPreloader.DecodedBytes` | `series` | long | Rows x columns x 4 bytes x frames summed over slices |
+| `SeriesPreloader.DefaultBudgetBytes` | - | long | Half of the memory currently free according to the last GC info (never negative) |
+| `SeriesPreloader.PreloadAsync` | `series`, `budgetBytes` (long), `ct` | Task | Selects series that fit the budget in order and the frames not yet decoded, then decodes them with `Parallel.ForEach` through `DicomPixelLoader.Load`; undecodable frames are left for the pane; cancellation ends quietly |
+
+### SimulatedSeriesGuard.cs
+
+`Services/Dicom/SimulatedSeriesGuard.cs` · 18 lines
+
+Turns simulated series away from places that would make a real record (the DICOM Viewer page's import, Add image series).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulatedSeriesGuard.Partition` | `series` (IReadOnlyList<ImportedSeries>) | (IReadOnlyList<ImportedSeries> Allowed, int Refused) | Series that are not simulated, and how many simulated ones were refused |
+
+### SimulationMarkers.cs
+
+`Services/Dicom/SimulationMarkers.cs` · 85 lines
+
+The set of markers that make a DICOM file recognisably simulated, written only by `DicomSimulationWriter` and recognised by any single one: Synthetic Data YES, an Image Type value SIMULATED, patient name SIMULATED^PHANTOM, manufacturer "Olympus simulation", patient ID prefix OLYMPUS-SIM-, a device serial SIM- plus 8 hex digits, a Contributing Equipment item with that manufacturer or model name, and the OLYMPUS SIMULATION private creator.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationMarkers` (static partial class) | - | - | Constants `SyntheticData` tag, `SyntheticDataYes`, `ImageTypeToken`, `PatientName`, `Manufacturer`, `PatientIdPrefix`, `SerialPrefix`, `PrivateCreator` |
+| `SimulationMarkers.IsCreatorSlot` | `group`, `element` (ushort) | bool | Odd group and element 0x10..0xFF |
+| `SimulationMarkers.IsSimulationCreator` | `value` (string?) | bool | Trimmed ordinal match with the creator |
+| `SimulationMarkers.IsSimulated` | `ds` | bool | True when any marker is present (case-insensitive text compares, sequence items and private creator slots included) |
+| `SimulationMarkers.IsSimulationSerial` | `serial` (string?) | bool | Matches `^SIM-[0-9A-F]{8}$` (generated regex, case-insensitive) |
+| `SimulationMarkers.HasImageTypeToken` | `imageType` (string?) | bool | Any backslash-separated value equals SIMULATED |
+| `SimulationMarkers.Text` | `ds`, `tag` | string? | Trimmed string value or null |
+
+### TechniqueFormat.cs
+
+`Services/Dicom/TechniqueFormat.cs` · 86 lines
+
+Pure formatting of the technique values (kVp, mA, TR and so on) shown over an image and in the header summary: display order, units and corner captions.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TechniqueFormat.CornerOrder` | - | IReadOnlyList<string> | Technique names in corner-text order (kVp, mA, Exposure, Sequence, TR, TE, TI, Flip angle, Kernel, Reconstruction, Slice thickness, CTDIvol, Pitch, FOV, Field strength, Coil) |
+| `TechniqueFormat.Unit` | `name` (string) | string | Unit after a value (kV, mA, mAs, mGy, mm, ms, °, T) or empty |
+| `TechniqueFormat.CtdivolText` | `mgy` (double) | string | Two decimals, invariant, then " mGy" |
+| `TechniqueFormat.Value` | `name`, `raw` (strings) | string | Non-numeric text unchanged; CTDIvol via `CtdivolText`; otherwise "0.######" in the current culture with its unit (° without a space) |
+| `TechniqueFormat.Corner` | `name`, `raw` | string | `Value` with a caption in front: "Slice" for Slice thickness, "Flip" for Flip angle, the name itself for the others (TR, TE, TI, CTDIvol, Pitch, FOV); no caption for kVp, mA, Exposure (mAs), Kernel, Reconstruction, Sequence, Coil and Field strength |
+
+## Services/Imaging
+
+| File | Lines |
+|---|---|
+| [ImageRenderer.cs](#imagerenderercs) | 257 |
+| [LutFiles.cs](#lutfilescs) | 78 |
+| [OverlayColors.cs](#overlaycolorscs) | 11 |
+| [ReportImages.cs](#reportimagescs) | 141 |
+| [SavedSliceMap.cs](#savedslicemapcs) | 76 |
+| [SeriesSaver.cs](#seriessavercs) | 172 |
+| [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
+| [SyntheticDicom.cs](#syntheticdicomcs) | 338 |
+
+### ImageRenderer.cs
+
+`Services/Imaging/ImageRenderer.cs` · 257 lines
+
+Turns an `ImageFrame` into pixels: premultiplied BGRA bytes for the screen, and a PNG with the same overlays as the screen (annotation shapes, corner text, orientation letters, scale bar, colour bar, measurement labels) for exports and reports. The text layout comes from `ImageTextLayout.Arrange` and the shapes from `OverlayLayout`, so screen and export agree. Uses SkiaSharp; static and stateless.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ImageRenderer.OverlayColour` / `HighlightColour` | - | SKColor | Measurement and selection colours from `OverlayColors` |
+| `ImageRenderer.ToBgra` | `f` (ImageFrame), `wl` (WindowLevel), `invert` (bool), `lut` (ColourLut?) | byte[] - BGRA, 4 bytes per pixel | Colour frames are copied (RGB to BGRA) ignoring window and LUT; greyscale is windowed (inverted when `invert` XOR `f.InvertDisplay`), integer-valued frames through a 64 K lookup table, others per pixel; a non-grey LUT then replaces each grey value by its palette colour |
+| `ImageRenderer.IsGreyLut` | `lut` | bool | Grey LUT by reference or name |
+| `ImageRenderer.RenderPng` | `f`, `wl`, `invert`, `annotations`, `content` (ImageTextContent), `scale` (int, min 1), `lut` | byte[] - PNG | Draws the frame (nearest-neighbour scaled) on black, annotation shapes (unselected then selected), plans and draws text blocks, orientation letters, scale bar, colour bar (not for colour frames), then leaders and labels (unselected then selected); encodes PNG |
+| `RenderPng.Measure` (local) | `text`, `size` (double), `semibold` (bool) | (double Width, double Height) | Text measurement callback for the layout |
+| `ImageRenderer.AccentColour` | `a` (TextAccent) | SKColor | Selection or measurement colour |
+| `ImageRenderer.DrawShape` | `canvas`, `p` (OverlayPrimitive), `scale` | void | Draws a line, ellipse, polygon or cross with a dark under-stroke then the coloured (optionally dashed) stroke |
+| `ImageRenderer.DrawBlock` | `canvas`, `block` (TextBlockPlan?), `scale`, `regular`, `bold` | void | Draws the dark rounded box, the accent bar when accented, and the text runs |
+| `ImageRenderer.S` | `v` (double), `scale` | float | Scaled coordinate |
+
+### LutFiles.cs
+
+`Services/Imaging/LutFiles.cs` · 78 lines
+
+Loads the four DICOM standard colour palettes (Hot Iron, PET, Hot Metal Blue, PET 20 Step) from the packaged `Assets/Luts/*.lut` text files (256 lines of "r g b") and registers them with `ColourLuts` through a module initializer.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LutFiles.EntryCount` | - | int | 256 |
+| `LutFiles.Open` | `name` (string) | Stream | Opens `avares://Olympus_2/Assets/Luts/<name>.lut`; rejects names with / \ or :; a missing file becomes InvalidOperationException |
+| `LutFiles.Load` | `name` | uint[] - 256 opaque ARGB entries | Reads and parses the named file |
+| `LutFiles.Register` | - | void | Module initializer that sets `ColourLuts.StandardPalettes` to a factory building the four palettes |
+| `LutFiles.Parse` | `name`, `text` | uint[] | Requires exactly 256 non-empty rows of three byte values (invariant parse); throws FormatException with row details |
+
+### OverlayColors.cs
+
+`Services/Imaging/OverlayColors.cs` · 11 lines
+
+Two ARGB constants for colours drawn over images, shared by the screen canvas and the PNG export.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `OverlayColors.Measurement` / `Selection` | - | uint | 0xFFFFD400 (yellow) and 0xFF38BDF8 (sky blue) |
+
+### ReportImages.cs
+
+`Services/Imaging/ReportImages.cs` · 141 lines
+
+Builds the images of a test report: every key image marked "Show in report" on the image series linked to a test session, rendered with its window/level, colour LUT and the slice's measurement annotations like the viewer's PNG export, and capped at 1024 px wide. Database reads happen on the caller's thread; decoding and rendering on the pool. A missing or unreadable file gives a caption-only placeholder. Declares `ReportImage` and static `ReportImages`; used by `ReportContextBuilder`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportImage` (record) | `Png` (byte[]), `Caption` (string) | - | An image and its caption; empty PNG when the file is missing |
+| `ReportImages.MaxWidth` | - | int | 1024 |
+| `Wanted` (private record) | `Series`, `Folder`, `Files`, `Keys` | - | A series with key images to render and their slice annotations |
+| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool; unreachable images become "Image file missing: ..." entries |
+| `ReportImages.Missing` | `s` (ImageSeries), `slice` (int) | ReportImage | Placeholder with the scan setting and slice number |
+| `ReportImages.Render` | `s`, `series`, `scannedIndex`, `key` (SavedAnnotation), `shapes` | ReportImage? | Loads the frame (IO, argument and fo-dicom errors are logged and give null), applies the saved window or the default, measures the shapes, builds the caption (scan setting, slice n/m, position, measurement values) and the image text content, renders the PNG with the key's LUT and caps its width |
+| `ReportImages.WindowText` | `w` (WindowLevel) | string | "W n  L n" |
+| `ReportImages.CapWidth` | `png` (byte[]), `maxWidth` (int) | byte[] | Decodes and resamples to `maxWidth` when wider (never up); returns the input otherwise |
+
+### SavedSliceMap.cs
+
+`Services/Imaging/SavedSliceMap.cs` · 76 lines
+
+Maps a saved slice index (position in the series as saved) to the index of the image in the files on disk now, so a missing file never makes a later image take its place. Identity when every registered file is present; otherwise placed by each file's recorded frame count; unplaceable (null) for series saved before frame counts were recorded.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SavedSliceMap` (sealed class) | private ctor `isIdentity`, `toScanned` | - | Holds the mapping function |
+| `SavedSliceMap.IsIdentity` | - | bool | True when no registered file is missing |
+| `SavedSliceMap.ToScanned` | `savedSlice` (int) | int? | Scanned index, or null when negative, missing or unplaceable |
+| `SavedSliceMap.Build` | `files` (IReadOnlyList<ImageSeriesFile>), `scanned` (ImportedSeries?) | SavedSliceMap | Null scan: everything null. Otherwise indexes where each file starts in the scan by file name; no missing files: identity (bounded by frame count); missing and some file lacks a frame count: null for all; else walks the files in saved order adding their frame counts |
+| `SavedSliceMap.FileName` | `f` | string | File name of the registered relative path |
+
+### SeriesSaver.cs
+
+`Services/Imaging/SeriesSaver.cs` · 172 lines
+
+Saves an imported series to a unit as a set of anonymised files. Each file is blacked out (when planned), anonymised by one `DicomAnonymiser`, written and hashed in a staging folder (`Assets/Images/.staging/<uid>`) off the UI thread; the series and file rows are registered through `ImageSeriesManager`; then the staging folder is moved to `Assets/Images/<unit>/<uid>`. Any failure or cancel removes staging (and the rows if the move fails). Refuses simulated series, unknown kinds, missing scan setting, a series needing black-out without a plan, and a series already saved to the unit. Declares `SaveSeriesRequest` and `SaveSeriesResult`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SaveSeriesRequest` (record) | `Series`, `UnitId`, `Kind`, `ScanSetting`, `MarkBaseline`, `TestSessionId`, `TestIds`, `TestIssueId`, `QcRecordId`, `Description`, `Notes`, `Blackout`, `AmendmentReason` | - | What to save and what it links to |
+| `SaveSeriesResult` (record) | `SeriesId`, `Files`, `Bytes`, `LeftoverHits` | - | Result including fields the leftover check removed |
+| `SeriesSaver.BlackoutMissing` | - | string | Message constant |
+| `SeriesSaver.SaveAsync` | `r`, `filesDone` (IProgress<int>?), `ct`, `now` (DateTime?) | Task<SaveSeriesResult> | Checks edit access and the preconditions, stages on the pool, registers rows (`ImageSeriesManager.Register`), moves the folder (rolling the rows back with `DeleteForSeries` if the move fails), sets the baseline for test series when asked, logs, and always deletes staging if not moved |
+| `SeriesSaver.MoveFolderAsync` | `from`, `to` (string), `attempts` (int, 10), `firstDelayMs` (int, 20) | Task | `Directory.Move` retried with growing delays (max 250 ms) on IO/access errors while the source exists |
+| `SeriesSaver.UnitText` | `unitId` | string | Unit label and serial for the "already saved" message |
+| `SeriesSaver.Stage` | `r`, `staging`, `filesDone`, `ct` | Staged | For each slice: reads the whole file, applies black-out at the series frame index, anonymises, saves as `NNNN.dcm`, hashes (SHA-256) and measures it, reports progress; returns the files, the first series description and the leftover hits |
+| `SeriesSaver.DeleteFolder` | `folder` | void | Recursive delete with IO errors logged |
+| `WrittenFile`, `Staged` (private records) | - | - | Staged file info and the staging result |
+
+### SeriesZipExporter.cs
+
+`Services/Imaging/SeriesZipExporter.cs` · 67 lines
+
+"Download DICOM (ZIP)": a saved image series as `<scan setting>/0001.dcm...` plus a README, built from the anonymised copies in the asset folder. Access is re-checked through `ImageSeriesManager.Get` (clients cannot export series they may not see).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SeriesZipExporter.NotAvailableMessage` | - | string | Refusal text |
+| `SeriesZipExporter.ExportAsync` | `s` (ImageSeries), `destination` (Stream), `filesDone` (IProgress<int>?), `ct` | Task | Throws UnauthorizedAccessException when the series is not visible; reads the file list, then on the pool writes each existing file with fastest compression (counting missing ones) and a README; the destination stays open |
+| `SeriesZipExporter.SuggestedName` | `s` | string | "<scan setting>_<yyyy-MM-dd>.zip" with a safe name |
+| `SeriesZipExporter.Readme` | `s`, `files`, `missing` (int) | string | CRLF text: anonymisation note, kind, scan setting, modality, acquired date, image count, black-out note, missing-file note |
+| `SeriesZipExporter.SafeName` | `text` | string | Replaces invalid file name characters and separators with underscores; "Images" when empty |
+
+### SyntheticDicom.cs
+
+`Services/Imaging/SyntheticDicom.cs` · 338 lines
+
+Builds synthetic DICOM datasets and files with known content (fake patient TEST^PHANTOM, SYN-0001, Synthetic Hospital): CT slices from a HU function, CT and MR series written to disk, greyscale/RGB/multi-frame/ultrasound slices and an undecodable JPEG 2000 slice. Used by tests, by `DicomImportWarmUp` and by demo data.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SyntheticDicom.PatientName` / `PatientId` / `Institution` | - | string | The fake identity |
+| `SyntheticDicom.CtSlice` | `size`, `spacing`, `z`, `kvp`, `mas`, `ctdivol`, `hu` (Func<double,double,double>?), `slope`, `intercept`, `seriesUid`, `instance`, `transferSyntax`, `studyUid`, `seriesDescription` | DicomDataset | One axial CT slice with technique, geometry, rescale and window; stored = (HU - intercept) / slope clamped to 16 bits; default phantom is a 100 HU disc in water in air |
+| `SyntheticDicom.WriteCtSeries` | `folder`, `slices`, `sliceSpacing`, `size`, `spacing`, `hu`, `seriesUid`, `seriesDescription`, `studyDate` | IReadOnlyList<string> - paths | Writes the slices with random file names |
+| `SyntheticDicom.WriteMrSeries` | `folder`, `slices`, `size`, `weighting` ("T1"/"T2"), `sliceSpacing`, `studyDate`, `seriesDescription` | IReadOnlyList<string> | Writes an MR series of a signal disc with a grid of low-signal holes over a 250 mm field |
+| `SyntheticDicom.Disc` | `halfFov` (double), `discHu`, `waterHu` | Func<double,double,double> | Disc of 10 mm radius in a water body of 80 % of the field, air (-1000) outside |
+| `SyntheticDicom.RingArtifact` | `phantom`, `radiusMm`, `widthMm`, `amplitudeHu` | Func<double,double,double> | Adds a ring of the given amplitude to a phantom |
+| `SyntheticDicom.SetDates` | `ds`, `date` | void | Study, series and acquisition dates |
+| `SyntheticDicom.MonoSlice` | `photometric`, `signed`, `pixels` (int[]?), `rows`, `cols`, `withSpacing`, `modality`, `bitsStored`, `slope`, `intercept` | DicomDataset | A small 16-bit greyscale slice with given stored values |
+| `SyntheticDicom.RgbSlice` | `rows`, `cols` | DicomDataset | RGB secondary capture where pixel i is (i, 2i, 3i) mod 256 |
+| `SyntheticDicom.MultiFrame` | `frames`, `modality`, `rows`, `cols` | DicomDataset | Multi-frame greyscale where frame f has value f x 10 |
+| `SyntheticDicom.UltrasoundSlice` | `burnedIn` (string?), `withRegions` (bool) | DicomDataset | 32 x 32 8-bit ultrasound image, optional Burned In Annotation and a Sequence of Ultrasound Regions covering 8..23 |
+| `SyntheticDicom.UndecodableSlice` | - | DicomDataset | CT slice declaring JPEG 2000 with bytes no codec can decode |
+| `SyntheticDicom.DefaultPhantom` | `halfFov` | Func<double,double,double> | `Disc(halfFov)` |
+| `SyntheticDicom.Base` | `sopClass`, `modality`, `seriesUid`, `studyUid`, `syntax` | DicomDataset | Identity, UIDs, institution, date, device and fake patient |
+| `SyntheticDicom.SetGrey16` | `ds`, `rows`, `cols`, `values` (ushort[]), `signed`, `frames`, `photometric`, `bitsStored` | void | Writes the 16-bit pixel module and frames |
+| `SyntheticDicom.Num` | `v` (double) | string | Invariant "0.###" |
+
+## Services/Reporting
+
+| File | Lines |
+|---|---|
+| [BlockRenderers.cs](#blockrendererscs) | 17 |
+| [IBlockRenderer.cs](#iblockrenderercs) | 20 |
+| [PageMap.cs](#pagemapcs) | 121 |
+| [PageOverflow.cs](#pageoverflowcs) | 56 |
+| [ReportContext.cs](#reportcontextcs) | 100 |
+| [ReportContextBuilder.cs](#reportcontextbuildercs) | 572 |
+| [ReportRenderer.cs](#reportrenderercs) | 410 |
+| [ReportTokens.cs](#reporttokenscs) | 173 |
+
+### BlockRenderers.cs
+
+`Services/Reporting/BlockRenderers.cs` · 17 lines
+
+Static registry of the test report block renderers. It concatenates the `All` lists of `SimpleBlocks`, `PanelBlocks`, `SessionBlocks`, `TableBlocks` and `LayoutBlocks` once at type initialisation and exposes them keyed by block type. `ReportRenderer.Registry` reads `ByType`; a duplicate `Type` across lists would throw at type initialisation (ToDictionary).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `BlockRenderers` (static class) | - | - | Holder of the registry. |
+| `BlockRenderers.Registered` (private static field) | - | `List<IBlockRenderer>` | Flattened list of every renderer from the five block files. |
+| `BlockRenderers.ByType` | - | `IReadOnlyDictionary<string, IBlockRenderer>` | Registered renderers keyed by `IBlockRenderer.Type`; throws `ArgumentException` on a duplicate type. |
+
+### IBlockRenderer.cs
+
+`Services/Reporting/IBlockRenderer.cs` · 20 lines
+
+Contracts for block rendering: the `RenderOptions` record and the `IBlockRenderer` interface.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RenderOptions` (record) | `ClientCopy` (bool), `Anchors` (bool) | - | Client copy leaves out blocks tagged "internal"; anchors add the hidden page-marker text for the designer preview. |
+| `IBlockRenderer` (interface) | - | - | A renderer of one block type. |
+| `IBlockRenderer.Type` | - | string | Block type name. |
+| `IBlockRenderer.Compose` | container, block, context | void | Draws the block. |
+| `IBlockRenderer.IsEmpty` | block, context | bool | Default interface implementation returns false; overridden by blocks that can be empty. |
+
+### PageMap.cs
+
+`Services/Reporting/PageMap.cs` · 121 lines
+
+Maps each top-level body block of a rendered report to the PDF page(s) it starts on, by looking for the hidden white 1 pt marker text `@@id@@` in the per-page text of a PDF rendered with anchors. Used by the report designer canvas for page-break markers. Immutable; never throws.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PageMap` (sealed class) | private ctor (pageCount, pages, order, breakBefore) | - | Holds pages per block id, marked block order and the set of blocks that follow a page break block. |
+| `PageMap.PageCount` | - | int | Number of pages. |
+| `PageMap.MarkerFor` | `blockId` (string) | string | "@@" + id + "@@". |
+| `PageMap.From` | `pageTexts` (IReadOnlyList<string>), `layout` (ReportLayout) | PageMap | Removes all white space from every page text, then for each top-level body block with a non-blank, first-seen id records every page whose squeezed text contains the squeezed marker. Page-break blocks mark `breakBefore` for the next marked block. Null inputs are treated as empty. |
+| `PageMap.FirstPage` | `blockId` (string) | int? | First page (from 1) the marker was found on; null if none. |
+| `PageMap.Pages` | `blockId` | IReadOnlyList<int> | All pages where the marker was found; empty if none. |
+| `PageMap.LastPage` | `blockId` | int? | Estimated last page: the final marked block ends on `PageCount`; otherwise from the next marked block's first page (same page -> first; after a page break -> next-1; else next). Null if unmarked. |
+| `PageMap.SpansPages` | `blockId` | bool | True when LastPage is greater than FirstPage. |
+| `PageMap.BlocksStartingOn` | `page` (int) | IReadOnlyList<string> | Marked blocks whose first page is `page`, in layout order. |
+| `PageMap.IsFirstOnPage` | `blockId` | bool | True when it is the first marked block starting on its page. |
+
+### PageOverflow.cs
+
+`Services/Reporting/PageOverflow.cs` · 56 lines
+
+Pure calculation of where a PDF page ends by itself (overflow rather than an explicit Page Break) from a `PageMap`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PdfPageEnd` (record) | `AfterBlockId` (string), `PdfPage` (int) | - | A page that ends after the given top-level block. |
+| `PageOverflow` (static class) | - | - | Holder of `Compute`. |
+| `PageOverflow.Compute` | `layout` (ReportLayout?), `map` (PageMap?) | IReadOnlyList<PdfPageEnd> - empty for null input | Walks the body; for each pair of neighbouring marked blocks adds an end for every page from the first block's first page up to the page before the next block starts, excluding the page ended by a Page Break between them; after the last marked block, pages up to PageCount-1. Unmarked blocks are skipped. |
+| `PageOverflow.AddEnds` (private) | `result` (List), `map`, `blockId`, `lastEndingPage` (int), `breakAfter` (bool) | void | Appends `PdfPageEnd` for pages first..last, where last drops by one when a break follows. |
+
+### ReportContext.cs
+
+`Services/Reporting/ReportContext.cs` · 100 lines
+
+The plain-data model a test report is drawn from (no database access) plus small records for printed page tables. Built by `ReportContextBuilder`, consumed by `ReportRenderer`, `ReportTokens` and every block renderer.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportFollowUp` (record) | Title, Severity, IsOpen, DueDate | - | A follow-up listed in a report. |
+| `ReportHistoryPoint` (record) | Date, Value (double?), Status | - | One point of a reading history for a chart. |
+| `ReportPageColumn` (record) | Id, Header, Kind | - | One column of a printed page table. |
+| `ReportPageRow` (record) | Label, Cells | - | One used row of a page table. |
+| `ReportPageGrid` (record) | Title, RowHeader, Columns, Rows | - | A page table as printed. |
+| `ReportPageValue` (record) | Label, Value | - | A page cell as printed. |
+| `ReportPageTable` (record) | PageId, PageName, Tables, Cells | - | An input page as printed under a test. |
+| `ReportContext` (sealed record) | - | - | Everything one report needs (see state properties). |
+| `ReportContext.PagesFor` | `blockId` (string), `testId` (string) | IReadOnlyList<ReportPageTable> | Pages the readings block prints under the test; the inner dictionary is case-insensitive when built by the builder; empty when none. |
+| `ReportContext` state properties | - | - | Site, Unit, Session, Suite (null for unlinked legacy session), Protocol, ReleaseName, Previous (previous session), FollowUps, History (by chart block id), Pages (block id -> test id -> pages), KeyImages, Letterhead, UserName, UserCredentials, Now, Bitmaps (PNG bytes keyed formula:/work:/chart:/step:/image:), Layout and Options (set by the renderer). |
+
+### ReportContextBuilder.cs
+
+`Services/Reporting/ReportContextBuilder.cs` · 572 lines
+
+Builds a `ReportContext` for one test session. It reads the database, typesets formula pictures, draws history charts with LiveCharts/SkiaSharp and loads template and step images, but only for the things the layout's blocks need. A failure in an optional part is logged and that part is left out. The doc comment says to call it on the UI thread. Declares nested `ReportSymbols` (formula symbol source).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportContextBuilder` (static class) | - | - | Holds two `ContentImageStore`s (TestSuites/images, ReportTemplates/images). |
+| `ReportContextBuilder.CreateAsync` | `site` (Sites), `unit` (Units), `session` (TestSession), `layout` (ReportLayout), `ct` (CancellationToken) | Task<ReportContext> | Resolves the suite via `ReleaseManager.AssignmentFor` (failure -> null suite), loads the previous completed session only if a summary table shows previous/change, key images only if needed (async `ReportImages.ForSessionAsync`), follow-ups, charts, formula pictures, input pages, template images, then assembles the context with protocol, release name, letterhead and current user. |
+| `ReportContextBuilder.AllBlocks` (private) | `layout` | List<ReportBlock> | Header, body and footer blocks including those inside columns. |
+| `ReportContextBuilder.NeedsKeyImages` (two internal overloads) | blocks or layout | bool | True when a keyImages block exists or a block's `when` mentions `session.imageCount`. |
+| `ReportContextBuilder.Optional<T>` (private) | `what` (string), `read` (Func<T?>) | T? | Runs the read; non-cancellation exceptions are logged and give default. |
+| `ReportContextBuilder.FollowUpsOf` (private) | `session`, `unit` | IReadOnlyList<ReportFollowUp> | Issues of the unit (including resolved) for this session; title is the test name or id; due date is always null. Reads `TestIssues`. |
+| `ReportContextBuilder.PrepareCharts` (private) | charts, unit, session, suite, layout, history, bitmaps | void | Loads all stored results of the unit once, then per chart block computes points (pass rate or one test's history, 2..30 sessions), stores them in `history[block.Id]` and a PNG in `bitmaps["chart:"+id]` (height clamped 40..600). Per-block failures are logged. |
+| `ReportContextBuilder.RecentSessions` (private) | `stored` (List<ResultPoint>), `session`, `count` | List<(Id, Date, Results)> | Other sessions dated before this one (or the same date with a lower id) plus this session as it is now, ordered by date then id, the newest `count`. |
+| `ReportContextBuilder.HistoryPoints` (private) | stored, session, suite, `testId`, `count` | List<ReportHistoryPoint> | One point per recent session for the test (matching current and previous ids); for-each tests pool their instance rows into the mean, Fail if any instance failed. Blank test id -> empty. |
+| `ReportContextBuilder.PassRatePoints` (private) | stored, session, count | List<ReportHistoryPoint> | Percent of judged (Pass+Fail) results that passed, per session; sessions with none judged skipped. |
+| `ReportContextBuilder.DrawChart` (private) | `points`, `passRate` (bool), `accentHex` (string), `height` (int) | byte[]? PNG | Line chart 480 px wide via `SKCartesianChart` of the points that have values, date labels, y axis 0-100 for pass rate; null when no point has a value. |
+| `ReportContextBuilder.PagesOf` (internal) | `blocks`, `session`, `suite` | Dictionary block id -> test id -> pages | For readings blocks with showPages: reads each page's stored entries into `PageSlots`, evaluates calculated items using extra probe tests, then assigns pages to tests (owned page, or pages the test reads) once per block via `PrintedPage`. |
+| `ReportContextBuilder.PrintedPage` (private) | `page` (SuitePage), `slots` (PageSlots) | ReportPageTable | Prints used rows of each table with labels (fixed labels or row number) and cell texts (fixed-row default as fallback), plus page cells. |
+| `ReportContextBuilder.WithUnit` (private) | label, unit | string | "label (unit)" or label. |
+| `ReportContextBuilder.CellText` (private) | `slot` (CellSlot), `kind`, `decimals` (int?), `fallback` | string | Calculated cells: error code, Yes/No for booleans, number at decimals (default 2), blank when no value; other kinds: stored text or fallback. |
+| `ReportContextBuilder.PrepareFormulas` (private) | blocks, session, suite, bitmaps | void | For formula blocks typesets the test's formula (and work); aliases the bitmap under the block's own spelling of testId; for readings blocks typesets formula/work for every suite test in the chosen sections and loads walkthrough step images. |
+| `ReportContextBuilder.AddFormula` (private) | bitmaps, suite, session, test, `work` (bool) | void | Typesets with `FormulaTypesetter.TypesetOrRaw` and `MathRenderer.RenderPng`; skips existing keys and blank formulas; failures are logged. |
+| `ReportContextBuilder.AddStored` (private) | bitmaps, key, store, storedPath | void | Reads the stored image bytes into the dictionary; missing/unreadable -> no entry. |
+| `ReportContextBuilder.ReportSymbols` (internal nested class) | `test`, `suite`, `session` | - | `IFormulaSymbols` for shown-work typesetting. |
+| `ReportSymbols.SymbolFor` | `path` (ReferencePath) | string? | Symbol of an input or suite constant; null when blank or other kinds. |
+| `ReportSymbols.ReadingText` (private static) | `input` (SuiteInput), `result` (TestResult), `property` (string?) | string? | Number text (invariant "R") for a reading by position, first/last/count, or mean/average/sd/median/min/max/range/sum of all readings; null when not a single number. |
+| `ReportSymbols.Text` (two private overloads) | double? or MathResult<double> | string? | Invariant round-trip text, null for null/failed. |
+| `ReportSymbols.ValueTextFor` | `path` | string? | Constant value, input reading/target text, or another test's result value as invariant text; null otherwise. |
+
+### ReportRenderer.cs
+
+`Services/Reporting/ReportRenderer.cs` · 410 lines
+
+Makes the PDF of a test report with QuestPDF. A normal pass composes straight through; if that throws, a second "probing" pass draws each block into a throwaway document first and shows a red box for a failing block; if even that fails, a last-resort pass uses no header/footer, clamped margins and a notice. Render state is held in `[ThreadStatic]` fields (renderers, probing, fallback, notice, region, failed header/footer blocks).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportRenderer` (static class) | - | - | Entry points for single and combined reports. |
+| `ReportRenderer.PageRegion` (private enum) | - | - | Body, Header, Footer. |
+| `ReportRenderer.Render` (public) | layout, context, `options` | byte[] PDF | Renders with the default registry. |
+| `ReportRenderer.RenderCombined` | `reports` (list of layout+context), `title`, `options` | byte[] PDF | One PDF with a page per report, each with its own layout/context; metadata from the first report; throws `ArgumentException` for an empty list. |
+| `ReportRenderer.Render` (internal, with registry) | layout, context, options, `renderers` | byte[] | Sets layout/options on the context, builds metadata (title "type – unit label") and calls `RenderDocument`; used by tests to inject renderers. |
+| `ReportRenderer.ComposeBlocks` (internal) | container, `blocks`, context | void | Draws the blocks not left out one under the other; a sole block gets the whole container. |
+| `ReportRenderer.Registry` (private property) | - | dictionary | The thread's injected renderers or `BlockRenderers.ByType`. |
+| `ReportRenderer.RenderDocument` (private) | `pages`, `metadata`, `renderers` | byte[] | Calls `TestReportService.Configure()`, saves/restores the thread-static state, tries the normal pass, then the probing pass, then the fallback pass (only that one may throw), logging a warning at each step. |
+| `ReportRenderer.NoticeText` / `ShortMessage` (private) | `failure` (Exception) | string | Notice text for the fallback box; first line of the message, cut at 200 characters. |
+| `ReportRenderer.Build` (private) | pages, metadata | byte[] | Creates the QuestPDF document with one `ComposePage` per report and writes the PDF to memory. |
+| `ReportRenderer.ComposePage` (private) | `doc`, layout, context | void | Configures the page; unless fallback, composes header and footer (before the body so a probe knows which chrome blocks failed); body in a vertical-padded column with 14 pt spacing (and the fallback notice box). |
+| `ReportRenderer.InRegion` (private) | region, compose | void | Sets the current page region around an action. |
+| `ReportRenderer.ConfigurePage` (private) | `page`, `settings` (PageSettings), `clampMargins` (bool) | void | Paper size and orientation, margin (clamped 18..72 in fallback), white page colour, default text style (resolved font, base size, ink). |
+| `ReportRenderer.ResolveFont` (private) | `family` (string?) | string | Template font if installed (cached per name in a ConcurrentDictionary, one log line when missing) else "Lato". |
+| `ReportRenderer.DrawBlocks` (private) | `col`, blocks, context | void | For each block not left out (and not a failed header/footer block in a chrome probe) adds a column item; with Anchors in the body, wraps it in Layers with a 1 pt white `@@id@@` text. |
+| `ReportRenderer.AnchorFor` (internal) | block | string? | The marker text for a block with an id and not a page break; else null. |
+| `ReportRenderer.LeftOut` (private) | block, context | bool | True when the `when` condition is false, the block is tagged "internal" in a client copy, it is a formula block with no suite, or hide-when-empty applies (IsEmpty errors keep the block). |
+| `ReportRenderer.WhenHolds` (private) | block, context | bool | Evaluates `block.When` with `FormulaEvaluator.EvaluateBlockWhen`; a non-boolean result or failure logs a warning and keeps the block. |
+| `ReportRenderer.SessionScope` (private) | context | FormulaScope | Session variables for `when`: overall, testType, status, failCount, passCount, recordedCount, imageCount, instrumentCount, isRetest, isSigned, hasNotes. |
+| `ReportRenderer.DrawBlock` (private) | container, block, context | void | Normal pass: composes via the renderer (unknown type throws; a try/catch only rethrows). Probing pass: `Probe` first, on failure logs and draws a red box "This block could not be drawn" (remembering failed header/footer blocks). |
+| `ReportRenderer.Probe` (private) | renderer, block, context | Exception? | Generates a throwaway PDF with the block alone (body blocks with the real header, footer and padding); returns the exception or null. |
+| `ReportRenderer.Unprobed` (private) | region, compose | void | Temporarily turns probing off and marks "in probe chrome" while composing the real header/footer inside a probe. |
+
+### ReportTokens.cs
+
+`Services/Reporting/ReportTokens.cs` · 173 lines
+
+Expands `{token}` placeholders and `[[optional segments]]` in report template text from a `ReportContext`. A segment is dropped when any token inside is empty or unknown (or a count token is zero). `{page.number}` and `{page.count}` are left in the text and later split out by `Segments`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TextSegmentKind` (enum) | - | - | Text, PageNumber, PageCount. |
+| `TextSegment` (record) | Kind, Text | - | A piece of expanded text. |
+| `ReportTokens` (static class) | - | - | Holds compiled regexes `\[\[(.*?)\]\]` and `\{([^{}\s]+)\}`, the count-token set and the value table. |
+| `ReportTokens.Expand` | `text` (string), `context` | string | Replaces tokens outside and inside `[[ ]]` segments; a segment with a dropped token disappears; unknown tokens outside segments are left as written. |
+| `ReportTokens.Segments` | `expanded` (string) | IReadOnlyList<TextSegment> | Splits around the first occurring page tokens into text and page-number/page-count segments. |
+| `ReportTokens.ExpandRun` (private) | `run`, context, `inSegment` (bool), `dropped` (out bool) | string | Regex replace of each token via the value table; inside a segment, a "0" count token is blanked and sets `dropped`. |
+| `ReportTokens.BuildValues` (private) | - | dictionary name -> Func<ReportContext,string?> | Token table: site.*, unit.* (label via `ExportService.UnitLabel`), session.* (dates in the current culture; pass/fail/recorded/notDone counts), suite.name/version, release.name, user.name/credentials, now. |
+| `ReportTokens.Count` (private) | context, `match` (predicate) | string | Number of session results matching, formatted in the current culture. |
+| `ReportTokens.Join` (private) | `first`, `second` | string | Non-blank parts joined with ", ". |
+
+## Services/Reporting/Blocks
+
+| File | Lines |
+|---|---|
+| [LayoutBlocks.cs](#layoutblockscs) | 99 |
+| [PageTableLayout.cs](#pagetablelayoutcs) | 134 |
+| [PanelBlocks.cs](#panelblockscs) | 133 |
+| [ReportStyle.cs](#reportstylecs) | 88 |
+| [SessionBlocks.cs](#sessionblockscs) | 187 |
+| [SimpleBlocks.cs](#simpleblockscs) | 209 |
+| [TableBlocks.cs](#tableblockscs) | 471 |
+
+### LayoutBlocks.cs
+
+`Services/Reporting/Blocks/LayoutBlocks.cs` · 99 lines
+
+Renderers for blocks that lay out other content: `columns` (children side by side), `formula` (pre-rendered typeset formula bitmap) and `chart` (pre-rendered history chart bitmap). Registered through `LayoutBlocks.All`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LayoutBlocks` (static class) | - | - | Declares `All`. |
+| `LayoutBlocks.All` | - | `IReadOnlyList<IBlockRenderer>` | The three renderers below. |
+| `ColumnsBlockRenderer` (class) | - | - | Renderer for type `columns`. |
+| `ColumnsBlockRenderer.Compose` | `container` (IContainer), `block` (ReportBlock) - uses `widths` numbers and `Children`, `context` (ReportContext) | void; adds a QuestPDF Row | Builds a Row with 12 pt spacing and one RelativeItem per width (width floored at 0.01; default widths 1,1 when none). Each cell draws `Children[i]` (empty when the block has fewer children than widths) via `ReportRenderer.ComposeBlocks`; children beyond the number of widths are not drawn. |
+| `FormulaBlockRenderer` (class) | - | - | Renderer for type `formula`; constants FormulaPercent 60, PictureMaxHeight 200. |
+| `FormulaBlockRenderer.Compose` | as above - uses `testId`, `showWork` | void | Looks up `formula:<testId>` in `context.Bitmaps`; draws nothing when absent. When `showWork` is set and `work:<testId>` exists, draws the shown-work bitmap under it. Both go through `ReportStyle.PictureBox` (60 percent of width, max 200 pt). |
+| `ChartBlockRenderer` (class) | - | - | Renderer for type `chart`. |
+| `ChartBlockRenderer.Compose` | as above - uses `title` | void | Draws the body directly when the title is blank, else inside `ReportStyle.Section`. |
+| `ChartBlockRenderer.Body` (private) | container, block, context | void | If `chart:<blockId>` bitmap exists, draws it in a box of height `max(height, 20)` (default 160) with FitArea; otherwise prints a muted 8 pt "No chart data". |
+
+### PageTableLayout.cs
+
+`Services/Reporting/Blocks/PageTableLayout.cs` · 134 lines
+
+Pure column-planning maths for the input page tables printed under a test in the readings block (spec E section 7.1). Given the table width, the row-label width and a list of column kinds it splits the columns into the fewest groups that fit the page and assigns point widths. No drawing, no IO.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PageColumnKind` (enum) | - | - | Reading, Calculated, Choice, YesNo, Text. |
+| `PageColumnSpec` (readonly record struct) | `Kind` (PageColumnKind), `NaturalWidthPt` (double, default 0) | - | One column to lay out; natural width only matters for Choice (width of its longest item in points). |
+| `PageColumnGroup` (record) | `ColumnIndexes` (IReadOnlyList<int>), `WidthsPt` (IReadOnlyList<double>) | - | One group: indexes into the input list and their widths. |
+| `PageTableLayout` (static class) | - | - | Constants MinColumnPt 60, TextMinFraction 0.12, ChoiceMaxFraction 0.25. |
+| `PageTableLayout.Plan` | `widthPt` (double) table width, `labelWidthPt` (double) row label width, `columns` (IReadOnlyList<PageColumnSpec>) | `IReadOnlyList<PageColumnGroup>` - empty for no columns | usable = max(0, width - label). Finds the smallest group count whose even split (larger groups first, e.g. 9 columns -> 5+4) has every group's minimum widths summing within usable; then builds each group with `Widths`. If even one column per group does not fit, ends with one column per group. |
+| `PageTableLayout.MinWidth` (private) | `c` (PageColumnSpec), `widthPt` (double) | double | Text columns: max(60, 12 percent of width); all others 60. |
+| `PageTableLayout.SizesFit` (private) | `n` (int) columns, `groupCount` (int), `mins` (double[]), `usable` (double) | bool | True when every group of the even split has its minimum widths summing to at most usable (1e-9 tolerance). |
+| `PageTableLayout.Widths` (private) | `cols` (PageColumnSpec[]) of one group, `widthPt`, `usable` | `IReadOnlyList<double>` | Text columns start at 0, Choice columns at their natural width clamped to [60, max(60, 25 percent of width)], others at 60. If fixed widths plus text minimums exceed usable, choice columns drop to 60. Remaining space is shared equally among text columns (each at least the text minimum); with no text column the remainder is spread evenly across all columns. |
+
+### PanelBlocks.cs
+
+`Services/Reporting/Blocks/PanelBlocks.cs` · 133 lines
+
+The panel-style blocks of a test report: letterhead, overall-result badge, shaded info panel of label/value rows (with token expansion) and the test equipment table. Registered through `PanelBlocks.All`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PanelBlocks` (static class) | - | - | Declares `All`. |
+| `PanelBlocks.All` | - | `IReadOnlyList<IBlockRenderer>` | LetterheadBlock, ResultBadgeBlock, InfoPanelBlock, InstrumentsBlock. |
+| `LetterheadBlock` (class) | - | - | Type `letterhead`. |
+| `LetterheadBlock.Compose` | container, block, context | void | `ShowOnce()` so only the first page carries it; draws `ReportLetterhead.Compose(context.Letterhead)`. |
+| `ResultBadgeBlock` (class) | - | - | Type `resultBadge`. |
+| `ResultBadgeBlock.Compose` | container, block (`showCounts` flag), context | void | Right-aligned bordered badge of the session's `OverallResult` (default Incomplete) in upper case, coloured by `ReportStyle.StatusColor`; when `showCounts`, a muted line "N pass · M fail" counted from `session.Results`. |
+| `InfoPanelBlock` (class) | - | - | Type `infoPanel`. |
+| `InfoPanelBlock.Compose` | container, block (`title`, `rows` array of objects with `label`/`value`), context | void | Shaded padded panel: title in small upper-case caps, then one Row per entry with an 85 pt muted label and the value after `ReportTokens.Expand`; a blank value prints an em dash. |
+| `InfoPanelBlock.RowText` (private) | `row` (JsonObject), `name` (string) | string? | The row property as a string (JSON string, or `ToString()` of another value); null when missing. |
+| `InstrumentsBlock` (class) | - | - | Type `instruments`. |
+| `InstrumentsBlock.IsEmpty` | block, context | bool | True when the session has no instruments (for hide-when-empty). |
+| `InstrumentsBlock.Compose` | block (`title`, default "Test equipment") | void | Four-column table (instrument, make/model, serial number, calibration due) with striped rows; missing make/serial print an em dash, a missing calibration date prints "Not recorded"; the date uses the current culture's short format. |
+
+### ReportStyle.cs
+
+`Services/Reporting/Blocks/ReportStyle.cs` · 88 lines
+
+Internal static helper with the fixed report colours (Ink, Muted, Rule, Fill, HeaderFill, FailColor, PassColor), the section wrapper, picture sizing and the table cell helpers used by all block renderers.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReportStyle` (internal static class) | - | - | Colour constants and helpers. |
+| `ReportStyle.StatusColor` | `status` (string?) | string hex colour | Pass -> green, Fail -> red, anything else muted grey. |
+| `ReportStyle.Section` | `container`, `title` (string), `body` (Action<IContainer>) | void | Column with the title in 8 pt semibold muted upper case above the body. |
+| `ReportStyle.PageCapHeight` | `context` | double | Content height of the page (from `ContentSize`) minus 60, never below 60: the height cap for a picture. |
+| `ReportStyle.ContentSize` (private) | `page` (PageSettings) | (double Width, double Height) | Paper size (A4 else Letter, landscape when set) less twice the margin (NaN margin -> 36; clamped 0..200); each at least 50. |
+| `ReportStyle.PictureBox` | `container`, `png` (byte[]), `context`, `percent` (double) share of content width, `maxHeight` (double), `fixedWidth` (double?) | void; throws `InvalidOperationException` when the bytes cannot be decoded | Reads the PNG header with SkiaSharp to get the aspect ratio, estimates the height, and calls `EnsureSpace(estimate)` so the picture moves to the next page instead of shrinking. With a positive `fixedWidth` the picture is that wide (capped at content width) with FitWidth; otherwise it takes `percent` (1..100) of the width in a Row (spacer item fills the rest), capped at `maxHeight`, FitArea. |
+| `ReportStyle.HeaderCell` | `container` | IContainer | Header-fill background with 4/5 pt padding. |
+| `ReportStyle.Cell` | `table` (TableDescriptor), `shade` (bool), `context` | IContainer | Adds a table cell with white or (when `shade` and the layout's TableStripe is on) light grey background, a 0.5 pt bottom rule and padding. |
+
+### SessionBlocks.cs
+
+`Services/Reporting/Blocks/SessionBlocks.cs` · 187 lines
+
+Session-level blocks: notes, signature, key images and follow-ups, with their hide-when-empty rules. The registry class `SessionBlocks` is declared at the end of the file.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `NotesBlock` (class) | - | - | Type `notes`. |
+| `NotesBlock.Compose` | container, block (`title`, `source`), context | void | With `source` = "suite", one paragraph per general note of the resolved suite (or the legacy protocol); otherwise the session notes as a single text. Both inside a Section (default title "Notes"). |
+| `NotesBlock.IsEmpty` | block, context | bool | Suite source: all notes blank; else the session notes blank. |
+| `NotesBlock.IsSuiteSource` (private) | block | bool | True when `source` equals "suite" (ordinal). |
+| `NotesBlock.SuiteNotes` (private) | context | IReadOnlyList<string> | Suite general notes, else protocol general notes, else empty. |
+| `SignatureBlock` (class) | - | - | Type `signature`. |
+| `SignatureBlock.Compose` | container, block (`showSigned` default true, `lines` strings), context | void | For a signed session (and `showSigned`) draws a bordered "ELECTRONICALLY SIGNED" box with "SignedBy, SignedCredentials", the local signing date ("f" format, current culture) and, when version > 1, an "Amended after signing: version N" note. Otherwise draws the sign-off lines: a first flexible line and further 150 pt lines, each a rule with the token-expanded caption beneath; no lines configured draws nothing. |
+| `KeyImagesBlock` (class) | - | - | Type `keyImages`. |
+| `KeyImagesBlock.Compose` | block (`perRow` clamped 1..3, default 2; `showCaptions` default true; `title` default "Images") | void | Grid of `context.KeyImages`, each row kept together (`ShowEntire`) with 10 pt spacing; short rows are padded with empty items. A picture with zero bytes prints only its caption in the failure colour. |
+| `KeyImagesBlock.IsEmpty` | block, context | bool | True when there are no key images. |
+| `FollowUpsBlock` (class) | - | - | Type `followUps`. |
+| `FollowUpsBlock.Compose` | block (`title`, `filter`) | void | One entry per follow-up: semibold title, then muted "severity" (or "No severity") plus " · Due <date>" when a due date exists. |
+| `FollowUpsBlock.IsEmpty` | block, context | bool | True when the filter leaves no items. |
+| `FollowUpsBlock.Items` (private) | block, context | IReadOnlyList<ReportFollowUp> | All follow-ups when `filter` is "all", otherwise only the open ones. |
+| `SessionBlocks` (static class) | - | - | Holds `All`. |
+| `SessionBlocks.All` | - | IReadOnlyList<IBlockRenderer> | The four renderers above. |
+
+### SimpleBlocks.cs
+
+`Services/Reporting/Blocks/SimpleBlocks.cs` · 209 lines
+
+The simple blocks: text, heading, spacer, rule, page break and template image, plus two shared helpers for alignment and for writing page-number tokens into a text descriptor.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimpleBlocks` (static class) | - | - | Registry `All` and helpers. |
+| `SimpleBlocks.All` | - | IReadOnlyList<IBlockRenderer> | Text, Heading, Spacer, Rule, PageBreak, Image. |
+| `SimpleBlocks.Aligned` | `container`, `align` (string?) | IContainer | "center" -> AlignCenter, "right" -> AlignRight, anything else AlignLeft. |
+| `SimpleBlocks.Write` | `text` (TextDescriptor), `expanded` (string), `span` (Action<TextDescriptor,string>) | void | Splits the expanded string with `ReportTokens.Segments`; page-number and page-count tokens become `CurrentPageNumber()` / `TotalPages()`, plain runs go through the `span` callback. |
+| `TextBlock` (class) | - | - | Type `text`. |
+| `TextBlock.Compose` | block (`text`, `style`, `align`, `size`, `semibold`, `letterSpacing`) | void | Expands tokens, aligns, and writes the text with the default style from `StyleOf`. |
+| `TextBlock.StyleOf` (private) | `text` (TextStyle), block, `style` (string) | TextStyle | title (20 pt semibold ink), subtitle (10.5 muted), caption (8 muted), small (7.5 muted), otherwise ink; then optional `size`, `semibold`, `letterSpacing` override. |
+| `HeadingBlock` (class) | - | - | Type `heading`. |
+| `HeadingBlock.Compose` | block (`text`, `level` default 2) | void | Semibold text at 14/12/11 pt for levels 1/2/other; levels 1 and 2 get a 0.75 pt rule in the layout accent colour 3 pt beneath. |
+| `SpacerBlock` (class) | - | - | Type `spacer`. |
+| `SpacerBlock.Compose` | block (`height`, default 12) | void | Fixed-height empty container. |
+| `RuleBlock` (class) | - | - | Type `rule`. |
+| `RuleBlock.Compose` | block (`color` = "accent" or default grey, `thickness` default 0.75) | void | Horizontal line. |
+| `PageBreakBlock` (class) | - | - | Type `pageBreak`. |
+| `PageBreakBlock.Compose` | container | void | `container.PageBreak()`. |
+| `ImageBlock` (class) | - | - | Type `image`. |
+| `ImageBlock.Compose` | block (`image` stored path, `caption`, `align`, `width`) | void | Looks up `image:<path>` in the bitmaps. Missing or empty bytes draw "Picture missing: <caption or path>" in the failure colour. Otherwise draws the picture via `ReportStyle.PictureBox` (fixed width when `width` > 0, aligned; else full width) capped at `PageCapHeight`, with an optional aligned 8 pt caption below. |
+
+### TableBlocks.cs
+
+`Services/Reporting/Blocks/TableBlocks.cs` · 471 lines
+
+The summary table (one row per result, configurable columns) and the readings block (per-test criteria, readings table, input page tables, notes, formula and shown-work pictures, step images). `TableBlocks` holds shared formatting helpers; `PageTablesDrawing` draws the printed input pages.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TableBlocks` (static class) | - | - | Registry `All` (SummaryTableBlock, ReadingsBlock) and helpers. |
+| `TableBlocks.C` (private property) | - | CultureInfo | `CultureInfo.CurrentCulture`. |
+| `TableBlocks.StatusText` | `r` (TestResult) | string | The result's status text unchanged. |
+| `TableBlocks.LimitText` | `r` | string | An em dash for a Recorded result, else `r.LimitDisplay`. |
+| `TableBlocks.InCulture` | `storedNumber` (string) | string | Trimmed number with "." replaced by the current culture's decimal separator (digits kept as typed). |
+| `TableBlocks.FixedCount` | `input` (SuiteInput?) | int | Number of readings of a fixed-count input (rule parses as integer > 1), else 0 for null, "1", "n" or unparsable. |
+| `TableBlocks.MultiReadingText` | `r` (TestResult), `inputId` (string), `fixedCount` (int) | string? | Collects stored keys with "#" belonging to the input (via `ReadingKeys.TryParse`), lists readings 1..max(highest index, fixedCount) comma-separated (missing -> em dash, numbers in culture), then "(mean x)" of the parsable ones at the test's decimals. Null when no multi-reading key exists. |
+| `TableBlocks.ReadingRows` | `r`, `definition` (TestDefinition?), `suite` (ResolvedSuite?) | List<(Label, Target, Value)> | With a definition: one row per input - value from MultiReadingText (not for checklists) or the stored single value (number in culture, else raw, else em dash), target from `TestEvaluator.Target` when the definition has targets, units appended. Without a definition: one row per stored key/value. |
+| `TableBlocks.LimitedImage` | container, `png`, `percent` (int), context | void | `ReportStyle.PictureBox` with max height 200. |
+| `TableBlocks.SectionNames` | block, `name` (string) | IReadOnlyList<string>? | A property as a list of section names: an array, or a single string as a one-item list; null when unset. |
+| `SummaryTableBlock` (class) | - | - | Type `summaryTable`. |
+| `SummaryTableBlock.IsEmpty` | block, context | bool | True when `Rows` is empty. |
+| `SummaryTableBlock.Rows` (private) | block (`filter`: all/failed/section, `section`), context | List<TestResult> | Session results filtered to Fail, or to the first named section (case-insensitive), or all. |
+| `SummaryTableBlock.Header` / `Width` (private) | `column` (string) [, `cols`] | string / void | Header text and column width definition (number 20 pt constant; others relative weights) per column id; unknown ids act as Notes. |
+| `SummaryTableBlock.PreviousOf` (private) | `r`, context | double? | The result's own `PreviousValue`, else the first non-null `ResultValue` of the same test (matching id or previous ids via `Suite.IdsOf`) in the previous session. |
+| `SummaryTableBlock.Previous` / `Change` (private) | `r`, context | string | Previous value formatted at the test's decimals, and signed difference (rounded to 0..6 decimals); em dash when either value is missing. |
+| `SummaryTableBlock.CellText` (private) | `column`, `r`, `number` (int), context | string | Text of one cell per column id (number, test name, section, "display unit", limits, status, previous, change, notes). |
+| `SummaryTableBlock.Compose` | block (`columns`, `groupBySection`, `title`) | void | Keeps known, distinct, lower-cased column ids (default six columns if none), optionally groups rows into section bands (null section -> "Other"), numbers rows continuously, shades alternate rows, colours Number muted, Test semibold, Status coloured by result. |
+| `ReadingsBlock` (class) | - | - | Type `readings`. |
+| `ReadingsBlock.IsEmpty` | block, context | bool | True when `Entries` is empty. |
+| `ReadingsBlock.Entries` (private) | block, context | List<TestResult> | Results that have inputs or notes, limited to the `sections` property if set and (with `skipNotPerformed`) excluding Not performed. |
+| `ReadingsBlock.Compose` | block (flags showTargets, showCriteria, showNotes, showFormula, showWork, showStepImages, showPages, groupBySection, title) | void | Column of tests (10 pt spacing, optional section headings). A test is kept whole (`ShowEntire`) unless it has formula/work/step pictures or pages. |
+| `ReadingsBlock.PageContentWidth` (private) | context | double | Paper width less twice the margin (NaN -> 36, else clamped 18..72). |
+| `ReadingsBlock.ComposeTest` (private) | `test` (ColumnDescriptor), `r`, context, show flags, `pages`, `contentWidthPt` | void | Test name and coloured status, criteria text, readings table (Reading / Target / Entered), the input pages, notes, then (suite sessions only) formula and work pictures at 60 percent width and step images at 50 percent; a missing step picture prints "Picture missing" in the failure colour. |
+| `PageTablesDrawing` (internal static class) | - | - | Draws input pages; constants LabelWidthPt 80, NumberLabelWidthPt 30, CharWidthPt 4.6, CellPaddingPt 10. |
+| `PageTablesDrawing.Compose` | container, `page` (ReportPageTable), context, `widthPt` | void | Page name, each grid via `ComposeGrid`, then page cells as a two-column striped table. |
+| `PageTablesDrawing.KindOf` (private) | `grid`, `index` | PageColumnKind | calculated -> YesNo when every non-empty printed cell is "Yes"/"No", else Calculated; choice -> Choice; text -> Text; other -> Reading. |
+| `PageTablesDrawing.ComposeGrid` (private) | container, `grid` (ReportPageGrid), context, `widthPt` | void | Label column is 30 pt when all row labels are digits (or empty), else 80 pt; choice natural width = longest cell length x 4.6 + 10; plans groups with `PageTableLayout.Plan` and draws one table per group, each repeating the row label column. |
+
+## Services/Simulation
+
+| File | Lines |
+|---|---|
+| [ComputeSetup.cs](#computesetupcs) | 294 |
+| [DiskStageCache.cs](#diskstagecachecs) | 403 |
+| [ExportSimulationStudy.cs](#exportsimulationstudycs) | 95 |
+| [PhantomMaterialOverrides.cs](#phantommaterialoverridescs) | 315 |
+| [SimulationDose.cs](#simulationdosecs) | 47 |
+| [SimulationDoseTables.cs](#simulationdosetablescs) | 286 |
+| [SimulationEstimates.cs](#simulationestimatescs) | 282 |
+| [SimulationJobRecords.cs](#simulationjobrecordscs) | 109 |
+| [SimulationJobs.Acquisition.cs](#simulationjobsacquisitioncs) | 201 |
+| [SimulationJobs.Background.cs](#simulationjobsbackgroundcs) | 102 |
+| [SimulationJobs.cs](#simulationjobscs) | 575 |
+| [SimulationJobs.Lifecycle.cs](#simulationjobslifecyclecs) | 98 |
+| [SimulationJobs.Reconstruction.cs](#simulationjobsreconstructioncs) | 129 |
+| [SimulationNavigator.cs](#simulationnavigatorcs) | 27 |
+| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 269 |
+| [SimulationStorageSettings.cs](#simulationstoragesettingscs) | 88 |
+| [SimulationStore.cs](#simulationstorecs) | 363 |
+| [SimulationThumbnails.cs](#simulationthumbnailscs) | 318 |
+| [SimulationThumbnails.Slices.cs](#simulationthumbnailsslicescs) | 83 |
+| [SimulationVolumeReader.cs](#simulationvolumereadercs) | 65 |
+
+### ComputeSetup.cs
+
+`Services/Simulation/ComputeSetup.cs` · 294 lines
+
+Static compute set-up of the app: the user's per-computer choice (Auto or CPU only, persisted as `compute-settings.json` in the data folder) and this session's GPU. The GPU is probed lazily through `DeviceProbe` (timeout, crash sentinel file) on the thread pool or on the first acquisition that resolves operators; a device lost mid-job turns the GPU off for the session. All shared state (`_settings`, `_state`, `_status`, `_factory`, `_probing`) is guarded by one `Lock`. `Changed` is raised on any thread outside the lock. `Probe` is a test seam.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `GpuState` (enum) | - | - | NotChecked, Checking, Ready, Unavailable, TurnedOff. |
+| `ComputeSettings` (record) | `Policy` (ComputePolicy) | - | The persisted choice. |
+| `ComputeSetup` (static class) | - | - | Holder; constants `FileName`, `DefaultProbeTimeout` (20 s), status texts. |
+| `ComputeSetup.Probe` | - | `Func<IGpuDevice?>` (internal get/set) | Opens the GPU device (default `DawnGpuDevice.Create`); tests replace it. |
+| `ComputeSetup.Changed` | - | event Action | Raised when the choice or GPU state changes. |
+| `ComputeSetup.Policy` | - | ComputePolicy | Current choice; loads the file on first read (under lock). |
+| `ComputeSetup.State` | - | GpuState | Current GPU state. |
+| `ComputeSetup.StatusText` | - | string | CPU-only text under CpuOnly, else the adapter name / reason. |
+| `ComputeSetup.Options` | - | ComputeOptions | CpuOnly -> `(CpuOnly, null, 0)`; Auto -> `(Auto, SessionGpu factory, 0)`. |
+| `ComputeSetup.SetPolicy` | `policy` (ComputePolicy) | bool - false when the file could not be written | Writes the JSON (IO errors logged), stores the choice, closes the GPU under CpuOnly, raises Changed, starts a probe under Auto. |
+| `ComputeSetup.StartProbe` | - | Task | Returns the running probe, or completed when already checked / CPU only; otherwise sets Checking and runs `RunProbe` on the thread pool; raises Changed. |
+| `ComputeSetup.TryAgain` | - | Task | Clears the crash sentinel, then (unless a probe runs) closes the GPU, resets to NotChecked and starts a probe. |
+| `ComputeSetup.UseForTests` | `folder`, `probe`, `timeout` | void | Resets all state, swaps data folder/probe/timeout. |
+| `ComputeSetup.Folder` / `SentinelPath` (private) | - | string | Data folder (test override or `GlobalConfig.appFolder`) and the sentinel file path. |
+| `ComputeSetup.CloseLocked` (private) | - | void | Under the lock and not during a probe: detaches and disposes the factory, resets state to NotChecked unless Unavailable/TurnedOff (those keep their reason). |
+| `ComputeSetup.WaitForGpu` (private) | - | GpuDeviceFactory? | Starts/awaits the probe (blocking `Wait`), turns the factory off if its device is lost, returns the factory only when available. |
+| `ComputeSetup.RunProbe` (private) | - | void | Runs `DeviceProbe.Run`; IO failures become a Failed result; logs; under the lock clears `_probing`, disposes the device if CPU only was chosen meanwhile, else creates the `GpuDeviceFactory` (Ready) or sets Unavailable; raises Changed. |
+| `ComputeSetup.OnTurnedOff` (private) | `reason` (string) | void | Sets TurnedOff with explanation, logs, raises a user warning notice and Changed. |
+| `ComputeSetup.Load` (private) | - | ComputeSettings | Reads the file; unreadable or non-CpuOnly values give Auto. |
+| `SessionGpu` (private class, `IGpuDeviceFactory`) | - | - | Adapter handed to the library. |
+| `SessionGpu.Name` | - | string | Factory name or "WebGPU". |
+| `SessionGpu.IsAvailable` | - | bool | `WaitForGpu() is not null` (may block on the probe). |
+| `SessionGpu.Operators` | `cpu` (OperatorSet) | OperatorSet | GPU operators over the CPU ones, or `cpu` when no GPU. |
+
+### DiskStageCache.cs
+
+`Services/Simulation/DiskStageCache.cs` · 403 lines
+
+Content-addressed stage cache on disk under `SimulationCache/.stages/` (implements `IStageCache`). Sinograms and CT volumes go to `.osim`, detector/scatter results to `.ostage`, HU calibration and stage producers to JSON; derived values with no file form live in an `InMemoryStageCache` (512 MB LRU). Files are written to a temp name then renamed; damaged files are deleted and treated as misses; reads refresh the file's write time; after each file write, least recently used files are deleted until the folder is under `GlobalConfig.simulationStageCacheCapBytes`, except keys held by a running job (`Hold`). One shared instance per folder (`For`). Also declares `DiskStageCacheHold`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DiskStageCache` (class) | `folder` (string), `capBytes` (Func<long>?), `memoryCapBytes` (long) | - | Throws on blank folder; resolves the full path; cap defaults to the app setting; creates the memory cache. |
+| `DiskStageCache.For` | `store` (SimulationStore) | DiskStageCache | Process-wide cache for `<CacheRoot>/.stages` (ConcurrentDictionary by path). |
+| `DiskStageCache.Folder` | - | string | The cache folder. |
+| `DiskStageCache.TryGet` | `key` (string, lower-case hex), `value` (out object?) | bool | Validates the key; checks memory, then each file form (osim, ostage, hucal.json, producer.json); a successful read touches the file's write time. |
+| `DiskStageCache.Set` | `key`, `value` (object) | void | Writes by type (Sinogram, CtImageVolume -> osim; HuCalibration, StageProducer -> JSON; supported stage results -> ostage; anything else in memory only), then evicts to the cap. |
+| `DiskStageCache.Hold` | - | DiskStageCacheHold | One job's view that pins what it reads/writes. |
+| `DiskStageCache.SizeBytes` | - | long | Sum of cache file sizes (temp files excluded). |
+| `DiskStageCache.MemoryBytes` | - | long | Estimated bytes held in memory. |
+| `DiskStageCache.Retain` / `Release` | `key` | void | Increment / decrement the per-key hold count under the gate. |
+| `DiskStageCache.EvictToCap` (private) | - | void | Under the gate, lists entries; if over the cap deletes oldest (write time, then name) files whose key is not held until under; logs the count. |
+| `DiskStageCache.Entries` (private) | - | List<Entry> | All non-temp files with key (name up to the first dot), size, last-write UTC; locked/deleted files skipped. |
+| `DiskStageCache.Touch` (private static) | `file` | void | Sets last-write time to now; failures logged. |
+| `SinogramMeta` / `VolumeMeta` / `KindOnly` (private records) | - | - | Metadata JSON of .osim entries. |
+| `DiskStageCache.ToOsim` (two private overloads) | `Sinogram` or `CtImageVolume` | OsimData | Sinogram with kind+row Z metadata; volume as slices x rows views of one detector row with geometry metadata. |
+| `DiskStageCache.ReadOsim` (private) | `stream` | object | Reads the container, dispatches on metadata kind to a Sinogram or a CtImageVolume (checks slice count x rows equals views and columns equals channels, else `InvalidDataException`); unknown kind throws. |
+| `DiskStageCache.ReadCalibration` / `ReadProducer` (private) | `stream` | object | JSON readers; empty entries throw `InvalidDataException`. |
+| `DiskStageCache.PathOf` (private) | key, extension | string | Folder + key + extension. |
+| `DiskStageCache.CheckKey` (private) | key | void | Throws `ArgumentException` unless non-empty lower-case hex. |
+| `DiskStageCache.TryRead` (private) | file, read func, out value | bool | Opens shared read; damaged-file exceptions (Osim/InvalidData/Json/Argument/EndOfStream) delete the file and return false; IO/access errors return false. |
+| `DiskStageCache.Write` (private) | file, write action | void | Creates the folder, writes `file.<guid>.tmp`, renames over `file`; IO/access/Osim exceptions logged and the temp deleted. |
+| `DiskStageCache.TryDelete` (private) | file | bool | Deletes, logging IO failures. |
+| `DiskStageCache.MemoryKeys` | - | IReadOnlyCollection<string> | Keys held in memory only (tests). |
+| `DiskStageCacheHold` (class) | `cache` (internal ctor) | - | `IStageCache` + `IDisposable` job view. |
+| `DiskStageCacheHold.TryGet` | key, out value | bool | Delegates; a hit is pinned. |
+| `DiskStageCacheHold.Set` | key, value | void | Pins the key before writing so the eviction the write triggers can't take it. |
+| `DiskStageCacheHold.Dispose` | - | void | Releases every pinned key once. |
+| `DiskStageCacheHold.Keep` (private) | key | void | Adds to the held set and retains it (no-op once disposed). |
+
+### ExportSimulationStudy.cs
+
+`Services/Simulation/ExportSimulationStudy.cs` · 95 lines
+
+Export DICOM of a simulated study: copies the files of one reconstruction folder byte for byte into a new `<study> – <reconstruction>` folder under a chosen destination, on the thread pool with progress. Files go to a hidden `.<name>.partial` folder that is renamed on success and deleted on failure or cancel.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ExportProgress` (record struct) | `Done` (int), `Total` (int) | - | Files copied so far and total. |
+| `ExportSimulationStudy` (static class) | - | - | Constants `NoFilesMessage`, `PartialSuffix`. |
+| `ExportSimulationStudy.FolderName` | `studyName`, `reconstructionName` (string) | string | `SeriesZipExporter.SafeName("study – reconstruction")`. |
+| `ExportSimulationStudy.ExportAsync` | `reconstructionFolder`, `destinationFolder`, `folderName` (string), `progress` (IProgress<ExportProgress>?), `ct` | Task<string> - the folder made | Lists the files (ordinal order; none -> `InvalidOperationException(NoFilesMessage)`), picks a free target name (" (2)"...), recreates the partial folder, copies each file with async 80 KB streams reporting progress and honouring `ct`, then `Directory.Move` partial -> target; deletes the partial folder in `finally` unless done. |
+| `ExportSimulationStudy.FreeFolder` (private) | parent, name | string | First non-existing `name`, `name (2)`, ... |
+| `ExportSimulationStudy.TryDelete` (private) | folder | void | Recursive delete, IO failures logged. |
+
+### PhantomMaterialOverrides.cs
+
+`Services/Simulation/PhantomMaterialOverrides.cs` · 315 lines
+
+Loader and validator for `phantom-materials.json` in the data folder (decision D19): a qualified user may replace cited values (density, mass fractions, MR relaxation, acoustic values) of built-in phantom materials. Only built-in materials and only cited values may be replaced; every replaced value is marked `SourceId.UserEntered` and the variant name gains "user-entered". A missing file is created from a commented template; an unreadable file gives built-ins plus a problem message. The result is cached per data folder. (At this commit nothing in the app calls it; only tests do.)
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PhantomMaterialsFile` (class) | - | - | JSON root: `Materials` list. |
+| `PhantomMaterialOverride` (class) | - | - | One entry: Key, Source, DensityGPerCm3, MassFractions (by atomic number), MrRelaxation list, SpeedOfSoundMPerS, AttenuationDbPerCmPerMHz, AcousticDensityGPerCm3 (all nullable = keep built-in). |
+| `MrRelaxationOverride` (class) | - | - | FieldStrengthTesla, T1Ms, T2Ms. |
+| `PhantomMaterialOverrideResult` (record) | `Library`, `Overrides`, `Problems`, `SourceNotes` | - | What the file gave. |
+| `PhantomMaterialOverrideResult.IsUserEntered` | `key` (string) | bool | True when an accepted override has this key. |
+| `PhantomMaterialOverrides` (static class) | - | - | `FileName`, `UserEnteredMark`, JSON options (case-insensitive, comments, trailing commas, unmapped members disallowed). |
+| `PhantomMaterialOverrides.FilePath` | `appFolder` | string | Full path of the JSON file. |
+| `PhantomMaterialOverrides.Current` | - | PhantomMaterialOverrideResult | Cached result for `GlobalConfig.appFolder`, loaded on first use or after the folder changes (no lock). |
+| `PhantomMaterialOverrides.Reload` | - | void | Drops the cache. |
+| `PhantomMaterialOverrides.Load` | `appFolder` | PhantomMaterialOverrideResult | Missing file -> writes the template and returns built-ins; read/parse errors -> built-ins + one problem; otherwise `Apply`, logging each problem. |
+| `PhantomMaterialOverrides.Apply` | `file` (PhantomMaterialsFile) | PhantomMaterialOverrideResult | For each entry: requires a key that is a built-in, not duplicated; builds the overridden material with `Override`; entries with problems or no change are skipped whole and reported; collects Source notes; builds a library from the accepted overrides (built-in when none). |
+| `PhantomMaterialOverrides.Override` (private) | `b` (PhantomMaterial), `e` (entry), `problems` | PhantomMaterial? | Replaces density, mass fractions (keys parsed as atomic numbers), MR T1/T2 at matching field strengths (within 1e-6 T) and acoustic values, all via `Replace`/`Allowed`; null when any problem or nothing changed; the material ctor's `ArgumentException` (e.g. fractions not summing to 1) becomes a problem. |
+| `PhantomMaterialOverrides.Replace` (private) | `name`, `builtIn` (Sourced<double>?), `value` (double?), `problems`, `changed` (ref bool) | Sourced<double>? | Returns the built-in when no value given; refuses when the built-in has no value or is not cited or the value is not a positive finite number; else a `UserEntered` value. |
+| `PhantomMaterialOverrides.Positive` (private) | name, value, problems | bool | True for finite values > 0, else adds a problem. |
+| `PhantomMaterialOverrides.Allowed` (private) | name, source (SourceId), valid (bool), problems | bool | False when invalid or the built-in's source is AssumedStartingValue / FittedCtNumber / UserEntered (adds a problem). |
+| `PhantomMaterialOverrides.Template` | - | string | The commented template file text listing the built-in keys. |
+
+### SimulationDose.cs
+
+`Services/Simulation/SimulationDose.cs` · 47 lines
+
+Computes the dose and acquisition fields of a simulated CT acquisition for the DICOM writer.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationDose` (static class) | - | - | Constant `HeadBowtie`. |
+| `SimulationDose.PhantomFor` | `bowtie` (string) | CtdiPhantomSize | Delegates to `SimulationDoseTables.PhantomFor`: head bowtie -> Head16, else Body32. |
+| `SimulationDose.For` | `request` (CtAcquisitionRequest), `cache` (INormalisedCtdiCache), `options` (CtdiDoseOptions?), `progress` (IProgress<double>?), `cancellationToken` | SimulationDoseInfo | Throws `ArgumentException` for a non-CT unit; resolves the bowtie name, gets the normalised CTDIw (cache or one dose run) via `SimulationDoseTables.Normalised`; returns CTDIvol (axial, pitch 1), tube current = mAs / rotation time, exposure time in ms of one rotation, single collimation (row width at isocentre) and total collimation. |
+
+### SimulationDoseTables.cs
+
+`Services/Simulation/SimulationDoseTables.cs` · 286 lines
+
+The single CTDI table service of the simulation: one cache entry per (unit without rotation time and grid, kV grid point, bowtie), a one-row `NormalisedCtdiTable` from a ~15 s dose run, stored under `SimulationStore.CtdiRoot`. The tube voltage between grid points (20 kV steps) is interpolated linearly, so set-up and DICOM tags agree. Missing entries are made as "Dose table" background simulation jobs, de-duplicated per key in a lock-guarded `Running` dictionary.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationDoseTables` (static class) | - | - | Constants LegacyFolderName "ctdi", AxialPitch 1, KvStep 20, HeadBowtie "head". |
+| `SimulationDoseTables.ComputeMissing` | - | bool (internal get/set) | False in tests: missing entries are not made. |
+| `SimulationDoseTables.KvsOf` | `unit` | IReadOnlyList<double> | Grid from KvMin in 20 kV steps plus KvMax; throws for non-CT. |
+| `SimulationDoseTables.GridKvs` | `unit`, `kv` | IReadOnlyList<double> | The grid voltage(s) whose entries give `kv`: the end when beyond it, the exact point, else the two around it. |
+| `SimulationDoseTables.PhantomFor` | `bowtie` | CtdiPhantomSize | Head16 for "head" (case-insensitive), else Body32. |
+| `SimulationDoseTables.DoseUnit` | `unit` | SimulatedUnitDefinition | Copy with rotation time 1 s and no anti-scatter grid (what does not change CTDI). |
+| `SimulationDoseTables.EntryKey` | `unit`, `kv`, `bowtie`, `options` | string | `NormalisedCtdiTable.KeyFor` of the dose unit, kV, options (default) and bowtie/phantom. |
+| `SimulationDoseTables.Cache` | `store` | INormalisedCtdiCache | A `DirectoryNormalisedCtdiCache` over `CtdiRoot`. |
+| `SimulationDoseTables.CachedNormalised` | `unit`, `kv`, `bowtie`, `cache` | double? | Normalised CTDIw (mGy/mAs) interpolated from cached entries; null if any needed entry is missing (no work). |
+| `SimulationDoseTables.Normalised` | unit, kv, bowtie, cache, options, progress, token | double | Same, but a missing entry is made now via `CtdiTables.GetOrCompute`, progress spread over the grid points. |
+| `SimulationDoseTables.Cached` | unit, kv, bowtie, `mAs`, `store` | CtdiVolume? | Instant CTDIvol from the cache, or null. |
+| `SimulationDoseTables.Estimate` | `normalised`, `bowtie`, `mAs` | CtdiVolume | `Ctdi.Volume(normalised * mAs, pitch 1)` labelled with the bowtie's phantom. |
+| `SimulationDoseTables.EnsureAsync` (public) | unit, kv, bowtie, store | Task<bool> | Makes missing entries as jobs unless `ComputeMissing` is false; true when all are present. |
+| `SimulationDoseTables.EnsureAsync` (internal) | unit, kv, bowtie, store, `make` (func) | Task<bool> | Lists missing grid entries; under the gate starts one task per entry not already running (a dropped job is replaced), registers it, and returns a task that completes with all of them; never faults. |
+| `SimulationDoseTables.MakeTask` | - | Func (internal get/set) | Default maker: `SimulationJobs.RunBackground(DoseTable, "", JobName, work)` where the work marks the control started and calls `Make`. |
+| `SimulationDoseTables.DropWaiting` | `keys` (IEnumerable<string>) | void | Cancels the dose jobs of those keys that have not started (outside the lock). |
+| `DoseJobControl` (internal class) | - | - | Per-job handle with a cancellation source. |
+| `DoseJobControl.Token` / `HasStarted` / `IsDropped` | - | token / bool / bool | Drop token; whether work started; whether dropped. |
+| `DoseJobControl.Start` | - | void | Marks started (interlocked). |
+| `DoseJobControl.DropIfWaiting` | - | bool | Cancels unless started; false if already started or disposed. |
+| `DoseJobControl.End` | - | void | Disposes the token source. |
+| `SimulationDoseTables.JobName` | unit, kv, bowtie | string | "name · 120 kV · body bowtie" (current culture). |
+| `SimulationDoseTables.MadeAsync` (private) | `job` (Task<NormalisedCtdiTable?>) | Task<bool> | True when the job produced a table. |
+| `SimulationDoseTables.Observed` (private) | job, key, control | Task<bool> | Awaits; exceptions logged and false; in `finally` removes its own `Running` entry (same control) and ends the control. |
+| `SimulationDoseTables.Text` | `volume` (CtdiVolume) | string | "CTDIvol,32 13.4 mGy" (current culture). |
+| `SimulationDoseTables.Make` (private) | unit, kv, bowtie, store, token | NormalisedCtdiTable? | `CtdiTables.GetOrCompute` for one grid point; Invalid-operation/argument/data/IO/key-not-found logged and null. |
+| `SimulationDoseTables.BowtieName` (private) | unit, bowtie | string | The unit's own spelling of the bowtie. |
+| `SimulationDoseTables.Interpolate` (private) | values, kv | double | The single value, or linear interpolation between the two grid values. |
+| `SimulationDoseTables.BowtiesOf` | `unit` | IReadOnlyList<string> | Bowtie names (empty for non-CT). |
+
+### SimulationEstimates.cs
+
+`Services/Simulation/SimulationEstimates.cs` · 282 lines
+
+The set-up estimate (time, raw-data size, where it runs). A one-off CPU micro-benchmark (small Preview-like pipeline run) gives seconds per unit of work, stored in `simulation-benchmark.json` (keyed by version and processor count). The estimate scales it by views, slices, channels, sub-rays, matrix, iterative backprojections and the scatter model factor. Constants (ProjectionWeight 8, KernelScatterFactor 1.25, MonteCarloScatterFactor 2, IterativeBackprojections 8, AdmireWorkPerSubSlice 0.93, FallbackSecondsPerWork 2e-9) are documented assumptions or measurements.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SetupEstimate` (record) | `Seconds` (double), `RawBytes` (long), `Compute` (string) | - | Estimate shown on the set-up. |
+| `SimulationEstimates` (static class) | - | - | Holder. |
+| `SimulationEstimates.RunBenchmark` | - | bool (internal get/set) | False in tests: fallback rate is used. |
+| `SimulationEstimates.SecondsPerWork` | - | double? | Known rate or null. |
+| `SimulationEstimates.EnsureBenchmarkAsync` | - | Task<double> | Known value now; fallback when disabled; otherwise one cached task running `LoadOrMeasure` on the pool. |
+| `SimulationEstimates.Work` | `request` | double | views x slices x (channels x subrays x focal subrays x 8 x sub-slices + matrix^2 x (1 + iterative backprojections)). |
+| `SimulationEstimates.IterativeBackprojectionsOf` | `request` | double | 8 for SAFIRE-style (and 2D ADMIRE-style), 8 x 0.93 x sub-slices for 3D ADMIRE-style, 0 otherwise. |
+| `SimulationEstimates.SubSlicesOf` | `request` | int | For 3D ADMIRE-style, round(thickness / sub-slice size) at least 1; otherwise 1. |
+| `SimulationEstimates.ScatterFactor` | `model` | double | 1.25 kernel, 2.0 Monte Carlo, else 1. |
+| `SimulationEstimates.Estimate` | `request`, `secondsPerWork` | SetupEstimate | Work x rate x scatter factor, raw bytes and compute text. |
+| `SimulationEstimates.RawBytes` | `request` | long | views x slices x sub-slices x channels x 4. |
+| `SimulationEstimates.ComputeText` (two overloads) | none / (`policy`, `state`, `adapter`, `threads`) | string | "GPU · adapter + CPU · N threads" when Auto and Ready, else "CPU · N threads". |
+| `SimulationEstimates.DurationText` | `seconds` | string | "under 5 s", "about N s", "about N min", "about x h" (current culture). |
+| `SimulationEstimates.SizeText` | `bytes` | string | "x MB" (at least 0.1) or "x.y GB". |
+| `SimulationEstimates.BenchmarkRequest` | - | CtAcquisitionRequest (internal) | Water cylinder on generic-ct-64@1, 120 kV, 100 mAs, Preview recipe with 90 views and 128 matrix. |
+| `SimulationEstimates.LoadOrMeasure` (private) | - | double | Reads the file or measures, publishes `_secondsPerWork`, saves when not read from file. |
+| `SimulationEstimates.Load` (private) | `path` | double? | Value only if > 0 and version and processor count match; IO/JSON errors logged. |
+| `SimulationEstimates.Save` (private) | path, rate | void | Writes `BenchmarkFile`; IO errors logged. |
+| `SimulationEstimates.Measure` (private) | - | double | One warm-up and one timed CPU pipeline run; rate = seconds / `Work`; four exception types give the fallback rate. |
+| `BenchmarkFile` (private record) | Version, Processors, SecondsPerWork, MeasuredUtc | - | File content. |
+
+### SimulationJobRecords.cs
+
+`Services/Simulation/SimulationJobRecords.cs` · 109 lines
+
+Types of the job system: job kind and state enums, the immutable snapshot for the UI, the runner abstraction and the app's pipeline runner, and a synchronous progress helper.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationJobKind` (enum) | - | - | Acquisition, Preview, Reconstruction, ReferenceImage, DoseTable. |
+| `SimulationJobState` (enum) | - | - | Queued, Running, Paused, Completed, Failed, Cancelled. |
+| `SimulationJobInfo` (record) | Id, StudyUid, StudyName, Kind, State, Stage, Progress, StartedUtc, QueuePosition, ReconstructionName, Loop, Loops | - | UI snapshot of a job. |
+| `ISimulationRunner` (interface) | - | - | Runs one acquisition for a job. |
+| `ISimulationRunner.Backend` | - | ComputeBackend | Where operators work (decides Preview pausing). |
+| `ISimulationRunner.Run` | `request`, `progress`, `cancellationToken` | CtAcquisitionResult | Runs; throws `OperationCanceledException` when cancelled. |
+| `ISimulationRunner.Dose` | request, progress, token | SimulationDoseInfo? | Default interface member returning null. |
+| `PipelineSimulationRunner` (class, primary ctor) | `options` (ComputeOptions), `cache` (IStageCache), `ctdi` (INormalisedCtdiCache?) | - | The app's runner; implements IDisposable. |
+| `PipelineSimulationRunner.Dose` | request, progress, token | SimulationDoseInfo? | Null without a CTDI cache; else `SimulationDose.For` with options using `options.MaxThreads`. |
+| `PipelineSimulationRunner.Dispose` | - | void | Disposes a disposable cache (the disk-cache hold). |
+| `PipelineSimulationRunner.Backend` | - | ComputeBackend | Forward projector's backend once operators are resolved, Cpu before. |
+| `PipelineSimulationRunner.Run` | request, progress, token | CtAcquisitionResult | Resolves operators on first call (`ComputeResolver.Resolve`, may probe the GPU), then runs `CtAcquisitionPipeline`. |
+| `CallbackProgress<T>` (internal class) | `report` (Action<T>) | - | `IProgress<T>` calling back on the reporting thread. |
+| `CallbackProgress<T>.Report` | value | void | Invokes the callback. |
+
+### SimulationJobs.Acquisition.cs
+
+`Services/Simulation/SimulationJobs.Acquisition.cs` · 201 lines
+
+Partial of `SimulationJobs`: one acquisition job. It runs the pipeline, computes the dose fields, writes the raw data (`projections.osim`) and the default reconstruction's DICOM into the study's staging folder, commits the rows, then moves the files into place; a failure marks the study Failed, a cancel returns it to Draft; staging is cleaned either way.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationJobs.RawDataFileName`, `DoseStage`, `RawDataStage`, `ImagesStage` | - | const strings | File and stage names; progress split constants PipelineShare 0.88, DoseProgressEnd 0.9, RawDataProgressEnd 0.92. |
+| `SimulationJobs.EstimatedBytes` | `request` | long (internal) | 5 sinogram copies (views x slices x channels x 4) plus the volume (matrix^2 x slices x 6 bytes), for the free-space check. |
+| `SimulationJobs.WritePreviews` (private) | job, result | void | Writes Primary/Scatter/Noise stage previews; IO/access/argument errors logged. |
+| `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, previews, `Publish`. Cancel -> discard staging + ReturnToDraft + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed, Fail outcome. |
+| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on IO/access/storage errors discards staging, deletes the reconstruction folder, tries `UndoCompletion`, returns a Fail outcome; null when fine. |
+| `SimulationJobs.ReturnToDraft` (private) | job | void | `SimulationManager.ReturnToDraft` via `TryWrite`. |
+| `SimulationJobs.TryWrite` (private) | job, what, write | void | Runs a DB write; invalid-operation/unauthorised/Sqlite errors logged. |
+| `SimulationJobs.DefaultReconstruction` (private) | request, volume, iterative fingerprint | SimulationReconstruction | New default reconstruction row: new Uid, name from the iterative series description or "method kernel", `IsDefault`, parameters JSON (method, kernel, matrix, FOV, plus profile/strength when iterative). |
+| `SimulationJobs.ReconstructionInfo` | iterative (IterativeFingerprint?) | SimulationReconstructionInfo? | Private-block info for an iterative series; null for FBP/OS-SART. |
+| `SimulationJobs.ImageComments` | fingerprint | string? | Kernel note and iterative pixel-limit note joined with "; ", or null. |
+| `SimulationJobs.WriteRawData` (private) | file, raw (Sinogram), result | long | Writes the .osim with metadata (kind, row Z, seed, fingerprint); returns file size. |
+| `SimulationJobs.PatientPosition` (private) | placement | string | "FFS" for feet-first, else "HFS". |
+
+### SimulationJobs.Background.cs
+
+`Services/Simulation/SimulationJobs.Background.cs` · 102 lines
+
+Partial of `SimulationJobs`: background work as jobs (Ground truth reference image, dose tables) in their own lane, one at a time, paused while a heavy job uses the CPU.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationJobs.IsBackground` | `kind` | bool | True for ReferenceImage and DoseTable. |
+| `SimulationJobs.KindLabel` | `kind` | string | Indicator label ("Acquisition", "Reconstruction", "Preview Image", "Reference image", else "Dose table"). |
+| `SimulationJobs.RunBackground<T>` | `kind`, `studyUid`, `name`, `work` (Func<IProgress<PipelineProgress>, CancellationToken, T?>), `cancellation` (CancellationToken) | Task<T?> - result, null if cancelled, or the work's exception | Creates a background job (user captured), queues and pumps it, raises Changed, and cancels the job when `cancellation` fires (registration disposed when the job ends). Throws for other kinds. |
+| `SimulationJobs.RunWork` (private) | job, token | Outcome | Runs the work; cancel -> Cancel outcome; other exceptions logged -> Fail. |
+| `SimulationJobs.HasAcquisitionOrReconstruction` | `studyUid` | bool | True while a heavy job of that study is active and not cancelled. |
+| `SimulationJobs.CancelLightJobsOf` | `studyUid` | void | Cancels the study's Preview and background jobs (it was deleted). |
+
+### SimulationJobs.cs
+
+`Services/Simulation/SimulationJobs.cs` · 575 lines
+
+Core of the app-scoped simulation job system (static partial class). One lock `Gate` guards the `Active` list (queued, running, paused jobs). Heavy jobs (acquisition, reconstruction) run one at a time FIFO; Previews run one at a time alongside and pause (cancel and later resume) while a heavy job uses the CPU; background work has its own lane. Jobs run on the thread pool; events (`Changed`, `Completed`, `Failed`) are raised outside the lock on worker threads; progress is coalesced to 10 Hz per job. Each job remembers the signed-in user and the store at creation.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationJobs.Jobs` | - | IReadOnlyList<SimulationJobInfo> | Snapshot of active jobs under the lock. |
+| `SimulationJobs.ActiveAcquisitions` | - | int | Heavy jobs not yet asked to cancel. |
+| `SimulationJobs.EnqueueAcquisition` (public) | `study`, `request`, `open` | long - job id | Acquire. |
+| `SimulationJobs.EnqueueAcquireAgain` | study, request, open | long | Acquire Again from Complete. |
+| `SimulationJobs.EnqueueAcquisition` (private) | study, request, open, `again` (bool) | long | Checks free space, creates the runner, marks the study Running for the user (`SimulationManager.Acquire` or `AcquireAgain`; disposes the runner if that throws), adds the job, pumps, raises Changed. |
+| `SimulationJobs.RequestPreview` | study, request | Task<CtAcquisitionResult?> | Creates a Preview job (CPU runner with its own memory cache); cancels older Previews of the same study (latest wins); the task gives the image, or null when replaced/cancelled; a failure faults the task. |
+| `SimulationJobs.Cancel` | `jobId` (long) | bool | Marks cancelled; a waiting job ends now (`EndWaiting`), a running one at its next check; false if not active or already cancelling. |
+| `SimulationJobs.CancelAll` | - | void | Cancels every job not yet cancelling. |
+| `SimulationJobs.WaitForIdle` | `timeout` | bool | Polls/waits on job tasks until none is active; false on timeout. |
+| `SimulationJobs.PumpLocked` (private) | - | void | Starts the next heavy job if none runs, then pumps the Preview lane and the background lane with `cpuBusy` = the running heavy job's backend is CPU. |
+| `SimulationJobs.PumpLaneLocked` (private) | `inLane` (predicate), `cpuBusy` | void | While CPU busy: asks a running lane job to pause (cancel its token) and marks waiting ones Paused; otherwise starts the first waiting job. |
+| `SimulationJobs.StartLocked` (private) | job | void | Marks Running, sets `StartedUtc`, runs `RunAsync` on the pool and tracks the task. |
+| `SimulationJobs.CancelLocked` (private) | job | bool | Sets CancelRequested and cancels the token; a non-running job becomes Cancelled and leaves the list (true). |
+| `SimulationJobs.EndWaiting` (private) | job | void | A job cancelled before running: acquisition back to Draft, release runner, complete result tasks with null. |
+| `SimulationJobs.InfoLocked` (private) | job | SimulationJobInfo | Snapshot including the queue position within its lane. |
+| `SimulationJobs.RunAsync` (private) | job, token | Task | Dispatches by kind, last-guard catch converts exceptions to a Fail outcome, then `Finish`. |
+| `SimulationJobs.RunPreview` (private) | job, token | Outcome | Runs the pipeline with progress; cancel -> Cancel; other -> logged Fail. |
+| `SimulationJobs.Finish` (private) | job, outcome | void | Under the lock: a Preview cancelled by a pause becomes Paused with a fresh token, otherwise the job leaves the list; pumps; then raises Changed, releases the runner, completes the result tasks, raises Completed/Failed and (acquisition/reconstruction) posts a notice. |
+| `SimulationJobs.Notify` (private) | job, title, message | void | Raises a user notice according to `NoticeFor`. |
+| `SimulationJobs.NoticeFor` | `startedBy`, `signedIn` (User?), `open` | (bool Raise, Action? Open) (internal) | Open button only when the same account is signed in; no notice when nobody is signed in and the job had a user. |
+| `SimulationJobs.RaiseChanged` / `Raise` (private) | - / action | void | Raise events; a throwing subscriber is logged. |
+| `SimulationJobs.ReportProgress` (private) | job, stage, progress, loop, loops | void | Stores stage/progress (clamped 0-1) under the lock and raises Changed at most every 100 ms. |
+| `SimulationJobs.DefaultAcquisitionRunner` (private) | store | ISimulationRunner | `PipelineSimulationRunner` with `ComputeSetup.Options` + kernel cache, a disk-cache hold and the CTDI cache. |
+| `SimulationJobs.DefaultPreviewRunner` (private) | store | ISimulationRunner | CPU-only runner with an in-memory cache and the kernel cache. |
+| `SimulationJobs.KernelTables` (private) | store | IScatterKernelCache | Directory cache of scatter kernels. |
+| `SimulationJobs.UseForTests` | runners, clock, cancel wait | void (internal) | Cancels and waits for jobs (30 s), then swaps runners/clock. |
+| `SimulationJobs.Job` (private class, primary ctor) | id, kind, studyId, studyUid, studyName, request, by, store, runner, open | - | Job and mutable state: Work, WorkResult, PreviewResult, Cancellation, State, Stage, Progress, Loop(s), StartedUtc, LastReportMs, CancelRequested, PauseRequested, Reconstruction. |
+| `Job` second ctor | id, kind, `study`, request, by, store, runner, open | - | Takes ids/names from a `SimulatedStudy`. |
+| `Job.Request` / `Job.Runner` | - | - | Throw `InvalidOperationException` for a background job. |
+| `Job.ResetCancellation` | - | void | Disposes and replaces the token source (after a pause). |
+| `Job.ReleaseRunner` | - | void | Disposes a disposable runner. |
+| `Job.PipelineProgress` | `share` (double) | IProgress<PipelineProgress> | Maps pipeline stage progress onto the first `share` of the job's progress via `ReportProgress`. |
+| `Outcome` (private record) | State, Result, Error, ErrorText (+ `Value`) | - | How a run ended. |
+| `Outcome.Cancel` / `Done` / `DoneWith` / `Fail` (string / Exception) | - | Outcome | Factories. |
+
+### SimulationJobs.Lifecycle.cs
+
+`Services/Simulation/SimulationJobs.Lifecycle.cs` · 98 lines
+
+Partial of `SimulationJobs`: how jobs end with the session or the app (sign-out, Exit, database restore, start-up recovery).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AppLeaveKind` (enum) | - | - | SignOut, Exit. |
+| `AppLeavePrompt` (enum) | - | - | None, ConfirmExit, CancelSimulation. |
+| `SimulationJobs` constants | - | strings | Question/notice texts (`CancelQuestionTitle`, `CancelBeforeSignOutMessage`, ...). |
+| `SimulationJobs.CancelWait` | - | TimeSpan | How long a cancel waits (default 10 s). |
+| `SimulationJobs` static constructor | - | - | Subscribes `StopBeforeRestore` to `BackupService.DatabaseRestoring`. |
+| `SimulationJobs.StopBeforeRestore` | - | void (internal) | Cancels and waits; throws `InvalidOperationException(StillStoppingMessage)` if a job is still running. |
+| `SimulationJobs.PromptBeforeLeaving` (two overloads) | `kind` [, `activeAcquisitions`] | AppLeavePrompt | CancelSimulation when any acquisition/reconstruction is active, else ConfirmExit for Exit, else None. |
+| `SimulationJobs.CancelAllAndWait` | - | bool | `CancelAll` then `WaitForIdle(CancelWait)`; warns and returns false on timeout. |
+| `SimulationJobs.RecoverAtStartup` | - | int | `SimulationManager.InterruptRunning()`; logs and returns the number marked Interrupted. |
+
+### SimulationJobs.Reconstruction.cs
+
+`Services/Simulation/SimulationJobs.Reconstruction.cs` · 129 lines
+
+Partial of `SimulationJobs`: the Reconstruct... job. A new immutable, never-default reconstruction of a Complete study, run with the study's request and new settings against the disk stage cache, staged, row added and files published; the study stays Complete.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReconstructionJobSpec` (record) | `Name` (string), `Settings` (ReconstructionSettings) | - | What the job makes. |
+| `SimulationJobs.EnqueueReconstruction` | `study`, `request`, `spec`, `open` (Action?) | long - job id | Requires an editing account (`ClientAccess.EnsureCanEdit`), a Complete study with raw data on this computer, enough free space; queues the job with the acquisition runner. Throws `InvalidOperationException` / `SimulationStorageException` / `UnauthorizedAccessException`. |
+| `SimulationJobs.IsHeavy` (private) | kind | bool | Acquisition or Reconstruction (the one-at-a-time queue). |
+| `SimulationJobs.RunReconstructionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, DICOM write with progress, parameters JSON, last cancel check, `AddReconstruction`, `PublishStaged` (failure: discard staging, delete folder, `UndoReconstruction`, Fail). Cancel -> discard staging; other errors -> log, discard, Fail. |
+
+### SimulationNavigator.cs
+
+`Services/Simulation/SimulationNavigator.cs` · 27 lines
+
+Lets a job notice or the jobs flyout open a simulated study from anywhere; the shell registers the handler.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationNavigator` (static class) | - | - | Holder. |
+| `SimulationNavigator.OpenHandler` | - | Action<string>? | Set by the shell; called on the UI thread with the study Uid. |
+| `SimulationNavigator.Open` | `studyUid` | void | Ignores blank; invokes the handler directly on the UI thread, else posts it. |
+| `SimulationNavigator.OpenAction` | `studyUid` | Action | A callback that calls `Open`. |
+
+### SimulationRequestMapper.cs
+
+`Services/Simulation/SimulationRequestMapper.cs` · 269 lines
+
+The one translation between a simulated study's stored set-up (snapshots, ParametersJson, PhysicsJson, PlacementJson, Quality) and the library's `CtAcquisitionRequest`. Pure apart from the built-in registry.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationRequestMapper` (static class) | - | - | `GenericKernels` list (FBP kernel names) and message constants. |
+| `SimulationRequestMapper.Unit` | `study` | SimulatedUnitDefinition | Snapshot, else the built-in unit it names; throws `InvalidOperationException(UnreadableUnitMessage)`. |
+| `SimulationRequestMapper.Phantom` | `study` | PhantomDefinition | Same for the phantom. |
+| `SimulationRequestMapper.Settings` | `study`, `unitPhysics` | StudySettings | Stored set-up over defaults for the unit/physics/phantom (phantom read failure means no phantom-based slice default). |
+| `SimulationRequestMapper.Apply` | `settings`, `study` | void | Writes the four set-up columns into the study object (caller saves). |
+| `SimulationRequestMapper.Request` | `study`, `settings`, `preview` (bool) | CtAcquisitionRequest | Refuses iterative-method problems; builds unit with set-up, recipe by quality/physics with method and IR strength, kernel, FOV, seed (min 1), slice thickness, noise detector. Throws `InvalidOperationException` with a plain message. |
+| `SimulationRequestMapper.WithReconstruction` | study, settings, `reconstruction` (ReconstructionSettings) | CtAcquisitionRequest | Study request with the new kernel, FOV, thickness, increment (slice count recomputed over the same extent), matrix, method (OS-SART via the recipe) and OS-SART settings. |
+| `SimulationRequestMapper.FromRequest` | request, quality | StudySettings | Inverse of `Request` for a non-preview request (used by round-trip tests). |
+| `SimulationRequestMapper.WithSetup` | unit, settings | SimulatedUnitDefinition | Applies rotation time, rows, row width and anti-scatter grid and validates; invalid data becomes `InvalidOperationException`. |
+| `SimulationRequestMapper.RecipeFor` | quality, physics, preview | SimulationRecipe | Preview recipe (noise + bone correction only) or Realistic with scatter model, scatter correction, bone correction, noise. |
+| `SimulationRequestMapper.KernelOf` | `name`, `unit` | IReconKernel | Resolves a generic or Siemens-style kernel via the unit's catalogue; unusable name -> `InvalidOperationException` with the reason. |
+| `SimulationRequestMapper.CatalogueOf` | unit | KernelCatalogue | Catalogue for the unit; unreadable list -> `InvalidOperationException`. |
+| `SimulationRequestMapper.StoredName` | kernel | string | Siemens-style kernel text without "-style", else the kernel name. |
+| `SimulationRequestMapper.ToLibrary` / `ToApp` | scatter model | LibraryScatterModel / ScatterModel | Enum mapping (unknown -> MonteCarlo). |
+| `SimulationRequestMapper.ReadOrBuiltIn<T>` (private) | json, read func, builtInKey, builtIn func | T? | Tries the snapshot, then the built-in; null if neither. |
+
+### SimulationStorageSettings.cs
+
+`Services/Simulation/SimulationStorageSettings.cs` · 88 lines
+
+This computer's simulation cache limits (quota for the Studies tab warning, stage cache cap), stored as `simulation-settings.json` in the data folder and applied to `GlobalConfig` at start-up.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationStorageSettings` (record) | `CacheQuotaBytes`, `StageCacheCapBytes` (long) | - | The two limits; constants FileName, MinimumBytes 1 GiB, MaximumBytes 10 TiB, BytesPerGiB. |
+| `SimulationStorageSettings.Default` | - | static record | `GlobalConfig` defaults (20 GB / 5 GB). |
+| `SimulationStorageSettings.Current` | - | static record | Values now in `GlobalConfig`. |
+| `SimulationStorageSettings.LoadAndApply` | - | SimulationStorageSettings | Loads from the data folder and applies to `GlobalConfig`. |
+| `SimulationStorageSettings.Load` | `appFolder` | SimulationStorageSettings | Reads and clamps; missing/unreadable file gives defaults (logged). |
+| `SimulationStorageSettings.Save` | `settings` | bool | Clamps, writes the file (false and logged on IO failure), applies. |
+| `SimulationStorageSettings.Apply` (private) | settings | void | Assigns the two `GlobalConfig` fields. |
+| `SimulationStorageSettings.Clamped` | - | SimulationStorageSettings | Both values within 1 GiB to 10 TiB. |
+
+### SimulationStore.cs
+
+`Services/Simulation/SimulationStore.cs` · 363 lines
+
+Where simulation files live and how they move. Raw data and stage results: `<appFolder>/SimulationCache/<study Uid>/`; reconstructions (immutable DICOM): `Assets/Simulation/Studies/<reconstruction Uid>/`; work in progress: `SimulationCache/.staging/<study Uid>/` (raw/ and reconstructions/<Uid>/), moved into place after the rows commit and swept at start-up. Also free-space check, quota warning, cache clearing. File clean-up after DB changes is logged, never thrown. Also declares `SimulationStorageException`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationStorageException` (class) | `message` | - | `InvalidOperationException` with a user sentence. |
+| `SimulationStore` (class) | `appFolder`, `assetsRoot`, `freeBytes` (Func<string,long?>?) | - | Roots at the full paths; free-space reader defaults to `DriveInfo`. |
+| `SimulationStore.Default` | - | SimulationStore | A new store for the current data folder and assets root (honours the test override `CacheParentOverride`). |
+| `SimulationStore` path properties | - | string | `CacheRoot`, `StagingRoot`, `StudiesRoot`, `StagesRoot`, `ThumbnailsRoot`, `ScatterKernelsRoot`, `CtdiRoot`. |
+| `SimulationStore.StoredReconstructionPath` | `reconstructionUid` | string | "Simulation/Studies/<Uid>" (Uid checked). |
+| `SimulationStore.ReconstructionFolder` / `RawDataFolder` / `PreviewsFolder` | Uid | string | Full folders (Uid checked as one path segment of letters, digits, '-'; else `ArgumentException`). |
+| `SimulationStore.RawDataNotOnThisComputer` | `studyUid` | bool | True when the cache folder has no `projections.osim`. |
+| `SimulationStore.StagingFolder` / `StagingRawFolder` / `StagingReconstructionFolder` | study (+ reconstruction) Uid | string | Creates and returns the staging folders. |
+| `SimulationStore.PublishStaged` | `studyUid` | IReadOnlyList<string> - Uids moved | Moves each staged reconstruction under Assets (never over an existing folder: `SimulationStorageException`), replaces the raw data folder with the staged one, then deletes staging. |
+| `SimulationStore.DiscardStaged` | studyUid | void | Deletes the study's staging folder (logged on failure). |
+| `SimulationStore.ScatterKernelsSizeBytes` | - | long | Folder size. |
+| `SimulationStore.SweepStaging` | - | int | Start-up: deletes everything in staging and `*.tmp` files in the stage, kernel and CTDI folders; returns the count. |
+| `SimulationStore.EnsureFreeSpace` | `neededBytes` | void | Creates the cache root; throws `SimulationStorageException` with figures when free space minus need is under the 2 GB margin; unknown free space passes. |
+| `SimulationStore.CacheSizeBytes` / `StagesSizeBytes` / `ReconstructionsSizeBytes` | - | long | Recursive folder sizes. |
+| `SimulationStore.QuotaWarning` | `quotaBytes` | string? | Text when the cache exceeds the quota, else null. |
+| `SimulationStore.DeleteStudyFiles` | studyUid, reconstructionUids | void | Deletes raw data, staging, previews, thumbnail and the reconstruction folders. |
+| `SimulationStore.ClearCache` | - | long - bytes freed | Refused (`SimulationStorageException`) while any job exists; deletes stages, thumbnails, previews, kernel tables, CTDI tables and the legacy folder; logs. |
+| `SimulationStore.DeleteRawData` | studyUid | void | Deletes the raw data folder and previews. |
+| `SimulationStore.DeleteReconstructionFolder` | reconstructionUid | void | Deletes that folder. |
+| `SimulationStore.CheckUid` (private) | uid | string | Validates as one path segment. |
+| `SimulationStore.MoveDirectory` / `CopyDirectory` (private) | source, target | void | Move; across different drive roots falls back to copy then delete. |
+| `SimulationStore.TryDelete` / `TryDeleteFile` (private) | path, what | bool | Delete with IO/access failures logged. |
+| `SimulationStore.DriveFreeBytes` (private) | folder | long? | Free bytes of the folder's drive; errors give null. |
+| `SimulationStore.FolderBytes` (private) | folder | long | Sum of file sizes under the folder. |
+| `SimulationStore.Gb` (private) | bytes | string | "x.y GB" (binary, invariant culture). |
+
+### SimulationThumbnails.cs
+
+`Services/Simulation/SimulationThumbnails.cs` · 318 lines
+
+The Simulation page's small greyscale PNG pictures (at most 256 x 256) in the simulation cache: study thumbnail (middle slice of the default reconstruction), phantom slice, and pipeline stage previews. Drawn on the thread pool with SkiaSharp and redrawn when missing; stage previews that leave nothing on disk are written by the job.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `StagePreviewSource` (record) | `StudyUid`, `PhantomJson`, `ReconstructionFolder` | - | What a preview can be redrawn from. |
+| `SimulationThumbnails.StageNames` | - | IReadOnlyList<string> | The pipeline stage names. |
+| `SimulationThumbnails.FitWithin` | `width`, `height`, `maxSize` | (int, int) | Size scaled down to fit the box, aspect kept, never enlarged; throws for non-positive size. |
+| `SimulationThumbnails.ToGrey` | `values` (ReadOnlySpan<float>), `width`, `height`, `centre`, `windowWidth`, `maxSize` | (byte[] grey, int w, int h) | Box-averages down to fit and maps through the window (non-finite = black); throws for too few values or a non-positive window. |
+| `SimulationThumbnails.RenderPng` | values, width, height, centre, windowWidth, maxSize | byte[] | `ToGrey` then 8-bit greyscale PNG. |
+| `SimulationThumbnails.AutoWindow` | `values` | (double centre, double width) | Window spanning the finite min to max (width at least 1e-6; (0, 1) when none finite). |
+| `SimulationThumbnails.PhantomAxialSlice` | `phantom`, `materials`, `size` | float[] | Mass density of the winning region at each pixel centre through the middle of the first module, over the square holding all regions plus a margin. |
+| `SimulationThumbnails.Bounds` (private) | regions, transform | Box3 | Union of the regions' solid bounds. |
+| `SimulationThumbnails.SinogramRow` | `data` (OsimData), `row` | (float[] values, int width, int height) | One detector row (views down, channels across); throws for a row out of range. |
+| `SimulationThumbnails.EncodeGrey` (private) | grey, width, height | byte[] | Gray8 bitmap to PNG. |
+| `SimulationThumbnails.StudyThumbnailPath` | store, studyUid | string | `thumbnails/study-<uid>.png` (Uid validated through the previews folder name). |
+| `SimulationThumbnails.PhantomThumbnailPath` | store, phantomJson | string | `thumbnails/phantom-<sha256>.png`. |
+| `SimulationThumbnails.StagePreviewPath` | store, studyUid, stage | string | `previews/<uid>/<stage>.png`; unknown stage -> `ArgumentException`. |
+| `SimulationThumbnails.WriteStagePreview` | store, studyUid, stage, values, width, height, centre, windowWidth | string | Renders and saves a stage preview. |
+| `SimulationThumbnails.WriteStagePreviews` | store, studyUid, `projections` (dictionary stage -> Sinogram) | IReadOnlyList<string> | For each known stage writes its middle detector row auto-windowed; returns the stages written. |
+| `SimulationThumbnails.StudyThumbnailAsync` | store, studyUid, reconstructionFolder, token | Task<string?> | Existing file, or draws the middle DICOM slice of the folder; null when none/unreadable. |
+| `SimulationThumbnails.PhantomThumbnailAsync` | store, phantomJson, token | Task<string?> | Existing file or draws the phantom's axial slice with the density window. |
+| `SimulationThumbnails.StagePreviewAsync` | store, source, stage, token | Task<string?> | Existing file, or redraws: rasterise from the phantom JSON, detector from the raw data, reconstruct from the default reconstruction; null for other stages. |
+| `SimulationThumbnails.Make` (private) | path, draw func | string? | Draws and saves; IO/DICOM/format/argument/JSON errors logged and null. |
+| `SimulationThumbnails.Save` (private) | path, png | void | Writes a temp file and moves it into place. |
+| `SimulationThumbnails.PhantomPng` (private) | json | byte[] | Axial density slice (built-in materials) as PNG. |
+| `SimulationThumbnails.ReconstructionPng` (private) | folder | byte[]? | Middle .dcm in name order through the soft-tissue window (centre 40, width 400 HU). |
+| `SimulationThumbnails.RawDataPng` (private) | file | byte[]? | Middle detector row of the raw data file, auto-windowed. |
+
+### SimulationThumbnails.Slices.cs
+
+`Services/Simulation/SimulationThumbnails.Slices.cs` · 83 lines
+
+Partial of `SimulationThumbnails`: phantom slice pictures in the three planes for the Phantoms tab preview.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PhantomSliceOrientation` (enum) | - | - | Axial, Coronal, Sagittal. |
+| `SimulationThumbnails.PhantomSlice` | `phantom`, `materials`, `orientation`, `size` | float[] (size x size mass density, g/cm3) | Axial delegates to `PhantomAxialSlice`; coronal (x across, z down) and sagittal (y across, z down) through the centre of all regions over a square with a 5 percent margin; empty phantom gives zeros. |
+| `SimulationThumbnails.PhantomSlicePath` | store, phantomJson, orientation | string | Axial uses the phantom thumbnail path; others add "-coronal"/"-sagittal" to the SHA-256 name. |
+| `SimulationThumbnails.PhantomSliceAsync` | store, phantomJson, orientation, token | Task<string?> | Returns the existing file or draws one on the thread pool (built-in materials); null when the JSON can't be read. |
+
+### SimulationVolumeReader.cs
+
+`Services/Simulation/SimulationVolumeReader.cs` · 65 lines
+
+Reads a simulated reconstruction's DICOM folder back into a `CtImageVolume` (HU, scanner frame) for the Ground truth tab, off the UI thread.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationVolumeReader` (static class) | - | - | Holder; spacing tolerance 1e-6 mm. |
+| `SimulationVolumeReader.Read` | `folder` (string), `cancellationToken` | CtImageVolume | Opens every file (non-DICOM skipped), takes files with pixel data, reads rows, columns, position, spacing, rescale slope/intercept, thickness and decodes frame 0 as unsigned 16-bit to HU; sorts by Z; throws `InvalidDataException` when there are no images or they differ in size or spacing; builds the volume (Method and Kernel empty). |
+
