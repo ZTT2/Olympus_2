@@ -12,7 +12,25 @@ Every account sees Settings, whatever its access level (Administrator, Physicist
 2. Under **Appearance**, choose a **Mode**: **Dark**, **Light** or **System**. **System** follows your operating system's light or dark setting.
 3. Under **Colours**, click a swatch card to pick a colour family. Each card shows three sample colours and the family's name. The colours change only the palette; text size and layout stay the same.
 
-The mode and the colours are applied and saved straight away. The page also shows the folder where you can add your own colours as a theme file (restart Olympus afterwards).
+4. Under **Style**, click a card to choose how panels, buttons and fields are drawn. Each card shows a small picture of the style in your colours.
+
+   | Style | What it looks like |
+   |---|---|
+   | **Modern** | The standard look: flat surfaces, thin lines and a soft shadow. |
+   | **Glass** | Translucent panels over a soft backdrop tinted by the accent. Tick **Reduce transparency** (shown under the cards while Glass is chosen) for solid panels with the same shapes; Olympus does this by itself over Remote Desktop. |
+   | **Skeuomorphic** | Raised panels, convex buttons and inset fields, like an instrument console. |
+   | **High Contrast** | Solid surfaces and a strong edge on everything. For bright rooms, projectors and tired eyes. |
+   | **Flat** | No shadows or outlines. The lightest to draw: a good choice on a slow or shared computer. |
+   | **Classic** | Square corners and hard bevels. |
+   | **Soft** | Surfaces shaped by soft shadows. |
+   | **Bold** | Hard edges and hard offset shadows in the accent. |
+
+   A style never changes a colour, the layout, the text size, images, reports or charts. In a colour family with little contrast to spare, a style is toned down where text would otherwise be hard to read.
+5. Under **Density**, choose **Comfortable** (the standard spacing) or **Compact** (lower rows and smaller gaps, so more fits on a small screen).
+
+The **Reading Room** colours are the Olympus dark colours at low brightness, for dim rooms. They are dark only: in **Light** mode the Olympus light colours are used.
+
+The mode, the colours, the style and the density are applied and saved straight away. The page also shows the folder where you can add your own colours as a theme file (restart Olympus afterwards).
 
 ## Change the text size
 

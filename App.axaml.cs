@@ -22,6 +22,8 @@ public partial class App : Application
         // Accessible names from tooltips, ShadUI labels and placeholders; before any XAML loads, and in headless tests too.
         Services.AccessibleNames.Register();
         AvaloniaXamlLoader.Load(this);
+        // The Style's material tokens (Styles/Controls.axaml paints with them): before any view loads, in headless tests too.
+        Services.UiStyleService.Install(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -177,7 +179,12 @@ public partial class App : Application
 
         // Saved colour theme (Settings › Appearance); the XAML default is dark.
         using (Services.LogService.Time("Start-up: theme"))
+        {
+            Services.UiDensityService.Apply(Services.UiScaleService.Settings.Density);
+            // Style first: the theme is then built once, with the style's materials in it.
+            Services.UiStyleService.Apply(Services.UiScaleService.Settings.Style);
             Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme, Services.UiScaleService.Settings.Colours);
+        }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

@@ -432,6 +432,13 @@
     <!-- Hit area around a HelpTip's info icon -->
     <Thickness x:Key="HelpTipPadding">4</Thickness>
     <x:Double x:Key="StatCardMinHeight">168</x:Double>
+    <!-- Style picker (Settings › Appearance): the small picture of a style on its card, its sidebar strip, a text line and its button -->
+    <x:Double x:Key="StylePreviewWidth">300</x:Double>
+    <x:Double x:Key="StylePreviewHeight">150</x:Double>
+    <x:Double x:Key="StylePreviewSidebarWidth">44</x:Double>
+    <x:Double x:Key="StylePreviewLineWidth">150</x:Double>
+    <x:Double x:Key="StylePreviewLineWidthShort">90</x:Double>
+    <x:Double x:Key="StylePreviewButtonWidth">76</x:Double>
     <x:Double x:Key="IconSizeLg">32</x:Double>
     <!-- Status badge (Border.StatusBadge): padding and icon size -->
     <Thickness x:Key="BadgePadding">8,2</Thickness>

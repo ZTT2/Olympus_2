@@ -9,7 +9,7 @@
                x:DataType="vm:DicomViewerViewModel"
                Title="{Binding SidePanelWindowTitle}"
                Icon="/Assets/Icons/Olympus Icon.ico"
-               Background="{DynamicResource WindowBackgroundColor}"
+               Background="{DynamicResource WindowBackdropBrush}"
                ShowInTaskbar="False"
                WindowStartupLocation="Manual">
     <!-- The side panel window: hosts the page's side panel (the same control, moved here). Never disposes the view model.

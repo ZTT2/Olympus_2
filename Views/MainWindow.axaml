@@ -9,7 +9,7 @@
                x:DataType="vm:MainViewModel"
                Title="Olympus"
                Icon="/Assets/Icons/Olympus Icon.ico"
-               Background="{DynamicResource WindowBackgroundColor}"
+               Background="{DynamicResource WindowBackdropBrush}"
                WindowStartupLocation="Manual"
                CanMinimize="False">
     <!-- Window state (full screen vs. maximized), placement on the primary monitor and the

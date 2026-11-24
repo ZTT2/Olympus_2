@@ -33,6 +33,7 @@ public class ThemeContrastTests
     [InlineData("Neutral Light")]
     [InlineData("Nord Dark")]
     [InlineData("Nord Light")]
+    [InlineData("Reading Room Dark")]
     [InlineData("Synthwave Dark")]
     [InlineData("Synthwave Light")]
     public void Text_status_and_control_edges_meet_wcag_contrast(string name)

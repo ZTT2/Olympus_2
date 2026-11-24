@@ -45,6 +45,15 @@ public sealed class DisplaySettings
 
     /// <summary>Settings › Appearance › Colours: the colour family ("Olympus", "Nord", …).</summary>
     public string Colours { get; set; } = ThemeService.Olympus;
+
+    /// <summary>Settings › Appearance › Style: how surfaces, buttons and inputs are drawn ("Modern", "Glass", …).</summary>
+    public string Style { get; set; } = UiStyleService.ModernName;
+
+    /// <summary>Settings › Appearance › Reduce transparency: the Glass style draws its panels solid.</summary>
+    public bool ReduceTransparency { get; set; }
+
+    /// <summary>Settings › Appearance › Density: "Comfortable" (as designed) or "Compact" (lower rows, smaller paddings).</summary>
+    public string Density { get; set; } = UiDensityService.Comfortable;
 }
 
 /// <summary>
@@ -264,6 +273,8 @@ public static class UiScaleService
             (s.Theme, s.Colours) = ThemeService.Split(s.Theme);
         s.Theme = ThemeService.NormalizeMode(s.Theme);
         s.Colours = ThemeService.NormalizeColours(s.Colours);
+        s.Style = UiStyleService.Normalize(s.Style);
+        s.Density = UiDensityService.Normalize(s.Density);
         return s;
     }
 }

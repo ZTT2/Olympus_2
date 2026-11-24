@@ -26,6 +26,45 @@
         </DataTemplate>
     </Styles.Resources>
 
+    <!-- ===== Style materials =====
+         Controls ShadUI draws from its own colour keys take the Style's material tokens here (Services/UiStyleService.cs).
+         In the Modern style every token has the value ShadUI used, so nothing changes. These come first in the file:
+         a later, more specific rule (Segment.Active, SetupLocked, …) still wins. -->
+    <!-- ShadUI's button theme lists its variants in this order: Primary, Secondary, Destructive, Outline, Ghost, Icon,
+         DestructiveIcon, and the last class a button has wins there. A style here would beat all of them, so each
+         selector leaves out the variants that come later ("Outline Icon" stays an icon button). -->
+    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon)">
+        <Setter Property="Background" Value="{DynamicResource ButtonFaceBrush}" />
+    </Style>
+    <Style Selector="Button.Primary:not(.Secondary):not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon)">
+        <Setter Property="Background" Value="{DynamicResource PrimaryFaceBrush}" />
+    </Style>
+    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground, Button.Primary:not(.Secondary):not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground">
+        <Setter Property="BoxShadow" Value="{DynamicResource ControlShadow}" />
+    </Style>
+    <!-- Text boxes of their own, not the ones inside another input's template (a number box, a date box, an
+         auto-complete box): those are transparent and their owner draws the field. -->
+    <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox)">
+        <Setter Property="Background" Value="{DynamicResource InputWellBrush}" />
+    </Style>
+    <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox) /template/ Border#Border">
+        <Setter Property="BoxShadow" Value="{DynamicResource InputShadow}" />
+    </Style>
+    <Style Selector="shadUi|Card">
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
+    </Style>
+    <!-- ShadUI's dialog template sets this border's Background and BorderBrush itself, and a value set in a template
+         beats a plain style. A selector with a condition is a triggered style, which beats the template: the :not()
+         (a class no dialog host has) is that condition. UiStyleServiceTests checks the dialog really takes these. -->
+    <Style Selector="shadUi|DialogHost:not(.TemplateColours) /template/ Border#DialogContent">
+        <Setter Property="Background" Value="{DynamicResource DialogSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource DialogShadow}" />
+    </Style>
+    <Style Selector="Border.Panel">
+        <Setter Property="BoxShadow" Value="{DynamicResource SurfaceShadow}" />
+    </Style>
     <!-- Popups (combo box lists, tooltips, flyouts) inherit the UI scale applied in MainWindow -->
     <Style Selector="Popup">
         <Setter Property="InheritsTransform" Value="True" />
@@ -46,11 +85,11 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="LineHeight" Value="{DynamicResource LineHeightBody}" />
         <Setter Property="MinHeight" Value="{DynamicResource InputMinHeight}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputEdgeBrush}" />
     </Style>
     <Style Selector="ComboBox">
         <Setter Property="shadUi:ControlAssist.MinHeight" Value="{DynamicResource InputMinHeight}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputEdgeBrush}" />
         <!-- Same line height as a text box, so the label above a ComboBox sits level with the one above a TextBox beside it. -->
         <Setter Property="TextBlock.LineHeight" Value="{DynamicResource LineHeightBody}" />
     </Style>
@@ -62,7 +101,7 @@
          ButtonSpinner, the inner TextBox, or the CheckBox's Border#Container), so the control-level setter reaches it
          and the themes' hover/focus/checked triggers still win. -->
     <Style Selector="NumericUpDown, CalendarDatePicker, AutoCompleteBox, CheckBox">
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputEdgeBrush}" />
     </Style>
     <!-- CalendarDatePicker's inner TextBox draws a Border sized by ControlAssist.MinHeight (36) inside a StackPanel,
          so a MinHeight on the TextBox itself never stretches the visible box. -->
@@ -247,8 +286,8 @@
     <!-- ===== Surfaces ===== -->
     <!-- Panel: the standard card surface for every content block -->
     <Style Selector="Border.Panel">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
@@ -258,16 +297,16 @@
     </Style>
     <!-- Header strip at the top of a Panel (title + toolbar) -->
     <Style Selector="Border.PanelHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
         <Setter Property="MinHeight" Value="56" />
     </Style>
     <!-- Photo frame for site/unit images -->
     <Style Selector="Border.PhotoFrame">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
@@ -275,7 +314,7 @@
     <!-- Thin vertical / horizontal dividers -->
     <Style Selector="Rectangle.VDivider">
         <Setter Property="Width" Value="1" />
-        <Setter Property="Fill" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Fill" Value="{DynamicResource DividerBrush}" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
     <!-- Short divider between groups of toolbar buttons (add and edit | reports | delete | reload) -->
@@ -286,7 +325,7 @@
     </Style>
     <Style Selector="Rectangle.HDivider">
         <Setter Property="Height" Value="1" />
-        <Setter Property="Fill" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Fill" Value="{DynamicResource DividerBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
@@ -296,8 +335,8 @@
 
     <!-- Callout: inset note inside a panel; .Warning for something the user must not miss -->
     <Style Selector="Border.Callout">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
@@ -324,8 +363,8 @@
 
     <!-- KeyChip: a keyboard shortcut key, e.g. Ctrl+S -->
     <Style Selector="Border.KeyChip">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
@@ -532,11 +571,11 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <Style Selector="TabControl.Strip TabItem:selected /template/ Border#PART_TabBorder">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
     </Style>
     <Style Selector="TabControl.Strip TabItem:selected /template/ Border#PART_TabSides">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
     </Style>
     <Style Selector="TabControl.Strip TabItem:focus-visible /template/ Border#PART_TabSides">
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
@@ -652,8 +691,8 @@
     <!-- Dropdown surface: the body of a dropdown (a Flyout with FlyoutPresenterClasses="Dropdown"), drawn like the
          app's panels in both themes -->
     <Style Selector="Border.DropdownSurface">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource MenuSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="8" />
@@ -672,8 +711,8 @@
          hover with GhostColor, which several themes make the same as the card. Destructive items (MenuItem.Destructive)
          go last, after a Separator. -->
     <Style Selector="MenuFlyoutPresenter, ContextMenu">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource MenuSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="0,4" />
@@ -684,7 +723,7 @@
     <!-- ShadUI's MenuItem template sets Border#HoverBackground's Background itself and shows it (Opacity 1) on
          :pointerover and :open, so these setters carry the same activators to outrank the template value. -->
     <Style Selector="MenuItem:pointerover /template/ Border#HoverBackground, MenuItem:open /template/ Border#HoverBackground">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource MenuHoverBrush}" />
     </Style>
     <Style Selector="MenuItem.Destructive">
         <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
@@ -715,6 +754,44 @@
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
     </Style>
 
+    <!-- StylePreview: the small picture of a Style on its card in Settings › Appearance. Its brushes, radii and shadow
+         come from the card's StyleChoice (the style's own materials for the colours in use), not from the app's
+         resources, so each card shows its own style whatever style is in use. -->
+    <Style Selector="Border.StylePreview">
+        <Setter Property="Width" Value="{DynamicResource StylePreviewWidth}" />
+        <Setter Property="Height" Value="{DynamicResource StylePreviewHeight}" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.StylePreviewSidebar">
+        <Setter Property="Width" Value="{DynamicResource StylePreviewSidebarWidth}" />
+        <Setter Property="Padding" Value="{DynamicResource HelpTipPadding}" />
+    </Style>
+    <Style Selector="Border.StylePreviewPanel">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
+    <Style Selector="Border.StylePreviewLine">
+        <Setter Property="Height" Value="{DynamicResource SpaceXs}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.StylePreviewButton">
+        <Setter Property="Width" Value="{DynamicResource StylePreviewButtonWidth}" />
+        <Setter Property="Height" Value="{DynamicResource IconSizeMd}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- A style's card: a Segment button as tall as its picture, name and description -->
+    <Style Selector="Button.StyleChoice">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
+    </Style>
+    <Style Selector="StackPanel.StyleCard">
+        <Setter Property="Spacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="Width" Value="{DynamicResource StylePreviewWidth}" />
+    </Style>
     <!-- Initials circle (assignee) -->
     <Style Selector="Border.Avatar">
         <Setter Property="Width" Value="22" />
@@ -848,7 +925,7 @@
          GhostColor, which several themes make the same as the sidebar background (Nord, Aurora and Synthwave
          Light), so the highlight vanished; SelectionColor is visible in every theme. -->
     <Style Selector="shadUi|SidebarItem:checked /template/ Border#PART_BorderContainer">
-        <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+        <Setter Property="Background" Value="{DynamicResource SidebarCurrentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
         <Setter Property="BorderThickness" Value="3,0,0,0" />
     </Style>
@@ -867,7 +944,7 @@
     </Style>
     <!-- Button variants (ShadUI classes). Outline is the default button: its edge is InputBorderColor, like inputs. -->
     <Style Selector="Button.Outline">
-        <Setter Property="BorderBrush" Value="{DynamicResource InputBorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonEdgeBrush}" />
     </Style>
     <!-- Destructive: never a filled red button. Error-coloured text and icon on a transparent background, with
          ErrorBackgroundColor under the pointer. ShadUI colours the content through the template's ContentPresenters
@@ -924,7 +1001,7 @@
     </Style>
     <!-- Column header row: muted labels, with a full-strength line under them -->
     <Style Selector="TreeDataGrid /template/ Border#ColumnHeadersPresenterBorder">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="TreeDataGridColumnHeader">
@@ -936,15 +1013,15 @@
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
     <!-- A group header row ("MRI (6)"): one bar across every column. Declared before hover and selection so they win. -->
     <Style Selector="TreeDataGridRow.GroupHeaderRow /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,1" />
     </Style>
     <Style Selector="TreeDataGridRow:pointerover /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
     <Style Selector="TreeDataGridRow:selected /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
         <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
     </Style>
@@ -962,10 +1039,10 @@
         <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="ListBoxItem:pointerover">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
     <Style Selector="ListBoxItem:selected">
-        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
         <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
     </Style>
@@ -987,8 +1064,8 @@
     <!-- ===== Test Suites rebuild: shared containers, rows and helpers ===== -->
     <!-- Title and actions row at the top of a screen: raised surface, line under it, PanelHeaderPadding -->
     <Style Selector="Border.ScreenHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
@@ -1031,15 +1108,15 @@
 
     <!-- Home card: a tile on the suite home. Attention and Blocked tint it; Unavailable is muted and does not respond to the pointer -->
     <Style Selector="Border.HomeCard">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
     </Style>
     <Style Selector="Border.HomeCard:pointerover">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor50}" />
     </Style>
     <Style Selector="Border.HomeCard.Attention">
@@ -1054,20 +1131,20 @@
         <Setter Property="Opacity" Value="0.6" />
     </Style>
     <Style Selector="Border.HomeCard.Unavailable:pointerover">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
     </Style>
 
     <!-- Group header row of a grouped list: collapsible (a Button.Chevron opens and closes it) -->
     <Style Selector="Border.GroupRow">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,1" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Border.GroupRow:pointerover">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
     <Style Selector="Button.Chevron">
         <Setter Property="Background" Value="Transparent" />
@@ -1089,8 +1166,8 @@
 
     <!-- Step of a walkthrough or procedure: a card, and a drop zone between steps (its height is set where it is used) -->
     <Style Selector="Border.StepCard">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
@@ -1121,8 +1198,8 @@
     </Style>
     <!-- Label of the layer on an OriginRow: a small pill -->
     <Style Selector="Border.OriginKey">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
@@ -1174,7 +1251,7 @@
     </Style>
     <Style Selector="Border.PageTable">
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
@@ -1223,7 +1300,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Border.PageNote">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
         <Setter Property="Padding" Value="{DynamicResource FieldCellPadding}" />
     </Style>
     <Style Selector="Border.ProblemStrip">
@@ -1256,8 +1333,8 @@
     <!-- Section: a titled card (Settings style). Header strip = Border.SectionHeader, body = Border.SectionBody,
          actions at the bottom right = Border.SectionFooter -->
     <Style Selector="Border.SectionHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
         <Setter Property="MinHeight" Value="64" />
@@ -1266,7 +1343,7 @@
         <Setter Property="Padding" Value="{DynamicResource SectionBodyPadding}" />
     </Style>
     <Style Selector="Border.SectionFooter">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
     </Style>
@@ -1283,8 +1360,8 @@
 
     <!-- Page ribbon: a card holding one row of RibbonGroups of icon-above-label RibbonButtons -->
     <Style Selector="Border.Ribbon">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="ClipToBounds" Value="True" />
@@ -1340,10 +1417,10 @@
         <Setter Property="Background" Value="{DynamicResource BorderColor30}" />
     </Style>
     <Style Selector="ListBox.Zebra > ListBoxItem:nth-child(2n):pointerover">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
     <Style Selector="ListBox.Zebra > ListBoxItem:selected">
-        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
     </Style>
     <!-- Same stripes for ItemsControl rows (each item a Border.ZebraRow) -->
     <Style Selector="Border.ZebraRow">
@@ -1356,8 +1433,8 @@
     </Style>
     <!-- Column header row above zebra rows -->
     <Style Selector="Border.ListHeader">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
     </Style>
@@ -1371,8 +1448,8 @@
     <Style Selector="Border.IconTile">
         <Setter Property="Width" Value="{DynamicResource CardIconTileSize}" />
         <Setter Property="Height" Value="{DynamicResource CardIconTileSize}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
     </Style>
@@ -1384,8 +1461,8 @@
     </Style>
     <!-- Code of a problem or a key: monospace chip -->
     <Style Selector="Border.CodeChip">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
@@ -1401,8 +1478,8 @@
          ValueChip: one item of a free list or a picked link, with a remove button. ChoiceChip: one choice of a list
          field with fixed choices, on when picked. Both wrap in a WrapPanel under the field's FormLabel. -->
     <Style Selector="Border.ValueChip">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
@@ -1475,8 +1552,8 @@
     <Style Selector="Border.TileFace">
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button.AttentionTile:pointerover Border.TileFace">
@@ -1496,8 +1573,8 @@
 
     <!-- ===== Worklist: group bands and rows (name and sub-line · status chip · one labelled action) ===== -->
     <Style Selector="Border.WorkGroupBand">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
@@ -1508,7 +1585,7 @@
     </Style>
     <Style Selector="Border.WorkRow">
         <Setter Property="MinHeight" Value="{DynamicResource RowHeightTall}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
@@ -1569,8 +1646,8 @@
         <Setter Property="MinHeight" Value="{DynamicResource SiteCardMinHeight}" />
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
     </Style>
@@ -1608,7 +1685,7 @@
 
     <!-- GoalsBox: a small bordered reference box at the end of a site band. -->
     <Style Selector="Border.GoalsBox">
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
@@ -1620,8 +1697,8 @@
          card takes the keyboard focus; the list item draws nothing itself. BoardDay: a day of the week strip that a
          card can be dropped on. Colours and sizes are tokens; no board view sets its own. -->
     <Style Selector="Border.BoardColumn">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
@@ -1630,8 +1707,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
     </Style>
     <Style Selector="Border.BoardCard">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
@@ -1656,7 +1733,7 @@
         </Setter>
     </Style>
     <Style Selector="ListBox.BoardCards > ListBoxItem:pointerover Border.BoardCard">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
     </Style>
     <Style Selector="ListBox.BoardCards > ListBoxItem:selected Border.BoardCard">
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
@@ -1666,8 +1743,8 @@
         <Setter Property="BorderThickness" Value="2" />
     </Style>
     <Style Selector="Border.BoardDay">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
@@ -1702,8 +1779,8 @@
          (Physics quality "Preview | Realistic", Studies' modality chips). The checked segment takes the selected-row look
          (AccentColor20 with an AccentColor edge); a long label wraps inside its segment. -->
     <Style Selector="Border.Segmented">
-        <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource SegmentedPadding}" />
@@ -1912,7 +1989,7 @@
     <Style Selector="Border.WorklistRow">
         <Setter Property="MinHeight" Value="{DynamicResource WorklistRowMinHeight}" />
         <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="Border.WorklistRow TextBlock">

@@ -12,7 +12,7 @@ namespace Olympus_2.Tests.Services;
 
 public class ThemeServiceTests
 {
-    private static readonly string[] BuiltIn = ["Dark", "Light", "Aurora Dark", "Aurora Light", "Neutral Dark", "Neutral Light", "Nord Dark", "Nord Light", "Synthwave Dark", "Synthwave Light"];
+    private static readonly string[] BuiltIn = ["Dark", "Light", "Aurora Dark", "Aurora Light", "Neutral Dark", "Neutral Light", "Nord Dark", "Nord Light", "Reading Room Dark", "Synthwave Dark", "Synthwave Light"];
 
     /// <summary>Theme is app-wide; put it back after each test.</summary>
     private sealed class RestoreTheme : IDisposable
@@ -78,7 +78,7 @@ public class ThemeServiceTests
     public void Modes_and_colour_families_are_listed_with_olympus_first()
     {
         Assert.Equal(["Dark", "Light", "System"], ThemeService.Modes);
-        Assert.Equal(["Olympus", "Aurora", "Neutral", "Nord", "Synthwave"], ThemeService.ColourOptions);
+        Assert.Equal(["Olympus", "Aurora", "Neutral", "Nord", "Reading Room", "Synthwave"], ThemeService.ColourOptions);
         Assert.Equal("Olympus", ThemeService.FamilyName("Dark"));
         Assert.Equal("Olympus", ThemeService.FamilyName("light"));
         Assert.Equal("Nord", ThemeService.FamilyName("Nord Light"));

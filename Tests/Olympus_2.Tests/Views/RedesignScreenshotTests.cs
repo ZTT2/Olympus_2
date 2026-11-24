@@ -17,7 +17,8 @@ namespace Olympus_2.Tests.Views;
 /// <summary>
 /// The redesign's screenshot pass: every main page with the demonstration data, at a desktop and a laptop size, in the dark and
 /// the light theme. Set OLYMPUS_REDESIGN_SHOTS to an output folder and run this test to save the .png files; skipped otherwise.
-/// OLYMPUS_REDESIGN_SHOTS_FILTER, when set, keeps only the pages whose name contains it (for example "Boards").
+/// OLYMPUS_REDESIGN_SHOTS_FILTER, when set, keeps only the pages whose name contains it (for example "Boards"; several parts separated by "|").
+/// OLYMPUS_REDESIGN_SHOTS_STYLE, when set, takes them in that Style (Settings › Appearance › Style) instead of Modern.
 /// </summary>
 public class RedesignScreenshotTests
 {
@@ -40,11 +41,12 @@ public class RedesignScreenshotTests
         var failures = new List<string>();
         try
         {
+            UiStyleService.Apply(Environment.GetEnvironmentVariable("OLYMPUS_REDESIGN_SHOTS_STYLE"));
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 ThemeService.Apply(theme);
                 var only = Environment.GetEnvironmentVariable("OLYMPUS_REDESIGN_SHOTS_FILTER");
-                foreach (var (name, page) in Pages().Where(p => string.IsNullOrWhiteSpace(only) || p.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+                foreach (var (name, page) in Pages().Where(p => string.IsNullOrWhiteSpace(only) || only.Split('|').Any(part => p.Name.Contains(part, StringComparison.OrdinalIgnoreCase))))
                 foreach (var (width, height, size) in Sizes)
                 {
                     try
@@ -60,6 +62,7 @@ public class RedesignScreenshotTests
         }
         finally
         {
+            UiStyleService.Apply(UiStyleService.ModernName);
             ThemeService.Apply(current);
             GlobalConfig.currentUser = null;
         }
@@ -85,8 +88,14 @@ public class RedesignScreenshotTests
     }
 
     /// <summary>Each page as the reader meets it, built fresh for every screenshot.</summary>
-    private static IEnumerable<(string Name, Func<Control> Page)> Pages()
+    internal static IEnumerable<(string Name, Func<Control> Page)> Pages()
     {
+        // The shell: the sidebar and the window's backdrop around the start page (what a Style changes most).
+        yield return ("00 Home - sidebar and Dashboard", () => new HomeView
+        {
+            DataContext = new HomeViewModel(new Olympus_2.Factories.PageFactory(name =>
+                name == ApplicationPageNames.Dashboard ? new DashboardViewModel() : new PageViewModel { PageName = name }))
+        });
         yield return ("01 Dashboard", () => new DashboardView { DataContext = new DashboardViewModel() });
         yield return ("02 Equipment Manager - sites", () => new EquipmentManagerView { DataContext = new EquipmentManagerViewModel() });
         yield return ("03 Equipment Manager - site open", () =>

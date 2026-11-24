@@ -65,7 +65,7 @@ width, and click a header to sort by it.
 | Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
 | Test Suites | [test-suites.md](test-suites.md) — suites, drafts, the test designer, walkthroughs, the test library, trial runs, releases (export and import as release bundles) and pinning users to a release | Administrator |
 | Report Templates | [report-templates.md](report-templates.md) — the report designer: building, previewing and publishing test report templates, page markers, exporting and importing template files | Administrator |
-| Settings | [settings.md](settings.md) — mode, colours, text size, own profile and password | Everyone |
+| Settings | [settings.md](settings.md) — mode, colours, style, density, text size, own profile and password | Everyone |
 | Admin | [admin.md](admin.md) — accounts, backups, test intervals, audit trail, demonstration data | Administrator |
 
 The sidebar has the Dashboard, then four groups: PHYSICS TESTING (Equipment Manager, QC, Follow-ups,

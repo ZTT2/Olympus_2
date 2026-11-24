@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Soft style only (Services/UiStyles/Soft.cs): in Application.Styles while that style is in use.
+         Its panels have a shadow outside their own edge, which a panel that clips to its bounds would cut off. The
+         panel's header strip then rounds its own top corners, as the clip did for it. Nothing here changes a size. -->
+    <Style Selector="Border.Panel">
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Border.Panel Border.PanelHeader">
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelHeaderCornerRadius}" />
+    </Style>
+</Styles>

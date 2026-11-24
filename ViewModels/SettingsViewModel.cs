@@ -34,11 +34,15 @@ public partial class SettingsViewModel : PageViewModel
         var settings = UiScaleService.Settings;
         _mode = ThemeService.NormalizeMode(settings.Theme);
         _colours = ThemeService.NormalizeColours(settings.Colours);
+        _style = UiStyleService.Normalize(settings.Style);
+        _reduceTransparency = settings.ReduceTransparency;
+        _density = UiDensityService.Normalize(settings.Density);
         _scaleMode = settings.ScaleOverride is > 0 ? FixedScaleMode : AutomaticScaleMode;
         _sizeAdjustment = Math.Round(settings.UserScaleMultiplier * 100);
         _fixedScale = Math.Round((settings.ScaleOverride ?? UiScaleService.CurrentScale) * 100);
         _startFullScreen = settings.StartFullScreen;
         RebuildSwatches();
+        RebuildStyleChoices();
         LoadProfile();
         LoadSimulationSettings();
     }
@@ -88,13 +92,93 @@ public partial class SettingsViewModel : PageViewModel
     {
         RebuildSwatches();
         ApplyAppearance();
+        RebuildStyleChoices();
     }
 
     partial void OnColoursChanged(string value)
     {
         foreach (var swatch in Swatches) swatch.IsSelected = swatch.Name == value;
         ApplyAppearance();
+        RebuildStyleChoices();
     }
+
+    /// <summary>
+    ///     How surfaces, buttons and inputs are drawn (Modern, Flat, …). Applied and saved as soon as it changes.
+    ///     Mode and Colours still decide every colour.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGlass))]
+    private string _style;
+
+    /// <summary>The Reduce transparency switch shows only for the style it changes.</summary>
+    public bool IsGlass => UiStyleService.Find(Style) is Olympus_2.Services.UiStyles.Glass;
+
+    /// <summary>Glass draws its panels solid (same shapes). Applied and saved as soon as it changes.</summary>
+    [ObservableProperty] private bool _reduceTransparency;
+
+    partial void OnReduceTransparencyChanged(bool value)
+    {
+        UiScaleService.Settings.ReduceTransparency = value;
+        UiScaleService.Save();
+        UiStyleService.Refresh();
+        RebuildStyleChoices();
+    }
+
+    /// <summary>One card per style, each with a small picture of the style in the colours in use.</summary>
+    public ObservableCollection<StyleChoice> StyleChoices { get; } = new();
+
+    /// <summary>A style card sets the style.</summary>
+    [RelayCommand]
+    private void SelectStyle(string? style)
+    {
+        if (!string.IsNullOrWhiteSpace(style)) Style = UiStyleService.Normalize(style);
+    }
+
+    partial void OnStyleChanged(string value)
+    {
+        foreach (var choice in StyleChoices) choice.IsSelected = choice.Name == value;
+        var style = UiStyleService.Normalize(value);
+        UiStyleService.Apply(style);
+        UiScaleService.Settings.Style = style;
+        UiScaleService.Save();
+    }
+
+    private void RebuildStyleChoices()
+    {
+        // The pictures use the variant being displayed: System shows the one the operating system has chosen.
+        var mode = ThemeService.NormalizeMode(Mode);
+        var light = mode == ThemeService.System
+            ? Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light
+            : mode == ThemeService.Light;
+        var palette = ThemeService.Palette(Colours, light);
+        StyleChoices.Clear();
+        foreach (var recipe in UiStyleService.All)
+            StyleChoices.Add(StyleChoice.For(recipe, palette, light, recipe.Name == Style));
+    }
+
+    /// <summary>Comfortable or Compact. Applied and saved as soon as it changes.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDensityComfortable), nameof(IsDensityCompact))]
+    private string _density;
+
+    public bool IsDensityComfortable => Density == UiDensityService.Comfortable;
+    public bool IsDensityCompact => Density == UiDensityService.Compact;
+
+    /// <summary>The Density segments (Comfortable / Compact) set the density with their own name.</summary>
+    [RelayCommand]
+    private void SetDensity(string? density) => Density = UiDensityService.Normalize(density);
+
+    partial void OnDensityChanged(string value)
+    {
+        var density = UiDensityService.Normalize(value);
+        UiDensityService.Apply(density);
+        UiScaleService.Settings.Density = density;
+        UiScaleService.Save();
+    }
+
+    public string StyleHint =>
+        "Style changes how panels, buttons and fields are drawn. Mode and Colours still pick every colour, and layout, " +
+        "text size, images and reports stay the same.";
 
     private void ApplyAppearance()
     {
@@ -364,5 +448,62 @@ public partial class ColourSwatch : ObservableObject
             if (theme?.Colors.TryGetValue(key, out var text) == true && Color.TryParse(text, out var colour))
                 return new ImmutableSolidColorBrush(colour);
         return Brushes.Transparent;
+    }
+}
+
+/// <summary>
+///     One card of the Style picker in Settings › Appearance: the style's name and description, and the materials its
+///     small picture is drawn with (the style's own, for the colours in use, whatever style the app is in).
+/// </summary>
+public partial class StyleChoice : ObservableObject
+{
+    private StyleChoice(string name, string description, bool selected)
+    {
+        Name = name;
+        Description = description;
+        _isSelected = selected;
+    }
+
+    public string Name { get; }
+    public string Description { get; }
+    public IBrush Backdrop { get; private init; } = Brushes.Transparent;
+    public IBrush Sidebar { get; private init; } = Brushes.Transparent;
+    public IBrush Panel { get; private init; } = Brushes.Transparent;
+    public IBrush PanelEdge { get; private init; } = Brushes.Transparent;
+    public IBrush Line { get; private init; } = Brushes.Transparent;
+    public IBrush Current { get; private init; } = Brushes.Transparent;
+    public IBrush Button { get; private init; } = Brushes.Transparent;
+    public IBrush ButtonEdge { get; private init; } = Brushes.Transparent;
+    public Avalonia.CornerRadius PanelRadius { get; private init; }
+    public Avalonia.CornerRadius ControlRadius { get; private init; }
+    public BoxShadows PanelShadow { get; private init; }
+    public BoxShadows ButtonShadow { get; private init; }
+
+    /// <summary>The style in use; its card is outlined with the accent.</summary>
+    [ObservableProperty] private bool _isSelected;
+
+    internal static StyleChoice For(Olympus_2.Services.UiStyles.StyleRecipe recipe, Func<string, Color> palette, bool light, bool selected)
+    {
+        var m = UiStyleService.Resolve(recipe, palette, light);
+        // The picture is small: radii are drawn at about a third, so a rounder style still reads as rounder.
+        Avalonia.CornerRadius Radius(string key, double modern) =>
+            new(Math.Round((m.Radii.TryGetValue(key, out var r) ? r : modern) / 3));
+        BoxShadows Shadow(string key) => m.Shadows.TryGetValue(key, out var s) ? Olympus_2.Services.UiStyles.Shade.Build(s) : default;
+        IBrush Brush(string key) => m.Brushes[key].ToBrush();
+        return new StyleChoice(recipe.Name, recipe.Description, selected)
+        {
+            Backdrop = Brush(Olympus_2.Services.UiStyles.Material.WindowBackdrop),
+            Sidebar = Brush(Olympus_2.Services.UiStyles.Material.SidebarSurface),
+            Panel = Brush(Olympus_2.Services.UiStyles.Material.PanelSurface),
+            PanelEdge = Brush(Olympus_2.Services.UiStyles.Material.PanelEdge),
+            Button = Brush(Olympus_2.Services.UiStyles.Material.PrimaryFace),
+            ButtonEdge = Brush(Olympus_2.Services.UiStyles.Material.ButtonEdge),
+            Line = new ImmutableSolidColorBrush(palette("MutedColor")),
+            Current = new ImmutableSolidColorBrush(palette("AccentColor")),
+            PanelRadius = Radius(Olympus_2.Services.UiStyles.Material.PanelRadius, 16),
+            ControlRadius = Radius(Olympus_2.Services.UiStyles.Material.LgRadius, 10),
+            PanelShadow = Shadow(Olympus_2.Services.UiStyles.Material.SurfaceShadow),
+            ButtonShadow = Shadow(Olympus_2.Services.UiStyles.Material.ControlShadow)
+        };
     }
 }

@@ -12,12 +12,12 @@
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
 
-    <Grid ColumnDefinitions="Auto,*" Background="{DynamicResource WindowBackgroundColor}">
+    <Grid ColumnDefinitions="Auto,*" Background="{DynamicResource WindowBackdropBrush}">
 
         <!-- ============ Sidebar ============ -->
         <!-- Flat: every page the account may open is always listed, under its section label. -->
         <shadUi:Sidebar Grid.Column="0"
-                        Background="{DynamicResource SidebarBackgroundColor}"
+                        Background="{DynamicResource SidebarSurfaceBrush}"
                         BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="0,0,1,0"
                         CurrentRoute="{Binding CurrentRoute}"

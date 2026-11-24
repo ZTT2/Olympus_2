@@ -4418,6 +4418,8 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [ThemeContrastTests.cs](#themecontrasttestscs) | 77 |
 | [ThemeServiceTests.cs](#themeservicetestscs) | 398 |
 | [ThemeSimulationTokenTests.cs](#themesimulationtokentestscs) | 91 |
+| [UiDensityServiceTests.cs](#uidensityservicetestscs) | 127 |
+| [UiStyleServiceTests.cs](#uistyleservicetestscs) | 336 |
 | [UserNoticeInfoTests.cs](#usernoticeinfotestscs) | 46 |
 | [VerificationPhotoBackupTests.cs](#verificationphotobackuptestscs) | 149 |
 
@@ -4740,6 +4742,35 @@ Covers `ThemeService` (listing, name normalisation, mode/colour split, applying 
 | `Chart_colours_follow_the_theme_tokens` (Avalonia) | Apply themes | `ChartStyle.Background`, Primary etc. equal hex of theme tokens |
 | `Blend_moves_between_two_colours` | #FF000000 to #FFFFFFFF at 0, 1, 0.5 | #FF000000, #FFFFFFFF, #FF808080 |
 | `Missing_alpha_variants_are_derived_and_missing_colours_fall_back` (Avalonia) | Theme with only PrimaryColor #123456 | PrimaryColor #FF123456; PrimaryColor75 #BF123456; missing colours fall back |
+
+### UiDensityServiceTests.cs
+
+`Tests/Olympus_2.Tests/Services/UiDensityServiceTests.cs` · 127 lines (added in 2.10.0)
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Unknown_densities_fall_back_to_comfortable` (Theory) | null, " compact ", "Dense" | Comfortable, Compact, Comfortable |
+| `Compact_makes_each_of_its_tokens_smaller_and_comfortable_puts_them_back` (AvaloniaFact) | Each key of `CompactTokens`, resolved in both densities | Same type, smaller, at least half; Comfortable restores the original value |
+| `Compact_cuts_off_no_text_and_keeps_controls_large_enough_on_every_page` (AvaloniaFact) | Every page of `RedesignScreenshotTests.Pages()` with demonstration data, in both densities | Compact cuts off no more text blocks than Comfortable and adds no button, text box or drop-down lower than 28 px |
+
+### UiStyleServiceTests.cs
+
+`Tests/Olympus_2.Tests/Services/UiStyleServiceTests.cs` · 336 lines (added in 2.10.0)
+
+The gates of the Style feature (architecture D121), each over every style in `UiStyleService.Options`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Unknown_styles_fall_back_to_modern` (Theory) | null, "", " modern ", unknown | Modern |
+| `Modern_is_first_and_names_are_unique` | The recipe list | Modern first, unique names, every description set |
+| `Every_style_sets_every_material_for_both_variants` | `recipe.Materials(light)` | Exactly the keys of `Material.Brushes`, `Shadows` (+ `PanelShadow`) and only keys of `Radii` |
+| `Modern_materials_are_the_colour_tokens` (AvaloniaTheory, 4 mode and colour pairs) | Modern applied, a probe control | Each brush material resolves to the colour of its old token; each shadow is empty |
+| `A_style_changes_materials_only` | Every non-material key of Styles/Theme.axaml before and after `Apply(style)` | No value changed |
+| `Switching_style_raises_one_theme_change_and_follows_the_colours` | `ThemeService.Changed` counted over `Apply(style)`; then Nord | At most one change; the panel surface differs between Olympus and Nord |
+| `Text_and_edges_meet_wcag_contrast_in_every_colour_family` | `UiStyleService.Resolve` for every theme | Text 4.5:1 on window, panel, header, sidebar, dialog, menu; body text on rows, wells and button faces; primary text; status colours and accent on a panel; focus ring and a field's boundary 3:1 |
+| `In_the_olympus_colours_a_style_keeps_its_own_look` | Resolved materials of each style and Modern in Olympus dark and light | At least four brushes differ from Modern, or at least two shadows are set |
+| `Materials_reach_the_controls_shadui_draws` (AvaloniaFact) | High Contrast applied; an Outline button, an "Outline Icon" button, a text box, a ShadUI Card and an open ShadUI dialog | The rendered parts carry the materials (button face, edge and shadow; text box well and shadow; card surface and edge; dialog surface and edge); the icon button keeps ShadUI's own face |
+| `No_style_moves_a_control_on_any_page` (AvaloniaFact) | Every page of `RedesignScreenshotTests.Pages()` laid out in Modern and in each other style | Same number of controls, each at the same place and size |
 
 ### ThemeSimulationTokenTests.cs
 

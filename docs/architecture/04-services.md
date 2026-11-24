@@ -8,12 +8,13 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Services](#services-1) (46 files)
+- [Services](#services-1) (48 files)
 - [Services/Dicom](#servicesdicom) (18 files)
 - [Services/Imaging](#servicesimaging) (8 files)
 - [Services/Reporting](#servicesreporting) (8 files)
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
 - [Services/Simulation](#servicessimulation) (20 files)
+- [Services/UiStyles](#servicesuistyles) (11 files; added in 2.10.0)
 
 ## Services
 
@@ -60,9 +61,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SurveyPlanner.cs](#surveyplannercs) | 273 |
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
 | [TestReportService.cs](#testreportservicecs) | 120 |
-| [ThemeService.cs](#themeservicecs) | 362 |
+| [ThemeService.cs](#themeservicecs) | 421 |
 | [ThicknessParser.cs](#thicknessparsercs) | 81 |
-| [UiScaleService.cs](#uiscaleservicecs) | 269 |
+| [UiDensityService.cs](#uidensityservicecs) | 66 |
+| [UiScaleService.cs](#uiscaleservicecs) | 280 |
+| [UiStyleService.cs](#uistyleservicecs) | 186 |
 | [UserNotices.cs](#usernoticescs) | 25 |
 | [VerificationPhotoStore.cs](#verificationphotostorecs) | 197 |
 
@@ -901,7 +904,7 @@ The entry point for test report PDFs. Resolves a test session's protocol (stampe
 
 ### ThemeService.cs
 
-`Services/ThemeService.cs` · 362 lines
+`Services/ThemeService.cs` · 421 lines
 
 Loads colour themes (JSON) from embedded resources `Themes.*.json` and the user's Themes folder, groups them into Mode (Dark/Light/System) and Colour families ("Nord Dark" + "Nord Light" = "Nord"), and applies one by swapping a resource-dictionary overlay into the Avalonia application. Declares `ThemeDefinition` and the static `ThemeService`; its static constructor loads the themes. Apply and `Changed` must run on the UI thread.
 
@@ -929,6 +932,12 @@ Loads colour themes (JSON) from embedded resources `Themes.*.json` and the user'
 | `ThemeService.IsReserved` | `name` | bool | Dark, Light or System |
 | `ThemeService.Parse` | `json`, `source` | ThemeDefinition? | Deserialises (comments and trailing commas allowed); rejects missing names and "System"; logs |
 | `ThemeService.Add` | `themes`, `theme` | void | Inserts by name, replacing earlier |
+| `ThemeService.IsOverlay` (internal) | `provider` (object) | bool | True for the dictionary holding the theme in use |
+| `ThemeService.Reapply` (internal) | - | void | Applies the last applied mode and colours (or theme name) again, looked up afresh (after the Style changes: the overlay carries the Style's materials) |
+| `ThemeService.Palette` (internal) | `colours` (string?), `light` (bool) | Func<string, Color> | The colour tokens of a colour family in dark or light as a lookup, with Styles/Theme.axaml as fallback; the Style picker's previews use it |
+| `ThemeService.Resolve` (private) | `app`, `themed`, `key`, `variant` | Color | A colour token from the theme being built, else from Styles/Theme.axaml; transparent if neither has it |
+
+Since 2.10.0 `Overlay` also adds the Style's material tokens for each themed variant (`UiStyleService.AddMaterials`) to the same dictionary, and `BaseColours` skips the material dictionary, so a theme file cannot set a material token.
 
 ### ThicknessParser.cs
 
@@ -945,15 +954,29 @@ Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb",
 | `ThicknessParser.AdditionalNeeded` | `existing` (string?), `required` (double?), `requiredLead` (double?), `material` (string?) | Additional? | Null with no requirement or unreadable text; blank existing = none; a Pb-equivalent existing value on a non-lead material is compared with the required lead; otherwise max(0, required - have) |
 | `ThicknessParser.Parse` | `s` (string) | double | Invariant parse after replacing a comma decimal |
 
+### UiDensityService.cs
+
+`Services/UiDensityService.cs` · 66 lines
+
+The Density (Settings › Appearance › Density): Comfortable is the layout as designed; Compact overlays smaller values for a fixed list of size tokens (row heights, paddings, gaps). Nothing else changes with it.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UiDensityService.Comfortable` / `Compact` | - | string | The two option names |
+| `UiDensityService.CompactTokens` (internal) | - | dictionary | Size token -> Compact value (double or Thickness, reference canvas px) |
+| `UiDensityService.Options` / `Current` | - | list / string | The options; the density in use |
+| `UiDensityService.Normalize` | `density` (string?) | string | A known density or Comfortable |
+| `UiDensityService.Apply` | `density` (string?) | void | Removes the Compact overlay from the app's merged dictionaries, then adds it again for Compact |
+
 ### UiScaleService.cs
 
-`Services/UiScaleService.cs` · 269 lines
+`Services/UiScaleService.cs` · 280 lines
 
 Computes one uniform UI scale factor so the interface (designed for 2560x1440 DIPs) fills the screen the same way on every monitor, and persists display settings in `display-settings.json` in the app folder. Declares `DisplaySettings` and the static `UiScaleService`. Overrides: `OLYMPUS_UI_SCALE` env var, then `ScaleOverride`, then automatic x multiplier. Secondary windows follow the main window's scale through `FollowScale`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `DisplaySettings` (class) | - | - | State properties: ReferenceWidth/Height (2560x1440), MinScale 0.6, MaxScale 2.5, UserScaleMultiplier, ScaleOverride, StartFullScreen, Theme (mode), Colours |
+| `DisplaySettings` (class) | - | - | State properties: ReferenceWidth/Height (2560x1440), MinScale 0.6, MaxScale 2.5, UserScaleMultiplier, ScaleOverride, StartFullScreen, Theme (mode), Colours, Style ("Modern" by default), ReduceTransparency, Density ("Comfortable" by default); `Sanitize` normalises Style and Density |
 | `UiScaleService.Settings` | - | DisplaySettings | Loaded once at type initialisation |
 | `UiScaleService.SettingsChanged` / `ScaleChanged` | - | events | After Save; when Update records a different scale |
 | `UiScaleService.Save` | - | bool | Sanitises, writes the JSON (error logged, false), raises `SettingsChanged` regardless |
@@ -1005,6 +1028,26 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 | `VerificationPhotoStore.DeleteStagingFolder` | `folder`, `keepFiles` | void | Deletes everything, or all but kept files (and the folder only if none kept) |
 | `VerificationPhotoStore.DeleteDirectory` | `folder` | void | Recursive delete with IO errors logged |
 | `VerificationPhotoStore.IsInside` | `path`, `folder` | bool | Full-path prefix test (case-insensitive on Windows) |
+
+### UiStyleService.cs
+
+`Services/UiStyleService.cs` · 186 lines
+
+The Style (Settings › Appearance › Style, architecture D121): the list of style recipes, the style in use, and the material tokens (`Services/UiStyles/StyleRecipe.cs`, `Material`) made from the palette in use. `Install` puts the materials for Styles/Theme.axaml's colours into the app's resources at start-up; `ThemeService.Overlay` adds them for the theme in use.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UiStyleService.ModernName` | - | string | "Modern" |
+| `UiStyleService.All` / `Options` / `Current` | - | recipes / names / recipe | The styles in picker order (Modern, Glass, Skeuomorphic, High Contrast, Flat, Classic, Soft, Bold); the one in use |
+| `UiStyleService.Find` / `Normalize` | `name` (string?) | StyleRecipe? / string | Case-insensitive lookup; a known style or Modern |
+| `UiStyleService.TransparencyReduced` | - | bool | The Reduce transparency setting, or a Remote Desktop session (`IsRemoteSession`: `GetSystemMetrics(SM_REMOTESESSION)` on Windows, false elsewhere) |
+| `UiStyleService.Changed` (event) | - | - | Raised after `Apply` changed the style |
+| `UiStyleService.Install` | `app` | void | Builds the material dictionary (Dark and Light sets from Styles/Theme.axaml's colours) and adds or replaces it in the app's merged dictionaries; called from `App.Initialize` |
+| `UiStyleService.Apply` | `style` (string?) | void | Sets the recipe, swaps its style sheet in `Application.Styles`, re-installs the materials and has `ThemeService.Reapply` rebuild the theme overlay; no-op when the style is already in use |
+| `UiStyleService.Refresh` | - | void | Rebuilds the current style (after Reduce transparency changed) and raises `Changed` |
+| `UiStyleService.Resolve` | `recipe`, `palette`, `light` | ResolvedMaterials | The recipe's colours worked out for a palette, then `Legibility.Guard` against Modern's (Modern itself is returned as it is) |
+| `UiStyleService.AddMaterials` (internal) | `target`, [`recipe`], `palette`, `light` | void | Writes the resolved brushes, shadows and corner radii into a resource dictionary |
+| `UiStyleService.IsMaterialDictionary` (internal) | `provider` | bool | True for the dictionary `Install` added |
 
 ## Services/Dicom
 
@@ -2333,4 +2376,75 @@ Reads a simulated reconstruction's DICOM folder back into a `CtImageVolume` (HU,
 |---|---|---|---|
 | `SimulationVolumeReader` (static class) | - | - | Holder; spacing tolerance 1e-6 mm. |
 | `SimulationVolumeReader.Read` | `folder` (string), `cancellationToken` | CtImageVolume | Opens every file (non-DICOM skipped), takes files with pixel data, reads rows, columns, position, spacing, rescale slope/intercept, thickness and decodes frame 0 as unsigned 16-bit to HU; sorts by Z; throws `InvalidDataException` when there are no images or they differ in size or spacing; builds the volume (Method and Kernel empty). |
+
+## Services/UiStyles
+
+Added in version 2.10.0 (architecture D121): the Style recipes and what they are made of.
+
+| File | Lines |
+|---|---|
+| [Bold.cs](#boldcs) | 40 |
+| [Classic.cs](#classiccs) | 48 |
+| [Flat.cs](#flatcs) | 23 |
+| [Glass.cs](#glasscs) | 52 |
+| [HighContrast.cs](#highcontrastcs) | 46 |
+| [Legibility.cs](#legibilitycs) | 135 |
+| [Paint.cs](#paintcs) | 123 |
+| [Skeuomorphic.cs](#skeuomorphiccs) | 50 |
+| [Soft.cs](#softcs) | 47 |
+| [StyleRecipe.cs](#stylerecipecs) | 139 |
+
+### Bold.cs, Classic.cs, Flat.cs, Glass.cs, HighContrast.cs, Skeuomorphic.cs, Soft.cs
+
+`Services/UiStyles/<Name>.cs` · 23 to 52 lines each
+
+One sealed `StyleRecipe` per file. Each overrides `Name`, `Description` and `Define(StyleMaterials m, bool light)`, which sets only what differs from Modern, as mixes of colour tokens.
+
+| Recipe | What `Define` sets |
+|---|---|
+| `Flat` | No panel or inset edges, lighter dividers, raised-colour buttons and fields, a 1 px underline on fields (inset shadow), no card shadow, smaller radii |
+| `HighContrast` | Solid surfaces at the dark (or white) end of the window colour, text-colour edges with a second inset line, tinted rows and headers, no shadows, small radii |
+| `Glass` | A diagonal backdrop tinted by the accent and info colours, translucent panel, sidebar, dialog and wells (solid when `UiStyleService.TransparencyReduced`), a light edge and top highlight, larger radii |
+| `Skeuomorphic` | Vertical gradients on the window, panels, headers, buttons and the primary button, darker wells, a lit top line and drop shadows, small radii |
+| `Classic` | One face colour, two-tone bevels as inset shadows, sunken wells, a tinted horizontal header gradient, zero radii |
+| `Soft` | Every surface in the window colour, paired light and dark shadows (raised panels and buttons, pressed fields), no edges; `Sheet` = `Styles/StyleSheets/Soft.axaml` |
+| `Bold` | Text-colour edges with a spread line, hard offset shadows (accent under panels, text colour under buttons), accent-tinted headers and selection; `Sheet` = `Styles/StyleSheets/Bold.axaml` |
+
+### Legibility.cs
+
+`Services/UiStyles/Legibility.cs` · 135 lines
+
+Keeps a style readable in every palette. Declares `ResolvedMaterials` (brush fills, shadows and radii with colours worked out) and the static `Legibility`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Legibility.Text` / `NonText` | - | double | 4.5 and 3.0 (WCAG 1.4.3 AA, 1.4.11) |
+| `Legibility.Lerp` / `Over` / `Luminance` / `Contrast` | colours | Color / double | Channel blend; alpha-over-opaque; WCAG relative luminance; WCAG contrast ratio |
+| `Legibility.Window` / `Panel` | `m`, `palette` | List<Color> | The backdrop over the window colour; the panel surface over each of those |
+| `Legibility.FieldBoundary` | `m`, `panel` | double | The best contrast of a field's boundary: its edge against the panel, or a hard inset line against both the panel and the field's own fill |
+| `Legibility.Guard` | `m`, `modern`, `palette` | void | For the window, panel, header, sidebar, dialog, menu, body-text surfaces and the primary face: blends the fill toward Modern's in steps of 25 % until text (4.5:1), status colours and accent on a panel (4.5:1) and the focus ring (3:1) pass. Order: window, panel, then the field's fill, edge and (last) the panel until a field's boundary reaches 3:1, then everything that sits on a panel or the window (header, sidebar and its current page, dialog, menu, card hover, rows, wells, button faces, primary) |
+
+### Paint.cs
+
+`Services/UiStyles/Paint.cs` · 123 lines
+
+The colour vocabulary of a recipe.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Mix` (sealed class) | - | - | A colour token or literal plus ordered steps: `Of`, `None`, `To` (blend toward a token, literal or mix), `Away` (blend toward black or white, whichever is farther from a text token), `A` (multiply alpha), `Resolve(palette)` |
+| `Paint` (record) | `Stops`, `Angle` | - | A solid or gradient fill of mixes: `Solid`, `Vertical`, `Horizontal`, `Diagonal`, `Resolve(palette)` -> `Fill` |
+| `Fill` (record) | `Stops`, `Angle` | - | Resolved colours: `IsSolid`, `Select`, `Over(under)` (every stop over every colour behind it), `ToBrush()` (immutable solid or linear gradient brush with relative points) |
+| `Shade` (record struct) | `X`, `Y`, `Blur`, `Spread`, `Colour`, `Inset` | - | One shadow: `Resolve(palette)` -> BoxShadow; `Build(list)` -> BoxShadows |
+
+### StyleRecipe.cs
+
+`Services/UiStyles/StyleRecipe.cs` · 139 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Material` (static class) | - | - | The material token keys: 21 brushes (with `CardHover`), 5 shadows (`PanelShadow` apart: Modern leaves it to Styles/Theme.axaml) the 5 corner radius tokens and `PanelHeaderRadius` (worked out from the panel radius, for the style sheets); lists `Brushes`, `Shadows`, `Radii` |
+| `StyleMaterials` | - | - | What a recipe set for one variant: `Brush`, `Shadow`, `Radius`, `Radiuses` (fluent) |
+| `StyleRecipe` (abstract) | - | - | `Name`, `Description`, `Sheet` (optional avares URI), `Define` (abstract), `Materials(light)` = Modern's values, then `Define` |
+| `Modern` | - | - | Sets nothing in `Define`; `Fill` maps each brush material to the colour token `Controls.axaml` used before styles and every listed shadow to none |
 

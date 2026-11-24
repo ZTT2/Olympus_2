@@ -77,6 +77,72 @@
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ThemeHint}" />
                                 </StackPanel>
 
+                                <!-- Style: one card per style, with a small picture of it in the colours in use -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="FieldLabel" Text="Style" />
+                                    <ItemsControl ItemsSource="{Binding StyleChoices}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
+                                                           LineSpacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StyleChoice">
+                                                <Button Classes="Outline Segment StyleChoice" Classes.Active="{Binding IsSelected}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SelectStyleCommand}"
+                                                        CommandParameter="{Binding Name}"
+                                                        AutomationProperties.Name="{Binding Name}"
+                                                        VerticalAlignment="Stretch" VerticalContentAlignment="Top">
+                                                    <StackPanel Classes="StyleCard">
+                                                        <Border Classes="StylePreview" Background="{Binding Backdrop}">
+                                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                <Border Classes="StylePreviewSidebar" Background="{Binding Sidebar}"
+                                                                        CornerRadius="{Binding ControlRadius}">
+                                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                        <Border Classes="StylePreviewLine" HorizontalAlignment="Stretch" Background="{Binding Line}" />
+                                                                        <Border Classes="StylePreviewLine" HorizontalAlignment="Stretch" Background="{Binding Current}" />
+                                                                        <Border Classes="StylePreviewLine" HorizontalAlignment="Stretch" Background="{Binding Line}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <Border Grid.Column="1" Classes="StylePreviewPanel" Background="{Binding Panel}"
+                                                                        BorderBrush="{Binding PanelEdge}" CornerRadius="{Binding PanelRadius}"
+                                                                        BoxShadow="{Binding PanelShadow}">
+                                                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                                        <Border Classes="StylePreviewLine" Width="{DynamicResource StylePreviewLineWidth}" Background="{Binding Line}" />
+                                                                        <Border Classes="StylePreviewLine" Width="{DynamicResource StylePreviewLineWidthShort}" Background="{Binding Line}" />
+                                                                        <Border Classes="StylePreviewButton" Background="{Binding Button}"
+                                                                                BorderBrush="{Binding ButtonEdge}" CornerRadius="{Binding ControlRadius}"
+                                                                                BoxShadow="{Binding ButtonShadow}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                        <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Description}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StyleHint}" />
+                                    <CheckBox IsVisible="{Binding IsGlass}" IsChecked="{Binding ReduceTransparency}"
+                                              Content="Reduce transparency"
+                                              ToolTip.Tip="Draws Glass panels solid, with the same shapes. Also used automatically over Remote Desktop." />
+                                </StackPanel>
+
+                                <!-- Density -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="FieldLabel" Text="Density" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsDensityComfortable}" Content="Comfortable"
+                                                ToolTip.Tip="The standard spacing" Command="{Binding SetDensityCommand}" CommandParameter="Comfortable" />
+                                        <Button Classes="Outline Segment" Classes.Active="{Binding IsDensityCompact}" Content="Compact"
+                                                ToolTip.Tip="Lower rows and smaller gaps: more fits on a small screen"
+                                                Command="{Binding SetDensityCommand}" CommandParameter="Compact" />
+                                    </StackPanel>
+                                </StackPanel>
+
                                 <!-- Text size: one slider; it waits for Apply so the page doesn't resize under it while you drag -->
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto">

@@ -16,7 +16,7 @@
                     Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}" />
     </UserControl.KeyBindings>
 
-    <Grid Background="{DynamicResource WindowBackgroundColor}" RowDefinitions="*,Auto">
+    <Grid Background="{DynamicResource WindowBackdropBrush}" RowDefinitions="*,Auto">
         <shadUi:Card Grid.Row="0"
                      Width="480"
                      HorizontalAlignment="Center"

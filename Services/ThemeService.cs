@@ -73,6 +73,7 @@ public static class ThemeService
     private static List<string> _options = [Dark, Light, System];
     private static List<string> _colourOptions = [Olympus];
     private static IResourceProvider? _overlay;
+    private static Action? _reapply;
 
     static ThemeService() => Reload();
 
@@ -207,6 +208,8 @@ public static class ThemeService
         }
 
         var variant = ToVariant(name);
+        // By name, not by the definition found now: a later Reload must not bring back the old file's colours.
+        _reapply = () => Apply(name);
         Overlay(variant, new (ThemeVariant, ThemeDefinition?)[] { (variant, Find(name)) });
     }
 
@@ -218,6 +221,7 @@ public static class ThemeService
     {
         var chosenMode = NormalizeMode(mode);
         var family = NormalizeColours(colours);
+        _reapply = () => Apply(chosenMode, family);
         if (chosenMode == System)
         {
             // Follow the OS: each variant gets the family's own theme for it.
@@ -234,16 +238,35 @@ public static class ThemeService
         Overlay(variant, new (ThemeVariant, ThemeDefinition?)[] { (variant, ThemeFor(_themes.Values, family, light)) });
     }
 
+    /// <summary>True for the dictionary holding the theme in use (its colours, and the Style's materials made from them).</summary>
+    internal static bool IsOverlay(object provider) => ReferenceEquals(provider, _overlay);
+
+    /// <summary>
+    ///     Builds the theme in use again, without raising <see cref="Changed" /> twice over: called after the Style
+    ///     changes, because the overlay carries the Style's materials for the theme's colours.
+    /// </summary>
+    internal static void Reapply()
+    {
+        _reapply?.Invoke();
+    }
+
     private static void Overlay(ThemeVariant requested, IEnumerable<(ThemeVariant Variant, ThemeDefinition? Theme)> sets)
     {
         if (Application.Current is not { } app) return;
+        var list = sets.ToArray();
 
         // Colours are filed under the theme's own variant, so if the variant is changed some other way the
         // matching set in Styles/Theme.axaml shows instead of this theme's colours in the wrong variant.
         var overlay = new ResourceDictionary();
-        foreach (var (v, t) in sets)
+        foreach (var (v, t) in list)
             if (t is not null)
-                overlay.ThemeDictionaries[v] = Build(app, t, v);
+            {
+                var colours = Build(app, t, v);
+                // The Style's materials (panel surface, button face, …) for this theme's colours, in the same
+                // dictionary: one swap, one refresh.
+                UiStyleService.AddMaterials(colours, key => Resolve(app, colours, key, v), v == ThemeVariant.Light);
+                overlay.ThemeDictionaries[v] = colours;
+            }
 
         app.RequestedThemeVariant = requested;
 
@@ -302,13 +325,51 @@ public static class ThemeService
         return resources;
     }
 
+    /// <summary>
+    ///     The colour tokens of a colour family in dark or light, as a lookup: what a Style's materials are made from
+    ///     (the Style picker draws each style's preview with it).
+    /// </summary>
+    internal static Func<string, Color> Palette(string? colours, bool light)
+    {
+        if (Application.Current is not { } app) return _ => Colors.Transparent;
+        var variant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+        IResourceDictionary themed = ThemeFor(_themes.Values, NormalizeColours(colours), light) is { } theme
+            ? Build(app, theme, variant)
+            : new ResourceDictionary();
+        return key => Resolve(app, themed, key, variant);
+    }
+
+    /// <summary>A colour token as the theme being built has it, else as Styles/Theme.axaml has it for the variant.</summary>
+    private static Color Resolve(Application app, IResourceDictionary themed, string key, ThemeVariant variant)
+    {
+        if (themed.TryGetValue(key, out var own))
+        {
+            if (own is ISolidColorBrush brush) return brush.Color;
+            if (own is Color colour) return colour;
+        }
+
+        foreach (var provider in app.Resources.MergedDictionaries)
+        {
+            if (ReferenceEquals(provider, _overlay) || UiStyleService.IsMaterialDictionary(provider)) continue;
+            var dictionary = provider as IResourceDictionary ?? (provider as ResourceInclude)?.Loaded as IResourceDictionary;
+            if (dictionary is null
+                || !dictionary.ThemeDictionaries.TryGetValue(variant, out var set)
+                || set is not IResourceDictionary keys
+                || !keys.TryGetResource(key, variant, out var value)) continue;
+            if (value is ISolidColorBrush baseBrush) return baseBrush.Color;
+            if (value is Color baseColour) return baseColour;
+        }
+
+        return Colors.Transparent;
+    }
+
     /// <summary>Colour keys in Styles/Theme.axaml's set for a variant → true if stored as a Color, false if a brush.</summary>
     private static Dictionary<string, bool> BaseColours(Application app, ThemeVariant variant)
     {
         var result = new Dictionary<string, bool>();
         foreach (var provider in app.Resources.MergedDictionaries)
         {
-            if (ReferenceEquals(provider, _overlay)) continue;
+            if (ReferenceEquals(provider, _overlay) || UiStyleService.IsMaterialDictionary(provider)) continue;
             var dictionary = provider as IResourceDictionary ?? (provider as ResourceInclude)?.Loaded as IResourceDictionary;
             if (dictionary is null
                 || !dictionary.ThemeDictionaries.TryGetValue(variant, out var set)

@@ -10,7 +10,7 @@
                x:DataType="vm:DicomViewerViewModel"
                Title="{Binding HostTitle}"
                Icon="/Assets/Icons/Olympus Icon.ico"
-               Background="{DynamicResource WindowBackgroundColor}"
+               Background="{DynamicResource WindowBackdropBrush}"
                WindowStartupLocation="CenterOwner">
     <!-- Laid out against the 2560x1440 reference canvas and scaled like the main window (UiScaleService.FollowScale);
          the minimum size follows the scale, so it is set in DicomViewerWindow.axaml.cs. The viewer's dialogs use the
