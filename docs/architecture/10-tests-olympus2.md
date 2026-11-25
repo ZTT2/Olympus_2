@@ -2752,7 +2752,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [DatabaseTests.cs](#databasetestscs) | 357 |
 | [DbHelperTests.cs](#dbhelpertestscs) | 57 |
 | [DemoDataFeaturesTests.cs](#demodatafeaturestestscs) | 233 |
-| [OrphansAndAuditTests.cs](#orphansandaudittestscs) | 532 |
+| [OrphansAndAuditTests.cs](#orphansandaudittestscs) | 676 |
 | [ReferenceDataTests.cs](#referencedatatestscs) | 340 |
 | [ReferenceFieldListTests.cs](#referencefieldlisttestscs) | 328 |
 | [ReferenceModelSeederTests.cs](#referencemodelseedertestscs) | 189 |
@@ -2899,7 +2899,7 @@ Covers `DemoDataService.Add`/`Remove` for the later-added features (instruments,
 
 ### OrphansAndAuditTests.cs
 
-`Tests/Olympus_2.Tests/Integration/OrphansAndAuditTests.cs` · 532 lines
+`Tests/Olympus_2.Tests/Integration/OrphansAndAuditTests.cs` · 676 lines
 
 Holds `DeleteChecks` (internal helper with a 36-query orphan scan, used by other test files), `OrphanAndAtomicDeleteTests` (deletes leave no dangling rows, delete is one transaction, deletes are refused when signed data exists) and `AuditCoverageTests` (audit trail entries for create/edit/delete). `TestDatabase` per test; triggers are used to force a mid-delete failure.
 
@@ -2922,6 +2922,14 @@ Holds `DeleteChecks` (internal helper with a 36-query orphan scan, used by other
 | `AuditCoverageTests.Reference_models_are_audited_when_added_changed_and_deleted` | add, change Model and Notes, delete | Created, Model and Notes field changes, Deleted entries |
 | `AuditCoverageTests.Resources_are_audited_when_added_changed_and_deleted` | add, retitle, delete resource | Created, Title change, Deleted |
 | `AuditCoverageTests.Shielding_designs_are_audited_when_added_changed_and_deleted` | add design, status and revision change, delete | Created "Rad Room Rev 1, unit S/N SN-D"; Status and Revision changes; Deleted "Rad Room Rev 2" |
+| `AuditCoverageTests.AddInputDesign`, `AuditOfSave` (helpers) | design with PatientsPerWeek 100, WorkloadPerPatient 2.5 and the given barriers; save and return only the new audit rows | n/a |
+| `AuditCoverageTests.A_changed_design_input_writes_one_row_and_an_unchanged_save_writes_none` | PatientsPerWeek 100 -> 120, then an unchanged save | one PatientsPerWeek row "100" -> "120"; then no row |
+| `AuditCoverageTests.A_changed_barrier_value_writes_one_row_for_that_barrier_only` | North and South; South thickness 1.0 -> 1.5 | one row `Barrier South#1 · Thickness` |
+| `AuditCoverageTests.Barriers_with_the_same_name_are_told_apart_by_their_position` | two "North"; second distance 3 -> 4 | one row `Barrier North#2 · Distance` |
+| `AuditCoverageTests.Added_and_removed_barriers_are_audited_under_the_design` | remove South, add East | exactly `Barrier South#1` "South" -> "removed" and `Barrier East#1` null -> "added" |
+| `AuditCoverageTests.A_barrier_with_a_wall_is_keyed_by_its_wall_id` | WallId "wall-a"; rename and use factor 1 -> 0.25 | rows `Barrier wall-a · Name` and `Barrier wall-a · UseFactor` only |
+| `AuditCoverageTests.A_floorplan_change_writes_one_row_without_the_plan_data` | set FloorplanData, then an unchanged save | one `Floorplan` row "changed" without the plan text; then no row |
+| `AuditCoverageTests.Audit_values_use_a_decimal_point_under_a_comma_decimal_culture` | de-DE culture; WorkloadPerPatient 3.75, barrier distance 3.25 | values "2.5" -> "3.75" and "2.5" -> "3.25" |
 | `AuditCoverageTests.Instruments_are_audited_when_added_changed_and_deleted` | meter, due date and retire, delete | Created "Chamber, S/N C-1"; CalibrationDue null/empty -> 2027-05-01; Retired No -> Yes; Deleted |
 | `AuditCoverageTests.Calendar_tasks_are_audited_through_their_life` | create, rename and reassign, complete, approve, delete a second task | Created "Check output, assigned to audit-worker"; Name and AssignedTo changes; Completed Yes; Approved Yes; approved task not deleted; second task Deleted entry |
 | `AuditCoverageTests.Audit_text_never_contains_a_local_row_id` | varied operations across entities, deletes | no audit field name ends in ID/Id; no old/new text matches "Unit 12"-style regex |

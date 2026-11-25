@@ -9,7 +9,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>SQLite storage for shielding designs and their barriers.</summary>
-public static class ShieldingManager
+public static partial class ShieldingManager
 {
     public static void CreateTables()
     {
@@ -277,7 +277,7 @@ public static class ShieldingManager
                 ("Designer", before.Designer, design.Designer),
                 ("Notes", before.Notes, design.Notes),
                 ("Barriers", before.Barriers.Count.ToString(CultureInfo.InvariantCulture), design.Barriers.Count.ToString(CultureInfo.InvariantCulture)),
-            });
+            }.Concat(DesignInputChanges(before, design)).Concat(BarrierChanges(before.Barriers, design.Barriers)));
         transaction.Commit();
     }
 

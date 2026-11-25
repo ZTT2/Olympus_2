@@ -314,6 +314,7 @@ use the **canonical term**.
 | Shielding design | An NCRP 147 shielding calculation for one unit's room, with revision, type, status and designer. *Avoid:* design (alone) outside shielding. | Shielding Designs | `ShieldingDesign`, `ShieldingManager`; table `ShieldingDesigns` |
 | Barrier | A wall, door or window with its shielding inputs and required thickness. | Barrier | `ShieldingBarrier`; table `ShieldingBarriers` |
 | Barrier type | Primary or Secondary. | | `ShieldingBarriers.BarrierType` |
+| Barrier audit key | How a design's audit trail names a barrier: its floorplan wall id, else `<name>#<n>` (n = its 1-based position among the design's barriers with that name). Audit fields read `Barrier <key> · <field>` (one row per changed value), or `Barrier <key>` with "added" / "removed". Not the verification `BarrierKey` (wall id or name, no `#n`). | Audit trail field | `ShieldingManager.BarrierKeys`, `BarrierChanges` (`ShieldingManager.Audit.cs`) |
 | Workload | Tube use per week (mA·min), from patients per week × workload per patient. | Total workload | `TotalWorkload`, `WorkloadPerPatient` |
 | Workload distribution | The NCRP 147 clinical workload spectrum used for kerma values. | Workload distribution | `WorkloadDistribution` |
 | Occupancy factor (T) / use factor (U) / design goal (P) | NCRP 147 barrier inputs. | Occupancy factor T, Use factor U, design goal P | `OccupancyFactor`, `UseFactor`, `DesignGoal` |

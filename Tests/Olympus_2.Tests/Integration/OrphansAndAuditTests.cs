@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
@@ -442,6 +443,190 @@ public class AuditCoverageTests
 
         ShieldingManager.DeleteDesign(id);
         Assert.Contains(AuditTrail.For("ShieldingDesign", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "Rad Room Rev 2");
+    }
+
+    private static (int Id, string Key) AddInputDesign(TestDatabase db, params ShieldingBarrier[] barriers)
+    {
+        var (_, unit) = db.AddSiteAndUnit("Input Site", "SN-IN");
+        var design = new ShieldingDesign
+        {
+            UnitID = unit.id, Name = "Input Room", Revision = 1, Status = "Draft", DesignType = ShieldingOptions.DesignTypes[0],
+            PatientsPerWeek = 100, WorkloadPerPatient = 2.5
+        };
+        design.Barriers.AddRange(barriers);
+        var id = ShieldingManager.AddDesign(design);
+        return (id, id.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Saves the design and returns only the audit rows that this save wrote.</summary>
+    private static List<AuditEntry> AuditOfSave(string key, ShieldingDesign design)
+    {
+        var last = AuditTrail.For(ShieldingManager.DesignEntity, key).Select(e => e.Id).DefaultIfEmpty(0).Max();
+        ShieldingManager.UpdateDesign(design);
+        return AuditTrail.For(ShieldingManager.DesignEntity, key).Where(e => e.Id > last).ToList();
+    }
+
+    [Fact]
+    public void A_changed_design_input_writes_one_row_and_an_unchanged_save_writes_none()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db, new ShieldingBarrier { Name = "North", Material = "Lead" });
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.PatientsPerWeek = 120;
+        var row = Assert.Single(AuditOfSave(key, design));
+        Assert.Equal(AuditTrail.Changed, row.Action);
+        Assert.Equal("PatientsPerWeek", row.Field);
+        Assert.Equal("100", row.OldValue);
+        Assert.Equal("120", row.NewValue);
+
+        Assert.Empty(AuditOfSave(key, ShieldingManager.GetDesign(id)!));
+    }
+
+    [Fact]
+    public void A_design_with_every_field_filled_in_saved_again_unchanged_writes_no_row()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db);
+
+        // Values that are awkward to store and read back: thirds, tiny and large numbers, a wall id, a floorplan.
+        var design = ShieldingManager.GetDesign(id)!;
+        design.WorkloadDistribution = "Rad Room (chest bucky)";
+        design.PatientsPerWeek = 1.0 / 3;
+        design.WorkloadPerPatient = 0.1 + 0.2;
+        design.BeamKvp = 100;
+        design.TubeOutput = 5.0 / 7;
+        design.HeadProceduresPerWeek = 12.5;
+        design.BodyProceduresPerWeek = 1e-7;
+        design.HeadDlp = 1234567.891;
+        design.BodyDlp = 2.0 / 3;
+        design.CtKvp = 120;
+        design.CtContrastRepeatPercent = 40;
+        design.NmHourlyCheck = true;
+        design.OutsideDesigner = "A. Designer";
+        design.OutsideCompany = "Shielding Co";
+        design.OutsideReportReference = "R-1";
+        design.Notes = "notes";
+        design.FloorplanImagePath = "Floorplans/plan.png";
+        design.FloorplanData = "{\"items\":[]}";
+        design.Barriers.Add(new ShieldingBarrier
+        {
+            WallId = "wall-1", Name = "North", BarrierType = "Primary", AdjacentArea = "Corridor", Material = "Concrete",
+            Distance = 2.0 / 3, OccupancyFactor = 1.0 / 40, UseFactor = 0.1 + 0.2, DesignGoal = 0.02, Thickness = "100 mm",
+            Preshielding = "Custom", PreshieldingCustom = 1.0 / 3, SecondaryKerma = "Side scatter",
+            SpecifiedThickness = "2 mm Pb", RequiredByDesigner = "1.5 mm Pb", RequiredThickness = 55.2234567891,
+            RequiredLeadEquivalent = 0.744444444444, Notes = "door side"
+        });
+        design.Barriers.Add(new ShieldingBarrier { Name = "South", Material = "Lead", Distance = 3 });
+        ShieldingManager.UpdateDesign(design);
+
+        Assert.Empty(AuditOfSave(key, ShieldingManager.GetDesign(id)!));
+        Assert.Empty(AuditOfSave(key, ShieldingManager.GetDesign(id)!));
+    }
+
+    [Fact]
+    public void A_changed_barrier_value_writes_one_row_for_that_barrier_only()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db,
+            new ShieldingBarrier { Name = "North", Material = "Lead", Thickness = "1.0", Distance = 3 },
+            new ShieldingBarrier { Name = "South", Material = "Lead", Thickness = "1.0", Distance = 3 });
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.Barriers[1].Thickness = "1.5";
+        var row = Assert.Single(AuditOfSave(key, design));
+        Assert.Equal("Barrier South#1 · Thickness", row.Field);
+        Assert.Equal("1.0", row.OldValue);
+        Assert.Equal("1.5", row.NewValue);
+    }
+
+    [Fact]
+    public void Barriers_with_the_same_name_are_told_apart_by_their_position()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db,
+            new ShieldingBarrier { Name = "North", Material = "Lead", Distance = 3 },
+            new ShieldingBarrier { Name = "North", Material = "Lead", Distance = 3 });
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.Barriers[1].Distance = 4;
+        var row = Assert.Single(AuditOfSave(key, design));
+        Assert.Equal("Barrier North#2 · Distance", row.Field);
+        Assert.Equal("3", row.OldValue);
+        Assert.Equal("4", row.NewValue);
+    }
+
+    [Fact]
+    public void Added_and_removed_barriers_are_audited_under_the_design()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db,
+            new ShieldingBarrier { Name = "North", Material = "Lead" },
+            new ShieldingBarrier { Name = "South", Material = "Lead" });
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.Barriers.RemoveAt(1);
+        design.Barriers.Add(new ShieldingBarrier { Name = "East", Material = "Lead" });
+        var rows = AuditOfSave(key, design);
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, e => e.Action == AuditTrail.Changed && e.Field == "Barrier South#1" && e.OldValue == "South" && e.NewValue == "removed");
+        Assert.Contains(rows, e => e.Action == AuditTrail.Changed && e.Field == "Barrier East#1" && e.OldValue == null && e.NewValue == "added");
+    }
+
+    [Fact]
+    public void A_barrier_with_a_wall_is_keyed_by_its_wall_id()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db, new ShieldingBarrier { WallId = "wall-a", Name = "North", Material = "Lead", UseFactor = 1 });
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.Barriers[0].Name = "North corridor";
+        design.Barriers[0].UseFactor = 0.25;
+        var rows = AuditOfSave(key, design);
+        Assert.Equal(2, rows.Count);
+        Assert.Contains(rows, e => e.Field == "Barrier wall-a · Name" && e.OldValue == "North" && e.NewValue == "North corridor");
+        Assert.Contains(rows, e => e.Field == "Barrier wall-a · UseFactor" && e.OldValue == "1" && e.NewValue == "0.25");
+    }
+
+    [Fact]
+    public void A_floorplan_change_writes_one_row_without_the_plan_data()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db);
+
+        var design = ShieldingManager.GetDesign(id)!;
+        design.FloorplanData = "{\"Walls\":[{\"Name\":\"plan-data-marker\"}]}";
+        var row = Assert.Single(AuditOfSave(key, design));
+        Assert.Equal("Floorplan", row.Field);
+        Assert.Equal("changed", row.NewValue);
+        Assert.DoesNotContain("plan-data-marker", row.OldValue ?? string.Empty);
+        Assert.DoesNotContain("plan-data-marker", row.NewValue ?? string.Empty);
+
+        Assert.Empty(AuditOfSave(key, ShieldingManager.GetDesign(id)!));
+    }
+
+    [Fact]
+    public void Audit_values_use_a_decimal_point_under_a_comma_decimal_culture()
+    {
+        using var db = NewDatabase();
+        var (id, key) = AddInputDesign(db, new ShieldingBarrier { Name = "North", Material = "Lead", Distance = 2.5 });
+
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            var design = ShieldingManager.GetDesign(id)!;
+            design.WorkloadPerPatient = 3.75;
+            design.Barriers[0].Distance = 3.25;
+            var rows = AuditOfSave(key, design);
+            Assert.Equal(2, rows.Count);
+            Assert.Contains(rows, e => e.Field == "WorkloadPerPatient" && e.OldValue == "2.5" && e.NewValue == "3.75");
+            Assert.Contains(rows, e => e.Field == "Barrier North#1 · Distance" && e.OldValue == "2.5" && e.NewValue == "3.25");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = saved;
+        }
     }
 
     [Fact]

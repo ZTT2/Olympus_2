@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Models](#models) (34 files)
+- [Models](#models) (35 files)
 - [Models/Audit](#modelsaudit) (1 files)
 - [Models/Boards](#modelsboards) (4 files)
 - [Models/Dosimetry](#modelsdosimetry) (3 files)
@@ -50,6 +50,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReferenceModelSeeder.cs](#referencemodelseedercs) | 208 |
 | [ServiceCalls.cs](#servicecallscs) | 137 |
 | [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
+| [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
 | [ShieldingManager.cs](#shieldingmanagercs) | 489 |
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
 | [Sites.cs](#sitescs) | 19 |
@@ -705,11 +706,26 @@ Plain models for a shielding design (`ShieldingDesign`: one design/revision for 
 | `NeedsMoreShielding`, `IsShieldingEnough` | - | bool | Shielding must be added; no shielding required or existing is enough. |
 | `SummaryLine` | - | string | One-line description joining area, d, T, U, P, specified shielding, required and additional text with "  ·  ", or "No parameters entered". |
 
+### ShieldingManager.Audit.cs
+
+`Models/ShieldingManager.Audit.cs` · 137 lines
+
+The audit rows for `UpdateDesign` beyond the core fields: every design input the UPDATE writes and every stored barrier value, recorded under the design (entity "ShieldingDesign"). Barrier rows are replaced on save, so before/after barriers are matched by a label key, never by row ID. Numbers and booleans use the invariant culture (doubles in round-trip format), so the text doesn't depend on the machine's language.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AuditAdded`, `AuditRemoved`, `AuditChanged` (const) | - | string | "added", "removed", "changed". |
+| `DesignInputChanges` | `before`, `after` designs | (Field, Before, After) list | WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, BeamKvp, TubeOutput, Head/BodyProceduresPerWeek, Head/BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck, Outside designer/company/report reference, FloorplanImagePath; plus one `Floorplan` entry (after "changed") when the floorplan text differs, never the plan data. Internal. |
+| `BarrierChanges` | `before`, `after` barrier lists | (Field, Before, After) list | Matches barriers by `BarrierKeys`; one `Barrier <key> · <field>` entry per stored column (WallId excepted: it is the key); `Barrier <key>` with the name and "removed", or null and "added". Internal. |
+| `BarrierKeys` | barriers | (Key, Barrier) list | WallId when set, else `<name>#<n>` (1-based among barriers with the same name; blank name "(unnamed)"); a key that would repeat gets `#<n>` added. Internal. |
+| `BarrierValues` (private) | two barriers | (Field, Before, After) list | The 17 compared barrier fields. |
+| `BarrierName`, `Blank`, `AuditText` (private) | barrier / text / number, int, bool | string | Trimmed name or "(unnamed)"; null as ""; invariant text. |
+
 ### ShieldingManager.cs
 
 `Models/ShieldingManager.cs` · 489 lines
 
-SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`ShieldingBarriers`), including the additive column migrations. Saving a design replaces all its barrier rows. Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ShieldingDesign"). Deleting a design (or all designs of a deleted unit) is refused while it has a signed verification, and removes verifications, floorplan image, underlay and inserted images after the commit. Uses raw `SqliteCommand`s and its own helper functions.
+SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`ShieldingBarriers`), including the additive column migrations. Saving a design replaces all its barrier rows. A partial class: the audit diff of a save is in `ShieldingManager.Audit.cs`. Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ShieldingDesign"). Deleting a design (or all designs of a deleted unit) is refused while it has a signed verification, and removes verifications, floorplan image, underlay and inserted images after the commit. Uses raw `SqliteCommand`s and its own helper functions.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -719,7 +735,7 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `GetDesignCountsByUnit` | - | `Dictionary<int,int>` | Design count per unit. |
 | `GetDesign` | `designId` (int?) | `ShieldingDesign?` | One design with its barriers ordered by id. |
 | `AddDesign` | `design` | int - new id | Edit check; sets created (if null) and modified UTC dates; inserts design and barriers in one transaction; audits "Created" with design label and unit. |
-| `UpdateDesign` | `design` | void | No-op for a null id; edit check; reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count. |
+| `UpdateDesign` | `design` | void | No-op for a null id; edit check; reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
 | `DesignEntity` (const) | - | string | "ShieldingDesign". |
 | `DesignLabel` | `name`, `revision` | string | "Name Rev n" for audit text. |
 | `UnitLabelOrBlank` | `transaction`, `unitId` | string? | Unit label for audit text. |
