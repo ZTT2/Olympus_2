@@ -9,16 +9,16 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 
 | WP | What | Core | State | P3 fold-ins |
 |---|---|---|---|---|
-| WP-00 | Clean gate, the plan and its status file in the repository | yes | branch pushed `claude/wp-00-gate` | - |
+| WP-00 | Clean gate, the plan and its status file in the repository | yes | merged `52cebe9` | - |
 | WP-00t | Triage of the P3 findings | - | not started | - |
 | WP-01a | Lead equivalent: review list, notes and Recalculate for saved designs | yes | not started | - |
 | WP-01b | Lead equivalent: Custom preshielding | yes | not started | - |
 | WP-01c | Verification: a lead specification on a non-lead barrier is converted to the check energy | yes | not started | - |
-| WP-02 | A backup can never be written over the live database | yes | not started | - |
-| WP-14 | Tube-output field: correct the example value | yes | not started | - |
-| WP-36 | TestSessionEditorViewModel.cs: one type per file | yes | not started | - |
-| WP-03a | Audit every shielding design input and barrier value | yes | not started | - |
-| WP-03b | Audit amended shielding verifications | yes | not started | - |
+| WP-02 | A backup can never be written over the live database | yes | merged `a160ce2` | - |
+| WP-14 | Tube-output field: correct the example value | yes | merged `fb5d813` | - |
+| WP-36 | TestSessionEditorViewModel.cs: one type per file | yes | merged `03ac52f` | - |
+| WP-03a | Audit every shielding design input and barrier value | yes | merged `46a1c31` | - |
+| WP-03b | Audit amended shielding verifications | yes | merged `3cc2ee9` | - |
 | WP-03c | Key images of a signed test | yes | not started | - |
 | WP-03d | Audit completeness: cascades, restore, missing fields, accounts, dose reports | yes | not started | - |
 | WP-03e | Approved designs are locked; a signed verification keeps its plan | yes | not started | - |
@@ -83,7 +83,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-63 | One set of small text helpers | - | not started | - |
 | WP-64 | Suite model and designer: shared pieces | - | not started | - |
 | WP-65 | View-model bases and shared view pieces | - | not started | - |
-| WP-40 | Shared test support | yes | not started | - |
+| WP-40 | Shared test support | yes | merged `e2ebe52` | - |
 | WP-41 | Tests free of clock, platform and machine state | - | not started | - |
 | WP-42 | Tests that cannot fail or assert the wrong thing | - | not started | - |
 | WP-50 | P3 sweep, by review slice, from the WP-00t triage table | - | not started | - |
@@ -103,11 +103,11 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A02-32 | P2 | WP-10d | open |
 | A04-11 | P2 | WP-23 | open |
 | A04-12 | P2 | WP-34b | open |
-| A04-17 | P2 | WP-03b | open |
+| A04-17 | P2 | WP-03b | fixed in `3cc2ee9` |
 | A04-23 | P2 | WP-03c | open |
 | A04-24 | P2 | - | closed: refuted by the review's verification |
 | A05-01 | P2 | WP-04 | open |
-| A05-02 | P2 | WP-03a | open |
+| A05-02 | P2 | WP-03a | fixed in `46a1c31` |
 | A06-01 | P2 | WP-26 | open |
 | A06-03 | P2 | WP-34a | open |
 | A07-01 | P2 | WP-21a | open |
@@ -117,7 +117,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A09-01 | P2 | WP-09a | open |
 | A09-02 | P2 | WP-12 | open |
 | A09-03 | P2 | WP-12 | open |
-| A14-01 | P2 | WP-02 | open |
+| A14-01 | P2 | WP-02 | fixed in `a160ce2` |
 | A14-12 | P2 | WP-08 | open |
 | A14-15 | P2 | WP-07m | open |
 | A14-17 | P2 | WP-08 | open |
@@ -154,7 +154,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A20-03 | P2 | WP-05 | open |
 | A20-04 | P2 | WP-21b | open |
 | A20-05 | P2 | WP-21c | open |
-| A20-06 | P2 | WP-36 | open |
+| A20-06 | P2 | WP-36 | fixed in `03ac52f` |
 | A21-01 | P2 | WP-22c | open |
 | A21-02 | P2 | WP-26 | open |
 | A21-03 | P2 | WP-04 | closed: refuted as an access bug; hardening in WP-04 |
@@ -206,9 +206,9 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | T03-01 | P2 | WP-41 | open |
 | T03-02 | P2 | WP-42 | open |
 | T03-04 | P2 | WP-41 | open |
-| T05-04 | P2 | WP-40 | open |
+| T05-04 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
 | T07-01 | P2 | WP-42 | open |
-| T08-01 | P2 | WP-40 | open |
+| T08-01 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
 | T08-02 | P2 | WP-41 | open |
 | M03-1 | audit | WP-03d | open |
 | M03-2 | audit | WP-03e | open |
@@ -224,7 +224,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | M05-2 | audit | WP-16 | open |
 | M07-1 | P1 | WP-01c | open |
 | M07-2 | audit | WP-01c | open |
-| M07-3 | audit | WP-14 | open |
+| M07-3 | audit | WP-14 | fixed in `fb5d813` |
 | M08-1 | audit | WP-11c | open |
 | M08-2 | audit | WP-11c | open |
 | M08-3 | audit | WP-11c | open |
@@ -242,8 +242,15 @@ None yet.
 
 ## Lists handed over by WP reports
 
-None yet.
+- All seven work packages below were merged into `master` on 25 November 2026 as one fast-forward (tip `3cc2ee9`, version 2.10.5). Last full check, on WP-03b: 7,476 passed, 0 failed, 5 skipped, 0 warnings.
+- WP-02: second-model review found nothing serious; three points applied (the `-journal` file of a partial backup is cleaned up, the move into place is tried three times, the partial name is 8 hex characters). Not covered: Windows short (8.3) names, `subst` drives and hard links to the live file are not recognised by the path check; the `-wal`/`-shm` check covers the database that is open.
+- WP-36: the using lines were pruned in five of the eight new files; `TestEntryViewModel.cs`, `TestInputViewModel.cs` and `ReadingViewModel.cs` keep the full list.
+- WP-40: `AdminDatabaseTests` covers 23 classes, not the 46 the plan expected (the others differ in their set-up). The Fact-to-Theory conversions and the simulation report writer are not done. Copies left in place on purpose: `IdleTimer`, the `FakeTimer` of `TestSessionEditorPagesTests`, the two `[CallerFilePath]` repository walks.
+- WP-03a: audit key of a barrier is its WallId, else `<Name>#<n>`. Renaming a barrier with no WallId shows as "removed" plus "added".
+- WP-03b: an old point with no stored key is read as `legacy-<row id>`; the next save stores that key. Dates are audited as dates only (a change of the time of day alone writes no row).
 
 ## Later (out-of-scope findings from WP reports)
 
-None yet.
+- The shielding design editor shows numbers with three decimals and parses them back on save, and the verification editor does the same with four: an untouched record can be stored rounded, and the new audit rows of WP-03a and WP-03b now show that as a change. Fix planned in WP-17 (A17-07, A19-09).
+- The older verification audit rows (`SourceActivity`, `Background`, …) use four decimals; the new rows use the full value. A change below 0.0001 in those older rows is not logged.
+- The three merged worktrees and branches (`wp-00` … `wp-03b` under `.claude/worktrees/`) can be removed.
