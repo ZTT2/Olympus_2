@@ -108,6 +108,9 @@ public static partial class DemoDataService
     /// </summary>
     public static DemoDataResult Add(DateTime? today = null, int seed = 20261106, bool includeImages = true)
     {
+        // Demo data uses the built-in radionuclide table explicitly: it must not fail on (or carry) an installation's
+        // radionuclide-data.json, blocked or not (A14-22).
+        using var builtInTable = RadionuclideDataService.UseBuiltInTable();
         ClientAccess.EnsureCanEdit();
         var now = (today ?? DateTime.Today).Date;
         var sites = EquipmentManager.GetSites();

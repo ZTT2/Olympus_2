@@ -5,13 +5,15 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
              x:Class="Olympus_2.Views.ShieldingLeadEquivalentReviewView"
              x:DataType="vm:ShieldingLeadEquivalentReviewViewModel"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <!-- The lead-equivalent review list (a viewer: Close only). Barriers first, possibly under-shielded at the top; then
          the designs Recalculate can correct (drafts only); then the verifications whose snapshot is a lead equivalent the correction changes;
-         then the Complete and Signed verifications with a lead specification on a non-lead barrier (D123), wrong passes first, read-only. -->
+         then the Complete and Signed verifications with a lead specification on a non-lead barrier (D123), wrong passes first, read-only;
+         then the Approved NM designs and Complete or Signed check-source verifications using a nuclide the radionuclide data file now changes (A14-22), read-only. -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Lead-equivalent review"
@@ -174,6 +176,33 @@
                                             </StackPanel>
                                         </WrapPanel>
                                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NewReason}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasRadionuclideData}">
+                    <TextBlock Classes="SectionLabel" Text="{x:Static services:RadionuclideDataReview.Reason}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="radionuclide-data.json is now read in full, so these nuclides' values change. Approved nuclear medicine designs and completed or signed verifications that use them keep their stored values; review them and amend through the normal edit." />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding RadionuclideData}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RadionuclideDataReviewRow">
+                                <Border Classes="Callout">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="RowTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <StackPanel Classes="DetailField">
+                                            <TextBlock Classes="Hint" Text="Values from the file" />
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding ChangesText}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

@@ -98,9 +98,9 @@ public static class DicomSeriesLoader
         {
             ct.ThrowIfCancellationRequested();
             if (Directory.Exists(path))
-                files.AddRange(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories));
+                files.AddRange(DicomFolderWalker.Files(path, skipped, ct));
             else if (File.Exists(path) && string.Equals(Path.GetFileName(path), "DICOMDIR", StringComparison.OrdinalIgnoreCase))
-                files.AddRange(Directory.EnumerateFiles(Path.GetDirectoryName(Path.GetFullPath(path))!, "*", SearchOption.AllDirectories));
+                files.AddRange(DicomFolderWalker.Files(Path.GetDirectoryName(Path.GetFullPath(path))!, skipped, ct));
             else if (File.Exists(path) && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 var temp = Path.Combine(Path.GetTempPath(), "Olympus", "ViewerImport", Guid.NewGuid().ToString("N"));
@@ -109,7 +109,7 @@ public static class DicomSeriesLoader
                 try
                 {
                     ZipFile.ExtractToDirectory(path, temp);
-                    files.AddRange(Directory.EnumerateFiles(temp, "*", SearchOption.AllDirectories));
+                    files.AddRange(DicomFolderWalker.Files(temp, skipped, ct));
                 }
                 catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
                 {

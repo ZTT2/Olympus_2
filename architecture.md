@@ -311,7 +311,12 @@ was not written (D66).
 * **Shielding constants** live in `shielding-constants.json` (template written when missing).
 * **Radionuclide data** is built in (`Data/RadionuclideTable.cs`, every value cited) and can be
   overridden or extended per value in `radionuclide-data.json`; file values are marked user-entered
-  wherever they are shown. A missing value is reported, never guessed (D19).
+  wherever they are shown. A missing value is reported, never guessed (D19). The file is read tolerantly
+  (A14-22, like `phantom-materials.json`): names ignore case, comments and trailing commas are allowed, a bad
+  entry is reported and skipped, unknown members are reported. A file that cannot be parsed at all blocks
+  every calculation that uses radionuclide data (NM shielding, NM design reports and saves, check-source
+  verification and planning) until it is fixed or removed and reloaded (Settings › About › Reload, or a
+  restart); demo data uses the built-in table explicitly. Its problems show on the NM screens and in Settings › About.
 * **Themes** are JSON files in `Themes/`.
 * The **practice brand** is in the database (table `PracticeBrand`), not a JSON setting, because it is shared,
   administrator-only, audited and must travel with backups. Its logo is `Assets/Practice/logo-<timestamp>.png`.

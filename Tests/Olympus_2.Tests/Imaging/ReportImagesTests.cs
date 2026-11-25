@@ -109,6 +109,44 @@ public class ReportImagesTests
     }
 
     [AvaloniaFact]
+    public async Task A_series_that_cannot_be_scanned_marks_only_its_own_images_missing()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = Session(unit);
+        var bad = await UnitImagesTests.SaveCt(unit.id!.Value, "Bad scan", sessionId: session.Id);
+        var good = await UnitImagesTests.SaveCt(unit.id!.Value, "Good scan", sessionId: session.Id);
+        MarkKey(bad.Id, 1);
+        MarkKey(good.Id, 2);
+        var badFolder = ImageSeriesManager.FullFolder(bad);
+
+        var images = await ReportImages.ForSessionAsync(session.Id!.Value, TestContext.Current.CancellationToken,
+            (paths, progress, ct, budget) => paths[0] == badFolder
+                ? throw new InvalidDataException("corrupt")
+                : Olympus_2.Services.Dicom.DicomSeriesLoader.ScanAsync(paths, progress, ct, budget));
+
+        Assert.Equal(2, images.Count);
+        var missing = Assert.Single(images, i => i.Png.Length == 0);
+        Assert.Equal("Image file missing: Bad scan slice 2", missing.Caption);
+        var printed = Assert.Single(images, i => i.Png.Length > 0);
+        Assert.Equal(PngSignature, printed.Png.Take(4));
+        Assert.Contains("Good scan", printed.Caption);
+    }
+
+    [AvaloniaFact]
+    public async Task A_cancelled_scan_still_cancels_the_report_images()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = Session(unit);
+        var s = await UnitImagesTests.SaveCt(unit.id!.Value, sessionId: session.Id);
+        MarkKey(s.Id, 1);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => ReportImages.ForSessionAsync(session.Id!.Value,
+            TestContext.Current.CancellationToken, (_, _, _, _) => throw new OperationCanceledException()));
+    }
+
+    [AvaloniaFact]
     public async Task No_key_images_no_section()
     {
         using var db = TestDatabase.Create();

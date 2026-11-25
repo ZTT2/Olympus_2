@@ -322,6 +322,41 @@ public class TextBoxTests
 public class ImageServiceTests
 {
     [AvaloniaFact]
+    public void Saving_over_an_existing_file_replaces_it_and_leaves_no_temp_file()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-savepng-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var first = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(20, 10));
+            using var second = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(40, 30));
+            ImageService.SavePng(first, folder, "pic");
+            ImageService.SavePng(second, folder, "pic");
+
+            var file = Assert.Single(Directory.GetFiles(folder));
+            Assert.Equal("pic.png", Path.GetFileName(file));
+            using var loaded = new Avalonia.Media.Imaging.Bitmap(file);
+            Assert.Equal(new PixelSize(40, 30), loaded.PixelSize);
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    [AvaloniaFact]
+    public void A_failed_save_throws_and_leaves_no_temp_file()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-savepng-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "pic.png"));   // a folder where the file should go: the move fails
+            using var bmp = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(20, 10));
+
+            Assert.ThrowsAny<Exception>(() => ImageService.SavePng(bmp, folder, "pic"));
+
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    [AvaloniaFact]
     public void Saves_png_assets_with_portable_paths_and_loads_them_back()
     {
         var m = new FloorplanModel();

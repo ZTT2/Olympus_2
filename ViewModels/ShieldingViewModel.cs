@@ -427,6 +427,7 @@ public partial class ShieldingViewModel : PageViewModel
     private void UpdateSelectedDesign()
     {
         DesignSelected = SelectedDesign != null;
+        RefreshRadionuclideDataNotice();
         LoadDesignDetail();
         RefreshVerifications(SelectedDesign?.DesignID);
     }

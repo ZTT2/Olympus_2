@@ -45,6 +45,9 @@ public static class NmShieldingCalculator
     {
         BarrierResult Fail(string problem) => new(null, null, null, null, 0, problem, problem);
 
+        // A radionuclide-data.json that can't be parsed at all blocks every NM calculation until it is fixed or removed (A14-22, Q13).
+        if (RadionuclideDataService.BlockedMessage is { } blocked)
+            return Fail(blocked);
         if (i.Sources is not { Count: > 0 })
             return Fail("Place a nuclear medicine source location on the floorplan");
         if (i.Occupancy is not > 0)

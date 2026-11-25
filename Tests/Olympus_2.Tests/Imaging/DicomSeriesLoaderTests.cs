@@ -100,4 +100,47 @@ public class DicomSeriesLoaderTests
         var s = Assert.Single(r.Series);
         Assert.Equal(5, s.FrameCount);
     }
+
+    [Fact]
+    public void Walker_skips_a_folder_that_throws_and_keeps_the_rest()
+    {
+        var tree = new Dictionary<string, string[]>
+        {
+            ["root"] = new[] { "root/a", "root/locked", "root/b" },
+            ["root/a"] = new[] { "root/a/1" },
+            ["root/b"] = new[] { "root/b/1" },
+        };
+        var skipped = new List<SkippedFile>();
+        var files = DicomFolderWalker.Files("root", skipped, CancellationToken.None,
+            f => f == "root/locked" ? throw new UnauthorizedAccessException("denied")
+                : f == "root" ? new[] { "root/x.dcm" } : new[] { f + "/f.dcm" },
+            f => f == "root/locked" ? throw new UnauthorizedAccessException("denied") : tree.GetValueOrDefault(f, Array.Empty<string>()));
+
+        Assert.Equal(new[] { "root/x.dcm", "root/a/f.dcm", "root/a/1/f.dcm", "root/b/f.dcm", "root/b/1/f.dcm" }, files);
+        var s = Assert.Single(skipped);
+        Assert.Equal("root/locked", s.Path);
+        Assert.StartsWith(DicomFolderWalker.FolderUnreadable, s.Reason);
+    }
+
+    [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task Unreadable_subfolder_is_listed_as_skipped_and_the_rest_imports()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Removing read permission with a Unix file mode does not apply on Windows.");
+        using var t = new TempFolder();
+        SyntheticDicom.WriteCtSeries(Path.Combine(t.Path, "good"), 3);
+        var locked = Path.Combine(t.Path, "locked");
+        Directory.CreateDirectory(locked);
+        var mode = File.GetUnixFileMode(locked);
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+        try
+        {
+            Assert.SkipWhen(Environment.UserName == "root", "root can read any folder.");
+            var r = await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, CancellationToken.None);
+            Assert.Single(r.Series);
+            var s = Assert.Single(r.Skipped);
+            Assert.Equal(locked, s.Path);
+        }
+        finally { File.SetUnixFileMode(locked, mode); }
+    }
 }

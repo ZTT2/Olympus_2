@@ -932,6 +932,14 @@
                         <!-- ============ Nuclear medicine (TG-108) ============ -->
                         <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNmMethod}">
                             <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
+                            <!-- radionuclide-data.json: the block, the nuclides it now changes and its problems (A14-22). -->
+                            <Border Classes="Callout Warning" IsVisible="{Binding HasRadionuclideDataNotice}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                               Text="{Binding RadionuclideDataNotice}" />
+                                </Grid>
+                            </Border>
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="The workload is entered on each source location on the Floorplan tab: nuclide, activity per patient, patients per week, the delay before arriving and the time spent there. Every barrier adds up all its source locations, each through its own nuclide's transmission curve. Design goals are in mSv/week." />
                             <CheckBox IsEnabled="{Binding IsEditable}" IsChecked="{Binding MethodInputs.NmHourlyCheck}"

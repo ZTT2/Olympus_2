@@ -64,6 +64,10 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(HasMessage), nameof(ShowContent))]
     private string? _message;
 
+    /// <summary>Set when the file could not be opened in another application: the message offers Show in folder.</summary>
+    [ObservableProperty]
+    private bool _canShowInFolder;
+
     public bool HasMessage => !string.IsNullOrWhiteSpace(Message);
     public bool ShowContent => !IsLoading && !HasMessage;
 
@@ -269,9 +273,16 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private async Task OpenExternally(Control? anchor)
     {
-        if (!await LauncherService.OpenFileAsync(anchor, FilePath))
-            Message ??= "The file could not be opened in its default application.";
+        var result = await LauncherService.OpenFileAsync(anchor, FilePath);
+        if (result == OpenFileResult.Opened) return;
+        CanShowInFolder = true;
+        Message ??= result == OpenFileResult.NotAllowed
+            ? "Olympus does not open this type of file. Use Show in folder to find it."
+            : "The file could not be opened in its default application.";
     }
+
+    [RelayCommand]
+    private async Task ShowInFolder(Control? anchor) => await LauncherService.ShowInFolderAsync(anchor, FilePath);
 
     [RelayCommand]
     private void Close() => _dialog.Close(this);

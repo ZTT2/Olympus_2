@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -338,15 +339,7 @@ public partial class ResourceEditorViewModel : ViewModelBase
         {
             Title = "Choose a resource file",
             AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType("Documents")
-                {
-                    Patterns = new[] { "*.pdf", "*.doc", "*.docx", "*.xls", "*.xlsx", "*.ppt", "*.pptx", "*.txt", "*.md", "*.csv", "*.rtf" }
-                },
-                FilePickerFileTypes.ImageAll,
-                FilePickerFileTypes.All
-            }
+            FileTypeFilter = AttachableFileTypes.PickerFilter()
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
             UseFile(path);

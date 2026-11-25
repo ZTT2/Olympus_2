@@ -127,8 +127,16 @@ public partial class SiteEditorViewModel : ViewModelBase
         if (!IsNew) site.CurrentTestStatus = _testStatus;
 
         if (Photo != null && _photoChanged)
-            site.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Sites, $"{site.Name}_{site.State}")
-                             ?? site.PhotoPath;
+        {
+            // A photo that can't be saved keeps the old one and stops the save, so the user knows.
+            var photoFailure = Attempt(() => site.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Sites, $"{site.Name}_{site.State}"),
+                "Could not save the site photo.");
+            if (photoFailure is not null)
+            {
+                ValidationMessage = photoFailure;
+                return;
+            }
+        }
 
         ValidationMessage = Attempt(() =>
         {

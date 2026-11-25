@@ -31,7 +31,12 @@ public static class ReportImages
     private sealed record Wanted(ImageSeries Series, string Folder, IReadOnlyList<ImageSeriesFile> Files,
         IReadOnlyList<(SavedAnnotation Key, IReadOnlyList<Annotation> Shapes)> Keys);
 
-    public static async Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct)
+    public static Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct) =>
+        ForSessionAsync(sessionId, ct, DicomSeriesLoader.ScanAsync);
+
+    /// <summary>The report images with the folder scan injected (tests make the scan of one series fail).</summary>
+    internal static async Task<IReadOnlyList<ReportImage>> ForSessionAsync(int sessionId, CancellationToken ct,
+        Func<IReadOnlyList<string>, IProgress<int>?, CancellationToken, long, Task<SeriesScanResult>> scanFolder)
     {
         var wanted = new List<Wanted>();
         // Oldest series first, so the report reads in acquisition order.
@@ -49,11 +54,19 @@ public static class ReportImages
         var images = new List<ReportImage>();
         foreach (var w in wanted)
         {
+            // One series that can't be scanned marks only its own images missing; the other series still print.
             ImportedSeries? series = null;
             if (Directory.Exists(w.Folder))
             {
-                var scan = await DicomSeriesLoader.ScanAsync(new[] { w.Folder }, null, ct).ConfigureAwait(false);
-                series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+                try
+                {
+                    var scan = await scanFolder(new[] { w.Folder }, null, ct, 0).ConfigureAwait(false);
+                    series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    LogService.Warn($"Report images: series {w.Series.Uid} could not be scanned.", e);
+                }
             }
             // A missing file must not shift later key images onto other images (D115).
             var map = SavedSliceMap.Build(w.Files, series);
@@ -66,7 +79,15 @@ public static class ReportImages
                     continue;
                 }
                 var slice = series;
-                var image = await Task.Run(() => Render(w.Series, slice, index, key, shapes), ct).ConfigureAwait(false);
+                ReportImage? image = null;
+                try
+                {
+                    image = await Task.Run(() => Render(w.Series, slice, index, key, shapes), ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    LogService.Warn($"Report image of series {w.Series.Uid}, slice {key.SliceIndex + 1} could not be rendered.", e);
+                }
                 images.Add(image ?? Missing(w.Series, key.SliceIndex));
             }
         }

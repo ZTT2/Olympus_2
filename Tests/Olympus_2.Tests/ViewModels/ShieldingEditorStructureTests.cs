@@ -418,4 +418,32 @@ public class ShieldingEditorStructureTests
         using var underlay = ImageService.TryLoad(plan.UnderlayPath);
         Assert.Equal(vm.UnderlayImage!.PixelSize, underlay!.PixelSize);
     }
+
+    [AvaloniaFact]
+    public async Task A_failed_underlay_save_keeps_the_old_path_and_the_changed_flag()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        TestEnvironment.UseInvariantNumbers();
+        GlobalConfig.currentUser = new User { FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
+        var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, site, unit, null, new DialogManager());
+        vm.Name = "Blocked";
+        Assert.True(await vm.DrawingImport.LoadPdfDrawingAsync(PdfImportAndScaleTests.MakePdf((612, 792))));
+        var name = $"blocked_{Guid.NewGuid():N}";
+        var oldPath = $"Shielding/{name}.png";
+        vm.Floorplan.UnderlayPath = oldPath;
+        var blocker = Path.Combine(GlobalConfig.assetPath_Shielding, name + ".png");
+        Directory.CreateDirectory(blocker);   // a folder where the underlay file should go: the save fails
+        try
+        {
+            vm.SaveCommand.Execute(null);
+
+            Assert.Equal(oldPath, vm.Floorplan.UnderlayPath);
+            Assert.True(vm.UnderlayChanged);
+            Assert.False(string.IsNullOrWhiteSpace(vm.ValidationMessage));
+            Assert.Empty(ShieldingManager.GetDesignsForUnit(unit.id));
+            Assert.Empty(Directory.GetFiles(GlobalConfig.assetPath_Shielding, name + "*.tmp"));
+        }
+        finally { Directory.Delete(blocker, true); }
+    }
 }

@@ -197,7 +197,7 @@
                                 <TextBlock Classes="PanelTitle" Text="About Olympus" />
                             </Border>
                             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                                     <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Version" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding Version}" />
@@ -207,7 +207,30 @@
                                     <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
                                     <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Display settings" />
                                     <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SettingsFile}" />
+                                    <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Radionuclide data" />
+                                    <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding RadionuclideDataFile}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RadionuclideDataStatus}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Top"
+                                                ToolTip.Tip="Read radionuclide-data.json again (after fixing or removing it)"
+                                                Command="{Binding ReloadRadionuclideDataCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="RefreshCw" />
+                                                <TextBlock Text="Reload" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </Grid>
+                                <!-- radionuclide-data.json notice (A14-22): the block, the nuclides it now changes, its problems. -->
+                                <Border Classes="Callout Warning" IsVisible="{Binding HasRadionuclideDataNotice}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                                   Text="{Binding RadionuclideDataNotice}" />
+                                    </Grid>
+                                </Border>
                                 <Button Classes="Outline" HorizontalAlignment="Left"
                                         Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
                                     <StackPanel Classes="ButtonContent">

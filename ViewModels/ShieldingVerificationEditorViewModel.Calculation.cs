@@ -148,6 +148,7 @@ public partial class ShieldingVerificationEditorViewModel
             problems.Add($"The meter's calibration expired on {meterDue:d}.");
         if (IsCheckSourceMethod && _v.SourceCalibrationDue is { } sourceDue && TestInstrument.StateOf(sourceDue, day) == CalibrationState.Expired)
             problems.Add($"The check source's certificate or leak test was due on {sourceDue:d}.");
+        if (IsCheckSourceMethod && RadionuclideDataService.BlockedMessage is { } blocked) problems.Add(blocked);
         InstrumentWarning = problems.Count == 0 ? null : string.Join(" ", problems) + " The verification can be saved as a draft but not completed.";
     }
 

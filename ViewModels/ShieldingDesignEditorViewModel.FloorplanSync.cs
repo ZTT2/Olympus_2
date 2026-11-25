@@ -146,25 +146,35 @@ public partial class ShieldingDesignEditorViewModel
         }
     }
 
-    /// <summary>Writes the underlay and the floorplan image to Assets/Shielding and records their paths.</summary>
-    private void SaveFloorplanFiles()
+    /// <summary>
+    /// Writes the underlay and the floorplan image to Assets/Shielding and records their paths. Null when it worked,
+    /// otherwise the message to show: a failed underlay save keeps the old path and leaves the "underlay changed"
+    /// flag set, so the next save tries again.
+    /// </summary>
+    private string? SaveFloorplanFiles()
     {
         if (_underlayChanged)
         {
-            Floorplan.UnderlayPath = UnderlayImage is null
+            var failure = Attempt(() => Floorplan.UnderlayPath = UnderlayImage is null
                 ? null
-                : ImageService.SavePng(UnderlayImage, GlobalConfig.assetPath_Shielding,
-                    ReuseName(Floorplan.UnderlayPath, "underlay"));
+                : ImageService.SavePng(UnderlayImage, GlobalConfig.assetPath_Shielding, ReuseName(Floorplan.UnderlayPath, "underlay")),
+                "Could not save the floorplan underlay image.");
+            if (failure is not null) return failure;
             _underlayChanged = false;
         }
 
         RefreshPreview();
-        _design.FloorplanImagePath = FloorplanPreview is null
-            ? null
-            : ImageService.SavePng(FloorplanPreview, GlobalConfig.assetPath_Shielding,
-                ReuseName(_design.FloorplanImagePath, "floorplan")) ?? _design.FloorplanImagePath;
+        if (FloorplanPreview is null) _design.FloorplanImagePath = null;
+        else
+        {
+            var failure = Attempt(() => _design.FloorplanImagePath = ImageService.SavePng(FloorplanPreview,
+                GlobalConfig.assetPath_Shielding, ReuseName(_design.FloorplanImagePath, "floorplan")),
+                "Could not save the floorplan image.");
+            if (failure is not null) return failure;
+        }
 
         _design.FloorplanData = Floorplan.IsEmpty && Floorplan.UnderlayPath is null ? null : Floorplan.ToJson();
+        return null;
     }
 
     /// <summary>Keeps an existing file name so re-saving overwrites it instead of piling up copies.</summary>

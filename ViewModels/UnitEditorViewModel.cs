@@ -319,9 +319,16 @@ public partial class UnitEditorViewModel : ViewModelBase
         string? newPhoto = null;
         if (Photo != null && (IsNew || _photoChanged))
         {
-            newPhoto = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units,
-                $"{unit.SiteID}_{unit.SerialNumber}_{Guid.NewGuid().ToString("N")[..8]}");
-            if (newPhoto is not null) unit.PhotoPath = newPhoto;
+            string? saved = null;
+            var photoFailure = Attempt(() => saved = ImageService.SavePng(Photo, GlobalConfig.assetPath_Units,
+                $"{unit.SiteID}_{unit.SerialNumber}_{Guid.NewGuid().ToString("N")[..8]}"), "Could not save the unit photo.");
+            if (photoFailure is not null)
+            {
+                ValidationMessage = photoFailure;
+                return;
+            }
+            newPhoto = saved;
+            unit.PhotoPath = newPhoto;
         }
 
         var duplicate = false;

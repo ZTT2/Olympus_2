@@ -81,6 +81,8 @@ public static partial class ShieldingReportService
     public static void Generate(ShieldingReportData data, Stream output)
     {
         Configure();
+        if (data.Design.IsNm && RadionuclideDataService.BlockedMessage is { } blocked)
+            throw new InvalidOperationException(blocked);
         var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b, data.Floorplan)).ToList();
         var corrections = CorrectionNotes(data.Design, DateTime.Today);
 
@@ -108,6 +110,8 @@ public static partial class ShieldingReportService
                     col.Item().Element(c => ResultsTable(c, lines, data.Design, corrections));
                     if (data.Design.IsNm && data.Floorplan is { Sources.Count: > 0 } nmPlan)
                         col.Item().Element(c => NmSourcesTable(c, nmPlan));
+                    if (RadionuclideDataNote(data) is { } dataNote)
+                        col.Item().Text(dataNote).FontSize(7.5f).FontColor(Warn);
                     col.Item().Element(c => FloorplanSection(c, data));
                     if (data.Floorplan is { Zones.Count: > 0 } fp)
                         col.Item().Element(c => ZonesTable(c, fp));

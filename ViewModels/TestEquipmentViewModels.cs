@@ -341,6 +341,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
             var reference = ActivityReferenceDate?.Date;
             var probe = new TestInstrument { Nuclide = Nuclide, Activity = activity, ActivityUnit = ActivityUnit, ActivityReferenceDate = reference };
             if (reference is null) return "Enter the reference date to correct for decay.";
+            if (RadionuclideDataService.BlockedMessage is { } blocked) return blocked;
             if (RadionuclideDataService.Get(Nuclide) is null)
                 return string.IsNullOrWhiteSpace(Nuclide) ? "Choose the nuclide to correct for decay." : $"There is no half-life for {Nuclide}.";
             var now = probe.ActivityOn(Today)!.Value;

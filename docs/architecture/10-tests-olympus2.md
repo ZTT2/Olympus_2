@@ -1543,6 +1543,14 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | `Loaded_text_boxes_are_not_resized_until_edited` | loaded box | Height 2.5 (AutoFit off) |
 | `Symbols_are_never_auto_fitted` | desk symbol | Height 0.75 |
 | `ImageServiceTests.Saves_png_assets_with_portable_paths_and_loads_them_back` | render 300x200, `SavePng` to shielding assets as `test_<guid>` | stored path `Shielding/<name>.png`; load gives 300x200 bitmap (file left in temp assets folder) |
+| `ImageServiceTests.Saving_over_an_existing_file_replaces_it_and_leaves_no_temp_file` | `SavePng` twice to one name (20x10 then 40x30) in a temp folder | one file `pic.png`, 40x30 |
+| `ImageServiceTests.A_failed_save_throws_and_leaves_no_temp_file` | a folder where `pic.png` should go | `SavePng` throws; folder holds no files |
+| `ShieldingEditorStructureTests.A_failed_underlay_save_keeps_the_old_path_and_the_changed_flag` | underlay target blocked by a folder; Save | message shown, `Floorplan.UnderlayPath` unchanged, `UnderlayChanged` true, no design saved, no temp file |
+| `ReportImagesTests.A_series_that_cannot_be_scanned_marks_only_its_own_images_missing` | two series, scan of one throws | its image is the "Image file missing" placeholder, the other renders |
+| `ReportImagesTests.A_cancelled_scan_still_cancels_the_report_images` | scan throws `OperationCanceledException` | the report images call is cancelled |
+| `DicomSeriesLoaderTests.Walker_skips_a_folder_that_throws_and_keeps_the_rest` | injected folder reads, one throws `UnauthorizedAccessException` | other files listed in order, one skipped entry with the path |
+| `DicomSeriesLoaderTests.Unreadable_subfolder_is_listed_as_skipped_and_the_rest_imports` | subfolder with mode 000 (skipped on Windows and as root) | series imports, one skipped entry |
+| `AttachableFileTypesTests.*` | the list, the picker filter, `OpenFileAsync` with an injected launch | list pinned; exe, bat, lnk, html, svg, docm not allowed and not launched; pdf, heic, dcm launched; missing file or failed launch is Failed |
 | `Missing_images_load_as_null` | null; missing path | null |
 | `Png_conversion_handles_null` | `ExportService.ToPng(null)` | null |
 

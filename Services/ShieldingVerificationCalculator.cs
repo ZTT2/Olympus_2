@@ -133,7 +133,7 @@ public static class ShieldingVerificationCalculator
         }
 
         if (RadionuclideDataService.Get(v.SourceNuclide) is { } nuclide) return VerificationEnergy.ForNuclide(nuclide);
-        problem = $"There is no data for {v.SourceNuclide}.";
+        problem = RadionuclideDataService.BlockedMessage ?? $"There is no data for {v.SourceNuclide}.";
         return null;
     }
 

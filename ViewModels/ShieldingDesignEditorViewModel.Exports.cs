@@ -151,6 +151,12 @@ public partial class ShieldingDesignEditorViewModel
     private void Save()
     {
         if (IsReadOnly) return;
+        // Refused before anything is copied into the design: the stored NM results stay as they were (A14-22).
+        if (IsNmMethod && RadionuclideDataService.BlockedMessage is { } blocked)
+        {
+            ValidationMessage = blocked;
+            return;
+        }
 
         var error = Validate(out var revision, out var patients, out var workload);
         if (error is not null)
@@ -185,7 +191,11 @@ public partial class ShieldingDesignEditorViewModel
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
 
-        SaveFloorplanFiles();
+        if (SaveFloorplanFiles() is { } fileError)
+        {
+            ValidationMessage = fileError;
+            return;
+        }
 
         ValidationMessage = Attempt(() =>
         {

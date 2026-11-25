@@ -44,7 +44,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DicomViewerViewModel.Presets.cs](#dicomviewerviewmodelpresetscs) | 115 |
 | [DicomViewerViewModel.Saved.cs](#dicomviewerviewmodelsavedcs) | 378 |
 | [DicomViewerViewModel.Sync.cs](#dicomviewerviewmodelsynccs) | 237 |
-| [DocumentViewerViewModel.cs](#documentviewerviewmodelcs) | 301 |
+| [DocumentViewerViewModel.cs](#documentviewerviewmodelcs) | 312 |
 | [DosimetryViewModels.cs](#dosimetryviewmodelscs) | 474 |
 | [DrawingImportViewModel.cs](#drawingimportviewmodelcs) | 182 |
 | [EquipmentManagerViewModel.cs](#equipmentmanagerviewmodelcs) | 554 |
@@ -158,7 +158,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ViewerPaneViewModel.Slider.cs](#viewerpaneviewmodelslidercs) | 23 |
 | [ViewerRibbonLayout.cs](#viewerribbonlayoutcs) | 99 |
 | [ViewerShortcuts.cs](#viewershortcutscs) | 63 |
-| [ViewModelBase.cs](#viewmodelbasecs) | 100 |
+| [ViewModelBase.cs](#viewmodelbasecs) | 107 |
 | [WalkthroughEntryViewModel.cs](#walkthroughentryviewmodelcs) | 273 |
 | [WalkthroughStepDisplay.cs](#walkthroughstepdisplaycs) | 104 |
 | [WeakThemeSubscription.cs](#weakthemesubscriptioncs) | 33 |
@@ -720,7 +720,7 @@ Pane layouts (1, 2, 4), cross-pane synchronisation of slice, window, pan and zoo
 
 ### DocumentViewerViewModel.cs
 
-`ViewModels/DocumentViewerViewModel.cs` · 301 lines
+`ViewModels/DocumentViewerViewModel.cs` · 312 lines
 
 Dialog view model that shows a resource or report file: PDF (one page at a time, rendered off the UI thread by `PdfRenderer`), Word (.docx via `DocxReader`), image, plain text (cut off at 2 MB), or a message for unsupported types with "Open in app". It may own a temporary file (a generated report preview) and deletes it on dispose. Implements IDisposable; the dialog's creator disposes it. A render version number discards stale page renders.
 
@@ -739,7 +739,8 @@ Dialog view model that shows a resource or report file: PDF (one page at a time,
 | `RenderPdfPage` | - | Task | Renders the current page on the pool, drops the result if a newer page was requested or the VM was disposed, swaps `Picture` and disposes the old bitmap; errors become a message. |
 | `ToBitmap` (internal static) | `page` (RenderedPage) | Bitmap | Opaque BGRA bitmap from the page bytes through a pinned handle (also used by `DrawingImportViewModel`). |
 | `ReadText` (internal static) | `path` (string) | (string Text, bool Truncated) | Reads up to 2 MB as UTF-8 (BOM detection). |
-| `OpenExternally` (command) | `anchor` (Control?) | Task | Opens the file in the default application; message if that fails and none is set. |
+| `OpenExternally` (command) | `anchor` (Control?) | Task | Opens the file in the default application (only types in `AttachableFileTypes`); if it is not allowed or fails, sets the message when none is set and `CanShowInFolder`. |
+| `CanShowInFolder`, `ShowInFolder` (command) | `anchor` (Control?) | bool, Task | Shows the "Show in folder" button in the message panel after a failed open; the command reveals the file in its folder. |
 | `Close` (command) | - | void | Closes the dialog. |
 | `Dispose` | - | void | Once: bumps the render version, disposes the PDF and picture, deletes an owned temp file unless a load is still running (the load deletes it then). |
 | `DeleteTemporaryFile` (private) | - | void | Deletes the owned temp file; IO errors are logged. |
@@ -1589,7 +1590,7 @@ The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` t
 | `DisplayValue` (private static) | `field`, `value` | string? | Replaces link Uids by the linked record's name (hybrid links look up reference models, others the component catalogue). |
 | `Row` (private static) | `label`, `value` | DetailRow | Row with an em dash and `IsEmpty` when blank. |
 | `Create`, `Edit`, `Delete` (commands) | - | void | Dispatch on the current view to the model / component / resource editor or delete confirmation. |
-| `OpenFile`, `OpenFolder`, `OpenUrl` (commands, async) | `anchor` (Control?) | Task | Open the resolved file, its folder or the URL through `LauncherService`; failure toasts. |
+| `OpenFile`, `OpenFolder`, `OpenUrl` (commands, async) | `anchor` (Control?) | Task | Open the resolved file, its folder or the URL through `LauncherService`; failure toasts. A file that is not an attachable type or fails to open gets a toast with a "Show in folder" button. |
 | `View` (command) | - | void | Shows the file in `DocumentViewerViewModel` in a dialog and starts its load. |
 | `Confirm` (private) | `title`, `message`, `success`, `failure`, `action` | void | Destructive confirmation dialog; the Delete button runs `action` through `Try` and closes. |
 | `OpenModelEditor`, `OpenResourceEditor` (private) | `existing` | void | Open the editor dialog; on success replace / add the row, update counts, select it and toast. |
@@ -1846,7 +1847,7 @@ Partial of the shielding design editor: keeps the barrier table in step with the
 | `RebuildZoneChoices` (private) | - | void | "Auto-detect" plus the drawn zones; replaces the list only when it differs. |
 | `UpdateRowLocks` (private) | - | void | Row read-only = editor read-only or row linked to a wall; spec read-only = editor read-only. |
 | `RefreshPreview` (private) | - | void | Renders the floorplan bitmap (`FloorplanRenderer.RenderToBitmap`) or falls back to the underlay / stored image; render errors are logged. |
-| `SaveFloorplanFiles` (private) | - | void | When the underlay changed writes it to Assets/Shielding and stores its path; refreshes the preview and writes the floorplan image (keeping the old path on failure); sets `FloorplanData` to the floorplan JSON unless there is neither drawing nor underlay. |
+| `SaveFloorplanFiles` (private) | - | string? | Null when it worked, else the message `Save` shows (and stops). When the underlay changed writes it to Assets/Shielding and stores its path (a failed save keeps the old path and leaves the underlay-changed flag set, reported through `Attempt`); refreshes the preview and writes the floorplan image (a failure also stops the save); sets `FloorplanData` to the floorplan JSON unless there is neither drawing nor underlay. |
 | `ReuseName` (private static) | `storedPath` (string?), `prefix` (string) | string | File name stem of an existing stored path (so re-saving overwrites), else `prefix_<guid>`. |
 
 ### ShieldingDesignEditorViewModel.LeadSpecification.cs
@@ -3148,7 +3149,7 @@ The DICOM Viewer's keyboard shortcuts as data, for hints only (ribbon tooltips a
 
 ### ViewModelBase.cs
 
-`ViewModels/ViewModelBase.cs` · 100 lines
+`ViewModels/ViewModelBase.cs` · 107 lines
 
 Abstract base of every page, dialog and child view model. Gives one error path: `Loading` (a `LoadState` for reads, shown by LoadErrorBanner, with Retry) and `Attempt`/`Try`/`AttemptAsync`/`TryAsync` for actions (log the exception through `LogService`, return a user message from `UserMessages.For`), and a `NotifyUser` toast hook.
 
@@ -3158,6 +3159,7 @@ Abstract base of every page, dialog and child view model. Gives one error path: 
 | `Loading` | - | `LoadState` | This view model's load state |
 | `Toasts` (protected virtual) | - | `ToastManager?` | Where toasts show; null by default so none are shown |
 | `NotifyUser` (protected virtual) | `title`, `message`, `success` (bool, default true) | void | Shows a success toast (or plain toast when `success` is false) if `Toasts` exists; children override to hand the toast to their page |
+| `NotifyUser` (protected, overload) | `title`, `message`, `actionLabel`, `action` (Action) | void | A failure toast with one button (for example "Show in folder") that runs `action`; nothing without `Toasts` |
 | `Attempt` | `action` (Action), `fallback` (string) | `string?` | Runs the action; null on success, else logs and returns the user message |
 | `Try` | `title`, `action`, `success` (string?), `failure` (string?) | `bool` | `Attempt` plus a failure toast always and a success toast when `success` is given; true when it worked |
 | `AttemptAsync` | `action` (Func<Task>), `fallback` | `Task<string?>` | Awaitable `Attempt`; cancellation is caught as an error unless the action handles it |

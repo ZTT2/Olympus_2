@@ -271,8 +271,7 @@ public class RadionuclideDataServiceTests
                     ExposureRateConstant = 0.8,
                     Fits = new Dictionary<string, object>
                     {
-                        ["Wood"] = new { Alpha = 0.01, Beta = -0.005, Gamma = 1.0, Source = "Local measurement" },
-                        ["Steel"] = new { Alpha = 0.2 } // incomplete: ignored
+                        ["Wood"] = new { Alpha = 0.01, Beta = -0.005, Gamma = 1.0, Source = "Local measurement" }
                     }
                 },
                 new { Name = "Xx-1", HalfLifeHours = 10.0, ExposureRateConstant = 1.0 },

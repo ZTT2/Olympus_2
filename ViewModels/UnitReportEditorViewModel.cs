@@ -75,12 +75,7 @@ public partial class UnitReportEditorViewModel : ViewModelBase
         {
             Title = "Choose the report file",
             AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType("Reports") { Patterns = new[] { "*.pdf", "*.docx", "*.doc", "*.xlsx", "*.txt" } },
-                FilePickerFileTypes.ImageAll,
-                FilePickerFileTypes.All
-            }
+            FileTypeFilter = AttachableFileTypes.PickerFilter()
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) UseFile(path);
     }

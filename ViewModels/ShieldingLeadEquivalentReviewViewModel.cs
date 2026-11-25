@@ -46,10 +46,14 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
     /// <summary>Complete and Signed verifications the lead-specification rule concerns (D123), wrong passes first. Read-only.</summary>
     public BulkObservableCollection<LeadSpecificationReviewRow> LeadSpecifications { get; } = new();
 
+    /// <summary>Approved NM designs and Complete or Signed check-source verifications using a nuclide the radionuclide data file now changes (A14-22). Read-only.</summary>
+    public BulkObservableCollection<RadionuclideDataReviewRow> RadionuclideData { get; } = new();
+
     public bool HasBarriers => Barriers.Count > 0;
     public bool HasDesigns => Designs.Count > 0;
     public bool HasVerifications => Verifications.Count > 0;
     public bool HasLeadSpecifications => LeadSpecifications.Count > 0;
+    public bool HasRadionuclideData => RadionuclideData.Count > 0;
 
     /// <summary>The list loaded and is empty (not shown while a load has failed).</summary>
     [ObservableProperty] private bool _showEmpty;
@@ -61,7 +65,8 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
         List<LeadEquivalentReviewEntry> Entries,
         Dictionary<int, ShieldingDesign> Designs,
         List<LeadEquivalentVerificationEntry> Verifications,
-        List<LeadSpecificationReviewEntry> LeadSpecifications);
+        List<LeadSpecificationReviewEntry> LeadSpecifications,
+        List<RadionuclideDataReviewEntry> RadionuclideData);
 
     private void Load() => _ = Loading.Run("the lead-equivalent review", Read, Apply);
 
@@ -70,12 +75,13 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
         var entries = LeadEquivalentReview.ScanAllDesigns();
         var verifications = LeadEquivalentReview.ScanVerifications();
         var specifications = LeadSpecificationReview.ScanVerifications();
+        var radionuclideData = RadionuclideDataReview.Scan();
         var designs = entries.Select(e => e.DesignId).Concat(verifications.Select(v => v.DesignId))
-            .Concat(specifications.Select(s => s.DesignId)).Distinct()
+            .Concat(specifications.Select(s => s.DesignId)).Concat(radionuclideData.Select(r => r.DesignId)).Distinct()
             .Select(id => ShieldingManager.GetDesign(id)).OfType<ShieldingDesign>()
             .Where(d => d.DesignID is not null)
             .ToDictionary(d => d.DesignID!.Value);
-        return new Snapshot(entries, designs, verifications, specifications);
+        return new Snapshot(entries, designs, verifications, specifications, radionuclideData);
     }
 
     private void Apply(Snapshot data)
@@ -93,11 +99,13 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
             }));
         Verifications.ReplaceAll(data.Verifications.Select(v => new LeadEquivalentVerificationRow(v, NameOf(v.DesignId))));
         LeadSpecifications.ReplaceAll(data.LeadSpecifications.Select(s => new LeadSpecificationReviewRow(s, NameOf(s.DesignId))));
-        ShowEmpty = Barriers.Count == 0 && Verifications.Count == 0 && LeadSpecifications.Count == 0;
+        RadionuclideData.ReplaceAll(data.RadionuclideData.Select(r => new RadionuclideDataReviewRow(r, NameOf(r.DesignId))));
+        ShowEmpty = Barriers.Count == 0 && Verifications.Count == 0 && LeadSpecifications.Count == 0 && RadionuclideData.Count == 0;
         OnPropertyChanged(nameof(HasBarriers));
         OnPropertyChanged(nameof(HasDesigns));
         OnPropertyChanged(nameof(HasVerifications));
         OnPropertyChanged(nameof(HasLeadSpecifications));
+        OnPropertyChanged(nameof(HasRadionuclideData));
     }
 
     /// <summary>Stores the corrected lead equivalents of a draft design, then reloads the list.</summary>

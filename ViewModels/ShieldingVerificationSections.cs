@@ -213,7 +213,12 @@ public partial class PhotoListViewModel : ObservableObject
     [RelayCommand]
     private async Task Open(PhotoItemViewModel? item)
     {
-        if (item?.FullPath is { } path) await LauncherService.OpenFileAsync(null, path);
+        if (item?.FullPath is { } path)
+        {
+            // Photos are images, so the type check passes; a file that can't be opened is shown in its folder instead.
+            if (await LauncherService.OpenFileAsync(null, path) != OpenFileResult.Opened)
+                await LauncherService.ShowInFolderAsync(null, path);
+        }
         else if (item is not null) Message = $"{item.FileName} is missing from the data folder.";
     }
 

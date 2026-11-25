@@ -206,7 +206,7 @@ public sealed class RadionuclideDataFile
 /// from radionuclide-data.json in the data folder, so a qualified expert can correct a value or
 /// add a nuclide or material without a new build.
 /// </summary>
-public static class RadionuclideDataService
+public static partial class RadionuclideDataService
 {
     public const string FileName = "radionuclide-data.json";
 
@@ -216,31 +216,32 @@ public static class RadionuclideDataService
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static IReadOnlyList<Radionuclide>? _all;
-
     public static string FilePath => Path.Combine(GlobalConfig.appFolder, FileName);
 
     /// <summary>Every nuclide, in the built-in table's order followed by additions from the file.</summary>
-    public static IReadOnlyList<Radionuclide> All => _all ??= Load();
+    public static IReadOnlyList<Radionuclide> All => Current.All;
 
     public static IReadOnlyList<string> Names => All.Select(n => n.Name).ToList();
 
+    /// <summary>
+    /// The nuclide for a calculation, or null. Null for every nuclide while the file is blocked (<see cref="BlockedMessage"/>):
+    /// nothing is calculated from radionuclide data until the file is fixed or removed (A14-22, Q13); pickers still use <see cref="Names"/>.
+    /// </summary>
     public static Radionuclide? Get(string? name) =>
-        string.IsNullOrWhiteSpace(name)
+        string.IsNullOrWhiteSpace(name) || FileStatus.Blocked
             ? null
             : All.FirstOrDefault(n => string.Equals(n.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Re-reads the file (e.g. after it was edited while the app is running).</summary>
-    public static void Reload() => _all = Load();
-
-    private static IReadOnlyList<Radionuclide> Load()
+    /// <summary>The built-in table merged with <paramref name="file"/>'s entries (the merge both readers share).</summary>
+    internal static IReadOnlyList<Radionuclide> Build(RadionuclideDataFile file)
     {
-        var file = ReadFile();
+        // The old reader keeps JSON nulls ("Nuclides": null, [null], "Fits": null, "Fits": { "Lead": null }): skip them.
+        var entries = (file.Nuclides ?? []).Where(n => n is not null).ToList();
         var result = new List<Radionuclide>();
 
         foreach (var e in RadionuclideTable.Entries)
         {
-            var o = file.Nuclides.FirstOrDefault(n => string.Equals(n.Name?.Trim(), e.Name, StringComparison.OrdinalIgnoreCase));
+            var o = entries.FirstOrDefault(n => string.Equals(n.Name?.Trim(), e.Name, StringComparison.OrdinalIgnoreCase));
             var fits = e.Fits.ToDictionary(
                 kv => kv.Key,
                 kv => new NuclideFit(kv.Value.Alpha, kv.Value.Beta, kv.Value.Gamma, kv.Value.Source),
@@ -265,7 +266,7 @@ public static class RadionuclideDataService
             });
         }
 
-        foreach (var o in file.Nuclides)
+        foreach (var o in entries)
         {
             if (string.IsNullOrWhiteSpace(o.Name) || result.Any(n => string.Equals(n.Name, o.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
                 continue;
@@ -295,12 +296,12 @@ public static class RadionuclideDataService
     }
 
     /// <summary>Adds complete fits from the file (α, β and γ all given); returns true when any was added.</summary>
-    private static bool MergeFits(Dictionary<string, NuclideFit> fits, Dictionary<string, RadionuclideFitOverride> overrides)
+    private static bool MergeFits(Dictionary<string, NuclideFit> fits, Dictionary<string, RadionuclideFitOverride>? overrides)
     {
         var any = false;
-        foreach (var (material, f) in overrides)
+        foreach (var (material, f) in overrides ?? new Dictionary<string, RadionuclideFitOverride>())
         {
-            if (f.Alpha is not { } a || f.Beta is not { } b || f.Gamma is not { } g || a == 0 || g == 0) continue;
+            if (f is null || f.Alpha is not { } a || f.Beta is not { } b || f.Gamma is not { } g || a == 0 || g == 0) continue;
             fits[material] = new NuclideFit(a, b, g, string.IsNullOrWhiteSpace(f.Source) ? FileName : f.Source.Trim(), UserEntered: true);
             any = true;
         }
@@ -308,31 +309,36 @@ public static class RadionuclideDataService
         return any;
     }
 
-    private static RadionuclideDataFile ReadFile()
+    /// <summary>Writes the JSON template the app has always written when the file is missing.</summary>
+    private static void WriteTemplate()
+    {
+        var template = new RadionuclideDataFile
+        {
+            Notes = "Overrides and additions to Olympus's built-in radionuclide data. Each entry in Nuclides is matched " +
+                    "to a built-in nuclide by Name; fields left out keep the built-in value. HalfLifeHours is in hours, " +
+                    "ExposureRateConstant (gamma) in R·cm²/(mCi·h), DoseRateConstant (effective dose, for nuclear medicine " +
+                    "shielding) in µSv·m²/(MBq·h), Lead layers (Hvl, Qvl, Tvl, Cvl, Mvl) in mm of lead. " +
+                    "Fits are keyed by barrier material (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood) and give " +
+                    "Archer alpha and beta per mm, gamma, and Source (the reference). A new nuclide needs at least Name and " +
+                    "HalfLifeHours. Restart Olympus after editing."
+        };
+        Directory.CreateDirectory(GlobalConfig.appFolder);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(template, Json));
+    }
+
+    /// <summary>
+    /// The reader before A14-22, kept for the comparison only: names match case-sensitively, and a comment, a trailing
+    /// comma or any wrong value makes it ignore the whole file (null).
+    /// </summary>
+    internal static RadionuclideDataFile? LegacyRead(string text)
     {
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<RadionuclideDataFile>(File.ReadAllText(FilePath), Json) ?? new RadionuclideDataFile();
-
-            var template = new RadionuclideDataFile
-            {
-                Notes = "Overrides and additions to Olympus's built-in radionuclide data. Each entry in Nuclides is matched " +
-                        "to a built-in nuclide by Name; fields left out keep the built-in value. HalfLifeHours is in hours, " +
-                        "ExposureRateConstant (gamma) in R·cm²/(mCi·h), DoseRateConstant (effective dose, for nuclear medicine " +
-                        "shielding) in µSv·m²/(MBq·h), Lead layers (Hvl, Qvl, Tvl, Cvl, Mvl) in mm of lead. " +
-                        "Fits are keyed by barrier material (Lead, Concrete, Gypsum Wallboard, Steel, Plate Glass, Wood) and give " +
-                        "Archer alpha and beta per mm, gamma, and Source (the reference). A new nuclide needs at least Name and " +
-                        "HalfLifeHours. Restart Olympus after editing."
-            };
-            Directory.CreateDirectory(GlobalConfig.appFolder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(template, Json));
-            return template;
+            return JsonSerializer.Deserialize<RadionuclideDataFile>(text, Json) ?? new RadionuclideDataFile();
         }
-        catch (Exception e)
+        catch (Exception e) when (e is JsonException or NotSupportedException or InvalidOperationException)
         {
-            LogService.Warn($"Could not read {FilePath}. Using the built-in radionuclide data only.", e);
-            return new RadionuclideDataFile();
+            return null;
         }
     }
 }

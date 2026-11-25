@@ -7,17 +7,51 @@ using Avalonia.Platform.Storage;
 
 namespace Olympus_2.Services;
 
+/// <summary>What <see cref="LauncherService.OpenFileAsync"/> did.</summary>
+public enum OpenFileResult { Opened, NotAllowed, Failed }
+
 /// <summary>Opens files, folders and web links with the operating system's default application.</summary>
 public static class LauncherService
 {
-    /// <summary>Opens a file in its default application; returns false when it could not be opened.</summary>
-    public static async Task<bool> OpenFileAsync(Control? anchor, string path)
+    /// <summary>
+    /// Opens a file in its default application, but only a type in <see cref="AttachableFileTypes"/>: anything else is
+    /// <see cref="OpenFileResult.NotAllowed"/> and nothing is launched. Shows no dialog; the caller tells the user and
+    /// offers <see cref="ShowInFolderAsync"/>. <paramref name="launch"/> replaces the launch itself (tests).
+    /// </summary>
+    public static async Task<OpenFileResult> OpenFileAsync(Control? anchor, string path, Func<Control?, string, Task<bool>>? launch = null)
     {
-        if (!File.Exists(path)) return false;
+        if (!AttachableFileTypes.IsAttachable(path)) return OpenFileResult.NotAllowed;
+        if (!File.Exists(path)) return OpenFileResult.Failed;
+        return await (launch ?? Launch)(anchor, path) ? OpenFileResult.Opened : OpenFileResult.Failed;
+    }
+
+    private static async Task<bool> Launch(Control? anchor, string path)
+    {
         if (TopLevel.GetTopLevel(anchor)?.Launcher is { } launcher &&
             await launcher.LaunchFileInfoAsync(new FileInfo(path)))
             return true;
         return ShellOpen(path);
+    }
+
+    /// <summary>
+    /// Shows a file in its folder: on Windows the folder opens with the file selected, elsewhere the folder opens.
+    /// False when the folder could not be opened.
+    /// </summary>
+    public static async Task<bool> ShowInFolderAsync(Control? anchor, string path)
+    {
+        if (OperatingSystem.IsWindows() && File.Exists(path))
+        {
+            try
+            {
+                using var _ = Process.Start(new ProcessStartInfo("explorer.exe") { Arguments = $"/select,\"{Path.GetFullPath(path)}\"" });
+                return true;
+            }
+            catch (Exception e)
+            {
+                LogService.Error($"Could not show '{path}' in its folder", e);
+            }
+        }
+        return await OpenFolderAsync(anchor, path);
     }
 
     /// <summary>Opens the folder containing a file (or the folder itself).</summary>

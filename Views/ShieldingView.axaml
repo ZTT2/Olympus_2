@@ -36,6 +36,14 @@
                             Command="{Binding OpenLeadEquivalentReviewCommand}" />
                 </Grid>
             </Border>
+            <!-- radionuclide-data.json notice (A14-22): while a nuclear medicine design is selected and the file is blocked, changes values or has problems. -->
+            <Border Classes="Callout Warning" Margin="{DynamicResource SectionGap}" IsVisible="{Binding ShowRadionuclideDataNotice}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                               Text="{Binding RadionuclideDataNotice}" />
+                </Grid>
+            </Border>
         </StackPanel>
 
         <!-- ================= Site picker ================= -->

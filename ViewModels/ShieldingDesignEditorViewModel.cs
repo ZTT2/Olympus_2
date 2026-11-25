@@ -41,6 +41,9 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     private readonly FloorplanChangeTracker _tracker;
     private Bitmap? _storedImage;
     private bool _underlayChanged;
+
+    /// <summary>True while the underlay image has changes not yet written to its file (tests).</summary>
+    internal bool UnderlayChanged => _underlayChanged;
     private bool _suppressSync;
 
     [ObservableProperty]
@@ -176,10 +179,12 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         var bitmap = await ImageService.PickImageAsync(anchor, "Insert Image");
         if (bitmap is null) return;
 
-        var path = ImageService.SavePng(bitmap, GlobalConfig.assetPath_Shielding, $"item_{Guid.NewGuid():N}");
-        if (path is null)
+        string? path = null;
+        var failure = Attempt(() => path = ImageService.SavePng(bitmap, GlobalConfig.assetPath_Shielding, $"item_{Guid.NewGuid():N}"),
+            "Could not copy the image into the Olympus data folder.");
+        if (failure is not null || path is null)
         {
-            ValidationMessage = "Could not copy the image into the Olympus data folder.";
+            ValidationMessage = failure ?? "Could not copy the image into the Olympus data folder.";
             return;
         }
 

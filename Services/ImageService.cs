@@ -102,26 +102,33 @@ public static class ImageService
 
     /// <summary>
     /// Saves a bitmap as PNG into one of the asset folders and returns the portable path to
-    /// store in the database (e.g. "Sites/Providence Imaging Center_Alaska.png").
+    /// store in the database (e.g. "Sites/Providence Imaging Center_Alaska.png"). The file is written next to its
+    /// target under a temporary name and moved over it, so a failed save leaves the old file untouched and no
+    /// temporary file behind. Throws <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when the
+    /// image can't be saved; callers report it (Attempt) and keep the path they had.
     /// </summary>
-    public static string? SavePng(Bitmap bitmap, string assetFolder, string fileNameWithoutExtension)
+    public static string SavePng(Bitmap bitmap, string assetFolder, string fileNameWithoutExtension)
     {
+        Directory.CreateDirectory(assetFolder);
+        var fileName = GlobalConfig.SafeFileName(fileNameWithoutExtension) + ".png";
+        var fullPath = Path.Combine(assetFolder, fileName);
+        var temp = Path.Combine(assetFolder, $"{fileName}.{Guid.NewGuid():N}.tmp");
         try
         {
-            Directory.CreateDirectory(assetFolder);
-            var fileName = GlobalConfig.SafeFileName(fileNameWithoutExtension) + ".png";
-            var fullPath = Path.Combine(assetFolder, fileName);
-            bitmap.Save(fullPath, new PngBitmapEncoderOptions
+            bitmap.Save(temp, new PngBitmapEncoderOptions
             {
                 CompressionLevel = System.IO.Compression.CompressionLevel.Optimal
             });
-            return GlobalConfig.ToStoredAssetPath(fullPath);
+            File.Move(temp, fullPath, overwrite: true);
         }
         catch (Exception e)
         {
+            try { File.Delete(temp); }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { LogService.Warn($"Could not delete '{temp}'", cleanup); }
             LogService.Error("Could not save image", e);
-            return null;
+            throw;
         }
+        return GlobalConfig.ToStoredAssetPath(fullPath);
     }
 
     /// <summary>

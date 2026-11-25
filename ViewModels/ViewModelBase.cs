@@ -32,6 +32,13 @@ public abstract class ViewModelBase : ObservableObject
         else toast.Show();
     }
 
+    /// <summary>A failure toast with one button (for example "Show in folder") that runs <paramref name="action"/>; nothing when there is no <see cref="Toasts"/>.</summary>
+    protected void NotifyUser(string title, string message, string actionLabel, Action action)
+    {
+        if (Toasts is not { } toasts) return;
+        toasts.CreateToast(title).WithContent(message).DismissOnClick().WithAction(actionLabel, action).Show();
+    }
+
     /// <summary>Runs an action: null when it worked, otherwise logs the error and returns the message to show.</summary>
     protected string? Attempt(Action action, string fallback = DefaultFailure)
     {

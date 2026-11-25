@@ -173,7 +173,8 @@ public static class SurveyPlanner
         BarrierPlan Stop(string problem, string? energy = null) => new() { Barrier = barrier, Source = source, EnergyLabel = energy, Problem = problem };
 
         if (string.IsNullOrWhiteSpace(source.Nuclide)) return Stop("Choose the check source's nuclide.");
-        if (RadionuclideDataService.Get(source.Nuclide) is not { } nuclide) return Stop($"There is no data for {source.Nuclide}.");
+        if (RadionuclideDataService.Get(source.Nuclide) is not { } nuclide)
+            return Stop(RadionuclideDataService.BlockedMessage ?? $"There is no data for {source.Nuclide}.");
         var energy = VerificationEnergy.ForNuclide(nuclide);
         if (source.ActivityMBqOn(settings.SurveyMoment, settings.SurveyTime is not null) is not { } activity || activity <= 0)
             return Stop("Enter the check source's activity.", energy.Label);

@@ -193,6 +193,7 @@ public static partial class ShieldingManager
     public static int AddDesign(ShieldingDesign design)
     {
         ClientAccess.EnsureCanEdit();
+        EnsureNmNotBlocked(design);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
 
@@ -226,11 +227,22 @@ public static partial class ShieldingManager
         return design.DesignID!.Value;
     }
 
+    /// <summary>
+    /// An NM design is never written while radionuclide-data.json is blocked (A14-22): its barriers would hold the block's
+    /// empty results over the stored ones. Demo data runs on the built-in table, which is never blocked.
+    /// </summary>
+    private static void EnsureNmNotBlocked(ShieldingDesign design)
+    {
+        if (design.IsNm && Services.RadionuclideDataService.BlockedMessage is { } blocked)
+            throw new InvalidOperationException(blocked);
+    }
+
     /// <summary>Updates a design and replaces its barrier list.</summary>
     public static void UpdateDesign(ShieldingDesign design)
     {
         if (design.DesignID is null) return;
         ClientAccess.EnsureCanEdit();
+        EnsureNmNotBlocked(design);
 
         var before = GetDesign(design.DesignID);
         using var connection = Olympus_2.Data.Db.Open();

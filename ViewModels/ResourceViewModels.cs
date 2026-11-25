@@ -458,8 +458,18 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenFile(Control? anchor)
     {
-        if (SelectedResource?.ResolvedFile is not { } file || !await LauncherService.OpenFileAsync(anchor, file))
+        if (SelectedResource?.ResolvedFile is not { } file)
+        {
             NotifyUser("Resources", "The file could not be opened.", success: false);
+            return;
+        }
+
+        var result = await LauncherService.OpenFileAsync(anchor, file);
+        if (result == OpenFileResult.Opened) return;
+        var message = result == OpenFileResult.NotAllowed
+            ? "Olympus does not open this type of file. You can find it in its folder."
+            : "The file could not be opened.";
+        NotifyUser("Resources", message, "Show in folder", () => _ = LauncherService.ShowInFolderAsync(anchor, file));
     }
 
     /// <summary>Shows the selected resource's file in the viewer dialog.</summary>

@@ -132,6 +132,13 @@
                                 <TextBlock Text="Open in app" />
                             </StackPanel>
                         </Button>
+                        <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanShowInFolder}"
+                                Command="{Binding ShowInFolderCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FolderOpen" />
+                                <TextBlock Text="Show in folder" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Panel>
             </Border>

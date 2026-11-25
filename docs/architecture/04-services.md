@@ -8,8 +8,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Services](#services-1) (48 files)
-- [Services/Dicom](#servicesdicom) (18 files)
+- [Services](#services-1) (49 files)
+- [Services/Dicom](#servicesdicom) (19 files)
 - [Services/Imaging](#servicesimaging) (8 files)
 - [Services/Reporting](#servicesreporting) (8 files)
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
@@ -22,6 +22,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
 | [AssetBackupService.cs](#assetbackupservicecs) | 194 |
+| [AttachableFileTypes.cs](#attachablefiletypescs) | 39 |
 | [BackupService.cs](#backupservicecs) | 562 |
 | [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
 | [ChartStyle.cs](#chartstylecs) | 162 |
@@ -37,8 +38,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DocumentReaders.cs](#documentreaderscs) | 635 |
 | [DoseReportService.cs](#dosereportservicecs) | 138 |
 | [ExportService.cs](#exportservicecs) | 127 |
-| [ImageService.cs](#imageservicecs) | 146 |
-| [LauncherService.cs](#launcherservicecs) | 70 |
+| [ImageService.cs](#imageservicecs) | 153 |
+| [LauncherService.cs](#launcherservicecs) | 104 |
 | [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
 | [LeadSpecification.cs](#leadspecificationcs) | 114 |
 | [LeadSpecificationReview.cs](#leadspecificationreviewcs) | 102 |
@@ -52,7 +53,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PageCsvFiles.cs](#pagecsvfilescs) | 87 |
 | [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageCsvText.cs](#pagecsvtextcs) | 21 |
-| [PdfText.cs](#pdftextcs) | 24 |
+| [PdfText.cs](#pdftextcs) | 28 |
 | [PhotoLoader.cs](#photoloadercs) | 127 |
 | [RadionuclideData.cs](#radionuclidedatacs) | 338 |
 | [ReferenceTimes.cs](#referencetimescs) | 39 |
@@ -120,6 +121,19 @@ Incremental copy of the whole Assets folder to `<destination>/Olympus Assets` fo
 | `Copy` | `destination` (string), `progress`, `ct` | AssetBackupResult | Fails (not completed) when the destination is blank/missing, overlaps the asset folder or cannot be created. Enumerates all asset files (minus staging), then per file: stop on cancellation; skip if same length and mtime within 2 s; else copy to `.partial`, set the mtime, move over the target. IO/Unauthorized errors are collected per file; a leftover `.partial` is deleted in `finally`. Reports progress after each file. |
 | `TryDelete` | `partial` (string) | void | Deletes a file, swallowing IO/Unauthorized errors. |
 | `Unavailable` | `destination` (string) | string | Error text "The backup folder isn't available". |
+
+### AttachableFileTypes.cs
+
+`Services/AttachableFileTypes.cs` · 39 lines
+
+The one list of file types a user can attach to a record (glossary: Attachable file types) and that Olympus hands to the operating system to open. Both attach pickers (resource file, unit report file) build their filter from it, and `LauncherService.OpenFileAsync` opens only these types.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Documents` | - | IReadOnlyList<string> | pdf, doc, docx, xls, xlsx, ppt, pptx, rtf, txt, md, csv, dcm (no dot). |
+| `Images` | - | IReadOnlyList<string> | png, jpg, jpeg, gif, bmp, webp, tif, tiff, heic (no dot). |
+| `IsAttachable` | `path` (string?) | bool | True when the extension is in either list (any letter case); false for no extension. |
+| `PickerFilter` | - | IReadOnlyList<FilePickerFileType> | "Documents", "Images" (patterns from the lists) and "All files". |
 
 ### BackupService.cs
 
@@ -461,27 +475,29 @@ Static helpers for save-dialog exports: the PNG, PDF and CSV file-type filters, 
 
 ### ImageService.cs
 
-`Services/ImageService.cs` · 146 lines
+`Services/ImageService.cs` · 153 lines
 
-Static helpers for photos and PDFs: load a stored asset image, pick an image or PDF with the native file picker, save a bitmap as PNG into an asset folder and return its portable stored path, and delete a stored photo file inside the asset folder. Every method logs and returns null/void on failure instead of throwing. Relies on `GlobalConfig.ResolveAssetPath`, `ToStoredAssetPath`, `SafeFileName` and `assetsRoot`.
+Static helpers for photos and PDFs: load a stored asset image, pick an image or PDF with the native file picker, save a bitmap as PNG into an asset folder and return its portable stored path, and delete a stored photo file inside the asset folder. Loaders and pickers log and return null/void on failure; `SavePng` throws. Relies on `GlobalConfig.ResolveAssetPath`, `ToStoredAssetPath`, `SafeFileName` and `assetsRoot`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TryLoad` | `storedPath` (string?) - portable or legacy absolute path | Bitmap? | Resolves the path and decodes a `Bitmap` from a read stream (the file is not left open); null for an unresolvable path or any exception (logged as an error). |
 | `PickImageAsync` | `anchor` (Control?), `title` (string) | Task<Bitmap?> | Null when there is no anchor/top level; shows the image open-picker (single file) and decodes the chosen file's stream; null on cancel or decode failure (logged). |
 | `PickPdfAsync` | `anchor` (Control?), `title` (string) | Task<byte[]?> | Same flow with a PDF filter; returns the file's bytes copied into memory, or null. |
-| `SavePng` | `bitmap` (Bitmap), `assetFolder` (string) - full folder path, `fileNameWithoutExtension` (string) | string? - stored path | Creates the folder, saves `<safe name>.png` (overwriting a same-named file) with optimal compression and returns the portable stored path; null on any exception (logged). |
+| `SavePng` | `bitmap` (Bitmap), `assetFolder` (string) - full folder path, `fileNameWithoutExtension` (string) | string - stored path | Creates the folder, writes `<safe name>.png` to a temporary file in the same folder and moves it over the target (an existing file is replaced atomically; no temp file is left behind on failure), and returns the portable stored path. Throws on failure (logged); callers report it with `Attempt` and keep the path they had. |
 | `DeleteStored` | `storedPath` (string?) | void | Deletes the file only if it resolves inside the asset root (case-insensitive on Windows); IO/Unauthorized failures logged as warnings. |
 
 ### LauncherService.cs
 
-`Services/LauncherService.cs` · 70 lines
+`Services/LauncherService.cs` · 104 lines
 
 Opens files, folders and web links with the operating system's default application, first through Avalonia's `ILauncher` of the anchor's top level and then through `Process.Start` with shell execute. Used by view models for "open file", "open log folder" and links.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `OpenFileAsync` | `anchor` (Control?), `path` (string) | Task<bool> | False if the file does not exist; tries `LaunchFileInfoAsync`, then `ShellOpen`. |
+| `OpenFileResult` (enum) | - | - | `Opened`, `NotAllowed` (type not in `AttachableFileTypes`), `Failed`. |
+| `OpenFileAsync` | `anchor` (Control?), `path` (string), `launch` (Func<Control?, string, Task<bool>>?, tests) | Task<OpenFileResult> | `NotAllowed` for a type outside `AttachableFileTypes` (nothing is launched, no dialog); `Failed` if the file is missing or the launch fails; else tries `LaunchFileInfoAsync`, then `ShellOpen`. Callers offer `ShowInFolderAsync` on anything but `Opened`. |
+| `ShowInFolderAsync` | `anchor` (Control?), `path` (string) | Task<bool> | On Windows opens Explorer with the file selected (`explorer.exe /select,`); elsewhere (or if that fails) `OpenFolderAsync`. |
 | `OpenFolderAsync` | `anchor` (Control?), `path` (string) | Task<bool> | Uses the path if it is a directory, else its parent; false if none exists; tries `LaunchDirectoryInfoAsync`, then `ShellOpen`. |
 | `OpenUrlAsync` | `anchor` (Control?), `url` (string?) | Task<bool> | Validates with `TryMakeWebUri`, then `LaunchUriAsync` or `ShellOpen(AbsoluteUri)`. |
 | `TryMakeWebUri` | `text` (string?), `uri` (out Uri) | bool | Trims, prefixes "https://" when no "://" is present, and accepts only absolute http/https URIs whose host contains a dot. |
@@ -693,9 +709,9 @@ Turns the rows from `PageCsvRows` into CSV text (via `CsvWriter.Build`, which qu
 
 ### PdfText.cs
 
-`Services/PdfText.cs` · 24 lines
+`Services/PdfText.cs` · 28 lines
 
-Reads the text of each page of a PDF through PDFium (Docnet), used by the report preview to map document anchors to pages and by tests. No locking of its own.
+Reads the text of each page of a PDF through PDFium (Docnet), used by the report preview to map document anchors to pages and by tests. Takes `PdfRenderer.Gate` around its PDFium use, like the other PDF readers.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -720,7 +736,7 @@ Static cache of width-limited decoded photos (up to 32 most recently used, LRU v
 
 `Services/RadionuclideData.cs` · 338 lines
 
-Radionuclide data for shielding and verification. `Radionuclide` is the runtime object: the built-in `RadionuclideTable` entry merged with overrides/additions from `radionuclide-data.json` in the app folder (half-life, exposure-rate constant Gamma, lead HVL/QVL/TVL/CVL/MVL layers, Archer fits per material, a tabulated effective dose-rate constant). It provides decay, activity-at-time, air-kerma rates, and broad-beam transmission/thickness for a material (Archer fit, or interpolation of lead layers). `RadionuclideDataService` loads and caches the merged list (static `_all`, first-use load, no lock); the loader writes a commented template file when none exists. Override DTOs (`RadionuclideOverride`, `RadionuclideFitOverride`, `RadionuclideDataFile`) mirror the JSON.
+Radionuclide data for shielding and verification. `Radionuclide` is the runtime object: the built-in `RadionuclideTable` entry merged with overrides/additions from `radionuclide-data.json` in the app folder (half-life, exposure-rate constant Gamma, lead HVL/QVL/TVL/CVL/MVL layers, Archer fits per material, a tabulated effective dose-rate constant). It provides decay, activity-at-time, air-kerma rates, and broad-beam transmission/thickness for a material (Archer fit, or interpolation of lead layers). `RadionuclideDataService` loads and caches the merged list and the file's status (static `_current`, first-use load, lock-free `Interlocked.CompareExchange`; `Reload` replaces it, also from Settings › About › Reload); the loader writes a JSON template file when none exists. Since A14-22 (`RadionuclideDataService.File.cs`) the file is read tolerantly, like `phantom-materials.json`: names ignore case, comments and trailing commas are allowed, each bad entry is reported and skipped while the rest are kept, unknown members are reported, not rejected. A file that cannot be parsed at all blocks everything that uses radionuclide data (`Get` returns null; NM shielding, NM design reports, NM design saves, check-source evaluation, the survey planner, check-source decay) until it is fixed or removed and reloaded; demo data runs inside `UseBuiltInTable()` and never sees the block. The reader before A14-22 is kept as `LegacyRead` so the nuclides whose values now differ (`FileStatus.Changes`) are computed on every load, never stored. Override DTOs (`RadionuclideOverride`, `RadionuclideFitOverride`, `RadionuclideDataFile`) mirror the JSON.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -750,9 +766,20 @@ Radionuclide data for shielding and verification. `Radionuclide` is the runtime 
 | `All` / `Names` | - | IReadOnlyList | Cached merged nuclide list (lazy load) and their names. |
 | `Get` | `name` (string?) | Radionuclide? | Case-insensitive, trimmed lookup; null for blank. |
 | `Reload` | - | void | Reloads the cache from the file. |
-| `Load` | - | IReadOnlyList<Radionuclide> | For each built-in entry applies a matching override (positive half-life, constants, lead layers, complete fits, positive dose-rate constant, note) and flags user-entered values; then adds file-only nuclides that have a positive half-life (others logged and skipped). |
+| `Build` | `file` (RadionuclideDataFile) | IReadOnlyList<Radionuclide> | (Was `Load`.) Skips JSON nulls (`Nuclides`, entries, `Fits`, a fit) the old reader keeps. For each built-in entry applies a matching override (positive half-life, constants, lead layers, complete fits, positive dose-rate constant, note) and flags user-entered values; then adds file-only nuclides that have a positive half-life (others logged and skipped). |
 | `MergeFits` | `fits` (Dictionary), `overrides` | bool | Adds fits that have non-null alpha, beta, gamma with alpha and gamma non-zero; marks them user-entered; returns whether any was added. |
-| `ReadFile` | - | RadionuclideDataFile | Reads and deserialises the JSON; when the file is missing writes a documented empty template and returns it; any exception is logged as a warning and an empty file object (built-in data only) is returned. |
+| `Load` (File.cs) | - | State | Missing file: writes the template (`WriteTemplate`), built-ins only. Unreadable or unparseable: built-ins, status blocked. Otherwise `Build(Read(text).File)`, problems logged, `Changes = Compare(builtIn, LegacyBuild(text), all)`; `LegacyBuild` treats a file the old merge can't use (ArgumentException/InvalidOperationException/OverflowException) as ignored. |
+| `Get` | `name` | Radionuclide? | As before, but null for every nuclide while blocked. |
+| `UseBuiltInTable` | - | IDisposable | Async-local scope that sees only the built-in table and no block (demo data). |
+| `Reload` (File.cs) | - | void | Re-reads the file; the Settings › About Reload button (`SettingsViewModel.ReloadRadionuclideDataCommand`) calls it. |
+| `LegacyRead` | `text` (string) | RadionuclideDataFile? | The reader before A14-22 (exact names, strict JSON); null where it ignored the whole file. Used only for the comparison. |
+| `Read` (File.cs) | `text` (string) | RadionuclideDataRead | Tolerant reader: `JsonDocument` with comments and trailing commas; each Nuclides entry deserialised on its own (names ignore case, unknown members collected by `[JsonExtensionData]` and reported). Any bad field skips the whole entry (problem): no Name, a repeat, a non-positive HalfLifeHours/ExposureRateConstant/DoseRateConstant, Lead layers not all given, positive and increasing, a new nuclide without HalfLifeHours, a wrong type, a fit that is empty or incomplete, a fit material not in `ShieldingOptions.CalculationMaterials` (keys trimmed), a material repeated in another case, or changing nothing. `BlockReason` set when the text is not JSON, the root is not an object or Nuclides is not a list. |
+| `Compare` | `builtIn`, `before`, `after` | IReadOnlyList<RadionuclideDataChange> | Per nuclide, the fields that differ (HalfLifeHours, ExposureRateConstant, DoseRateConstant, Lead, `Fits.<material>`; "new nuclide"), split into `Fields` (the file's value now applied) and `NoLongerApplied` (the old reader's value rejected, built-in again; "the added nuclide"). `AppliedText` names only `Fields`. |
+| `FileStatus` | - | RadionuclideDataFileStatus | Exists, BlockReason/Blocked, Problems, AppliedEntries, Changes, LastWriteTime of the last load. |
+| `BlockedMessage` | - | string? | Why NM shielding and NM design reports are blocked (`NmShieldingCalculator.Calculate` fails with it; `ShieldingReportService.Generate` throws `InvalidOperationException` with it for an NM design). |
+| `Notice` / `StatusText` | - | string? / string | The notice on the NM panel of the design editor, the Shielding page (NM design selected) and Settings › About: block, the nuclides now changed (shown while the file differs from the old reader's result; not one-time, no stored flag), the first 5 problems. `StatusText` is the Settings line. |
+| `AffectedNuclides` / `AppliedNoteFor` | - / `nuclides` | IReadOnlySet<string> / string? | Nuclides in `Changes`; the report line "Radionuclide data file applied from <file last-write date>; values from it: <list>" for the nuclides given (applied values only), or null. |
+| `RadionuclideDataReview.Scan` (`RadionuclideDataReview.cs`) | - | List<RadionuclideDataReviewEntry> | Approved NM designs whose sources, then Complete or Signed check-source verifications whose check source, use a nuclide in `Changes`; read-only, nothing re-evaluated; a design whose floorplan can't be read is skipped and counted in the log. Section "Radionuclide data file now read" of the lead-equivalent review list and part of the Shielding page banner count. |
 
 ### ReferenceTimes.cs
 
@@ -1162,6 +1189,7 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 | [DicomAnonymiser.cs](#dicomanonymisercs) | 225 |
 | [DicomBlackout.cs](#dicomblackoutcs) | 170 |
 | [DicomFileReader.cs](#dicomfilereadercs) | 416 |
+| [DicomFolderWalker.cs](#dicomfolderwalkercs) | 48 |
 | [DicomHeader.cs](#dicomheadercs) | 101 |
 | [DicomHeaderSummary.cs](#dicomheadersummarycs) | 173 |
 | [DicomImportWarmUp.cs](#dicomimportwarmupcs) | 64 |
@@ -1253,6 +1281,18 @@ Reads DICOM headers without pixel data and never throws for a bad file (it retur
 | `DicomFileReader.Doubles` | `ds`, `tag` | double[]? | Backslash-separated invariant-culture doubles; null if any part fails |
 | `DicomFileReader.Date` | `ds`, `tag` | DateTime? | Parses yyyyMMdd |
 
+### DicomFolderWalker.cs
+
+`Services/Dicom/DicomFolderWalker.cs` · 48 lines
+
+Lists the files under a folder for DICOM import with a manual recursive walk. A folder that cannot be read (no permission, vanished, I/O error) is added to the skipped list (path and reason) and the walk continues, so one locked folder no longer fails the import; the import reports it with its skipped files.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FolderUnreadable` | - | string | Start of the skipped reason: "Folder could not be read: ". |
+| `Files` | `root` (string), `skipped` (List<SkippedFile>), `ct` | List<string> | All files below `root`, folder by folder; an `UnauthorizedAccessException` or `IOException` from a folder adds a `SkippedFile` and logs a warning. |
+| `Files` (internal) | as above plus `enumerateFiles`, `enumerateFolders` (Func<string, IEnumerable<string>>) | List<string> | The same with the two folder reads injected (tests). |
+
 ### DicomHeader.cs
 
 `Services/Dicom/DicomHeader.cs` · 101 lines
@@ -1321,7 +1361,7 @@ Decodes one frame of a DICOM file into an `ImageFrame` (float values in modality
 
 `Services/Dicom/DicomSeriesLoader.cs` · 216 lines
 
-Scans files, folders (recursively), a DICOMDIR's folder and ZIP files, reads each header in parallel, groups image files into series (by Series UID, or the file path when it is missing) sorted by slice position (or by instance number when positions are unusable), and optionally decodes uncompressed single-frame images during the scan up to a memory budget. Runs on the pool; bad files become skipped entries. Declares `SkippedFile`, `ImportedSeries`, `SeriesScanResult` and static `DicomSeriesLoader`.
+Scans files, folders (recursively, through `DicomFolderWalker`: an unreadable folder becomes a skipped entry), a DICOMDIR's folder and ZIP files, reads each header in parallel, groups image files into series (by Series UID, or the file path when it is missing) sorted by slice position (or by instance number when positions are unusable), and optionally decodes uncompressed single-frame images during the scan up to a memory budget. Runs on the pool; bad files become skipped entries. Declares `SkippedFile`, `ImportedSeries`, `SeriesScanResult` and static `DicomSeriesLoader`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1514,7 +1554,7 @@ Pure formatting of the technique values (kVp, mA, TR and so on) shown over an im
 | [ImageRenderer.cs](#imagerenderercs) | 257 |
 | [LutFiles.cs](#lutfilescs) | 78 |
 | [OverlayColors.cs](#overlaycolorscs) | 11 |
-| [ReportImages.cs](#reportimagescs) | 141 |
+| [ReportImages.cs](#reportimagescs) | 162 |
 | [SavedSliceMap.cs](#savedslicemapcs) | 76 |
 | [SeriesSaver.cs](#seriessavercs) | 172 |
 | [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
@@ -1564,18 +1604,18 @@ Two ARGB constants for colours drawn over images, shared by the screen canvas an
 
 ### ReportImages.cs
 
-`Services/Imaging/ReportImages.cs` · 141 lines
+`Services/Imaging/ReportImages.cs` · 162 lines
 
-Builds the images of a test report: every key image marked "Show in report" on the image series linked to a test session, rendered with its window/level, colour LUT and the slice's measurement annotations like the viewer's PNG export, and capped at 1024 px wide. Database reads happen on the caller's thread; decoding and rendering on the pool. A missing or unreadable file gives a caption-only placeholder. Declares `ReportImage` and static `ReportImages`; used by `ReportContextBuilder`.
+Builds the images of a test report: every key image marked "Show in report" on the image series linked to a test session, rendered with its window/level, colour LUT and the slice's measurement annotations like the viewer's PNG export, and capped at 1024 px wide. Database reads happen on the caller's thread; decoding and rendering on the pool. A missing or unreadable file gives a caption-only placeholder; each series and each image is isolated, so one that fails (any error but cancellation) is a placeholder and the others still print. Declares `ReportImage` and static `ReportImages`; used by `ReportContextBuilder`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ReportImage` (record) | `Png` (byte[]), `Caption` (string) | - | An image and its caption; empty PNG when the file is missing |
 | `ReportImages.MaxWidth` | - | int | 1024 |
 | `Wanted` (private record) | `Series`, `Folder`, `Files`, `Keys` | - | A series with key images to render and their slice annotations |
-| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool; unreachable images become "Image file missing: ..." entries |
+| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` (internal overload also takes the folder scan, for tests) | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool; a failed scan marks only that series' images missing, a failed render only that image; unreachable images become "Image file missing: ..." entries |
 | `ReportImages.Missing` | `s` (ImageSeries), `slice` (int) | ReportImage | Placeholder with the scan setting and slice number |
-| `ReportImages.Render` | `s`, `series`, `scannedIndex`, `key` (SavedAnnotation), `shapes` | ReportImage? | Loads the frame (IO, argument and fo-dicom errors are logged and give null), applies the saved window or the default, measures the shapes, builds the caption (scan setting, slice n/m, position, measurement values) and the image text content, renders the PNG with the key's LUT and caps its width |
+| `ReportImages.Render` | `s`, `series`, `scannedIndex`, `key` (SavedAnnotation), `shapes` | ReportImage? | Loads the frame (IO, argument and fo-dicom errors are logged and give null; the caller also catches anything else but cancellation), applies the saved window or the default, measures the shapes, builds the caption (scan setting, slice n/m, position, measurement values) and the image text content, renders the PNG with the key's LUT and caps its width |
 | `ReportImages.WindowText` | `w` (WindowLevel) | string | "W n  L n" |
 | `ReportImages.CapWidth` | `png` (byte[]), `maxWidth` (int) | byte[] | Decodes and resamples to `maxWidth` when wider (never up); returns the input otherwise |
 

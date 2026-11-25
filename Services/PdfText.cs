@@ -11,14 +11,18 @@ public static class PdfText
     /// <param name="pdf">The bytes of a PDF file.</param>
     public static IReadOnlyList<string> PageTexts(byte[] pdf)
     {
-        using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(1.0));
-        var pages = new List<string>();
-        for (var index = 0; index < reader.GetPageCount(); index++)
+        // PDFium is not thread-safe: every PDF reader takes the same gate.
+        lock (PdfRenderer.Gate)
         {
-            using var page = reader.GetPageReader(index);
-            pages.Add(page.GetText());
-        }
+            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(1.0));
+            var pages = new List<string>();
+            for (var index = 0; index < reader.GetPageCount(); index++)
+            {
+                using var page = reader.GetPageReader(index);
+                pages.Add(page.GetText());
+            }
 
-        return pages;
+            return pages;
+        }
     }
 }
