@@ -337,6 +337,8 @@ and `AccountsAndSettingsTests.Only_administrators_manage_accounts_and_others_edi
 check every guarded manager; extend them when adding a write method. **Exception (D38):** `WindowPresetManager` does not call `EnsureCanEdit()`, so a client account saves and deletes its own custom window/level presets (`WindowLevelPresets`); every query is filtered by the signed-in account's id, so no account reaches another's rows. Test set-up that creates
 accounts runs with nobody signed in.
 
+`ShieldingManager.RecalculateLeadEquivalents` (WP-01a, draft designs only, `EnsureCanEdit()` first) writes `RequiredLeadEquivalent` with its own UPDATE and one "Corrected" audit row per barrier, not through `UpdateDesign`.
+
 ### 6.2 Audit trail
 
 `AuditTrail.Record` / `RecordChanges` write to `AuditLog` **inside the caller's transaction**, so a

@@ -52,6 +52,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
 | [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
 | [ShieldingManager.cs](#shieldingmanagercs) | 489 |
+| [ShieldingManager.LeadEquivalent.cs](#shieldingmanagerleadequivalentcs) | 60 |
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
 | [Sites.cs](#sitescs) | 19 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
@@ -746,6 +747,17 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `AddDesignParameters` | `command`, `d` | void | Binds all design parameters; dates as UTC "o" text; NmHourlyCheck as 0/1. |
 | `ReadDesign` | `reader` | `ShieldingDesign` | Maps a design row by column name. |
 | `Db`, `GetString`, `GetInt`, `GetDouble`, `GetDate` | value / reader, column | object / typed nullable | Null-to-DBNull and null-safe named-column readers (dates parsed with invariant culture, round-trip kind). |
+
+### ShieldingManager.LeadEquivalent.cs
+
+`Models/ShieldingManager.LeadEquivalent.cs` · 60 lines
+
+Recalculate (WP-01a): stores the A14-21 correction of a draft design's lead equivalents. It writes `RequiredLeadEquivalent` with its own UPDATE per barrier and one "Corrected" audit row per barrier, not through `UpdateDesign`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadEquivalentCorrectionReason` (internal const) | - | string | "A14-21 correction", recorded with each audit row. |
+| `RecalculateLeadEquivalents` | `designId` (int) | int - barriers changed | `ClientAccess.EnsureCanEdit()`; throws `InvalidOperationException` for a missing or non-Draft design; for each `Affected` barrier (`LeadEquivalentReview.Reviewed`) one `UPDATE ShieldingBarriers SET RequiredLeadEquivalent` and one `AuditTrail.Corrected` row (`Barrier <key> · RequiredLeadEquivalent`, old value, new value with the reason), all in one transaction. A second run changes nothing. |
 
 ### SitePointsOfContact.cs
 

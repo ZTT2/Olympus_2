@@ -165,6 +165,9 @@ public class ShieldingBarrier
 
     public string? Notes { get; set; }
 
+    /// <summary>A shallow copy (every value is a string or number), for display without changing the loaded barrier.</summary>
+    public ShieldingBarrier Clone() => (ShieldingBarrier)MemberwiseClone();
+
     // The parts of the description, each on its own: the design summary panel shows them as labelled values and
     // gives the two conclusions (what is required, what to add) the emphasis.
 

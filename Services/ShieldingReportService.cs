@@ -29,7 +29,7 @@ public sealed record ShieldingReportData(
 /// from the design's inputs with the same <see cref="ArcherCalculator"/> the editor uses, so the
 /// report always shows the working behind each number.
 /// </summary>
-public static class ShieldingReportService
+public static partial class ShieldingReportService
 {
     /// <summary>
     /// Gathers a saved design's report inputs, including the rendered floorplan. Call on the UI thread;
@@ -41,7 +41,7 @@ public static class ShieldingReportService
         var underlay = ImageService.TryLoad(floorplan.UnderlayPath);
         var image = ExportService.RenderFloorplanPng(floorplan, underlay, showGrid: false)
                     ?? ExportService.ToPng(ImageService.TryLoad(design.FloorplanImagePath));
-        return new ShieldingReportData(site, unit, design, floorplan.IsEmpty ? null : floorplan, image)
+        return new ShieldingReportData(site, unit, design, CalculationFloorplan(floorplan), image)
         {
             Letterhead = PracticeBrandManager.LoadLetterhead()
         };
@@ -82,6 +82,7 @@ public static class ShieldingReportService
     {
         Configure();
         var lines = data.Design.Barriers.Select(b => Calculate(data.Design, b, data.Floorplan)).ToList();
+        var corrections = CorrectionNotes(data.Design, DateTime.Today);
 
         Document.Create(doc =>
         {
@@ -104,7 +105,7 @@ public static class ShieldingReportService
                     col.Spacing(14);
                     col.Item().Element(c => TitleBlock(c, data));
                     col.Item().Element(c => InfoPanels(c, data));
-                    col.Item().Element(c => ResultsTable(c, lines, data.Design));
+                    col.Item().Element(c => ResultsTable(c, lines, data.Design, corrections));
                     if (data.Design.IsNm && data.Floorplan is { Sources.Count: > 0 } nmPlan)
                         col.Item().Element(c => NmSourcesTable(c, nmPlan));
                     col.Item().Element(c => FloorplanSection(c, data));
@@ -130,6 +131,12 @@ public static class ShieldingReportService
     }
 
     // ------------------------------------------------------------------ calculation
+
+    /// <summary>The floorplan the report calculates a saved design's barriers with: none when the plan is empty.</summary>
+    internal static FloorplanModel? CalculationFloorplan(ShieldingDesign design) =>
+        CalculationFloorplan(FloorplanModel.FromJson(design.FloorplanData));
+
+    private static FloorplanModel? CalculationFloorplan(FloorplanModel floorplan) => floorplan.IsEmpty ? null : floorplan;
 
     /// <summary>A barrier's result exactly as the report calculates it (for tests).</summary>
     internal static BarrierResult CalculateBarrier(ShieldingDesign d, ShieldingBarrier b, FloorplanModel? plan) =>
@@ -348,7 +355,8 @@ public static class ShieldingReportService
         });
     }
 
-    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines, ShieldingDesign design)
+    private static void ResultsTable(IContainer c, IReadOnlyList<BarrierLine> lines, ShieldingDesign design,
+        IReadOnlyList<LeadEquivalentCorrection> corrections)
     {
         Section(c, "Barrier requirements", body =>
         {
@@ -447,6 +455,7 @@ public static class ShieldingReportService
                 var problems = lines.Where(l => !l.Result.Ok).ToList();
                 foreach (var p in problems)
                     outer.Item().PaddingTop(3).Text($"{p.Barrier.Name}: {p.Result.Problem}").FontSize(7.5f).FontColor(Warn);
+                CorrectionLines(outer, corrections);
             });
         });
     }

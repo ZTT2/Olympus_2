@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.ShieldingLeadEquivalentReviewView"
+             x:DataType="vm:ShieldingLeadEquivalentReviewViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- The lead-equivalent review list (a viewer: Close only). Barriers first, possibly under-shielded at the top; then
+         the designs Recalculate can correct (drafts only); then the verifications whose snapshot is a lead equivalent the correction changes. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Lead-equivalent review"
+                                   Lead="Saved lead equivalents that the correction of custom preshielding changes. Possibly under-shielded barriers are listed first."
+                                   CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ShowEmpty}"
+                           Text="No barriers need a lead-equivalent review." />
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasBarriers}">
+                    <TextBlock Classes="SectionLabel" Text="Barriers" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding Barriers}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LeadEquivalentReviewRow">
+                                <Border Classes="Callout">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Classes="RowTitle" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding BarrierName}" Text="{Binding BarrierName}" />
+                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding DesignName}" Text="{Binding DesignName}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Classes="StatusBadge Warning" VerticalAlignment="Center"
+                                                    IsVisible="{Binding PossiblyUnderShielded}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="TriangleAlert" />
+                                                    <TextBlock Text="{x:Static vm:LeadEquivalentReviewRow.UnderShieldedText}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
+                                                   LineSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Stored" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding StoredText}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Corrected" />
+                                                <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding CorrectedText}" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasDesigns}">
+                    <TextBlock Classes="SectionLabel" Text="Designs" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding Designs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LeadEquivalentReviewDesignRow">
+                                <Border Classes="Callout">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Classes="RowTitle" TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding DesignName}" Text="{Binding DesignName}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ShowReason}"
+                                                       Text="{Binding Reason}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center"
+                                                IsVisible="{Binding CanRecalculate}"
+                                                ToolTip.Tip="Store the corrected lead equivalents of this draft design"
+                                                Command="{Binding $parent[ItemsControl].((vm:ShieldingLeadEquivalentReviewViewModel)DataContext).RecalculateCommand}"
+                                                CommandParameter="{Binding}" Content="Recalculate" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasVerifications}">
+                    <TextBlock Classes="SectionLabel" Text="Verifications" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding Verifications}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LeadEquivalentVerificationRow">
+                                <Border Classes="Callout">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="RowTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
+                                                   LineSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Snapshot" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding SnapshotText}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Corrected" />
+                                                <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding CorrectedText}" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

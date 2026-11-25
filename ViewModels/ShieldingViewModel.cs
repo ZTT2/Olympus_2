@@ -104,7 +104,8 @@ public partial class ShieldingViewModel : PageViewModel
     [ObservableProperty] private string? _designWorkload;
     [ObservableProperty] private string? _designModified;
     [ObservableProperty] private string? _designNotes;
-    [ObservableProperty] private IReadOnlyList<ShieldingBarrier> _designBarriers = Array.Empty<ShieldingBarrier>();
+    /// <summary>The selected design's barriers as shown: copies, with the corrected lead equivalent and its note where one applies.</summary>
+    [ObservableProperty] private IReadOnlyList<LeadEquivalentDisplay> _designBarriers = Array.Empty<LeadEquivalentDisplay>();
 
     /// <summary>The design-goals panel, following the selected design's calculation method (NCRP 147 when none).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignGoalsTitle), nameof(DesignGoalsLine))]
@@ -165,6 +166,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
+        Dialog.Register<ShieldingLeadEquivalentReviewView, ShieldingLeadEquivalentReviewViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
         BuildSources();
@@ -216,7 +218,7 @@ public partial class ShieldingViewModel : PageViewModel
 
     private ShieldingDesign? SelectedDesign => SourceDesign?.RowSelection?.SelectedItem?.Design;
 
-    partial void OnDesignBarriersChanged(IReadOnlyList<ShieldingBarrier> value)
+    partial void OnDesignBarriersChanged(IReadOnlyList<LeadEquivalentDisplay> value)
     {
         OnPropertyChanged(nameof(HasDesignBarriers));
         OnPropertyChanged(nameof(ShowNoVerificationsHint));
@@ -259,6 +261,7 @@ public partial class ShieldingViewModel : PageViewModel
                 // A reload keeps the selected site and unit when they are still listed.
                 UpdateSelectedSite(keepUnit);
             });
+        RefreshLeadEquivalentReview();
     }
 
     /// <summary>Builds the three grids once; <see cref="LoadSource"/> only replaces the rows behind them.</summary>
@@ -455,10 +458,13 @@ public partial class ShieldingViewModel : PageViewModel
             return;
         }
 
-        _ = Loading.Run("the shielding design", () => ShieldingManager.GetDesign(designId), ShowDesign);
+        _ = Loading.Run("the shielding design", () => ShieldingManager.GetDesign(designId) is { } design
+                ? (Design: design, Barriers: BarriersForDisplay(design))
+                : default,
+            detail => ShowDesign(detail.Design, detail.Barriers));
     }
 
-    private void ShowDesign(ShieldingDesign? design)
+    private void ShowDesign(ShieldingDesign? design, IReadOnlyList<LeadEquivalentDisplay>? barriers = null)
     {
         DesignName = design?.Name;
         DesignRevision = design?.RevisionDisplay;
@@ -473,7 +479,7 @@ public partial class ShieldingViewModel : PageViewModel
         DesignModified = design?.ModifiedDisplay;
         DesignNotes = design?.Notes;
         DesignFloorplan = Olympus_2.Services.ImageService.TryLoad(design?.FloorplanImagePath);
-        DesignBarriers = design?.Barriers ?? (IReadOnlyList<ShieldingBarrier>)Array.Empty<ShieldingBarrier>();
+        DesignBarriers = design is null ? Array.Empty<LeadEquivalentDisplay>() : barriers ?? BarriersForDisplay(design);
         DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
     }
 

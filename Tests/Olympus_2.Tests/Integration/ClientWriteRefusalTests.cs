@@ -48,6 +48,7 @@ public class ClientWriteRefusalTests
             ["ShieldingManager.AddDesign"] = () => ShieldingManager.AddDesign(new ShieldingDesign { UnitID = f.UnitId, Name = "Client design" }),
             ["ShieldingManager.UpdateDesign"] = () => ShieldingManager.UpdateDesign(new ShieldingDesign { DesignID = f.DesignId, UnitID = f.UnitId, Name = "Renamed by client" }),
             ["ShieldingManager.DeleteDesign"] = () => ShieldingManager.DeleteDesign(f.DesignId),
+            ["ShieldingManager.RecalculateLeadEquivalents"] = () => ShieldingManager.RecalculateLeadEquivalents(f.DesignId),
             ["DoseReports.Save"] = () => DoseReports.Save(new DoseReport { SiteId = f.SiteId, PatientMrn = "MRN-CLIENT" }),
             ["DoseReports.Delete"] = () => DoseReports.Delete(f.ReportId),
             ["TestManager.SaveSession"] = () => TestManager.SaveSession(new TestSession { UnitId = f.UnitId, UnitType = Modalities.XRayRoom }),

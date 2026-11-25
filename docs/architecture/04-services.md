@@ -38,6 +38,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ExportService.cs](#exportservicecs) | 127 |
 | [ImageService.cs](#imageservicecs) | 146 |
 | [LauncherService.cs](#launcherservicecs) | 70 |
+| [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
 | [LengthParser.cs](#lengthparsercs) | 49 |
 | [LogService.cs](#logservicecs) | 211 |
 | [MeterImport.Apply.cs](#meterimportapplycs) | 61 |
@@ -55,6 +56,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReportLetterhead.cs](#reportletterheadcs) | 91 |
 | [ShieldingConstants.cs](#shieldingconstantscs) | 561 |
 | [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
+| [ShieldingReportService.LeadEquivalent.cs](#shieldingreportserviceleadequivalentcs) | 31 |
 | [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 384 |
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 159 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 217 |
@@ -470,6 +472,27 @@ Opens files, folders and web links with the operating system's default applicati
 | `TryMakeWebUri` | `text` (string?), `uri` (out Uri) | bool | Trims, prefixes "https://" when no "://" is present, and accepts only absolute http/https URIs whose host contains a dot. |
 | `ShellOpen` | `target` (string) | bool | `Process.Start` with UseShellExecute; false (logged) on any exception. |
 
+### LeadEquivalentReview.cs
+
+`Services/LeadEquivalentReview.cs` · 188 lines
+
+Reviews saved lead equivalents for the A14-21 correction (WP-01a): a non-lead primary barrier of a radiographic design with Custom preshielding had the typed mm of its own material subtracted as mm of lead. Each candidate is recalculated as the design report does it, with the rule in force and with the legacy rule, and compared with the stored value. Nothing here writes; `ShieldingManager.RecalculateLeadEquivalents` stores corrections.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadEquivalentReviewState` (enum) | - | - | `Affected` (stored = legacy, the corrected rule differs), `PendingCorrection` (stored = legacy, no correction yet), `Differs` (stored matches neither). |
+| `LeadEquivalentReviewEntry` (record) | DesignId, BarrierKey (verification key), BarrierName, State, Stored, Legacy, Corrected (mm Pb), PossiblyUnderShielded | - | One barrier on the review list. |
+| `LeadEquivalentVerificationEntry` (record) | Barrier (entry), VerificationId, SnapshotRequiredLeadEquivalent | - | A verification of an affected design with its snapshot of the barrier's value. |
+| `LeadEquivalentDisplay` (record) | Barrier (a copy), Note (string?) | - | What the Shielding page's details pane shows for a barrier. |
+| `Tolerance`, `PendingNote`, `DiffersText` (const) | - | - | 0.005 mm Pb; "Lead equivalent understated; correction waiting for Q1"; "Stored value differs from the current calculation". |
+| `CorrectedNote` | `recalculated` (DateTime), `approvedValue` (double) | string | "Lead equivalent recalculated <date> (software correction); value when approved: <x> mm Pb". |
+| `IsCandidate` | design, barrier | bool | Non-lead, primary, Custom preshielding with an amount, in a radiographic design. |
+| `ReviewDesign` / `Rank` / `ScanAllDesigns` | design / entries / - | entry list | One design's listed barriers; possibly under-shielded first; every saved radiographic design, ranked. |
+| `ScanVerifications` | - | verification entry list | Every verification of a saved radiographic design whose snapshot of a candidate barrier equals the legacy value where the corrected rule gives another (joined on design id and barrier key), with `DesignCorrected` when the design already holds the corrected value; found from stored data only, empty while no correction is available; read only. |
+| `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, `PendingNote` when pending, else no note. Never the loaded barrier. |
+| `WithCorrectedValues` (internal) | design | barrier list | The design's barriers with affected ones replaced by corrected copies (verification seeding). |
+| `Reviewed` (internal) | design | (Barrier, Entry) list | Each listed barrier with its entry, in barrier order (used by Recalculate and the report notes). |
+
 ### LengthParser.cs
 
 `Services/LengthParser.cs` · 49 lines
@@ -773,6 +796,18 @@ Builds the shielding design summary PDF (US Letter landscape, QuestPDF, Lato fon
 | `PreshieldLabel` | `b` (ShieldingBarrier) | string | "Custom x mm", the option name, or "None". |
 | `Num` | `v` (double?), `format` (string), `suffix` (string) | string | Culture-formatted number with suffix or an em dash. |
 | Constants/statics | - | - | Palette (`Ink`, `Muted`, `Rule`, `Fill`, `HeaderFill`, `Warn`), `CtMethodLines`, `NmMethodLines`, `OutsideMethodLines`. |
+
+### ShieldingReportService.LeadEquivalent.cs
+
+`Services/ShieldingReportService.LeadEquivalent.cs` · 31 lines
+
+The shielding report's lead-equivalent correction notes (WP-01a). The report recalculates at print time, so an affected barrier already prints the corrected value; this adds the `LeadEquivalentReview.CorrectedNote` sentence (print date, value when approved) under the barrier table. Pending and differing barriers print nothing new.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadEquivalentCorrection` (internal record) | Barrier, Note | - | One note line. |
+| `CorrectionNotes` (internal) | design, `today` (DateTime) | LeadEquivalentCorrection list | The design's `Affected` barriers (`LeadEquivalentReview.Reviewed`) with their note. |
+| `CorrectionLines` (private) | column, notes | void | "<barrier>: <note>" lines in muted 7.5 pt under the barrier requirements table (after any calculation problems). |
 
 ### ShieldingVerificationCalculator.cs
 

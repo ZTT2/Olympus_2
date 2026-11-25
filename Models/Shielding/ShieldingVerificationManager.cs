@@ -302,11 +302,12 @@ public static partial class ShieldingVerificationManager
     /// <summary>
     /// Verification barriers seeded from a design's barriers (one per design barrier, keyed by wall id or name), with
     /// the default inspection height: full height for nuclear medicine (the design's method, or
-    /// <paramref name="nuclearMedicine"/> when given), else 2.1 m.
+    /// <paramref name="nuclearMedicine"/> when given), else 2.1 m. An affected barrier (A14-21) is seeded with its
+    /// corrected lead equivalent; every other barrier with its stored value.
     /// </summary>
     public static List<ShieldingVerificationBarrier> BarriersFromDesign(ShieldingDesign design, bool? nuclearMedicine = null)
     {
-        var barriers = design.Barriers
+        var barriers = LeadEquivalentReview.WithCorrectedValues(design)
             .Select(ShieldingVerificationBarrier.From)
             .Where(b => b.BarrierKey.Length > 0)
             .GroupBy(b => b.BarrierKey).Select(g => g.First())

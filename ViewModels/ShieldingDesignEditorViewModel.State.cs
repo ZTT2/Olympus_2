@@ -158,7 +158,11 @@ public partial class ShieldingDesignEditorViewModel
             try
             {
                 foreach (var b in design.Barriers)
-                    Barriers.Add(BarrierRowViewModel.From(b));
+                {
+                    var row = BarrierRowViewModel.From(b);
+                    row.CorrectionNote = LeadEquivalentReview.ForDisplay(design, b).Note;
+                    Barriers.Add(row);
+                }
             }
             finally
             {

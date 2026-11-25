@@ -142,7 +142,7 @@ public partial class DialogAnatomyTests
     private static readonly string[] ViewerDialogs =
     [
         nameof(AuditLogView), nameof(DocumentViewerView), nameof(ReleaseNotesView),
-        nameof(SiteSummaryView), nameof(SiteVisitView), nameof(SuiteViewerView),
+        nameof(SiteSummaryView), nameof(SiteVisitView), nameof(SuiteViewerView), nameof(ShieldingLeadEquivalentReviewView),
     ];
 
     /// <summary>The .axaml source of a view, found by name under Views/ (any sub-folder).</summary>

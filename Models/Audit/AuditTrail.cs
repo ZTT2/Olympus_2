@@ -36,6 +36,9 @@ public static class AuditTrail
     public const string Signed = "Signed";
     public const string Amended = "Amended";
 
+    /// <summary>A stored value the program changed to fix a calculation error (e.g. A14-21), not a user's edit.</summary>
+    public const string Corrected = "Corrected";
+
     public static void CreateTables()
     {
         using var connection = Db.Open();

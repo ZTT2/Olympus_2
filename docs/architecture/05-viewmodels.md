@@ -103,6 +103,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingDesignEditorViewModel.Page.cs](#shieldingdesigneditorviewmodelpagecs) | 213 |
 | [ShieldingDesignEditorViewModel.State.cs](#shieldingdesigneditorviewmodelstatecs) | 312 |
 | [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 365 |
+| [ShieldingLeadEquivalentReviewViewModel.cs](#shieldingleadequivalentreviewviewmodelcs) | 179 |
 | [ShieldingMethodInputsViewModel.cs](#shieldingmethodinputsviewmodelcs) | 64 |
 | [ShieldingRows.cs](#shieldingrowscs) | 90 |
 | [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 183 |
@@ -114,6 +115,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 635 |
 | [ShieldingVerificationStartViewModel.cs](#shieldingverificationstartviewmodelcs) | 74 |
 | [ShieldingViewModel.cs](#shieldingviewmodelcs) | 731 |
+| [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 65 |
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
@@ -299,6 +301,7 @@ One editable barrier row of the shielding design editor (typed by hand or genera
 | `IsCustomPreshielding` | - | bool | Preshielding equals the "custom" option. |
 | `IsInputProperty` (static) | `name` (string?) | bool | True when a property change affects the calculation (type, material, distance, occupancy, use factor, goal, preshielding, custom preshielding, name, K_sec, RequiredByDesigner). |
 | `ApplyResult` | `result` (BarrierResult) | void | Stores the result, updates the required display, then recomputes additional shielding. |
+| `CorrectionNote` | - | string? | The loaded barrier's lead-equivalent review note (`LeadEquivalentReview.ForDisplay`, set by the editor on load); shown first in `RequiredDetail` (the Required tooltip). Never saved. |
 | `OnThicknessChanged` | `value` (string?) | void | Recomputes additional shielding. |
 | `UpdateAdditional` | - | void | From the stored result and `ThicknessParser.AdditionalNeeded(Thickness, required, leadEquivalent, Material)` sets AdditionalDisplay/LongDisplay/Detail and `NeedsAdditional`; handles "no calculated result" and "thickness not understood" cases; detail text shows max(0, required - existing). |
 | `ApplyRequired` | `result` (BarrierResult) | void | Stores `_result`, sets problem flag/detail; sets RequiredDisplay ("-", "None" or "x mm" plus lead equivalent) and RequiredLongDisplay. |
@@ -1911,6 +1914,24 @@ Partial of the design editor holding CAD tool flags, selection-dependent display
 | `WriteBackToWall` | `row` (BarrierRowViewModel), `property` (string?) | void | Skipped in read-only mode or while `_suppressSync`. Finds the row's wall and, with `_suppressSync` set, copies Thickness / Material / Preshielding / PreshieldingCustomText / SecondaryKerma to the wall. |
 | `OnSelectedTabIndexChanged` | `value` (int) | void | Refreshes the floorplan preview when the Details tab is shown. |
 
+### ShieldingLeadEquivalentReviewViewModel.cs
+
+`ViewModels/ShieldingLeadEquivalentReviewViewModel.cs` · 179 lines
+
+The lead-equivalent review list dialog (a viewer, Close only), opened from the Shielding page's banner: the listed barriers (possibly under-shielded first), the designs with affected barriers (Recalculate for a draft, the reason otherwise) and the verifications whose snapshot is a lead equivalent the correction changes. Loads with `Loading.Run`; a failed load shows the load error, not the empty list.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ShieldingLeadEquivalentReviewViewModel` (ctor) | `dialog` (DialogManager), `recalculated` (Action?) | - | Loads the list; `recalculated` runs after a Recalculate that changed something (the page refreshes). |
+| State properties | - | - | `Barriers`, `Designs`, `Verifications` (row collections), `HasBarriers`, `HasDesigns`, `HasVerifications`, `ShowEmpty`, `Message` (footer). |
+| `NotDraftReason` (static) | `status` (string?) | string | "<Status> designs change only through the normal edit". |
+| `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications` and the designs they name; then the three row lists. |
+| `Recalculate` (command) | `row` (LeadEquivalentReviewDesignRow?) | void | Drafts only: `Attempt`s `ShieldingManager.RecalculateLeadEquivalents`; failure shows the message; success reports "n barriers recalculated in <design>", calls back and reloads. |
+| `Close` (command) | - | void | Closes the dialog. |
+| `LeadEquivalentReviewRow` (record) | Entry, DesignName | - | `BarrierName`, `PossiblyUnderShielded` (label `UnderShieldedText` "Possibly under-shielded: review"), `StoredText`, `CorrectedText` (corrected value, `PendingNote` or `DiffersText`). |
+| `LeadEquivalentReviewDesignRow` (record) | DesignId, DesignName, Status, AffectedCount, CanRecalculate | - | `Summary` ("Approved · 1 barrier to correct"), `Reason`, `ShowReason`. |
+| `LeadEquivalentVerificationRow` (record) | Entry, DesignName | - | `Title` ("Verification <date> (#id) · design · barrier"), `SnapshotText`, `CorrectedText` ("Design value since corrected to …" when the design holds the corrected value). |
+
 ### ShieldingMethodInputsViewModel.cs
 
 `ViewModels/ShieldingMethodInputsViewModel.cs` · 64 lines
@@ -2175,6 +2196,20 @@ Main partial of the Shielding page: pick a site, then a unit, then manage the un
 | `LoadSelectedDesign` | - | ShieldingDesign? | Loads the selected design's full record inside `Try`; null on failure. |
 | `OpenEditor` | `mode`, `site`, `unit`, `design`, `successMessage` | void | Creates the editor and sets `DesignEditor`; its `Closed` callback clears it and, after a save, remembers the design id, reloads counts/designs and shows a notice. |
 | `UnitStatusCell`, `UnitStatusText`, `UnitStatusClass` | `unit` (Units) / `state` | Control / string? / string | Unit due-state chip (from `TestSchedule.Evaluate` and cached intervals) and its class (Overdue/NeverTested -> Fail, DueSoon -> Warning, UpToDate -> Pass). |
+
+### ShieldingViewModel.LeadEquivalentReview.cs
+
+`ViewModels/ShieldingViewModel.LeadEquivalentReview.cs` · 65 lines
+
+The Shielding page's lead-equivalent review: the banner count (scanned on page load and reload, not on selection), the review dialog and the display copies of the details pane.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadEquivalentReviewCount`, `ShowLeadEquivalentReview`, `LeadEquivalentReviewText` | - | int / bool / string | The review list's size; the banner shows while it is above 0, never for a client (`ClientAccess.CanEdit`); "n barriers need a lead-equivalent review". |
+| `BarriersForDisplay` (internal static) | design | LeadEquivalentDisplay list | `LeadEquivalentReview.ForDisplay` for each barrier: the details pane's `DesignBarriers` (copies, never saved). |
+| `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count)`; a failure shows the page's load error and keeps the count. |
+| `OpenLeadEquivalentReview` (command) | - | void | Opens `ShieldingLeadEquivalentReviewViewModel`. |
+| `AfterLeadEquivalentsRecalculated` (private) | - | void | Rescans and reloads the designs, keeping the selected design. |
 
 ### ShieldingViewModel.SitePicker.cs
 

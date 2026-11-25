@@ -103,6 +103,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SettingsView.axaml.cs](#settingsviewaxamlcs) | 11 |
 | [ShieldingDesignEditorView.axaml](#shieldingdesigneditorviewaxaml) | 1237 |
 | [ShieldingDesignEditorView.axaml.cs](#shieldingdesigneditorviewaxamlcs) | 59 |
+| [ShieldingLeadEquivalentReviewView.axaml](#shieldingleadequivalentreviewviewaxaml) | 141 |
+| [ShieldingLeadEquivalentReviewView.axaml.cs](#shieldingleadequivalentreviewviewaxamlcs) | 11 |
 | [ShieldingVerificationEditorView.axaml](#shieldingverificationeditorviewaxaml) | 800 |
 | [ShieldingVerificationEditorView.axaml.cs](#shieldingverificationeditorviewaxamlcs) | 16 |
 | [ShieldingVerificationStartView.axaml](#shieldingverificationstartviewaxaml) | 44 |
@@ -1391,6 +1393,28 @@ Code-behind of the design editor. Adds an Esc key binding on the page that first
 | `OnZoomToFit` / `OnZoomIn` / `OnZoomOut` / `OnZoomReset` | `sender`, `e` | void | Call `FloorplanEditor.ZoomToFit()`, `ZoomIn()`, `ZoomOut()`, `SetZoomPercent(100)` |
 | `OnInsertPicked` | `sender`, `e` | void | Hides the Symbols flyout and focuses the canvas |
 
+### ShieldingLeadEquivalentReviewView.axaml
+
+`Views/ShieldingLeadEquivalentReviewView.axaml` · 141 lines
+
+The lead-equivalent review list (DataContext `ShieldingLeadEquivalentReviewViewModel`), a viewer dialog (`DialogWidthLg`, Close only; Esc closes). Title "Lead-equivalent review".
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `LoadErrorBanner`, empty hint | `Loading`, `ShowEmpty` | Failed load; "No barriers need a lead-equivalent review." |
+| Barriers | `Barriers` (`BarrierName`, `DesignName`, `PossiblyUnderShielded` Warning badge, `StoredText`, `CorrectedText`) | Ranked list |
+| Designs | `Designs` (`DesignName`, `Summary`, `Reason`, `CanRecalculate`), `RecalculateCommand` | Recalculate a draft, or why not |
+| Verifications | `Verifications` (`Title`, `SnapshotText`, `CorrectedText`) | Snapshot beside the corrected value |
+| `DialogFooter` | `Message`, `CloseCommand` | What Recalculate did; Close |
+
+### ShieldingLeadEquivalentReviewView.axaml.cs
+
+`Views/ShieldingLeadEquivalentReviewView.axaml.cs` · 11 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ShieldingLeadEquivalentReviewView()` | - | - | InitializeComponent only |
+
 ### ShieldingVerificationEditorView.axaml
 
 `Views/ShieldingVerificationEditorView.axaml` · 800 lines
@@ -1466,7 +1490,8 @@ The Shielding page (DataContext `ShieldingViewModel`). It has three mutually exc
 | Summary header, `DesignMoreButton` | `DesignSelected`, `DesignName`, `DesignStatus`, `DesignIsApproved`, `DesignRevisionText`, `ViewDesignCommand`, `EditDesignCommand`, `ViewDesignReportCommand`, `GenerateReportCommand`, `DeleteDesignCommand` | Selected design actions |
 | `DesignSummaryScroller`, `FloorplanPreview` | `HasDesignFloorplan`, `DesignFloorplan` | Floor plan image or empty box |
 | `VerificationRows` | `VerificationList`, `SelectedVerification`, `HasVerifications`, `OpenVerificationCommand`, `NewVerificationCommand`, `DeleteVerificationCommand`, `ViewVerificationReportCommand`, `GenerateVerificationReportCommand`; row `VerificationListRow` (`DateText`, `MethodText`, `StatusText`, `StatusIsFinal`, `Verification.IsSigned`), `ShieldingViewModel.VerificationResultChip` converter | Verifications of the design |
-| Details / Barriers / Notes | `DesignType`, `DesignDesigner`, `DesignWorkloadDistribution`, `DesignWorkload`, `DesignModified`, `DesignBarriers` (`ShieldingBarrier` display fields), `HasDesignBarriers`, `DesignNotes` | Read-only design summary |
+| Details / Barriers / Notes | `DesignType`, `DesignDesigner`, `DesignWorkloadDistribution`, `DesignWorkload`, `DesignModified`, `DesignBarriers` (`LeadEquivalentDisplay`: the barrier copy's display fields and its `Note`), `HasDesignBarriers`, `DesignNotes` | Read-only design summary |
+| Lead-equivalent review banner | `ShowLeadEquivalentReview`, `LeadEquivalentReviewText`, `OpenLeadEquivalentReviewCommand` | "n barriers need a lead-equivalent review" + Review |
 | `DesignEditorHost` | `DesignEditor`, `IsDesignEditorOpen` | Hosts `ShieldingDesignEditorView` |
 | `DialogHost` / `ToastHost` | `Dialog`, `Toast` | Dialogs and toasts |
 

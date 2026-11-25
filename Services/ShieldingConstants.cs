@@ -298,6 +298,54 @@ public static class ArcherCalculator
 
     private readonly record struct Fit(double Alpha, double Beta, double Gamma, string Source);
 
+    /// <summary>
+    /// How the lead-equivalent line credits Custom preshielding on a primary barrier: <paramref name="customMm"/> is
+    /// typed in mm of the barrier material; the result is the mm of lead to subtract from the lead thickness.
+    /// <paramref name="material"/> and <paramref name="lead"/> are the Archer fits (α, β, γ) of this calculation.
+    /// </summary>
+    internal delegate double CustomLeadCredit(double customMm, (double Alpha, double Beta, double Gamma) material,
+        (double Alpha, double Beta, double Gamma) lead);
+
+    /// <summary>The rule before the A14-21 correction: the typed mm of barrier material is subtracted as mm of lead.</summary>
+    internal static readonly CustomLeadCredit LegacyCustomLeadCredit = (customMm, _, _) => customMm;
+
+    /// <summary>The rule in force. WP-01b switches it to the corrected rule; until then it is the legacy rule.</summary>
+    internal static readonly CustomLeadCredit CurrentCustomLeadCredit = LegacyCustomLeadCredit;
+
+    private static readonly System.Threading.AsyncLocal<CustomLeadCredit?> CustomLeadCreditOverride = new();
+
+    private static double ActiveCustomLeadCredit(double customMm, (double, double, double) material, (double, double, double) lead) =>
+        (CustomLeadCreditOverride.Value ?? CurrentCustomLeadCredit)(customMm, material, lead);
+
+    /// <summary>
+    /// Runs the calculations in the current async flow with <paramref name="rule"/> in place of the rule in force,
+    /// until the returned scope is disposed. Used for the legacy comparison and by tests.
+    /// </summary>
+    internal static IDisposable UseCustomLeadCredit(CustomLeadCredit rule)
+    {
+        var previous = CustomLeadCreditOverride.Value;
+        CustomLeadCreditOverride.Value = rule;
+        return new Restore(() => CustomLeadCreditOverride.Value = previous);
+    }
+
+    /// <summary>
+    /// True while the rule in force in this async flow (a <see cref="UseCustomLeadCredit"/> substitute when one is set) is
+    /// still the legacy rule, so no correction is available yet.
+    /// </summary>
+    internal static bool ActiveRuleIsLegacy =>
+        ReferenceEquals(CustomLeadCreditOverride.Value ?? CurrentCustomLeadCredit, LegacyCustomLeadCredit);
+
+    /// <summary>The barrier result as the program calculated it before the A14-21 correction (the legacy rule).</summary>
+    internal static BarrierResult CalculateLegacy(BarrierInputs i)
+    {
+        using (UseCustomLeadCredit(LegacyCustomLeadCredit)) return Calculate(i);
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+
     /// <summary>Fitting parameters for a material, or an explanation of why there are none.</summary>
     private static Fit? GetFit(BarrierInputs i, string material, out string? problem)
     {
@@ -525,7 +573,11 @@ public static class ArcherCalculator
         {
             var xl = Thickness(b, lf.Alpha, lf.Beta, lf.Gamma);
             double prePb = 0;
-            if (i.IsPrimary) PreshieldingAmount(i.Preshielding, i.CustomPreshielding, "Lead", out prePb);
+            if (i.IsPrimary && i.Preshielding == ShieldingConstantsService.PreshieldCustom)
+                prePb = i.CustomPreshielding is double c && c > 0
+                    ? ActiveCustomLeadCredit(c, (fit.Value.Alpha, fit.Value.Beta, fit.Value.Gamma), (lf.Alpha, lf.Beta, lf.Gamma))
+                    : 0;
+            else if (i.IsPrimary) PreshieldingAmount(i.Preshielding, i.CustomPreshielding, "Lead", out prePb);
             leadEq = Math.Max(0, xl - prePb);
             steps.Add($"Lead equivalent: {leadEq:0.##} mm Pb");
         }

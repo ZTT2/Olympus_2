@@ -89,6 +89,22 @@ public partial class BarrierRowViewModel : ObservableObject
     [ObservableProperty] private string _requiredDisplay = "—";
     [ObservableProperty] private string _requiredLongDisplay = "—";
     [ObservableProperty] private string? _requiredDetail;
+
+    /// <summary>
+    /// The lead-equivalent review note of the loaded barrier (<see cref="LeadEquivalentReview.ForDisplay"/>), shown first in
+    /// the Required tooltip; null when none applies. Never saved.
+    /// </summary>
+    [ObservableProperty] private string? _correctionNote;
+
+    partial void OnCorrectionNoteChanged(string? value)
+    {
+        if (_result is { } result) RequiredDetail = WithCorrectionNote(result.Detail);
+    }
+
+    private string? WithCorrectionNote(string? detail) =>
+        string.IsNullOrWhiteSpace(CorrectionNote) ? detail
+        : string.IsNullOrWhiteSpace(detail) ? CorrectionNote
+        : CorrectionNote + Environment.NewLine + Environment.NewLine + detail;
     [ObservableProperty] private bool _hasCalculationProblem;
 
     /// <summary>max(0, required − existing).</summary>
@@ -188,7 +204,7 @@ public partial class BarrierRowViewModel : ObservableObject
     {
         _result = result;
         HasCalculationProblem = !result.Ok;
-        RequiredDetail = result.Detail;
+        RequiredDetail = WithCorrectionNote(result.Detail);
         if (!result.Ok || result.RequiredThickness is not { } x)
         {
             RequiredDisplay = "—";
