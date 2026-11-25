@@ -193,7 +193,22 @@ public partial class ShieldingDesignEditorViewModel
     partial void OnPatientsPerWeekTextChanged(string? value) => Recalculate();
     partial void OnWorkloadPerPatientTextChanged(string? value) => Recalculate();
     partial void OnBeamKvpChoiceChanged(string? value) => Recalculate();
-    partial void OnTubeOutputTextChanged(string? value) => Recalculate();
+    partial void OnTubeOutputTextChanged(string? value)
+    {
+        OnPropertyChanged(nameof(TubeOutputHint));
+        Recalculate();
+    }
+
+    /// <summary>Below this the tube output (mGy/mA·min at 1 m) is far under the typical 3 to 6 and is most likely a value in mGy/mAs.</summary>
+    public const double LowTubeOutput = 0.5;
+
+    /// <summary>
+    /// Soft warning under the tube-output box when the typed value is above 0 and below <see cref="LowTubeOutput"/>;
+    /// null otherwise. It never blocks saving.
+    /// </summary>
+    public string? TubeOutputHint => ParseNumber(TubeOutputText) is > 0 and < LowTubeOutput
+        ? "Low for mGy/mA·min at 1 m (typical 3 to 6). A value in mGy/mAs is multiplied by 60."
+        : null;
 
     /// <summary>Summary under the barrier table (e.g. which constants are missing).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasCalculationStatus))]

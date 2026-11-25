@@ -20,7 +20,7 @@ The page is in the **RADIATION SAFETY** group of the sidebar and is shown to Adm
 2. At the top of the editor you see **Back To Designs**, the design's name with a status chip, and the buttons **Export PDF**, **Cancel** and **Create Design** (**Save** for an existing design, Ctrl+S). A design opened with **Open Design** starts in view mode, with **Close** and **Edit** instead. The editor has two tabs, **Floorplan** (it opens here) and **Details**.
 3. On the **Details** tab fill in **Design Name** (required), **Revision**, **Design Type**, **Status** and **Designer**.
 4. Choose the **Calculation Method**:
-   - **NCRP 147 Radiographic**: enter **Workload Distribution**, **Patients per Week**, **Workload per Patient**, **Beam kVp** and, optionally, **Tube Output at 1 m**. **Total weekly workload** is shown below.
+   - **NCRP 147 Radiographic**: enter **Workload Distribution**, **Patients per Week**, **Workload per Patient**, **Beam kVp** and, optionally, **Tube Output at 1 m**. Tube output is in mGy/mA·min (typically 3 to 6); a value in mGy/mAs is multiplied by 60, and a value below 0.5 shows a warning under the box. **Total weekly workload** is shown below.
    - **NCRP 147 CT**: enter head and body **Procedures per Week**, **DLP per Procedure**, **Scanned With and Without Contrast (%)** and **CT kVp (transmission fits)**.
    - **Nuclear Medicine (TG-108 method)**: the workload is entered on each source location on the **Floorplan** tab. Optionally tick **Also limit uncontrolled areas to 0.02 mSv in any one hour**.
    - **Outside design (no calculation)**: record **Outside Designer**, **Company** and **Design Report**. For each barrier enter the **Specified** and **Required** shielding the outside designer gave. Olympus calculates nothing.

@@ -317,6 +317,26 @@ public class ShieldingDesignEditorViewModelTests
         Assert.True(vm.HasFloorplanContent);
     }
 
+    [AvaloniaTheory]
+    [InlineData("0.05", true)]     // a value in mGy/mAs typed into the mGy/mA·min box (M07-3)
+    [InlineData("0.49", true)]
+    [InlineData("0.5", false)]
+    [InlineData("5", false)]
+    [InlineData("0", false)]
+    [InlineData("", false)]
+    [InlineData("abc", false)]
+    public void A_tube_output_far_below_the_typical_range_shows_a_soft_warning(string text, bool warns)
+    {
+        var vm = NewEditor();
+        var raised = false;
+        vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(ShieldingDesignEditorViewModel.TubeOutputHint);
+
+        vm.TubeOutputText = text;
+
+        Assert.Equal(warns, vm.TubeOutputHint is not null);
+        if (warns) Assert.True(raised);
+    }
+
     [AvaloniaFact]
     public void View_mode_locks_everything()
     {

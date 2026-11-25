@@ -99,7 +99,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingDesignEditorViewModel.FloorplanSync.cs](#shieldingdesigneditorviewmodelfloorplansynccs) | 178 |
 | [ShieldingDesignEditorViewModel.Page.cs](#shieldingdesigneditorviewmodelpagecs) | 213 |
 | [ShieldingDesignEditorViewModel.State.cs](#shieldingdesigneditorviewmodelstatecs) | 312 |
-| [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 350 |
+| [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 365 |
 | [ShieldingMethodInputsViewModel.cs](#shieldingmethodinputsviewmodelcs) | 64 |
 | [ShieldingRows.cs](#shieldingrowscs) | 90 |
 | [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 183 |
@@ -1837,7 +1837,7 @@ One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/
 
 ### ShieldingDesignEditorViewModel.Tools.cs
 
-`ViewModels/ShieldingDesignEditorViewModel.Tools.cs` · 350 lines
+`ViewModels/ShieldingDesignEditorViewModel.Tools.cs` · 365 lines
 
 Partial of the design editor holding CAD tool flags, selection-dependent display strings, source-location linking, the calculation driver and the barrier-row/wall write-back. `Recalculate` runs for every input change and recalculates all barrier rows with the method for the design (outside / nuclear medicine / CT / NCRP 147 Archer). No DB access.
 
@@ -1859,7 +1859,8 @@ Partial of the design editor holding CAD tool flags, selection-dependent display
 | `SelectedWallDistanceDisplay`, `SelectedWallLengthDisplay`, `SelectedWallAreaDisplay`, `SelectedZoneGoalDisplay`, `SelectedSourceWorkloadDisplay` | get | string | Formatted strings for the properties pane (distance incl. occupied point offset; wall length; adjacent zone with T and P; zone design goal; source workload patients x workload). |
 | `SelectedWallAdditionalDisplay`, `SelectedWallRequiredDisplay` | get | string | Looks up the barrier row linked to the selected wall and shows its long additional/required display, else "—". |
 | `OnModeChanged` | `value` | void | `UpdateRowLocks()`. |
-| `OnWorkloadDistributionChanged`, `OnPatientsPerWeekTextChanged`, `OnWorkloadPerPatientTextChanged`, `OnBeamKvpChoiceChanged`, `OnTubeOutputTextChanged` | `value` | void | Each calls `Recalculate()`. |
+| `OnWorkloadDistributionChanged`, `OnPatientsPerWeekTextChanged`, `OnWorkloadPerPatientTextChanged`, `OnBeamKvpChoiceChanged`, `OnTubeOutputTextChanged` | `value` | void | Each calls `Recalculate()`; the tube-output one first raises `TubeOutputHint`. |
+| `LowTubeOutput`, `TubeOutputHint` | const / get | double / string? | 0.5 mGy/mA·min; soft warning under the tube-output box when the typed value is above 0 and below it (most likely a value in mGy/mAs), else null. Never blocks saving. |
 | `CalculationStatus`, `HasCalculationStatus` | - | string? / bool | Summary of rows that failed to calculate. |
 | `ConstantsFilePath`, `BarrierMethodNote`, `PreshieldingOptions`, `SecondaryKermaOptions` | get | string / string[] | Constants file path; method-specific note under the barrier table; option lists from `ShieldingConstantsService` and `NcrpTable47`. |
 | `ReloadConstants` (command) | - | void | `ShieldingConstantsService.Reload()`, raises `PreshieldingOptions`, recalculates. |
