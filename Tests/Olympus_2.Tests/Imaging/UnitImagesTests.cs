@@ -12,6 +12,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -241,9 +242,7 @@ public class UnitImagesTests
         Assert.True(vm.HasSeries);
 
         // The panel renders without throwing (TreeDataGrid and binding pitfalls, CODEBASE.md §14.3).
-        var window = new Window { Width = 1200, Height = 700, Content = new UnitImagesPanel { DataContext = vm } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new UnitImagesPanel { DataContext = vm }, 1200, 700);
         window.Close();
     }
 

@@ -3,18 +3,13 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>The Admin page's lists keep their rows and show an error when a reload fails, and its dialogs report failures plainly.</summary>
 public class AdminLoadFailureTests
 {
-    private static void SignInAsAdmin(TestDatabase db)
-    {
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
     [AvaloniaFact]
     public void Admin_keeps_its_accounts_and_shows_an_error_when_a_reload_fails()
     {

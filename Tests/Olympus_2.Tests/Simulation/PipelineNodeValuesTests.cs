@@ -12,6 +12,7 @@ using Olympus_2.ViewModels.Simulation;
 using Olympus_2.ViewModels.Simulation.Workspaces;
 using Olympus_2.Views.Simulation;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -51,9 +52,7 @@ public class PipelineNodeValuesTests
             Layout = SimulationLayout.Pipeline, AutoPreview = false, LayoutHintSeen = true,
         });
         var view = new StudyScreenView { DataContext = study };
-        var window = new Window { Width = 1920, Height = 1080, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1920, 1080);
         await StudyPreviewTests.PumpUntil(() => study.HasSetup, "the set-up did not load");
         return (study, Assert.IsType<PipelineWorkspaceViewModel>(view.WorkspaceView!.DataContext), window);
     }

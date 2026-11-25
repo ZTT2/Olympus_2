@@ -13,6 +13,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -26,9 +27,7 @@ public class HostedViewerTests
     private static (Window Window, DicomViewerView View) Show(DicomViewerViewModel vm)
     {
         var view = new DicomViewerView { DataContext = vm };
-        var window = new Window { Width = 1600, Height = 1000, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1600, 1000);
         return (window, view);
     }
 

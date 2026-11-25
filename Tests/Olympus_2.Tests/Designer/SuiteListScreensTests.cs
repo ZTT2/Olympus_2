@@ -4,27 +4,13 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The redesigned suite list (modality filter, summary), the suite home header and card icons, and the release rows.</summary>
-public sealed class SuiteListScreensTests : IDisposable
+public sealed class SuiteListScreensTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public SuiteListScreensTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     [Fact]
     public void Modality_filter_buttons_count_the_suites_of_each_group_and_All()
     {

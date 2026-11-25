@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.Tests.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Services;
 
@@ -27,9 +28,7 @@ public class UiDensityServiceTests
     public void Compact_makes_each_of_its_tokens_smaller_and_comfortable_puts_them_back()
     {
         var probe = new Border();
-        var window = new Window { Width = 400, Height = 300, Content = probe };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(probe, 400, 300);
         object Find(string key)
         {
             Assert.True(probe.TryFindResource(key, probe.ActualThemeVariant, out var value), $"{key} not found");

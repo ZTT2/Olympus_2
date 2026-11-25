@@ -2,27 +2,13 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>The test library: save, list, get, rename, update, delete, independent copies into a suite, and the administrator rule (spec §8.4).</summary>
-public sealed class TestLibraryTests : IDisposable
+public sealed class TestLibraryTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public TestLibraryTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static SuiteTest CoefficientTest(string id = "cc", string formula = "{x.cov} times 100") => new()
     {
         Id = id,

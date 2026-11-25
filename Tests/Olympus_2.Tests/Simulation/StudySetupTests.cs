@@ -10,6 +10,7 @@ using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views.Simulation;
 using Olympus_2.Views.Simulation.Panels;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -21,9 +22,7 @@ public class StudySetupTests
 {
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 1920, Height = 1080, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 1920, 1080);
         return window;
     }
 

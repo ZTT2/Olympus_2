@@ -1464,6 +1464,7 @@ Test kinds:
 ### 13.4 Writing new tests
 
 * Use `using var db = TestDatabase.Create();` at the start of any test that touches the database.
+* Shared helpers are in `Tests/Olympus_2.Tests/TestSupport` (`AdminDatabaseTests`, `FakeTimer`, `RepoRoot`, `TestCulture`, `TestUsers`, `TestWindows`): use them before writing a private copy.
 * Use `[AvaloniaFact]` for anything that builds view models with charts or dialogs, or renders a view.
 * Fill every NOT NULL site column (`AddressLine1`, `ZIP`, `Shortcode` …) when adding sites directly.
 * In test files, `TestResult` clashes with `Xunit.TestResult`: alias it (`using TestResult = Olympus_2.Models.Testing.TestResult;`).

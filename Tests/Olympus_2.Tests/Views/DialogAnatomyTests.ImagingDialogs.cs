@@ -14,6 +14,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -63,9 +64,7 @@ public partial class DialogAnatomyTests
         var vm = new SignTestViewModel(new DialogManager(), "Sign Verification", "Rad Room · Pass", "T. Physicist",
             (_, _) => signed++) { SignedBy = "T. Physicist", Credentials = "DABR" };
         var view = new SignTestView { DataContext = vm };
-        var window = new Window { Width = 1800, Height = 1200, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1800, 1200);
         try
         {
             // No default button anywhere in the dialog, and no plain-Enter key binding.

@@ -11,6 +11,7 @@ using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -170,9 +171,7 @@ public class ViewerPaneTests
     private static (Window Window, DicomImageCanvas Canvas) Host(ViewerPaneViewModel pane)
     {
         var canvas = new DicomImageCanvas { Pane = pane, Width = 300, Height = 300 };
-        var window = new Window { Width = 300, Height = 300, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 300, 300);
         return (window, canvas);
     }
 

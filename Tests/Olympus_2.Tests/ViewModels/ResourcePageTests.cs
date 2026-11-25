@@ -14,6 +14,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -309,9 +310,7 @@ public class ReferenceEditorTests
                      new ResourceEditorView { DataContext = new ResourceEditorViewModel(new DialogManager(), ModalityGroup.CT, null) }
                  })
         {
-            var window = new Window { Width = 1400, Height = 1000, Content = view };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(view, 1400, 1000);
             Assert.NotNull(window.CaptureRenderedFrame());
             window.Close();
         }

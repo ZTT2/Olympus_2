@@ -5,27 +5,13 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The release pin picker on the Admin user editor (spec §5, §6): choices, saving through <see cref="ReleaseManager"/>, admin only.</summary>
-public sealed class ReleasePinTests : IDisposable
+public sealed class ReleasePinTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public ReleasePinTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private Release PublishedRelease(string name)
     {
         var draft = ReleaseManager.CreateDraftRelease(name, null, null);

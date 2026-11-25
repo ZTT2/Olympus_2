@@ -14,6 +14,7 @@ using Olympus_2.Models.Reporting;
 using Olympus_2.Services.Reporting;
 using Olympus_2.ViewModels;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -92,9 +93,7 @@ public class BlockCanvasTests
     {
         var host = new FakeHost(Layout(), canEdit);
         var canvas = new BlockCanvas { Host = host };
-        var window = new Window { Width = 1200, Height = 1000, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 1200, 1000);
         window.UpdateLayout();
         return (window, canvas, host);
     }
@@ -445,9 +444,7 @@ public class BlockCanvasTests
     {
         var host = new FakeHost(Layout());
         var canvas = new BlockCanvas { Host = host };
-        var window = new Window { Width = 500, Height = 900, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 500, 900);
         window.UpdateLayout();
 
         Assert.Equal(1.0, canvas.SheetScale);

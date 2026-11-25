@@ -17,6 +17,7 @@ using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -32,9 +33,7 @@ public class SharedStyleTests
 
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 800, Height = 400, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 800, 400);
         return window;
     }
 

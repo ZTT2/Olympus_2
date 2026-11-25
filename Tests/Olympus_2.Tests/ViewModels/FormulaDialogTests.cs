@@ -8,6 +8,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -52,9 +53,7 @@ public sealed class FormulaDialogTests
     private static (Window Window, DialogHost Host) ShowHost(DialogManager dialog)
     {
         var host = new DialogHost { Manager = dialog };
-        var window = new Window { Width = 1200, Height = 900, Content = new Grid { Children = { host } } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new Grid { Children = { host } }, 1200, 900);
         return (window, host);
     }
 

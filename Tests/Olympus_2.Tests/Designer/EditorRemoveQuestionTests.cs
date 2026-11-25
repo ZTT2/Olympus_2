@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Olympus_2.Models.Testing;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -134,18 +135,10 @@ public class EditorRemoveQuestionTests
         ["OnRemovePictureClick"] = ("WalkthroughStepsPanel.axaml", "RemovePictureCommand"),
     };
 
-    private static string RepoRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Olympus_2.sln"))) folder = folder.Parent;
-        Assert.True(folder is not null, "Olympus_2.sln was not found above the test output folder");
-        return folder!.FullName;
-    }
-
     [Fact]
     public void Every_command_bound_before_the_redesign_is_still_bound()
     {
-        var designer = Path.Combine(RepoRoot(), "Views", "Designer");
+        var designer = Path.Combine(RepoRoot.Find(), "Views", "Designer");
         string Text(string file) => File.ReadAllText(Path.Combine(designer, file));
         var missing = new List<string>();
         foreach (var (file, names) in Before)

@@ -10,6 +10,7 @@ using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using PixelPoint = Olympus_2.Models.Imaging.PixelPoint;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -38,9 +39,7 @@ public class ViewerContextMenuTests
     {
         var canvas = new DicomImageCanvas { Pane = vm.Panes[0], Tool = vm.Tool, Width = 320, Height = 320 };
         var host = new UserControl { DataContext = vm, Content = canvas };
-        var window = new Window { Width = 320, Height = 320, Content = host };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(host, 320, 320);
         return (window, canvas);
     }
 
@@ -159,9 +158,7 @@ public class ViewerContextMenuTests
         using var vm = await Viewer(t);
         var pane = vm.Panes[0];
         var canvas = new DicomImageCanvas { Pane = pane, Width = 320, Height = 320 };   // no viewer above it
-        var window = new Window { Width = 320, Height = 320, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 320, 320);
         try
         {
             window.MouseDown(new Point(100, 100), MouseButton.Right);

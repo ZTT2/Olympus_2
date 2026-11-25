@@ -11,6 +11,7 @@ using Olympus_2.Tests.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -35,9 +36,7 @@ public class ViewerSidePanelViewTests
     private static (Window Window, DicomViewerView View) Show(DicomViewerViewModel vm)
     {
         var view = new DicomViewerView { DataContext = vm };
-        var window = new Window { Width = 1200, Height = 800, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1200, 800);
         return (window, view);
     }
 

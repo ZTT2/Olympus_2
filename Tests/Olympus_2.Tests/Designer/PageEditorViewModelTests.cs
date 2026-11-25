@@ -1,28 +1,12 @@
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The page editor view model: columns, the id rules around publishing, the delayed Problems strip and the preview. No window.</summary>
 public sealed class PageEditorViewModelTests
 {
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-        public TimeSpan? Interval;
-
-        public void Start(TimeSpan interval)
-        {
-            Running = true;
-            Interval = interval;
-        }
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
-    }
-
     private static SuitePage MakePage(string? owner = null) => new()
     {
         Id = "p",

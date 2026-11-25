@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Olympus_2.Controls;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -31,9 +32,7 @@ public class MathBlockTests
 
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 800, Height = 600, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 800, 600);
         return window;
     }
 

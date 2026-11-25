@@ -6,6 +6,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -16,9 +17,7 @@ public class SiteEditorFieldOrderTests
     public void Site_name_comes_first_and_is_focused_then_Parent_facility()
     {
         var view = new SiteEditorView { DataContext = new SiteEditorViewModel(new DialogManager(), null) };
-        var window = new Window { Width = 1600, Height = 1000, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1600, 1000);
         try
         {
             // Visual-tree order is the Tab order.

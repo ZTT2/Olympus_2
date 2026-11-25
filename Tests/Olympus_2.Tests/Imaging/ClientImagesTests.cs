@@ -9,6 +9,7 @@ using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -50,9 +51,7 @@ public class ClientImagesTests
         Assert.Empty(page.Images.Rows);
 
         page.Images.Load(northUnit, north);
-        var window = new Window { Width = 1200, Height = 700, Content = new UnitImagesPanel { DataContext = page.Images } };
-        window.Show();
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new UnitImagesPanel { DataContext = page.Images }, 1200, 700);
         window.Close();
     }
 

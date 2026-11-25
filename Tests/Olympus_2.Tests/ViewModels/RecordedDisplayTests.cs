@@ -12,6 +12,7 @@ using Olympus_2.Data;
 using ShadUI;
 using TestResult = Olympus_2.Models.Testing.TestResult;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -170,9 +171,7 @@ public class RecordedDisplayTests
         Assert.False(row.LatestFailed);
 
         var panel = new UnitPerformancePanel { DataContext = testing };
-        var window = new Window { Width = 1200, Height = 900, Content = panel };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(panel, 1200, 900);
         var badges = panel.GetVisualDescendants().OfType<Border>()
             .Where(b => b.Classes.Contains("StatusBadge") && b.Classes.Contains("Neutral") && b.IsEffectivelyVisible).ToList();
         window.Close();

@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views.Simulation;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -143,9 +144,7 @@ public class StudiesTabTests
         using var tab = Tab();
         tab.SelectedStudy = tab.Studies.Single();
         var view = new StudiesTabView { DataContext = tab };
-        var window = new Window { Width = 1600, Height = 1000, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1600, 1000);
         try
         {
             Assert.NotNull(window.CaptureRenderedFrame());
@@ -234,9 +233,7 @@ public class StudiesTabTests
         using var db = TestDatabase.Create();
         var dialog = As(() => new NewStudyViewModel(null));
         var view = new NewStudyView { DataContext = dialog };
-        var window = new Window { Width = 1400, Height = 1000, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1400, 1000);
         try
         {
             Assert.NotNull(window.CaptureRenderedFrame());

@@ -13,6 +13,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -239,9 +240,7 @@ public sealed class TryDraftTests : IDisposable
         AddCt("GE", "Revolution", "CT-G");
         var vm = new TryDraftViewModel(new DialogManager(), new SuiteDefinition(), "CT");
         var view = new TryDraftView { DataContext = vm };
-        var window = new Window { Width = 800, Height = 700, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 800, 700);
 
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
         var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "UnitList");
@@ -269,9 +268,7 @@ public sealed class TryDraftTests : IDisposable
         var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id) { ChangeNote = "Second version" };
         foreach (var w in vm.Warnings) w.IsAcknowledged = true;
         var view = new PublishSuiteView { DataContext = vm };
-        var window = new Window { Width = 800, Height = 800, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 800, 800);
 
         var section = view.GetVisualDescendants().OfType<Border>().Single(p => p.Name == "AddToReleaseSection");
         Assert.False(section.IsEffectivelyVisible);

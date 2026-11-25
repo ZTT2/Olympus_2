@@ -15,6 +15,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -465,9 +466,7 @@ public class FloorplanCanvasEditingTests
     private static (FloorplanCanvas Canvas, Window Window) Show(FloorplanModel model)
     {
         var canvas = new FloorplanCanvas { Model = model };
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 800, 600);
         return (canvas, window);
     }
 

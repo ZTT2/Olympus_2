@@ -10,6 +10,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -261,9 +262,7 @@ public sealed class ReleaseNotesTests : IDisposable
         Assert.Equal(2, vm!.Rows.Count);
 
         var view = new ReleaseNotesView { DataContext = vm };
-        var window = new Window { Width = 900, Height = 700, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 900, 700);
 
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains(Modalities.CT, texts);

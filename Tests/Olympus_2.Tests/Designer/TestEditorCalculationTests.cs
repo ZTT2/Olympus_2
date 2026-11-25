@@ -10,29 +10,13 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The test editor's Calculation, Limits and Problems groups: quick-fill, edit tracking, the delayed Problems strip and the rendered pane.</summary>
 public sealed class TestEditorCalculationTests
 {
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-        public TimeSpan? Interval;
-
-        public void Start(TimeSpan interval)
-        {
-            Running = true;
-            Interval = interval;
-        }
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
-    }
-
     private static SuiteTest NumericTest(string formula = "{x} * 2") => new()
     {
         Id = "t1",
@@ -174,9 +158,7 @@ public sealed class TestEditorCalculationTests
     {
         var form = FormOf(NumericTest());
         var pane = new TestEditorPane { DataContext = form };
-        var window = new Window { Width = 1200, Height = 800, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1200, 800);
         try
         {
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
@@ -223,9 +205,7 @@ public sealed class TestEditorCalculationTests
             Assert.NotNull(page.ActiveEditor?.Preview);
 
             var pane = new PreviewScreen { DataContext = page };
-            var window = new Window { Width = 1200, Height = 800, Content = pane };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(pane, 1200, 800);
             try
             {
                 var live = pane.GetVisualDescendants().OfType<LivePreviewPane>().Single();
@@ -246,9 +226,7 @@ public sealed class TestEditorCalculationTests
     public void The_pane_does_not_crash_without_a_view_model()
     {
         var pane = new TestEditorPane { DataContext = null };
-        var window = new Window { Width = 1200, Height = 800, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1200, 800);
         try
         {
             Assert.True(pane.Bounds.Width > 0);

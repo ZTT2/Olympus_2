@@ -8,6 +8,7 @@ using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using SkiaSharp;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -17,23 +18,6 @@ namespace Olympus_2.Tests.Designer;
 /// </summary>
 public sealed class WalkthroughLifecycleTests : IDisposable
 {
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-        public TimeSpan? Interval;
-
-        public void Start(TimeSpan interval)
-        {
-            Running = true;
-            Interval = interval;
-        }
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
-    }
-
     // Each test uses its own image folder under the throw-away test Assets folder.
     private readonly string _subfolder = "TestSuites/images-lifecycle-" + Guid.NewGuid().ToString("N");
     private readonly ContentImageStore _store;

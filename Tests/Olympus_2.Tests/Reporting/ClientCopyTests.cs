@@ -18,6 +18,7 @@ using Olympus_2.Views;
 using ShadUI;
 using Xunit;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Reporting;
 
@@ -153,9 +154,7 @@ public sealed class ClientCopyTests
             GlobalConfig.currentUser = UserAt(level);
             var vm = new UnitTestingViewModel(new DialogManager(), readOnly: level == AccessLevels.Client, (_, _, _) => { });
             vm.Load(fixture.Unit, fixture.Site);
-            var window = new Window { Width = 1200, Height = 700, Content = new UnitTestingPanel { DataContext = vm } };
-            window.Show();
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(new UnitTestingPanel { DataContext = vm }, 1200, 700);
 
             var panel = window.GetVisualDescendants().OfType<UnitTestingPanel>().Single();
             Assert.True(panel.Bounds.Width > 0 && panel.Bounds.Height > 0, $"panel bounds {panel.Bounds}");

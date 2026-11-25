@@ -9,6 +9,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using DialogManager = ShadUI.DialogManager;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -277,9 +278,7 @@ public class NewTestPatternTests
     public void The_dialog_draws_its_pattern_list_fields_and_buttons()
     {
         var vm = NewDialog();
-        var window = new Window { Width = 1000, Height = 760, Content = new NewTestPatternView { DataContext = vm } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new NewTestPatternView { DataContext = vm }, 1000, 760);
 
         var view = window.GetVisualDescendants().OfType<NewTestPatternView>().Single();
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");

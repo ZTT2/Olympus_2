@@ -4,27 +4,13 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The Test Library tab with input pages: Save To Library carries pages, Add To Suite makes page ids unique, a flush keeps pages (E§4.3).</summary>
-public sealed class LibraryPagesTests : IDisposable
+public sealed class LibraryPagesTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public LibraryPagesTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static SuiteTest PageTest(string id = "pgt") => new()
     {
         Id = id,
@@ -38,17 +24,6 @@ public sealed class LibraryPagesTests : IDisposable
     {
         var draft = SuiteManager.CreateDraft(SuiteManager.GetSuiteByModality("CT")!.Id, null);
         return new SuiteDraftViewModel(draft.Id, SuiteDefinition.FromJson(draft.Definition));
-    }
-
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-
-        public void Start(TimeSpan interval) { }
-
-        public void Stop() { }
-
-        public void Fire() => Tick?.Invoke();
     }
 
     [AvaloniaFact]

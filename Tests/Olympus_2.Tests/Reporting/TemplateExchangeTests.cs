@@ -9,6 +9,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Suites;
 using Olympus_2.ViewModels;
 using Xunit;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Reporting;
 
@@ -16,24 +17,9 @@ namespace Olympus_2.Tests.Reporting;
 /// Test report template files (Stage D spec 7.3): exporting through <see cref="ExportEnvelope"/>, reading strictly with JSON paths,
 /// importing as a draft (the template created when the name is new), pictures, and the Templates pane's Import and Export commands.
 /// </summary>
-public sealed class TemplateExchangeTests : IDisposable
+public sealed class TemplateExchangeTests : AdminDatabaseTests
 {
     private const string Folder = "ReportTemplates/images/";
-    private readonly TestDatabase _db;
-
-    public TemplateExchangeTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     // ------------------------------------------------------------------ helpers
 
     private static byte[] Fake(byte seed) => new byte[] { 137, 80, 78, 71, seed, 1, 2, 3 };

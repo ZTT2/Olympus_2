@@ -11,6 +11,7 @@ using Olympus_2.Views;
 using ShadUI;
 using SkiaSharp;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -283,9 +284,7 @@ public sealed class SuiteViewerImagesTests : IDisposable
         var viewer = Viewer(Step("Place the meter.", path, "Meter in the beam"), Step("Gone.", GonePath), Step(null, path));
         await viewer.LoadImagesAsync();
         var view = new SuiteViewerView { DataContext = viewer };
-        var window = new Window { Width = 1000, Height = 900, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1000, 900);
 
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
@@ -361,9 +360,7 @@ public sealed class SuiteViewerImagesTests : IDisposable
         var baseTest = TestWith(Step("Open the panel."), Step("Take the reading.", subfolder + "/a.png"));
         var scopeTest = TestWith(Step("Open the panel."), Step("Take the reading.", subfolder + "/b.png"));
         var pane = new TestComparisonPane { DataContext = new TestComparisonViewModel(baseTest, scopeTest) };
-        var window = new Window { Width = 900, Height = 900, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 900, 900);
 
         Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
         var rows = pane.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cmp-row")).ToList();
@@ -383,9 +380,7 @@ public sealed class SuiteViewerImagesTests : IDisposable
         var baseTest = TestWith(Step("Open the panel."));
         var scopeTest = TestWith(Step("Open the panel."));
         var pane = new TestComparisonPane { DataContext = new TestComparisonViewModel(baseTest, scopeTest) };
-        var window = new Window { Width = 900, Height = 900, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 900, 900);
 
         Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Changed steps" && t.IsEffectivelyVisible);
         Assert.Equal(14, pane.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("cmp-row")));

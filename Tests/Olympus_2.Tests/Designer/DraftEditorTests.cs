@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -10,23 +11,6 @@ public sealed class DraftEditorTests
     {
         public string Name { get; set; } = "";
         public int Count { get; set; }
-    }
-
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-        public TimeSpan? Interval;
-
-        public void Start(TimeSpan interval)
-        {
-            Running = true;
-            Interval = interval;
-        }
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
     }
 
     private sealed class Rig

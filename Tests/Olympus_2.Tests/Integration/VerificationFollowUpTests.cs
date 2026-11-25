@@ -16,6 +16,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Integration;
 
@@ -147,9 +148,7 @@ public class VerificationFollowUpTests
             Markers = new[] { new FloorplanMarker(1, 0, "1", FloorplanMarkerState.Fail, tag) },
             PickCommand = new RelayCommand<FloorplanPick>(p => picked = p)
         };
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 800, 600);
 
         Point At(double x, double y) => canvas.TranslatePoint(canvas.WorldToScreen(new Point(x, y)), window)!.Value;
 

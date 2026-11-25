@@ -7,6 +7,7 @@ using Olympus_2.Controls;
 using Olympus_2.Services;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -20,9 +21,7 @@ public class DateFieldTests
 
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 400, Height = 300, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 400, 300);
         return window;
     }
 

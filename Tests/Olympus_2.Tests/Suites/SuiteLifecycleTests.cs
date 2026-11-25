@@ -3,27 +3,13 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using static Olympus_2.Tests.Suites.SuiteTestHelpers;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>Suite version lifecycle: one draft, copy, immutability of published versions, retire, delete, hash check.</summary>
-public sealed class SuiteLifecycleTests : IDisposable
+public sealed class SuiteLifecycleTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public SuiteLifecycleTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private int CtSuiteId => SuiteManager.GetSuiteByModality("CT")!.Id;
 
     private int InsertPublished(int number, string? definition = null, string? hash = null)

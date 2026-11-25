@@ -1,3 +1,5 @@
+using Olympus_2.Tests.TestSupport;
+
 namespace Olympus_2.Tests.Infrastructure;
 
 /// <summary>
@@ -17,20 +19,12 @@ public class DebtRatchetTests
         "bin", "obj", ".claude", ".git", ".idea", ".superpowers", "Tests", "Olympus.SyncService", "Olympus.Sync.Contracts"
     };
 
-    private static readonly Lazy<string> Root = new(FindRoot);
+    private static readonly Lazy<string> Root = new(RepoRoot.Find);
     private static readonly Lazy<IReadOnlyList<SourceFile>> Files = new(ScanFiles);
 
     private static bool UpdateMode => Environment.GetEnvironmentVariable("OLYMPUS_DEBT_UPDATE") == "1";
 
     private sealed record SourceFile(string Path, string Text, int LineCount);
-
-    private static string FindRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(System.IO.Path.Combine(folder.FullName, "Olympus_2.sln"))) folder = folder.Parent;
-        Assert.True(folder is not null, "Olympus_2.sln was not found above the test output folder");
-        return folder!.FullName;
-    }
 
     private static string ListsFolder => System.IO.Path.Combine(Root.Value, "Tests", "Olympus_2.Tests", "Infrastructure", "DebtAllowLists");
 

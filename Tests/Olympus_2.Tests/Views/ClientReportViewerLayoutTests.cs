@@ -11,6 +11,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Xunit;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -43,9 +44,7 @@ public class ClientReportViewerLayoutTests
 
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 2200, Height = 1300, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 2200, 1300);
         return window;
     }
 

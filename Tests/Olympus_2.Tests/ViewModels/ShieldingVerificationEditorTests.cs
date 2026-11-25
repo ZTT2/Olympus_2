@@ -16,6 +16,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -462,9 +463,7 @@ public class ShieldingVerificationEditorTests
     private static (ShieldingVerificationEditorView View, Window Window) ShowEditor(ShieldingVerificationEditorViewModel vm)
     {
         var view = new ShieldingVerificationEditorView { DataContext = vm };
-        var window = new Window { Width = 1800, Height = 1200, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1800, 1200);
         return (view, window);
     }
 

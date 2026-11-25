@@ -8,6 +8,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -29,9 +30,7 @@ public class OutlinePaneTests
     private static (Window Window, OutlinePane Pane) Show(OutlineViewModel? vm)
     {
         var pane = new OutlinePane { DataContext = vm };
-        var window = new Window { Width = 1200, Height = 800, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1200, 800);
         return (window, pane);
     }
 

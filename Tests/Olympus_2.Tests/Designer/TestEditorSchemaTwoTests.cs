@@ -6,27 +6,13 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The draft editor form for schema 2: Informational kind, condition, readings, symbols, Rename… and the remove warning.</summary>
-public sealed class TestEditorSchemaTwoTests : IDisposable
+public sealed class TestEditorSchemaTwoTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public TestEditorSchemaTwoTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private SuiteDraftViewModel NewDraft(out SuiteVersion draft)
     {
         var suite = SuiteManager.GetSuiteByModality("CT")!;

@@ -8,6 +8,7 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -17,9 +18,7 @@ internal static class ScheduleDialogs
     public static (Window Window, ShadUI.DialogHost Host) Show(DashboardViewModel page)
     {
         var host = new ShadUI.DialogHost { Manager = page.Dialog };
-        var window = new Window { Width = 1600, Height = 1000, Content = new Grid { Children = { host } } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new Grid { Children = { host } }, 1600, 1000);
         return (window, host);
     }
 

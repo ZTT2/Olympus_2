@@ -4,18 +4,13 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Boards;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>Task boards in the database: the default board, moves, undated tasks, links, the archive and board management.</summary>
 public class TaskBoardTests
 {
-    private static User AddAccount(string username, int level)
-    {
-        var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-        return UserManager.GetUser(id)!;
-    }
-
     private static CalendarTask NewTask(User assignee, string name = "Check linac output", int columnId = 0) => new()
     {
         Name = name, StartAt = DateTime.Today.AddHours(9), EndAt = DateTime.Today.AddHours(10),

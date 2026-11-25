@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -21,9 +22,7 @@ public class AdminTabsTests
 {
     private static (Window Window, TabControl Tabs) Show(AdminViewModel admin)
     {
-        var window = new Window { Width = 2200, Height = 1300, Content = new AdminView { DataContext = admin } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new AdminView { DataContext = admin }, 2200, 1300);
         var tabs = window.GetVisualDescendants().OfType<TabControl>().First();
         return (window, tabs);
     }
@@ -207,9 +206,7 @@ public class AdminTabsTests
         try
         {
             var settings = new SettingsViewModel();
-            var window = new Window { Width = 2200, Height = 1300, Content = new SettingsView { DataContext = settings } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(new SettingsView { DataContext = settings }, 2200, 1300);
             try
             {
                 var labels = Labels(window).ToList();
@@ -250,9 +247,7 @@ public class AdminTabsTests
         try
         {
             var settings = new SettingsViewModel();
-            var window = new Window { Width = 2200, Height = 1300, Content = new SettingsView { DataContext = settings } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(new SettingsView { DataContext = settings }, 2200, 1300);
             try
             {
                 Button Find(Func<Button, bool> match) => window.GetVisualDescendants().OfType<Button>().First(match);

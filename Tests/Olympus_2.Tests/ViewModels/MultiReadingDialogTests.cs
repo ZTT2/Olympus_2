@@ -9,6 +9,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
 using TestResult = Olympus_2.Models.Testing.TestResult;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -36,16 +37,6 @@ public class MultiReadingDialogTests
             new Release { Id = 7, Name = "Spring", ReportTemplate = "standard" },
             AssignmentSources.Default, null, null, null, new TestSuite { Name = "CT annual survey" },
             SuiteResolver.Resolve(definition, null, null));
-    }
-
-    private static (TestDatabase Db, Sites Site, Units Unit) Setup()
-    {
-        var db = TestDatabase.Create(includeSuites: true);
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        TestEnvironment.UseInvariantNumbers();
-        var (site, unit) = db.AddSiteAndUnit();
-        return (db, site, unit);
     }
 
     private static TestSessionEditorViewModel Open(Sites site, Units unit, SuiteAssignment assignment, TestSession session) =>

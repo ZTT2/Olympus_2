@@ -4,6 +4,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -26,18 +27,6 @@ public sealed class LeaveCheckTests : IDisposable
         GlobalConfig.currentUser = null;
         SuiteDraftViewModel.TimerFactory = null;
         _db.Dispose();
-    }
-
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-
-        public void Start(TimeSpan interval) => Running = true;
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
     }
 
     private void UseFakeTimers() => SuiteDraftViewModel.TimerFactory = () =>

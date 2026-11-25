@@ -11,6 +11,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -122,9 +123,7 @@ public class TrialRunTests
         var (site, unit) = db.AddSiteAndUnit();
         var editor = Open(unit, site, SessionMode.Trial);
         var view = new TestSessionEditorView { DataContext = editor };
-        var window = new Window { Width = 1400, Height = 1100, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1400, 1100);
 
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
         Assert.NotEmpty(window.GetVisualDescendants().OfType<TestEntryCard>());
@@ -142,9 +141,7 @@ public class TrialRunTests
         using var db = TestDatabase.Create(includeSuites: true);
         var (site, unit) = db.AddSiteAndUnit();
         var editor = Open(unit, site, SessionMode.Normal);
-        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new TestSessionEditorView { DataContext = editor }, 1400, 1100);
 
         Assert.True(Shows(window, "Save Draft"));
         Assert.True(Shows(window, "Complete"));
@@ -171,9 +168,7 @@ public class TrialRunTests
         var (site, unit) = db.AddSiteAndUnit();
         var editor = Open(unit, site, SessionMode.Trial);
         Assert.False(editor.CanLinkImages);
-        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new TestSessionEditorView { DataContext = editor }, 1400, 1100);
         var (menu, items) = ImageSeriesItems(window);
 
         Assert.All(items, m => Assert.False(m.IsVisible, m.Header as string));
@@ -188,9 +183,7 @@ public class TrialRunTests
         var (site, unit) = db.AddSiteAndUnit();
         var editor = Open(unit, site, SessionMode.Normal);
         Assert.True(editor.CanLinkImages);
-        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new TestSessionEditorView { DataContext = editor }, 1400, 1100);
         var (menu, items) = ImageSeriesItems(window);
 
         Assert.All(items, m => Assert.True(m.IsVisible, m.Header as string));

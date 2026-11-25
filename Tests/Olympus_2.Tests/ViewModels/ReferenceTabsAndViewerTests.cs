@@ -17,6 +17,7 @@ using Avalonia.Input;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -635,9 +636,7 @@ public class DocumentViewerTests
 
         foreach (var vm in new[] { pdf, word, image, text })
         {
-            var window = new Window { Width = 1400, Height = 1000, Content = new DocumentViewerView { DataContext = vm } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(new DocumentViewerView { DataContext = vm }, 1400, 1000);
             Assert.NotNull(window.CaptureRenderedFrame());
             if (vm == word)
                 Assert.NotNull(window.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "WordHost").Content);

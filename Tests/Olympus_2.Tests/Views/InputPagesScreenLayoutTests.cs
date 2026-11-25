@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -11,10 +12,7 @@ public class InputPagesScreenLayoutTests
 {
     private static string Source()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) dir = dir.Parent;
-        Assert.True(dir is not null, "Olympus_2.sln was not found above the test output folder");
-        return File.ReadAllText(Path.Combine(dir!.FullName, "Views", "Designer", "InputPagesScreen.axaml"));
+        return File.ReadAllText(Path.Combine(RepoRoot.Find(), "Views", "Designer", "InputPagesScreen.axaml"));
     }
 
     [Fact]

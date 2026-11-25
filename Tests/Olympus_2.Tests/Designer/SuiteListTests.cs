@@ -3,27 +3,13 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The suite list and version list view model: draft, delete, retire, export, import and compare.</summary>
-public sealed class SuiteListTests : IDisposable
+public sealed class SuiteListTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public SuiteListTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private SuiteListViewModel Create(bool confirm = true)
     {
         var vm = new SuiteListViewModel() { Confirm = (_, _) => Task.FromResult(confirm) };

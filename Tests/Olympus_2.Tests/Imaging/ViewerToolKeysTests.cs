@@ -11,6 +11,7 @@ using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -40,9 +41,7 @@ public class ViewerToolKeysTests
     private static (Window Window, DicomViewerView View) ShowPage(DicomViewerViewModel vm)
     {
         var view = new DicomViewerView { DataContext = vm };
-        var window = new Window { Width = 1200, Height = 800, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1200, 800);
         return (window, view);
     }
 
@@ -203,9 +202,7 @@ public class ViewerToolKeysTests
         using var vm = await Viewer(t);
         var canvas = new DicomImageCanvas { Pane = vm.Panes[0], Tool = vm.Tool, Width = 320, Height = 320 };
         var host = new UserControl { DataContext = vm, Content = canvas };
-        var window = new Window { Width = 320, Height = 320, Content = host };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(host, 320, 320);
         try
         {
             window.MouseDown(new Point(100, 100), MouseButton.Right);

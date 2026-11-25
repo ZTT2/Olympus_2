@@ -13,6 +13,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -246,9 +247,7 @@ public class SuiteViewerTests
             foreach (var readOnly in new[] { false, true })
             {
                 var testing = Open(site, unit, readOnly);
-                var window = new Window { Width = 1000, Height = 700, Content = new UnitTestingPanel { DataContext = testing } };
-                window.Show();
-                Dispatcher.UIThread.RunJobs();
+                var window = TestWindows.Show(new UnitTestingPanel { DataContext = testing }, 1000, 700);
 
                 // View suite lives in the "..." menu of the toolbar (staff only).
                 var more = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TestMoreButton");

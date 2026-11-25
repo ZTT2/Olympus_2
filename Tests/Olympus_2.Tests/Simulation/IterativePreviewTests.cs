@@ -9,6 +9,7 @@ using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views.Simulation;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -69,9 +70,7 @@ public class IterativePreviewTests
         using var db = TestDatabase.Create();
         using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
         var view = new StudyScreenView { DataContext = study };
-        var window = new Window { Width = 1920, Height = 1080, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1920, 1080);
         try
         {
             TextBlock Named(string name) => view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);

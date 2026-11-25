@@ -6,27 +6,13 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using static Olympus_2.Tests.Suites.SuiteTestHelpers;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>Publishing a suite draft (validation, warnings, change note, number, hash, audit) and importing / exporting suite files.</summary>
-public sealed class SuitePublishTests : IDisposable
+public sealed class SuitePublishTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public SuitePublishTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     // The seed may already have published version 1 of the CT suite, so numbers are computed from the highest existing one.
     private int SuiteId => SuiteManager.GetSuiteByModality("CT")!.Id;
 

@@ -6,6 +6,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using TestResult = Olympus_2.Models.Testing.TestResult;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
@@ -13,26 +14,11 @@ namespace Olympus_2.Tests.Suites;
 /// Multi-reading inputs through Start from last, Retest Failed, demonstration data, meter import and the test report;
 /// the unit attribute snapshot on a test session (Stage B spec §3, §4, §5).
 /// </summary>
-public sealed class MultiReadingFlowTests : IDisposable
+public sealed class MultiReadingFlowTests : AdminDatabaseTests
 {
     private const int UnitId = 1;
     private static readonly DateTime LastDate = new(2027, 3, 12);
     private static readonly DateTime NewDate = new(2027, 9, 1);
-
-    private readonly TestDatabase _db;
-
-    public MultiReadingFlowTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
 
     private static SuiteTest Test(string id, string readings, string formula = "mean({x})", string[]? previous = null, string? when = null) => new()
     {

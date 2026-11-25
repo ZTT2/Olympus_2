@@ -10,6 +10,8 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -20,12 +22,6 @@ namespace Olympus_2.Tests.ViewModels;
 /// </summary>
 public class EquipmentManagerLoadFailureTests
 {
-    private static void SignInAsAdmin(TestDatabase db)
-    {
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
     private static void SelectSite(EquipmentManagerViewModel page, string name) =>
         page.SelectSite(page.SiteList.First(s => s.Name == name).SiteID);
 
@@ -148,9 +144,7 @@ public class EquipmentManagerLoadFailureTests
             Control content = client
                 ? new ClientReportViewerView { DataContext = page }
                 : new EquipmentManagerView { DataContext = page };
-            var window = new Window { Width = 2200, Height = 1300, Content = content };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(content, 2200, 1300);
 
             var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
             var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));

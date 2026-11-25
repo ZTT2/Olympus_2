@@ -11,6 +11,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Olympus_2.Views.Designer;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -18,23 +19,8 @@ namespace Olympus_2.Tests.Designer;
 ///     Phase 4 of the UI redesign on the Test Suites screens: each suite home card names its action and exactly one card
 ///     action is Primary; every Back button reads "Back To" and the screen it returns to; the filtered-empty states clear the filter.
 /// </summary>
-public sealed class SuiteScreensRedesignTests : IDisposable
+public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public SuiteScreensRedesignTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     [Fact]
     public void Home_cards_name_their_action()
     {
@@ -112,9 +98,7 @@ public sealed class SuiteScreensRedesignTests : IDisposable
     {
         var home = new SuiteHomeViewModel();
         var view = new SuiteHomeView { DataContext = home };
-        var window = new Window { Width = 1456, Height = 819, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1456, 819);
 
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
         Assert.Contains("Back To Suites", texts);

@@ -4,27 +4,13 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The Publish dialog: errors block, warnings need acknowledging, a change note is required, publishing goes through the manager.</summary>
-public sealed class PublishSuiteTests : IDisposable
+public sealed class PublishSuiteTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public PublishSuiteTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private SuiteVersion NewDraft()
     {
         var suite = SuiteManager.GetSuiteByModality("CT")!;

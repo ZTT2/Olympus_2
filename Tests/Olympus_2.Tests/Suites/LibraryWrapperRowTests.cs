@@ -3,27 +3,13 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>Test library rows that own input pages (S§7.2a): the wrapper round trip, bare rows unchanged, Update keeping pages, and the image sweep reading wrappers.</summary>
-public sealed class LibraryWrapperRowTests : IDisposable
+public sealed class LibraryWrapperRowTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public LibraryWrapperRowTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static SuiteTest Test(string image = "") => new()
     {
         Id = "kv", Name = "kV check", Formula = "{data.kvp_run.avg}",

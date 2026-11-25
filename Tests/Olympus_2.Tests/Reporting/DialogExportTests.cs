@@ -10,29 +10,15 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using ShadUI;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Reporting;
 
 /// <summary>The testing dialog's export: it goes through the template entry point, uses the stamped template version and always makes a client copy.</summary>
-public sealed class DialogExportTests : IDisposable
+public sealed class DialogExportTests : AdminDatabaseTests
 {
     private const string Marker = "ZEBRA-DIALOG-MARKER";
     private const string InternalMarker = "QUOKKA-INTERNAL-MARKER";
-
-    private readonly TestDatabase _db;
-
-    public DialogExportTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
 
     private static ReportBlock Text(string id, string text, string? tag = null)
     {

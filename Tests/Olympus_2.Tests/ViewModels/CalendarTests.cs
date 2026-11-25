@@ -5,6 +5,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -15,12 +16,6 @@ public class CalendarTests
     {
         var db = TestDatabase.Create();
         return db;
-    }
-
-    private static User AddAccount(string username, int level)
-    {
-        var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-        return UserManager.GetUser(id)!;
     }
 
     private static CalendarTask NewTask(User assignee, DateTime start, DateTime end, string name = "Check linac output") => new()

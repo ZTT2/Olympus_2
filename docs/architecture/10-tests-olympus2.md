@@ -22,6 +22,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/SuiteFormulas](#testsolympus_2testssuiteformulas) (33 files)
 - [Tests/Olympus_2.Tests/Suites](#testsolympus_2testssuites) (53 files)
 - [Tests/Olympus_2.Tests/Sync](#testsolympus_2testssync) (4 files)
+- [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (7 files)
 - [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (77 files)
 - [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (46 files)
 
@@ -8265,6 +8266,20 @@ Covers Uid columns, unique indexes, fill triggers and the seeding rules on a new
 | `Seeded_suites_versions_release_and_default_have_computed_uids_and_fixed_dates` | seeded DB | computed Uids and fixed dates |
 | `A_standard_interval_has_a_uid_computed_from_its_modality` | `SetInterval` CT 12 then 6 | one row; Uid equals computed |
 | `An_audit_entry_names_its_record_by_uid` | add site and unit | audit rows have EntityUid; none empty |
+
+## Tests/Olympus_2.Tests/TestSupport
+
+Helpers shared by the test classes (code review WP-40). They replace private copies that were identical; a copy that behaves differently on purpose stays in its class under its own name. Where a section of this file still lists a private `FakeTimer`, `RepoRoot()`, window helper or Admin sign-in for a class, that class now uses the shared helper below. The Simulation and SyncService test projects each have their own `TestSupport/RepoRoot.cs`.
+
+| File | Lines | What it holds |
+|---|---|---|
+| AdminDatabaseTests.cs | 27 | Abstract base class: a fresh `TestDatabase` with the suites seeded (`_db`) and Admin signed in; `Dispose` signs out and disposes the database. Used by the classes whose constructor and `Dispose` were exactly that pair. |
+| FakeTimer.cs | 21 | The fake timer for draft, autosave and debounce tests (`Start`, `Stop`, `Fire`, `Interval`, `Running`). |
+| RepoRoot.cs | 13 | `RepoRoot.Find()`: walks up from the test binaries to the folder with `Olympus_2.sln`. The two `[CallerFilePath]` walks in the X-ray room suite tests stay separate on purpose. |
+| TestCulture.cs | 26 | `TestCulture.Use(name)`: sets the current thread's culture and UI culture until the returned scope is disposed. |
+| TestCultureTests.cs | 34 | Two tests of `TestCulture`. |
+| TestUsers.cs | 40 | `SignInAsAdmin`, `AddAccount` (password "test-pass") and `Setup()` (database, Admin, invariant numbers, one site with one unit). The caller resets the signed-in user. |
+| TestWindows.cs | 16 | `TestWindows.Show(content, width, height)`: shows content in a headless window and runs the queued UI jobs. |
 
 ## Tests/Olympus_2.Tests/ViewModels
 

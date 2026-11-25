@@ -8,6 +8,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -49,9 +50,7 @@ public class TestEntryCardTests
         var (site, unit) = db.AddSiteAndUnit();
         var (assignment, resolved) = TestingTestData.Resolve(unit);
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestingTestData.NewSession(unit, assignment));
-        var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new TestSessionEditorView { DataContext = editor }, 1400, 1100);
 
         var cards = window.GetVisualDescendants().OfType<TestEntryCard>().ToList();
         Assert.NotEmpty(cards);

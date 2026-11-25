@@ -15,6 +15,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 
 using PixelPoint = Olympus_2.Models.Imaging.PixelPoint;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -124,9 +125,7 @@ public class CanvasImageTextTests
     public void The_black_out_editor_draws_no_image_text()
     {
         var view = new BlackoutEditorView();
-        var window = new Window { Width = 900, Height = 700, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 900, 700);
 
         var canvas = Canvases(view).Single();
         Assert.False(canvas.ShowImageText);

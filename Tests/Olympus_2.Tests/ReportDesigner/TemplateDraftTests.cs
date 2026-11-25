@@ -13,6 +13,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ReportDesigner;
 
@@ -20,23 +21,8 @@ namespace Olympus_2.Tests.ReportDesigner;
 /// The Report Templates page's Templates pane and draft: the template list and version list, the draft view model (Apply, Undo, Redo,
 /// save on leave, access), the publish flow, and the real Templates pane and Publish dialog drawn in a headless window.
 /// </summary>
-public sealed class TemplateDraftTests : IDisposable
+public sealed class TemplateDraftTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public TemplateDraftTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     // ------------------------------------------------------------------ helpers
 
     private static ReportLayout Layout(string text = "Hello")

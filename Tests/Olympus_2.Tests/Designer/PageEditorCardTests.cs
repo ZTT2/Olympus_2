@@ -9,6 +9,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -16,23 +17,8 @@ namespace Olympus_2.Tests.Designer;
 /// The page editor's cards (step 4.9c, review findings 30 and 12): collapsible table and page cell cards, one Add menu and one
 /// "⋯" menu per card, problems beside the item, and Undo bringing back each kind of remove.
 /// </summary>
-public sealed class PageEditorCardTests : IDisposable
+public sealed class PageEditorCardTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public PageEditorCardTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static SuitePage Page() => new()
     {
         Id = "p", Name = "P",
@@ -96,9 +82,7 @@ public sealed class PageEditorCardTests : IDisposable
     {
         var editor = new PageEditorViewModel(Page());
         var view = new PageEditorView { DataContext = editor };
-        var window = new Window { Width = 1280, Height = 900, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1280, 900);
         try
         {
             List<Border> Bodies(string listName) => view.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == listName)

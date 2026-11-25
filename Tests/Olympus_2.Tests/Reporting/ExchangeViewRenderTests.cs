@@ -12,6 +12,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Olympus_2.Views.Designer;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Reporting;
 
@@ -19,23 +20,8 @@ namespace Olympus_2.Tests.Reporting;
 /// The two views the exchange step changed, loaded from their real XAML in a window: the Templates pane with its Import button and the
 /// Releases pane with Export Release, Import Release and the release bundle panel. Opening the view model alone does not prove a view draws.
 /// </summary>
-public sealed class ExchangeViewRenderTests : IDisposable
+public sealed class ExchangeViewRenderTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public ExchangeViewRenderTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static Window Show(Control content, double width = 1100, double height = 700)
     {
         var window = new Window { Width = width, Height = height, Content = content };

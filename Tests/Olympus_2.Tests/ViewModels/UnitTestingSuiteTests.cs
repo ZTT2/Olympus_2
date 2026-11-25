@@ -8,22 +8,13 @@ using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>The unit's Testing tab on suite assignment: the assignment text, New Test, Start from last, disabled states (spec §6, §6.1).</summary>
 public class UnitTestingSuiteTests
 {
-    private static (TestDatabase Db, Sites Site, Units Unit) Setup()
-    {
-        var db = TestDatabase.Create(includeSuites: true);
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        TestEnvironment.UseInvariantNumbers();
-        var (site, unit) = db.AddSiteAndUnit();
-        return (db, site, unit);
-    }
-
     private static UnitTestingViewModel Open(Sites site, Units unit, bool readOnly = false, List<string>? toasts = null)
     {
         var dialog = new DialogManager();

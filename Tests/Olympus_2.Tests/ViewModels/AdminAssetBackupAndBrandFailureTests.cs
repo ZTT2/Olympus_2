@@ -5,6 +5,7 @@ using Olympus_2.Services;
 using Olympus_2.Tests.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -12,12 +13,6 @@ namespace Olympus_2.Tests.ViewModels;
 public class AdminAssetBackupAndBrandFailureTests
 {
     public AdminAssetBackupAndBrandFailureTests() => TestEnvironment.UseInvariantNumbers();
-
-    private static void SignInAsAdmin(TestDatabase db)
-    {
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
 
     private static User AddPhysicist() =>
         UserManager.GetUser(UserManager.AddUser(new User { Username = "phys.brand", FirstName = "Pat", AccessLevel = AccessLevels.Physicist }, "first-pass"))!;

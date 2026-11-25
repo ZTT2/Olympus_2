@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -85,9 +86,7 @@ public class DialogKeysTests
         };
         DialogKeys.SetSaveCommand(outer, outerSave);
         DialogKeys.SetCancelCommand(outer, close);
-        var window = new Window { Width = 900, Height = 600, Content = outer };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(outer, 900, 600);
         try
         {
             void Enter(Control focus)
@@ -186,9 +185,7 @@ public class DialogKeysTests
             Content = new StackPanel { Children = { new TextBlock { Text = "Read me" }, new DialogFooter { CancelText = "Close", CancelCommand = cancel } } }
         };
         DialogKeys.SetCancelCommand(dialog, cancel);
-        var window = new Window { Width = 900, Height = 600, Content = dialog };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(dialog, 900, 600);
         try
         {
             Assert.True(dialog.IsKeyboardFocusWithin);
@@ -204,9 +201,7 @@ public class DialogKeysTests
         var cancelled = 0;
         var dialog = new UserControl { Content = new TextBlock { Text = "Read me" } };
         DialogKeys.SetCancelCommand(dialog, new RelayCommand(() => cancelled++));
-        var window = new Window { Width = 900, Height = 600, Content = dialog };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(dialog, 900, 600);
         try
         {
             Assert.True(dialog.IsKeyboardFocusWithin);
@@ -226,9 +221,7 @@ public class DialogKeysTests
         DialogKeys.SetSaveCommand(inner, new RelayCommand(() => innerSaved++, () => false));
         var outer = new UserControl { Content = inner };
         DialogKeys.SetSaveCommand(outer, new RelayCommand(() => outerSaved++));
-        var window = new Window { Width = 900, Height = 600, Content = outer };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(outer, 900, 600);
         try
         {
             box.Focus();
@@ -251,9 +244,7 @@ public class DialogKeysTests
             Content = new StackPanel { Children = { box, new DialogFooter { PrimaryText = "Save", PrimaryCommand = save, IsPrimaryEnabled = false } } }
         };
         DialogKeys.SetSaveCommand(dialog, save);
-        var window = new Window { Width = 900, Height = 600, Content = dialog };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(dialog, 900, 600);
         try
         {
             box.Focus();
@@ -272,9 +263,7 @@ public class DialogKeysTests
         var field = new DateField { SelectedDate = new DateTime(2026, 11, 13) };
         var dialog = new UserControl { Content = field };
         DialogKeys.SetSaveCommand(dialog, new RelayCommand(() => saved++));
-        var window = new Window { Width = 900, Height = 600, Content = dialog };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(dialog, 900, 600);
         try
         {
             var box = field.GetVisualDescendants().OfType<TextBox>().First();

@@ -10,27 +10,13 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Olympus_2.Views.Designer;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The Test Library tab: Save To Library, Add To Suite…, the library's own test editor, rename, delete and the filters (spec stage B section 8.4).</summary>
-public sealed class LibraryTabTests : IDisposable
+public sealed class LibraryTabTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public LibraryTabTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static SuiteTest CoefficientTest(string id = "libcc", string name = "Coefficient of variation", string section = "Uniformity") => new()
     {
         Id = id,
@@ -46,18 +32,6 @@ public sealed class LibraryTabTests : IDisposable
     {
         var draft = SuiteManager.CreateDraft(SuiteManager.GetSuiteByModality("CT")!.Id, null);
         return new SuiteDraftViewModel(draft.Id, SuiteDefinition.FromJson(draft.Definition));
-    }
-
-    private sealed class FakeTimer : IDraftTimer
-    {
-        public event Action? Tick;
-        public bool Running;
-
-        public void Start(TimeSpan interval) => Running = true;
-
-        public void Stop() => Running = false;
-
-        public void Fire() => Tick?.Invoke();
     }
 
     [AvaloniaFact]
@@ -318,9 +292,7 @@ public sealed class LibraryTabTests : IDisposable
     private static (Window Window, LibraryPane Pane) Show(LibraryViewModel vm)
     {
         var pane = new LibraryPane { DataContext = vm };
-        var window = new Window { Width = 1456, Height = 819, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1456, 819);
         return (window, pane);
     }
 

@@ -15,6 +15,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -83,9 +84,7 @@ public partial class DialogAnatomyTests
         var view = (UserControl)Activator.CreateInstance(viewType)!;
         view.DataContext = viewModel(db);
         // A plain window, not MainWindow (popups and flyouts cannot open inside it headlessly).
-        var window = new Window { Width = 1800, Height = 1200, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1800, 1200);
         try
         {
             // Width: one of the DialogWidth* tokens.
@@ -146,19 +145,10 @@ public partial class DialogAnatomyTests
         nameof(SiteSummaryView), nameof(SiteVisitView), nameof(SuiteViewerView),
     ];
 
-    /// <summary>The repo folder: the first folder above the test output that holds Olympus_2.sln.</summary>
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) dir = dir.Parent;
-        Assert.True(dir is not null, "Olympus_2.sln was not found above the test output folder");
-        return dir!.FullName;
-    }
-
     /// <summary>The .axaml source of a view, found by name under Views/ (any sub-folder).</summary>
     private static string ViewSource(string viewName)
     {
-        var files = Directory.GetFiles(Path.Combine(RepoRoot(), "Views"), viewName + ".axaml", SearchOption.AllDirectories);
+        var files = Directory.GetFiles(Path.Combine(RepoRoot.Find(), "Views"), viewName + ".axaml", SearchOption.AllDirectories);
         return File.ReadAllText(Assert.Single(files));
     }
 

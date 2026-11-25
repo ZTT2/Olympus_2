@@ -12,6 +12,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -46,9 +47,7 @@ public class ShieldingPageLayoutTests
 
     private static Window Show(Control view)
     {
-        var window = new Window { Width = 2200, Height = 1300, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 2200, 1300);
         return window;
     }
 

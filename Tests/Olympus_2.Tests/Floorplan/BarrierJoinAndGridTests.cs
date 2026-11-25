@@ -11,6 +11,7 @@ using Olympus_2.Services;
 using Olympus_2.ViewModels;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Floorplan;
 
@@ -299,9 +300,7 @@ public class ZoomAndGridCommandTests
     private static (FloorplanCanvas Canvas, Window Window) ShowCanvas()
     {
         var canvas = new FloorplanCanvas { Model = new FloorplanModel() };
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 800, 600);
         return (canvas, window);
     }
 

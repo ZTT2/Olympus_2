@@ -11,6 +11,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -281,9 +282,7 @@ public sealed class LivePreviewTests : IDisposable
     {
         var test = Numeric("out", "{x} times 2", "1", "10", Input("x"));
         var vm = new LivePreviewViewModel(test, Definition(test), "CT");
-        var window = new Window { Width = 1200, Height = 800, Content = new LivePreviewPane { DataContext = vm } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new LivePreviewPane { DataContext = vm }, 1200, 800);
 
         var card = window.GetVisualDescendants().OfType<TestEntryCard>().FirstOrDefault();
         Assert.NotNull(card);
@@ -294,9 +293,7 @@ public sealed class LivePreviewTests : IDisposable
     [AvaloniaFact]
     public void The_pane_draws_nothing_and_does_not_throw_without_a_view_model()
     {
-        var window = new Window { Width = 1200, Height = 800, Content = new LivePreviewPane() };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new LivePreviewPane(), 1200, 800);
 
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TestEntryCard>(), c => c.IsEffectivelyVisible);
         window.Close();

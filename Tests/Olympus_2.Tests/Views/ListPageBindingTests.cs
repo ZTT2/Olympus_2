@@ -13,6 +13,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -29,9 +30,7 @@ public class ListPageBindingTests
 
     private static Window Host(Control view)
     {
-        var window = new Window { Width = 1600, Height = 900, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1600, 900);
         return window;
     }
 

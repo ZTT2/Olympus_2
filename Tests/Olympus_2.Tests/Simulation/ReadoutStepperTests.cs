@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Olympus_2.Controls;
 using Olympus_2.ViewModels.Simulation;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -19,9 +20,7 @@ public class ReadoutStepperTests
 {
     private static (Window Window, ReadoutStepper Stepper) Show(ReadoutStepper stepper)
     {
-        var window = new Window { Width = 400, Height = 300, Content = stepper };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(stepper, 400, 300);
         stepper.Focus();
         Dispatcher.UIThread.RunJobs();
         return (window, stepper);

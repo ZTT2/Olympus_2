@@ -15,6 +15,7 @@ using Olympus_2.ViewModels.Simulation.Workspaces;
 using Olympus_2.Views.Simulation;
 using Olympus_2.Views.Simulation.Panels;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -46,9 +47,7 @@ public class LockedPickerKeyboardTests
         using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(state),
             settings: UserSimulationSettings.Default with { Layout = layout, AutoPreview = false, LayoutHintSeen = true });
         var view = new StudyScreenView { DataContext = study };
-        var window = new Window { Width = 1920, Height = 1080, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1920, 1080);
         Flyout? flyout = null;
         try
         {

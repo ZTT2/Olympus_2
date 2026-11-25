@@ -9,6 +9,7 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -230,9 +231,7 @@ public class TestEquipmentListTests
         {
             Seed();
             var page = new TestEquipmentViewModel();
-            var window = new Window { Width = 1600, Height = 900, Content = new TestEquipmentView { DataContext = page } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(new TestEquipmentView { DataContext = page }, 1600, 900);
 
             var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
             var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));

@@ -7,6 +7,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -53,9 +54,7 @@ public class InputPagesViewRenderTests
         };
         var card = new InputPagesCardViewModel(new SuitePageScope(d), d) { CountPageResults = _ => (0, 0) };
         var screen = new InputPagesScreen { DataContext = card };
-        var window = new Window { Width = 1280, Height = 720, Content = screen };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(screen, 1280, 720);
         try
         {
             Assert.Equal(2, card.Rows.Count);
@@ -93,9 +92,7 @@ public class InputPagesViewRenderTests
         var page = RichPage();
         var form = new PageEditorViewModel(page);
         var view = new PageEditorView { DataContext = form };
-        var window = new Window { Width = 1280, Height = 720, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1280, 720);
         try
         {
             Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
@@ -131,9 +128,7 @@ public class InputPagesViewRenderTests
         };
         using var vm = new TestEditorViewModel(a, () => { }, context: new() { Definition = definition });
         var pane = new TestEditorPane { DataContext = vm };
-        var window = new Window { Width = 1280, Height = 900, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1280, 900);
         pane.FindControl<TabControl>("DefinitionTabs")!.SelectedIndex = 1;   // the Input sub-tab holds the input pages
         Dispatcher.UIThread.RunJobs();
         try

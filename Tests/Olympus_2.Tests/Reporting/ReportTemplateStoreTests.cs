@@ -5,27 +5,13 @@ using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using static Olympus_2.Tests.Suites.SuiteTestHelpers;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Reporting;
 
 /// <summary>Test report template storage: tables, one draft, publish, immutability, retire, delete, access and the Standard seed.</summary>
-public sealed class ReportTemplateStoreTests : IDisposable
+public sealed class ReportTemplateStoreTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public ReportTemplateStoreTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private static ReportLayout Layout(string text = "Hello")
     {
         var layout = new ReportLayout();

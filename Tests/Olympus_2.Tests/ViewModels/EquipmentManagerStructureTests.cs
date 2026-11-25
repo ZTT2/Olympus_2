@@ -9,6 +9,8 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -32,12 +34,6 @@ public class EquipmentManagerStructureTests
             Messages.Add((title, message, success));
     }
 
-    private static void SignInAsAdmin(TestDatabase db)
-    {
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
     private static string TempFile(string extension, string text = "%PDF-1.4 sample")
     {
         var path = Path.Combine(TestEnvironment.Root, $"report {Guid.NewGuid():N}{extension}");
@@ -57,9 +53,7 @@ public class EquipmentManagerStructureTests
     private static (Window Window, DialogHost Host) ShowDialogs(EquipmentManagerViewModel page)
     {
         var host = new DialogHost { Manager = page.Dialog };
-        var window = new Window { Width = 1600, Height = 1000, Content = new Grid { Children = { host } } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(new Grid { Children = { host } }, 1600, 1000);
         return (window, host);
     }
 

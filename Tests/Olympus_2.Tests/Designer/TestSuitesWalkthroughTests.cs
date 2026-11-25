@@ -4,27 +4,13 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
 /// <summary>The Stage A "done walkthrough" on the managers and view models (no UI): from a new test suite to an imported draft.</summary>
-public sealed class TestSuitesWalkthroughTests : IDisposable
+public sealed class TestSuitesWalkthroughTests : AdminDatabaseTests
 {
-    private readonly TestDatabase _db;
-
-    public TestSuitesWalkthroughTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
-
     private SuiteVersion PublishDraft(int draftId, string note)
     {
         var dialog = new PublishSuiteViewModel(new DialogManager(), draftId) { ChangeNote = note };

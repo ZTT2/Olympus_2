@@ -2,17 +2,13 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>The stamp on a test session: the suite version, release, override layers and assignment source it was run against.</summary>
 public sealed class SessionStampTests
 {
-    private static void SignInAsAdmin()
-    {
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
     [Fact]
     public void Stamp_round_trips_through_save_and_load()
     {

@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Olympus_2.Services;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Services;
 
@@ -25,9 +26,7 @@ public class ThemeServiceTests
     private static (Window Window, Border Probe) Probe()
     {
         var probe = new Border();
-        var window = new Window { Width = 400, Height = 300, Content = probe };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(probe, 400, 300);
         return (window, probe);
     }
 

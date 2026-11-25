@@ -4,30 +4,16 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using TestResult = Olympus_2.Models.Testing.TestResult;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>New Test, Start from last and Retest Failed from a suite assignment (spec §6, §6.1, §4.8).</summary>
-public sealed class StartFromLastTests : IDisposable
+public sealed class StartFromLastTests : AdminDatabaseTests
 {
     private const int UnitId = 1;
     private static readonly DateTime LastDate = new(2027, 3, 12);
     private static readonly DateTime NewDate = new(2027, 9, 1);
-
-    private readonly TestDatabase _db;
-
-    public StartFromLastTests()
-    {
-        _db = TestDatabase.Create(includeSuites: true);
-        _db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
-    public void Dispose()
-    {
-        GlobalConfig.currentUser = null;
-        _db.Dispose();
-    }
 
     private static SuiteTest Numeric(string id, string formula = "{x}", string? unit = "kV", string max = "5", string[]? inputs = null) => new()
     {

@@ -11,6 +11,7 @@ using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -283,9 +284,7 @@ public sealed class ScopeComparisonTests
         var d = Definition();
         var scope = New(d);
         var pane = new ScopePane { DataContext = scope };
-        var window = new Window { Width = 1400, Height = 900, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1400, 900);
 
         Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
         var buttons = pane.GetVisualDescendants().OfType<Button>().ToList();
@@ -350,9 +349,7 @@ public sealed class ScopeComparisonTests
         var d = Definition();
         var outline = new OutlineViewModel(d, () => { });
         var pane = new OutlinePane { DataContext = outline };
-        var window = new Window { Width = 1200, Height = 800, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1200, 800);
         Assert.DoesNotContain(pane.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("origin-make") || b.Classes.Contains("origin-model"));
 
         outline.SetOrigins(new Dictionary<string, string> { ["a"] = ResolvedOrigin.Make, ["b"] = ResolvedOrigin.Model });

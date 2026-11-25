@@ -13,18 +13,13 @@ using Olympus_2.ViewModels;
 using Olympus_2.ViewModels.Boards;
 using Olympus_2.Views.Boards;
 using ShadUI;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>The Boards page: tabs, cards, moves, the week strip, the unit pipeline, the archive and the two dialogs.</summary>
 public class BoardsPageTests
 {
-    private static User AddAccount(string username, int level)
-    {
-        var id = UserManager.AddUser(new User { Username = username, FirstName = username, AccessLevel = level }, "test-pass");
-        return UserManager.GetUser(id)!;
-    }
-
     private static int AddTask(User assignee, User actor, string name, bool dated = true, BoardColumnType column = BoardColumnType.ToDo)
     {
         var board = TaskBoardManager.GetDefaultBoard()!;

@@ -11,6 +11,7 @@ using Olympus_2.Services.Imaging;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using PixelPoint = Olympus_2.Models.Imaging.PixelPoint;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Imaging;
 
@@ -163,9 +164,7 @@ public class MeasurementToolTests
         using var t = new TempFolder();
         using var pane = await Loaded(t);
         var canvas = new DicomImageCanvas { Pane = pane, Tool = ViewerTool.Distance, Width = 320, Height = 320 };
-        var window = new Window { Width = 320, Height = 320, Content = canvas };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(canvas, 320, 320);
         window.MouseDown(new Point(100, 160), MouseButton.Left);
         window.MouseMove(new Point(150, 160), RawInputModifiers.LeftMouseButton);
         window.MouseMove(new Point(200, 160), RawInputModifiers.LeftMouseButton);

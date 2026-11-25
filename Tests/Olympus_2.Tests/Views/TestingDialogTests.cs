@@ -15,6 +15,8 @@ using Olympus_2.Views;
 using ShadUI;
 using TestResult = Olympus_2.Models.Testing.TestResult;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.Views;
 
@@ -46,16 +48,6 @@ public class TestingDialogTests
             SuiteResolver.Resolve(definition, null, null));
     }
 
-    private static (TestDatabase Db, Sites Site, Units Unit) Setup()
-    {
-        var db = TestDatabase.Create(includeSuites: true);
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        TestEnvironment.UseInvariantNumbers();
-        var (site, unit) = db.AddSiteAndUnit();
-        return (db, site, unit);
-    }
-
     private static TestSessionEditorViewModel Open(Sites site, Units unit, TestSession session, bool readOnly = false) =>
         new(new DialogManager(), site, unit, Assignment().Resolved!, session, readOnly);
 
@@ -82,9 +74,7 @@ public class TestingDialogTests
     private static (TestSessionEditorView View, Window Window) Show(TestSessionEditorViewModel editor)
     {
         var view = new TestSessionEditorView { DataContext = editor };
-        var window = new Window { Width = 1400, Height = 1000, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(view, 1400, 1000);
         return (view, window);
     }
 

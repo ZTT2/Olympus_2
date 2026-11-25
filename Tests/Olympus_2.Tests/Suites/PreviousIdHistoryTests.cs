@@ -4,17 +4,13 @@ using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using TestResult = Olympus_2.Models.Testing.TestResult;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.Suites;
 
 /// <summary>Stage B step 2: the unit attribute snapshot round trip, history joins over the id set of a test (id plus previous ids), and Recorded in the unit status.</summary>
 public sealed class PreviousIdHistoryTests
 {
-    private static void SignInAsAdmin()
-    {
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
-
     private static TestSession Save(int unitId, DateTime date, params (string Id, double? Value, string Status)[] results)
     {
         var session = new TestSession

@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Integration;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using static Olympus_2.Tests.TestSupport.TestUsers;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -22,12 +23,6 @@ public class UnitTabsLoadFailureTests
     private static UnitTestingViewModel TestingTab() => new(new ShadUI.DialogManager(), readOnly: false, (_, _, _) => { });
 
     private static UnitImagesViewModel ImagesTab() => new(new ShadUI.DialogManager(), readOnly: false, (_, _, _) => { });
-
-    private static void SignInAsAdmin(TestDatabase db)
-    {
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-    }
 
     private static Units SecondUnit(Sites site) =>
         TestingTestData.AddUnit(site.SiteID!.Value, Modalities.XRayRoom, "Siemens", "Ysio", "SN-2", null);

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -20,10 +21,7 @@ public class PageLayoutGuardTests
 
     private static string Markup(string page)
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Olympus_2.sln"))) folder = folder.Parent;
-        Assert.True(folder is not null, "Olympus_2.sln was not found above the test output folder");
-        return File.ReadAllText(Path.Combine(folder.FullName, "Views", page + ".axaml"));
+        return File.ReadAllText(Path.Combine(RepoRoot.Find(), "Views", page + ".axaml"));
     }
 
     /// <summary>Every element (one tag, which may span lines) of the page's markup.</summary>

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -46,14 +47,6 @@ public class DesignerStyleTests
     private static readonly Regex NumberPattern = new(@"^\s*\d+(\.\d+)?\s*$", RegexOptions.Compiled);
     private static readonly Regex StarOrAutoPattern = new(@"^\s*(\*|Auto|\d+(\.\d+)?\*)\s*$", RegexOptions.Compiled);
     private static readonly Regex TestEditorPaneHostPattern = new(@"<(\w+:)?TestEditorPane[\s/>]", RegexOptions.Compiled);
-
-    private static string RepoRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Olympus_2.sln"))) folder = folder.Parent;
-        Assert.True(folder is not null, "Olympus_2.sln was not found above the test output folder");
-        return folder!.FullName;
-    }
 
     private static IEnumerable<string> ScannedFiles(string root) =>
         Directory.GetFiles(Path.Combine(root, "Views", "Designer"), "*.axaml")
@@ -129,7 +122,7 @@ public class DesignerStyleTests
     [Fact]
     public void No_designer_view_has_a_literal_size_colour_or_font_outside_the_allow_list()
     {
-        var files = ScannedFiles(RepoRoot()).ToList();
+        var files = ScannedFiles(RepoRoot.Find()).ToList();
         Assert.NotEmpty(files);
         Assert.All(files, file => Assert.True(File.Exists(file), file));
 
@@ -142,7 +135,7 @@ public class DesignerStyleTests
     [Fact]
     public void Every_allow_list_entry_still_matches_a_violation()
     {
-        var all = ScannedFiles(RepoRoot()).SelectMany(ViolationsIn).ToList();
+        var all = ScannedFiles(RepoRoot.Find()).SelectMany(ViolationsIn).ToList();
         var stale = AllowList
             .SelectMany(pair => pair.Value.Select(entry => (File: pair.Key, entry.Attribute, entry.Reason)))
             .Where(e => string.IsNullOrWhiteSpace(e.Reason) || !all.Any(v => v.File == e.File && v.Attribute == e.Attribute))
@@ -155,16 +148,14 @@ public class DesignerStyleTests
     public void Section_4_tokens_resolve_and_classes_exist_in_the_shared_styles()
     {
         var border = new Border();
-        var window = new Window { Width = 800, Height = 400, Content = border };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(border, 800, 400);
         try
         {
             var missingTokens = Tokens
                 .Where(key => !(border.TryFindResource(key, border.ActualThemeVariant, out var value) && value is double))
                 .ToList();
 
-            var styles = File.ReadAllText(Path.Combine(RepoRoot(), "Styles", "Controls.axaml"));
+            var styles = File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "Controls.axaml"));
             var missingClasses = Classes.Where(name => !styles.Contains(name, StringComparison.Ordinal)).ToList();
 
             Assert.True(missingTokens.Count == 0 && missingClasses.Count == 0,
@@ -180,7 +171,7 @@ public class DesignerStyleTests
     [Fact]
     public void TestEditorPane_is_hosted_only_by_EditTestScreen()
     {
-        var views = Path.Combine(RepoRoot(), "Views");
+        var views = Path.Combine(RepoRoot.Find(), "Views");
         var hosts = Directory.GetFiles(views, "*.axaml", SearchOption.AllDirectories)
             .Where(path => Path.GetFileName(path) is not ("EditTestScreen.axaml" or "TestEditorPane.axaml"))
             .Where(path => TestEditorPaneHostPattern.IsMatch(Uncommented(File.ReadAllText(path))))
@@ -196,7 +187,7 @@ public class DesignerStyleTests
     public void Input_page_views_are_in_the_TestEditorPane_host_scan()
     {
         // The host scan above walks every file under Views, so these must exist there or the check could pass silently.
-        var views = Path.Combine(RepoRoot(), "Views");
+        var views = Path.Combine(RepoRoot.Find(), "Views");
         string[] inputPageViews = ["InputPagePanel.axaml", "PageEditorView.axaml", "InputPagesScreen.axaml"];
         var missing = inputPageViews
             .Where(name => !File.Exists(Path.Combine(views, "Designer", name)))

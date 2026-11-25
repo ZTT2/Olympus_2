@@ -11,6 +11,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using SkiaSharp;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ReportDesigner;
 
@@ -544,9 +545,7 @@ public sealed class BlockPropertiesTests : IDisposable
 
     private static Window ShowIn(Control pane)
     {
-        var window = new Window { Width = 520, Height = 1800, Content = pane };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 520, 1800);
         window.UpdateLayout();
         Dispatcher.UIThread.RunJobs();
         return window;

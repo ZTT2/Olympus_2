@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views.Designer;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -230,9 +231,7 @@ public sealed class ReleaseTemplateColumnTests : IDisposable
         Published("CT only", Modalities.CT);
         var vm = OpenNewDraft();
         var pane = new ReleasesPane { DataContext = vm };
-        var window = new Window { Width = 1400, Height = 800, Content = pane };
-        window.Show();
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(pane, 1400, 800);
 
         var combos = pane.GetVisualDescendants().OfType<ComboBox>()
             .Where(c => c.ItemsSource is IEnumerable<ReleaseTemplateOption>).ToList();

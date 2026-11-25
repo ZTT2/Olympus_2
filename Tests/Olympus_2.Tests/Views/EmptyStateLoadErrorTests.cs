@@ -10,6 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
@@ -30,9 +31,7 @@ public class EmptyStateLoadErrorTests
             db.RenameTable("TestIssues", "TestIssues_x");
             var page = new FollowUpsViewModel();
             var view = new FollowUpsView { DataContext = page };
-            var window = new Window { Width = 1280, Height = 800, Content = view };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
+            var window = TestWindows.Show(view, 1280, 800);
 
             Assert.True(page.Loading.HasError);
             Assert.True(page.HasNoItems);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Reference;
+using Olympus.Simulation.Tests.TestSupport;
 
 namespace Olympus.Simulation.Tests;
 
@@ -15,7 +16,7 @@ public class CrossSectionTablesTests
         Assert.Equal(Enumerable.Range(1, 100), Tables.AtomicNumbers);
         Assert.Equal(SourceId.NistXcom, Tables.Source);
         Assert.Equal("2026-11-14", Tables.GenerationDate);
-        string shaFile = Path.Combine(RepoRoot(), "Olympus.Simulation", "Resources", "xcom.bin.sha256");
+        string shaFile = Path.Combine(RepoRoot.Find(), "Olympus.Simulation", "Resources", "xcom.bin.sha256");
         Assert.Equal(File.ReadAllText(shaFile).Trim(), Tables.PayloadSha256);
         foreach (int z in Tables.AtomicNumbers)
         {
@@ -196,12 +197,5 @@ public class CrossSectionTablesTests
         Assert.False(Sources.Get(SourceId.Epdl97).Shipped);
         Assert.False(Sources.Get(SourceId.RadiologicalHealthHandbook1970).Shipped);
         Assert.True(Sources.Get(SourceId.NistXcom).Shipped);
-    }
-
-    internal static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Olympus_2.sln"))) dir = dir.Parent;
-        return dir?.FullName ?? throw new InvalidOperationException("Olympus_2.sln not found above the test output folder.");
     }
 }

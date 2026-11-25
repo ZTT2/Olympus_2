@@ -17,6 +17,7 @@ using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -693,9 +694,7 @@ public class AccountPageViewTests
 {
     private static Window Show(Control content)
     {
-        var window = new Window { Width = 1800, Height = 1200, Content = content };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
+        var window = TestWindows.Show(content, 1800, 1200);
         return window;
     }
 
