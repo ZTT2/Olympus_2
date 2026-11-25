@@ -1836,6 +1836,7 @@ Publish-time validation of a layout (spec section 6). Produces `TemplateProblem`
 | File | Lines |
 |---|---|
 | [ShieldingVerification.cs](#shieldingverificationcs) | 489 |
+| [ShieldingVerificationManager.Audit.cs](#shieldingverificationmanagerauditcs) | 185 |
 | [ShieldingVerificationManager.cs](#shieldingverificationmanagercs) | 731 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 182 |
 
@@ -1876,6 +1877,23 @@ Data model and unit/constant helpers for a shielding verification (a survey of a
 | `ShieldingVerificationPoint.ShieldedDistance` | - | double? | Source distance plus detector distance when both set, else whichever is set. |
 | `ShieldingVerificationPoint.InferredDisplay` | - | string | "≥ " prefix when below detection, value with two decimals plus " mm Pb", or an em dash. |
 
+### ShieldingVerificationManager.Audit.cs
+
+`Models/Shielding/ShieldingVerificationManager.Audit.cs` · 185 lines
+
+The audit rows for `Save` of an existing verification beyond the core field list (finding A04-17): every stored header value the list misses and every stored child value, recorded under the verification (entity "ShieldingVerification"). Child rows are replaced on save, so before/after children are matched by key, never by row ID. Numbers use "R" and dates "yyyy-MM-dd", both invariant. Photos keep only the count row in `Save`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LegacyPointKeyPrefix` (const), `LegacyPointKey` | `rowId` (long) | string | "legacy-<row id>": the read-time key of a point stored without a `PointKey`. Internal. |
+| `AuditChanges` | `before`, `after` verifications | (Field, Before, After) list | `HeaderChanges` then `ChildChanges`; appended to the core list in `Save`. Internal. |
+| `HeaderChanges` | `before`, `after` | (Field, Before, After) list | ResultReason, SourceName, SourceActivityUnit, SourceReferenceDate, SourceCalibrationDue, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading, DetectionMode, ReferenceTolerancePercent, PassFraction, XrayMas, XrayFiltration. Internal. |
+| `ChildChanges` | `before`, `after` | (Field, Before, After) list | `Point <PointKey> · <field>`, `Void <VoidKey> · <field>`, `Item <BarrierKey>/<ItemCode> · <field>`, `Barrier <BarrierKey> · <field>`; a child on one side only gives one row without the field, with its label and "removed" or null and "added" (`ShieldingManager.AuditRemoved`/`AuditAdded`). Internal. |
+| `Keyed`, `UniqueKeys` (private) | two child lists, key, name and value functions | (Field, Before, After) list | Matches by key; a key that repeats on one side gets `#<n>` (n from 2). |
+| `PointAuditKey` (private) | point | string | `PointKey`, or the legacy key from the row id when empty. |
+| `PointValues`, `VoidValues`, `ItemValues`, `BarrierValues` (private) | two children | (Field, Before, After) list | Every stored column except row ids, the key columns and `SortOrder`: 19 point, 9 void, 3 item and 18 barrier fields. |
+| `AuditDate`, `AuditText` (private) | date / double, bool | string? | Invariant text. |
+
 ### ShieldingVerificationManager.cs
 
 `Models/Shielding/ShieldingVerificationManager.cs` · 731 lines
@@ -1888,14 +1906,14 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
 | `BarrierSectionColumns` (internal) | - | array of (Column, Type) | The Phase 8 nullable barrier columns. |
 | `Columns`, `BarrierColumns`, `InspectionColumns`, `VoidColumns`, `PhotoColumns`, `PointColumns` (private consts) | - | string | Column lists matching the readers below. |
-| `Read`, `ReadBarrier`, `ReadInspection`, `ReadVoid`, `ReadPhoto`, `ReadPoint` (private) | `r` (SqliteDataReader) | entity | Row mappers with defaults (e.g. unit µSv/h, rate mode, tolerance 20, pass fraction 0.9, new keys for missing point/void keys). |
+| `Read`, `ReadBarrier`, `ReadInspection`, `ReadVoid`, `ReadPhoto`, `ReadPoint` (private) | `r` (SqliteDataReader) | entity | Row mappers with defaults (e.g. unit µSv/h, rate mode, tolerance 20, pass fraction 0.9). A point with a NULL `PointKey` gets the deterministic key `legacy-<row id>` (`LegacyPointKey`), the same on every read; nothing is written. A void without a key gets a new random key (`VoidKey` is NOT NULL, so this does not occur). |
 | `GetForDesign` | `designId` | List of ShieldingVerification | Header rows of a design, newest survey first (no children). |
 | `GetForUnit` | `unitId` | List of ShieldingVerification | Same, by unit. |
 | `GetForDesigns` | `designIds` (IEnumerable of int?) | Dictionary of design id to verifications | Calls `GetForDesign` per non-null id; a `SqliteException` for one design is logged and that design is left out. |
 | `LatestForDesign` | `designId` | ShieldingVerification? | First of `GetForDesign`. |
 | `Get` | `id` | ShieldingVerification? | Header plus barriers, points, inspection items, voids and photos (five child queries), or null. |
 | `BarriersFromDesign` | `design` (ShieldingDesign), `nuclearMedicine` (bool?) | List of ShieldingVerificationBarrier | One seeded barrier per distinct non-empty key, with default inspection height (full for NM, else 2.1 m); `nuclearMedicine` overrides `design.IsNm`. |
-| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created, field changes, and Amended version/reason for signed). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
+| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
 | `StagedPhotoFiles` | - | IReadOnlySet of string | Full paths of stored photo files that still sit in the staging folder (so clean-up keeps them). |
 | `InsertPhoto` (private) | `transaction`, `photo` | void | Inserts one photo row and sets its Id. |
 | `PlacePhotos` (private) | `v` | int - failed moves | `VerificationPhotoStore.MoveIntoPlace`, updates stored paths of moved photos in a new transaction, and for unsigned verifications `RemoveUnreferenced`. |

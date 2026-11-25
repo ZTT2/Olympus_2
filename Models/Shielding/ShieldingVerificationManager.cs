@@ -15,7 +15,7 @@ namespace Olympus_2.Models.Shielding;
 /// stateless; every write checks <see cref="ClientAccess.EnsureCanEdit"/> and is audited in the same
 /// transaction. A signed verification can only be saved with an <see cref="ShieldingVerification.AmendmentReason"/>.
 /// </summary>
-public static class ShieldingVerificationManager
+public static partial class ShieldingVerificationManager
 {
     public const string Entity = "ShieldingVerification";
 
@@ -249,7 +249,7 @@ public static class ShieldingVerificationManager
         OpenReading = r.Real(9), ShieldedReading = r.Real(10), PointBackground = r.Real(11), CountTimeSeconds = r.Real(12),
         Notes = r.Str(13), SortOrder = r.Int(14) ?? 0, Transmission = r.Real(15), InferredLeadEquivalent = r.Real(16),
         SpecifiedLeadEquivalent = r.Real(17), BelowDetection = r.Bool(18) ?? false, MeetsRequired = r.Bool(19),
-        Result = r.Str(20), ResultReason = r.Str(21), PointKey = r.Str(22) ?? ShieldingVoid.NewKey()
+        Result = r.Str(20), ResultReason = r.Str(21), PointKey = r.Str(22) ?? LegacyPointKey(r.GetInt64(0))
     };
 
     /// <summary>Every verification of a design (without barriers and points), newest survey first.</summary>
@@ -516,7 +516,7 @@ public static class ShieldingVerificationManager
                 ("FailedInspectionItems", FailedItems(stored), FailedItems(v)),
                 ("BarrierResults", BarrierSummary(stored), BarrierSummary(v)),
                 ("Notes", stored.Notes, v.Notes)
-            }, now);
+            }.Concat(AuditChanges(stored, v)), now);
             if (stored.IsSigned)
             {
                 AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Amended, "Version",

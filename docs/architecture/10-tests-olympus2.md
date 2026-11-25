@@ -2762,6 +2762,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ScheduleAndEquipmentTests.cs](#scheduleandequipmenttestscs) | 457 |
 | [SchemaIndexTests.cs](#schemaindextestscs) | 63 |
 | [ServiceLogAndReportDeliveryTests.cs](#servicelogandreportdeliverytestscs) | 242 |
+| [ShieldingVerificationAuditTests.cs](#shieldingverificationaudittestscs) | 256 |
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
@@ -3147,6 +3148,26 @@ Work-state rules for service calls and report deliveries, the schema/sync catalo
 | `Work_states_are_read_from_the_service_log_and_report_deliveries` | Four signed units: open service call, closed service call, sent report, acknowledged report | AwaitingService, Done, ReportSent, Done |
 | `Mark_Sent_and_Mark_Acknowledged_follow_the_selected_test` (AvaloniaFact) | Admin, `UnitTestingViewModel` on an unsigned then signed session | CanMarkSent false until signed; after sending DeliveryDisplay starts "Sent " and acknowledge becomes available; then "Acknowledged "; currentUser reset in `finally` |
 | `The_service_log_tab_lists_the_units_calls_and_the_editor_saves_them` (AvaloniaFact) | `ServiceCallEditorViewModel` with blank vendor, closed before opened, valid; `UnitServiceLogViewModel` | Messages "Enter the vendor." and "The closed date can't be before the opened date."; save clears message; calls appear only after `EnsureLoaded`, show "Open"; editing sets the call closed with title "Edit Service Call"; clearing the unit empties the tab |
+
+### ShieldingVerificationAuditTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ShieldingVerificationAuditTests.cs` · 256 lines
+
+The audit of a saved verification (finding A04-17): changed header and child values under the verification, and the read-time key of old points.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+| --- | --- | --- |
+| `AddDesign` (helper) | Site and unit, design with barriers North (w1) and Floor | Returns the unit id and the stored design |
+| `AddVerification` (helper) | Saved draft with points N1 (w1) and F1 (Floor), void `void-1`, inspection item w1/seams Pass | Returns the id and its audit key |
+| `AuditOfSave` (helper) | Saves the verification | Only the audit rows that this save wrote |
+| `MakeOldPoint`, `StoredPointKey` (helpers) | Sets N1's `PointKey` to NULL in the test database; reads a stored key | The row id; the stored key or null |
+| `An_old_point_without_a_key_gets_the_same_key_on_every_read` | Old-shape point, read twice | Both reads give `legacy-<row id>`; the stored key stays NULL |
+| `Amending_a_signed_verification_audits_a_changed_reading_of_an_old_point` | Signed verification with an old point; amendment changes its shielded reading | One `Point legacy-<id> · ShieldedReading` row (85 → 80), the two Amended rows, nothing else; the key is stored after the save |
+| `A_changed_void_inspection_item_and_barrier_value_write_one_row_each` | Void reading, item result and Floor barrier VoidBaseline changed | `Void void-1 · Reading`, `Item w1/seams · Result`, `Barrier Floor · VoidBaseline`, plus the existing FailedInspectionItems row; 4 rows |
+| `Added_and_removed_points_are_audited_under_the_verification` | F1 removed, F2 added | `Point <key>` rows with "removed" (old value F1) and "added"; no per-field point rows |
+| `A_changed_header_field_writes_one_row` (theory, 13 fields) | One newly audited header field changed | Exactly one Changed row named after the column; saving again writes none |
+| `A_verification_with_every_field_filled_in_saved_again_unchanged_writes_no_row` | Every header, barrier, point, void and item field set with awkward numbers (thirds, 0.1 + 0.2, 1e-7) and an old point; saved | Two further unchanged saves write no row |
+| `Audit_values_use_a_decimal_point_under_a_comma_decimal_culture` | de-DE; pass fraction, a point reading and a void reading changed | Three rows with decimal points |
 
 ### ShieldingVerificationSectionsStorageTests.cs
 
