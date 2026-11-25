@@ -28,7 +28,7 @@ All of this is on the **Backups** tab.
 
 1. Under **Automatic backups**, tick **Back up automatically when Olympus starts**, and optionally **Also back up when Olympus closes, if anything changed**. Set **At most every (hours)** and **Automatic backups to keep**. A line under the title summarises the settings.
 2. **Back Up Now** saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list under **Backups in the Backups folder** shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore). The folder button on that header opens the Backups folder.
-3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive.
+3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive. Olympus refuses to write over the database it is using, over a database that is open, or over a file that is not a database; an earlier copy with the same name is replaced only once the new copy is complete.
 4. To restore, select a backup in the list and choose **Restore Selected**, or choose **Restore From File…** (under **Restore**) for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". Changes made since that backup are lost, a safety copy of the current database is saved first, and everyone is signed out afterwards.
 
 The **Database** panel on the **Data** tab shows which database is open (production or test), its path and size, and the number of records in the main tables.

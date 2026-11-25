@@ -61,7 +61,7 @@ public sealed record BackupCheck(bool IsValid, string Message);
 /// safety copy made before a restore. Copies use SQLite's online backup, so they are consistent while the
 /// database is in use. A restore checks the file first and makes a safety copy of the current database.
 /// </summary>
-public static class BackupService
+public static partial class BackupService
 {
     public const string AutomaticPrefix = "Olympus auto ";
     public const string ManualPrefix = "Olympus backup ";
@@ -157,26 +157,48 @@ public static class BackupService
     /// <summary>
     /// Writes a consistent copy of the current database to <paramref name="path"/> (replacing it), and the asset files
     /// backups include (<see cref="IncludedAssetFolders"/>) to a ZIP beside it (<see cref="AssetsPathFor"/>).
+    /// The copy is written to a <c>.partial</c> file first and moved over the target only when complete, so a failed backup
+    /// leaves the old file as it was. Runs inside the backup gate.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The target is the database Olympus is using, has a <c>-wal</c> or <c>-shm</c>
+    /// file beside it, or is an existing file that is not a database (see <see cref="EnsureTargetCanBeReplaced"/>).</exception>
     public static void BackupTo(string path)
     {
-        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { } folder) Directory.CreateDirectory(folder);
-        if (File.Exists(path)) File.Delete(path);
-        using (var source = new SqliteConnection(GlobalConfig.ConnectionString))
-        using (var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+        lock (BackupGate)
         {
-            source.Open();
-            target.Open();
-            source.BackupDatabase(target);
-        }
+            EnsureTargetCanBeReplaced(path);
+            var full = Path.GetFullPath(path);
+            if (Path.GetDirectoryName(full) is { } folder) Directory.CreateDirectory(folder);
 
-        try
-        {
-            WriteAssets(AssetsPathFor(path));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Error($"The database was backed up to {Path.GetFileName(path)}, but its asset files (verification photos) could not be saved", e);
+            var partial = PartialPathFor(full);
+            try
+            {
+                using (var source = new SqliteConnection(GlobalConfig.ConnectionString))
+                using (var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = partial, Pooling = false }.ToString()))
+                {
+                    source.Open();
+                    target.Open();
+                    source.BackupDatabase(target);
+                }
+
+                AfterPartialWrittenForTests?.Invoke(partial);
+                MoveIntoPlace(partial, full);
+            }
+            finally
+            {
+                DeletePartial(partial);
+            }
+
+            try
+            {
+                WriteAssets(AssetsPathFor(full));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Never leave a new database next to the assets of an older backup.
+                DeleteQuietly(AssetsPathFor(full));
+                LogService.Error($"The database was backed up to {Path.GetFileName(full)}, but its asset files (verification photos) could not be saved", e);
+            }
         }
     }
 
@@ -198,7 +220,6 @@ public static class BackupService
     /// <summary>Writes the included asset files to a ZIP (entries relative to Assets); returns how many. No files, no ZIP.</summary>
     public static int WriteAssets(string zipPath)
     {
-        if (File.Exists(zipPath)) File.Delete(zipPath);
         var files = IncludedAssetFolders
             .Select(f => Path.Combine(new[] { GlobalConfig.assetsRoot }.Concat(f.Split('/')).ToArray()))
             .Where(Directory.Exists)
@@ -206,13 +227,30 @@ public static class BackupService
             .Where(f => !Path.GetRelativePath(GlobalConfig.assetsRoot, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                 .Any(part => part.StartsWith('_')))
             .ToList();
-        if (files.Count == 0) return 0;
-
-        using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-        foreach (var file in files)
+        if (files.Count == 0)
         {
-            var entry = Path.GetRelativePath(GlobalConfig.assetsRoot, file).Replace(Path.DirectorySeparatorChar, '/');
-            zip.CreateEntryFromFile(file, entry, CompressionLevel.Fastest);
+            if (File.Exists(zipPath)) File.Delete(zipPath);
+            return 0;
+        }
+
+        // Written beside the real ZIP and moved over it when complete, so a failure leaves the old ZIP untouched.
+        var partial = PartialPathFor(zipPath);
+        try
+        {
+            using (var zip = ZipFile.Open(partial, ZipArchiveMode.Create))
+            {
+                foreach (var file in files)
+                {
+                    var entry = Path.GetRelativePath(GlobalConfig.assetsRoot, file).Replace(Path.DirectorySeparatorChar, '/');
+                    zip.CreateEntryFromFile(file, entry, CompressionLevel.Fastest);
+                }
+            }
+
+            MoveIntoPlace(partial, zipPath);
+        }
+        finally
+        {
+            DeleteQuietly(partial);
         }
 
         return files.Count;
@@ -363,6 +401,7 @@ public static class BackupService
 
     private static int PruneLocked()
     {
+        DeleteStalePartials();
         var backups = GetBackups();
         var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
             .Concat(backups.Where(b => b.IsBeforeRestore).Skip(BeforeRestoreKeepCount))

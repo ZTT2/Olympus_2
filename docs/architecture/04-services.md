@@ -22,7 +22,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
 | [AssetBackupService.cs](#assetbackupservicecs) | 194 |
-| [BackupService.cs](#backupservicecs) | 523 |
+| [BackupService.cs](#backupservicecs) | 562 |
+| [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
 | [ChartStyle.cs](#chartstylecs) | 162 |
 | [ColorParser.cs](#colorparsercs) | 140 |
 | [ContentImageStore.cs](#contentimagestorecs) | 241 |
@@ -117,7 +118,7 @@ Incremental copy of the whole Assets folder to `<destination>/Olympus Assets` fo
 
 ### BackupService.cs
 
-`Services/BackupService.cs` · 523 lines
+`Services/BackupService.cs` · 562 lines
 
 Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each. Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
 
@@ -132,9 +133,9 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `ReloadSettings` | - | void | Replaces `Settings` with a fresh `LoadSettings()`. |
 | `SaveSettings` | - | bool | Under SettingsGate: sanitises, creates the app folder and writes indented JSON; returns false (logged) on any exception. |
 | `Sanitize` | `s` (BackupSettings) | BackupSettings | Clamps KeepCount to 1..365 and IntervalHours to 1..744; mutates and returns s. |
-| `BackupTo` | `path` (string) - target .db file | void | Creates the folder, deletes an existing file at path, opens the live DB and a non-pooled target and runs `BackupDatabase`; then writes the assets ZIP beside it, logging (not throwing) IO/Unauthorized failures of the ZIP. Does not take BackupGate. |
+| `BackupTo` | `path` (string) - target .db file | void | Under BackupGate: refuses a target that must not be replaced (`EnsureTargetCanBeReplaced`, throws InvalidOperationException with a sentence for the user); creates the folder; opens the live DB and a non-pooled `<path>.<8 hex>.partial` target and runs `BackupDatabase`; moves the partial over the target (`MoveIntoPlace`) and deletes any partial left in `finally`, so a failed backup leaves the old file as it was; then writes the assets ZIP beside it, logging (not throwing) IO/UnauthorizedAccess failures and deleting the old ZIP so a new database is never paired with old assets. |
 | `AssetsPathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.zip". |
-| `WriteAssets` | `zipPath` (string) | int - files written | Deletes an existing ZIP; collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; writes nothing (no ZIP) when there are none; otherwise stores each with Fastest compression using '/'-separated entry names. |
+| `WriteAssets` | `zipPath` (string) | int - files written | Collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; with no files deletes an existing ZIP and returns 0; else writes entries relative to Assets (forward slashes, Fastest compression) to a `.partial` file and moves it over the ZIP. |
 | `RestoreAssets` | `zipPath` (string) | int - files restored | Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
 | `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. |
 | `GetBackups` | - | List<BackupInfo> | All `*.db` files in Backups, newest (by LastWriteTime) first; files that vanish during listing are skipped. |
@@ -144,7 +145,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `RunExitBackup` | `now` (DateTime) | BackupInfo? | Under BackupGate: null if automatic/exit backups are off or no DB; compares `LastChanged` of the live DB with the newest automatic backup's time and skips when nothing changed; else creates an automatic backup and prunes. Never throws. |
 | `LastChanged` | `dbPath` (string) | DateTime | Later of the DB file's and its `-wal` file's last-write time (local). |
 | `HasDatabase` | - | bool | Live DB file exists and is non-empty. |
-| `Prune` | - | int | Takes BackupGate and runs `PruneLocked`. |
+| `Prune` | - | int | Takes BackupGate and runs `PruneLocked`, which also removes `.partial` files over one hour old (`DeleteStalePartials`). |
 | `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5 (and their assets ZIPs); a delete failure is logged and skipped. |
 | `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. |
 | `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureCanEdit`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. |
@@ -153,6 +154,24 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `FormatSize` | `bytes` (long) | string | "n B", "x.x KB" or "x.x MB" (current culture). |
 | `IncludedAssetFolders` / constants | - | - | Folders `VerificationPhotoStore.AssetSubfolder` and `PracticeBrandManager.AssetSubfolder`; prefixes "Olympus auto ", "Olympus backup ", "Olympus before restore ", "Olympus before upgrade "; `BeforeRestoreKeepCount` 5; `AssetsSuffix`. |
 | `DatabaseRestoring` / `DatabaseRestored` (events) | - | - | Pre-restore veto hook (called on the restoring thread) and post-restore notification (app signs out). |
+
+### BackupService.Guards.cs
+
+`Services/BackupService.Guards.cs` · 153 lines
+
+The part of the static `BackupService` that keeps a backup from damaging a file it should not touch (code review A14-01): the target checks and the `.partial` files a backup is written through. It opens no database connection (those stay in `BackupService.cs`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `AfterPartialWrittenForTests` | - | Action<string>? | Test hook, null in production: called with the partial path after the database copy and before the move. |
+| `IsLiveDatabaseFile` | `path` (string) | bool | True when the path, after `CanonicalPath`, equals the current database or either configured location (`GlobalConfig.dbLocation_prod`, `dbLocation_test`, read at call time) or its `-wal`, `-shm` or `-journal` file, ignoring letter case. Nothing else in the data folder matches. |
+| `CanonicalPath` | `path` (string) | string | Full path with `..` resolved, each existing symbolic link followed, in Unicode form C. Short (8.3) names, `subst` drives and hard links are not resolved; the two checks below cover those. |
+| `EnsureTargetCanBeReplaced` | `path` (string) | void | Throws InvalidOperationException when the target is the live database, has a `-wal` or `-shm` file beside it (a database open under any name), or exists, is not empty and does not start with the SQLite header. |
+| `IsEmptyOrSqliteFile` | `path` (string) | bool | Reads the first 16 bytes. |
+| `PartialPathFor` | `path` (string) | string | `<path>.<8 hex>.partial`. |
+| `MoveIntoPlace` | `partial`, `target` (string) | void | `File.Move` with overwrite; an IOException is tried again twice, 150 ms apart. |
+| `DeletePartial`, `DeleteQuietly` | path (string) | void | Best-effort delete of a partial file and its `-wal`, `-shm` and `-journal`; a failure is logged as a warning. |
+| `DeleteStalePartials` | - | void | Deletes `.partial` files (and their SQLite side files) in the Backups folder whose last write is over one hour old. |
 
 ### ChartStyle.cs
 

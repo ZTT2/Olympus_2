@@ -384,4 +384,214 @@ public class BackupAndLogTests
         Assert.Equal(TestSession.Complete, TestManager.GetSession(draft.Id!.Value)!.Status);
         reopened.CancelCommand.Execute(null);
     }
+
+    // ------------------------------------------------------------------ the backup target guard (A14-01, A14-02)
+
+    /// <summary>The file's bytes, read so a database open elsewhere doesn't block it.</summary>
+    private static byte[] ReadBytes(string path)
+    {
+        SqliteConnection.ClearAllPools();
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    /// <summary>A new empty folder for one test's backup targets.</summary>
+    private static string NewTargetFolder()
+    {
+        var folder = Path.Combine(TestEnvironment.Root, "target_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    private static string[] PartialFiles(string folder) => Directory.GetFiles(folder, "*.partial*");
+
+    [Fact]
+    public void Backing_up_onto_the_live_database_is_refused_and_leaves_it_unchanged()
+    {
+        using var db = TestDatabase.Create();
+        AddSite("Live Site");
+        var live = GlobalConfig.currentDBPath;
+        var before = ReadBytes(live);
+
+        var error = Assert.Throws<InvalidOperationException>(() => BackupService.BackupTo(live));
+
+        Assert.Equal("That is the database Olympus is using now. Choose another file name or folder.", error.Message);
+        Assert.Equal(before, ReadBytes(live));
+    }
+
+    [Fact]
+    public void The_live_database_is_recognised_through_dots_letter_case_and_its_wal_files()
+    {
+        using var db = TestDatabase.Create();
+        var live = GlobalConfig.currentDBPath;
+        var folder = Path.GetDirectoryName(live)!;
+        var name = Path.GetFileName(live);
+        var before = ReadBytes(live);
+
+        var variants = new[]
+        {
+            Path.Combine(folder, "sub", "..", name),
+            Path.Combine(folder, name.ToUpperInvariant()),
+            live + "-wal",
+            live + "-shm",
+            live + "-journal",
+        };
+        foreach (var variant in variants)
+        {
+            Assert.True(BackupService.IsLiveDatabaseFile(variant), variant);
+            Assert.Throws<InvalidOperationException>(() => BackupService.BackupTo(variant));
+        }
+
+        Assert.Equal(before, ReadBytes(live));
+        Assert.False(BackupService.IsLiveDatabaseFile(Path.Combine(folder, "another.db")));
+        Assert.False(BackupService.IsLiveDatabaseFile(Path.Combine(BackupService.Folder, "Olympus backup x.db")));
+    }
+
+    [Fact]
+    public void Backing_up_through_a_symbolic_link_to_the_live_folder_is_refused()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a symbolic link needs special rights on Windows.");
+        using var db = TestDatabase.Create();
+        var live = GlobalConfig.currentDBPath;
+        var link = Path.Combine(TestEnvironment.Root, "link_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateSymbolicLink(link, Path.GetDirectoryName(live)!);
+        try
+        {
+            var before = ReadBytes(live);
+            Assert.Throws<InvalidOperationException>(() => BackupService.BackupTo(Path.Combine(link, Path.GetFileName(live))));
+            Assert.Equal(before, ReadBytes(live));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
+
+    [Fact]
+    public void A_backup_that_fails_after_the_copy_leaves_the_old_file_and_no_partial_file()
+    {
+        using var db = TestDatabase.Create();
+        var folder = NewTargetFolder();
+        var target = Path.Combine(folder, "kept.db");
+        BackupService.BackupTo(target);
+        var before = ReadBytes(target);
+        AddSite("Added After First Backup");
+
+        string? seen = null;
+        var existedWhenCalled = false;
+        BackupService.AfterPartialWrittenForTests = partial =>
+        {
+            seen = partial;
+            existedWhenCalled = File.Exists(partial);
+            throw new IOException("simulated failure");
+        };
+        try
+        {
+            Assert.Throws<IOException>(() => BackupService.BackupTo(target));
+        }
+        finally
+        {
+            BackupService.AfterPartialWrittenForTests = null;
+        }
+
+        Assert.NotNull(seen);
+        Assert.True(existedWhenCalled);
+        Assert.EndsWith(".partial", seen);
+        Assert.Equal(before, ReadBytes(target));
+        Assert.Empty(PartialFiles(folder));
+    }
+
+    [Fact]
+    public void A_target_with_a_wal_file_beside_it_is_refused_and_the_wal_file_is_kept()
+    {
+        using var db = TestDatabase.Create();
+        var folder = NewTargetFolder();
+        var target = Path.Combine(folder, "open elsewhere.db");
+        var wal = target + "-wal";
+        File.WriteAllText(wal, "log");
+
+        Assert.Throws<InvalidOperationException>(() => BackupService.BackupTo(target));
+
+        Assert.True(File.Exists(wal));
+        Assert.Equal("log", File.ReadAllText(wal));
+        Assert.False(File.Exists(target));
+        Assert.Empty(PartialFiles(folder));
+    }
+
+    [Fact]
+    public void A_file_that_is_not_a_database_is_never_overwritten_but_a_backup_or_empty_file_is()
+    {
+        using var db = TestDatabase.Create();
+        var folder = NewTargetFolder();
+
+        var json = Path.Combine(folder, "settings.json");
+        File.WriteAllText(json, "{ \"keep\": true }");
+        var before = ReadBytes(json);
+        Assert.Throws<InvalidOperationException>(() => BackupService.BackupTo(json));
+        Assert.Equal(before, ReadBytes(json));
+        Assert.Empty(PartialFiles(folder));
+
+        var empty = Path.Combine(folder, "empty.db");
+        File.WriteAllBytes(empty, Array.Empty<byte>());
+        BackupService.BackupTo(empty);
+        Assert.True(BackupService.Validate(empty).IsValid);
+
+        var backup = Path.Combine(folder, "backup.db");
+        BackupService.BackupTo(backup);
+        AddSite("In The Second Backup");
+        BackupService.BackupTo(backup);
+        using var copy = new SqliteConnection($"Data Source={backup};Pooling=False");
+        copy.Open();
+        using var cmd = copy.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM Sites WHERE SiteName = 'In The Second Backup'";
+        Assert.Equal(1L, cmd.ExecuteScalar());
+        Assert.Empty(PartialFiles(folder));
+    }
+
+    [Fact]
+    public void A_backup_into_the_Backups_folder_still_works()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        try
+        {
+            AddSite("Backed Up");
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now);
+
+            Assert.True(File.Exists(backup.Path));
+            Assert.True(BackupService.Validate(backup.Path).IsValid);
+            Assert.Empty(PartialFiles(BackupService.Folder));
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
+
+    [Fact]
+    public void Pruning_removes_old_partial_files_and_keeps_fresh_ones()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        try
+        {
+            Directory.CreateDirectory(BackupService.Folder);
+            var old = Path.Combine(BackupService.Folder, "Olympus backup old.db.aaaa.partial");
+            var fresh = Path.Combine(BackupService.Folder, "Olympus backup new.db.bbbb.partial");
+            File.WriteAllText(old, "x");
+            File.WriteAllText(fresh, "x");
+            File.SetLastWriteTime(old, DateTime.Now.AddHours(-2));
+
+            BackupService.Prune();
+
+            Assert.False(File.Exists(old));
+            Assert.True(File.Exists(fresh));
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
 }
