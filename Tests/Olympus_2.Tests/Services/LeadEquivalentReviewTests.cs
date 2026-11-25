@@ -80,16 +80,16 @@ public class LeadEquivalentReviewTests
     }
 
     [Fact]
-    public void Without_the_correction_the_barrier_is_pending_and_its_value_is_unchanged()
+    public void The_rule_in_force_corrects_a_stored_legacy_value_and_the_legacy_rule_lists_nothing()
     {
         var d = StoreLegacy(Design());
         var entry = Assert.Single(LeadEquivalentReview.ReviewDesign(d));
-        Assert.Equal(LeadEquivalentReviewState.PendingCorrection, entry.State);
+        Assert.Equal(LeadEquivalentReviewState.Affected, entry.State);
+        Assert.Equal(entry.Corrected, LeadEquivalentReview.ForDisplay(d, d.Barriers[0]).Barrier.RequiredLeadEquivalent);
 
-        var shown = LeadEquivalentReview.ForDisplay(d, d.Barriers[0]);
-        Assert.Equal(d.Barriers[0].RequiredLeadEquivalent, shown.Barrier.RequiredLeadEquivalent);
-        Assert.Equal(LeadEquivalentReview.PendingNote, shown.Note);
-        Assert.Equal("Lead equivalent understated; correction waiting for Q1", shown.Note);
+        using var _ = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
+        Assert.Empty(LeadEquivalentReview.ReviewDesign(d));
+        Assert.Null(LeadEquivalentReview.ForDisplay(d, d.Barriers[0]).Note);
     }
 
     public static TheoryData<string> NeverListed() => new()
@@ -175,9 +175,10 @@ public class LeadEquivalentReviewTests
     }
 
     [Fact]
-    public void A_pending_barrier_seeds_the_stored_value()
+    public void Under_the_legacy_rule_a_barrier_seeds_the_stored_value()
     {
         var d = StoreLegacy(Design());
+        using var _ = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
 
         Assert.Equal(d.Barriers[0].RequiredLeadEquivalent, ShieldingVerificationManager.BarriersFromDesign(d).Single().RequiredLeadEquivalent);
     }

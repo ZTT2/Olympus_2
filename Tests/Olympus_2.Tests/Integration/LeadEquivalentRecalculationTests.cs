@@ -68,12 +68,13 @@ public class LeadEquivalentRecalculationTests
     }
 
     [Fact]
-    public void Without_the_correction_recalculate_changes_nothing()
+    public void Under_the_legacy_rule_recalculate_changes_nothing()
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = AddDesign(unit.id!.Value);
         var stored = ShieldingManager.GetDesign(id)!.Barriers[0].RequiredLeadEquivalent;
+        using var legacy = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
 
         Assert.Equal(0, ShieldingManager.RecalculateLeadEquivalents(id));
         Assert.Equal(stored, ShieldingManager.GetDesign(id)!.Barriers[0].RequiredLeadEquivalent);
@@ -108,7 +109,7 @@ public class LeadEquivalentRecalculationTests
         var verification = new ShieldingVerification
         {
             DesignId = thin, UnitId = unit.id!.Value, Date = new DateTime(2026, 11, 7),
-            Barriers = ShieldingVerificationManager.BarriersFromDesign(ShieldingManager.GetDesign(thin)!)
+            Barriers = SeededUnderLegacyRule(thin)
         };
         ShieldingVerificationManager.Save(verification);
         var snapshot = verification.Barriers.Single().RequiredLeadEquivalent;
@@ -124,5 +125,12 @@ public class LeadEquivalentRecalculationTests
         Assert.Equal(entries[0].Corrected, seen.Corrected);
         Assert.False(seen.DesignCorrected);
         Assert.Equal(snapshot, ShieldingVerificationManager.Get(verification.Id!.Value)!.Barriers.Single().RequiredLeadEquivalent);
+    }
+
+    /// <summary>A verification's barriers as seeded before the correction (the legacy rule in force).</summary>
+    private static List<ShieldingVerificationBarrier> SeededUnderLegacyRule(int designId)
+    {
+        using var _ = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
+        return ShieldingVerificationManager.BarriersFromDesign(ShieldingManager.GetDesign(designId)!);
     }
 }

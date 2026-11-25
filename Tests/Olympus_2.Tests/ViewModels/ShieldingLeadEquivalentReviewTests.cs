@@ -139,7 +139,7 @@ public class ShieldingLeadEquivalentReviewTests
         var verification = new ShieldingVerification
         {
             DesignId = draft, UnitId = unit.id!.Value, Date = new DateTime(2026, 11, 7),
-            Barriers = ShieldingVerificationManager.BarriersFromDesign(ShieldingManager.GetDesign(draft)!)
+            Barriers = SeededUnderLegacyRule(draft)
         };
         ShieldingVerificationManager.Save(verification);
 
@@ -182,7 +182,7 @@ public class ShieldingLeadEquivalentReviewTests
     }
 
     [AvaloniaFact]
-    public void Pending_and_differing_barriers_show_their_state_text_and_no_recalculate()
+    public void The_rule_in_force_lists_a_stored_legacy_barrier_with_its_corrected_value_and_recalculate()
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
@@ -190,9 +190,8 @@ public class ShieldingLeadEquivalentReviewTests
 
         var vm = new ShieldingLeadEquivalentReviewViewModel(new DialogManager());
 
-        Assert.Equal(LeadEquivalentReview.PendingNote, Assert.Single(vm.Barriers).CorrectedText);
-        Assert.Empty(vm.Designs);
-        Assert.Empty(vm.Verifications);
+        Assert.EndsWith(" mm Pb", Assert.Single(vm.Barriers).CorrectedText);
+        Assert.True(Assert.Single(vm.Designs).CanRecalculate);
     }
 
     [AvaloniaFact]
@@ -258,5 +257,12 @@ public class ShieldingLeadEquivalentReviewTests
         Assert.StartsWith("Lead equivalent recalculated ", editor.Barriers[0].RequiredDetail);
         Assert.Null(editor.Barriers[1].CorrectionNote);
         Assert.DoesNotContain("Lead equivalent recalculated", editor.Barriers[1].RequiredDetail ?? "");
+    }
+
+    /// <summary>A verification's barriers as seeded before the correction (the legacy rule in force).</summary>
+    private static List<ShieldingVerificationBarrier> SeededUnderLegacyRule(int designId)
+    {
+        using var _ = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
+        return ShieldingVerificationManager.BarriersFromDesign(ShieldingManager.GetDesign(designId)!);
     }
 }

@@ -309,8 +309,15 @@ public static class ArcherCalculator
     /// <summary>The rule before the A14-21 correction: the typed mm of barrier material is subtracted as mm of lead.</summary>
     internal static readonly CustomLeadCredit LegacyCustomLeadCredit = (customMm, _, _) => customMm;
 
-    /// <summary>The rule in force. WP-01b switches it to the corrected rule; until then it is the legacy rule.</summary>
-    internal static readonly CustomLeadCredit CurrentCustomLeadCredit = LegacyCustomLeadCredit;
+    /// <summary>
+    /// The corrected rule (A14-21, decision N8): the lead thickness whose transmission, by this calculation's lead fit,
+    /// equals the transmission of the typed thickness of the barrier material by its own fit.
+    /// </summary>
+    internal static readonly CustomLeadCredit EqualTransmissionCustomLeadCredit = (customMm, material, lead) =>
+        Thickness(Transmission(customMm, material.Alpha, material.Beta, material.Gamma), lead.Alpha, lead.Beta, lead.Gamma);
+
+    /// <summary>The rule in force: equal transmission.</summary>
+    internal static readonly CustomLeadCredit CurrentCustomLeadCredit = EqualTransmissionCustomLeadCredit;
 
     private static readonly System.Threading.AsyncLocal<CustomLeadCredit?> CustomLeadCreditOverride = new();
 
@@ -327,13 +334,6 @@ public static class ArcherCalculator
         CustomLeadCreditOverride.Value = rule;
         return new Restore(() => CustomLeadCreditOverride.Value = previous);
     }
-
-    /// <summary>
-    /// True while the rule in force in this async flow (a <see cref="UseCustomLeadCredit"/> substitute when one is set) is
-    /// still the legacy rule, so no correction is available yet.
-    /// </summary>
-    internal static bool ActiveRuleIsLegacy =>
-        ReferenceEquals(CustomLeadCreditOverride.Value ?? CurrentCustomLeadCredit, LegacyCustomLeadCredit);
 
     /// <summary>The barrier result as the program calculated it before the A14-21 correction (the legacy rule).</summary>
     internal static BarrierResult CalculateLegacy(BarrierInputs i)
@@ -574,9 +574,13 @@ public static class ArcherCalculator
             var xl = Thickness(b, lf.Alpha, lf.Beta, lf.Gamma);
             double prePb = 0;
             if (i.IsPrimary && i.Preshielding == ShieldingConstantsService.PreshieldCustom)
-                prePb = i.CustomPreshielding is double c && c > 0
-                    ? ActiveCustomLeadCredit(c, (fit.Value.Alpha, fit.Value.Beta, fit.Value.Gamma), (lf.Alpha, lf.Beta, lf.Gamma))
-                    : 0;
+            {
+                if (i.CustomPreshielding is double c && c > 0)
+                {
+                    prePb = ActiveCustomLeadCredit(c, (fit.Value.Alpha, fit.Value.Beta, fit.Value.Gamma), (lf.Alpha, lf.Beta, lf.Gamma));
+                    steps.Add($"x_pre = {c:0.##} mm {i.Material} (custom) → {prePb:0.##} mm Pb ({fit.Value.Source}, equal transmission)");
+                }
+            }
             else if (i.IsPrimary) PreshieldingAmount(i.Preshielding, i.CustomPreshielding, "Lead", out prePb);
             leadEq = Math.Max(0, xl - prePb);
             steps.Add($"Lead equivalent: {leadEq:0.##} mm Pb");

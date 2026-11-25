@@ -124,11 +124,10 @@ public sealed record LeadEquivalentReviewRow(LeadEquivalentReviewEntry Entry, st
     public bool PossiblyUnderShielded => Entry.PossiblyUnderShielded;
     public string StoredText => LeadEquivalentFormat.Mm(Entry.Stored);
 
-    /// <summary>The corrected value, or what stands in for it: the pending note, or that the stored value differs.</summary>
+    /// <summary>The corrected value, or that the stored value differs from the current calculation.</summary>
     public string CorrectedText => Entry.State switch
     {
         LeadEquivalentReviewState.Affected => LeadEquivalentFormat.Mm(Entry.Corrected),
-        LeadEquivalentReviewState.PendingCorrection => LeadEquivalentReview.PendingNote,
         _ => LeadEquivalentReview.DiffersText
     };
 }

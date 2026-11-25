@@ -1928,7 +1928,7 @@ The lead-equivalent review list dialog (a viewer, Close only), opened from the S
 | `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications` and the designs they name; then the three row lists. |
 | `Recalculate` (command) | `row` (LeadEquivalentReviewDesignRow?) | void | Drafts only: `Attempt`s `ShieldingManager.RecalculateLeadEquivalents`; failure shows the message; success reports "n barriers recalculated in <design>", calls back and reloads. |
 | `Close` (command) | - | void | Closes the dialog. |
-| `LeadEquivalentReviewRow` (record) | Entry, DesignName | - | `BarrierName`, `PossiblyUnderShielded` (label `UnderShieldedText` "Possibly under-shielded: review"), `StoredText`, `CorrectedText` (corrected value, `PendingNote` or `DiffersText`). |
+| `LeadEquivalentReviewRow` (record) | Entry, DesignName | - | `BarrierName`, `PossiblyUnderShielded` (label `UnderShieldedText` "Possibly under-shielded: review"), `StoredText`, `CorrectedText` (corrected value or `DiffersText`). |
 | `LeadEquivalentReviewDesignRow` (record) | DesignId, DesignName, Status, AffectedCount, CanRecalculate | - | `Summary` ("Approved · 1 barrier to correct"), `Reason`, `ShowReason`. |
 | `LeadEquivalentVerificationRow` (record) | Entry, DesignName | - | `Title` ("Verification <date> (#id) · design · barrier"), `SnapshotText`, `CorrectedText` ("Design value since corrected to …" when the design holds the corrected value). |
 

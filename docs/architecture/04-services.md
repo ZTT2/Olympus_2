@@ -480,16 +480,16 @@ Reviews saved lead equivalents for the A14-21 correction (WP-01a): a non-lead pr
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `LeadEquivalentReviewState` (enum) | - | - | `Affected` (stored = legacy, the corrected rule differs), `PendingCorrection` (stored = legacy, no correction yet), `Differs` (stored matches neither). |
+| `LeadEquivalentReviewState` (enum) | - | - | `Affected` (stored = legacy, the corrected rule differs), `Differs` (stored matches neither). |
 | `LeadEquivalentReviewEntry` (record) | DesignId, BarrierKey (verification key), BarrierName, State, Stored, Legacy, Corrected (mm Pb), PossiblyUnderShielded | - | One barrier on the review list. |
 | `LeadEquivalentVerificationEntry` (record) | Barrier (entry), VerificationId, SnapshotRequiredLeadEquivalent | - | A verification of an affected design with its snapshot of the barrier's value. |
 | `LeadEquivalentDisplay` (record) | Barrier (a copy), Note (string?) | - | What the Shielding page's details pane shows for a barrier. |
-| `Tolerance`, `PendingNote`, `DiffersText` (const) | - | - | 0.005 mm Pb; "Lead equivalent understated; correction waiting for Q1"; "Stored value differs from the current calculation". |
+| `Tolerance`, `DiffersText` (const) | - | - | 0.005 mm Pb; "Stored value differs from the current calculation". |
 | `CorrectedNote` | `recalculated` (DateTime), `approvedValue` (double) | string | "Lead equivalent recalculated <date> (software correction); value when approved: <x> mm Pb". |
 | `IsCandidate` | design, barrier | bool | Non-lead, primary, Custom preshielding with an amount, in a radiographic design. |
 | `ReviewDesign` / `Rank` / `ScanAllDesigns` | design / entries / - | entry list | One design's listed barriers; possibly under-shielded first; every saved radiographic design, ranked. |
 | `ScanVerifications` | - | verification entry list | Every verification of a saved radiographic design whose snapshot of a candidate barrier equals the legacy value where the corrected rule gives another (joined on design id and barrier key), with `DesignCorrected` when the design already holds the corrected value; found from stored data only, empty while no correction is available; read only. |
-| `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, `PendingNote` when pending, else no note. Never the loaded barrier. |
+| `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, else no note. Never the loaded barrier. |
 | `WithCorrectedValues` (internal) | design | barrier list | The design's barriers with affected ones replaced by corrected copies (verification seeding). |
 | `Reviewed` (internal) | design | (Barrier, Entry) list | Each listed barrier with its entry, in barrier order (used by Recalculate and the report notes). |
 
@@ -758,6 +758,9 @@ Constants and the core NCRP 147 barrier calculation for radiographic shielding. 
 | `BarrierResult` (record) | RequiredThickness, RequiredLeadEquivalent, Transmission, UnshieldedKerma (double?), PreshieldingUsed (double), Problem (string?), Detail (string), Warning (string?) | - | Outcome; `Ok` is Problem is null. Shared by the radiographic, CT, NM and outside-design paths. |
 | `ArcherCalculator.Transmission` | `x`, `alpha`, `beta`, `gamma` (double) | double | B(x) = [(1+b/a) e^(a g x) - b/a]^(-1/g). |
 | `ArcherCalculator.Thickness` | `b`, `alpha`, `beta`, `gamma` (double) | double | Inverse Archer equation in mm; 0 for b >= 1. |
+| `ArcherCalculator.CustomLeadCredit` (internal delegate), `LegacyCustomLeadCredit`, `EqualTransmissionCustomLeadCredit`, `CurrentCustomLeadCredit` | `customMm`, material fit, lead fit | double (mm Pb) | How the lead-equivalent line credits Custom preshielding (typed in mm of the barrier material). Legacy: the typed mm as mm of lead (before A14-21). In force: the lead thickness of equal transmission by the call's own fits (D122). |
+| `ArcherCalculator.UseCustomLeadCredit` (internal) | `rule` | IDisposable | Substitutes the rule for the current async flow (AsyncLocal) until disposed: the legacy comparison of `LeadEquivalentReview` and tests. |
+| `ArcherCalculator.CalculateLegacy` (internal) | `i` (BarrierInputs) | BarrierResult | `Calculate` under the legacy rule. |
 | `Fit` (private record struct) | Alpha, Beta, Gamma, Source | - | Chosen fit. |
 | `GetFit` | `i` (BarrierInputs), `material` (string), `problem` (out string?) | Fit? | With a beam kVp uses NCRP Table A.1 (problem text when absent); otherwise the distribution's complete fit from the constants file; otherwise a "missing alpha/beta/gamma" problem. |
 | `Calculate` | `i` (BarrierInputs) | BarrierResult | A single entry in `Sources` is folded into the inputs; two or more go to `CalculateCombined`. Validates patients, distance, occupancy, goal, material and use factor; obtains K1 per patient (primary: tube output x W, or Table 4.5/constants file scaled by W/W_norm; secondary: Table 4.7 or constants file scaled by W/W_norm, with a mammography note), K(0) = K1 x U x N / d^2, then `FromKerma`. |

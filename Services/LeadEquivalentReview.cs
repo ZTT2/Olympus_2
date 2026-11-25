@@ -14,9 +14,6 @@ public enum LeadEquivalentReviewState
     /// <summary>The stored value is the legacy result and the corrected rule gives a different one.</summary>
     Affected,
 
-    /// <summary>The stored value is the legacy result and no correction is available yet.</summary>
-    PendingCorrection,
-
     /// <summary>The stored value matches neither the legacy nor the current calculation.</summary>
     Differs
 }
@@ -60,9 +57,6 @@ public static class LeadEquivalentReview
     /// <summary>Two lead equivalents within this many mm Pb are the same value.</summary>
     public const double Tolerance = 0.005;
 
-    /// <summary>The note on a barrier whose value is understated while the correction is not yet available.</summary>
-    public const string PendingNote = "Lead equivalent understated; correction waiting for Q1";
-
     /// <summary>The review list's text for <see cref="LeadEquivalentReviewState.Differs"/>.</summary>
     public const string DiffersText = "Stored value differs from the current calculation";
 
@@ -104,13 +98,12 @@ public static class LeadEquivalentReview
     /// <summary>
     /// Every verification, of any saved radiographic design, whose snapshot of a candidate barrier's required lead
     /// equivalent is the legacy value where the corrected rule gives another (joined on design id and barrier key).
-    /// Found from the stored data alone, so it does not depend on whether the design was recalculated yet. Empty while
-    /// no correction is available. Verifications are only read.
+    /// Found from the stored data alone, so it does not depend on whether the design was recalculated yet.
+    /// Verifications are only read.
     /// </summary>
     public static List<LeadEquivalentVerificationEntry> ScanVerifications()
     {
         var result = new List<LeadEquivalentVerificationEntry>();
-        if (ArcherCalculator.ActiveRuleIsLegacy) return result;
         foreach (var design in RadiographicDesigns())
         {
             if (design.DesignID is not { } designId || !design.Barriers.Any(b => IsCandidate(design, b))) continue;
@@ -135,8 +128,8 @@ public static class LeadEquivalentReview
     }
 
     /// <summary>
-    /// The barrier to show: a copy with the corrected lead equivalent and its note when affected, the stored value with
-    /// <see cref="PendingNote"/> when pending, else the stored value without a note. <paramref name="today"/> defaults to today.
+    /// The barrier to show: a copy with the corrected lead equivalent and its note when affected, else
+    /// the stored value without a note. <paramref name="today"/> defaults to today.
     /// </summary>
     public static LeadEquivalentDisplay ForDisplay(ShieldingDesign design, ShieldingBarrier barrier, DateTime? today = null)
     {
@@ -147,8 +140,6 @@ public static class LeadEquivalentReview
             case LeadEquivalentReviewState.Affected:
                 copy.RequiredLeadEquivalent = entry.Corrected;
                 return new LeadEquivalentDisplay(copy, CorrectedNote(today ?? DateTime.Today, entry.Stored));
-            case LeadEquivalentReviewState.PendingCorrection:
-                return new LeadEquivalentDisplay(copy, PendingNote);
             default:
                 return new LeadEquivalentDisplay(copy, null);
         }
@@ -188,8 +179,7 @@ public static class LeadEquivalentReview
         LeadEquivalentReviewState state;
         if (Same(stored, old))
         {
-            if (ArcherCalculator.ActiveRuleIsLegacy) state = LeadEquivalentReviewState.PendingCorrection;
-            else if (!Same(now, old)) state = LeadEquivalentReviewState.Affected;
+            if (!Same(now, old)) state = LeadEquivalentReviewState.Affected;
             else return null;
         }
         else if (!Same(stored, now)) state = LeadEquivalentReviewState.Differs;

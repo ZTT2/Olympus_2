@@ -67,7 +67,7 @@ public partial class BarrierRowViewModel : ObservableObject
     public bool UsesUseFactor => IsPrimary && !HidesRadiographicInputs;
 
     [ObservableProperty] private string? _adjacentArea;
-    [ObservableProperty] private string? _material;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CustomPreshieldingUnit))] private string? _material;
     [ObservableProperty] private string? _distanceText;
     [ObservableProperty] private string? _occupancyText;
     [ObservableProperty] private string? _useFactorText;
@@ -140,6 +140,9 @@ public partial class BarrierRowViewModel : ObservableObject
 
     public string[] PreshieldingOptions => ShieldingConstantsService.PreshieldingOptions;
     public bool IsCustomPreshielding => Preshielding == ShieldingConstantsService.PreshieldCustom;
+
+    /// <summary>The unit of the Custom preshielding box: millimetres of this barrier's own material ("mm of Concrete").</summary>
+    public string CustomPreshieldingUnit => string.IsNullOrWhiteSpace(Material) ? "mm of wall material" : "mm of " + Material;
     public bool PreshieldingEditable => IsPrimary && !IsSpecReadOnly;
 
     private static readonly string[] InputProperties =

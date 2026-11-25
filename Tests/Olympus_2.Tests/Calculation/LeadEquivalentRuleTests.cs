@@ -1,3 +1,4 @@
+using Olympus_2.Data;
 using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Calculation;
@@ -26,13 +27,29 @@ public class LeadEquivalentRuleTests
         Assert.Equal(2.345288 - 0.4, r.RequiredLeadEquivalent!.Value, 5);   // the lead thickness pinned in ArcherCalculatorTests
     }
 
+    [Theory]
+    [InlineData(80, 30.0, 0.330)]    // hand check with the NCRP 147 Table A.1 fits: 0.3296 mm Pb
+    [InlineData(100, 72.0, 1.030)]   // 1.030 mm Pb
+    public void Custom_preshielding_is_credited_as_the_lead_of_equal_transmission(int kvp, double customMm, double expectedPb)
+    {
+        var r = ArcherCalculator.Calculate(Primary("Concrete", ShieldingConstantsService.PreshieldCustom, customMm, kvp));
+        var prePb = LeadThicknessWithoutPreshielding(kvp) - r.RequiredLeadEquivalent!.Value;
+
+        Assert.Equal(expectedPb, prePb, 3);
+        var concrete = NcrpTableA1.Get(kvp, "Concrete")!.Value;
+        var lead = NcrpTableA1.Get(kvp, "Lead")!.Value;
+        Assert.Equal(ArcherCalculator.Transmission(customMm, concrete.Alpha, concrete.Beta, concrete.Gamma),
+            ArcherCalculator.Transmission(prePb, lead.Alpha, lead.Beta, lead.Gamma), 9);
+        Assert.Contains($"x_pre = {customMm:0.##} mm Concrete (custom) → {prePb:0.##} mm Pb", r.Detail);
+    }
+
     [Fact]
-    public void Rule_in_force_matches_the_legacy_rule_until_the_correction_lands()
+    public void The_barrier_thickness_line_still_subtracts_custom_preshielding_in_the_barrier_material()
     {
         var inputs = Primary("Concrete", ShieldingConstantsService.PreshieldCustom, 30);
 
-        Assert.Equal(ArcherCalculator.CalculateLegacy(inputs).RequiredLeadEquivalent,
-            ArcherCalculator.Calculate(inputs).RequiredLeadEquivalent);
+        Assert.Equal(ArcherCalculator.CalculateLegacy(inputs).RequiredThickness, ArcherCalculator.Calculate(inputs).RequiredThickness);
+        Assert.NotEqual(ArcherCalculator.CalculateLegacy(inputs).RequiredLeadEquivalent, ArcherCalculator.Calculate(inputs).RequiredLeadEquivalent);
     }
 
     [Fact]
@@ -47,7 +64,6 @@ public class LeadEquivalentRuleTests
         Assert.Equal(LeadThicknessWithoutPreshielding() - 0.33, stubbed.RequiredLeadEquivalent!.Value, 9);
         Assert.Equal(legacy.RequiredThickness, stubbed.RequiredThickness);
         Assert.Equal(legacy.RequiredLeadEquivalent, ArcherCalculator.CalculateLegacy(inputs).RequiredLeadEquivalent);
-        Assert.Equal(legacy.RequiredLeadEquivalent, ArcherCalculator.Calculate(inputs).RequiredLeadEquivalent);
     }
 
     [Theory]

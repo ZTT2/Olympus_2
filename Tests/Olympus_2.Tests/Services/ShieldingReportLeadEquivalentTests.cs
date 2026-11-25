@@ -36,9 +36,10 @@ public class ShieldingReportLeadEquivalentTests
     }
 
     [Fact]
-    public void A_pending_barrier_prints_nothing_new()
+    public void Under_the_legacy_rule_the_report_prints_nothing_new()
     {
         var d = LeadEquivalentReviewTests.StoreLegacy(LeadEquivalentReviewTests.Design());
+        using var _ = ArcherCalculator.UseCustomLeadCredit(ArcherCalculator.LegacyCustomLeadCredit);
         Assert.Empty(ShieldingReportService.CorrectionNotes(d, Today));
     }
 }

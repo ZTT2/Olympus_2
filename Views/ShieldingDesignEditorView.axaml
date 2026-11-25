@@ -511,7 +511,7 @@
                                                           shadUi:ControlAssist.Label="Preshielding"
                                                           ItemsSource="{Binding PreshieldingOptions}"
                                                           SelectedItem="{Binding SelectedWall.Preshielding}" />
-                                                <TextBox Grid.Column="1" Width="{DynamicResource CompactFieldWidthMd}" shadUi:ControlAssist.Label="Custom mm"
+                                                <TextBox Grid.Column="1" Width="{DynamicResource CompactFieldWidthMd}" shadUi:ControlAssist.Label="Custom (mm of wall material)"
                                                          Text="{Binding SelectedWall.PreshieldingCustom}" />
                                             </Grid>
                                             <ComboBox HorizontalAlignment="Stretch"
@@ -1152,7 +1152,8 @@
                                                               IsEnabled="{Binding PreshieldingEditable}"
                                                               ItemsSource="{Binding PreshieldingOptions}"
                                                               SelectedItem="{Binding Preshielding}" />
-                                                    <TextBox Grid.Column="1" Width="{DynamicResource CompactFieldWidth}" PlaceholderText="mm"
+                                                    <TextBox Grid.Column="1" Width="{DynamicResource CompactFieldWidth}" PlaceholderText="{Binding CustomPreshieldingUnit}"
+                                                             ToolTip.Tip="{Binding CustomPreshieldingUnit}"
                                                              IsVisible="{Binding IsCustomPreshielding}"
                                                              IsReadOnly="{Binding !PreshieldingEditable}"
                                                              Text="{Binding PreshieldingCustomText}" />
