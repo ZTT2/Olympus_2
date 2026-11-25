@@ -29,6 +29,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [BlackoutEditorViewModel.cs](#blackouteditorviewmodelcs) | 195 |
 | [BulkObservableCollection.cs](#bulkobservablecollectioncs) | 23 |
 | [CalendarDayCell.cs](#calendardaycellcs) | 40 |
+| [CarriedResultViewModel.cs](#carriedresultviewmodelcs) | 34 |
 | [ClientReportViewerViewModel.cs](#clientreportviewerviewmodelcs) | 111 |
 | [CtProtocolsViewModel.cs](#ctprotocolsviewmodelcs) | 123 |
 | [DashboardViewModel.Boards.cs](#dashboardviewmodelboardscs) | 82 |
@@ -61,6 +62,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ImageSeriesDetailsViewModel.cs](#imageseriesdetailsviewmodelcs) | 72 |
 | [ImageSeriesPicker.cs](#imageseriespickercs) | 104 |
 | [InputPageViewModel.cs](#inputpageviewmodelcs) | 266 |
+| [InstrumentChoiceViewModel.cs](#instrumentchoiceviewmodelcs) | 80 |
 | [IPageLeaveGuard.cs](#ipageleaveguardcs) | 17 |
 | [Loader.cs](#loadercs) | 37 |
 | [LoadState.cs](#loadstatecs) | 146 |
@@ -77,6 +79,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QualityControlViewModels.cs](#qualitycontrolviewmodelscs) | 491 |
 | [QualityControlViewModels.Grid.cs](#qualitycontrolviewmodelsgridcs) | 272 |
 | [QualityControlViewModels.Images.cs](#qualitycontrolviewmodelsimagescs) | 60 |
+| [ReadingViewModel.cs](#readingviewmodelcs) | 59 |
 | [ReferenceComponentEditorViewModel.cs](#referencecomponenteditorviewmodelcs) | 144 |
 | [ReferenceComponentLinks.cs](#referencecomponentlinkscs) | 20 |
 | [ReferenceDataEditorViewModels.cs](#referencedataeditorviewmodelscs) | 418 |
@@ -117,10 +120,13 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 177 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
+| [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
 | [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 567 |
 | [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 537 |
+| [TestEntryViewModel.cs](#testentryviewmodelcs) | 266 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 466 |
-| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 2006 |
+| [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
+| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1058 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
@@ -148,6 +154,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ViewerRibbonLayout.cs](#viewerribbonlayoutcs) | 99 |
 | [ViewerShortcuts.cs](#viewershortcutscs) | 63 |
 | [ViewModelBase.cs](#viewmodelbasecs) | 100 |
+| [WalkthroughEntryViewModel.cs](#walkthroughentryviewmodelcs) | 273 |
+| [WalkthroughStepDisplay.cs](#walkthroughstepdisplaycs) | 104 |
 | [WeakThemeSubscription.cs](#weakthemesubscriptioncs) | 33 |
 
 ### AdminRows.cs
@@ -349,6 +357,16 @@ One day cell in the dashboard's month grid.
 | `CalendarDayCell` (class) | `date` (DateTime), `isCurrentMonth` (bool) | - | Stores the date (time dropped) and month membership. |
 | `IsToday` / `DayNumber` / `HasTasks` / `HasManyTasks` / `ToolTipText` | - | bool / string | Today comparison (evaluated on read), day number text, task markers (more than 0 / more than 1), tooltip "dddd, MMMM d" plus task count. |
 | State properties | - | - | `TaskCount` (notifies HasTasks, HasManyTasks, ToolTipText), `IsSelected`. |
+
+### CarriedResultViewModel.cs
+
+`ViewModels/CarriedResultViewModel.cs` · 34 lines
+
+A result a retest reads from the original test session, shown read-only with the date of that test. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CarriedResultViewModel` | `result` (TestResult), `fromDate` (DateTime?) | - | Read-only line of an original result for a retest: `Name`, `ResultText`, `Status`, `FromText`, `Text` |
 
 ### ClientReportViewerViewModel.cs
 
@@ -1090,6 +1108,19 @@ View model of one suite input page (a shared or per-test `SuitePage`): a diction
 | `Show` | `slots` (PageSlots) | void | Pushes calculated slot values into table rows and page cells (decimals per column, default 2) and marks all formula errors. |
 | `Mark` | `error` (FormulaError?) | void | Puts a tip "CODE: message" on tables (E316), rows (E318) or cells (E314/E315/E319) matched through quoted labels and a parsed "row N" number. |
 
+### InstrumentChoiceViewModel.cs
+
+`ViewModels/InstrumentChoiceViewModel.cs` · 80 lines
+
+One test instrument offered on the Equipment tab of the testing dialog. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `InstrumentChoiceViewModel` | `owner`, `instrument`, `recorded`, `testDate`, `keepRecorded` | - | A tickable instrument; shows recorded snapshot for completed/removed instruments, else the current instrument; state: `InstrumentId`, `Name`, `Detail`, `IsSelected`, `IsExpired`, `IsDueSoon`, `IsCurrent`, `IsPending`, `StatusText`, `CanSelect` |
+| `InstrumentChoiceViewModel.Evaluate` | `testDate` | void | Recomputes calibration state and status text against the test date |
+| `InstrumentChoiceViewModel.OnIsSelectedChanged` | `value` | void | Updates the owner's summary |
+| `ToSessionInstrument` | - | `SessionInstrument` | The snapshot to save |
+
 ### IPageLeaveGuard.cs
 
 `ViewModels/IPageLeaveGuard.cs` · 17 lines
@@ -1385,6 +1416,17 @@ Daily QC image attachment. `QcHistoryRow` is a history entry (record plus its im
 | `QcHistoryRow.AttachFiles` / `AttachFolder` (commands) | - | Task | Ask the owner to attach an image series from files or a folder. |
 | `QcHistoryRow.OpenImages` (command) | - | Task | Opens the first attached series in the DICOM viewer window. |
 | `QualityControlViewModel.AttachImageSeries` (internal) | `row` (QcHistoryRow), `folder` (bool) | Task | With edit rights, runs `ImageSeriesPicker.AddAsync` with a `SaveSeriesContext` (unit, no session, kind Test, QC record id); on save reloads the history; messages go to `NotifyUser("QC", ...)`. |
+
+### ReadingViewModel.cs
+
+`ViewModels/ReadingViewModel.cs` · 59 lines
+
+One reading box of a test input. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ReadingViewModel` | `input`, `index`, `value` | - | One reading box: `Input`, `Index`, `CanEdit`, `IsReadOnly`, `Placeholder`, observable `Value`, `IsEmpty`, `IsInvalid` |
+| `ReadingViewModel.OnValueChanged` | `value` | void | Tells the input a reading changed |
 
 ### ReferenceComponentEditorViewModel.cs
 
@@ -2267,6 +2309,17 @@ Two dialog view models for a site: `SiteContactsViewModel` (list/edit/delete the
 | `CreateVisitPdfAsync` (internal) | `done` (IReadOnlyList<(Units, TestSession)>) | Task<byte[]> | `TestReportService.GenerateCombinedPdfAsync` with client-copy render options and a "Site visit – site – date" title. |
 | `Close` (command) | - | void | Closes the dialog. |
 
+### SuiteTestSymbols.cs
+
+`ViewModels/SuiteTestSymbols.cs` · 41 lines
+
+Symbols of a resolved suite test for the typeset formula. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SuiteTestSymbols` | `inputs`, `constants` | - | `IFormulaSymbols` giving typeset formulas the input/constant symbols and nominal/constant values |
+| `SuiteTestSymbols.SymbolFor` / `ValueTextFor` | `path` (ReferencePath) | `string?` | Symbol field or invariant "R" value text for Input and Const references |
+
 ### SuiteViewerViewModel.cs
 
 `ViewModels/SuiteViewerViewModel.cs` · 567 lines
@@ -2328,6 +2381,28 @@ Create/edit dialog for a calendar task (used by the Dashboard calendar, the Boar
 | `Cancel` (command) | - | void | Closes without success. |
 | `NullIfBlank`, `ContentTypeFor` (static) | string | string? / string | Trim-or-null; image MIME type by extension (default octet-stream). |
 
+### TestEntryViewModel.cs
+
+`ViewModels/TestEntryViewModel.cs` · 266 lines
+
+One test card of the testing dialog: its inputs, evaluation, previous value and result. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TestEntryViewModel` (class) | `owner`, `definition`, `index`, `stored`, `isFirstInSection`, `previous`, `suiteTest`, `notPerformed` | - | One test card: inputs, live evaluation, limits, notes, previous value |
+| `TestEntryViewModel` ctor | as above | - | Creates input view models (target shown wherever an input has a nominal on a non-checklist suite test), previous value/status, then evaluates |
+| Test card state | - | - | `PreviousValue/PreviousStatus/HasPrevious/PreviousText/PreviousShortText`, `IsSingleRow`, `HasReadingLines`, `Definition`, `Index`, `IsFirstInSection`, `Section`, `SectionHeader`, `Name`, `Number`, `Criteria`, `Reference`, `HasReference`, `IsInformational`, `HasLimits`, `SuiteTest`, `SuiteResult`, `IsChecklist`, `HasTargets`, `CanEdit`, `IsReadOnly`, `Inputs`, `Status`, `IsPass`, `IsFail`, `IsRecorded`, `IsPending`, `ResultText`, `Detail`, `HasDetail`, observable `Notes`, `NotPerformed`, `Evaluation` |
+| `IsSharpChange` / `ChangeText` | - | `bool` / `string` | Result moved more than the drift threshold from the previous value; text "Changed +x% since the previous test..." |
+| `LimitText` | - | `string` | Evaluated limits for a suite test, else the criteria when the pass rule is a formula, else the definition's text (empty for informational) |
+| `IsPropagatedNotPerformed` / `NotPerformedReason` | - | `bool` / `string` | True when Not performed because a needed test was not performed or the Applies condition failed; the reason text |
+| `FillFrom` | `earlier` (TestResult) | `int` | Copies earlier readings (by input id and reading index; "n" inputs grow) into empty boxes, and the earlier target; returns count |
+| `ApplySuiteResult` | `result` (SuiteTestResult) | void | Stores the engine result and raises dependent properties |
+| `OnNotPerformedChanged` | `value` | void | Refresh page homes/visibility and re-evaluate |
+| `Evaluate` | - | void | Suite: `ReevaluateFrom`; protocol: `TestEvaluator.Evaluate` then update summary |
+| `Values` | - | `Dictionary<string,string?>` | Flat key/value inputs of the test (readings, targets) plus page keys |
+| `ShowWalkthrough` ([RelayCommand]) | - | void | Jump to this test's walkthrough |
+| `ToResult` | - | `TestResult` | Suite: from the engine's stored value/status/limits; protocol: re-evaluates and rounds to decimals+2 (max 8) |
+
 ### TestEquipmentViewModels.cs
 
 `ViewModels/TestEquipmentViewModels.cs` · 466 lines
@@ -2361,11 +2436,31 @@ Two view models for test instruments (meters, chambers, phantoms, check sources)
 | `Cancel` (command) | - | void | Closes without success. |
 | `Clean`, `NumberText`, `TryParseNumber` (internal static) | string? / double? | string? / string / bool | Trim-or-null; "0.######" text; parse in current culture then invariant. |
 
+### TestInputViewModel.cs
+
+`ViewModels/TestInputViewModel.cs` · 205 lines
+
+One input of a test card with its readings. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TestInputViewModel` | `entry`, `test`, `input`, `stored`, `isFirst`, `hasTarget`, `suiteInput` | - | One input (readings or checklist item); creates reading boxes from stored values (multi-reading inputs via `ReadingKeys.ReadList`; "n" inputs keep one empty box) and target default from nominal |
+| Input state | - | - | `Input`, `SuiteInput`, `Readings`, `IsMultiReading`, `IsOpenEnded`, `Entry`, `IsFirst`, `Label`, `Unit`, `LabelWithUnit`, `IsChecklist`, `IsNumeric`, `IsSingleNumeric`, `HasTarget`, `CanEdit`, `IsReadOnly`, `Choices`, `ValuePlaceholder`, `Value` (first reading get/set), `Target`, `IsInvalid`, `NeedsReading` |
+| `HasHole` | - | `bool` | True when an "n" input has an empty box before its last filled one |
+| `TestInputViewModel.FirstEmptyReading` | - | `ReadingViewModel?` | First empty box |
+| `ReadingAt` | `index` (int, 1-based) | `ReadingViewModel?` | Reading box by index; grows an "n" input up to the max |
+| `EarlierReading` | `earlier` (TestResult), `index` | `string?` | Stored text of that reading in an earlier result (plain id or `id#n`) |
+| `ReadingChanged` | `reading` | void | Keeps one trailing empty box for "n" inputs, raises Value/IsInvalid/NeedsReading, evaluates the test |
+| `KeepOneEmptyReading` | - | void | Trims extra trailing empty boxes and appends one empty box when the last is filled |
+| `OnTargetChanged` | `value` | void | Re-evaluates the test |
+| `WriteTo` | `values` | void | Writes non-empty readings under `id` or `id#n` (numbers normalised), and the target only when it differs from the nominal |
+| `NormalizeNumber` | `text` (string) | `string` | Text kept when it already reads the same invariantly; else the current-culture number written with "R" invariant; non-numbers kept as typed |
+
 ### TestSessionEditorViewModel.cs
 
-`ViewModels/TestSessionEditorViewModel.cs` · 2006 lines
+`ViewModels/TestSessionEditorViewModel.cs` · 1058 lines
 
-The testing dialog: the main partial of `TestSessionEditorViewModel`, plus `CarriedResultViewModel`, `TestEntryViewModel`, `TestInputViewModel`, `ReadingViewModel`, `WalkthroughStepDisplay`, `WalkthroughEntryViewModel`, `SuiteTestSymbols` and `InstrumentChoiceViewModel`. The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
+The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2411,53 +2506,6 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`, plus `Carr
 | `Cancel` / `RequestClose` | `afterClose` (Action?) | void | Close; with unsaved changes asks Save / Discard / Cancel in an inner dialog; `afterClose` runs after closing |
 | `SaveAndClose`, `DiscardAndClose`, `KeepEditing`, `CloseWithoutSaving` | - | void | Answers of the unsaved-changes question and the plain close (stops the timer, unregisters the crash saver, closes the dialog) |
 | `CurrentState` | - | `string` | JSON snapshot of date text, type, physicist, notes, reason, each test's non-empty values/notes/Not performed, selected instruments |
-| `CarriedResultViewModel` | `result` (TestResult), `fromDate` (DateTime?) | - | Read-only line of an original result for a retest: `Name`, `ResultText`, `Status`, `FromText`, `Text` |
-| `TestEntryViewModel` (class) | `owner`, `definition`, `index`, `stored`, `isFirstInSection`, `previous`, `suiteTest`, `notPerformed` | - | One test card: inputs, live evaluation, limits, notes, previous value |
-| `TestEntryViewModel` ctor | as above | - | Creates input view models (target shown wherever an input has a nominal on a non-checklist suite test), previous value/status, then evaluates |
-| Test card state | - | - | `PreviousValue/PreviousStatus/HasPrevious/PreviousText/PreviousShortText`, `IsSingleRow`, `HasReadingLines`, `Definition`, `Index`, `IsFirstInSection`, `Section`, `SectionHeader`, `Name`, `Number`, `Criteria`, `Reference`, `HasReference`, `IsInformational`, `HasLimits`, `SuiteTest`, `SuiteResult`, `IsChecklist`, `HasTargets`, `CanEdit`, `IsReadOnly`, `Inputs`, `Status`, `IsPass`, `IsFail`, `IsRecorded`, `IsPending`, `ResultText`, `Detail`, `HasDetail`, observable `Notes`, `NotPerformed`, `Evaluation` |
-| `IsSharpChange` / `ChangeText` | - | `bool` / `string` | Result moved more than the drift threshold from the previous value; text "Changed +x% since the previous test..." |
-| `LimitText` | - | `string` | Evaluated limits for a suite test, else the criteria when the pass rule is a formula, else the definition's text (empty for informational) |
-| `IsPropagatedNotPerformed` / `NotPerformedReason` | - | `bool` / `string` | True when Not performed because a needed test was not performed or the Applies condition failed; the reason text |
-| `FillFrom` | `earlier` (TestResult) | `int` | Copies earlier readings (by input id and reading index; "n" inputs grow) into empty boxes, and the earlier target; returns count |
-| `ApplySuiteResult` | `result` (SuiteTestResult) | void | Stores the engine result and raises dependent properties |
-| `OnNotPerformedChanged` | `value` | void | Refresh page homes/visibility and re-evaluate |
-| `Evaluate` | - | void | Suite: `ReevaluateFrom`; protocol: `TestEvaluator.Evaluate` then update summary |
-| `Values` | - | `Dictionary<string,string?>` | Flat key/value inputs of the test (readings, targets) plus page keys |
-| `ShowWalkthrough` ([RelayCommand]) | - | void | Jump to this test's walkthrough |
-| `ToResult` | - | `TestResult` | Suite: from the engine's stored value/status/limits; protocol: re-evaluates and rounds to decimals+2 (max 8) |
-| `TestInputViewModel` | `entry`, `test`, `input`, `stored`, `isFirst`, `hasTarget`, `suiteInput` | - | One input (readings or checklist item); creates reading boxes from stored values (multi-reading inputs via `ReadingKeys.ReadList`; "n" inputs keep one empty box) and target default from nominal |
-| Input state | - | - | `Input`, `SuiteInput`, `Readings`, `IsMultiReading`, `IsOpenEnded`, `Entry`, `IsFirst`, `Label`, `Unit`, `LabelWithUnit`, `IsChecklist`, `IsNumeric`, `IsSingleNumeric`, `HasTarget`, `CanEdit`, `IsReadOnly`, `Choices`, `ValuePlaceholder`, `Value` (first reading get/set), `Target`, `IsInvalid`, `NeedsReading` |
-| `HasHole` | - | `bool` | True when an "n" input has an empty box before its last filled one |
-| `TestInputViewModel.FirstEmptyReading` | - | `ReadingViewModel?` | First empty box |
-| `ReadingAt` | `index` (int, 1-based) | `ReadingViewModel?` | Reading box by index; grows an "n" input up to the max |
-| `EarlierReading` | `earlier` (TestResult), `index` | `string?` | Stored text of that reading in an earlier result (plain id or `id#n`) |
-| `ReadingChanged` | `reading` | void | Keeps one trailing empty box for "n" inputs, raises Value/IsInvalid/NeedsReading, evaluates the test |
-| `KeepOneEmptyReading` | - | void | Trims extra trailing empty boxes and appends one empty box when the last is filled |
-| `OnTargetChanged` | `value` | void | Re-evaluates the test |
-| `WriteTo` | `values` | void | Writes non-empty readings under `id` or `id#n` (numbers normalised), and the target only when it differs from the nominal |
-| `NormalizeNumber` | `text` (string) | `string` | Text kept when it already reads the same invariantly; else the current-culture number written with "R" invariant; non-numbers kept as typed |
-| `ReadingViewModel` | `input`, `index`, `value` | - | One reading box: `Input`, `Index`, `CanEdit`, `IsReadOnly`, `Placeholder`, observable `Value`, `IsEmpty`, `IsInvalid` |
-| `ReadingViewModel.OnValueChanged` | `value` | void | Tells the input a reading changed |
-| `WalkthroughStepDisplay` | `number`, `text`, `imagePath`, `caption` | - | One walkthrough step with lazily loaded bitmap; state: `Number`, `Text`, `ImagePath`, `Caption`, `HasText`, `HasImage`, `HasCaption`, `Image`, `IsImageMissing`, `IsImageLoading`, `HasBitmap` |
-| `Attach` / `SetOpener` | store func, opener | void | Wire where images are found and how they open full size |
-| `ShowImage` | `picture` (Bitmap?) | void | Shows the picture (or "Image missing"), disposing the old bitmap |
-| `ReleaseImage` | - | void | Drops and disposes the bitmap |
-| `OpenImage` ([RelayCommand]) | - | void | Resolves the file in the store and opens it in the viewer |
-| `WalkthroughEntryViewModel` | `owner`, `test`, `unit` (public) / private full ctor | - | Walkthrough of one test (steps, notes for this unit's make/model and other makes, purpose, calculation block, limits); also built for previews |
-| `WalkthroughEntryViewModel` private ctor | owner, test, preview, walkthrough, suiteTest, unit, constants, store, imageOpener | - | Builds step displays, unit/other manufacturer notes, symbol source; subscribes to the test's `LimitText` change to refresh the limits line |
-| `ForPreview` | `test` (SuiteTest), `unit`, `constants`, `store`, `number`, `showSectionHeader` | `WalkthroughEntryViewModel` | Entry for designer preview / View Suite with no dialog |
-| Walkthrough state | - | - | `Test`, `CanGoBack`, `ImageOpener`, `Number`, `Name`, `IsFirstInSection`, `SectionHeader`, `Purpose`, `Equipment`, `EquipmentText`, `Steps`, `Notes`, `UnitNotesHeader`, `UnitNotes`, `OtherNotes`, `CriteriaText`, `HasCriteria`, `Reference`, `HasCalculation`, `CalculationFormula`, `CalculationSymbols`, `CalculationResultUnit`, `CalculationLimits` and their `Has...` flags, `PoolRead`, test counters |
-| `BackToTest` ([RelayCommand]) | - | void | Scroll the Tests tab to this test |
-| `LoadImagesAsync` | - | `Task` | Reads step image bytes on the thread pool (latest-wins), builds bitmaps on the UI thread; missing/undecodable pictures show "Image missing" |
-| `Show` | `steps`, `bytes`, `version` | void | Shows decoded pictures if the load is still the current one |
-| `PictureOf` | `bytes` | `Bitmap?` | Decodes; null on decode errors |
-| `ReleaseImages` | - | void | Cancels any load and releases all pictures |
-| `SuiteTestSymbols` | `inputs`, `constants` | - | `IFormulaSymbols` giving typeset formulas the input/constant symbols and nominal/constant values |
-| `SuiteTestSymbols.SymbolFor` / `ValueTextFor` | `path` (ReferencePath) | `string?` | Symbol field or invariant "R" value text for Input and Const references |
-| `InstrumentChoiceViewModel` | `owner`, `instrument`, `recorded`, `testDate`, `keepRecorded` | - | A tickable instrument; shows recorded snapshot for completed/removed instruments, else the current instrument; state: `InstrumentId`, `Name`, `Detail`, `IsSelected`, `IsExpired`, `IsDueSoon`, `IsCurrent`, `IsPending`, `StatusText`, `CanSelect` |
-| `InstrumentChoiceViewModel.Evaluate` | `testDate` | void | Recomputes calibration state and status text against the test date |
-| `InstrumentChoiceViewModel.OnIsSelectedChanged` | `value` | void | Updates the owner's summary |
-| `ToSessionInstrument` | - | `SessionInstrument` | The snapshot to save |
 
 ### TestSessionEditorViewModel.ForEach.cs
 
@@ -3038,6 +3086,38 @@ Abstract base of every page, dialog and child view model. Gives one error path: 
 | `Try` | `title`, `action`, `success` (string?), `failure` (string?) | `bool` | `Attempt` plus a failure toast always and a success toast when `success` is given; true when it worked |
 | `AttemptAsync` | `action` (Func<Task>), `fallback` | `Task<string?>` | Awaitable `Attempt`; cancellation is caught as an error unless the action handles it |
 | `TryAsync` | `title`, `action`, `success`, `failure` | `Task<bool>` | Awaitable `Try` |
+
+### WalkthroughEntryViewModel.cs
+
+`ViewModels/WalkthroughEntryViewModel.cs` · 273 lines
+
+The Walkthrough tab entry of one test: its steps and their pictures. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WalkthroughEntryViewModel` | `owner`, `test`, `unit` (public) / private full ctor | - | Walkthrough of one test (steps, notes for this unit's make/model and other makes, purpose, calculation block, limits); also built for previews |
+| `WalkthroughEntryViewModel` private ctor | owner, test, preview, walkthrough, suiteTest, unit, constants, store, imageOpener | - | Builds step displays, unit/other manufacturer notes, symbol source; subscribes to the test's `LimitText` change to refresh the limits line |
+| `ForPreview` | `test` (SuiteTest), `unit`, `constants`, `store`, `number`, `showSectionHeader` | `WalkthroughEntryViewModel` | Entry for designer preview / View Suite with no dialog |
+| Walkthrough state | - | - | `Test`, `CanGoBack`, `ImageOpener`, `Number`, `Name`, `IsFirstInSection`, `SectionHeader`, `Purpose`, `Equipment`, `EquipmentText`, `Steps`, `Notes`, `UnitNotesHeader`, `UnitNotes`, `OtherNotes`, `CriteriaText`, `HasCriteria`, `Reference`, `HasCalculation`, `CalculationFormula`, `CalculationSymbols`, `CalculationResultUnit`, `CalculationLimits` and their `Has...` flags, `PoolRead`, test counters |
+| `BackToTest` ([RelayCommand]) | - | void | Scroll the Tests tab to this test |
+| `LoadImagesAsync` | - | `Task` | Reads step image bytes on the thread pool (latest-wins), builds bitmaps on the UI thread; missing/undecodable pictures show "Image missing" |
+| `Show` | `steps`, `bytes`, `version` | void | Shows decoded pictures if the load is still the current one |
+| `PictureOf` | `bytes` | `Bitmap?` | Decodes; null on decode errors |
+| `ReleaseImages` | - | void | Cancels any load and releases all pictures |
+
+### WalkthroughStepDisplay.cs
+
+`ViewModels/WalkthroughStepDisplay.cs` · 104 lines
+
+One walkthrough step as shown in the testing dialog and the suite viewer, with its picture. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `WalkthroughStepDisplay` | `number`, `text`, `imagePath`, `caption` | - | One walkthrough step with lazily loaded bitmap; state: `Number`, `Text`, `ImagePath`, `Caption`, `HasText`, `HasImage`, `HasCaption`, `Image`, `IsImageMissing`, `IsImageLoading`, `HasBitmap` |
+| `Attach` / `SetOpener` | store func, opener | void | Wire where images are found and how they open full size |
+| `ShowImage` | `picture` (Bitmap?) | void | Shows the picture (or "Image missing"), disposing the old bitmap |
+| `ReleaseImage` | - | void | Drops and disposes the bitmap |
+| `OpenImage` ([RelayCommand]) | - | void | Resolves the file in the store and opens it in the viewer |
 
 ### WeakThemeSubscription.cs
 
