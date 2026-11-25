@@ -70,19 +70,28 @@ public partial class ShieldingVerificationEditorViewModel
     }
 
     /// <summary>Re-evaluates every point, barrier and the verification, and redraws the markers.</summary>
-    public void Recalculate()
+    public void Recalculate() => Recalculate(evaluate: true);
+
+    /// <summary>
+    /// Shows the results and redraws the markers. <paramref name="evaluate"/> false (a Complete or Signed verification as
+    /// opened): the stored results are shown, never re-evaluated; the first change re-evaluates as usual.
+    /// </summary>
+    private void Recalculate(bool evaluate)
     {
         if (_loading) return;
         ApplySetup();
-        ShieldingVerificationCalculator.Evaluate(_v, _design);
+        if (evaluate) ShieldingVerificationCalculator.Evaluate(_v, _design);
 
         var energy = ShieldingVerificationCalculator.EnergyFor(_v, out var problem);
         EnergyText = energy is not null ? $"Lead equivalents at {energy.Label}." : problem;
         foreach (var barrier in Barriers)
         {
+            var designEnergies = DesignEnergy.For(_design, barrier.Barrier);
             foreach (var point in barrier.Points)
             {
-                var evaluation = ShieldingVerificationCalculator.EvaluatePoint(_v, barrier.Barrier, point.Point, energy, problem, _design.TubeOutput);
+                var evaluation = evaluate
+                    ? ShieldingVerificationCalculator.EvaluatePoint(_v, barrier.Barrier, point.Point, energy, problem, _design.TubeOutput, designEnergies)
+                    : StoredEvaluation(point.Point);
                 // Show the expected open reading as soon as the distances are in, before any reading is typed.
                 var openDistance = point.Point.OpenDistance ?? point.Point.ShieldedDistance;
                 var expected = evaluation.ExpectedOpenReading ??
@@ -94,7 +103,8 @@ public partial class ShieldingVerificationEditorViewModel
             var voidTest = ShieldingVerificationSections.EvaluateVoidTest(_v, barrier.Barrier, points,
                 barrier.VoidTest.Voids.Select(x => x.Void).ToList(), energy, _design.TubeOutput,
                 (VerificationText.Parse(PlannerSourceDistanceText) ?? SurveyPlanner.DefaultSourceDistance) +
-                (VerificationText.Parse(PlannerDetectorDistanceText) ?? SurveyPlanner.DefaultDetectorDistance));
+                (VerificationText.Parse(PlannerDetectorDistanceText) ?? SurveyPlanner.DefaultDetectorDistance), designEnergies);
+            if (!evaluate) voidTest = StoredVoidTest(voidTest, barrier.Barrier, points);
             barrier.VoidTest.Show(voidTest, _v.ReadingUnit, barrier.Points);
             barrier.Refresh();
         }
@@ -167,8 +177,9 @@ public partial class ShieldingVerificationEditorViewModel
         var source = PlannerSource.From(_v);
         foreach (var barrier in Barriers)
         {
-            var plan = SurveyPlanner.Plan(barrier.Barrier, source, settings);
-            PlannerRows.Add(PlannerRow.From(plan, _v.ReadingUnit, SurveyPlanner.StrongEnough(barrier.Barrier, candidates, settings)));
+            var designEnergies = DesignEnergy.For(_design, barrier.Barrier);
+            var plan = SurveyPlanner.Plan(barrier.Barrier, source, settings, designEnergies);
+            PlannerRows.Add(PlannerRow.From(plan, _v.ReadingUnit, SurveyPlanner.StrongEnough(barrier.Barrier, candidates, settings, designEnergies)));
             barrier.PlanText = plan.ExpectedOpenReading is null
                 ? plan.Problem
                 : $"Planner ({source.Name}, {VerificationText.Show(settings.SourceDistance)} m + {VerificationText.Show(settings.DetectorDistance)} m): " +

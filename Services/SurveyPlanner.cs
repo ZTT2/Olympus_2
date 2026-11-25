@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Models;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 
@@ -145,13 +146,15 @@ public static class SurveyPlanner
     public const double DefaultSourceDistance = 0.3;
     public const double DefaultDetectorDistance = 0.3;
 
-    /// <summary>Plans every barrier with one check source.</summary>
-    public static List<BarrierPlan> PlanAll(IEnumerable<ShieldingVerificationBarrier> barriers, PlannerSource source, PlannerSettings settings) =>
-        barriers.Select(b => Plan(b, source, settings)).ToList();
+    /// <summary>Plans every barrier with one check source (<paramref name="design"/> gives each barrier's <see cref="DesignEnergy"/>).</summary>
+    public static List<BarrierPlan> PlanAll(IEnumerable<ShieldingVerificationBarrier> barriers, PlannerSource source, PlannerSettings settings,
+        ShieldingDesign? design = null) =>
+        barriers.Select(b => Plan(b, source, settings, DesignEnergy.For(design, b))).ToList();
 
     /// <summary>The inventory sources strong enough for a barrier without exceeding the meter maximum, weakest first.</summary>
-    public static List<BarrierPlan> StrongEnough(ShieldingVerificationBarrier barrier, IEnumerable<PlannerSource> candidates, PlannerSettings settings) =>
-        candidates.Select(c => Plan(barrier, c, settings))
+    public static List<BarrierPlan> StrongEnough(ShieldingVerificationBarrier barrier, IEnumerable<PlannerSource> candidates, PlannerSettings settings,
+        IReadOnlyList<VerificationEnergy>? designEnergies = null) =>
+        candidates.Select(c => Plan(barrier, c, settings, designEnergies))
             .Where(p => p.IsSuitable)
             .OrderBy(p => p.ActivityMBq ?? double.MaxValue)
             .ToList();
@@ -160,7 +163,12 @@ public static class SurveyPlanner
     public static List<PlannerSource> FromInventory(IEnumerable<TestInstrument> instruments) =>
         instruments.Where(i => i.IsCheckSource && !i.IsRetired).Select(PlannerSource.From).ToList();
 
-    public static BarrierPlan Plan(ShieldingVerificationBarrier barrier, PlannerSource source, PlannerSettings settings)
+    /// <summary>
+    /// One barrier with one check source. <paramref name="designEnergies"/> (<see cref="DesignEnergy.For"/>) convert a lead
+    /// specification on a non-lead barrier (<see cref="LeadSpecification"/>).
+    /// </summary>
+    public static BarrierPlan Plan(ShieldingVerificationBarrier barrier, PlannerSource source, PlannerSettings settings,
+        IReadOnlyList<VerificationEnergy>? designEnergies = null)
     {
         BarrierPlan Stop(string problem, string? energy = null) => new() { Barrier = barrier, Source = source, EnergyLabel = energy, Problem = problem };
 
@@ -207,11 +215,13 @@ public static class SurveyPlanner
             specProblem = "The design gives no specified thickness to plan for.";
         else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead))
             specProblem = $"The specified thickness \"{specification}\" can't be read.";
+        else if (LeadSpecification.Resolve(barrier.Material, mm, isLead, designEnergies, out var conversionProblem) is not { } spec)
+            specProblem = conversionProblem;
         else
         {
-            var material = isLead ? "Lead" : barrier.Material;
-            b = energy.Transmission(material, mm);
-            specifiedPb = energy.LeadEquivalentOf(material, mm);
+            var material = spec.Material;
+            b = energy.Transmission(material, spec.Millimetres);
+            specifiedPb = energy.LeadEquivalentOf(material, spec.Millimetres);
             if (b is null)
                 specProblem = $"There is no {material ?? "material"} transmission data at {energy.Label}.";
         }

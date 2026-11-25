@@ -13,7 +13,7 @@ namespace Olympus_2.Services;
 /// <see cref="RadionuclideDataService"/>) or an x-ray beam (NCRP 147 Table A.1 at the nearest tabulated kVp).
 /// Lead equivalence depends on energy, so every lead equivalent is quoted with <see cref="Label"/>.
 /// </summary>
-public sealed class VerificationEnergy
+public sealed partial class VerificationEnergy
 {
     private readonly Func<string?, double, double?> _transmission;
     private readonly Func<string?, double, double?> _thickness;
@@ -55,13 +55,21 @@ public sealed class VerificationEnergy
         new(nuclide.Name, nuclide.HasUserEnteredValues ? $"{nuclide.Name}: includes user-entered values ({RadionuclideDataService.FileName})" : null,
             nuclide.Transmission, nuclide.Thickness, nuclide.DataSource);
 
-    /// <summary>NCRP 147 Table A.1 at the tabulated kVp nearest <paramref name="kvp"/>.</summary>
+    /// <summary>
+    /// NCRP 147 Table A.1 at the tabulated kVp nearest <paramref name="kvp"/>. The 40 and 45 kVp rows have no lead fit, so
+    /// a kVp that lands on one of them uses the next row with lead data (50 kVp), never the 35 kVp molybdenum-anode row.
+    /// </summary>
     public static VerificationEnergy ForKvp(int kvp)
     {
         var table = NcrpTableA1.KvpValues;
-        var used = table.OrderBy(k => Math.Abs(k - kvp)).ThenBy(k => k).First();
+        var nearest = table.OrderBy(k => Math.Abs(k - kvp)).ThenBy(k => k).First();
+        var used = NcrpTableA1.Get(nearest, "Lead") is not null
+            ? nearest
+            : table.Where(k => k > nearest && NcrpTableA1.Get(k, "Lead") is not null).DefaultIfEmpty(nearest).First();
         var notes = new List<string>();
-        if (used != kvp)
+        if (used != nearest)
+            notes.Add($"Table A.1 has no lead fit at {nearest.ToString(CultureInfo.InvariantCulture)} kVp; NCRP 147 Table A.1 at {used.ToString(CultureInfo.InvariantCulture)} kVp is used");
+        else if (used != kvp)
             notes.Add($"{kvp.ToString(CultureInfo.InvariantCulture)} kVp is not tabulated; NCRP 147 Table A.1 at {used.ToString(CultureInfo.InvariantCulture)} kVp is used");
         if (NcrpTableA1.IsMolybdenumAnode(used)) notes.Add("Table A.1 below 40 kVp is for molybdenum-anode tubes");
         notes.Add("Table A.1 fits are for broad primary beams");
@@ -175,8 +183,13 @@ public static class ShieldingVerificationCalculator
 
     // ------------------------------------------------------------------ one point
 
+    /// <summary>
+    /// One point. <paramref name="designEnergies"/> (<see cref="DesignEnergy.For"/>) convert a lead specification, and the
+    /// required lead equivalent, of a non-lead barrier from the design energy to the check energy (<see cref="LeadSpecification"/>).
+    /// </summary>
     public static PointEvaluation EvaluatePoint(ShieldingVerification v, ShieldingVerificationBarrier barrier,
-        ShieldingVerificationPoint p, VerificationEnergy? energy, string? energyProblem = null, double? tubeOutput = null)
+        ShieldingVerificationPoint p, VerificationEnergy? energy, string? energyProblem = null, double? tubeOutput = null,
+        IReadOnlyList<VerificationEnergy>? designEnergies = null)
     {
         var warnings = new List<string>();
         PointEvaluation Incomplete(string reason, double? b = null) =>
@@ -252,22 +265,31 @@ public static class ShieldingVerificationCalculator
         if (energy.LeadThickness(b) is not { } inferred)
             return Incomplete($"There is no lead transmission data at {energy.Label}.", b);
 
-        // The specification, as a lead equivalent at the same energy.
+        // The specification, as a lead equivalent at the same energy (a lead specification on a non-lead barrier
+        // through the wall's material at the design energy first).
         var specification = barrier.SpecifiedThickness;
         double? specifiedPb = null;
         string? specProblem = null;
+        string? conversion = null;
         if (string.IsNullOrWhiteSpace(specification))
             specProblem = "The design gives no specified thickness to compare with.";
         else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead))
             specProblem = $"The specified thickness \"{specification}\" can't be read.";
-        else if (isLead)
-            specifiedPb = mm;
-        else if (energy.LeadEquivalentOf(barrier.Material, mm) is { } pb)
+        else if (LeadSpecification.Resolve(barrier.Material, mm, isLead, designEnergies, out var conversionProblem) is not { } spec0)
+            specProblem = conversionProblem;
+        else if (energy.LeadEquivalentOf(spec0.Material, spec0.Millimetres) is { } pb)
+        {
             specifiedPb = pb;
+            conversion = spec0.Note;
+        }
         else
-            specProblem = $"There is no {barrier.Material ?? "material"} transmission data at {energy.Label} to convert the specification to lead.";
+            specProblem = $"There is no {spec0.Material ?? "material"} transmission data at {energy.Label} to convert the specification to lead.";
 
-        bool? meetsRequired = barrier.RequiredLeadEquivalent is { } req
+        // The required lead equivalent of a non-lead barrier is a value at the design energy: compared at the check energy.
+        var required = barrier.RequiredLeadEquivalent is { } r0
+            ? LeadSpecification.RequiredAtCheckEnergy(barrier.Material, r0, designEnergies, energy)
+            : null;
+        bool? meetsRequired = required is { } req
             ? inferred >= req ? true : below ? null : false
             : null;
 
@@ -277,7 +299,8 @@ public static class ShieldingVerificationCalculator
                 b, inferred, null, below, meetsRequired, expected, warnings);
 
         var needed = v.PassFraction * spec;
-        var comparison = $"inferred {inferredText}, specified {Fmt(spec)} mm Pb at {energy.Label} (pass ≥ {Fmt(needed)})";
+        var comparison = $"inferred {inferredText}, specified {Fmt(spec)} mm Pb at {energy.Label} (pass ≥ {Fmt(needed)})" +
+                         (conversion is null ? "" : $"; {conversion}");
         string result;
         if (inferred >= needed) result = VerificationResults.Pass;
         else if (below) result = VerificationResults.Inconclusive;
@@ -320,8 +343,9 @@ public static class ShieldingVerificationCalculator
         foreach (var barrier in v.Barriers)
         {
             var points = v.PointsFor(barrier).ToList();
+            var designEnergies = DesignEnergy.For(design, barrier);
             foreach (var p in points)
-                Apply(p, EvaluatePoint(v, barrier, p, energy, problem, tubeOutput));
+                Apply(p, EvaluatePoint(v, barrier, p, energy, problem, tubeOutput, designEnergies));
 
             SectionResult thickness;
             if (points.Count == 0)
@@ -336,7 +360,8 @@ public static class ShieldingVerificationCalculator
             }
 
             var inspection = ShieldingVerificationSections.EvaluateInspection(barrier, v.InspectionFor(barrier));
-            var voidTest = ShieldingVerificationSections.EvaluateVoidTest(v, barrier, points, v.VoidsFor(barrier).ToList(), energy, tubeOutput);
+            var voidTest = ShieldingVerificationSections.EvaluateVoidTest(v, barrier, points, v.VoidsFor(barrier).ToList(), energy, tubeOutput,
+                designEnergies: designEnergies);
             barrier.ThicknessResult = thickness.Result;
             barrier.InspectionResult = inspection.Result;
             barrier.VoidThreshold = voidTest.Threshold;

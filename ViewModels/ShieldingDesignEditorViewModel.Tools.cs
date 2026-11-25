@@ -312,6 +312,8 @@ public partial class ShieldingDesignEditorViewModel
     {
         if (sender is BarrierRowViewModel { IsLinked: true } row)
             WriteBackToWall(row, e.PropertyName);
+        if (e.PropertyName == nameof(BarrierRowViewModel.HasLeadSpecificationHint))
+            OnPropertyChanged(nameof(LeadSpecificationHintText));
 
         if (BarrierRowViewModel.IsInputProperty(e.PropertyName))
             Recalculate();

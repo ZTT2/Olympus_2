@@ -13,7 +13,10 @@ namespace Olympus_2.ViewModels;
 /// <summary>The Shielding page's lead-equivalent review: the banner count, the review dialog and the corrected values in the details pane.</summary>
 public partial class ShieldingViewModel
 {
-    /// <summary>How many barriers the lead-equivalent review list holds (0 hides the banner); scanned on page load and reload.</summary>
+    /// <summary>
+    /// How many barriers the lead-equivalent review list holds (0 hides the banner): design barriers plus the barriers of
+    /// Complete and Signed verifications with a lead specification on a non-lead barrier (D123); scanned on page load and reload.
+    /// </summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowLeadEquivalentReview), nameof(LeadEquivalentReviewText))]
     private int _leadEquivalentReviewCount;
 
@@ -41,7 +44,8 @@ public partial class ShieldingViewModel
             return;
         }
 
-        _ = Loading.Run("the lead-equivalent review", () => LeadEquivalentReview.ScanAllDesigns().Count,
+        _ = Loading.Run("the lead-equivalent review",
+            () => LeadEquivalentReview.ScanAllDesigns().Count + LeadSpecificationReview.ScanVerifications().Count,
             count => LeadEquivalentReviewCount = count);
     }
 

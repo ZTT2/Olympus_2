@@ -85,14 +85,16 @@ public static class ShieldingVerificationSections
     /// <summary>
     /// The net reading expected through exactly the specified shielding at <paramref name="distance"/> metres from the
     /// check source (or focal spot): expected open reading × transmission of the specification at the check energy.
-    /// Null when the energy, specification or reference reading isn't known.
+    /// Null when the energy, specification or reference reading isn't known, or when a lead specification on a non-lead
+    /// barrier can't be converted from the design energy (<paramref name="designEnergies"/>, <see cref="LeadSpecification"/>).
     /// </summary>
     public static double? ExpectedShieldedForSpecification(ShieldingVerification v, ShieldingVerificationBarrier barrier, double distance,
-        VerificationEnergy? energy, double? tubeOutput)
+        VerificationEnergy? energy, double? tubeOutput, IReadOnlyList<VerificationEnergy>? designEnergies = null)
     {
         if (energy is null || distance <= 0) return null;
         if (!ThicknessParser.TryParse(barrier.SpecifiedThickness, out var mm, out var isLead)) return null;
-        var transmission = energy.Transmission(isLead ? "Lead" : barrier.Material, mm);
+        if (LeadSpecification.Resolve(barrier.Material, mm, isLead, designEnergies, out _) is not { } spec) return null;
+        var transmission = energy.Transmission(spec.Material, spec.Millimetres);
         if (transmission is not { } b) return null;
         return ShieldingVerificationCalculator.ExpectedOpenReading(v, distance, tubeOutput) is { } open ? open * b : null;
     }
@@ -105,7 +107,8 @@ public static class ShieldingVerificationSections
     /// </summary>
     public static VoidTestEvaluation EvaluateVoidTest(ShieldingVerification v, ShieldingVerificationBarrier barrier,
         IReadOnlyList<ShieldingVerificationPoint> points, IReadOnlyList<ShieldingVoid> voids, VerificationEnergy? energy,
-        double? tubeOutput, double defaultDistance = SurveyPlanner.DefaultSourceDistance + SurveyPlanner.DefaultDetectorDistance)
+        double? tubeOutput, double defaultDistance = SurveyPlanner.DefaultSourceDistance + SurveyPlanner.DefaultDetectorDistance,
+        IReadOnlyList<VerificationEnergy>? designEnergies = null)
     {
         var fromPoints = barrier.VoidBaseline is null;
         var baseline = barrier.VoidBaseline ?? MedianShieldedReading(points);
@@ -114,7 +117,7 @@ public static class ShieldingVerificationSections
         double? byBaseline = baseline is { } bl && bl > 0 ? bl * factor : null;
         var distances = points.Select(p => p.ShieldedDistance).OfType<double>().Where(d => d > 0).OrderBy(d => d).ToList();
         var distance = distances.Count > 0 ? distances[distances.Count / 2] : defaultDistance;
-        double? bySpecification = ExpectedShieldedForSpecification(v, barrier, distance, energy, tubeOutput) is { } net
+        double? bySpecification = ExpectedShieldedForSpecification(v, barrier, distance, energy, tubeOutput, designEnergies) is { } net
             ? net * SpecificationMargin + (v.Background ?? 0)
             : null;
 

@@ -378,9 +378,9 @@
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                                                 <TextBlock FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBodyLarge}"
                                                            Text="{Binding SelectedBarrier.Label, FallbackValue=''}" />
-                                                <TextBlock Classes="Secondary" VerticalAlignment="Center" TextWrapping="Wrap"
-                                                           Text="{Binding SelectedBarrier.SpecificationText, FallbackValue=''}" />
+                                                <TextBlock Classes="Secondary" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SelectedBarrier.SpecificationText, FallbackValue=''}" />
                                             </StackPanel>
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding SelectedBarrier.HasLeadSpecificationHint, FallbackValue=False}" Text="{Binding SelectedBarrier.LeadSpecificationHint, FallbackValue=''}" />
                                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                                        IsVisible="{Binding SelectedBarrier.HasPlan, FallbackValue=False}"
                                                        Text="{Binding SelectedBarrier.PlanText, FallbackValue=''}" />

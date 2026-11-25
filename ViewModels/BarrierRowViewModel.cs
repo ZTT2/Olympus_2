@@ -47,7 +47,20 @@ public partial class BarrierRowViewModel : ObservableObject
     private bool _isOutsideMethod;
 
     /// <summary>Shielding the design specifies to install (outside designs).</summary>
-    [ObservableProperty] private string? _specifiedThickness;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLeadSpecificationHint), nameof(SpecifiedThicknessTip))]
+    private string? _specifiedThickness;
+
+    /// <summary>
+    /// The specification a verification will take (specified, else existing) reads as mm Pb on a non-lead barrier: a
+    /// requirement at the design energy, not lead lining (D123).
+    /// </summary>
+    public bool HasLeadSpecificationHint =>
+        LeadSpecification.Applies(Material, string.IsNullOrWhiteSpace(SpecifiedThickness) ? Thickness : SpecifiedThickness);
+
+    /// <summary>The specified-thickness box's tooltip, with the lead-specification hint when it applies.</summary>
+    public string SpecifiedThicknessTip => HasLeadSpecificationHint
+        ? "Shielding the outside design specifies to install. " + LeadSpecification.Hint
+        : "Shielding the outside design specifies to install";
 
     /// <summary>The required shielding as the outside designer gave it, e.g. "1/16 in Pb".</summary>
     [ObservableProperty] private string? _requiredByDesigner;
@@ -67,12 +80,14 @@ public partial class BarrierRowViewModel : ObservableObject
     public bool UsesUseFactor => IsPrimary && !HidesRadiographicInputs;
 
     [ObservableProperty] private string? _adjacentArea;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CustomPreshieldingUnit))] private string? _material;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CustomPreshieldingUnit), nameof(HasLeadSpecificationHint), nameof(SpecifiedThicknessTip))]
+    private string? _material;
     [ObservableProperty] private string? _distanceText;
     [ObservableProperty] private string? _occupancyText;
     [ObservableProperty] private string? _useFactorText;
     [ObservableProperty] private string? _designGoalText;
-    [ObservableProperty] private string? _thickness;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLeadSpecificationHint), nameof(SpecifiedThicknessTip))]
+    private string? _thickness;
     [ObservableProperty] private string? _notes;
 
     /// <summary>NCRP 147 Table 4.7 K_sec¹ component (secondary barriers only).</summary>

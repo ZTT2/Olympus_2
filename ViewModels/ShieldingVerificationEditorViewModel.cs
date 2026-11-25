@@ -350,7 +350,11 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         _loading = false;
 
         UpdateInstrumentTexts();
-        Recalculate();
+        // A Complete or Signed verification shows its stored results; a Draft recalculates (D123).
+        var stored = v.IsComplete ? null : LeadSpecificationResults(v);
+        Recalculate(evaluate: !v.IsComplete);
+        if (stored is not null && LeadSpecificationChanged(stored)) InfoMessage = LeadSpecificationRecalculatedNotice;
+        else if (v.IsComplete && ReevaluationNotice() is { } notice) InfoMessage = notice;
         UpdatePlanner();
         IsDirty = false;
         RaiseStateChanged();

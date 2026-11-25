@@ -10,11 +10,12 @@
              x:DataType="vm:ShieldingLeadEquivalentReviewViewModel"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <!-- The lead-equivalent review list (a viewer: Close only). Barriers first, possibly under-shielded at the top; then
-         the designs Recalculate can correct (drafts only); then the verifications whose snapshot is a lead equivalent the correction changes. -->
+         the designs Recalculate can correct (drafts only); then the verifications whose snapshot is a lead equivalent the correction changes;
+         then the Complete and Signed verifications with a lead specification on a non-lead barrier (D123), wrong passes first, read-only. -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Lead-equivalent review"
-                                   Lead="Saved lead equivalents that the correction of custom preshielding changes. Possibly under-shielded barriers are listed first."
+                                   Lead="Saved shielding values that a software correction changes. Possibly under-shielded barriers and wrong passes are listed first."
                                    CloseCommand="{Binding CloseCommand}" />
         </shadUi:Card.Header>
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
@@ -126,6 +127,53 @@
                                                 <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding CorrectedText}" />
                                             </StackPanel>
                                         </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLeadSpecifications}">
+                    <TextBlock Classes="SectionLabel" Text="Lead specification on a non-lead barrier" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="A lead equivalent specified on a non-lead barrier holds at the design energy. These completed or signed verifications compared it at the check energy; the new result is shown beside the stored one. Amend a verification to store the new result." />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding LeadSpecifications}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LeadSpecificationReviewRow">
+                                <Border Classes="Callout">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Classes="RowTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SpecificationText}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Classes="StatusBadge Warning" VerticalAlignment="Center"
+                                                    IsVisible="{Binding WrongPass}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="TriangleAlert" />
+                                                    <TextBlock Text="{x:Static vm:LeadSpecificationReviewRow.WrongPassText}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
+                                                   LineSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Stored result" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding StoredText}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="New result" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding NewText}" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NewReason}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

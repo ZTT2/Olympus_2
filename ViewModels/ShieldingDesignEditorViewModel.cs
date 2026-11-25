@@ -309,6 +309,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
 
         OnPropertyChanged(nameof(HasBarriers));
         OnPropertyChanged(nameof(BarrierCountDisplay));
+        OnPropertyChanged(nameof(LeadSpecificationHintText));
         Recalculate();
     }
 

@@ -25,7 +25,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AdminViewModel.cs](#adminviewmodelcs) | 315 |
 | [AdminViewModel.DemoData.cs](#adminviewmodeldemodatacs) | 101 |
 | [AdminViewModel.PracticeBrand.cs](#adminviewmodelpracticebrandcs) | 166 |
-| [BarrierRowViewModel.cs](#barrierrowviewmodelcs) | 292 |
+| [BarrierRowViewModel.cs](#barrierrowviewmodelcs) | 326 |
 | [BlackoutEditorViewModel.cs](#blackouteditorviewmodelcs) | 195 |
 | [BulkObservableCollection.cs](#bulkobservablecollectioncs) | 23 |
 | [CalendarDayCell.cs](#calendardaycellcs) | 40 |
@@ -64,6 +64,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [InputPageViewModel.cs](#inputpageviewmodelcs) | 266 |
 | [InstrumentChoiceViewModel.cs](#instrumentchoiceviewmodelcs) | 80 |
 | [IPageLeaveGuard.cs](#ipageleaveguardcs) | 17 |
+| [LeadSpecificationReviewRow.cs](#leadspecificationreviewrowcs) | 28 |
 | [Loader.cs](#loadercs) | 37 |
 | [LoadState.cs](#loadstatecs) | 146 |
 | [LoginViewModel.cs](#loginviewmodelcs) | 129 |
@@ -97,25 +98,27 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SettingsViewModel.SimulationStorage.cs](#settingsviewmodelsimulationstoragecs) | 147 |
 | [ShieldingDesignEditorChoices.cs](#shieldingdesigneditorchoicescs) | 49 |
 | [ShieldingDesignEditorViewModel.CalculationMethod.cs](#shieldingdesigneditorviewmodelcalculationmethodcs) | 147 |
-| [ShieldingDesignEditorViewModel.cs](#shieldingdesigneditorviewmodelcs) | 354 |
+| [ShieldingDesignEditorViewModel.cs](#shieldingdesigneditorviewmodelcs) | 355 |
 | [ShieldingDesignEditorViewModel.Exports.cs](#shieldingdesigneditorviewmodelexportscs) | 210 |
 | [ShieldingDesignEditorViewModel.FloorplanSync.cs](#shieldingdesigneditorviewmodelfloorplansynccs) | 178 |
+| [ShieldingDesignEditorViewModel.LeadSpecification.cs](#shieldingdesigneditorviewmodelleadspecificationcs) | 20 |
 | [ShieldingDesignEditorViewModel.Page.cs](#shieldingdesigneditorviewmodelpagecs) | 213 |
 | [ShieldingDesignEditorViewModel.State.cs](#shieldingdesigneditorviewmodelstatecs) | 312 |
-| [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 365 |
-| [ShieldingLeadEquivalentReviewViewModel.cs](#shieldingleadequivalentreviewviewmodelcs) | 179 |
+| [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 367 |
+| [ShieldingLeadEquivalentReviewViewModel.cs](#shieldingleadequivalentreviewviewmodelcs) | 176 |
 | [ShieldingMethodInputsViewModel.cs](#shieldingmethodinputsviewmodelcs) | 64 |
 | [ShieldingRows.cs](#shieldingrowscs) | 90 |
-| [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 183 |
-| [ShieldingVerificationEditorViewModel.cs](#shieldingverificationeditorviewmodelcs) | 382 |
+| [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 194 |
+| [ShieldingVerificationEditorViewModel.cs](#shieldingverificationeditorviewmodelcs) | 386 |
 | [ShieldingVerificationEditorViewModel.Saving.cs](#shieldingverificationeditorviewmodelsavingcs) | 219 |
 | [ShieldingVerificationEditorViewModel.Setup.cs](#shieldingverificationeditorviewmodelsetupcs) | 151 |
 | [ShieldingVerificationEditorViewModel.SourcesAndPoints.cs](#shieldingverificationeditorviewmodelsourcesandpointscs) | 146 |
-| [ShieldingVerificationRows.cs](#shieldingverificationrowscs) | 356 |
+| [ShieldingVerificationEditorViewModel.StoredResults.cs](#shieldingverificationeditorviewmodelstoredresultscs) | 83 |
+| [ShieldingVerificationRows.cs](#shieldingverificationrowscs) | 361 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 635 |
 | [ShieldingVerificationStartViewModel.cs](#shieldingverificationstartviewmodelcs) | 74 |
 | [ShieldingViewModel.cs](#shieldingviewmodelcs) | 731 |
-| [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 65 |
+| [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 69 |
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
@@ -288,13 +291,14 @@ Practice-brand section of Admin: name, up to three contact lines and logo, with 
 
 ### BarrierRowViewModel.cs
 
-`ViewModels/BarrierRowViewModel.cs` · 292 lines
+`ViewModels/BarrierRowViewModel.cs` · 326 lines
 
 One editable barrier row of the shielding design editor (typed by hand or generated from a floorplan wall). It holds string-typed inputs (distance, occupancy, use factor, design goal, thickness, preshielding, K_sec component), method flags (CT / nuclear medicine / outside design) that decide which inputs apply, read-only/linked state, and the calculated outputs (required and additional shielding display strings). Converts to and from the `ShieldingBarrier` model and validates its own inputs. Used by `ShieldingDesignEditorViewModel`, which feeds it `BarrierResult`s from the shielding calculators. Display numbers use the current culture; inputs are parsed by `ShieldingDesignEditorViewModel.ParseNumber`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `BarrierRowViewModel` (class) | - | - | ObservableObject row. |
+| `HasLeadSpecificationHint` / `SpecifiedThicknessTip` | - | bool / string | The specification a verification takes (specified, else existing) reads as mm Pb on a non-lead barrier (`LeadSpecification.Applies`, D123); the specified box's tooltip then adds `LeadSpecification.Hint`. Raised on Material, Thickness and SpecifiedThickness changes. |
 | `HidesRadiographicInputs` / `ShowMethodCellText` / `ShowCalculatedRequired` / `MethodCellText` | - | bool / string | Derived UI flags: CT, NM or outside method hides radiographic inputs; method text is "TG-108 sources", "CT scatter (DLP)" or empty; Required cell is calculated unless outside design. |
 | `ShowPreshielding` / `ShowSecondaryKerma` / `UsesUseFactor` | - | bool | Primary-only (preshielding, use factor) or secondary-only (K_sec) inputs shown when the method is radiographic. |
 | `SecondaryKermaEditable` / `PreshieldingEditable` / `SpecEditable` | - | bool | Editable unless `IsSpecReadOnly` (and primary/secondary as appropriate). |
@@ -1135,6 +1139,16 @@ Interface for a page that can hold unsaved work (implemented by `ShieldingViewMo
 | `IPageLeaveGuard` (interface) | - | - | Contract for pages with unsaved work. |
 | `IPageLeaveGuard.TryLeave` | `leave` (Action) - the navigation to run | bool | True when the page may be left at once; false when it is asking the user and will run `leave` itself on save / discard. |
 
+### LeadSpecificationReviewRow.cs
+
+`ViewModels/LeadSpecificationReviewRow.cs` · 28 lines
+
+One row of the lead-equivalent review dialog's "Lead specification on a non-lead barrier" section (D123): a Complete or Signed verification's barrier with its stored and new result. Read-only.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadSpecificationReviewRow` (record) | `Entry` (LeadSpecificationReviewEntry), `DesignName` | - | `WrongPass` (label `WrongPassText` "Stored Pass no longer holds: review"), `Title` ("Verification <date> (#id, status) · design · barrier"), `SpecificationText` ("2 mm Pb on Concrete"), `StoredText`, `NewText`, `NewReason`. |
+
 ### Loader.cs
 
 `ViewModels/Loader.cs` · 37 lines
@@ -1772,7 +1786,7 @@ Partial of the shielding design editor: the calculation method (NCRP 147 radiogr
 
 ### ShieldingDesignEditorViewModel.cs
 
-`ViewModels/ShieldingDesignEditorViewModel.cs` · 354 lines
+`ViewModels/ShieldingDesignEditorViewModel.cs` · 355 lines
 
 Main partial: the `ShieldingEditorMode` enum, the editor class declaration (derives `PageViewModel`), core fields and observable properties, the barrier/tool/symbol commands, validation and the CT/NM calculation adapters plus number helpers. The editor is a full-page two-tab editor (Floorplan tab 0, Details tab 1) opened by `ShieldingViewModel`.
 
@@ -1835,6 +1849,16 @@ Partial of the shielding design editor: keeps the barrier table in step with the
 | `SaveFloorplanFiles` (private) | - | void | When the underlay changed writes it to Assets/Shielding and stores its path; refreshes the preview and writes the floorplan image (keeping the old path on failure); sets `FloorplanData` to the floorplan JSON unless there is neither drawing nor underlay. |
 | `ReuseName` (private static) | `storedPath` (string?), `prefix` (string) | string | File name stem of an existing stored path (so re-saving overwrites), else `prefix_<guid>`. |
 
+### ShieldingDesignEditorViewModel.LeadSpecification.cs
+
+`ViewModels/ShieldingDesignEditorViewModel.LeadSpecification.cs` · 20 lines
+
+Partial of the design editor: the hint under the barrier table for a lead specification on a non-lead barrier (D123).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadSpecificationHintText` | get | string? | "<barrier names>: " + `LeadSpecification.Hint` for the rows with `HasLeadSpecificationHint`; null when none. Raised by `OnRowPropertyChanged` and `OnBarriersChanged`. |
+
 ### ShieldingDesignEditorViewModel.Page.cs
 
 `ViewModels/ShieldingDesignEditorViewModel.Page.cs` · 213 lines
@@ -1882,7 +1906,7 @@ One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/
 
 ### ShieldingDesignEditorViewModel.Tools.cs
 
-`ViewModels/ShieldingDesignEditorViewModel.Tools.cs` · 365 lines
+`ViewModels/ShieldingDesignEditorViewModel.Tools.cs` · 367 lines
 
 Partial of the design editor holding CAD tool flags, selection-dependent display strings, source-location linking, the calculation driver and the barrier-row/wall write-back. `Recalculate` runs for every input change and recalculates all barrier rows with the method for the design (outside / nuclear medicine / CT / NCRP 147 Archer). No DB access.
 
@@ -1916,16 +1940,16 @@ Partial of the design editor holding CAD tool flags, selection-dependent display
 
 ### ShieldingLeadEquivalentReviewViewModel.cs
 
-`ViewModels/ShieldingLeadEquivalentReviewViewModel.cs` · 179 lines
+`ViewModels/ShieldingLeadEquivalentReviewViewModel.cs` · 176 lines
 
 The lead-equivalent review list dialog (a viewer, Close only), opened from the Shielding page's banner: the listed barriers (possibly under-shielded first), the designs with affected barriers (Recalculate for a draft, the reason otherwise) and the verifications whose snapshot is a lead equivalent the correction changes. Loads with `Loading.Run`; a failed load shows the load error, not the empty list.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingLeadEquivalentReviewViewModel` (ctor) | `dialog` (DialogManager), `recalculated` (Action?) | - | Loads the list; `recalculated` runs after a Recalculate that changed something (the page refreshes). |
-| State properties | - | - | `Barriers`, `Designs`, `Verifications` (row collections), `HasBarriers`, `HasDesigns`, `HasVerifications`, `ShowEmpty`, `Message` (footer). |
+| State properties | - | - | `Barriers`, `Designs`, `Verifications`, `LeadSpecifications` (row collections; the last read-only, D123), `HasBarriers`, `HasDesigns`, `HasVerifications`, `HasLeadSpecifications`, `ShowEmpty`, `Message` (footer). |
 | `NotDraftReason` (static) | `status` (string?) | string | "<Status> designs change only through the normal edit". |
-| `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications` and the designs they name; then the three row lists. |
+| `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications`, `LeadSpecificationReview.ScanVerifications` and the designs they name; then the four row lists. |
 | `Recalculate` (command) | `row` (LeadEquivalentReviewDesignRow?) | void | Drafts only: `Attempt`s `ShieldingManager.RecalculateLeadEquivalents`; failure shows the message; success reports "n barriers recalculated in <design>", calls back and reloads. |
 | `Close` (command) | - | void | Closes the dialog. |
 | `LeadEquivalentReviewRow` (record) | Entry, DesignName | - | `BarrierName`, `PossiblyUnderShielded` (label `UnderShieldedText` "Possibly under-shielded: review"), `StoredText`, `CorrectedText` (corrected value or `DiffersText`). |
@@ -1966,7 +1990,7 @@ Row types for the Shielding page: `VerificationListRow` (display wrapper for one
 
 ### ShieldingVerificationEditorViewModel.Calculation.cs
 
-`ViewModels/ShieldingVerificationEditorViewModel.Calculation.cs` · 183 lines
+`ViewModels/ShieldingVerificationEditorViewModel.Calculation.cs` · 194 lines
 
 Partial of the verification editor: the live recalculation pipeline. Any edit goes through `Changed`, which copies the Setup fields and the barrier sections onto the working `ShieldingVerification` (`_v`), runs `ShieldingVerificationCalculator.Evaluate`, refreshes each point/void test/barrier display, and rebuilds the floorplan markers. It also builds the instrument summary texts and the survey planner. No DB access here.
 
@@ -1974,13 +1998,14 @@ Partial of the verification editor: the live recalculation pipeline. Any edit go
 |---|---|---|---|
 | `Changed` | `setup` (bool) - true when a Setup field changed | void | Skips while `_loading`; marks `IsDirty`; `Recalculate()`; when `setup`, `UpdatePlanner()`. |
 | `ApplySetup` | - | void | Copies Setup fields (date, surveyor, method, reading unit, detection mode, background, tolerance, pass percent as fraction, X-ray kVp/mAs/filtration, notes) onto `_v` (unreadable tolerance/pass values leave the old value; blank tolerance = 0); renumbers all points across barriers (SortOrder, BarrierKey, display Number) into a new `_v.Points`; collects inspection items and voids from the barrier sections into `_v.InspectionItems`/`_v.Voids`. |
-| `Recalculate` (public) | - | void | Skips while loading. `ApplySetup`, `Evaluate(_v, _design)`, energy text (`EnergyFor`); per point `EvaluatePoint` plus an expected open reading when distances exist, `point.Show`; per barrier `EvaluateVoidTest` (planner distances or defaults) and `VoidTest.Show`, `barrier.Refresh()`; then `OverallResult/Reason/State` and rebuilds `Markers` (points with coordinates plus voids on the floorplan). |
+| `Recalculate(evaluate)` (private) | `evaluate` (bool) | void | `false` (a Complete or Signed verification as opened, D123): no `Evaluate`; points show `StoredEvaluation` and the void test `StoredVoidTest`. Otherwise as `Recalculate()`; `EvaluatePoint`, `EvaluateVoidTest` and the planner get `DesignEnergy.For(_design, barrier)`. |
+| `Recalculate` (public) | - | void | `Recalculate(evaluate: true)`. Skips while loading. `ApplySetup`, `Evaluate(_v, _design)`, energy text (`EnergyFor`); per point `EvaluatePoint` plus an expected open reading when distances exist, `point.Show`; per barrier `EvaluateVoidTest` (planner distances or defaults) and `VoidTest.Show`, `barrier.Refresh()`; then `OverallResult/Reason/State` and rebuilds `Markers` (points with coordinates plus voids on the floorplan). |
 | `UpdateInstrumentTexts` | - | void | Builds `CheckSourceText` (name, nuclide, activity, decayed activity on the verification date), `MeterText` (name, S/N, calibration due, max reading) and `InstrumentWarning` for expired meter calibration or check-source certificate. |
 | `UpdatePlanner` | - | void | Skips while loading. Clears `PlannerRows` and plan texts; for check-source methods, applies setup, builds `PlannerSettings` and, per barrier, `SurveyPlanner.Plan`, adds a `PlannerRow` (with `StrongEnough` candidates from `_inventory`) and sets `barrier.PlanText`; sets `PlannerMessage` for missing source or count-mode response. |
 
 ### ShieldingVerificationEditorViewModel.cs
 
-`ViewModels/ShieldingVerificationEditorViewModel.cs` · 382 lines
+`ViewModels/ShieldingVerificationEditorViewModel.cs` · 386 lines
 
 Main partial: the verification editor view model (a dialog opened from the Shielding page) and the `VerificationPrimaryStage` enum. It owns the working `ShieldingVerification` (`_v`), a nested `DialogManager` for check-source and signing dialogs, the barrier/point/void view models, floorplan markers, the instrument inventory and the editor state (dirty, amending, messages). Access: editing needs `ClientAccess.CanEdit(user)`; a signed verification is read-only unless amending.
 
@@ -2066,9 +2091,24 @@ Partial of the verification editor: check-source add/edit dialogs and the add/re
 | `AddPointTo` (public) | `barrier`, `x`, `y` (double?) | VerificationPointViewModel | Creates a `ShieldingVerificationPoint` labelled "<barrier> n" with source/detector distances from the planner texts (or defaults), wraps it in a view model, adds it, `Changed()`, selects barrier and point, clears info. |
 | `RemovePoint` (command) | - | void | When editable and a point is selected: removes its photos from the verification, removes the point, clears selection, `Changed()`. |
 
+### ShieldingVerificationEditorViewModel.StoredResults.cs
+
+`ViewModels/ShieldingVerificationEditorViewModel.StoredResults.cs` · 83 lines
+
+Partial of the verification editor: saved results on opening (WP-01c, D123). `Load` shows a Complete or Signed verification's stored results (never re-evaluated by a later rule; the first edit re-evaluates as usual) and recalculates a Draft, setting `InfoMessage` to the notice when the lead-specification rule changed a stored result.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadSpecificationRecalculatedNotice` (const) | - | string | "Results recalculated: a lead specification on a non-lead barrier is now converted to the check energy." |
+| `ReevaluationNotice` (private) | - | string? | On opening a Complete or Signed verification: "Saving or amending this verification re-evaluates it: … (<barrier>: <stored> → <new>; …)." from `LeadSpecificationReview.Review` of a deep copy; null when nothing would change. |
+| `StoredEvaluation` (private) | point | PointEvaluation | The point's stored result, lead equivalents and reason, with the expected open reading. |
+| `StoredVoidTest` (private static) | current evaluation, barrier, points | VoidTestEvaluation | The stored `VoidThreshold` (and the points above it) when the current calculation gives another. |
+| `LeadSpecificationResults` (private static) | `v` | dictionary | Stored results of the barriers and points `LeadSpecification.Applies` to. |
+| `LeadSpecificationChanged` (private) | before | bool | A stored (non-null) result, specified lead equivalent or Meets required that differs now. |
+
 ### ShieldingVerificationRows.cs
 
-`ViewModels/ShieldingVerificationRows.cs` · 356 lines
+`ViewModels/ShieldingVerificationRows.cs` · 361 lines
 
 Row view models of the verification editor plus the number helper `VerificationText`. A point row mirrors a `ShieldingVerificationPoint` as text boxes and live results; a barrier row groups a design barrier's points, inspection, void test and notes; `PlannerRow` is one line of the survey planner table (display only, nothing stored).
 
@@ -2089,6 +2129,7 @@ Row view models of the verification editor plus the number helper `VerificationT
 | Point state properties | - | - | `Number`, `Label`, distance/reading/background/count-time texts, `Notes`; live results `ExpectedOpenText`, `TransmissionText`, `InferredText`, `SpecifiedText`, `Result`, `ResultReason`, `WarningsText`, `State`. |
 | `VerificationBarrierViewModel` (class) | ctor: `barrier` (ShieldingVerificationBarrier), `onFloorplan` (bool), `context` (VerificationSectionContext?) | - | Builds the inspection and void-test section view models (detached context when none given) and loads the notes. |
 | `VerificationBarrierViewModel` properties | get | various | `Barrier`, `Context`, `Points`, `Inspection`, `VoidTest`, `IsReadOnly`, `SectionsText`, `IsOnFloorplan`, `Label`, `Key`, `KindText`, `SpecificationText` (specified thickness, material, design required Pb), `PointCountText`, `HasPlan`, `ResultBrush`; observable `Result`, `ResultReason`, `State`, `PlanText`, `Notes`. |
+| `HasLeadSpecificationHint` / `LeadSpecificationHint` | get | bool / string | `LeadSpecification.Applies(Barrier)` and `LeadSpecification.Hint`: the Hint line under the selected barrier's specification on the Measurements tab (D123). |
 | `OnNotesChanged`, `OnStateChanged`, `OnPlanTextChanged` | `value` | void | Write trimmed notes to the model and notify the context unless loading; raise `ResultBrush` / `HasPlan`. |
 | `VerificationBarrierViewModel.Refresh` | - | void | Copies the barrier result/reason, derives the marker state (readings, inspection or void test done), refreshes the inspection and raises point count / sections text. |
 | `RefreshThemeBrushes`, `RefreshAccess` | - | void | Propagate theme/access refresh to points, inspection and void test. |
@@ -2199,7 +2240,7 @@ Main partial of the Shielding page: pick a site, then a unit, then manage the un
 
 ### ShieldingViewModel.LeadEquivalentReview.cs
 
-`ViewModels/ShieldingViewModel.LeadEquivalentReview.cs` · 65 lines
+`ViewModels/ShieldingViewModel.LeadEquivalentReview.cs` · 69 lines
 
 The Shielding page's lead-equivalent review: the banner count (scanned on page load and reload, not on selection), the review dialog and the display copies of the details pane.
 
@@ -2207,7 +2248,7 @@ The Shielding page's lead-equivalent review: the banner count (scanned on page l
 |---|---|---|---|
 | `LeadEquivalentReviewCount`, `ShowLeadEquivalentReview`, `LeadEquivalentReviewText` | - | int / bool / string | The review list's size; the banner shows while it is above 0, never for a client (`ClientAccess.CanEdit`); "n barriers need a lead-equivalent review". |
 | `BarriersForDisplay` (internal static) | design | LeadEquivalentDisplay list | `LeadEquivalentReview.ForDisplay` for each barrier: the details pane's `DesignBarriers` (copies, never saved). |
-| `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count)`; a failure shows the page's load error and keeps the count. |
+| `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count + LeadSpecificationReview.ScanVerifications().Count)`; a failure shows the page's load error and keeps the count. |
 | `OpenLeadEquivalentReview` (command) | - | void | Opens `ShieldingLeadEquivalentReviewViewModel`. |
 | `AfterLeadEquivalentsRecalculated` (private) | - | void | Rescans and reloads the designs, keeping the selected design. |
 

@@ -1140,7 +1140,7 @@
                                                 <TextBox Grid.Column="8" PlaceholderText="e.g. 1/16 in Pb"
                                                          IsVisible="{Binding IsOutsideMethod}"
                                                          IsReadOnly="{Binding IsSpecReadOnly}"
-                                                         ToolTip.Tip="Shielding the outside design specifies to install"
+                                                         ToolTip.Tip="{Binding SpecifiedThicknessTip}"
                                                          Text="{Binding SpecifiedThickness}" />
                                                 <TextBlock Grid.Column="8" Classes="Hint" VerticalAlignment="Center"
                                                            IsVisible="{Binding ShowMethodCellText}"
@@ -1205,6 +1205,8 @@
                                 <TextBlock Classes="ErrorText"
                                            IsVisible="{Binding HasCalculationStatus}"
                                            Text="{Binding CalculationStatus}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding LeadSpecificationHintText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Text="{Binding LeadSpecificationHintText}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
                                                Text="{Binding BarrierMethodNote}" />

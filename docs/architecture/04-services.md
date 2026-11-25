@@ -33,12 +33,15 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DemoDataService.cs](#demodataservicecs) | 476 |
 | [DemoDataService.Records.cs](#demodataservicerecordscs) | 605 |
 | [DemoDataService.Shielding.cs](#demodataserviceshieldingcs) | 280 |
+| [DesignEnergy.cs](#designenergycs) | 100 |
 | [DocumentReaders.cs](#documentreaderscs) | 635 |
 | [DoseReportService.cs](#dosereportservicecs) | 138 |
 | [ExportService.cs](#exportservicecs) | 127 |
 | [ImageService.cs](#imageservicecs) | 146 |
 | [LauncherService.cs](#launcherservicecs) | 70 |
 | [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
+| [LeadSpecification.cs](#leadspecificationcs) | 114 |
+| [LeadSpecificationReview.cs](#leadspecificationreviewcs) | 102 |
 | [LengthParser.cs](#lengthparsercs) | 49 |
 | [LogService.cs](#logservicecs) | 211 |
 | [MeterImport.Apply.cs](#meterimportapplycs) | 61 |
@@ -57,11 +60,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingConstants.cs](#shieldingconstantscs) | 561 |
 | [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
 | [ShieldingReportService.LeadEquivalent.cs](#shieldingreportserviceleadequivalentcs) | 31 |
-| [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 384 |
+| [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 409 |
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 159 |
-| [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 217 |
+| [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 220 |
 | [StartupTasks.cs](#startuptaskscs) | 73 |
-| [SurveyPlanner.cs](#surveyplannercs) | 273 |
+| [SurveyPlanner.cs](#surveyplannercs) | 283 |
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
 | [TestReportService.cs](#testreportservicecs) | 120 |
 | [ThemeService.cs](#themeservicecs) | 421 |
@@ -365,6 +368,18 @@ Third part of `DemoDataService`: builds three drawn demonstration shielding desi
 | `Initial` | `name` (string?) | string | First letter upper-cased ("P" when blank), used in point labels. |
 | Constants/statics | - | - | `RadRoomUnit`, `CtRoomUnit`, `NmRoomUnit`, `FailingWallName`, `LeadSheets`. |
 
+### DesignEnergy.cs
+
+`Services/DesignEnergy.cs` · 100 lines
+
+The design energy of a verification barrier (WP-01c, D123): the energy data its shielding design was calculated with, at which a lead-equivalent specification of a non-lead barrier holds. Also the `VerificationEnergy.FromFits` factory (a partial of the class in `ShieldingVerificationCalculator.cs`). Used by the verification calculator, the survey planner, the void threshold and the verification editor.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VerificationEnergy.FromFits` (internal) | `label` (string), `note` (string?), `fit` (material → α, β, γ, source or null) | VerificationEnergy | An energy given by one Archer fit per material |
+| `DesignEnergy.For` | `design` (ShieldingDesign?), `barrier` (ShieldingVerificationBarrier) | IReadOnlyList<VerificationEnergy> - empty when not known | Radiographic: Table A.1 at exactly `BeamKvp` (no snapping or fallback), else the workload-distribution fit (primary or secondary by the design barrier's type), as `ArcherCalculator.GetFit`; CT: at 120 or 140 kVp only, the CT-scatter fit, else Table A.1 (as `CtShieldingCalculator`); NM: one energy per radionuclide of the barrier's included source locations with activity, patients per week and time at the location above 0; outside design, no design or missing inputs: empty |
+| `DesignEnergy.TableA1` / `Distribution` / `Ct` / `Nuclear` (private) | design, barrier / kVp | VerificationEnergy? / VerificationEnergy / list | The three method branches; an NM nuclide without data makes the list empty |
+
 ### DocumentReaders.cs
 
 `Services/DocumentReaders.cs` · 635 lines
@@ -492,6 +507,40 @@ Reviews saved lead equivalents for the A14-21 correction (WP-01a): a non-lead pr
 | `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, else no note. Never the loaded barrier. |
 | `WithCorrectedValues` (internal) | design | barrier list | The design's barriers with affected ones replaced by corrected copies (verification seeding). |
 | `Reviewed` (internal) | design | (Barrier, Entry) list | Each listed barrier with its entry, in barrier order (used by Recalculate and the report notes). |
+
+### LeadSpecification.cs
+
+`Services/LeadSpecification.cs` · 114 lines
+
+The lead-specification rule (WP-01c, M07-1/M07-2; D123): "2 mm Pb" on a non-lead barrier is a requirement at the design energy. The one shared conversion used by the point evaluation, "Meets required", the survey planner and the void threshold. Declares `SpecifiedShielding`, `WallEquivalent` and the static `LeadSpecification`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SpecifiedShielding` (record) | `Material` (string?), `Millimetres` (double), `Note` (string?) | - | The specification as a thickness of one material, to evaluate at the check energy; the note says how a lead specification was converted |
+| `WallEquivalent` (record) | `Millimetres` (double), `Governing` (VerificationEnergy) | - | Lead at the design energy as mm of the wall material, and the design energy that governed |
+| `LeadSpecification.Hint` | - | string | The editors' hint text |
+| `LeadSpecification.IsNonLead` | `material` (string?) | bool | Not blank and not "Lead" (ordinal) |
+| `LeadSpecification.Applies` | `material`, `specification` (string?) / `barrier` | bool | Non-lead material and a specification that `ThicknessParser` reads as mm Pb |
+| `LeadSpecification.UnknownDesignEnergy` | `material` | string | "The design energy isn't known, so the lead specification on this … barrier can't be converted." |
+| `LeadSpecification.Resolve` | `material`, `mm`, `isLead` (parsed), `designEnergies`, `problem` (out) | SpecifiedShielding? | Not mm Pb: unchanged; mm Pb on Lead (or no material): lead; mm Pb on a non-lead barrier: the wall thickness from `ToWallMaterial`, with a note; null with the problem when it can't be converted (never the raw number) |
+| `LeadSpecification.ToWallMaterial` | `material`, `leadMm`, `designEnergies`, `what` (string), `problem` (out) | WallEquivalent? | Per design energy: transmission of the lead, then the material thickness with that transmission; the thickest wall (most demanding) governs; null naming the missing data or the unknown energy |
+| `LeadSpecification.RequiredAtCheckEnergy` | `material`, `required` (mm Pb at the design energy), `designEnergies`, `check` | double? | A non-lead barrier's required lead equivalent at the check energy (through the wall material); a Lead barrier's unchanged; null when it can't be converted |
+
+### LeadSpecificationReview.cs
+
+`Services/LeadSpecificationReview.cs` · 102 lines
+
+The review of saved verifications for the lead-specification rule (D123), shown in the lead-equivalent review dialog and counted in the Shielding page's banner. Every Complete or Signed verification with a non-lead barrier whose specification reads as mm Pb and that has measured points is evaluated again on a deep copy in memory; nothing is written.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LeadSpecificationReviewEntry` (record) | design and verification id, date, status, barrier key and name, material, specification, stored and new result, new reason | - | One listed barrier; `WrongPass` = stored Pass, new result not Pass |
+| `LeadSpecificationReview.Reason` | - | string | "Lead specification on a non-lead barrier" |
+| `LeadSpecificationReview.IsCandidate` | `v`, `barrier` | bool | `LeadSpecification.Applies` and a point with both readings |
+| `LeadSpecificationReview.Review` | `stored` (ShieldingVerification), `design` (ShieldingDesign?) | List<LeadSpecificationReviewEntry> | Complete or Signed only: evaluates a deep copy with the design and lists each candidate barrier whose result the rule changes, stored beside new |
+| `LeadSpecificationReview.Rank` | `entries` | List | Wrong passes first, otherwise in order |
+| `LeadSpecificationReview.ScanVerifications` | - | List | Every saved design's Complete and Signed verifications, ranked; read-only |
+| `LeadSpecificationReview.DeepCopy` (internal) | `v` | ShieldingVerification | JSON round trip |
 
 ### LengthParser.cs
 
@@ -814,13 +863,13 @@ The shielding report's lead-equivalent correction notes (WP-01a). The report rec
 
 ### ShieldingVerificationCalculator.cs
 
-`Services/ShieldingVerificationCalculator.cs` · 384 lines
+`Services/ShieldingVerificationCalculator.cs` · 409 lines
 
 The pure calculation for a shielding verification (no database or UI). It declares `VerificationEnergy` (the photon energy a verification measures at: a check-source nuclide's transmission curves or an NCRP 147 Table A.1 kVp column), the `PointEvaluation` record and the static `ShieldingVerificationCalculator`. It converts open and shielded readings (net of background, with inverse-square correction and Currie detection limit in count mode) into a transmission, infers a lead equivalent at the check energy, compares it with the specified thickness (pass fraction), and rolls points up to barriers (with the inspection and void-test sections from `ShieldingVerificationSections`) and to the verification. `Evaluate` writes results back onto the model objects. Used by the verification editor view model, the survey planner and tests.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `VerificationEnergy` (sealed class) | - | - | A check energy: label, optional note, and three delegates (transmission, thickness, data source) per material |
+| `VerificationEnergy` (sealed partial class) | - | - | A check energy: label, optional note, and three delegates (transmission, thickness, data source) per material |
 | `VerificationEnergy` ctor (private) | `label` (string), `note` (string?), `transmission`, `thickness`, `source` (delegates) | - | Stores them; use `ForNuclide`/`ForKvp` |
 | `VerificationEnergy.Label` / `Note` | - | string / string? | "Cs-137" or "100 kVp"; a note to print with results (user-entered nuclide values, kVp rounded to the table, molybdenum anode, broad-beam fits) |
 | `VerificationEnergy.Transmission` | `material` (string?), `mm` (double) - thickness | double? - transmission 0..1 or null without data | Returns 1 for `mm <= 0`, otherwise the delegate |
@@ -829,7 +878,7 @@ The pure calculation for a shielding verification (no database or UI). It declar
 | `VerificationEnergy.LeadEquivalentOf` | `material` (string?), `mm` (double) | double? - mm Pb | Lead is returned as is (case-insensitive); otherwise transmission through the material converted to the lead thickness with that transmission |
 | `VerificationEnergy.DataSource` | `material` (string?) | string? | Where the curve comes from, for reports |
 | `VerificationEnergy.ForNuclide` | `nuclide` (Radionuclide) | VerificationEnergy | Wraps the nuclide's `Transmission`/`Thickness`/`DataSource`; notes user-entered values |
-| `VerificationEnergy.ForKvp` | `kvp` (int) | VerificationEnergy | Chooses the nearest tabulated kVp in `NcrpTableA1.KvpValues` (ties go to the lower), builds notes (not tabulated, molybdenum anode, broad beams) and Archer-equation delegates using the table's alpha/beta/gamma |
+| `VerificationEnergy.ForKvp` | `kvp` (int) | VerificationEnergy | Chooses the nearest tabulated kVp in `NcrpTableA1.KvpValues` (ties go to the lower); a row without a lead fit (40, 45 kVp) moves to the next row with one (50 kVp, M07-4), never the 35 kVp molybdenum row; builds notes (not tabulated, molybdenum anode, broad beams) and Archer-equation delegates using the table's alpha/beta/gamma |
 | `VerificationEnergy.IsLead` | `material` (string?) | bool | Case-insensitive "Lead" test |
 | `PointEvaluation` (record) | - | - | Fields: Result, Reason, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, ExpectedOpenReading, Warnings |
 | `ShieldingVerificationCalculator` (static class) | - | - | The calculation entry points |
@@ -837,7 +886,7 @@ The pure calculation for a shielding verification (no database or UI). It declar
 | `ShieldingVerificationCalculator.DecayCorrectedActivityMBq` | `v` | double? - MBq at the survey moment | Null without activity; the raw activity without a reference moment; null for an unknown nuclide; time-aware `ActivityAt` when both reference and survey times exist, otherwise date-only `ActivityAtDay` |
 | `ShieldingVerificationCalculator.ExpectedOpenReading` | `v`, `distanceMetres` (double), `tubeOutput` (double?) - mGy/(mA·min) | double? - expected unshielded reading in the reading unit | Null for non-positive distance or count units. X-ray: integrated units only, output x mAs/60 x 1000/d² (µGy) converted via `ReadingUnits.FromMicroGray`. Check source: rate units only, nuclide `AirKermaRate(activity, d)` converted |
 | `ShieldingVerificationCalculator.CurrieDetectionLimit` | `backgroundCpm` (double), `countTimeSeconds` (double) | double? - cpm | (2.71 + 4.65 sqrt(background counts)) / minutes; null for non-positive time or negative background |
-| `ShieldingVerificationCalculator.EvaluatePoint` | `v`, `barrier`, `p` (point), `energy` (VerificationEnergy?), `energyProblem` (string?), `tubeOutput` (double?) | PointEvaluation | Steps: missing/negative readings -> Incomplete; meter-maximum and day-only-reference warnings; net open (must be above background); inverse-square correction of open reading to the shielded distance (needs both distances); cross-check of the net open reading against the expected value (warning only, beyond `ReferenceTolerancePercent`); detection (Currie in count mode with a count time, otherwise net shielded <= 0 bounded by the background); B = net shielded / open at shielded distance, capped at 1; inferred lead thickness at the energy; specification converted to lead (Pb, or material curve); `meetsRequired` against the barrier's required lead equivalent; result Pass when inferred >= `PassFraction` x specified, Inconclusive when below detection, else Fail; Incomplete with reasons when data are missing |
+| `ShieldingVerificationCalculator.EvaluatePoint` | `v`, `barrier`, `p` (point), `energy` (VerificationEnergy?), `energyProblem` (string?), `tubeOutput` (double?), `designEnergies` (IReadOnlyList<VerificationEnergy>?, `DesignEnergy.For`) | PointEvaluation | A lead specification on a non-lead barrier, and a non-lead barrier's required lead equivalent, go through `LeadSpecification` (design energy → wall material → check energy; Incomplete when they can't).  Steps: missing/negative readings -> Incomplete; meter-maximum and day-only-reference warnings; net open (must be above background); inverse-square correction of open reading to the shielded distance (needs both distances); cross-check of the net open reading against the expected value (warning only, beyond `ReferenceTolerancePercent`); detection (Currie in count mode with a count time, otherwise net shielded <= 0 bounded by the background); B = net shielded / open at shielded distance, capped at 1; inferred lead thickness at the energy; specification converted to lead (Pb, or material curve); `meetsRequired` against the barrier's required lead equivalent; result Pass when inferred >= `PassFraction` x specified, Inconclusive when below detection, else Fail; Incomplete with reasons when data are missing |
 | `EvaluatePoint.Incomplete` (local) | `reason` (string), `b` (double?) | PointEvaluation | Builds an Incomplete evaluation carrying the warnings list |
 | `ShieldingVerificationCalculator.Apply` | `p` (point), `e` (PointEvaluation) | void | Copies the evaluation onto the point; warnings are appended to `ResultReason` as " Warning: ...". |
 | `ShieldingVerificationCalculator.Evaluate` | `v`, `design` (ShieldingDesign?) - supplies tube output | void; mutates v, barriers, points | Per barrier: evaluates every point; Thickness section = worst point (none = Not tested); Inspection and void-test sections from `ShieldingVerificationSections`; sets `ThicknessResult`, `InspectionResult`, `VoidThreshold`, and the barrier result via `Combine`. Points whose barrier is missing become Incomplete. Verification: no barriers -> Incomplete; else the worst barrier (an untested worst barrier -> Incomplete with a count) with the reason |
@@ -865,7 +914,7 @@ Builds the shielding verification report PDF (QuestPDF, Letter landscape) from s
 
 ### ShieldingVerificationSections.cs
 
-`Services/ShieldingVerificationSections.cs` · 217 lines
+`Services/ShieldingVerificationSections.cs` · 220 lines
 
 Pure calculations for the per-barrier sections of a verification: the inspection checklist, the void test (baseline, threshold, suggested voids) and the combination of sections into a barrier result. Declares `SectionResult`, `VoidTestEvaluation`, the static `ShieldingVerificationSections` and the internal `VerificationTextFormat`. Called by `ShieldingVerificationCalculator.Evaluate` and by the editor for live previews.
 
@@ -877,8 +926,8 @@ Pure calculations for the per-barrier sections of a verification: the inspection
 | `ShieldingVerificationSections.EvaluateInspection` | `barrier`, `items` (IEnumerable<ShieldingInspectionItem>) | SectionResult | Counts answered items known to `InspectionItems` (one per code); none -> Not tested; any Fail -> Fail listing them; fewer than all -> Incomplete "n of m"; else Pass |
 | `ShieldingVerificationSections.Describe` | `item` | string | Lower-cased label with trimmed notes in brackets |
 | `ShieldingVerificationSections.MedianShieldedReading` | `points` | double? | Median of the gross shielded readings that exist; null if none |
-| `ShieldingVerificationSections.ExpectedShieldedForSpecification` | `v`, `barrier`, `distance` (double, m), `energy`, `tubeOutput` | double? | Expected open reading at the distance x transmission of the specified thickness (lead when "Pb"); null when anything is unknown |
-| `ShieldingVerificationSections.EvaluateVoidTest` | `v`, `barrier`, `points`, `voids`, `energy`, `tubeOutput`, `defaultDistance` (double, default planner source + detector distances) | VoidTestEvaluation | Baseline = barrier's entered baseline else median shielded reading; threshold = lower of factor x baseline and expected reading for the specification x 1.1 + background (at the median shielded distance); points above it are suggested; result: any void -> Fail; entered Pass/Fail; else Not tested |
+| `ShieldingVerificationSections.ExpectedShieldedForSpecification` | `v`, `barrier`, `distance` (double, m), `energy`, `tubeOutput`, `designEnergies` (optional; a lead specification on a non-lead barrier is converted by `LeadSpecification.Resolve`, null when it can't be) | double? | Expected open reading at the distance x transmission of the specified thickness (lead when "Pb"); null when anything is unknown |
+| `ShieldingVerificationSections.EvaluateVoidTest` | `v`, `barrier`, `points`, `voids`, `energy`, `tubeOutput`, `defaultDistance` (double, default planner source + detector distances), `designEnergies` (optional) | VoidTestEvaluation | Baseline = barrier's entered baseline else median shielded reading; threshold = lower of factor x baseline and expected reading for the specification x 1.1 + background (at the median shielded distance); points above it are suggested; result: any void -> Fail; entered Pass/Fail; else Not tested |
 | `EvaluateVoidTest` names lambda | `x` (void), `i` (int) | string | Void display name with description in brackets |
 | `ShieldingVerificationSections.Detail` | `b` | string | " (method, coverage coverage)" text for reasons |
 | `ShieldingVerificationSections.Combine` | `thickness`, `inspection`, `voidTest` (SectionResult) | SectionResult | Worst tested section (none tested -> Not tested); reason is the worst section's, prefixed with its name when several were tested, or "x, y pass. <thickness reason>" when all Pass |
@@ -900,7 +949,7 @@ Start-up and exit housekeeping that scales with database size: SQLite integrity 
 
 ### SurveyPlanner.cs
 
-`Services/SurveyPlanner.cs` · 273 lines
+`Services/SurveyPlanner.cs` · 283 lines
 
 Guidance-only planner for check-source shielding verifications (nothing stored). For each barrier and check source it predicts the open reading (air kerma rate of the decayed source at source+detector distance), the shielded reading through the specified barrier, whether it exceeds a detection limit, the minimum and maximum useful activity, the minimum counting time and whether the open reading overloads the meter. Declares `PlannerSource`, `PlannerSettings`, `BarrierPlan` and the static `SurveyPlanner`. Used by the verification editor's planner panel.
 
@@ -915,10 +964,10 @@ Guidance-only planner for check-source shielding verifications (nothing stored).
 | `PlannerSettings.SurveyMoment` / `IsCount` | - | DateTime / bool | Date with time; whether the unit is counts |
 | `PlannerSettings.From` | `v`, `countTimeSeconds`, `detectionLimit`, `countsPerMicroSievertPerHour`, `sourceDistance`, `detectorDistance` | PlannerSettings | Takes date, time, unit, background and meter maximum from a verification, the rest from arguments |
 | `BarrierPlan` (class) | - | - | Result for one barrier: energy label, specified lead equivalent, transmission, activity, expected open/shielded readings, detection limit and basis, Detectable, MinimumActivityMBq, MinimumCountTimeSeconds, MaximumActivityMBq, OverMaximum, Problem, Warnings; `IsSuitable` = detectable and not over maximum |
-| `SurveyPlanner.PlanAll` | `barriers`, `source`, `settings` | List<BarrierPlan> | Plans each barrier |
-| `SurveyPlanner.StrongEnough` | `barrier`, `candidates` (IEnumerable<PlannerSource>), `settings` | List<BarrierPlan> | Plans per candidate, keeps suitable ones, weakest activity first |
+| `SurveyPlanner.PlanAll` | `barriers`, `source`, `settings`, `design` (ShieldingDesign?, optional) | List<BarrierPlan> | Plans each barrier with its `DesignEnergy.For` |
+| `SurveyPlanner.StrongEnough` | `barrier`, `candidates` (IEnumerable<PlannerSource>), `settings`, `designEnergies` (optional) | List<BarrierPlan> | Plans per candidate, keeps suitable ones, weakest activity first |
 | `SurveyPlanner.FromInventory` | `instruments` | List<PlannerSource> | Non-retired check sources as planner sources |
-| `SurveyPlanner.Plan` | `barrier`, `source`, `settings` | BarrierPlan | Stops with a Problem for missing nuclide/data, activity, distances, exposure-rate constant, meter response (counts) or unsupported unit; computes open reading, max activity, over-maximum, day-only warning, specification transmission and lead equivalent, detection limit (user value, Currie in count mode, or the background in rate mode), shielded reading, detectability, minimum activity and count time |
+| `SurveyPlanner.Plan` | `barrier`, `source`, `settings`, `designEnergies` (optional; a lead specification on a non-lead barrier is converted by `LeadSpecification.Resolve`, a Problem when it can't be) | BarrierPlan | Stops with a Problem for missing nuclide/data, activity, distances, exposure-rate constant, meter response (counts) or unsupported unit; computes open reading, max activity, over-maximum, day-only warning, specification transmission and lead equivalent, detection limit (user value, Currie in count mode, or the background in rate mode), shielded reading, detectability, minimum activity and count time |
 | `Plan.Stop` (local) | `problem` (string), `energy` (string?) | BarrierPlan | Early-exit plan with only the problem |
 | `SurveyPlanner.MinimumCountTimeSeconds` | `netCpm` (double), `backgroundCpm` (double) | double? - seconds | Solves S·t = 2.71 + 4.65·sqrt(B·t) for t (quadratic in sqrt t); null for rate <= 0 or negative background |
 | `SurveyPlanner.Fmt` | `d` | string | "#,0" at >= 100, otherwise 3 significant figures |

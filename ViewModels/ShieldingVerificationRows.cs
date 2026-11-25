@@ -256,6 +256,11 @@ public partial class VerificationBarrierViewModel : ObservableObject
         }
     }
 
+    /// <summary>The specification reads as mm Pb on a non-lead barrier: a requirement at the design energy (D123).</summary>
+    public bool HasLeadSpecificationHint => LeadSpecification.Applies(Barrier);
+
+    public string LeadSpecificationHint => LeadSpecification.Hint;
+
     [ObservableProperty] private string? _result;
     [ObservableProperty] private string? _resultReason;
     [ObservableProperty] private FloorplanMarkerState _state;
