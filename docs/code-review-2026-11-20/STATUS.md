@@ -52,19 +52,19 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-16 | QC checks have working days | - | not started | - |
 | WP-17 | Nine user-visible bugs promoted from the P3 list | - | not started | - |
 | WP-37 | Page ids are fixed: delete the unreachable rename | - | not started | - |
-| WP-20 | Baselines, test data that can show the cost, and the "not worth it" rule | - | not started | - |
-| WP-21a | Formulas parsed once | - | not started | - |
-| WP-21b | Test entry reuses its graph and reads only what evaluation needs | - | not started | - |
+| WP-20 | Baselines, test data that can show the cost, and the "not worth it" rule | - | merged `8fa96ea` | - |
+| WP-21a | Formulas parsed once | - | closed: measured, not worth it (single edit 0.0 ms, page-cell edit 7-8 ms per keystroke) | - |
+| WP-21b | Test entry reuses its graph and reads only what evaluation needs | - | closed: measured, not worth it (dialog open 6.6 ms; live preview refresh 24 ms, a one-shot command) | - |
 | WP-21c | Bulk fills evaluate once | - | not started | - |
 | WP-21d | View Suite builds its pages once; page-cell edits refresh one row | - | not started | - |
-| WP-21e | Resolving a unit's suite: one connection, each read once | - | not started | - |
+| WP-21e | Resolving a unit's suite: one connection, each read once | - | closed: measured, not worth it (1.9 ms) | - |
 | WP-22a | Test designer: one validation per edit, no repeated suite work | - | not started | - |
 | WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started | - |
 | WP-22c | Report Templates: properties pane reloads once per edit | - | not started | - |
 | WP-23 | Fewer queries: QC, Follow-ups, Studies | - | not started | - |
 | WP-24 | Photos decoded off the UI thread | - | not started | - |
-| WP-25 | Floorplan: redraw and resync only when something changed | - | not started | - |
-| WP-26 | Simulation pages: parse snapshots once, quiet progress ticks | - | not started | - |
+| WP-25 | Floorplan: redraw and resync only when something changed | - | closed: measured, not worth it (drag step 8.8 ms, property edit 0.4 ms; design open 74 ms is not a finding) | - |
+| WP-26 | Simulation pages: parse snapshots once, quiet progress ticks | - | closed: measured, not worth it (Set-up edit 4.2 ms, progress tick 0.0 ms) | - |
 | WP-27 | Simulation numerics without changing a single bit | - | not started | - |
 | WP-30 | One guarded drag start | - | not started | - |
 | WP-31 | One site-picker helper and one unit-count block | - | not started | - |
@@ -238,7 +238,24 @@ Run on 24 November 2026 (Alaska time) on `claude/wp-00-gate` at `4fc4300` (code 
 
 ## Baselines (WP-20)
 
-None yet.
+Run on 26 November 2026, `8fa96ea`, Release: `dotnet build Tests\Olympus_2.Tests -c Release`, then `dotnet Tests\Olympus_2.Tests\bin\Release\net10.0\Olympus_2.Tests.dll -explicit only -parallel none -class Olympus_2.Tests.Perf.BaselineTestEntryTests -class Olympus_2.Tests.Perf.BaselineDesignerTests -class Olympus_2.Tests.Perf.BaselinePagesTests` (about 65 s; lines also go to `%TEMP%\olympus-baselines.txt`). Machine: AMD Ryzen 7 9800X3D, 61.6 GB RAM, Windows 11 Pro 10.0.26200, .NET 10.0.11. Median of 5 runs after a warm-up; a second run by the lead agreed within 10-30 %.
+
+| WP | Measure | Median ms | Rule | Verdict |
+|---|---|---|---|---|
+| WP-21a/b | test entry single edit; page-cell edit | 0.0; 7.8 | 16 / keystroke | not worth it |
+| WP-21b | open testing dialog (X-ray room); live preview refresh | 6.6; 24.6 | 50 / 200 | not worth it |
+| WP-21c | Copy Previous, X-ray room (332 page readings); meter import | 204 (185-211); 0.0 | 200 one-shot | borderline: re-measure after WP-21d |
+| WP-21d | View Suite, build the dialog | 379-423 | 200 one-shot | worth doing |
+| WP-21e | resolve a unit's suite | 1.9 | 50 | not worth it |
+| WP-22a | designer edit: test form; page editor; scope | 159; 126; 37 (varies up to 2x) | 16 / keystroke | worth doing |
+| WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3 | 50 / 200 | load and Releases not worth it; draft open borderline, with WP-22a |
+| WP-22c | Report Templates properties pane | not measured | - | open |
+| WP-23 | QC page load; record a value; Follow-ups load; Studies list; study screen | 280-292; 258-268; 58 (44.6 earlier); 203-263; 179-190 | 50 / 200 | QC and Studies worth doing; Follow-ups borderline |
+| WP-24 | 30 site photos at 12 MP, cache empty (UI thread) | 440-451 | 50 | worth doing |
+| WP-25 | floorplan drag step; property edit; open (100 barriers) | 8.8; 0.4; 74 | 16 | not worth it |
+| WP-26 | Set-up edit; job progress tick | 4.2; 0.0 | 16 | not worth it |
+
+Not measured: meter import into page tables (needs the file picker), canvas redraw per drag step, rendered photo display.
 
 ## Lists handed over by WP reports
 
