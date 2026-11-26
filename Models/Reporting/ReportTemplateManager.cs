@@ -252,12 +252,16 @@ public static class ReportTemplateManager
         return template;
     }
 
-    /// <summary>Creates the draft of a template, optionally from an existing template version; refused when a draft exists.</summary>
-    public static ReportTemplateVersion CreateDraft(int templateId, int? basedOnVersionId)
+    /// <summary>
+    /// Creates the draft of a template, optionally from an existing template version. An existing draft refuses it, unless
+    /// <paramref name="replaceExistingDraft"/>: then the old draft is deleted and the new one inserted in one transaction, so a
+    /// failure keeps the old draft.
+    /// </summary>
+    public static ReportTemplateVersion CreateDraft(int templateId, int? basedOnVersionId, bool replaceExistingDraft = false)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft template version.");
         if (GetTemplate(templateId) is null) throw new TemplateLifecycleException("There is no such test report template.");
-        if (GetDraft(templateId) is not null) throw new TemplateLifecycleException("This test report template already has a draft.");
+        if (!replaceExistingDraft && GetDraft(templateId) is not null) throw new TemplateLifecycleException("This test report template already has a draft.");
         var now = DateTime.UtcNow;
         var draft = new ReportTemplateVersion
         {
@@ -275,6 +279,9 @@ public static class ReportTemplateManager
         }
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        if (replaceExistingDraft)
+            foreach (var id in Db.Query(transaction, "SELECT ID FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", r => r.GetInt32(0), ("$t", templateId)))
+                Store.DeleteDraft(transaction, id);
         draft.Id = InsertVersion(transaction, draft);
         transaction.Commit();
         return draft;

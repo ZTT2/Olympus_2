@@ -231,7 +231,9 @@ public static partial class CalendarTaskRepository
     /// <see cref="CalendarTask.ColumnId"/>, or in the default board's first To do column when that is 0.
     /// Physicists may add and edit only tasks assigned to themselves; client accounts may not write at all.
     /// A new task gets its <see cref="CalendarTask.Id"/> only when the save is committed: after a failure it is 0 again,
-    /// so retrying the same task inserts it.
+    /// so retrying the same task inserts it. Each added attachment gets its <see cref="TaskAttachment.Id"/> (and
+    /// <see cref="TaskAttachment.TaskId"/>) only after the commit too, so a caller that saves again (after a failed card move)
+    /// does not add it twice, and one that retries after a failure adds it once.
     /// </summary>
     public static int SaveTask(CalendarTask task, IEnumerable<TaskAttachment> addedAttachments,
         IEnumerable<int> removedAttachmentIds, User actor)
@@ -358,6 +360,7 @@ public static partial class CalendarTaskRepository
             delete.ExecuteNonQuery();
         }
 
+        var insertedAttachments = new List<(TaskAttachment Attachment, int Id)>();
         foreach (var attachment in addedAttachments)
         {
             using var insertAttachment = connection.CreateCommand();
@@ -372,10 +375,16 @@ public static partial class CalendarTaskRepository
             insertAttachment.Parameters.AddWithValue("$data", attachment.Data);
             insertAttachment.Parameters.AddWithValue("$addedAt", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture));
             insertAttachment.ExecuteNonQuery();
+            insertedAttachments.Add((attachment, (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()")));
             AuditTrail.Record(transaction, Entity, TaskKey(task.Id), AuditTrail.Changed, "Attachment added", null, attachment.FileName);
         }
 
         transaction.Commit();
+        foreach (var (attachment, id) in insertedAttachments)
+        {
+            attachment.Id = id;
+            attachment.TaskId = task.Id;
+        }
         return task.Id;
     }
 

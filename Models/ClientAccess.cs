@@ -66,25 +66,19 @@ public static class ClientAccess
 
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        using (var delete = connection.CreateCommand())
-        {
-            delete.Transaction = transaction;
-            delete.CommandText = "DELETE FROM ClientSites WHERE UserID = $user";
-            delete.Parameters.AddWithValue("$user", userId);
-            delete.ExecuteNonQuery();
-        }
-
-        foreach (var siteId in siteIds.Distinct())
-        {
-            using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = "INSERT INTO ClientSites (UserID, SiteID) VALUES ($user, $site)";
-            insert.Parameters.AddWithValue("$user", userId);
-            insert.Parameters.AddWithValue("$site", siteId);
-            insert.ExecuteNonQuery();
-        }
-
+        SetSites(transaction, userId.Value, siteIds);
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Replaces an account's site assignments inside the caller's transaction (<see cref="UserManager.SaveAccount"/>).
+    /// The caller has checked for an administrator.
+    /// </summary>
+    internal static void SetSites(SqliteTransaction transaction, int userId, IEnumerable<int> siteIds)
+    {
+        Db.Execute(transaction, "DELETE FROM ClientSites WHERE UserID = $user", ("$user", userId));
+        foreach (var siteId in siteIds.Distinct())
+            Db.Execute(transaction, "INSERT INTO ClientSites (UserID, SiteID) VALUES ($user, $site)", ("$user", userId), ("$site", siteId));
     }
 
     // ------------------------------------------------------------------ rules

@@ -150,11 +150,15 @@ public static class SuiteManager
         return suite;
     }
 
-    /// <summary>Creates the suite's draft, optionally copied from a published or retired version; refused when a draft exists.</summary>
-    public static SuiteVersion CreateDraft(int suiteId, int? copyFromVersionId)
+    /// <summary>
+    /// Creates the suite's draft, optionally copied from a published or retired version. An existing draft refuses it, unless
+    /// <paramref name="replaceExistingDraft"/>: then the old draft is deleted and the new one inserted in one transaction, so a
+    /// failure keeps the old draft.
+    /// </summary>
+    public static SuiteVersion CreateDraft(int suiteId, int? copyFromVersionId, bool replaceExistingDraft = false)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a draft suite version.");
-        if (GetDraft(suiteId) is not null) throw new SuiteLifecycleException("This test suite already has a draft.");
+        if (!replaceExistingDraft && GetDraft(suiteId) is not null) throw new SuiteLifecycleException("This test suite already has a draft.");
         var draft = new SuiteVersion
         {
             SuiteId = suiteId, State = SuiteStates.Draft, SchemaVersion = SuiteDefinition.CurrentSchemaVersion,
@@ -171,6 +175,9 @@ public static class SuiteManager
         }
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        if (replaceExistingDraft)
+            foreach (var id in Db.Query(transaction, "SELECT ID FROM TestSuiteVersions WHERE SuiteID = $s AND State = 'Draft'", r => r.GetInt32(0), ("$s", suiteId)))
+                Store.DeleteDraft(transaction, id);
         draft.Id = InsertVersion(transaction, draft);
         transaction.Commit();
         return draft;

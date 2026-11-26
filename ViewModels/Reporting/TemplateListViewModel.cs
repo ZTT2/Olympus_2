@@ -298,16 +298,9 @@ public partial class TemplateListViewModel : VersionListViewModel
     protected override bool OwnerHasDraft() =>
         SelectedTemplate is { } template && ReportTemplateManager.GetVersions(template.Id).Any(v => v.State == SuiteStates.Draft);
 
-    /// <summary>Deletes the selected template's draft.</summary>
-    protected override void DeleteOwnerDraft()
-    {
-        if (SelectedTemplate is not { } template) return;
-        if (ReportTemplateManager.GetVersions(template.Id).FirstOrDefault(v => v.State == SuiteStates.Draft) is { } draft) ReportTemplateManager.DeleteDraft(draft.Id);
-    }
-
-    /// <summary>Copies the given template version into the template's draft.</summary>
-    protected override void CreateDraftFrom(IVersionRow row) =>
-        ReportTemplateManager.CreateDraft(SelectedTemplate!.Id, ((TemplateVersionRow)row).Version.Id);
+    /// <summary>Copies the given template version into the template's draft (replacing the existing draft when asked).</summary>
+    protected override void CreateDraftFrom(IVersionRow row, bool replaceExisting) =>
+        ReportTemplateManager.CreateDraft(SelectedTemplate!.Id, ((TemplateVersionRow)row).Version.Id, replaceExisting);
 
     /// <summary>Deletes the given draft template version.</summary>
     protected override void DeleteDraftVersion(IVersionRow row) => ReportTemplateManager.DeleteDraft(((TemplateVersionRow)row).Version.Id);

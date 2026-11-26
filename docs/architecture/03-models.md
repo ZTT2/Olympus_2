@@ -136,8 +136,8 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | `GetTaskCountsByDay` | `firstDay`, `lastDay`, `viewer`, `boardId` (int?) | `Dictionary<DateTime,int>` | Selects start/end of calendar tasks overlapping the range and counts each task on every day it overlaps (end exactly at midnight does not count the next day). |
 | `GetTask` | `taskId` (int) | `CalendarTask?` | One task by id with joined names, or null. |
 | `GetAttachments` | `taskId` (int) | `List<TaskAttachment>` | All attachments of a task including blob data, calls `LoadThumbnail` on each; AddedAt parsed with ParseExact. |
-| `SaveTask` | `task` (CalendarTask), `addedAttachments`, `removedAttachmentIds`, `actor` (User) | int - task id | Throws UnauthorizedAccessException for client accounts or non-admins editing/assigning to others. For an unscheduled task sets StartAt=EndAt=now. Runs `SaveTaskInTransaction`; on any exception resets a new task's Id to 0. |
-| `SaveTaskInTransaction` | same as `SaveTask` | int | One transaction: re-checks ownership for non-admin updates; INSERT (chooses board/column via `ColumnForNewTask`, CardOrder = max+1, CreatedBy = actor, audit "Created") or UPDATE (clears the stored assignee name when the assignee changes; throws InvalidOperationException if no row; audits field-by-field diffs). Then deletes removed attachments and inserts added ones, auditing each. Commits. Board, column, completion and approval are not touched. |
+| `SaveTask` | `task` (CalendarTask), `addedAttachments`, `removedAttachmentIds`, `actor` (User) | int - task id | Throws UnauthorizedAccessException for client accounts or non-admins editing/assigning to others. For an unscheduled task sets StartAt=EndAt=now. Runs `SaveTaskInTransaction`; on any exception resets a new task's Id to 0. Each added attachment's `Id` and `TaskId` are set only after the commit. |
+| `SaveTaskInTransaction` | same as `SaveTask` | int | One transaction: re-checks ownership for non-admin updates; INSERT (chooses board/column via `ColumnForNewTask`, CardOrder = max+1, CreatedBy = actor, audit "Created") or UPDATE (clears the stored assignee name when the assignee changes; throws InvalidOperationException if no row; audits field-by-field diffs). Then deletes removed attachments and inserts added ones, auditing each. Commits, then writes each inserted attachment's id back. Board, column, completion and approval are not touched. |
 | `DeleteTask` | `taskId` (int), `actor` (User) | void | Administrators only (UnauthorizedAccessException otherwise); deletes the task's attachments and the task, audits "Deleted". |
 | `Entity` (const) | - | string | "CalendarTask" audit entity name. |
 | `TaskKey` | `taskId` | string | Invariant-culture id text used as audit key. |
@@ -170,6 +170,7 @@ Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites 
 | `ClientAccess.GetSiteIds` | `userId` (int?) | `HashSet<int>` | Site ids assigned to an account; empty for null id. |
 | `ClientAccess.CountSitesByUser` | - | `Dictionary<int,int>` | Number of assigned sites per account (`GROUP BY UserID`) for the Admin page. |
 | `ClientAccess.SetSites` | `userId` (int?), `siteIds` (IEnumerable<int>) | void | Throws ArgumentException for a null id; `EnsureAdministrator`; in one transaction deletes the account's rows and inserts each distinct site id. No existence check on sites. |
+| `ClientAccess.SetSites` (internal) | `transaction`, `userId` (int), `siteIds` | void | The same replace in the caller's transaction, no access check (`UserManager.SaveAccount` and the public overload). |
 | `ClientAccess.VisibleSiteIds` | `user` (User?) | `IReadOnlySet<int>?` | Null = every site (administrators and physicists, via `CanUsePhysicistApplications`); empty set for null user; otherwise the client's assigned ids. A `SqliteException` is logged and yields an empty set. |
 | `ClientAccess.CanEdit` | `user` (User?) | bool | True when the user may use physicist applications (admin or physicist). |
 | `ClientAccess.EnsureCanEdit()` | - | void | Calls the overload with `GlobalConfig.currentUser`. |
@@ -865,6 +866,7 @@ Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `Last
 | `UpgradeStoredPasswords` | - | int - accounts changed | Replaces non-hash stored passwords with hashes of the same password in one transaction. |
 | `AddUser` | `user`, `password` | int - new id | Administrator only; validates profile and password; username must be unique (case-insensitive); inserts with the hashed password and reset flag; audits "Created". |
 | `UpdateUser` | `user` | void | Needs an id; `EnsureCanUpdate`; validates; unique username; refuses to demote the only administrator; updates profile and access level and audits username, access level, names, role, email, phone changes. |
+| `SaveAccount` | `user`, `newPassword` (string?), `clientSiteIds`, `pinReleaseId` (int?), `pinChanged` | int - account id | The account editor's save. Administrator check first; validates the profile (and, for a new account, the password; an existing account takes null); one transaction: unique username, insert (hashed as `AddUser`, audited) or update (last-administrator refusal; the old values are read in the transaction, "no longer exists" when there is no row; audited changes), `ClientAccess.SetSites`, and when `pinChanged` `ReleaseManager.SetPin`/`ClearPin` (null). On failure nothing is written and a new account's `UserId` is null again. |
 | `SetPassword` | `userId`, `newPassword`, `requireChange` | void | Administrator only; writes a new hash and reset flag via `WriteNewPassword`. |
 | `WriteNewPassword` | `userId`, `newPassword`, `requireChange` | void | Validates password; updates hash and reset flag; InvalidOperationException if no row. |
 | `ChangePassword` | `userId`, `currentPassword`, `newPassword` | void | A non-administrator may change only their own; verifies the current password (InvalidOperationException if wrong), rejects an unchanged password (ArgumentException), writes the new hash and clears the reset flag. |
@@ -1744,7 +1746,7 @@ Storage and lifecycle of report templates (`ReportTemplates`: Name unique, Scope
 | `ReportTemplateManager.StateOf` | `t`, `id` | string? | State through the shared `VersionedStore`. |
 | `ReportTemplateManager.RequireDraft` | `t`, `versionId`, `refusal` | void | Throws `TemplateLifecycleException` if missing or not Draft. |
 | `ReportTemplateManager.CreateTemplate` | `name`, `scope`, `description` | ReportTemplate | Admin only; validates name and scope ("Any" or known modality), rejects case-insensitive duplicate names, inserts. |
-| `ReportTemplateManager.CreateDraft` | `templateId`, `basedOnVersionId` (int?) | ReportTemplateVersion | Admin only; refuses when a draft exists, or the base is not of this template or is itself a draft; copies layout/schema from the base, else an empty layout. |
+| `ReportTemplateManager.CreateDraft` | `templateId`, `basedOnVersionId` (int?), `replaceExistingDraft` (bool, default false) | ReportTemplateVersion | Admin only; refuses when a draft exists (with `replaceExistingDraft` deletes it in the same transaction as the insert, so a failure keeps it), or the base is not of this template or is itself a draft; copies layout/schema from the base, else an empty layout. |
 | `ReportTemplateManager.SaveDraft` | `versionId`, `layout` | void | Admin only; writes `LayoutJson.Write(layout)` and ModifiedDate to a Draft only; not audited. |
 | `ReportTemplateManager.DeleteDraft` | `versionId` | void | Admin only; deletes a draft. |
 | `ReportTemplateManager.DeleteTemplate` | `templateId` | bool | Admin only; false if any non-draft version exists; otherwise deletes drafts and the template. |
@@ -2942,7 +2944,7 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.GetItems` | `releaseId` | `List<ReleaseItem>` | Items ordered by modality. |
 | `ReleaseManager.DefaultRelease` | - | `Release?` | The release whose id is in AppSettings, or null. |
 | `ReleaseManager.GetPin` | `userId` | `UserReleasePin?` | The user's pin. |
-| `ReleaseManager.SetPin` | `userId`, `releaseId` | void | Admin only. Requires a Published release (else `SuiteLifecycleException`); upserts the pin; audits Created or Changed. |
+| `ReleaseManager.SetPin` | `userId`, `releaseId` | void | Admin only. Requires a Published release (else `SuiteLifecycleException`); upserts the pin; audits Created or Changed. An internal overload takes the caller's `transaction` (no access check; `UserManager.SaveAccount`). |
 | `ReleaseManager.Id` (private) | `id` | string | Invariant integer text. |
 | `ReleaseManager.NotSetUpText` (const) | - | string | Text for the disabled New Test buttons. |
 | `ReleaseManager.ResolveFor(int?, Units)` | `userId`, `unit` | `AssignmentResult` | Never throws. NotSetUp when the seed is pending, the tables are missing or the seed marker is unset (or a missing-table error occurs); else `Resolve`. |
@@ -2962,7 +2964,7 @@ Storage and rules for releases: tables `Releases`, `ReleaseItems`, `UserReleaseP
 | `ReleaseManager.PinnedUserIds` | `releaseId` | `List<int>` | Users pinned to the release. |
 | `ReleaseManager.CoverageGaps` | `releaseId` | `List<ReleaseCoverageGap>` | Modalities of existing units (`EquipmentManager.GetUnits`, all units) that the release has no item for, in modality order. |
 | `ReleaseManager.SetPracticeDefault` | `releaseId`, `acknowledgedGaps` | `PracticeDefaultResult` | Admin only; published only. With gaps and no acknowledgement returns the gaps unchanged; else writes AppSettings and audits the change (and the acknowledged gaps). |
-| `ReleaseManager.ClearPin` | `userId` | void | Admin only; deletes and audits when a pin exists. |
+| `ReleaseManager.ClearPin` | `userId` | void | Admin only; deletes and audits when a pin exists. An internal overload takes the caller's `transaction` (no access check; `UserManager.SaveAccount`). |
 | `ReleaseManager.GetNotice` / `SetNoticeSeen` | `userId` / `userId`, `releaseId` | `UserReleaseNotice?` / void | Reads or upserts the release the user last saw notes for; a missing table is ignored; not audited. |
 | `ReleaseManager.EffectiveRelease` | `userId` | `Release?` | The pinned release if Published, else the practice default. |
 | `ReleaseManager.GetPins` | - | `List<UserReleasePin>` | All pins. |
@@ -3168,7 +3170,7 @@ Storage and lifecycle of test suites and versions (`TestSuites`, `TestSuiteVersi
 | `SuiteManager.GetDraft` | `suiteId` | `SuiteVersion?` | The draft. |
 | `SuiteManager.InsertSuite` / `InsertVersion` (internal) | transaction, entity, `uid` | int (new id) | Raw inserts (the seeder passes deterministic uids). |
 | `SuiteManager.CreateSuite` | `modality`, `name`, `description` | `TestSuite` | Admin only; known modality, name required, one suite per modality (`SuiteLifecycleException`). |
-| `SuiteManager.CreateDraft` | `suiteId`, `copyFromVersionId` (int?) | `SuiteVersion` | Admin only; refused when a draft exists; optionally copies a published or retired version of the same suite (records `BasedOnVersionId`). |
+| `SuiteManager.CreateDraft` | `suiteId`, `copyFromVersionId` (int?), `replaceExistingDraft` (bool, default false) | `SuiteVersion` | Admin only; refused when a draft exists (with `replaceExistingDraft` deleted in the same transaction as the insert, so a failure keeps it); optionally copies a published or retired version of the same suite (records `BasedOnVersionId`). |
 | `SuiteManager.SaveDraft` | `versionId`, `definition` | void | Admin only; draft only; writes the definition JSON and modified date. Not audited, not validated. |
 | `SuiteManager.DeleteDraft` | `versionId` | void | Admin only; draft only. |
 | `SuiteManager.DeleteSuite` | `suiteId` | void | Admin only; refused when any published or retired version exists; deletes its drafts and the suite. |

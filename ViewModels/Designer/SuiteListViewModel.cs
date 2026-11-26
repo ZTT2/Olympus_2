@@ -354,15 +354,9 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>True when the selected test suite has a draft.</summary>
     protected override bool OwnerHasDraft() => SelectedSuite is { } suite && SuiteManager.GetDraft(suite.Id) is not null;
 
-    /// <summary>Deletes the selected test suite's draft.</summary>
-    protected override void DeleteOwnerDraft()
-    {
-        if (SelectedSuite is { } suite && SuiteManager.GetDraft(suite.Id) is { } draft) SuiteManager.DeleteDraft(draft.Id);
-    }
-
-    /// <summary>Copies the given suite version into the test suite's draft.</summary>
-    protected override void CreateDraftFrom(IVersionRow row) =>
-        SuiteManager.CreateDraft(SelectedSuite!.Id, ((SuiteVersionRow)row).Version.Id);
+    /// <summary>Copies the given suite version into the test suite's draft (replacing the existing draft when asked).</summary>
+    protected override void CreateDraftFrom(IVersionRow row, bool replaceExisting) =>
+        SuiteManager.CreateDraft(SelectedSuite!.Id, ((SuiteVersionRow)row).Version.Id, replaceExisting);
 
     /// <summary>Deletes the given draft suite version.</summary>
     protected override void DeleteDraftVersion(IVersionRow row) => SuiteManager.DeleteDraft(((SuiteVersionRow)row).Version.Id);

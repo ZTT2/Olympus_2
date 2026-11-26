@@ -97,6 +97,16 @@ public static class ReleaseManager
         ClientAccess.EnsureAdministrator("Only an administrator can pin a user to a release.");
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        SetPin(transaction, userId, releaseId);
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Pins a user to a published release inside the caller's transaction (<see cref="UserManager.SaveAccount"/>; audited).
+    /// The caller has checked for an administrator.
+    /// </summary>
+    internal static void SetPin(SqliteTransaction transaction, int userId, int releaseId)
+    {
         var state = Db.Query(transaction, "SELECT State FROM Releases WHERE ID = $id", r => r.GetString(0), ("$id", releaseId)).FirstOrDefault();
         if (state != SuiteStates.Published) throw new SuiteLifecycleException("A user can only be pinned to a published release.");
         var before = Db.Query(transaction, "SELECT ReleaseID FROM UserReleasePins WHERE UserID = $u", r => r.GetInt32(0), ("$u", userId));
@@ -107,7 +117,6 @@ public static class ReleaseManager
             ("$u", userId), ("$r", releaseId), ("$d", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
         AuditTrail.Record(transaction, "UserReleasePin", Id(userId), before.Count == 0 ? AuditTrail.Created : AuditTrail.Changed, "ReleaseID",
             before.Count == 0 ? null : Id(before[0]), Id(releaseId));
-        transaction.Commit();
     }
 
     private static string Id(int id) => id.ToString(CultureInfo.InvariantCulture);
@@ -483,13 +492,22 @@ public static class ReleaseManager
         ClientAccess.EnsureAdministrator("Only an administrator can clear a release pin.");
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        ClearPin(transaction, userId);
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Removes a user's release pin inside the caller's transaction (<see cref="UserManager.SaveAccount"/>; audited).
+    /// The caller has checked for an administrator.
+    /// </summary>
+    internal static void ClearPin(SqliteTransaction transaction, int userId)
+    {
         var before = Db.Query(transaction, "SELECT ReleaseID FROM UserReleasePins WHERE UserID = $u", r => r.GetInt32(0), ("$u", userId));
         if (before.Count > 0)
         {
             Db.Execute(transaction, "DELETE FROM UserReleasePins WHERE UserID = $u", ("$u", userId));
             AuditTrail.Record(transaction, "UserReleasePin", Id(userId), AuditTrail.Deleted, "ReleaseID", Id(before[0]), null);
         }
-        transaction.Commit();
     }
 
     /// <summary>The release notice a user last saw, or null when none has been recorded (or the suites aren't set up).</summary>

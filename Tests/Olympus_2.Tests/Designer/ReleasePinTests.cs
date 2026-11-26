@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -9,7 +10,7 @@ using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
-/// <summary>The release pin picker on the Admin user editor (spec §5, §6): choices, saving through <see cref="ReleaseManager"/>, admin only.</summary>
+/// <summary>The release pin picker on the Admin user editor (spec §5, §6): choices, saving through the editor's Save (<see cref="UserManager.SaveAccount"/>), admin only.</summary>
 public sealed class ReleasePinTests : AdminDatabaseTests
 {
     private Release PublishedRelease(string name)
@@ -38,23 +39,25 @@ public sealed class ReleasePinTests : AdminDatabaseTests
         Assert.Equal(UserEditorViewModel.NoReleasePinText, editor.ReleasePinName);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Saving_a_choice_writes_the_pin_and_none_clears_it()
     {
         var release = PublishedRelease("Pin B");
         var user = AddUser("pinuser2");
         var editor = new UserEditorViewModel(new DialogManager(), user) { ReleasePinName = "Pin B" };
-        editor.ApplyReleasePin(user.UserId!.Value);
+        editor.SaveCommand.Execute(null);
+        Assert.Null(editor.ValidationMessage);
         Assert.Equal(release.Id, ReleaseManager.GetPin(user.UserId!.Value)!.ReleaseId);
 
         var again = new UserEditorViewModel(new DialogManager(), user);
         Assert.Equal("Pin B", again.ReleasePinName);
         again.ReleasePinName = UserEditorViewModel.NoReleasePinText;
-        again.ApplyReleasePin(user.UserId!.Value);
+        again.SaveCommand.Execute(null);
+        Assert.Null(again.ValidationMessage);
         Assert.Null(ReleaseManager.GetPin(user.UserId!.Value));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void A_non_administrator_cannot_see_or_save_a_pin()
     {
         PublishedRelease("Pin C");
@@ -64,7 +67,8 @@ public sealed class ReleasePinTests : AdminDatabaseTests
         Assert.False(editor.CanPinRelease);
         Assert.Single(editor.ReleasePinOptions);
         editor.ReleasePinName = "Pin C";
-        editor.ApplyReleasePin(user.UserId!.Value);
+        editor.SaveCommand.Execute(null);
+        Assert.NotNull(editor.ValidationMessage);                       // the account editor saves for administrators only
         Assert.Null(ReleaseManager.GetPin(user.UserId!.Value));
     }
 }

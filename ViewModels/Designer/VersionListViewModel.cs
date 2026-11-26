@@ -140,11 +140,11 @@ public abstract partial class VersionListViewModel : ViewModelBase
     /// <summary>True when the selected suite or template already has a draft.</summary>
     protected abstract bool OwnerHasDraft();
 
-    /// <summary>Deletes the selected suite's or template's existing draft (before a new draft replaces it).</summary>
-    protected abstract void DeleteOwnerDraft();
-
-    /// <summary>Creates the draft from the given published or retired version.</summary>
-    protected abstract void CreateDraftFrom(IVersionRow row);
+    /// <summary>
+    /// Creates the draft from the given published or retired version; with <paramref name="replaceExisting"/> the existing draft
+    /// is deleted in the same transaction, so a failure keeps it.
+    /// </summary>
+    protected abstract void CreateDraftFrom(IVersionRow row, bool replaceExisting);
 
     /// <summary>Deletes the given draft version.</summary>
     protected abstract void DeleteDraftVersion(IVersionRow row);
@@ -193,12 +193,9 @@ public abstract partial class VersionListViewModel : ViewModelBase
     public async Task NewDraftFromAsync()
     {
         if (!HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
-        if (OwnerHasDraft())
-        {
-            if (!await AskAsync(ReplaceDraftQuestion(row), "Replace Draft")) return;
-            if (!Try(ActionTitle, DeleteOwnerDraft)) return;
-        }
-        if (Try(ActionTitle, () => CreateDraftFrom(row)))
+        var replaceExisting = OwnerHasDraft();
+        if (replaceExisting && !await AskAsync(ReplaceDraftQuestion(row), "Replace Draft")) return;
+        if (Try(ActionTitle, () => CreateDraftFrom(row, replaceExisting)))
         {
             Message = $"Draft started from {row.Label}.";
             Reload();

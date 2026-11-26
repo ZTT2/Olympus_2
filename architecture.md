@@ -333,7 +333,7 @@ was not written (D66).
 |---|---|
 | Navigation | `HomeViewModel.CanOpenPhysicistApplications`, `CanOpenAdmin` hide pages by access level. |
 | View model | `IsReadOnly`, `CanEdit`; client views list only `ClientAccess.VisibleSiteIds()`. |
-| Model (final guard) | Write methods call `ClientAccess.EnsureCanEdit()`, which throws `UnauthorizedAccessException` for a client account. Account management calls `ClientAccess.EnsureAdministrator(message)` instead: adding and deleting accounts, resetting passwords and assigning client sites are administrator-only; `UserManager.UpdateUser` lets anyone else change only their own profile (not its username or access level), and `ChangePassword` works only on your own account. Nobody signed in (start-up, tests, a forced password change before sign-in completes) is allowed. |
+| Model (final guard) | Write methods call `ClientAccess.EnsureCanEdit()`, which throws `UnauthorizedAccessException` for a client account. Account management calls `ClientAccess.EnsureAdministrator(message)` instead: adding, saving (`UserManager.SaveAccount`, the account editor) and deleting accounts, resetting passwords and assigning client sites are administrator-only; `UserManager.UpdateUser` lets anyone else change only their own profile (not its username or access level), and `ChangePassword` works only on your own account. Nobody signed in (start-up, tests, a forced password change before sign-in completes) is allowed. |
 
 Rule: **every new write method in a manager calls `EnsureCanEdit()`** (or a stricter check:
 `EnsureAdministrator` for accounts, the practice brand, test suites, releases, test report templates and the import and export of their files, the calendar's own admin rules, and, in the services, `BackupService.Restore`, `BackupService.RestoreAssets` and `DemoDataService.Add`/`Remove`). The guard runs before validation,
@@ -366,7 +366,12 @@ else `<name>#<n>` (its position among barriers with the same name); a floorplan 
 
 Managers open one connection per call and use one transaction for any change that touches several
 rows or tables (saving a test session replaces its results, updates the unit's status and writes audit
-entries atomically). Services and view models never manage transactions.
+entries atomically). Services and view models never manage transactions. A save that spans several managers
+is one public method of the owning manager that calls `internal` overloads taking the `SqliteTransaction`
+(`UserManager.SaveAccount` → `ClientAccess.SetSites`, `ReleaseManager.SetPin`/`ClearPin`); a view model never chains
+separate saves. A replace is one call too (`SuiteManager.CreateDraft` / `ReportTemplateManager.CreateDraft` with
+`replaceExistingDraft`). Ids of inserted rows are written back to the caller's objects only after the commit
+(`CalendarTaskRepository.SaveTask` for attachments) or reset on failure (a new task's or account's id).
 
 ### 6.4 Errors
 

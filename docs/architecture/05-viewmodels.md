@@ -2456,7 +2456,7 @@ Create/edit dialog for a calendar task (used by the Dashboard calendar, the Boar
 | `ShiftEnd` | old/new date and time | void | Guarded by `_adjustingEnd`; all-day/untimed: keeps the day count; timed: keeps the duration (default 1 h when the old end was not after the start), adding the new end time to the options. |
 | `AddImage` (async command) | `topLevel` (TopLevel?) | Task | Multi-select image picker; skips files over 10 MB or unreadable (IO/permission errors), reads bytes, sets content type from the extension, loads the thumbnail and adds the attachment; `ErrorMessage` lists skipped files. |
 | `RemoveAttachment` (command) | `attachment` (TaskAttachment?) | void | Removes it from the list and remembers saved ones (Id != 0) for deletion on Save. |
-| `Save` (command) | - | void | Validates name, assignee, `CanSave` and dates (end after start; all-day last day not before first); writes the fields onto `_task` (unit link replaces site link; follow-up only with a unit); refuses a column move that `BoardRules.PlanMove` forbids; saves via `Attempt(CalendarTaskRepository.SaveTask(...))` with new attachments (Id == 0) and removed ids; for an existing task with a changed column calls `MoveTask(taskId, columnId, -1, user)` (reports "saved, but card not moved" on failure/refusal and stays open); records `SavedStartAt` and closes with success. |
+| `Save` (command) | - | void | Validates name, assignee, `CanSave` and dates (end after start; all-day last day not before first); writes the fields onto `_task` (unit link replaces site link; follow-up only with a unit); refuses a column move that `BoardRules.PlanMove` forbids; saves via `Attempt(CalendarTaskRepository.SaveTask(...))` with new attachments (Id == 0; `SaveTask` gives them their ids once committed, so pressing Save again after a failed card move does not add them twice) and removed ids; for an existing task with a changed column calls `MoveTask(taskId, columnId, -1, user)` (reports "saved, but card not moved" on failure/refusal and stays open); records `SavedStartAt` and closes with success. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `NullIfBlank`, `ContentTypeFor` (static) | string | string? / string | Trim-or-null; image MIME type by extension (default octet-stream). |
 
@@ -2993,7 +2993,7 @@ Partial of `UnitTestingViewModel` for the suite assignment of the loaded unit: r
 
 `ViewModels/UserEditorViewModel.cs` · 240 lines
 
-Dialog view model to create or edit a user account: username, names, title, role, contact details, access level, an initial password (new accounts only), the sites a client account may view, and (administrators only) the account's test-suite release pin. Reads `ClientAccess.GetSiteIds`, `EquipmentManager.GetSites`, `ReleaseManager.GetReleases/GetPin/GetRelease`; writes `UserManager.AddUser/UpdateUser`, `ClientAccess.SetSites`, `ReleaseManager.SetPin/ClearPin`.
+Dialog view model to create or edit a user account: username, names, title, role, contact details, access level, an initial password (new accounts only), the sites a client account may view, and (administrators only) the account's test-suite release pin. Reads `ClientAccess.GetSiteIds`, `EquipmentManager.GetSites`, `ReleaseManager.GetReleases/GetPin/GetRelease`; writes through `UserManager.SaveAccount` (account, client sites and release pin in one transaction).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -3004,9 +3004,8 @@ Dialog view model to create or edit a user account: username, names, title, role
 | `LoadSiteChoices` | `userId` (int?) | void | `Loading.Run` reads the account's assigned site ids and all sites; fills `SiteChoices` (sorted by name, ticked when assigned) and sets `_siteChoicesLoaded` |
 | `SelectAllSites` / `SelectNoSites` ([RelayCommand]) | - | void | Tick / untick every site |
 | `LoadReleasePin` | `userId` (int?) | void | Builds the pin picker ("None" plus published releases; a pin to a retired release stays listed) and selects the user's current pin; nothing beyond "None" for non-administrators |
-| `SaveReleasePin` | `userId` (int) | void | Administrators only: clears the pin for "None" when one was loaded, or sets the chosen release when it differs from the loaded one |
-| `ApplyReleasePin` (internal) | `userId` | void | Test seam that calls `SaveReleasePin` |
-| `Save` ([RelayCommand]) | - | void | For a new account validates password problems and confirmation; refuses a client account before sites loaded; builds the `User` (clone of existing), then inside `Attempt`: add or update the user, set client sites (cleared for non-clients) and save the release pin; success sets `Result` and closes with Success |
+| `PickedReleasePin` | - | (int? ReleaseId, bool Changed) | The pin as `Save` passes it to `UserManager.SaveAccount`. Administrators only: "None" is a change (to null) when a pin was loaded; a chosen release is a change when it differs from the loaded one |
+| `Save` ([RelayCommand]) | - | void | For a new account validates password problems and confirmation; refuses a client account before sites loaded; builds the `User` (clone of existing), then inside `Attempt` one `UserManager.SaveAccount` call (password for a new account, client sites cleared for non-clients, `PickedReleasePin`); a failure saves nothing, so Save can be pressed again; success sets `Result` and closes with Success |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
 | `Blank` | `s` | `string?` | Trimmed text or null when blank |
 
@@ -4192,8 +4191,7 @@ The suite list and suite version list of the Test Suites page's Suites tab. It d
 | `LoadVersions` | - | void | Clears `Versions` and `Rows`; fills both from `SuiteManager.GetVersions(SelectedSuite.Id)` (newest first, drafts first) |
 | `ReplaceDraftQuestion` / `RetireQuestion` | `row` (IVersionRow) | string | Confirmation texts for replacing a draft and retiring a version |
 | `OwnerHasDraft` | - | bool | `SuiteManager.GetDraft(suite.Id)` is not null for the selected suite |
-| `DeleteOwnerDraft` | - | void | Deletes the selected suite's draft via `SuiteManager.DeleteDraft` |
-| `CreateDraftFrom` | `row` | void | `SuiteManager.CreateDraft(SelectedSuite.Id, row version id)` |
+| `CreateDraftFrom` | `row`, `replaceExisting` | void | `SuiteManager.CreateDraft(SelectedSuite.Id, row version id, replaceExisting)` |
 | `DeleteDraftVersion` | `row` | void | `SuiteManager.DeleteDraft(row version id)` |
 | `RetireVersion` | `row` | void | `SuiteManager.Retire(row version id)` |
 | `BuildExport` | `row` | VersionExport | Runs on a pool thread: `SuiteManager.ExportVersionFile` (JSON or ZIP with step pictures); file name "{modality} {suite} {label}.olympus-suite.json/zip" with spaces replaced by dashes; notice when pictures are missing |
@@ -4485,11 +4483,11 @@ Abstract base of the version pane shared by the Test Suites page and the Report 
 | `Rows` | - | ObservableCollection<IVersionRow> | Versions, filled by the derived class |
 | `SelectedRow`, `CompareWithRow`, `DiffContent` (get/set) | value | - | Setters use `SetProperty`, raise the Can... flags (or `HasDiff`) and call the derived hook |
 | State | - | - | Observable `Message`, `SubjectName`, `BackCommand`; delegates `PickSavePath`, `PickOpenPath`, `Confirm` |
-| Abstract/virtual members | - | - | `VersionsTitle`, `ExportDialogTitle`, `ActionTitle`, `HasOwner`, `Reload`, `OwnerHasDraft`, `DeleteOwnerDraft`, `CreateDraftFrom`, `DeleteDraftVersion`, `RetireVersion`, `BuildExport`, `BuildDiff`; virtual `ReplaceDraftQuestion`, `RetireQuestion`, `OnSelectedRowReplaced`, `OnCompareWithRowReplaced`, `OnDiffContentReplaced`, `CanExport` |
+| Abstract/virtual members | - | - | `VersionsTitle`, `ExportDialogTitle`, `ActionTitle`, `HasOwner`, `Reload`, `OwnerHasDraft`, `CreateDraftFrom(row, replaceExisting)`, `DeleteDraftVersion`, `RetireVersion`, `BuildExport`, `BuildDiff`; virtual `ReplaceDraftQuestion`, `RetireQuestion`, `OnSelectedRowReplaced`, `OnCompareWithRowReplaced`, `OnDiffContentReplaced`, `CanExport` |
 | `CanDeleteDraft`, `CanRetire`, `CanNewDraftFrom`, `CanCompare`, `HasDiff` | - | bool | Flags from the selected state |
 | `RaiseFlags` | - | void | Raises the five Can... notifications |
 | `AskAsync` | `text`, `confirmLabel` | Task<bool> | Asks `Confirm`; false if unset or declined |
-| `NewDraftFromAsync` | - | Task ([RelayCommand]) | For a published or retired selection: if a draft exists asks, deletes it (`Try`), then creates a draft from the row (`Try`), sets the message and reloads |
+| `NewDraftFromAsync` | - | Task ([RelayCommand]) | For a published or retired selection: if a draft exists asks first; then creates a draft from the row with `replaceExisting` when one existed (`Try`; the manager deletes the old draft in the same transaction, so a failure keeps it), sets the message and reloads |
 | `DeleteDraftAsync` | - | Task ([RelayCommand]) | After confirmation deletes the selected draft, sets the message and reloads |
 | `RetireAsync` | - | Task ([RelayCommand]) | After confirmation retires the selected published version, sets the message and reloads |
 | `ExportAsync` | - | Task ([RelayCommand]) | Builds the export on the thread pool (`AttemptAsync`), asks for a path, writes the bytes, sets "Exported to <file>" plus the notice; failures go to a toast |
@@ -4849,8 +4847,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | `CountReleaseUse` | - | `Dictionary<int,int>` | For each release reads its items and counts releases per template version id (items without a template version count for Standard version 1); a DB error yields no counts. |
 | `ReplaceDraftQuestion`, `RetireQuestion` | `row` | `string` | Confirmation sentences. |
 | `OwnerHasDraft` | - | `bool` | The selected template has a Draft version. |
-| `DeleteOwnerDraft` | - | void | Deletes the selected template's draft. |
-| `CreateDraftFrom` | `row` | void | `ReportTemplateManager.CreateDraft(templateId, versionId)`. |
+| `CreateDraftFrom` | `row`, `replaceExisting` | void | `ReportTemplateManager.CreateDraft(templateId, versionId, replaceExisting)`. |
 | `DeleteDraftVersion` / `RetireVersion` | `row` | void | `DeleteDraft` / `Retire` on the row's version. |
 | `BuildExport` | `row` | `VersionExport` | Exports the version (`ExportVersionFile`, ZIP when large), sanitises the suggested file name, and adds a notice for missing pictures. |
 | `BuildDiff` | `older`, `newer` | `object` | `TemplateDiffViewModel` of two rows. |

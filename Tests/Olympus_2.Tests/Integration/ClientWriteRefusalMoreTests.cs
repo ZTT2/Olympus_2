@@ -136,13 +136,15 @@ public class ClientWriteRefusalMoreTests
 
     private static string NotThere => Path.Combine(TestEnvironment.Root, "no-such-backup.db");
 
-    /// <summary>The service-level writes that need an administrator: a physicist is refused as well as a client.</summary>
+    /// <summary>The service-level writes and <see cref="UserManager.SaveAccount"/>, which need an administrator: a physicist is refused as well as a client.</summary>
     private static Dictionary<string, Action> AdministratorWrites() => new()
     {
         ["BackupService.Restore"] = () => BackupService.Restore(NotThere, DateTime.Now),
         ["BackupService.RestoreAssets"] = () => BackupService.RestoreAssets(NotThere),
         ["DemoDataService.Add"] = () => DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false),
-        ["DemoDataService.Remove"] = () => DemoDataService.Remove()
+        ["DemoDataService.Remove"] = () => DemoDataService.Remove(),
+        ["UserManager.SaveAccount"] = () => UserManager.SaveAccount(
+            new User { Username = "by.physicist", FirstName = "Pat", AccessLevel = AccessLevels.Physicist }, "first-pass", [], null, false)
     };
 
     public static TheoryData<string> AdministratorWriteNames()

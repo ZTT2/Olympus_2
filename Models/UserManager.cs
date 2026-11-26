@@ -139,9 +139,89 @@ public static class UserManager
         ValidateProfile(user);
         ValidatePassword(password);
         using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueUsername(connection, user.Username!, null);
+        EnsureUniqueUsername(connection, null, user.Username!, null);
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
+        var id = InsertUser(transaction, user, password);
+        transaction.Commit();
+        return id;
+    }
+
+    /// <summary>Saves profile details and access level (not the password).</summary>
+    public static void UpdateUser(User user)
+    {
+        if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
+        EnsureCanUpdate(user);
+        ValidateProfile(user);
+        using var connection = Olympus_2.Data.Db.Open();
+        EnsureUniqueUsername(connection, null, user.Username!, user.UserId);
+        if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
+            throw new InvalidOperationException(LastAdministratorRefusal);
+
+        var before = GetUser(user.UserId);
+        using var transaction = connection.BeginTransaction();
+        UpdateProfile(transaction, user, before);
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Saves the account editor in one transaction (administrators only): creates the account with
+    /// <paramref name="newPassword"/> (required then, hashed as <see cref="AddUser"/> does) or updates its profile and access
+    /// level, replaces its client sites with <paramref name="clientSiteIds"/> and, when <paramref name="pinChanged"/>, pins it
+    /// to <paramref name="pinReleaseId"/> or clears its pin (null). Any failure writes nothing, and a new account's
+    /// <see cref="User.UserId"/> is null again, so saving again creates it. For an existing account
+    /// <paramref name="newPassword"/> must be null: its password changes only through <see cref="SetPassword"/>.
+    /// </summary>
+    public static int SaveAccount(User user, string? newPassword, IReadOnlyCollection<int> clientSiteIds, int? pinReleaseId, bool pinChanged)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can save accounts.");
+        var isNew = user.UserId is null;
+        ValidateProfile(user);
+        if (isNew) ValidatePassword(newPassword);
+        else if (newPassword is not null) throw new ArgumentException("Use Reset Password to change the password of an existing account.");
+
+        try
+        {
+            using var connection = Olympus_2.Data.Db.Open();
+            using var transaction = connection.BeginTransaction();
+            EnsureUniqueUsername(connection, transaction, user.Username!, user.UserId);
+            if (isNew)
+            {
+                InsertUser(transaction, user, newPassword!);
+            }
+            else
+            {
+                if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId, transaction))
+                    throw new InvalidOperationException(LastAdministratorRefusal);
+                // Read in the transaction, so the audited old values are the ones this update replaces.
+                var before = Olympus_2.Data.Db.Query(transaction, $"SELECT {Columns} FROM Users WHERE ID = $id", Read, ("$id", user.UserId))
+                    .FirstOrDefault() ?? throw new InvalidOperationException("The account no longer exists.");
+                UpdateProfile(transaction, user, before);
+            }
+
+            var id = user.UserId!.Value;
+            ClientAccess.SetSites(transaction, id, clientSiteIds);
+            if (pinChanged)
+            {
+                if (pinReleaseId is { } releaseId) ReleaseManager.SetPin(transaction, id, releaseId);
+                else ReleaseManager.ClearPin(transaction, id);
+            }
+
+            transaction.Commit();
+            return id;
+        }
+        catch
+        {
+            if (isNew) user.UserId = null;   // InsertUser set it, and the insert was rolled back
+            throw;
+        }
+    }
+
+    private const string LastAdministratorRefusal = "This is the only administrator account. Make another account an administrator first.";
+
+    /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>
+    private static int InsertUser(SqliteTransaction transaction, User user, string password)
+    {
+        using var command = transaction.Connection!.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
                               INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
@@ -156,24 +236,13 @@ public static class UserManager
         user.UserId = id;
         Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", id.ToString(CultureInfo.InvariantCulture),
             Olympus_2.Models.Audit.AuditTrail.Created, null, null, $"{user.Username!.Trim()}, {user.AccessLevelName}");
-        transaction.Commit();
         return id;
     }
 
-    /// <summary>Saves profile details and access level (not the password).</summary>
-    public static void UpdateUser(User user)
+    /// <summary>Updates the profile and access level and records the changes against <paramref name="before"/>; returns the rows updated.</summary>
+    private static int UpdateProfile(SqliteTransaction transaction, User user, User? before)
     {
-        if (user.UserId is null) throw new ArgumentException("The account has not been saved yet.");
-        EnsureCanUpdate(user);
-        ValidateProfile(user);
-        using var connection = Olympus_2.Data.Db.Open();
-        EnsureUniqueUsername(connection, user.Username!, user.UserId);
-        if (user.AccessLevel != AccessLevels.Administrator && IsLastAdministrator(connection, user.UserId))
-            throw new InvalidOperationException("This is the only administrator account. Make another account an administrator first.");
-
-        var before = GetUser(user.UserId);
-        using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
+        using var command = transaction.Connection!.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
                               UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
@@ -182,9 +251,9 @@ public static class UserManager
                               """;
         Bind(command, user);
         command.Parameters.AddWithValue("$id", user.UserId);
-        command.ExecuteNonQuery();
+        var updated = command.ExecuteNonQuery();
         if (before is not null)
-            Olympus_2.Models.Audit.AuditTrail.RecordChanges(transaction, "User", user.UserId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Olympus_2.Models.Audit.AuditTrail.RecordChanges(transaction, "User", user.UserId!.Value.ToString(CultureInfo.InvariantCulture),
                 new (string, string?, string?)[]
                 {
                     ("Username", before.Username, user.Username),
@@ -195,7 +264,7 @@ public static class UserManager
                     ("Email", before.EMail, user.EMail),
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
                 });
-        transaction.Commit();
+        return updated;
     }
 
     /// <summary>
@@ -352,9 +421,10 @@ public static class UserManager
             throw new ArgumentException("Choose an access level.");
     }
 
-    private static void EnsureUniqueUsername(SqliteConnection connection, string username, int? exceptId)
+    private static void EnsureUniqueUsername(SqliteConnection connection, SqliteTransaction? transaction, string username, int? exceptId)
     {
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username COLLATE NOCASE AND ($id IS NULL OR ID <> $id)";
         command.Parameters.AddWithValue("$username", username.Trim());
         command.Parameters.AddWithValue("$id", (object?)exceptId ?? DBNull.Value);

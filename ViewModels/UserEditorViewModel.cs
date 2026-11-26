@@ -120,22 +120,17 @@ public partial class UserEditorViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Writes the picked release pin through <see cref="ReleaseManager"/> (set, or clear for "none"); no-op unless changed.</summary>
-    private void SaveReleasePin(int userId)
+    /// <summary>
+    /// The picked release pin as <see cref="UserManager.SaveAccount"/> takes it: the release (null for "none") and whether it
+    /// differs from the loaded pin. Never changed for a non-administrator, or when the picked release no longer exists.
+    /// </summary>
+    private (int? ReleaseId, bool Changed) PickedReleasePin()
     {
-        if (!CanPinRelease) return;
-        if (ReleasePinName == NoReleasePinText)
-        {
-            if (_loadedPinReleaseId is not null) ReleaseManager.ClearPin(userId);
-            return;
-        }
+        if (!CanPinRelease) return (null, false);
+        if (ReleasePinName == NoReleasePinText) return (null, _loadedPinReleaseId is not null);
         var chosen = ReleaseManager.GetReleases().FirstOrDefault(r => r.Name == ReleasePinName);
-        if (chosen is null || chosen.Id == _loadedPinReleaseId) return;
-        ReleaseManager.SetPin(userId, chosen.Id);
+        return chosen is null || chosen.Id == _loadedPinReleaseId ? (null, false) : (chosen.Id, true);
     }
-
-    /// <summary>Test seam: loads the picker for the editor's user and saves it.</summary>
-    internal void ApplyReleasePin(int userId) => SaveReleasePin(userId);
 
     public bool IsNew => _existing is null;
     public string DialogTitle => IsNew ? "New Account" : $"Edit {_existing!.Username}";
@@ -210,22 +205,14 @@ public partial class UserEditorViewModel : ViewModelBase
         user.OfficeNumber = Blank(Office);
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
 
+        if (IsNew) user.PasswordResetRequired = RequirePasswordChange;
+        // Only client accounts are limited to sites; other accounts see everything, so clear any old list.
+        var siteIds = IsClient ? SiteChoices.Where(c => c.IsSelected).Select(c => c.SiteId).ToList() : new List<int>();
+        // The account, its sites and its pin are saved together: a failure saves none of them, so Save can be pressed again.
         ValidationMessage = Attempt(() =>
         {
-            if (IsNew)
-            {
-                user.PasswordResetRequired = RequirePasswordChange;
-                UserManager.AddUser(user, Password!);
-            }
-            else
-            {
-                UserManager.UpdateUser(user);
-            }
-
-            // Only client accounts are limited to sites; other accounts see everything, so clear any old list.
-            ClientAccess.SetSites(user.UserId,
-                IsClient ? SiteChoices.Where(c => c.IsSelected).Select(c => c.SiteId) : Array.Empty<int>());
-            SaveReleasePin(user.UserId!.Value);
+            var (pinReleaseId, pinChanged) = PickedReleasePin();
+            UserManager.SaveAccount(user, IsNew ? Password : null, siteIds, pinReleaseId, pinChanged);
         }, "Could not save the account.");
         if (ValidationMessage is not null) return;
 
