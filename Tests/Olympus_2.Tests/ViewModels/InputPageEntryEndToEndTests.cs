@@ -154,6 +154,25 @@ public sealed class InputPageEntryEndToEndTests : IDisposable
         Assert.DoesNotContain("#rev", string.Join(" ", editor.InputPages.SelectMany(p => p.ToKeys().Keys)));
     }
 
+    [AvaloniaFact]
+    public void Fill_from_previous_after_a_partial_retest_fills_the_pages_of_the_tests_it_did_not_hold()
+    {
+        var source = Previous();
+        var assignment = Assignment();
+        var retest = New(assignment);
+        retest.Status = TestSession.Complete; retest.RetestOfSessionId = source.Id; retest.AssignmentSource = AssignmentSources.Retest;
+        retest.Results = retest.Results.Where(r => r.TestId == "b").ToList();
+        retest.Results[0].Inputs = new() { ["@q.c"] = "6", ["@q#rev"] = "4" };
+        retest.Results[0].Status = TestStatus.Pass;
+        TestManager.SaveSession(retest);
+
+        var editor = Open(assignment, New(assignment));
+        editor.FillFromPreviousCommand.Execute(null);
+
+        Assert.Equal("7", editor.InputPages.Single(p => !p.IsShared).ToKeys()["@p.c"]);
+        Assert.Equal("6", editor.InputPages.Single(p => p.IsShared).ToKeys()["@q.c"]);
+    }
+
     [AvaloniaTheory]
     [InlineData("{data.p.c}", "E314")]
     [InlineData("mean({data.p.open.r})", "E316")]

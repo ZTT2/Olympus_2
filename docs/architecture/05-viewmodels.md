@@ -135,11 +135,12 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 469 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
-| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1058 |
+| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1008 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
-| [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 384 |
+| [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
+| [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
 | [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 204 |
@@ -2584,7 +2585,7 @@ One input of a test card with its readings. Moved out of `TestSessionEditorViewM
 
 ### TestSessionEditorViewModel.cs
 
-`ViewModels/TestSessionEditorViewModel.cs` · 1058 lines
+`ViewModels/TestSessionEditorViewModel.cs` · 1008 lines
 
 The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
 
@@ -2603,8 +2604,6 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `CarriedFor` | `session`, `resolved`, `fromDate` (out) | `List<TestResult>` | The session's carried results, or (for a reopened stored draft retest) re-reads them along the retest chain (`TestSessionFactory.CarriedForStoredRetest`); SqliteException is logged and gives an empty list |
 | `ProtocolOf` | `resolved`, `session` | `TestProtocol` | Maps the resolved suite to the protocol shape the dialog/report use (method "checklist"/"informational"/"formula", literal numeric limits only) |
 | `LiteralLimits` | `limits` (SuiteLimits?) | `TestLimits?` | Parses min/max with invariant culture; null when neither is a plain number |
-| `LoadPrevious` | `unit`, `existing` | `TestSession?` | Previous completed test of the unit before the session's date; errors logged and null |
-| `FillFromPrevious` ([RelayCommand]) | - | void | Copies previous readings into empty fields of comparable tests, ticks previous instruments still in calibration, copies page data, sets `InfoMessage` with the count and any notice |
 | `ImportMeterFile` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Opens a CSV file picker, parses with `MeterImport`, fills matching readings via `ApplyReadings`, reports filled/unmatched in `InfoMessage`; IO errors set `ValidationMessage` |
 | `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `(int Filled, IReadOnlyList<string> Unmatched)` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; writes into the first empty reading (or the only reading) using current-culture text |
 | `ActiveReadings` / `NextReading` | `current` (ReadingViewModel) | `ReadingViewModel?` | Next reading box in display order skipping Not performed tests |
@@ -2699,7 +2698,7 @@ Partial of the testing dialog for the Images tab: image series linked to this te
 
 ### TestSessionEditorViewModel.Pages.cs
 
-`ViewModels/TestSessionEditorViewModel.Pages.cs` · 384 lines
+`ViewModels/TestSessionEditorViewModel.Pages.cs` · 388 lines
 
 Partial of the testing dialog view model that owns the "input pages" feature of suite-based test sessions: free-form pages of cells and tables (declared by the suite) whose values are stored in `TestResults.Inputs` under keys starting with `@`, are revision-tracked per page, and feed formulas through `PageSlots`. It also declares `RecordedPageData`, `PageConflictViewModel`, `PageConflictVersion`, `SharedPageLink`, and the page-related half of `TestEntryViewModel` (a second partial). State: `_pageRevisions` (loaded revision/conflict info per page id), `_pageSlots` (evaluated page data per page id), `_pageReaders` (which tests read a page), `_pageHomes` (the card on which a shared page is drawn), a debounce timer (`_pageTimer`, 100 ms) and a pending flag. Used by `TestSessionEditorViewModel` and its view/test card.
 
@@ -2725,7 +2724,7 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 | `MakePreviewPagesReadOnly` | - | void | Used by previews: locks every page |
 | `PreparePageSave` | `session` (TestSession) - about to be saved | void | Not for trial runs. For every non-conflicted page writes its keys into each reader's result (removing old keys of that page) and, unless the owner is Not performed, the next revision number key |
 | `RecordPageSave` | `session` (TestSession) - the saved session | void | After a save: tells each page's `LoadedPage` what was written, and refreshes every entry's `StoredPageKeys` from the saved result |
-| `FillPreviousPages` | `previous` (TestSession) | `(int Count, string Notice)` | Copies the previous test's page data into empty page cells via `TestSessionFactory.CopyPages` into a scratch session; returns how many keys were newly filled and the factory's start notice |
+| `FillPreviousPages` | `latest` (LatestResults) | `(int Count, string Notice, IReadOnlyList<TestSession> Sources)` | Copies page data into empty page cells via `TestSessionFactory.CopyPages` (each page from `LatestResults.PageSources`) into a scratch session; returns how many keys were newly filled, the factory's start notice and the sessions of the pages that filled anything |
 | `StopPageTimer` | - | void | Stops the timer and unsubscribes the tick |
 | `RecordedPageData` (record) | `Name`, `Text` | - | Name of an archived test and its recorded page text |
 | `PageConflictViewModel` | `page`, `loaded` (LoadedPage), `resolve` (Action<int>) | - | One conflicted page: the versions (labelled "Keep This"/"Keep Other" for two, else "Keep Version n") and a `ResolveConflictCommand`; exposes `Page`, `Name`, `Versions` |
@@ -2738,6 +2737,19 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 | `TestEntryViewModel.RaisePageVisibility` | - | void | Raises property changed for all the page visibility properties |
 | `TestEntryViewModel.ShowTestCard` | - | void | Asks the owner to scroll to this card (target of a shared-page link) |
 | `SharedPageLink` | `pageName`, `home` (TestEntryViewModel) | - | A line "Readings on "X" are entered under "Y"." with a `GoToCommand` that shows the home card; exposes `PageName`, `HomeName`, `Text` |
+
+### TestSessionEditorViewModel.Previous.cs
+
+`ViewModels/TestSessionEditorViewModel.Previous.cs` · 88 lines
+
+The previous test of the testing dialog (moved out of `TestSessionEditorViewModel.cs` in WP-09a): the Previous values still come from the unit's newest other Complete test session (`TestManager.GetPreviousCompleted`, decision Q11 (b)); Copy previous readings uses the Start from last walk (`LatestResults`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LoadPrevious` | `unit`, `existing`, `suite` (ResolvedSuite?), `latest` (out LatestResults?) | `TestSession?` | Previous completed test of the unit on or before the session's date, and the walk (`LatestResults.For`, leaving out the session itself, same day bound); errors logged (`LogService.Warn`) and both null |
+| `HasPrevious`, `PreviousText`, `CanFillFromPrevious` | - | various | Whether there is a previous test, its caption, and whether copying is offered (editable, unsigned, a previous test) |
+| `FillFromPrevious` ([RelayCommand]) | - | void | Copies into empty fields of comparable tests each test's newest stored result from the walk (by id history), copies page data (`FillPreviousPages`), ticks the in-calibration instruments of every session a copied value came from, and sets `InfoMessage` with the count, each date copied from and any notice |
+| `DateList` | `sessions` | string | The distinct test dates, "a", "a and b" or "a, b and c" |
 
 ### ThicknessTextReviewRow.cs
 

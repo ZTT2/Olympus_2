@@ -80,7 +80,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         else if (existing?.RetestOfSessionId is not null)
             only = existing.Results.Select(r => r.TestId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        _previous = LoadPrevious(unit, existing);
+        _previous = LoadPrevious(unit, existing, null, out _latest);
         var previousResults = _previous?.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase)
                               ?? new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
 
@@ -153,7 +153,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
         var tests = resolved.TestList;
         _graph = SuiteDependencyGraph.Build(tests);
-        _previous = LoadPrevious(unit, session);
+        _previous = LoadPrevious(unit, session, resolved, out _latest);
         var previousResults = _previous?.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase)
                               ?? new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
         var stored = session.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
@@ -421,61 +421,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     /// <summary>Why a signed test is being changed (required to save; recorded in the audit trail).</summary>
     [ObservableProperty] private string? _amendmentReason;
-
-    // ------------------------------------------------------------------ the previous test
-
-    private readonly TestSession? _previous;
-
-    private static TestSession? LoadPrevious(Units unit, TestSession? existing)
-    {
-        if (unit.id is not { } unitId) return null;
-        try
-        {
-            return TestManager.GetPreviousCompleted(unitId, existing?.Id, existing?.TestDate ?? DateTime.Today);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"[Olympus] Could not read the previous test: {e.Message}");
-            return null;
-        }
-    }
-
-    public bool HasPrevious => _previous is not null;
-    public string PreviousText => _previous is { } p ? $"Previous test: {p.TestType}, {p.TestDateDisplay}" : string.Empty;
-
-    /// <summary>Copying is offered while nothing is locked; readings already typed are never overwritten.</summary>
-    public bool CanFillFromPrevious => CanEdit && !IsSigned && HasPrevious;
-
-    /// <summary>
-    /// Copies the previous test's readings into every empty field, and ticks the instruments it used that are still
-    /// in calibration. Each copied value is still checked against the limits, and changed fields are easy to spot
-    /// because the Previous value is shown beside each test.
-    /// </summary>
-    [RelayCommand]
-    private void FillFromPrevious()
-    {
-        if (!CanFillFromPrevious || _previous is null) return;
-        var filled = 0;
-        var byId = _previous.Results.ToDictionary(r => r.TestId, StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in Tests)
-        {
-            // The earlier result is found under the test's id or one of its previous ids; readings copy by index.
-            if (EarlierResult(byId, _suite?.IdsOf(entry.Definition.Id) ?? new[] { entry.Definition.Id }) is not { } last) continue;
-            if (entry.SuiteTest is not null && TestMethods.Is(last.Method, TestMethods.Checklist) != entry.IsChecklist) continue;
-            filled += entry.FillFrom(last);
-        }
-
-        var used = _previous.Instruments.Select(i => i.InstrumentId).ToHashSet();
-        foreach (var instrument in Instruments.Where(i => !i.IsSelected && !i.IsExpired && used.Contains(i.InstrumentId)))
-            instrument.IsSelected = true;
-
-        var pageCopy = FillPreviousPages(_previous);
-        filled += pageCopy.Count;
-        InfoMessage = filled == 0
-            ? "Every field already has a value: nothing was copied."
-            : $"Copied {filled} reading{(filled == 1 ? "" : "s")} from the {_previous.TestDateDisplay} test. Check each one before completing.";
-        if (pageCopy.Notice.Length > 0) InfoMessage += "\n" + pageCopy.Notice;
-    }
 
     /// <summary>A neutral message (not an error): what an import or copy did.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasInfoMessage))]

@@ -3060,8 +3060,8 @@ Roadmap features against a fresh database: audit trail, test signing and amendme
 | `Failed_results_open_issues_and_a_retest_holds_only_the_failed_items` | Session scaled by 3.0 to force failures | Open issue count equals failed count, all open; retest holds only the failed results, links to the original and has null values |
 | `An_issue_can_be_assigned_then_resolved_and_the_resolution_is_kept` | Failing session, blank then real resolution, severity Critical, responsible "Jordan Lee" | Blank resolve throws ArgumentException; closed issue keeps severity, responsible and resolution; second resolve throws |
 | `Resolving_an_issue_without_describing_the_fix_is_refused` | Failing session, whitespace resolution | ArgumentException |
-| `A_new_session_starts_from_the_last_completed_values` | Completed session on 2026-02-01 | Draft with the same result count; first value and PreviousValue match; status Incomplete |
-| `A_unit_with_no_completed_test_has_nothing_to_start_from` | Unit with no sessions | `StartFromLast` returns null |
+| `A_new_session_starts_from_the_last_completed_values` | Completed session on 2026-02-01; the unit's suite assignment (`TestingTestData.Resolve`) | Draft with one result per resolved test; first test's readings copied, ResultValue null, PreviousValue the last value; status Incomplete |
+| `A_unit_with_no_completed_test_has_nothing_to_start_from` | Unit with no sessions, its suite assignment | `StartFromLast` returns null |
 | `Drift_is_flagged_only_beyond_ten_percent` (Theory) | Varies previous and current: 100/109, 100/111, 100/89, 0/5, null/5 | `IsSharpChange` is false, true, true, false, false |
 | `Contacts_are_checked_and_only_one_is_primary_per_site` | Blank name, bad email, short phone, a valid contact, two primary saves | Problems are reported or null; two contacts remain and only the second is primary |
 | `A_deleted_contact_is_removed_and_logged` | Contact "Cara" deleted | Site has no contacts; a Deleted audit entry has OldValue "Cara" |

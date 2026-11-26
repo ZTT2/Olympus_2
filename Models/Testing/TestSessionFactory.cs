@@ -23,37 +23,6 @@ public static class TestSessionFactory
     private const string InformationalMethod = "informational";
 
     /// <summary>
-    /// A new session pre-filled from the unit's last completed test: each result starts at its last value, and
-    /// keeps that value as <see cref="TestResult.PreviousValue"/> so a change is visible. Null when the unit
-    /// has no completed test yet.
-    /// </summary>
-    public static TestSession? StartFromLast(int unitId, DateTime testDate, string? physicist = null)
-    {
-        var last = TestManager.GetLatestCompleted(unitId);
-        if (last is null) return null;
-        return new TestSession
-        {
-            UnitId = unitId,
-            UnitType = last.UnitType,
-            ProtocolName = last.ProtocolName,
-            ProtocolVersion = last.ProtocolVersion,
-            TestDate = testDate,
-            TestType = last.TestType,
-            Physicist = physicist,
-            Status = TestSession.Draft,
-            Results = last.Results.Select(r => new TestResult
-            {
-                TestId = r.TestId, TestName = r.TestName, Section = r.Section, Method = r.Method, ResultUnit = r.ResultUnit,
-                Decimals = r.Decimals, LimitMin = r.LimitMin, LimitMax = r.LimitMax, Notes = null,
-                Inputs = new Dictionary<string, string?>(r.Inputs, StringComparer.OrdinalIgnoreCase),
-                ResultValue = r.ResultValue, PreviousValue = r.ResultValue, Status = TestStatus.Incomplete,
-                SortOrder = r.SortOrder
-            }).ToList(),
-            Instruments = new List<SessionInstrument>()
-        };
-    }
-
-    /// <summary>
     /// A retest of a failed session: a new draft holding only its failed results, empty for re-measuring, linked to
     /// the original. Null when nothing failed.
     /// </summary>
@@ -96,25 +65,26 @@ public static class TestSessionFactory
     }
 
     /// <summary>
-    /// Start from last (spec §6.1): a new draft from the unit's last completed test, with the suite resolved fresh
-    /// (<paramref name="assignment"/>). Tests come from the new resolved suite; readings, targets and checklist answers are
-    /// copied by (test id, input id); results, status and limits are never copied; <see cref="TestResult.PreviousValue"/>
-    /// is the last stored result when the unit of the result is unchanged; <see cref="TestSession.StartNotice"/> is set when
-    /// the version or layers differ. Null when the unit has no completed test.
+    /// Start from last (spec §6.1): a new draft from the unit's last completed tests, with the suite resolved fresh
+    /// (<paramref name="assignment"/>). Tests come from the new resolved suite. Each test's readings, targets and checklist
+    /// answers come from its newest stored result in <see cref="LatestResults"/> (the last full test session and the retests
+    /// after it), copied by (test id, input id); results, status and limits are never copied; <see cref="TestResult.PreviousValue"/>
+    /// is that stored result when the unit of the result is unchanged; <see cref="TestSession.StartNotice"/> is set when the
+    /// version or layers differ from the full test session's. Null when the unit has no completed test.
     /// </summary>
     public static TestSession? StartFromLast(int unitId, DateTime testDate, string? physicist, SuiteAssignment assignment)
     {
-        var last = TestManager.GetLatestCompleted(unitId);
-        if (last is null) return null;
+        if (TestManager.GetSessions(unitId).FirstOrDefault(s => s.IsComplete) is not { } newest) return null;
+        var resolved = ResolvedOf(assignment, newest.UnitType);
+        if (LatestResults.For(unitId, resolved) is not { } latest) return null;
 
-        var resolved = ResolvedOf(assignment, last.UnitType);
-        var session = NewDraft(unitId, last.UnitType, last.TestType, testDate, physicist);
+        var root = latest.Root;
+        var session = NewDraft(unitId, newest.UnitType, root.TestType, testDate, physicist);
         Stamp(session, assignment);
-        var lastResults = ById(last.Results);
         session.Results = resolved.TestList.Select((test, i) =>
         {
             var result = EmptyResult(test, i);
-            if (PreviousOf(lastResults, resolved, test.Id) is { } previous && TestMethods.Is(previous.Method, TestMethods.Checklist) == test.IsChecklist)
+            if (latest.Find(test.Id, r => TestMethods.Is(r.Method, TestMethods.Checklist) == test.IsChecklist) is { Result: var previous })
             {
                 CopyReadings(previous, test, result);
                 if (SameText(previous.ResultUnit, test.ResultUnit, StringComparison.Ordinal)) result.PreviousValue = previous.ResultValue;
@@ -122,8 +92,8 @@ public static class TestSessionFactory
 
             return result;
         }).ToList();
-        session.StartNotice = BuildNotice(last, assignment, resolved);
-        CopyPages(last, session, resolved);
+        session.StartNotice = BuildNotice(root, assignment, resolved);
+        CopyPages(latest.PageSources, session, resolved);
         return session;
     }
 
@@ -328,10 +298,20 @@ public static class TestSessionFactory
 
     /// <summary>Copies pages once per session. Failed retest owners remain empty.</summary>
     internal static void CopyPages(TestSession source, TestSession target, ResolvedSuite resolved,
-        IReadOnlySet<string>? failedIds = null, ResolvedSuite? sourceResolved = null)
+        IReadOnlySet<string>? failedIds = null, ResolvedSuite? sourceResolved = null) =>
+        CopyPages((_, _) => new[] { source }, target, resolved, failedIds, sourceResolved);
+
+    /// <summary>
+    /// Copies each input page from the test sessions <paramref name="sourcesOf"/> names for it, newest first (given the page and
+    /// its readers; none skips the page): each cell from the newest that has a value for it, the copy notice from the first.
+    /// Failed retest owners remain empty. Returns, by page id, the sessions that gave each page a value.
+    /// </summary>
+    internal static Dictionary<string, List<TestSession>> CopyPages(Func<SuitePage, IReadOnlySet<string>, IReadOnlyList<TestSession>> sourcesOf,
+        TestSession target, ResolvedSuite resolved, IReadOnlySet<string>? failedIds = null, ResolvedSuite? sourceResolved = null)
     {
-        if (resolved.Pages.Count == 0) return;
-        sourceResolved ??= ReleaseManager.AssignmentFor(source)?.Resolved;
+        var copied = new Dictionary<string, List<TestSession>>(StringComparer.Ordinal);
+        if (resolved.Pages.Count == 0) return copied;
+        var resolvedOf = new Dictionary<TestSession, ResolvedSuite?>(ReferenceEqualityComparer.Instance);
         var analysis = PageReadAnalysis.Analyze(resolved.Pages, resolved.TestList);
         var report = new PageCopyReport();
         foreach (var page in resolved.Pages)
@@ -339,17 +319,32 @@ public static class TestSessionFactory
             var readers = page.Test is { } owner ? new HashSet<string>(new[] { owner }, StringComparer.OrdinalIgnoreCase) : analysis.Readers[page.Id];
             var destinations = target.Results.Where(r => readers.Contains(r.TestId) && failedIds?.Contains(r.TestId) != true).ToList();
             if (destinations.Count == 0) continue;
-            var oldPage = sourceResolved?.Pages.FirstOrDefault(p => p.Id == page.Id);
-            // An owned source joins through the test's id history. Once joined, former reader copies also take part.
-            var sourceOwner = oldPage?.Test ?? page.Test;
-            if (sourceOwner is not null && !source.Results.Any(r => resolved.IdsOf(sourceOwner).Contains(r.TestId, StringComparer.OrdinalIgnoreCase))) continue;
-            var loaded = PageRevisions.Load(source.Results, page.Id);
-            var copy = PageCopier.Copy(loaded.Keys, page, new PageCopyTarget(oldPage, loaded.Conflict));
-            report += copy.Report;
-            foreach (var result in destinations) foreach (var pair in copy.Keys) result.Inputs[pair.Key] = pair.Value;
+            var merged = new Dictionary<string, string?>(StringComparer.Ordinal);
+            var contributors = new List<TestSession>();
+            var first = true;
+            foreach (var source in sourcesOf(page, readers))
+            {
+                if (!resolvedOf.TryGetValue(source, out var oldResolved))
+                    resolvedOf[source] = oldResolved = sourceResolved ?? ReleaseManager.AssignmentFor(source)?.Resolved;
+                var oldPage = oldResolved?.Pages.FirstOrDefault(p => p.Id == page.Id);
+                // An owned source joins through the test's id history. Once joined, former reader copies also take part.
+                var sourceOwner = oldPage?.Test ?? page.Test;
+                if (sourceOwner is not null && !source.Results.Any(r => resolved.IdsOf(sourceOwner).Contains(r.TestId, StringComparer.OrdinalIgnoreCase))) continue;
+                var loaded = PageRevisions.Load(source.Results, page.Id);
+                var copy = PageCopier.Copy(loaded.Keys, page, new PageCopyTarget(oldPage, loaded.Conflict));
+                if (first) report += copy.Report;
+                first = false;
+                var added = false;
+                foreach (var pair in copy.Keys) added |= merged.TryAdd(pair.Key, pair.Value);
+                if (added) contributors.Add(source);
+            }
+
+            if (contributors.Count > 0) copied[page.Id] = contributors;
+            foreach (var result in destinations) foreach (var pair in merged) result.Inputs[pair.Key] = pair.Value;
         }
         var notice = PageCopier.ToastText(report);
         if (notice.Length > 0) target.StartNotice = string.Join("\n", new[] { target.StartNotice, notice }.Where(s => !string.IsNullOrEmpty(s)));
+        return copied;
     }
 
     /// <summary>Compares trimmed text, with blank and null counting as the same.</summary>

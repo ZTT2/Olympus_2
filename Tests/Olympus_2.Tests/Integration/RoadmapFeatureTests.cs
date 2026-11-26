@@ -189,18 +189,20 @@ public class RoadmapFeatureTests
     [Fact]
     public void A_new_session_starts_from_the_last_completed_values()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var unit = UnitAt("Prefill Site", "PRE-1");
         var last = Completed(unit, new DateTime(2026, 2, 1));
         var lastResults = TestManager.GetSession(last.Id!.Value)!.Results;
+        var (assignment, resolved) = TestingTestData.Resolve(unit);
 
-        var draft = TestSessionFactory.StartFromLast(unit.id!.Value, new DateTime(2026, 3, 1));
+        var draft = TestSessionFactory.StartFromLast(unit.id!.Value, new DateTime(2026, 3, 1), null, assignment);
 
         Assert.NotNull(draft);
         Assert.Equal(TestSession.Draft, draft!.Status);
-        Assert.Equal(lastResults.Count, draft.Results.Count);
-        var first = draft.Results[0];
-        Assert.Equal(lastResults[0].ResultValue, first.ResultValue);
+        Assert.Equal(resolved.TestList.Count, draft.Results.Count);
+        var first = draft.Results.Single(r => r.TestId == lastResults[0].TestId);
+        Assert.Equal(lastResults[0].Inputs, first.Inputs);
+        Assert.Null(first.ResultValue);
         Assert.Equal(lastResults[0].ResultValue, first.PreviousValue);
         Assert.Equal(TestStatus.Incomplete, first.Status);
     }
@@ -208,9 +210,9 @@ public class RoadmapFeatureTests
     [Fact]
     public void A_unit_with_no_completed_test_has_nothing_to_start_from()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);
         var unit = UnitAt("Empty Site", "EMP-1");
-        Assert.Null(TestSessionFactory.StartFromLast(unit.id!.Value, DateTime.Today));
+        Assert.Null(TestSessionFactory.StartFromLast(unit.id!.Value, DateTime.Today, null, TestingTestData.Resolve(unit).Assignment));
     }
 
     [Theory]

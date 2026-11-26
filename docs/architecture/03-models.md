@@ -2303,6 +2303,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | File | Lines |
 |---|---|
 | [InstrumentManager.cs](#instrumentmanagercs) | 265 |
+| [LatestResults.cs](#latestresultscs) | 102 |
 | [ReportDeliveries.cs](#reportdeliveriescs) | 99 |
 | [SessionMode.cs](#sessionmodecs) | 14 |
 | [TestEvaluator.cs](#testevaluatorcs) | 148 |
@@ -2313,7 +2314,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [TestProtocolService.cs](#testprotocolservicecs) | 164 |
 | [TestSchedule.cs](#testschedulecs) | 252 |
 | [TestSession.cs](#testsessioncs) | 190 |
-| [TestSessionFactory.cs](#testsessionfactorycs) | 398 |
+| [TestSessionFactory.cs](#testsessionfactorycs) | 393 |
 | [TestStatistics.cs](#teststatisticscs) | 159 |
 | [UnitWork.cs](#unitworkcs) | 160 |
 
@@ -2577,19 +2578,33 @@ Plain data classes for a test visit: `TestSession`, `TestResult` and the `Result
 | `TestResult.InputsFromJson` | `json` (string?) | Dictionary<string,string?> | Case-insensitive dictionary; blank gives empty; unreadable JSON is logged to the console and ignored. |
 | `ResultPoint` (record) | UnitId, SessionId, Date, TestId, TestName, Section, Method, Value, Unit, Decimals, Status, LimitMin, LimitMax | - | One completed result flattened for statistics and charts. |
 
+### LatestResults.cs
+
+`Models/Testing/LatestResults.cs` · 102 lines
+
+Where Start from last and Copy previous readings take each test's readings from (finding A09-01). The root is the unit's newest Complete full test session; a retest holds only some tests, so each test takes the newest stored result among the root and the Complete test sessions after it, matched through `ResolvedSuite.IdsOf`. Draft test sessions are never a source. Reads via `TestManager` and `ReleaseManager`; writes nothing.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LatestResults.For` | `unitId`, `resolved` (ResolvedSuite?), `beforeSessionId`, `onOrBefore` | LatestResults? | Loads the unit's Complete sessions newest first (only those before `beforeSessionId` in (test date, id) order, none after the day) until the first that is not a retest; null when none. With only retests, the oldest is the root. |
+| `LatestResults.IsRetest` (private) | `session`, `resolved` | bool | Linked to an original, or stamped `retest` with fewer results than its own suite (else `resolved`): an orphaned retest whose original was deleted. |
+| `Sessions`, `Root` | - | list, TestSession | The sessions walked, newest first; the root is the last (its stamp is what the Start from last notice compares with). |
+| `IdsOf` | `testId` | IReadOnlyList<string> | The test's id and previous ids (its own id alone without a resolved suite). |
+| `Find` | `testId`, `accept` (optional) | (TestResult, TestSession)? | The newest stored result of the test that has readings, is not Not performed and passes `accept` (same kind), and its session. |
+| `PageSources` | `page`, `readers` | IReadOnlyList<TestSession> | An owned page: its owning test's session; a shared page: every session holding any of its readers, newest first (cells merge newest first). |
+
 ### TestSessionFactory.cs
 
-`Models/Testing/TestSessionFactory.cs` · 398 lines
+`Models/Testing/TestSessionFactory.cs` · 393 lines
 
-Builds unsaved draft sessions: new from a resolved suite, "Start from last" and "Retest failed", each in a suite-based version (used by the app) and a legacy protocol-based version. Also stamps a session with its suite assignment, follows the chain of retests to carry unchanged results, copies input pages, and builds the "Started from..." notice. Nothing here writes to the database; it reads via `TestManager`, `SuiteManager` and `ReleaseManager`.
+Builds unsaved draft sessions: new from a resolved suite, "Start from last" (suite-based only since WP-09a) and "Retest failed" (a suite-based version used by the app and a legacy protocol-based version). Also stamps a session with its suite assignment, follows the chain of retests to carry unchanged results, copies input pages, and builds the "Started from..." notice. Nothing here writes to the database; it reads via `TestManager`, `SuiteManager` and `ReleaseManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestSessionFactory` constants | - | - | `DefaultDriftThreshold` 0.10; stored methods "formula" and "informational". |
-| `TestSessionFactory.StartFromLast(unitId, testDate, physicist)` | unit id, date, physicist (string?) | TestSession? | Legacy: copies the last completed session's results, readings and limits, remembering each value as `PreviousValue`; null when none. |
 | `TestSessionFactory.CreateRetest(original, testDate, physicist)` | original session, date, physicist | TestSession? | Legacy: draft holding only Fail results, empty, linked to the original; null when nothing failed. |
 | `TestSessionFactory.NewFromSuite` | `unitId`, `unitType`, `testType`, `testDate`, `physicist`, `assignment` | TestSession | Empty draft stamped with the assignment, with one empty result per test of the resolved suite. |
-| `TestSessionFactory.StartFromLast(..., assignment)` | `unitId`, `testDate`, `physicist`, `assignment` | TestSession? | New draft on the freshly resolved suite; copies readings, targets and checklist answers by (test id, input id) from the last completed session (including previous ids); sets `PreviousValue` when kinds and units match; sets `StartNotice`; copies pages. Null without a completed test. |
+| `TestSessionFactory.StartFromLast(..., assignment)` | `unitId`, `testDate`, `physicist`, `assignment` | TestSession? | New draft on the freshly resolved suite; for each test copies readings, targets and checklist answers by (test id, input id) from its newest stored result in `LatestResults` (the last full test session and the Complete sessions after it, matched through previous ids); sets `PreviousValue` from that result when kinds and units match; test type and `StartNotice` from the root (full) session; copies each page from `LatestResults.PageSources`. Null without a completed test. |
 | `TestSessionFactory.CreateRetest(..., originalAssignment)` | `original`, `testDate`, `physicist`, `originalAssignment` | TestSession? | Draft on the original's stamped suite with source `retest`: failed tests plus their dependants (via `SuiteDependencyGraph`), failed ones empty, dependants pre-filled; keeps original limits, template version and release; failed tests missing from the suite version are named in `StartNotice`; tests they read go to `CarriedResults`. Null when nothing can be retested. |
 | `TestSessionFactory.CarriedForStoredRetest` | `retest`, `resolved` | List<TestResult> | Recomputes carried results for a stored draft retest from its original. |
 | `TestSessionFactory.NewestStored` | `from`, `testIds`, `resolved` | List<TestResult> | Walks back along `RetestOfSessionId` (stopping on a repeat) taking the newest stored result per id; returns them in suite order. |
@@ -2603,10 +2618,11 @@ Builds unsaved draft sessions: new from a resolved suite, "Start from last" and 
 | `TestSessionFactory.NewResult` | `test`, `sortOrder`, `status`, `notes` | TestResult | Result row with method checklist/informational/formula. |
 | `TestSessionFactory.ById` | `results` | Dictionary | Case-insensitive map by TestId; first wins. |
 | `TestSessionFactory.CopyReadings` | `from`, `test`, `to` | void | Copies readings whose input still exists and whose index fits, re-keyed with `ReadingKeys.Key`, plus the changed target. |
-| `TestSessionFactory.CopyPages` | `source`, `target`, `resolved`, `failedIds`, `sourceResolved` | void | For each input page copies stored values to the destination results (readers of the page, excluding failed retest owners) through `PageCopier`, and appends a toast text to `StartNotice`. |
+| `TestSessionFactory.CopyPages` | `source`, `target`, `resolved`, `failedIds`, `sourceResolved` | void | Every page from one source session: calls the overload below. |
+| `TestSessionFactory.CopyPages` (per-page sources) | `sourcesOf` (page, readers → sessions newest first), `target`, `resolved`, `failedIds`, `sourceResolved` | Dictionary<string, List<TestSession>> | For each input page copies, cell by cell, the newest value among the sessions `sourcesOf` names (none skips the page; the notice comes from the first) to the destination results (readers of the page, excluding failed retest owners) through `PageCopier`, and appends a toast text to `StartNotice`; returns the sessions that gave each page a value, by page id. |
 | `TestSessionFactory.SameText` | `a`, `b`, `comparison` | bool | Trimmed comparison treating blank as null. |
 | `TestSessionFactory.Carried` | `r`, `fromDate` | TestResult | Copy of a stored result marked with its source date. |
-| `TestSessionFactory.BuildNotice` | `last`, `assignment`, `resolved` | string? | Null when suite version and layers are unchanged; otherwise a sentence naming the old test date, new version and a `SuiteDiff` summary. |
+| `TestSessionFactory.BuildNotice` | `last` (the root full session), `assignment`, `resolved` | string? | Null when suite version and layers are unchanged; otherwise a sentence naming the old test date, new version and a `SuiteDiff` summary. |
 | `TestSessionFactory.AsDefinition` | `resolved` | SuiteDefinition | Rebuilds a definition from a resolved suite for diffing. |
 
 ### TestStatistics.cs

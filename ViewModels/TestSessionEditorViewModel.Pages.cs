@@ -263,20 +263,24 @@ public partial class TestSessionEditorViewModel
                 entry.StoredPageKeys[pair.Key] = pair.Value;
         }
     }
-    private (int Count, string Notice) FillPreviousPages(TestSession previous)
+    /// <summary>Fills the empty page cells as Start from last copies pages; returns the count, the notice and the tests copied from.</summary>
+    private (int Count, string Notice, IReadOnlyList<TestSession> Sources) FillPreviousPages(LatestResults latest)
     {
-        if (_suite is null || InputPages.Count == 0) return (0, string.Empty);
+        if (_suite is null || InputPages.Count == 0) return (0, string.Empty, Array.Empty<TestSession>());
         var target = new TestSession { Results = Tests.Select(t => new TestResult { TestId = t.Definition.Id }).ToList() };
-        TestSessionFactory.CopyPages(previous, target, _suite);
+        var copiedFrom = TestSessionFactory.CopyPages(latest.PageSources, target, _suite);
+        var keys = target.Results.SelectMany(r => r.Inputs).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
         var count = 0;
+        var sources = new List<TestSession>();
         foreach (var page in InputPages)
         {
-            var keys = target.Results.SelectMany(r => r.Inputs).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.First().Value);
             var before = page.ToKeys();
             page.Replace(keys, emptyOnly: true);
-            count += page.ToKeys().Count(p => !before.ContainsKey(p.Key));
+            var added = page.ToKeys().Count(p => !before.ContainsKey(p.Key));
+            count += added;
+            if (added > 0 && copiedFrom.TryGetValue(page.Definition.Id, out var pageSources)) sources.AddRange(pageSources);
         }
-        return (count, target.StartNotice ?? string.Empty);
+        return (count, target.StartNotice ?? string.Empty, sources);
     }
     private void StopPageTimer()
     {

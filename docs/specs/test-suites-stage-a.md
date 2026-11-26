@@ -647,6 +647,18 @@ its `LimitMin/LimitMax` from the unit's last completed session. In Stage A:
 * **Version:** resolved fresh with `ResolveFor` (rules 1–4; source `pin`, `default` or
   `pinFallback`), **not** the last session's stamped version. The new session's tests, order, names,
   sections, units and decimals come from the newly resolved suite, not from the last session's rows.
+* **Where readings come from (finding A09-01, 2026-11-26):** a retest holds only some tests, so the
+  last session alone is not the source. The *root* is the unit's newest Complete full test session
+  (not a retest; a retest whose original was deleted still counts as a retest when it holds fewer
+  tests than its suite). Each test of the new resolved suite takes its newest stored result among
+  the root and the Complete test sessions of the unit dated after it, matched through the test's id
+  history (`ResolvedSuite.IdsOf`), so a test renamed between them still matches. Draft test sessions
+  are never a source, and a result that is Not performed, has no readings or is of the other kind
+  (checklist or numeric) is passed over for an older one. "The last session" below means, for each test, that result
+  (`LatestResults`). An input page owned by a test is copied from that test's session; a shared page
+  cell by cell from the newest session of the walk that holds any of its readers and has a value for
+  that cell. Copy previous readings in the testing dialog uses the same walk (on or before the test's
+  date, and only tests before it by date then id, so never its own later retest).
 * **Readings:** for each test in the new resolved suite that has a result in the last session with
   the same test id and kind, copy each reading whose input id exists in both (case-insensitive, as
   today), plus its `<input>:target` change when that input exists. Checklist answers are copied by
@@ -658,7 +670,7 @@ its `LimitMin/LimitMax` from the unit's last completed session. In Stage A:
 * **Previous value:** `PreviousValue` is the last session's stored result when the test id matches
   and its `resultUnit` is unchanged; otherwise null, so the drift flag (`IsSharpChange`) doesn't
   compare unlike quantities.
-* **Notice** when the version or the matched layers differ from the last session's: "Started from
+* **Notice** when the version or the matched layers differ from the root (full) session's: "Started from
   the 12 March 2027 test (CT annual survey v2). This test uses v3: 2 added, 1 removed, 3 changed.
   Readings were copied where the test and reading still exist." (`SuiteDiff.Summary`, §7).
 * The last session may be a legacy (v1) session; nothing changes in the rules.
@@ -669,6 +681,14 @@ Edge cases:
 |---|---|
 | Re-opening a draft test session, completing it, amending a signed one | Always its stamped version and layers, even if retired or the user's assignment changed since. Amendments are allowed on legacy sessions too (board Q2) |
 | Start from last | Fresh suite assignment; readings matched by (test id, input id); results and limits re-evaluated, never copied; notice when the version differs (§6.1) |
+| Start from last or Copy previous readings after a retest | Each test from its newest stored result in the last full test session and the Complete sessions after it; the retested tests from the retest, the others from the full session (§6.1) |
+| A retest of a retest; two retests of one session | Each test from the newest session that holds it |
+| A full test session newer than a retest | The full session wins for every test; the older retest is not read |
+| A retest of an older session, completed after a newer full session | It adds only its own tests on top of the newer full session |
+| A retest whose original was deleted | Still a retest when it holds fewer tests than its suite: it adds only its own tests |
+| A test session saved back to Draft | Never a source |
+| A test renamed between the full session and a retest | Matched through its previous ids; the retest's result is used |
+| Previous values and the report's Previous and Change columns | Unchanged (the unit's newest other Complete test session; decision Q11 (b)) |
 | Retest Failed | The original session's version and layers (`retest`) so results compare like for like. The retest holds the failed tests (empty, as today) **plus their transitive dependants** (§4.8), pre-filled with the original readings so they re-evaluate from the new values. Tests a retested test references but that aren't in the retest are read from the original session's stored results (read-only, labelled "from the <date> test") |
 | Unit make/model edited after a session | That session keeps its stamped layers |
 | Another physicist opens someone's draft test session | Stamped version; their own pin doesn't apply |
