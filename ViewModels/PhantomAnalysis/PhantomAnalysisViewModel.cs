@@ -1,0 +1,625 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using Olympus.PhantomQa;
+using Olympus.Simulation.Criteria;
+using Olympus_2.Data;
+using Olympus_2.Models.Imaging;
+using Olympus_2.Services;
+using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
+using Olympus_2.ViewModels.Simulation;
+
+namespace Olympus_2.ViewModels.PhantomAnalysis;
+
+/// <summary>One station of the tab (Module 1–4): where the analysis put it and the "use the slice on screen" button.</summary>
+public sealed partial class StationRow(StationInfo station, PhantomAnalysisViewModel owner) : ObservableObject
+{
+    public StationInfo Station { get; } = station;
+    public string Label => Station.Label;
+
+    [ObservableProperty] private string _stateText = "—";
+    [ObservableProperty] private int? _viewerIndex;
+    [ObservableProperty] private bool _isPinned;
+
+    public bool HasSlice => ViewerIndex is not null;
+
+    partial void OnViewerIndexChanged(int? value) => OnPropertyChanged(nameof(HasSlice));
+
+    /// <summary>"Use the slice on screen as Module 2".</summary>
+    public string UseTip => $"Use the slice on screen as {Label}";
+
+    [RelayCommand]
+    private void UseThisSlice() => owner.Pin(this);
+
+    [RelayCommand]
+    private void ClearPin() => owner.Unpin(this);
+
+    [RelayCommand]
+    private void GoTo() => owner.GoTo(this);
+}
+
+/// <summary>A line read by eye: the app's suggestion and the value the user confirms.</summary>
+public sealed partial class ManualRow(string test, string label, string unit, double? suggested, PhantomAnalysisViewModel owner) : ObservableObject
+{
+    public string Test { get; } = test;
+    public string Label { get; } = label;
+    public string Unit { get; } = unit;
+
+    [ObservableProperty] private decimal? _value = suggested is { } s ? Math.Round((decimal)s, 2) : null;
+    [ObservableProperty] private bool _isConfirmed;
+
+    [RelayCommand]
+    private void Confirm()
+    {
+        if (Value is not { } v) return;
+        IsConfirmed = true;
+        owner.Confirm(Test, (double)v);
+    }
+}
+
+/// <summary>
+/// The DICOM Viewer's Phantom analysis tab (glossary: Phantom analysis; ADD-015): for the active pane's series, finds the QA phantom
+/// with the matching analyzer (<see cref="PhantomAnalyzers"/>), draws its ROIs as unsaved annotations, and judges the results against
+/// the chosen criteria table and the unit's baseline. The work starts only when the tab is shown.
+/// </summary>
+public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposable
+{
+    public const string NoSeriesText = "Open a series of a QA phantom (the ACR CT phantom) to analyse it.";
+    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom).";
+    public const string ReadingText = "Reading the images…";
+    public const string LocatingText = "Finding the phantom and measuring it…";
+    public const string BaselineText = "Analysing the baseline series…";
+    public const string FailedPrefix = "The analysis did not finish: ";
+    public const string UnsavedBaselineText = "Save the series to a unit to compare it with that unit's baseline.";
+    public const string IsBaselineText = "This series is the baseline for its scan setting.";
+    public const string NoBaselineText = "No baseline is marked for this scan setting.";
+
+    private ViewerPaneViewModel? _pane;
+    private ImportedSeries? _series;
+    private QaSeries? _input;
+    private IPhantomAnalyzer? _analyzer;
+    private PhantomAnalysisResult? _result;
+    private CancellationTokenSource? _work;
+    private readonly Dictionary<string, int> _pins = new();
+    private readonly Dictionary<string, double> _confirmed = new();
+    private Dictionary<string, double>? _baseline;
+    private readonly List<(int Slice, Annotation Annotation, string RoiId)> _rois = [];
+    private bool _isActive, _loadingSettings;
+
+    /// <summary>True when results may be kept with a saved series (not a client's read-only viewer).</summary>
+    public Func<bool> CanStore { get; set; } = () => true;
+
+    /// <summary>Marks a pane's slices for saving (Keep ROIs); set by the viewer.</summary>
+    public Action<ViewerPaneViewModel, IEnumerable<int>>? SaveSlices { get; set; }
+
+    /// <summary>Builds the analysis input of a series (tests set their own).</summary>
+    public Func<ImportedSeries, CancellationToken, QaSeries> ReadSeries { get; set; } = (s, ct) => PhantomQaSeries.From(s, cancellationToken: ct);
+
+    /// <summary>Picks the file Export CSV… writes (tests set their own).</summary>
+    public Func<string, Task<string?>> ChooseCsvFile { get; set; } = PickCsvAsync;
+
+    public PhantomAnalysisViewModel()
+    {
+        _selectedTable = Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017) ?? Tables[0];
+        _selectedFamily = ProtocolFamilyChoice.All[1];
+        LoadSettings();
+    }
+
+    public IReadOnlyList<CriteriaTable> Tables => CriteriaTables.All;
+    public IReadOnlyList<ProtocolFamilyChoice> Families => ProtocolFamilyChoice.All;
+
+    [ObservableProperty] private CriteriaTable _selectedTable;
+    [ObservableProperty] private ProtocolFamilyChoice _selectedFamily;
+    [ObservableProperty] private IReadOnlyList<QaRoiPreset> _presets = [];
+    [ObservableProperty] private QaRoiPreset? _selectedPreset;
+    [ObservableProperty] private IReadOnlyList<QaWindow> _windows = [];
+    [ObservableProperty] private string _analyzerName = string.Empty;
+
+    /// <summary>Baseline tolerances (the tests without an ACR limit), remembered per user.</summary>
+    [ObservableProperty] private decimal _noiseTolerancePercent = (decimal)BaselineTolerances.Default.NoisePercent;
+    [ObservableProperty] private decimal _resolutionToleranceLpPerCm = (decimal)BaselineTolerances.Default.ResolutionLpPerCm;
+
+    public ObservableCollection<StationRow> Stations { get; } = new();
+    public ObservableCollection<ManualRow> ManualRows { get; } = new();
+    public ObservableCollection<PhantomAnalysisGroup> Groups { get; } = new();
+    public ObservableCollection<PhantomAnalysisLine> Lines { get; } = new();
+
+    [ObservableProperty] private PhantomAnalysisLine? _selectedLine;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(KeepRoisCommand), nameof(ApplyWindowPresetCommand))]
+    [NotifyPropertyChangedFor(nameof(HasEmptyText))]
+    private bool _hasResults;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private string _statusText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEmptyText))]
+    private string _emptyText = NoSeriesText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyCanExecuteChangedFor(nameof(RetryCommand))]
+    private string? _errorText;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(AnalyseCommand))]
+    private bool _isWorking;
+
+    /// <summary>How the phantom was found (rotation, reversed, the locator's notes).</summary>
+    [ObservableProperty] private string _fitText = string.Empty;
+
+    [ObservableProperty] private string _baselineStatusText = string.Empty;
+
+    public bool HasStatus => StatusText.Length > 0;
+    public bool HasError => ErrorText is not null;
+    public bool HasEmptyText => !HasResults && EmptyText.Length > 0;
+    public bool HasAnalyzer => _analyzer is not null;
+    public bool HasManualRows => ManualRows.Count > 0;
+    public string CriteriaText => $"Criteria: {SelectedTable.Name} · {SelectedFamily.Label}";
+
+    /// <summary>The current analysis (tests await it).</summary>
+    public Task WorkTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The tab is (or has been) on screen: the work starts only then. Once active it stays active.</summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (!value || _isActive) return;
+            _isActive = true;
+            Start();
+        }
+    }
+
+    // ------------------------------------------------------------------ the pane
+
+    /// <summary>Follows <paramref name="pane"/> (the viewer's active pane): a new series starts a new analysis.</summary>
+    public void Attach(ViewerPaneViewModel? pane)
+    {
+        if (ReferenceEquals(pane, _pane)) return;
+        if (_pane is not null) _pane.PropertyChanged -= OnPanePropertyChanged;
+        RemoveRois();
+        _pane = pane;
+        if (_pane is not null) _pane.PropertyChanged += OnPanePropertyChanged;
+        Reset();
+    }
+
+    private void OnPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ViewerPaneViewModel.Series) or nameof(ViewerPaneViewModel.SavedSeries)) Reset();
+    }
+
+    private void Reset()
+    {
+        _work?.Cancel();
+        if (_pane?.Series is { } shown && ReferenceEquals(shown, _series) && _result is not null) return;
+        _rois.Clear(); // the pane cleared them with its annotations
+        _series = _pane?.Series;
+        _input = null;
+        _result = null;
+        _baseline = null;
+        _pins.Clear();
+        _confirmed.Clear();
+        Groups.Clear();
+        Lines.Clear();
+        ManualRows.Clear();
+        OnPropertyChanged(nameof(HasManualRows));
+        HasResults = false;
+        ErrorText = null;
+        StatusText = FitText = BaselineStatusText = string.Empty;
+        _analyzer = _series is null ? null
+            : PhantomAnalyzers.All.FirstOrDefault(a => string.Equals(a.Modality, _series.Modality, StringComparison.OrdinalIgnoreCase));
+        OnPropertyChanged(nameof(HasAnalyzer));
+        AnalyzerName = _analyzer?.Name ?? string.Empty;
+        Presets = _analyzer?.RoiPresets ?? [];
+        SelectedPreset = Presets.FirstOrDefault();
+        Windows = _analyzer?.Windows ?? [];
+        Stations.Clear();
+        foreach (var s in _analyzer?.Stations ?? []) Stations.Add(new StationRow(s, this));
+        EmptyText = _series is null ? NoSeriesText : _analyzer is null ? NoAnalyzerText : string.Empty;
+        if (_series is not null)
+            SelectedFamily = PhantomAnalysisLines.GuessFamily(_series.Description + " " + _pane?.SavedSeries?.ScanSetting);
+        if (_pane?.SavedSeries is { } saved && PhantomAnalysisStore.Load(saved) is { } stored && stored.AnalyzerId == _analyzer?.Id)
+        {
+            foreach (var (k, v) in stored.Pins) _pins[k] = v;
+            foreach (var (k, v) in stored.Confirmed) _confirmed[k] = v;
+            if (Presets.FirstOrDefault(p => p.Id == stored.RoiPresetId) is { } preset) SelectedPreset = preset;
+        }
+        Start();
+    }
+
+    private void Start()
+    {
+        if (!_isActive || _series is null || _analyzer is null) return;
+        WorkTask = RunAsync();
+    }
+
+    // ------------------------------------------------------------------ analysis
+
+    [RelayCommand(CanExecute = nameof(CanAnalyse))]
+    private void Analyse() => Start();
+
+    private bool CanAnalyse() => !IsWorking && HasAnalyzer;
+
+    [RelayCommand(CanExecute = nameof(IsWorking))]
+    private void Cancel() => _work?.Cancel();
+
+    [RelayCommand(CanExecute = nameof(HasError))]
+    private void Retry()
+    {
+        ErrorText = null;
+        Start();
+    }
+
+    private async Task RunAsync()
+    {
+        _work?.Cancel();
+        var cts = _work = new CancellationTokenSource();
+        var token = cts.Token;
+        var (series, analyzer) = (_series!, _analyzer!);
+        var settings = new PhantomAnalysisSettings(SelectedPreset?.Id ?? string.Empty, new Dictionary<string, int>(_pins));
+        ErrorText = null;
+        IsWorking = true;
+        try
+        {
+            if (await AttemptAsync(async () =>
+                {
+                    try
+                    {
+                        if (_input is null)
+                        {
+                            StatusText = ReadingText;
+                            var input = await Task.Run(() => ReadSeries(series, token), token);
+                            if (token.IsCancellationRequested) return;
+                            _input = input;
+                        }
+                        if (analyzer.CanAnalyse(_input) is { } reason)
+                        {
+                            EmptyText = reason;
+                            StatusText = string.Empty;
+                            return;
+                        }
+                        StatusText = LocatingText;
+                        var inputs = PhantomAnalysisInputs.Of(analyzer.Inputs[0].Id, _input);
+                        var result = await Task.Run(() => analyzer.Analyse(inputs, settings, token), token);
+                        if (token.IsCancellationRequested || !ReferenceEquals(series, _series)) return;
+                        Show(result);
+                        Keep();
+                        StatusText = string.Empty;
+                        await LoadBaselineAsync(series, analyzer, token);
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        StatusText = string.Empty; // a newer series, Cancel, or the page closed
+                    }
+                }, "the details are in the log.") is { } message)
+            {
+                StatusText = string.Empty;
+                ErrorText = FailedPrefix + message;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(cts, _work)) IsWorking = false;
+        }
+    }
+
+    private void Show(PhantomAnalysisResult result)
+    {
+        _result = result;
+        foreach (var row in Stations)
+        {
+            var fit = result.Fit.Stations.FirstOrDefault(s => s.Station == row.Station.Id);
+            row.ViewerIndex = fit?.ViewerIndex;
+            row.IsPinned = fit?.State == StationState.Pinned;
+            row.StateText = fit is null ? "—" : fit.State switch
+            {
+                StationState.Found => $"Found · image {fit.ViewerIndex + 1}",
+                StationState.Placed => $"Placed by spacing · image {fit.ViewerIndex + 1}",
+                StationState.Pinned => $"Your choice · image {fit.ViewerIndex + 1}",
+                _ => fit.Note ?? "Not in this series",
+            };
+        }
+        var notes = new List<string>();
+        if (result.Fit.Stations.Any(s => s.State != StationState.Missing))
+            notes.Add(string.Create(CultureInfo.CurrentCulture, $"Rotation {result.Fit.RotationDeg:+0.0;−0.0;0.0}°"));
+        notes.AddRange(result.Fit.Notes);
+        FitText = string.Join(" · ", notes);
+        ManualRows.Clear();
+        foreach (var m in result.Metrics.Where(m => m.Manual && m.Missing is null))
+            ManualRows.Add(new ManualRow(m.Test, m.Label, m.Unit, _confirmed.TryGetValue(m.Test, out var c) ? c : m.Measured, this)
+                { IsConfirmed = _confirmed.ContainsKey(m.Test) });
+        OnPropertyChanged(nameof(HasManualRows));
+        EmptyText = result.Metrics.Count == 0 ? result.Fit.Notes.LastOrDefault() ?? NoAnalyzerText : string.Empty;
+        HasResults = result.Metrics.Count > 0;
+        Rejudge();
+        DrawRois();
+    }
+
+    private void Rejudge()
+    {
+        OnPropertyChanged(nameof(CriteriaText));
+        if (_result is null) return;
+        string? selected = SelectedLine?.Test;
+        Groups.Clear();
+        Lines.Clear();
+        var tolerances = new BaselineTolerances((double)NoiseTolerancePercent, (double)ResolutionToleranceLpPerCm);
+        foreach (var group in PhantomAnalysisLines.Build(_result.Metrics, _baseline, _confirmed, SelectedTable, SelectedFamily.Family, tolerances))
+        {
+            Groups.Add(group);
+            foreach (var line in group.Lines) Lines.Add(line);
+        }
+        SelectedLine = selected is null ? null : Lines.FirstOrDefault(l => l.Test == selected);
+    }
+
+    partial void OnSelectedTableChanged(CriteriaTable value)
+    {
+        Rejudge();
+        SaveSettings();
+    }
+
+    partial void OnSelectedFamilyChanged(ProtocolFamilyChoice value) => Rejudge();
+
+    partial void OnNoiseTolerancePercentChanged(decimal value)
+    {
+        Rejudge();
+        SaveSettings();
+    }
+
+    partial void OnResolutionToleranceLpPerCmChanged(decimal value)
+    {
+        Rejudge();
+        SaveSettings();
+    }
+
+    partial void OnSelectedPresetChanged(QaRoiPreset? value)
+    {
+        if (_result is not null && value is not null) Start();
+    }
+
+    partial void OnSelectedLineChanged(PhantomAnalysisLine? value)
+    {
+        if (value is null || _pane is null) return;
+        _pane.SetWindow(new WindowLevel(value.Window.Level, value.Window.Width), notify: true);
+        var roi = _result?.Rois.FirstOrDefault(r => r.Id == value.RoiId);
+        var station = roi is null ? null : _result!.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station);
+        if (station?.ViewerIndex is { } index) _pane.ShowSlice(index, notify: true);
+        if (_rois.FirstOrDefault(r => r.RoiId == value.RoiId).Annotation is { } drawn) _pane.Selected = drawn;
+    }
+
+    internal void Pin(StationRow row)
+    {
+        if (_pane is null) return;
+        _pins[row.Station.Id] = _pane.SliceIndex;
+        Start();
+    }
+
+    internal void Unpin(StationRow row)
+    {
+        if (_pins.Remove(row.Station.Id)) Start();
+    }
+
+    internal void GoTo(StationRow row)
+    {
+        if (row.ViewerIndex is { } index) _pane?.ShowSlice(index, notify: true);
+    }
+
+    internal void Confirm(string test, double value)
+    {
+        _confirmed[test] = value;
+        Rejudge();
+        Keep();
+    }
+
+    // ------------------------------------------------------------------ ROIs
+
+    private void DrawRois()
+    {
+        RemoveRois();
+        if (_pane?.Series is not { } series || _result is null) return;
+        foreach (var roi in _result.Rois)
+        {
+            if (_result.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station)?.ViewerIndex is not { } index) continue;
+            var info = series.FrameAt(index).Header.Image;
+            if (info?.Position is not { Length: >= 2 } origin || info.ColumnSpacingMm is not { } cs || info.RowSpacingMm is not { } rs) continue;
+            double cx = (roi.XMm - origin[0]) / cs + PixelCentre, cy = (roi.YMm - origin[1]) / rs + PixelCentre;
+            var a = new Annotation(AnnotationKind.Ellipse) { Label = roi.Label, IsTransient = true };
+            a.Points.Add(new PixelPoint(cx - roi.RadiusMm / cs, cy - roi.RadiusMm / rs));
+            a.Points.Add(new PixelPoint(cx + roi.RadiusMm / cs, cy + roi.RadiusMm / rs));
+            _pane.AnnotationsOf(index).Add(a);
+            _rois.Add((index, a, roi.Id));
+            if (index == _pane.SliceIndex) _pane.Remeasure(a);
+        }
+    }
+
+    private void RemoveRois()
+    {
+        if (_pane is not null)
+            foreach (var (_, a, _) in _rois.Where(r => r.Annotation.IsTransient)) _pane.Remove(a);
+        _rois.Clear();
+    }
+
+    /// <summary>The ROI's pixel-centre convention: pixel (0, 0)'s centre is at (0.5, 0.5) on the canvas.</summary>
+    private const double PixelCentre = 0.5;
+
+    /// <summary>Keep ROIs: the analysis ROIs become ordinary measurements, saved with a saved series.</summary>
+    [RelayCommand(CanExecute = nameof(HasResults))]
+    private void KeepRois()
+    {
+        if (_pane is null || _rois.Count == 0) return;
+        foreach (var (_, a, _) in _rois) a.IsTransient = false;
+        SaveSlices?.Invoke(_pane, _rois.Select(r => r.Slice).Distinct().ToList());
+        _rois.Clear();
+        NotifyUser("Keep ROIs", "The ROIs are now measurements of this series.");
+    }
+
+    // ------------------------------------------------------------------ keeping and the baseline
+
+    private void Keep()
+    {
+        if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore()) return;
+        PhantomAnalysisStore.Save(saved, Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed));
+    }
+
+    private static StoredPhantomAnalysis Stored(string analyzerId, string? presetId, IReadOnlyDictionary<string, int> pins, PhantomAnalysisResult result,
+        IReadOnlyDictionary<string, double> confirmed) => new(analyzerId, presetId ?? string.Empty, pins.ToDictionary(p => p.Key, p => p.Value),
+        result.Metrics.Where(m => m.Measured is not null && !m.Manual).ToDictionary(m => m.Test, m => m.Measured!.Value),
+        confirmed.ToDictionary(p => p.Key, p => p.Value), DateTime.UtcNow);
+
+    private async Task LoadBaselineAsync(ImportedSeries series, IPhantomAnalyzer analyzer, CancellationToken token)
+    {
+        if (_pane?.SavedSeries is not { } saved)
+        {
+            BaselineStatusText = UnsavedBaselineText;
+            return;
+        }
+        var baseline = BaselineSeries(saved);
+        if (baseline is null || baseline.Id == saved.Id)
+        {
+            BaselineStatusText = baseline is null ? NoBaselineText : IsBaselineText;
+            return;
+        }
+        var stored = PhantomAnalysisStore.Load(baseline);
+        if (stored?.AnalyzerId != analyzer.Id)
+        {
+            StatusText = BaselineText;
+            var folder = ImageSeriesManager.FullFolder(baseline);
+            var scan = await DicomSeriesLoader.ScanAsync([folder], null, token);
+            var other = scan.Series.FirstOrDefault(s => string.Equals(s.Modality, series.Modality, StringComparison.OrdinalIgnoreCase));
+            StatusText = string.Empty;
+            if (other is null)
+            {
+                BaselineStatusText = "The baseline's images are not on this computer.";
+                return;
+            }
+            var preset = SelectedPreset?.Id ?? string.Empty;
+            var result = await Task.Run(() => analyzer.Analyse(PhantomAnalysisInputs.Of(analyzer.Inputs[0].Id, ReadSeries(other, token)),
+                PhantomAnalysisSettings.For(preset), token), token);
+            stored = Stored(analyzer.Id, preset, new Dictionary<string, int>(), result, new Dictionary<string, double>());
+            if (CanStore()) PhantomAnalysisStore.Save(baseline, stored);
+        }
+        if (token.IsCancellationRequested || !ReferenceEquals(series, _series)) return;
+        _baseline = stored.Measured.Concat(stored.Confirmed).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Last().Value);
+        BaselineStatusText = string.Create(CultureInfo.CurrentCulture, $"Baseline: {baseline.AcquisitionDate:d} ({baseline.ScanSetting})");
+        Rejudge();
+    }
+
+    /// <summary>The unit's baseline for a series' scan setting (tests set their own).</summary>
+    public Func<ImageSeries, ImageSeries?> BaselineSeries { get; set; } = s => ImageSeriesManager.BaselineFor(s.UnitId, s.ScanSetting);
+
+    // ------------------------------------------------------------------ window presets, CSV
+
+    [RelayCommand(CanExecute = nameof(HasResults))]
+    private void ApplyWindowPreset(QaWindow? window)
+    {
+        if (window is not null) _pane?.SetWindow(new WindowLevel(window.Level, window.Width), notify: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasResults))]
+    private Task ExportCsv() => TryAsync("Export CSV", async () =>
+    {
+        if (await ChooseCsvFile("phantom-analysis.csv") is not { } file) return;
+        await File.WriteAllTextAsync(file, Csv(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        NotifyUser("Export CSV", $"Saved to {file}");
+    }, failure: "The CSV file could not be written.");
+
+    /// <summary>The CSV text Export CSV… writes: every line, every station, every ROI and the choices.</summary>
+    public string Csv()
+    {
+        var c = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+        sb.AppendLine("Section,Group,Item,Measured,Limit,Baseline,Result,Detail");
+        foreach (var line in Lines)
+            sb.AppendLine(string.Join(",", Q("Result"), Q(line.Group), Q(line.Label), Q(line.MeasuredText), Q(line.LimitText), Q(line.BaselineText),
+                Q(line.Verdict?.Label ?? string.Empty), Q(line.Detail)));
+        sb.AppendLine();
+        sb.AppendLine("Station,State,Image");
+        foreach (var s in Stations) sb.AppendLine(string.Join(",", Q(s.Label), Q(s.StateText), s.ViewerIndex is { } i ? (i + 1).ToString(c) : string.Empty));
+        sb.AppendLine();
+        sb.AppendLine("ROI,Station,Z (mm),X (mm),Y (mm),Radius (mm),Area (mm2)");
+        foreach (var r in _result?.Rois ?? [])
+            sb.AppendLine(string.Join(",", Q(r.Label), Q(r.Station), F(r.ZMm), F(r.XMm), F(r.YMm), F(r.RadiusMm), F(Math.PI * r.RadiusMm * r.RadiusMm)));
+        sb.AppendLine();
+        sb.AppendLine(string.Join(",", Q("Analysis"), Q(AnalyzerName), Q("Criteria"), Q(SelectedTable.KeyAtVersion), Q(SelectedFamily.Label),
+            Q("ROI sizes"), Q(SelectedPreset?.Label ?? string.Empty), Q("Fit"), Q(FitText)));
+        return sb.ToString();
+
+        static string Q(string s) => "\"" + s.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        string F(double v) => double.IsFinite(v) ? v.ToString("0.###", c) : string.Empty;
+    }
+
+    private static async Task<string?> PickCsvAsync(string suggested)
+    {
+        if (ImageSeriesPicker.MainTopLevel() is not { } top) return null;
+        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export the phantom analysis as CSV", SuggestedFileName = suggested, DefaultExtension = "csv",
+            FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    // ------------------------------------------------------------------ per-user settings
+
+    private static string? SettingsPrefix => GlobalConfig.currentUser?.UserId is { } id ? $"PhantomAnalysis.{id}." : null;
+
+    private void LoadSettings()
+    {
+        if (SettingsPrefix is not { } prefix) return;
+        _loadingSettings = true;
+        try
+        {
+            if (AppSettings.Get(prefix + "Criteria") is { } key && Tables.FirstOrDefault(t => t.KeyAtVersion == key) is { } table) SelectedTable = table;
+            if (decimal.TryParse(AppSettings.Get(prefix + "NoiseTolerance"), NumberStyles.Float, CultureInfo.InvariantCulture, out var noise)) NoiseTolerancePercent = noise;
+            if (decimal.TryParse(AppSettings.Get(prefix + "ResolutionTolerance"), NumberStyles.Float, CultureInfo.InvariantCulture, out var res)) ResolutionToleranceLpPerCm = res;
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not read the phantom analysis settings.", e);
+        }
+        finally
+        {
+            _loadingSettings = false;
+        }
+    }
+
+    private void SaveSettings()
+    {
+        if (_loadingSettings || SettingsPrefix is not { } prefix) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, prefix + "Criteria", SelectedTable.KeyAtVersion);
+            AppSettings.Set(connection, prefix + "NoiseTolerance", NoiseTolerancePercent.ToString(CultureInfo.InvariantCulture));
+            AppSettings.Set(connection, prefix + "ResolutionTolerance", ResolutionToleranceLpPerCm.ToString(CultureInfo.InvariantCulture));
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not keep the phantom analysis settings.", e);
+        }
+    }
+
+    public void Dispose()
+    {
+        _work?.Cancel();
+        _work?.Dispose();
+        _work = null;
+        if (_pane is not null) _pane.PropertyChanged -= OnPanePropertyChanged;
+    }
+}

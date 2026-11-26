@@ -229,6 +229,12 @@ public sealed partial class DicomViewerViewModel
             if (pane.SliceOf(a) is { } slice) MarkDirty(pane, slice);
     }
 
+    /// <summary>Saves <paramref name="slices"/> of <paramref name="pane"/> (the Phantom analysis tab's Keep ROIs).</summary>
+    internal void SaveSlices(ViewerPaneViewModel pane, IEnumerable<int> slices)
+    {
+        foreach (int slice in slices) MarkDirty(pane, slice);
+    }
+
     private void MarkDirty(ViewerPaneViewModel pane, int slice)
     {
         if (!CanSaveAnnotations || pane.SavedSeries is not { } s) return;
@@ -272,7 +278,7 @@ public sealed partial class DicomViewerViewModel
             return;
         }
         var rows = pane.AnnotationsOf(slice)
-            .Where(a => a.MirrorOf is null && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
+            .Where(a => a.MirrorOf is null && !a.IsTransient && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
             .Select(a => SavedAnnotationMapper.ToSaved(s.Id, slice, a))
             .ToList();
         if (pane.KeyImages.TryGetValue(slice, out var key)) rows.Add(key);

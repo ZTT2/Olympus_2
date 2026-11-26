@@ -117,7 +117,7 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
             string suggested = string.Join(" · ", ramps.Select(r => string.Create(CultureInfo.CurrentCulture, $"{r.Ramp} {r.Wires} wires ({r.WidthMm:0.0} mm)")));
             metrics[width] = metrics[width] with
             {
-                Measured = ramps.Average(r => r.WidthMm), Expected = null, Judged = null, Missing = null, Manual = true,
+                Measured = ramps.Average(r => r.WidthMm), Expected = volume.SliceThicknessMm, Judged = null, Missing = null, Manual = true,
                 Detail = $"{WireCountHint} Suggested: {suggested}", Window = ToWindow(AcrWindows.CtNumber),
             };
         }

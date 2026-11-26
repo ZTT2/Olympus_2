@@ -16,7 +16,7 @@ public enum SidePanelMode
 }
 
 /// <summary>The side panel's tabs, in the order shown.</summary>
-public enum SidePanelTab { Series, Measurements, Profile, Header }
+public enum SidePanelTab { Series, Measurements, Profile, Header, PhantomAnalysis }
 
 /// <summary>The side panel's widths. Pure, so the rule can be tested without a window.</summary>
 public static class SidePanelLayout
