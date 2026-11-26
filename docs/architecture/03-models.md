@@ -1089,7 +1089,8 @@ The per-exam-type worksheets: which inputs each method needs and how they become
 | [ImageFrame.cs](#imageframecs) | 90 |
 | [ImageGeometry.cs](#imagegeometrycs) | 158 |
 | [ImageSeries.cs](#imageseriescs) | 98 |
-| [ImageSeriesManager.cs](#imageseriesmanagercs) | 581 |
+| [ImageSeriesManager.cs](#imageseriesmanagercs) | 524 |
+| [ImageSeriesManager.KeyImages.cs](#imageseriesmanagercs) | 149 |
 | [ImageText.cs](#imagetextcs) | 168 |
 | [ImageTextLayout.cs](#imagetextlayoutcs) | 696 |
 | [LineProfile.cs](#lineprofilecs) | 66 |
@@ -1222,13 +1223,13 @@ Records for saved image series. `SeriesKinds` (`Test`, `Artifact`, `IsKnown`); `
 
 ### ImageSeriesManager.cs
 
-`Models/Imaging/ImageSeriesManager.cs` · 581 lines
+`Models/Imaging/ImageSeriesManager.cs` · 524 lines; annotations and key images in the partial `ImageSeriesManager.KeyImages.cs` · 149 lines
 
 Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`, `ImageSeriesFiles` (with FrameCount), `ImageSeriesTests` and `ImageAnnotations` (key images, window, LUT, ShowInReport). Every write requires edit rights and is audited in the same transaction; reads are filtered to the signed-in client's visible sites (and, for a test series, to completed sessions) in memory, with null current user meaning unrestricted. Files are written elsewhere (`SeriesSaver`); this class registers rows, deletes folders and enforces signed-test locks (links and key images need an amendment reason). Baseline rule: one baseline per unit and scan setting, previous ones closed not deleted.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| Constants | - | string | `Entity`, `SignedLinkMessage`, `SignedDeleteMessage`, `OnlyTestSeriesBaseline`, `SignedKeyImageMessage`; private `Json` options. |
+| Constants | - | string | `Entity`, `SignedLinkMessage`, `SignedDeleteMessage`, `OnlyTestSeriesBaseline`, `SignedKeyImageMessage`, `KeyRowInAnnotationsMessage` (KeyImages partial); private `Json` options. |
 | `CreateTables` | - | void | Creates the four tables with unique Uid columns, indexes (unit, unit+setting, session, files by series, annotations by series+slice) and adds `ImageSeriesFiles.FrameCount` and `ImageAnnotations.Lut` when missing. |
 | `Columns`, `From`, `Row`, `ReadRow` (private) | `r` | Row (series, site id, session status) | SELECT list (joins Units for site and TestSessions for status) and mapper; bad technique JSON becomes an empty dictionary. |
 | `Visible` / `IsVisible` (private) | - / `Row`, visible sites | IReadOnlySet? / bool | Visible site ids for the signed-in user (null = all); a row is visible when no restriction, or its site is visible and it is an artifact, unlinked, or linked to a Complete session. |
@@ -1259,8 +1260,10 @@ Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`
 | `DeleteForSeries` (internal) | `id` | void | Removes a series' rows after an incomplete save and audits "Save did not complete". |
 | `DeleteForUnit` (internal) | `tx`, `unitId`, `afterCommit` | void | Deletes every series row of a unit with audit and queues deletion of the unit's image folder for after commit. |
 | `UnlinkSession` (internal) | `tx`, `sessionId` | void | Before a session is deleted: nulls the series' session, deletes their test links for that session and audits TestSession old label to nothing. |
-| `SaveAnnotations` | `seriesId`, `sliceIndex`, `annotations` | void | Edit check; refuses (signed series) when the slice's "has a key image" state would flip; replaces all annotations of the slice (new Uid when missing, Grey LUT stored as null); audits KeyImage only when the state flips. |
-| `SetShowInReport` | `annotationId`, `show`, `amendmentReason` | void | Updates ShowInReport on a key image; throws if the key image is gone; no-op when unchanged; a signed linked session needs a reason; audits Amended and ShowInReport. |
+| `SaveAnnotations` | `seriesId`, `sliceIndex`, `annotations` | void | The viewer's measurement autosave. Edit check; refuses any row marked as a key image (`ArgumentException`, `KeyRowInAnnotationsMessage`); in one transaction replaces only the slice's non-key rows (new Uid when missing), leaving its stored key image (and its id) in place; allowed on a signed series; not audited (working notes). |
+| `SetKeyImage` | `seriesId`, `sliceIndex`, `key` (SavedAnnotation?, null clears) | void | The only writer of key images. Edit check; `ArgumentException` for a row not marked as a key image; reads the slice's key rows and the signed state inside the write's transaction; no-op when the oldest stored key row already matches (Show in report, window, LUT, geometry) and the slice has no duplicate key rows; otherwise refused on a series linked to a signed test (`SignedKeyImageMessage`, nothing written, duplicates left); inserts, or updates the oldest key row in place (row id and Uid kept) and deletes duplicates (one `KeyImage` "Slice n: duplicate removed" entry), or deletes every key row of the slice; in the same transaction it audits under `ImageSeries` each field that changed: `KeyImage` ("Slice n" added/removed), `ShowInReport`, `KeyImageWindow` ("Slice n: C c, W w"), `KeyImageLut` (name, Grey when none), `KeyImageGeometry`. Grey LUT stored as null. |
+| `KeyFields` (private record), `StoredLut`, `InsertAnnotation` (private) | - | - | A key image's audited fields and their audit text; LUT name as stored (null for Grey); the shared `ImageAnnotations` insert. |
+| `SetShowInReport` | `annotationId`, `show`, `amendmentReason` | void | Updates ShowInReport on a key image; throws if the key image is gone; no-op when unchanged; a signed linked session needs a reason; audits Amended and ShowInReport. The one key-image change allowed on a signed test. |
 
 ### ImageText.cs
 

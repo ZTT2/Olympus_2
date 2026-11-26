@@ -36,7 +36,7 @@ public class PlanBReviewFixTests
 
         // The manager refuses a new key image; measurements (working notes, R3) are still saved.
         var key = SavedAnnotationMapper.KeyImage(s.Id, 1, new WindowLevel(40, 400), showInReport: true);
-        var ex = Assert.Throws<InvalidOperationException>(() => ImageSeriesManager.SaveAnnotations(s.Id, 1, new[] { key }));
+        var ex = Assert.Throws<InvalidOperationException>(() => ImageSeriesManager.SetKeyImage(s.Id, 1, key));
         Assert.Equal(ImageSeriesManager.SignedKeyImageMessage, ex.Message);
         var roi = new Annotation(AnnotationKind.Probe);
         roi.Points.Add(new PixelPoint(3, 3));

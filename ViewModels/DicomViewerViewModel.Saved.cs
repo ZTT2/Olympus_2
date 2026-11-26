@@ -275,15 +275,24 @@ public sealed partial class DicomViewerViewModel
             .Where(a => a.MirrorOf is null && !(a.Kind == AnnotationKind.Angle && a.Points.Count < 3))
             .Select(a => SavedAnnotationMapper.ToSaved(s.Id, slice, a))
             .ToList();
-        if (pane.KeyImages.TryGetValue(slice, out var key)) rows.Add(key);
+        // The slice's key image is written only by Mark as key image (SetKeyImage): the pane's copy may be stale (A04-23).
+        TryWrite(() => ImageSeriesManager.SaveAnnotations(s.Id, slice, rows), "Could not save the measurements: ",
+            "Could not save image series annotations.");
+    }
+
+    /// <summary>Runs one image-series write; a refusal or database error is shown in the status text and logged.</summary>
+    private bool TryWrite(Action write, string statusPrefix, string logMessage)
+    {
         try
         {
-            ImageSeriesManager.SaveAnnotations(s.Id, slice, rows);
+            write();
+            return true;
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException)
         {
-            StatusText = "Could not save the measurements: " + e.Message;
-            LogService.Warn("Could not save image series annotations.", e);
+            StatusText = statusPrefix + e.Message;
+            LogService.Warn(logMessage, e);
+            return false;
         }
     }
 
@@ -313,8 +322,9 @@ public sealed partial class DicomViewerViewModel
         FlushAnnotations();
         var slice = pane.SliceIndex;
         var wasKey = pane.IsKeyImage;
-        pane.SetKeyImage(slice, wasKey ? null : SavedAnnotationMapper.KeyImage(s.Id, slice, pane.Window, showInReport: true, lut: pane.Lut));
-        SaveSlice(pane, slice);
+        var key = wasKey ? null : SavedAnnotationMapper.KeyImage(s.Id, slice, pane.Window, showInReport: true, lut: pane.Lut);
+        if (!TryWrite(() => ImageSeriesManager.SetKeyImage(s.Id, slice, key), "Could not save the key image: ", "Could not save a key image.")) return;
+        pane.SetKeyImage(slice, key);
         StatusText = wasKey ? $"Slice {slice + 1} is no longer a key image." : $"Slice {slice + 1} marked as a key image.";
     }
 

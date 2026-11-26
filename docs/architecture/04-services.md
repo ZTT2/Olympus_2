@@ -1590,7 +1590,7 @@ Pure formatting of the technique values (kVp, mA, TR and so on) shown over an im
 | [ImageRenderer.cs](#imagerenderercs) | 257 |
 | [LutFiles.cs](#lutfilescs) | 78 |
 | [OverlayColors.cs](#overlaycolorscs) | 11 |
-| [ReportImages.cs](#reportimagescs) | 162 |
+| [ReportImages.cs](#reportimagescs) | 163 |
 | [SavedSliceMap.cs](#savedslicemapcs) | 76 |
 | [SeriesSaver.cs](#seriessavercs) | 172 |
 | [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
@@ -1640,7 +1640,7 @@ Two ARGB constants for colours drawn over images, shared by the screen canvas an
 
 ### ReportImages.cs
 
-`Services/Imaging/ReportImages.cs` · 162 lines
+`Services/Imaging/ReportImages.cs` · 163 lines
 
 Builds the images of a test report: every key image marked "Show in report" on the image series linked to a test session, rendered with its window/level, colour LUT and the slice's measurement annotations like the viewer's PNG export, and capped at 1024 px wide. Database reads happen on the caller's thread; decoding and rendering on the pool. A missing or unreadable file gives a caption-only placeholder; each series and each image is isolated, so one that fails (any error but cancellation) is a placeholder and the others still print. Declares `ReportImage` and static `ReportImages`; used by `ReportContextBuilder`.
 
@@ -1649,7 +1649,7 @@ Builds the images of a test report: every key image marked "Show in report" on t
 | `ReportImage` (record) | `Png` (byte[]), `Caption` (string) | - | An image and its caption; empty PNG when the file is missing |
 | `ReportImages.MaxWidth` | - | int | 1024 |
 | `Wanted` (private record) | `Series`, `Folder`, `Files`, `Keys` | - | A series with key images to render and their slice annotations |
-| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` (internal overload also takes the folder scan, for tests) | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool; a failed scan marks only that series' images missing, a failed render only that image; unreachable images become "Image file missing: ..." entries |
+| `ReportImages.ForSessionAsync` | `sessionId` (int), `ct` (internal overload also takes the folder scan, for tests) | Task<IReadOnlyList<ReportImage>> | For each series of the session (oldest first) that has key images shown in report: reads annotations and files from the DB, scans the series folder, builds a `SavedSliceMap` so a missing file does not shift later images, and renders each key image on the pool (a slice once, its oldest ticked key row, even when duplicate key rows were synced in); a failed scan marks only that series' images missing, a failed render only that image; unreachable images become "Image file missing: ..." entries |
 | `ReportImages.Missing` | `s` (ImageSeries), `slice` (int) | ReportImage | Placeholder with the scan setting and slice number |
 | `ReportImages.Render` | `s`, `series`, `scannedIndex`, `key` (SavedAnnotation), `shapes` | ReportImage? | Loads the frame (IO, argument and fo-dicom errors are logged and give null; the caller also catches anything else but cancellation), applies the saved window or the default, measures the shapes, builds the caption (scan setting, slice n/m, position, measurement values) and the image text content, renders the PNG with the key's LUT and caps its width |
 | `ReportImages.WindowText` | `w` (WindowLevel) | string | "W n  L n" |

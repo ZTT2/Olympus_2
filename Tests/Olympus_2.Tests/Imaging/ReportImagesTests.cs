@@ -32,9 +32,8 @@ public class ReportImagesTests
 
     private static void MarkKey(int seriesId, int slice, bool show = true, bool withRoi = true)
     {
-        var rows = new List<SavedAnnotation> { SavedAnnotationMapper.KeyImage(seriesId, slice, new WindowLevel(40, 400), show) };
-        if (withRoi) rows.Add(Ellipse(seriesId, slice));
-        ImageSeriesManager.SaveAnnotations(seriesId, slice, rows);
+        ImageSeriesManager.SetKeyImage(seriesId, slice, SavedAnnotationMapper.KeyImage(seriesId, slice, new WindowLevel(40, 400), show));
+        if (withRoi) ImageSeriesManager.SaveAnnotations(seriesId, slice, new[] { Ellipse(seriesId, slice) });
     }
 
     [AvaloniaFact]

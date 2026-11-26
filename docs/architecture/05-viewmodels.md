@@ -42,7 +42,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DicomViewerViewModel.Host.cs](#dicomviewerviewmodelhostcs) | 28 |
 | [DicomViewerViewModel.Panels.cs](#dicomviewerviewmodelpanelscs) | 266 |
 | [DicomViewerViewModel.Presets.cs](#dicomviewerviewmodelpresetscs) | 115 |
-| [DicomViewerViewModel.Saved.cs](#dicomviewerviewmodelsavedcs) | 378 |
+| [DicomViewerViewModel.Saved.cs](#dicomviewerviewmodelsavedcs) | 388 |
 | [DicomViewerViewModel.Sync.cs](#dicomviewerviewmodelsynccs) | 237 |
 | [DocumentViewerViewModel.cs](#documentviewerviewmodelcs) | 312 |
 | [DosimetryViewModels.cs](#dosimetryviewmodelscs) | 474 |
@@ -669,7 +669,7 @@ Ribbon Window group: preset dropdown (built-in presets with keys 1-6 and the acc
 
 ### DicomViewerViewModel.Saved.cs
 
-`ViewModels/DicomViewerViewModel.Saved.cs` · 378 lines
+`ViewModels/DicomViewerViewModel.Saved.cs` · 388 lines
 
 Saved image series in the viewer (hosted viewers): opening them, debounced saving of annotations and key images, baselines and comparison, plus host options. Reads/writes via `ImageSeriesManager` (image series, annotations tables). Declares `ViewerHostOptions` and `ViewerChrome`.
 
@@ -689,8 +689,9 @@ Saved image series in the viewer (hosted viewers): opening them, debounced savin
 | `MarkDirty` | `pane`, `slice` | void | Records a dirty slice and restarts the 500 ms debounce (refused with a status when slices are shifted). |
 | `SaveAfterDelayAsync` | `ct` | Task | Waits then flushes. |
 | `FlushAnnotations` (public) | - | void | Saves every dirty slice now. |
-| `SaveSlice` | `pane`, `slice` | void | Writes the slice's annotations (and key image) through `ImageSeriesManager.SaveAnnotations`, if the opening account is still signed in and slices are not shifted; DB/IO errors go to the status line and log. |
-| `MarkAsKeyImage` (command) | - | void | Toggles the key image on the current slice (blocked for signed sessions) and saves. |
+| `SaveSlice` | `pane`, `slice` | void | Writes the slice's measurements through `ImageSeriesManager.SaveAnnotations` (never its key image: the pane's copy may be stale, A04-23), if the opening account is still signed in and slices are not shifted; errors go through `TryWrite`. |
+| `TryWrite` (private) | `write`, `statusPrefix`, `logMessage` | bool | Runs one image-series write; InvalidOperation/Unauthorized/Sqlite errors go to the status line and log and return false. |
+| `MarkAsKeyImage` (command) | - | void | Toggles the key image on the current slice (blocked for signed sessions): flushes pending measurements, writes through `ImageSeriesManager.SetKeyImage`, and updates the pane's copy only when the write succeeded. |
 | `MarkAsBaseline` (command) | - | void | Sets the saved test series as baseline for its scan setting. |
 | `CompareWithBaseline` (command) | - | Task | Opens the baseline beside the current series, forcing 2 panes and slice sync. |
 | State properties | - | - | `HostTitle`, `AnnotationSaveTask`, `AnnotationSaveDelay` (static), consts `MissingFilesMessage`, `ShiftedSlicesMessage`, `SignedOutMessage`, `NoSimulatedImagesMessage`. |

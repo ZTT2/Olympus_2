@@ -43,7 +43,8 @@ public static class ReportImages
         foreach (var s in ImageSeriesManager.ForSession(sessionId).OrderBy(s => s.AcquisitionDate ?? s.CreatedAt).ThenBy(s => s.Id))
         {
             var saved = ImageSeriesManager.Annotations(s.Id);
-            var keys = saved.Where(a => a.IsKeyImage && a.ShowInReport)
+            // A slice prints once, even when it holds duplicate key rows (two installations marked it, then synced).
+            var keys = saved.Where(a => a.IsKeyImage && a.ShowInReport).GroupBy(a => a.SliceIndex).Select(g => g.First())
                 .Select(k => (k, (IReadOnlyList<Annotation>)saved.Where(a => !a.IsKeyImage && a.SliceIndex == k.SliceIndex)
                     .Select(SavedAnnotationMapper.FromSaved).OfType<Annotation>().ToList()))
                 .ToList();

@@ -92,6 +92,8 @@ public class ClientImagesTests
         Assert.Throws<UnauthorizedAccessException>(() => ImageSeriesManager.SetBaseline(s.Id, DateTime.UtcNow));
         Assert.Throws<UnauthorizedAccessException>(() => ImageSeriesManager.Delete(s.Id));
         Assert.Throws<UnauthorizedAccessException>(() => ImageSeriesManager.SaveAnnotations(s.Id, 0, Array.Empty<SavedAnnotation>()));
+        Assert.Throws<UnauthorizedAccessException>(() => ImageSeriesManager.SetKeyImage(s.Id, 0,
+            SavedAnnotationMapper.KeyImage(s.Id, 0, new WindowLevel(40, 400), true)));
 
         // The read-only tab offers no way to try: deleting through it is refused with a message and changes nothing.
         var messages = new List<(string, string, bool)>();

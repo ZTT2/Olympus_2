@@ -69,8 +69,8 @@ public class SavedSliceMappingTests
         var (_, unit) = db.AddSiteAndUnit();
         var session = TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7));
         var s = await UnitImagesTests.SaveCt(unit.id!.Value, sessionId: session.Id);
-        ImageSeriesManager.SaveAnnotations(s.Id, 0, new[] { SavedAnnotationMapper.KeyImage(s.Id, 0, new WindowLevel(40, 400), true) });
-        ImageSeriesManager.SaveAnnotations(s.Id, 1, new[] { SavedAnnotationMapper.KeyImage(s.Id, 1, new WindowLevel(40, 400), true) });
+        ImageSeriesManager.SetKeyImage(s.Id, 0, SavedAnnotationMapper.KeyImage(s.Id, 0, new WindowLevel(40, 400), true));
+        ImageSeriesManager.SetKeyImage(s.Id, 1, SavedAnnotationMapper.KeyImage(s.Id, 1, new WindowLevel(40, 400), true));
         DeleteFirstFile(s);
 
         var images = await ReportImages.ForSessionAsync(session.Id!.Value, TestContext.Current.CancellationToken);

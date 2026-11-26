@@ -1,27 +1,29 @@
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Qc;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using Olympus_2.Tests.Imaging;
 using Olympus_2.Tests.Infrastructure;
 
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
 /// The rest of the data classes that call <see cref="ClientAccess.EnsureCanEdit"/>: test equipment, QC, follow-ups,
-/// site contacts, shielding verifications, reference data, the test interval and the demonstration data. Each write is
+/// site contacts, shielding verifications, reference data, the test interval, key images and the demonstration data. Each write is
 /// run as a Client and must throw <see cref="UnauthorizedAccessException"/> and leave the stored rows as they were.
 /// </summary>
 public class ClientWriteRefusalMoreTests
 {
     private sealed record Seeded(int SiteId, int UnitId, int InstrumentId, int CheckId, int IssueId, int ContactId,
-        int VerificationId, int ModelId, ResourceItem Resource);
+        int VerificationId, int ModelId, ResourceItem Resource, int SeriesId);
 
     private static readonly string[] Tables =
     [
         "TestInstruments", "QcChecks", "QcRecords", "TestIssues", "SiteContacts", "ShieldingVerifications", "ReferenceUnitModels",
-        "Resources", "Units", "TestSessions"
+        "Resources", "Units", "TestSessions", "ImageAnnotations"
     ];
 
     private static Seeded Seed(TestDatabase db)
@@ -47,8 +49,9 @@ public class ClientWriteRefusalMoreTests
         var modelId = TestingTestData.AddReferenceModel(ModalityGroup.CT, Modalities.CT, "GE", "Revolution");
         var resource = new ResourceItem { Modality = ModalityGroup.CT, SubType = "Publication", Title = "NCRP 147", Url = "https://example.org" };
         ReferenceDataManager.AddResource(resource);
+        var seriesId = ImageSeriesManagerTests.Register(unit.id.Value);
         return new Seeded(site.SiteID.Value, unit.id.Value, instrument.Id!.Value, checkId, issue.Id, contactId, verification.Id!.Value,
-            modelId, resource);
+            modelId, resource, seriesId);
     }
 
     private static Dictionary<string, Action> Writes(Seeded s) => new()
@@ -89,6 +92,8 @@ public class ClientWriteRefusalMoreTests
         },
         ["ReferenceDataManager.DeleteResource"] = () => ReferenceDataManager.DeleteResource(s.Resource),
         ["ReferenceDataManager.CopyIntoLibrary"] = () => ReferenceDataManager.CopyIntoLibrary("missing.pdf", ModalityGroup.CT),
+        ["ImageSeriesManager.SetKeyImage"] = () => ImageSeriesManager.SetKeyImage(s.SeriesId, 0,
+            SavedAnnotationMapper.KeyImage(s.SeriesId, 0, new WindowLevel(40, 400), true)),
         ["TestSchedule.SetInterval"] = () => TestSchedule.SetInterval(Modalities.XRayRoom, 6),
         ["DemoDataService.Add"] = () => DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false),
         ["DemoDataService.Remove"] = () => DemoDataService.Remove()
@@ -97,7 +102,7 @@ public class ClientWriteRefusalMoreTests
     public static TheoryData<string> WriteNames()
     {
         var data = new TheoryData<string>();
-        foreach (var name in Writes(new Seeded(0, 0, 0, 0, 0, 0, 0, 0, new ResourceItem())).Keys) data.Add(name);
+        foreach (var name in Writes(new Seeded(0, 0, 0, 0, 0, 0, 0, 0, new ResourceItem(), 0)).Keys) data.Add(name);
         return data;
     }
 

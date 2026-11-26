@@ -86,7 +86,7 @@ public class ImageSeriesManagerTests
         var (_, unit) = db.AddSiteAndUnit();
         var id = Register(unit.id!.Value);
         var lut = ColourLuts.All.First(l => l.Name != ColourLuts.Grey.Name);
-        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, lut.Name) });
+        ImageSeriesManager.SetKeyImage(id, 0, KeyRow(id, lut.Name));
         var key = Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage);
         Assert.Equal(lut.Name, key.Lut);
         Assert.Equal(lut.Name, ColourLuts.ByName(key.Lut).Name);
@@ -98,7 +98,7 @@ public class ImageSeriesManagerTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = Register(unit.id!.Value);
-        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, ColourLuts.Grey.Name) });
+        ImageSeriesManager.SetKeyImage(id, 0, KeyRow(id, ColourLuts.Grey.Name));
         Assert.Null(Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage).Lut);
         using var c = db.Open();
         Assert.Equal(0, Db.ScalarLong(c, "SELECT COUNT(*) FROM ImageAnnotations WHERE Lut IS NOT NULL"));
@@ -110,7 +110,7 @@ public class ImageSeriesManagerTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = Register(unit.id!.Value);
-        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, null) with { Lut = "No such palette" } });
+        ImageSeriesManager.SetKeyImage(id, 0, KeyRow(id, null) with { Lut = "No such palette" });
         var key = Assert.Single(ImageSeriesManager.Annotations(id), a => a.IsKeyImage);
         Assert.Same(ColourLuts.Grey, ColourLuts.ByName(key.Lut));
     }
@@ -121,7 +121,7 @@ public class ImageSeriesManagerTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = Register(unit.id!.Value);
-        ImageSeriesManager.SaveAnnotations(id, 0, new[] { KeyRow(id, null) });
+        ImageSeriesManager.SetKeyImage(id, 0, KeyRow(id, null));
         using (var c = db.Open())
             Db.Execute(c, "ALTER TABLE ImageAnnotations DROP COLUMN Lut");
         using (var c = db.Open())
@@ -282,14 +282,13 @@ public class ImageSeriesManagerTests
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
         var id = Register(unit.id!.Value);
-        ImageSeriesManager.SaveAnnotations(id, 3, new[]
-        {
-            new SavedAnnotation(0, "", id, 3, "Ellipse", "{\"p\":[1,2,3,4]}", "Water", 40, 400, false),
-            new SavedAnnotation(0, "", id, 3, "KeyImage", "{}", "", 0, 100, true),
-        });
+        ImageSeriesManager.SaveAnnotations(id, 3, new[] { new SavedAnnotation(0, "", id, 3, "Ellipse", "{\"p\":[1,2,3,4]}", "Water", 40, 400, false) });
+        ImageSeriesManager.SetKeyImage(id, 3, new SavedAnnotation(0, "", id, 3, "KeyImage", "{}", "", 0, 100, true));
         ImageSeriesManager.SaveAnnotations(id, 5, new[] { new SavedAnnotation(0, "", id, 5, "Distance", "{}", "", null, null, false) });
-        // Saving slice 3 again replaces only slice 3.
+        // Saving slice 3 again replaces only slice 3's measurements; its key image stays until it is cleared.
         ImageSeriesManager.SaveAnnotations(id, 3, new[] { new SavedAnnotation(0, "", id, 3, "Ellipse", "{\"p\":[1,2,3,5]}", "Water", 40, 400, false) });
+        Assert.Single(ImageSeriesManager.Annotations(id), a => a.SliceIndex == 3 && a.IsKeyImage);
+        ImageSeriesManager.SetKeyImage(id, 3, null);
 
         var all = ImageSeriesManager.Annotations(id);
         Assert.Equal(2, all.Count);

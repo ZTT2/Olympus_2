@@ -19,7 +19,7 @@ namespace Olympus_2.Models.Imaging;
 /// caller can show a client another site's images. Files are written by <c>SeriesSaver</c>; this class only
 /// registers and deletes them.
 /// </summary>
-public static class ImageSeriesManager
+public static partial class ImageSeriesManager
 {
     public const string Entity = "ImageSeries";
     public const string SignedLinkMessage = "This test is signed. Enter an amendment reason to change its images.";
@@ -520,62 +520,5 @@ public static class ImageSeriesManager
         Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE TestSessionID = $s", ("$s", sessionId));
         foreach (var id in ids)
             AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Changed, "TestSession", label, null, now);
-    }
-
-    /// <summary>
-    /// Replaces the saved annotations of one slice. Measurements are working notes and aren't audited; adding or
-    /// removing a key image is, because key images go into test reports.
-    /// </summary>
-    public static void SaveAnnotations(int seriesId, int sliceIndex, IReadOnlyList<SavedAnnotation> annotations)
-    {
-        ClientAccess.EnsureCanEdit();
-        using var c = Db.Open();
-        Existing(c, seriesId);
-        var hadKey = Db.ScalarLong(c, "SELECT COUNT(*) FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i AND IsKeyImage = 1",
-            ("$s", seriesId), ("$i", sliceIndex)) > 0;
-        var hasKey = annotations.Any(a => a.IsKeyImage);
-        // Key images print in the test report, so a signed test's key images stay as signed (Show in report needs a reason).
-        if (hadKey != hasKey && IsLinkedToSignedSession(c, seriesId)) throw new InvalidOperationException(SignedKeyImageMessage);
-        var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
-        Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $s AND SliceIndex = $i", ("$s", seriesId), ("$i", sliceIndex));
-        foreach (var a in annotations)
-            Db.Execute(tx, """
-                           INSERT INTO ImageAnnotations (Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth,
-                               IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt)
-                           VALUES ($uid, $s, $i, $k, $g, $l, $wc, $ww, $key, $show, $lut, $by, $now)
-                           """,
-                ("$uid", string.IsNullOrEmpty(a.Uid) ? Guid.NewGuid().ToString("N") : a.Uid), ("$s", seriesId), ("$i", sliceIndex),
-                ("$k", a.Kind), ("$g", a.GeometryJson), ("$l", a.Label ?? string.Empty), ("$wc", a.WindowCentre), ("$ww", a.WindowWidth),
-                ("$key", a.IsKeyImage), ("$show", a.ShowInReport),
-                ("$lut", string.IsNullOrEmpty(a.Lut) || a.Lut == ColourLuts.Grey.Name ? null : a.Lut), ("$by", AuditTrail.CurrentUserName), ("$now", now));
-        if (hadKey != hasKey)
-            AuditTrail.Record(tx, Entity, IdText(seriesId), AuditTrail.Changed, "KeyImage",
-                hadKey ? $"Slice {sliceIndex + 1}" : null, hasKey ? $"Slice {sliceIndex + 1}" : null, now);
-        tx.Commit();
-    }
-    /// <summary>
-    /// Ticks or clears <i>Show in report</i> on a key image. Key images change test reports, so this is audited, and on a
-    /// series linked to a signed test it needs <paramref name="amendmentReason"/> (recorded as an amendment).
-    /// </summary>
-    public static void SetShowInReport(int annotationId, bool show, string? amendmentReason)
-    {
-        ClientAccess.EnsureCanEdit();
-        using var c = Db.Open();
-        var row = Db.Query(c, "SELECT ImageSeriesID, SliceIndex, ShowInReport FROM ImageAnnotations WHERE ID = $id AND IsKeyImage = 1",
-                r => (SeriesId: r.GetInt32(0), Slice: r.GetInt32(1), Show: r.Bool(2) ?? false), ("$id", annotationId)).FirstOrDefault();
-        if (row.SeriesId == 0) throw new InvalidOperationException("That key image no longer exists.");
-        if (row.Show == show) return;
-        var series = Existing(c, row.SeriesId);
-        var signed = IsSignedSession(c, series.TestSessionId);
-        if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
-        var now = DateTime.UtcNow;
-        using var tx = c.BeginTransaction();
-        Db.Execute(tx, "UPDATE ImageAnnotations SET ShowInReport = $show WHERE ID = $id", ("$show", show), ("$id", annotationId));
-        var key = IdText(row.SeriesId);
-        if (signed) AuditTrail.Record(tx, Entity, key, AuditTrail.Amended, "Images", null, amendmentReason!.Trim(), now);
-        AuditTrail.Record(tx, Entity, key, AuditTrail.Changed, "ShowInReport", $"Slice {row.Slice + 1}: {(row.Show ? "Yes" : "No")}",
-            show ? "Yes" : "No", now);
-        tx.Commit();
     }
 }
