@@ -12,6 +12,10 @@ public enum ProtocolFamily
     PediatricHead,
     PediatricAbdomen,
     HighResolutionChest,
+    /// <summary>MRI at a field strength below 3 T (the ACR MRI limits differ at 3 T).</summary>
+    MrBelowThreeTesla,
+    /// <summary>MRI at 3 T.</summary>
+    MrThreeTesla,
 }
 
 /// <summary>
@@ -80,6 +84,9 @@ public sealed record CriteriaTable
     /// <summary>The documents the numbers come from.</summary>
     public required string Source { get; init; }
 
+    /// <summary>The DICOM modality the table judges ("CT" unless the JSON says otherwise).</summary>
+    public string Modality { get; init; } = "CT";
+
     /// <summary>The limits.</summary>
     public required IReadOnlyList<CriteriaLimit> Limits { get; init; }
 
@@ -146,6 +153,13 @@ public static class CriteriaTables
 
     /// <summary>Every embedded table, newest edition first.</summary>
     public static IReadOnlyList<CriteriaTable> All => Loaded.Value;
+
+    /// <summary>The ACR MRI table (large phantom, 2005 guidance) at its version.</summary>
+    public const string AcrMri2005 = "acr-mri-2005@1";
+
+    /// <summary>The tables of <paramref name="modality"/> ("CT", "MR"), newest edition first.</summary>
+    public static IReadOnlyList<CriteriaTable> ForModality(string modality) =>
+        All.Where(t => string.Equals(t.Modality, modality, StringComparison.OrdinalIgnoreCase)).ToList();
 
     /// <summary>The table with <paramref name="keyAtVersion"/>.</summary>
     /// <exception cref="KeyNotFoundException">No such table.</exception>

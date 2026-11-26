@@ -124,12 +124,5 @@ public static class PhantomAnalysisLines
         v.ToString(unit == "HU" ? "+0.0;−0.0;0.0" : "+0.0#;−0.0#;0.0", CultureInfo.CurrentCulture) + (unit.Length > 0 ? " " + unit : string.Empty);
 
     /// <summary>The protocol family a series' description or body part suggests (Adult Abdomen when it names none).</summary>
-    public static ProtocolFamilyChoice GuessFamily(string? text)
-    {
-        string t = (text ?? string.Empty).ToLowerInvariant();
-        bool ped = t.Contains("ped", StringComparison.Ordinal) || t.Contains("child", StringComparison.Ordinal);
-        if (t.Contains("chest", StringComparison.Ordinal) || t.Contains("hrct", StringComparison.Ordinal)) return ProtocolFamilyChoice.All[4];
-        if (t.Contains("head", StringComparison.Ordinal) || t.Contains("brain", StringComparison.Ordinal)) return ProtocolFamilyChoice.All[ped ? 2 : 0];
-        return ProtocolFamilyChoice.All[ped ? 3 : 1];
-    }
+    public static ProtocolFamilyChoice GuessFamily(string? text) => ProtocolFamilyChoice.Of(Olympus.PhantomQa.Ct.AcrCt464Analyzer.GuessFamily(text));
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Olympus.Simulation.Criteria;
 
 namespace Olympus.PhantomQa;
 
@@ -75,8 +76,8 @@ public sealed record QaWindow(string Name, double Width, double Level)
     public string Text => string.Create(CultureInfo.CurrentCulture, $"{Width:0} / {Level:0}");
 }
 
-/// <summary>A circular ROI in the patient frame (mm), on its station's slice.</summary>
-public sealed record QaRoi(string Id, string Label, string Station, double ZMm, double XMm, double YMm, double RadiusMm);
+/// <summary>A circular ROI in the patient frame (mm), on its station's slice; an ellipse when <paramref name="RadiusYMm"/> is set (x and y semi-axes).</summary>
+public sealed record QaRoi(string Id, string Label, string Station, double ZMm, double XMm, double YMm, double RadiusMm, double? RadiusYMm = null);
 
 /// <summary>
 /// One measured result: its criteria test key, group, label and unit; the measured value; the expected value where one is known (the
@@ -96,8 +97,11 @@ public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictio
     public static PhantomAnalysisSettings For(string roiPresetId) => new(roiPresetId, new Dictionary<string, int>());
 }
 
-/// <summary>An analysis: the fit, the ROIs and the results.</summary>
-public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> Rois, IReadOnlyList<QaMetric> Metrics);
+/// <summary>An analysis: the fit, the ROIs and the results; <see cref="Windows"/> replaces the analyzer's windows when the image sets them (MRI signal has no fixed scale).</summary>
+public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> Rois, IReadOnlyList<QaMetric> Metrics)
+{
+    public IReadOnlyList<QaWindow> Windows { get; init; } = [];
+}
 
 /// <summary>Thrown when an analyzer cannot measure the inputs; the message is for the user.</summary>
 public sealed class PhantomAnalysisException(string message) : Exception(message);
@@ -117,6 +121,15 @@ public interface IPhantomAnalyzer
     IReadOnlyList<QaRoiPreset> RoiPresets { get; }
     IReadOnlyList<QaWindow> Windows { get; }
 
+    /// <summary>The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength).</summary>
+    IReadOnlyList<ProtocolFamily> Families { get; }
+
+    /// <summary>The family a series most likely belongs to (from its description, body part or field strength).</summary>
+    ProtocolFamily GuessFamily(QaSeries series);
+
+    /// <summary>An optional input of <paramref name="role"/> the analysis can use (e.g. the MRI localizer); the viewer finds it in the same study.</summary>
+    bool Wants(string role) => Inputs.Skip(1).Any(r => r.Id == role);
+
     /// <summary>Null when <paramref name="series"/> can be the analyzer's first input; otherwise why not, for the user.</summary>
     string? CanAnalyse(QaSeries series);
 
@@ -128,7 +141,7 @@ public interface IPhantomAnalyzer
 /// <summary>The analyzers the app offers.</summary>
 public static class PhantomAnalyzers
 {
-    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer()];
+    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Mr.AcrMriLargeAnalyzer()];
 
     /// <summary>The analyzers that accept <paramref name="series"/> as their first input.</summary>
     public static IReadOnlyList<IPhantomAnalyzer> For(QaSeries series) =>

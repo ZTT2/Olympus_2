@@ -1,4 +1,5 @@
 using System.Globalization;
+using Olympus.Simulation.Criteria;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.BuiltIns;
 using Olympus.Simulation.Physics.Ct;
@@ -33,6 +34,22 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
     ];
 
     public IReadOnlyList<QaWindow> Windows { get; } = AcrWindows.All.Select(ToWindow).ToList();
+
+    public IReadOnlyList<ProtocolFamily> Families { get; } =
+        [ProtocolFamily.AdultHead, ProtocolFamily.AdultAbdomen, ProtocolFamily.PediatricHead, ProtocolFamily.PediatricAbdomen, ProtocolFamily.HighResolutionChest];
+
+    public ProtocolFamily GuessFamily(QaSeries series) => GuessFamily(series.Attributes.GetValueOrDefault(QaAttributes.SeriesDescription));
+
+    /// <summary>The protocol family a description names ("ACR Ped Head" → Pediatric Head); Adult Abdomen when it names none.</summary>
+    public static ProtocolFamily GuessFamily(string? text)
+    {
+        string t = (text ?? string.Empty).ToLowerInvariant();
+        bool ped = t.Contains("ped", StringComparison.Ordinal) || t.Contains("child", StringComparison.Ordinal);
+        if (t.Contains("chest", StringComparison.Ordinal) || t.Contains("hrct", StringComparison.Ordinal)) return ProtocolFamily.HighResolutionChest;
+        if (t.Contains("head", StringComparison.Ordinal) || t.Contains("brain", StringComparison.Ordinal))
+            return ped ? ProtocolFamily.PediatricHead : ProtocolFamily.AdultHead;
+        return ped ? ProtocolFamily.PediatricAbdomen : ProtocolFamily.AdultAbdomen;
+    }
 
     public string? CanAnalyse(QaSeries series) =>
         !string.Equals(series.Modality, Modality, StringComparison.OrdinalIgnoreCase) ? "Phantom analysis of the ACR CT phantom needs a CT series."

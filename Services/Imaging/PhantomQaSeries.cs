@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Olympus.PhantomQa;
 using Olympus_2.Models.Imaging;
@@ -32,16 +33,18 @@ public static class PhantomQaSeries
             var (header, frame) = series.FrameAt(i);
             return DicomPixelLoader.Load(header, frame);
         };
-        var slices = new List<QaSlice>(series.FrameCount);
+        var read = new List<(QaSlice Slice, double? Echo)>(series.FrameCount);
         for (int i = 0; i < series.FrameCount; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var f = frameAt(i);
-            if (f.IsColour || f.Position is not { Length: >= 3 } position || f.Orientation is not { Length: >= 6 } orientation
-                || f.RowSpacingMm is not { } rowSpacing || f.ColumnSpacingMm is not { } columnSpacing)
-                continue;
-            slices.Add(new QaSlice(f.Values, f.Height, f.Width, rowSpacing, columnSpacing, position, orientation, i));
+            if (f.IsColour || Geometry(series, i) is not { } g) continue;
+            read.Add((new QaSlice(f.Values, f.Height, f.Width, g.RowSpacingMm, g.ColumnSpacingMm, g.Position, g.Orientation, i), g.EchoTimeMs));
         }
+        // a multi-echo series (the ACR T2 series, TE 20 and 80) holds every position once per echo: keep the last echo, as the
+        // ACR guidance measures the T2 series on its second echo
+        double? echo = read.Select(r => r.Echo).Where(e => e is not null).Distinct().Count() > 1 ? read.Max(r => r.Echo) : read.Select(r => r.Echo).FirstOrDefault(e => e is not null);
+        var slices = read.Where(r => r.Echo is null || r.Echo == echo || read.All(x => x.Echo is null)).Select(r => r.Slice).ToList();
         var attributes = new Dictionary<string, string>();
         var first = series.FrameCount > 0 ? series.FrameAt(0).Header : null;
         if (first?.Image?.Technique is { } technique)
@@ -50,6 +53,34 @@ public static class PhantomQaSeries
         if (first?.Image?.SliceThicknessMm is { } thickness)
             attributes[QaAttributes.SliceThicknessMm] = thickness.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (series.Description is { Length: > 0 } description) attributes[QaAttributes.SeriesDescription] = description;
+        if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
+            attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return new QaSeries(series.Modality, first?.Image is null ? string.Empty : series.Modality == "CT" ? "HU" : string.Empty, slices, attributes);
+    }
+
+    /// <summary>
+    /// The geometry of viewer index <paramref name="index"/>: the file's own position, orientation and spacing, or, for an enhanced
+    /// multi-frame object, that frame's functional groups (<see cref="EnhancedGeometry"/>). Null when the frame has none.
+    /// </summary>
+    public static FrameGeometry? Geometry(ImportedSeries series, int index)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        var (header, frame) = series.FrameAt(index);
+        // a file-level geometry describes a single-frame image; an enhanced object (one frame or many) keeps it per frame
+        if (header.FrameCount <= 1 && header.Image is { Position: { Length: >= 3 } p, Orientation: { Length: >= 6 } o, RowSpacingMm: { } rs, ColumnSpacingMm: { } cs })
+            return new FrameGeometry(p, o, rs, cs, null);
+        // a classic multi-frame object has no functional groups: fall back to its file-level geometry
+        return EnhancedGeometry.Of(header, frame)
+            ?? (header.Image is { Position: { Length: >= 3 } fp, Orientation: { Length: >= 6 } fo, RowSpacingMm: { } frs, ColumnSpacingMm: { } fcs }
+                ? new FrameGeometry(fp, fo, frs, fcs, null) : null);
+    }
+
+    /// <summary>True when <paramref name="series"/> is a single sagittal image or a few (a localizer): rows along y and columns along z.</summary>
+    public static bool IsSagittalLocalizer(ImportedSeries series)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        if (series.FrameCount is < 1 or > 3) return false;
+        // any of its images (a three-plane localizer holds an axial and a coronal one too): row direction ≈ ±y, column direction ≈ ±z
+        return Enumerable.Range(0, series.FrameCount).Any(i => Geometry(series, i) is { Orientation: var o } && Math.Abs(o[1]) > 0.9 && Math.Abs(o[5]) > 0.9);
     }
 }
