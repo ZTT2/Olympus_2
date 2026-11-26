@@ -90,6 +90,40 @@ public sealed class TestInstrument
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
+    /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
+    public TestInstrument Clone()
+    {
+        var copy = new TestInstrument();
+        copy.CopyFrom(this);
+        return copy;
+    }
+
+    /// <summary>Copies every property of <paramref name="other"/> into this instrument.</summary>
+    public void CopyFrom(TestInstrument other)
+    {
+        Id = other.Id;
+        Name = other.Name;
+        Category = other.Category;
+        Make = other.Make;
+        Model = other.Model;
+        SerialNumber = other.SerialNumber;
+        CalibrationDate = other.CalibrationDate;
+        CalibrationDue = other.CalibrationDue;
+        CalibratedBy = other.CalibratedBy;
+        CertificateNumber = other.CertificateNumber;
+        Notes = other.Notes;
+        IsRetired = other.IsRetired;
+        Nuclide = other.Nuclide;
+        Activity = other.Activity;
+        ActivityUnit = other.ActivityUnit;
+        ActivityReferenceDate = other.ActivityReferenceDate;
+        ActivityReferenceTime = other.ActivityReferenceTime;
+        MaxReading = other.MaxReading;
+        ReadingUnit = other.ReadingUnit;
+        CreatedDate = other.CreatedDate;
+        ModifiedDate = other.ModifiedDate;
+    }
+
     private static CultureInfo C => CultureInfo.CurrentCulture;
 
     public string MakeModel => string.Join(" ", new[] { Make, Model }.Where(x => !string.IsNullOrWhiteSpace(x)));

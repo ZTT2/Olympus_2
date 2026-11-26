@@ -50,6 +50,9 @@ public partial class TaskEditorViewModel : PageViewModel
     private static User CurrentUser => GlobalConfig.currentUser ?? new User();
 
     private readonly CalendarTask _task;
+
+    /// <summary>The task in the list or on the board when editing one; <see cref="_task"/> is a copy of it, written back after the save succeeded.</summary>
+    private readonly CalendarTask? _live;
     private readonly DialogManager _dialogManager;
     private readonly List<int> _removedAttachmentIds = new();
     private bool _adjustingEnd;
@@ -201,12 +204,13 @@ public partial class TaskEditorViewModel : PageViewModel
         CanChangeAssignee = currentUser.IsAdministrator;
 
         var baseDay = defaultDay.Date;
-        _task = task ?? draft ?? new CalendarTask
+        _live = task;
+        _task = task is null ? draft ?? new CalendarTask
         {
             StartAt = baseDay.AddHours(9),
             EndAt = baseDay.AddHours(10),
             AssignedUserId = currentUser.UserId ?? 0,
-        };
+        } : new CalendarTask(task);
         if (!_task.IsScheduled)
         {
             // A task with no date holds no dates worth showing: the When fields start at the default hour, ready
@@ -502,6 +506,9 @@ public partial class TaskEditorViewModel : PageViewModel
             () => SavedTaskId = CalendarTaskRepository.SaveTask(_task, addedAttachments, _removedAttachmentIds, CurrentUser),
             "Could not save the task.");
         if (ErrorMessage is not null) return;
+
+        // The task is saved: the one in the list now shows it, whatever happens to the card move below.
+        _live?.CopyFrom(_task);
 
         if (!IsNew && SelectedColumn is { } column && column.Id != columnBefore)
         {

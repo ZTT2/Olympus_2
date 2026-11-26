@@ -31,4 +31,37 @@ public class Units
 
     /// <summary>The date the unit was made (date part only); null when not known. Formulas read it as {unit.manufactureDate}.</summary>
     public System.DateTime? ManufactureDate { get; set; }
+
+    /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
+    public Units Clone()
+    {
+        var copy = new Units();
+        copy.CopyFrom(this);
+        return copy;
+    }
+
+    /// <summary>Copies every property of <paramref name="other"/> into this unit.</summary>
+    public void CopyFrom(Units other)
+    {
+        id = other.id;
+        SiteID = other.SiteID;
+        Modality = other.Modality;
+        Make = other.Make;
+        Model = other.Model;
+        SerialNumber = other.SerialNumber;
+        ModelNumber = other.ModelNumber;
+        LocalID = other.LocalID;
+        Department = other.Department;
+        PhotoPath = other.PhotoPath;
+        LastTested = other.LastTested;
+        CurrentStatus = other.CurrentStatus;
+        Notes = other.Notes;
+        SubfacilityName = other.SubfacilityName;
+        FacilityName = other.FacilityName;
+        Owner = other.Owner;
+        Room = other.Room;
+        ReferenceModelID = other.ReferenceModelID;
+        TestIntervalMonths = other.TestIntervalMonths;
+        ManufactureDate = other.ManufactureDate;
+    }
 }

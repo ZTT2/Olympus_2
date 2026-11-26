@@ -15,6 +15,48 @@ public partial class CalendarTask : ObservableObject
     /// <summary>UI state only: highlighted in the dashboard agenda. Not stored.</summary>
     [ObservableProperty] private bool _isSelected;
 
+    public CalendarTask()
+    {
+    }
+
+    /// <summary>A copy of <paramref name="other"/>'s data (not its UI state <see cref="IsSelected"/>): a task editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
+    public CalendarTask(CalendarTask other) => CopyFrom(other);
+
+    /// <summary>Copies every stored or read-with-the-task property of <paramref name="other"/> into this task; <see cref="IsSelected"/> is UI state and stays.</summary>
+    public void CopyFrom(CalendarTask other)
+    {
+        Id = other.Id;
+        Name = other.Name;
+        Description = other.Description;
+        StartAt = other.StartAt;
+        EndAt = other.EndAt;
+        Notes = other.Notes;
+        AssignedUserId = other.AssignedUserId;
+        AssignedUserName = other.AssignedUserName;
+        CreatedByUserId = other.CreatedByUserId;
+        IsCompleted = other.IsCompleted;
+        CompletedAt = other.CompletedAt;
+        IsApproved = other.IsApproved;
+        ApprovedByUserId = other.ApprovedByUserId;
+        ApprovedAt = other.ApprovedAt;
+        BoardId = other.BoardId;
+        ColumnId = other.ColumnId;
+        CardOrder = other.CardOrder;
+        IsScheduled = other.IsScheduled;
+        UnitId = other.UnitId;
+        SiteId = other.SiteId;
+        FollowUpId = other.FollowUpId;
+        BoardName = other.BoardName;
+        ColumnName = other.ColumnName;
+        ColumnType = other.ColumnType;
+        ArchiveAfterDays = other.ArchiveAfterDays;
+        UnitSerialNumber = other.UnitSerialNumber;
+        UnitModality = other.UnitModality;
+        SiteName = other.SiteName;
+        FollowUpName = other.FollowUpName;
+        FollowUpSeverity = other.FollowUpSeverity;
+    }
+
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }

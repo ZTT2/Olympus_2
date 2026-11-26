@@ -427,7 +427,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
             maxReading = m;
         }
 
-        var instrument = _existing ?? new TestInstrument();
+        // Work on a copy: the instrument in the list changes only after the save succeeded.
+        var instrument = _existing?.Clone() ?? new TestInstrument();
         instrument.Name = Name.Trim();
         instrument.Category = Clean(Category);
         instrument.Make = Clean(Make);
@@ -449,7 +450,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         ValidationMessage = Attempt(() => InstrumentManager.Save(instrument), "Could not save the instrument.");
         if (ValidationMessage is not null) return;
 
-        Result = instrument;
+        _existing?.CopyFrom(instrument);
+        Result = _existing ?? instrument;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

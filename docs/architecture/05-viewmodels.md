@@ -125,15 +125,15 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
-| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 186 |
+| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 209 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
 | [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
 | [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 567 |
-| [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 537 |
+| [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 544 |
 | [TestEntryViewModel.cs](#testentryviewmodelcs) | 266 |
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
-| [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 466 |
+| [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 469 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
 | [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1058 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
@@ -144,7 +144,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
 | [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 204 |
 | [UnitDesignsViewModel.cs](#unitdesignsviewmodelcs) | 144 |
-| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 391 |
+| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 393 |
 | [UnitImagesViewModel.cs](#unitimagesviewmodelcs) | 355 |
 | [UnitReportEditorViewModel.cs](#unitreporteditorviewmodelcs) | 121 |
 | [UnitReportsViewModel.cs](#unitreportsviewmodelcs) | 163 |
@@ -2369,7 +2369,7 @@ Display record for one card of the shared site picker, plus the chip-kind enum.
 
 ### SiteEditorViewModel.cs
 
-`ViewModels/SiteEditorViewModel.cs` · 186 lines
+`ViewModels/SiteEditorViewModel.cs` · 209 lines
 
 The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel.AddNewSite` / `EditSelectedSite`, which pass the live selected `Sites` object for an edit). Validates the required fields, mutates the `Sites` object, saves the photo as a PNG in the sites asset folder and writes through `EquipmentManager.AddSite` / `EditSite` (which check edit access and audit). Also declares `SiteValidation`.
 
@@ -2379,7 +2379,7 @@ The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel
 | Header properties | get | string / icon | `IsNew`, `IsEditing`, `DialogTitle`, `DialogDescription`, `SaveText`, `SaveIcon`, `StateOptions`, `isPhoto`, `HasValidationMessage`. |
 | State properties | - | - | `Name`, `Al1`, `Al2`, `City`, `State`, `Zip`, `Shortcode`, `FacilityName`, `Owner`, `Photo`, `ValidationMessage` and per-field `<Field>Error` strings. |
 | `On<Field>Changed` hooks (FacilityName, Name, Al1, City, State, Zip, Shortcode) | `value` | void | Clear that field's error message. |
-| `Save` (command) | - | void | Clears field errors; `SiteValidation.MissingFields` -> footer message plus per-field "Required: ..." messages and return. Otherwise writes trimmed values onto the existing (or a new) `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` named "<name>_<state>" (keeps the old path if saving fails); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message, on success closes with Success. |
+| `Save` (command) | - | void | Clears field errors; `SiteValidation.MissingFields` -> footer message plus per-field "Required: ..." messages and return. Otherwise writes trimmed values onto a clone of the existing site (`Sites.Clone`) or a new `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` as `<name>_<state>_<8 hex>` (a photo that cannot be saved stops the save); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message and deletes the new photo file, leaving the site in the list unchanged; on success copies the clone back into the listed site (`CopyFrom`), removes the replaced photo file unless another site shows it, and closes with Success. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets `Photo` and marks the photo as changed. |
 | `SiteValidation.MissingFields` (internal static) | `facility`, `name`, `address1`, `city`, `state`, `zip`, `shortcode` (string?) | string? | "Required: a, b, ..." listing blank required fields, else null (matches NOT NULL columns). |
@@ -2477,7 +2477,7 @@ The read-only "View Suite" dialog: shows the resolved test suite (suite version 
 
 ### TaskEditorViewModel.cs
 
-`ViewModels/TaskEditorViewModel.cs` · 537 lines
+`ViewModels/TaskEditorViewModel.cs` · 544 lines
 
 Create/edit dialog for a calendar task (used by the Dashboard calendar, the Boards page and a unit's task list): name, description, notes, all-day or timed dates, undated tasks, assignee, board column, site/unit/follow-up links, image attachments (stored as blobs) and, for existing tasks, an audit history. Saving goes through `CalendarTaskRepository.SaveTask` (checks edit access and assignee) and, for a changed column of an existing task, `MoveTask`. Also declares `TimeOption`, `BoardColumnChoice` and `LinkChoice` records.
 
@@ -2503,7 +2503,7 @@ Create/edit dialog for a calendar task (used by the Dashboard calendar, the Boar
 | `ShiftEnd` | old/new date and time | void | Guarded by `_adjustingEnd`; all-day/untimed: keeps the day count; timed: keeps the duration (default 1 h when the old end was not after the start), adding the new end time to the options. |
 | `AddImage` (async command) | `topLevel` (TopLevel?) | Task | Multi-select image picker; skips files over 10 MB or unreadable (IO/permission errors), reads bytes, sets content type from the extension, loads the thumbnail and adds the attachment; `ErrorMessage` lists skipped files. |
 | `RemoveAttachment` (command) | `attachment` (TaskAttachment?) | void | Removes it from the list and remembers saved ones (Id != 0) for deletion on Save. |
-| `Save` (command) | - | void | Validates name, assignee, `CanSave` and dates (end after start; all-day last day not before first); writes the fields onto `_task` (unit link replaces site link; follow-up only with a unit); refuses a column move that `BoardRules.PlanMove` forbids; saves via `Attempt(CalendarTaskRepository.SaveTask(...))` with new attachments (Id == 0; `SaveTask` gives them their ids once committed, so pressing Save again after a failed card move does not add them twice) and removed ids; for an existing task with a changed column calls `MoveTask(taskId, columnId, -1, user)` (reports "saved, but card not moved" on failure/refusal and stays open); records `SavedStartAt` and closes with success. |
+| `Save` (command) | - | void | Validates name, assignee, `CanSave` and dates (end after start; all-day last day not before first); writes the fields onto `_task` (a copy of the edited task, `new CalendarTask(task)`) (unit link replaces site link; follow-up only with a unit); refuses a column move that `BoardRules.PlanMove` forbids; saves via `Attempt(CalendarTaskRepository.SaveTask(...))` with new attachments (Id == 0; `SaveTask` gives them their ids once committed, so pressing Save again after a failed card move does not add them twice) and removed ids; as soon as it succeeds copies `_task` back into the listed task (`CopyFrom`), so a refused or failed save, or Cancel, leaves the listed task unchanged; for an existing task with a changed column calls `MoveTask(taskId, columnId, -1, user)` (reports "saved, but card not moved" on failure/refusal and stays open); records `SavedStartAt` and closes with success. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `NullIfBlank`, `ContentTypeFor` (static) | string | string? / string | Trim-or-null; image MIME type by extension (default octet-stream). |
 
@@ -2531,7 +2531,7 @@ One test card of the testing dialog: its inputs, evaluation, previous value and 
 
 ### TestEquipmentViewModels.cs
 
-`ViewModels/TestEquipmentViewModels.cs` · 466 lines
+`ViewModels/TestEquipmentViewModels.cs` · 469 lines
 
 Two view models for test instruments (meters, chambers, phantoms, check sources). `TestEquipmentViewModel` is the Test Equipment page (physicist applications): a grouped grid by category with a text filter, a detail pane, retire/delete and an editor dialog. `InstrumentEditorViewModel` is the add/edit dialog (also opened as the check-source dialog from a shielding verification). Data via `InstrumentManager` (GetInstruments, Save, UsageCount, Delete); the page loads through `Loading.Run`.
 
@@ -2558,7 +2558,7 @@ Two view models for test instruments (meters, chambers, phantoms, check sources)
 | `ActivityTodayDisplay` | get | string | Guidance text or "Activity today: x unit (y MBq)" using the instrument's decay-corrected activity for `Today`. |
 | `OnNameChanged`, `OnActivityTextChanged`, `OnMaxReadingTextChanged` | `value` | void | Clear the field's error. |
 | `OnCalibrationDateChanged` | `value` (DateTime?) | void | Fills an empty due date with the calibration date plus one year. |
-| `Save` (command) | - | void | Requires a name; for check sources parses activity (> 0, optional); for meters the maximum reading (> 0, optional); writes all fields onto the instrument (nuclide/reference only for check sources); `Attempt(InstrumentManager.Save)`; sets `Result` and closes with success. |
+| `Save` (command) | - | void | Requires a name; for check sources parses activity (> 0, optional); for meters the maximum reading (> 0, optional); writes all fields onto a clone of the instrument (`TestInstrument.Clone`; nuclide/reference only for check sources); `Attempt(InstrumentManager.Save)`; on success copies the clone back into the listed instrument (`CopyFrom`), sets `Result` and closes with success; a refused or failed save, or Cancel, leaves the listed instrument unchanged. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `Clean`, `NumberText`, `TryParseNumber` (internal static) | string? / double? | string? / string / bool | Trim-or-null; "0.######" text; parse in current culture then invariant. |
 
@@ -2819,7 +2819,7 @@ The selected unit's Shielding Designs tab on the Client Report Viewer: a read-on
 
 ### UnitEditorViewModel.cs
 
-`ViewModels/UnitEditorViewModel.cs` · 391 lines
+`ViewModels/UnitEditorViewModel.cs` · 393 lines
 
 Dialog view model to add a unit to a site or edit one. Make and model are chosen from the reference unit models (filtered by modality group and unit type) so every unit is linked to a known model; an older unit whose make/model are not a reference model is kept as an "unlinked legacy" until changed. Also owns the test-interval override (standard interval of the modality, unit-only intervals, or a custom months value) and the unit photo (saved as PNG under the units asset folder). Reads reference models and test intervals through `Loading.Run`; writes through `EquipmentManager.AddUnit` / `EditUnit` (table Units). Also declares `UnitValidation`.
 
@@ -2844,7 +2844,7 @@ Dialog view model to add a unit to a site or edit one. Make and model are chosen
 | `OnModelChanged` | `value` | void | Clears error; normalises spelling to the option's |
 | `OnSerialNumberChanged` / `OnCustomIntervalMonthsChanged` | `value` | void | Clear their field error |
 | `Hints` | - | void | Raises `ReferenceHint`/`ShowReferenceHint` |
-| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields (per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto the existing (or new) `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` or `EditUnit` (each returns false for another unit's serial; the same "A unit with serial number X already exists." message) through `Attempt`; on failure restores `PhotoPath` and deletes the new photo; on success removes the replaced photo file unless another unit shows it, sets `Result` and closes with Success |
+| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields (per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto a clone of the existing unit (`Units.Clone`) or a new `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` or `EditUnit` (each returns false for another unit's serial; the same "A unit with serial number X already exists." message) through `Attempt`; on failure deletes the new photo and leaves the listed unit unchanged; on success copies the clone back into the listed unit (`CopyFrom`), removes the replaced photo file unless another unit shows it, sets `Result` (the listed unit) and closes with Success |
 | `Result` | - | `Units?` | The saved unit |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
 | `LoadImage` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Picks an image file and sets it as the photo |

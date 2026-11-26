@@ -14,7 +14,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Add Site / Edit Site dialog: <c>site</c> null adds a site, otherwise that site is edited in place. Both cases
+/// The Add Site / Edit Site dialog: <c>site</c> null adds a site, otherwise that site is edited on a copy that is written back only after the save succeeded. Both cases
 /// check the same required fields; an edit also keeps the site's current test status and replaces its photo only when
 /// a new one was chosen.
 /// </summary>
@@ -115,7 +115,8 @@ public partial class SiteEditorViewModel : ViewModelBase
             return;
         }
 
-        var site = _existing ?? new Sites();
+        // Work on a copy: the site in the list changes only after the save succeeded.
+        var site = _existing?.Clone() ?? new Sites();
         site.Name = Name?.Trim();
         site.AddressLine1 = Al1?.Trim();
         site.AddressLine2 = string.IsNullOrWhiteSpace(Al2) ? null : Al2.Trim();
@@ -138,7 +139,6 @@ public partial class SiteEditorViewModel : ViewModelBase
                 "Could not save the site photo.");
             if (photoFailure is not null)
             {
-                site.PhotoPath = previousPhoto;
                 ValidationMessage = photoFailure;
                 return;
             }
@@ -152,10 +152,11 @@ public partial class SiteEditorViewModel : ViewModelBase
         if (duplicate) ValidationMessage = NameError = $"A site named {site.Name} already exists.";
         if (ValidationMessage is not null)
         {
-            site.PhotoPath = previousPhoto;
             ImageService.DeleteStored(newPhoto);
             return;
         }
+
+        _existing?.CopyFrom(site);
 
         // The replaced photo's file goes, unless another site still shows it.
         if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto

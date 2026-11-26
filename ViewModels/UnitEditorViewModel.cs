@@ -298,7 +298,8 @@ public partial class UnitEditorViewModel : ViewModelBase
             interval = custom;
         }
 
-        var unit = _existing ?? new Units { SiteID = _site.SiteID };
+        // Work on a copy: the unit in the list changes only after the save succeeded.
+        var unit = _existing?.Clone() ?? new Units { SiteID = _site.SiteID };
         unit.Modality = Modality;
         unit.Make = reference?.Make?.Trim() ?? Make?.Trim();
         unit.Model = reference?.Model?.Trim() ?? Model?.Trim();
@@ -340,17 +341,18 @@ public partial class UnitEditorViewModel : ViewModelBase
         if (duplicate) ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
         if (ValidationMessage is not null)
         {
-            unit.PhotoPath = previousPhoto;
             ImageService.DeleteStored(newPhoto);
             return;
         }
+
+        _existing?.CopyFrom(unit);
 
         // The replaced photo's file goes, unless another unit still shows it.
         if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto
             && !EquipmentManager.GetUnits().Any(u => u.id != unit.id && u.PhotoPath == previousPhoto))
             ImageService.DeleteStored(previousPhoto);
 
-        Result = unit;
+        Result = _existing ?? unit;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

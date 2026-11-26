@@ -25,7 +25,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 | File | Lines |
 |---|---|
-| [CalendarTask.cs](#calendartaskcs) | 175 |
+| [CalendarTask.cs](#calendartaskcs) | 217 |
 | [CalendarTaskRepository.Boards.cs](#calendartaskrepositoryboardscs) | 253 |
 | [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 633 |
 | [ClientAccess.cs](#clientaccesscs) | 365 |
@@ -55,9 +55,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingManager.LeadEquivalent.cs](#shieldingmanagerleadequivalentcs) | 60 |
 | [ShieldingManager.Revisions.cs](#shieldingmanagerrevisionscs) | 177 |
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
-| [Sites.cs](#sitescs) | 19 |
+| [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
-| [Units.cs](#unitscs) | 34 |
+| [Units.cs](#unitscs) | 66 |
 | [User.cs](#usercs) | 109 |
 | [UserAuthentication.cs](#userauthenticationcs) | 114 |
 | [UserManager.cs](#usermanagercs) | 419 |
@@ -65,13 +65,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ### CalendarTask.cs
 
-`Models/CalendarTask.cs` · 175 lines
+`Models/CalendarTask.cs` · 217 lines
 
 Task model (`CalendarTask`, an `ObservableObject`) and image attachment model (`TaskAttachment`). A task is a card on a task board and, when scheduled, an entry on the dashboard calendar. Most members are plain data columns of the `CalendarTasks` table plus joined display names (board, column, unit, site, follow-up) that are read but never written. The rest are computed display strings and status flags used by the Boards and Dashboard views. `TaskAttachment` holds image bytes read from `CalendarTaskAttachments` and decodes an Avalonia `Bitmap` thumbnail once at load time.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `CalendarTask` (class) | - | - | Observable task/card model. |
+| `CalendarTask` (copy constructor) / `CopyFrom` | `other` (CalendarTask) | - / void | Copies the data properties only (not `IsSelected`, which is UI state). The task editor works on a copy and writes it back with `CopyFrom` as soon as `SaveTask` succeeds (a reflection test covers every property). |
 | `CalendarTask.IsSelected` | - | bool | `[ObservableProperty]` UI-only highlight in the dashboard agenda; not stored. |
 | Stored properties | - | - | `Id`, `Name`, `Description`, `StartAt`, `EndAt`, `Notes`, `AssignedUserId`, `AssignedUserName`, `CreatedByUserId`, `IsCompleted`, `CompletedAt`, `IsApproved`, `ApprovedByUserId`, `ApprovedAt`, `BoardId`, `ColumnId`, `CardOrder` (position in column, smallest first), `IsScheduled` (default true; false = board only, never on the calendar), `UnitId`, `SiteId`, `FollowUpId` (optional links). Plain auto-properties. |
 | Joined read-only properties | - | - | `BoardName`, `ColumnName`, `ColumnType`, `ArchiveAfterDays` (default `TaskBoard.DefaultArchiveAfterDays`), `UnitSerialNumber`, `UnitModality`, `SiteName`, `FollowUpName`, `FollowUpSeverity`: names behind the IDs, filled by the repository's SELECT. |
@@ -803,13 +804,14 @@ Contact people for a site (contact, radiation safety officer, facilities manager
 
 ### Sites.cs
 
-`Models/Sites.cs` · 19 lines
+`Models/Sites.cs` · 41 lines
 
 Plain data class `Sites` (a site): `SiteID`, `Name`, `AddressLine1/2`, `City`, `State`, `ZIP`, `PhotoPath`, `CurrentTestStatus`, `Shortcode`, `FacilityName`, `Owner`. Read and written by `EquipmentManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Sites` (class) | - | - | Auto-properties only; no logic. |
+| `Sites` (class) | - | - | Auto-properties only. |
+| `Sites.Clone` / `CopyFrom` | `other` (Sites) for `CopyFrom` | Sites / void | A new site with every property copied / copies every property of another site into this one. The site editor works on a clone and writes it back with `CopyFrom` after the save succeeded; a test checks by reflection that every public settable property is copied. |
 
 ### SiteVisit.cs
 
@@ -826,13 +828,14 @@ Plans and reports for one visit to a site. `SiteVisit.Plan` queues the site's un
 
 ### Units.cs
 
-`Models/Units.cs` · 34 lines
+`Models/Units.cs` · 66 lines
 
 Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `SubfacilityName`, `FacilityName`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`; `SubfacilityName` and `FacilityName` are not part of its SQL.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Units` (class) | - | - | Auto-properties only; no logic. |
+| `Units` (class) | - | - | Auto-properties only. |
+| `Units.Clone` / `CopyFrom` | `other` (Units) for `CopyFrom` | Units / void | As `Sites.Clone` / `CopyFrom`, for the unit editor (reflection test covers every property). |
 
 ### User.cs
 
@@ -2303,7 +2306,7 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 | [ReportDeliveries.cs](#reportdeliveriescs) | 99 |
 | [SessionMode.cs](#sessionmodecs) | 14 |
 | [TestEvaluator.cs](#testevaluatorcs) | 148 |
-| [TestInstrument.cs](#testinstrumentcs) | 195 |
+| [TestInstrument.cs](#testinstrumentcs) | 229 |
 | [TestIssues.cs](#testissuescs) | 227 |
 | [TestManager.cs](#testmanagercs) | 524 |
 | [TestProtocol.cs](#testprotocolcs) | 292 |
@@ -2390,7 +2393,7 @@ The legacy (protocol-based) test result evaluation, still used by the session ed
 
 ### TestInstrument.cs
 
-`Models/Testing/TestInstrument.cs` · 195 lines
+`Models/Testing/TestInstrument.cs` · 229 lines
 
 A piece of test equipment with calibration (and check-source or meter data), the calibration state logic, and the small records built from it.
 
@@ -2398,6 +2401,7 @@ A piece of test equipment with calibration (and check-source or meter data), the
 |---|---|---|---|
 | `CalibrationState` (enum) | - | - | NotRecorded, Expired, DueSoon (within 30 days), Current. |
 | `TestInstrument` (class) | - | - | Consts `DueSoonDays`, `CheckSourceCategory`, `SurveyMeterCategory`; lists `Categories`, `ReadingCategories`. State properties: `Id`, `Name`, `Category`, `Make`, `Model`, `SerialNumber`, calibration date/due/by/certificate, `Notes`, `IsRetired`, check-source `Nuclide`, `Activity`, `ActivityUnit`, `ActivityReferenceDate`, `ActivityReferenceTime`, meter `MaxReading`, `ReadingUnit`, created/modified dates. |
+| `TestInstrument.Clone` / `CopyFrom` | `other` (TestInstrument) for `CopyFrom` | TestInstrument / void | As `Sites.Clone` / `CopyFrom`, for the instrument editor (reflection test covers every property). |
 | `TestInstrument.ActivityReferenceMoment` | - | DateTime? | Reference date combined with the time of day (null without a date). |
 | `TestInstrument.MakeModel` / `Label` / `CalibrationDateDisplay` / `CalibrationDueDisplay` | - | string | Display helpers (current culture). |
 | `TestInstrument.IsCheckSource` | - | bool | Category equals the check source category. |
