@@ -11,26 +11,26 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 |---|---|---|---|---|
 | WP-00 | Clean gate, the plan and its status file in the repository | yes | merged `52cebe9` | - |
 | WP-00t | Triage of the P3 findings | - | not started | - |
-| WP-01a | Lead equivalent: review list, notes and Recalculate for saved designs | yes | not started | - |
-| WP-01b | Lead equivalent: Custom preshielding | yes | not started | - |
-| WP-01c | Verification: a lead specification on a non-lead barrier is converted to the check energy | yes | not started | - |
+| WP-01a | Lead equivalent: review list, notes and Recalculate for saved designs | yes | merged `5c22708` | - |
+| WP-01b | Lead equivalent: Custom preshielding | yes | merged `5c22708` | - |
+| WP-01c | Verification: a lead specification on a non-lead barrier is converted to the check energy | yes | merged `5c22708` | - |
 | WP-02 | A backup can never be written over the live database | yes | merged `a160ce2` | - |
 | WP-14 | Tube-output field: correct the example value | yes | merged `fb5d813` | - |
 | WP-36 | TestSessionEditorViewModel.cs: one type per file | yes | merged `03ac52f` | - |
 | WP-03a | Audit every shielding design input and barrier value | yes | merged `46a1c31` | - |
 | WP-03b | Audit amended shielding verifications | yes | merged `3cc2ee9` | - |
-| WP-03c | Key images of a signed test | yes | not started | - |
-| WP-03d | Audit completeness: cascades, restore, missing fields, accounts, dose reports | yes | not started | - |
-| WP-03e | Approved designs are locked; a signed verification keeps its plan | yes | not started | - |
-| WP-04 | Access and uniqueness rules checked in the managers | yes | not started | - |
-| WP-05 | One transaction per user action | yes | not started | - |
-| WP-06 | Editors work on a copy; site photos cannot overwrite each other | yes | not started | - |
+| WP-03c | Key images of a signed test | yes | merged `5c22708` | - |
+| WP-03d | Audit completeness: cascades, restore, missing fields, accounts, dose reports | yes | merged `5c22708` | - |
+| WP-03e | Approved designs are locked; a signed verification keeps its plan | yes | merged `5c22708` | - |
+| WP-04 | Access and uniqueness rules checked in the managers | yes | merged `5c22708` | - |
+| WP-05 | One transaction per user action | yes | merged `5c22708` | - |
+| WP-06 | Editors work on a copy; site photos cannot overwrite each other | yes | merged `5c22708` | - |
 | WP-07 | Typed numbers and stored numbers | - | not started | - |
-| WP-07b | Thickness text: no silent reading of ambiguous entries | yes | not started | - |
-| WP-07m | Meter import keeps units | yes | not started | - |
-| WP-08 | Failures that vanish: data files, key images, imports, underlay, Open | yes | not started | - |
+| WP-07b | Thickness text: no silent reading of ambiguous entries | yes | merged `5c22708` | - |
+| WP-07m | Meter import keeps units | yes | merged `5c22708` | - |
+| WP-08 | Failures that vanish: data files, key images, imports, underlay, Open | yes | merged `5c22708` | - |
 | WP-08b | Phantom material overrides take effect (only if you choose it) | - | not started | - |
-| WP-09a | Start from last follows the retest chain | yes | not started | - |
+| WP-09a | Start from last follows the retest chain | yes | merged `5c22708` | - |
 | WP-09b | One rule for a free test id | - | not started | - |
 | WP-09c | Open Suite and Edit Draft reach the draft; notes boxes keep what is typed | - | not started | - |
 | WP-09d | Editing a test id keeps its own input page and nobody else's | - | not started | - |
@@ -104,9 +104,9 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A04-11 | P2 | WP-23 | open |
 | A04-12 | P2 | WP-34b | open |
 | A04-17 | P2 | WP-03b | fixed in `3cc2ee9` |
-| A04-23 | P2 | WP-03c | open |
+| A04-23 | P2 | WP-03c | fixed in `5c22708` |
 | A04-24 | P2 | - | closed: refuted by the review's verification |
-| A05-01 | P2 | WP-04 | open |
+| A05-01 | P2 | WP-04 | fixed in `5c22708` |
 | A05-02 | P2 | WP-03a | fixed in `46a1c31` |
 | A06-01 | P2 | WP-26 | open |
 | A06-03 | P2 | WP-34a | open |
@@ -114,21 +114,21 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A07-02 | P2 | WP-21a | open |
 | A08-01 | P2 | WP-09b | open |
 | A08-10 | P2 | WP-21e | open |
-| A09-01 | P2 | WP-09a | open |
+| A09-01 | P2 | WP-09a | fixed in `5c22708` |
 | A09-02 | P2 | WP-12 | open |
 | A09-03 | P2 | WP-12 | open |
 | A14-01 | P2 | WP-02 | fixed in `a160ce2` |
-| A14-12 | P2 | WP-08 | open |
-| A14-15 | P2 | WP-07m | open |
-| A14-17 | P2 | WP-08 | open |
+| A14-12 | P2 | WP-08 | fixed in `5c22708` |
+| A14-15 | P2 | WP-07m | fixed in `5c22708` |
+| A14-17 | P2 | WP-08 | fixed in `5c22708` |
 | A14-18 | P2 | WP-24 | open |
-| A14-21 | P2 | WP-01a | open |
-| A14-22 | P2 | WP-08 | open |
+| A14-21 | P2 | WP-01a | fixed in `5c22708` |
+| A14-22 | P2 | WP-08 | fixed in `5c22708` |
 | A15-01 | P2 | - | closed: by design as a pass rule |
-| A15-02 | P2 | WP-07b | open |
-| A15-13 | P2 | WP-08 | open |
+| A15-02 | P2 | WP-07b | fixed in `5c22708` |
+| A15-13 | P2 | WP-08 | fixed in `5c22708` |
 | A15-14 | P2 | WP-11b | open |
-| A15-20 | P2 | WP-08 | open |
+| A15-20 | P2 | WP-08 | fixed in `5c22708` |
 | A16-09 | P2 | WP-08b | open |
 | A16-10 | P2 | WP-11b | open |
 | A17-01 | P2 | WP-10a | open |
@@ -141,17 +141,17 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A18-19 | P2 | WP-07 | open |
 | A18-21 | P2 | WP-32 | open |
 | A18-22 | P2 | WP-10b | open |
-| A18-28 | P2 | WP-08 | open |
+| A18-28 | P2 | WP-08 | fixed in `5c22708` |
 | A18-29 | P2 | WP-34c | open |
 | A18-31 | P2 | WP-25 | open |
-| A19-01 | P2 | WP-05 | open |
-| A19-02 | P2 | WP-06 | open |
-| A19-03 | P2 | WP-06 | open |
+| A19-01 | P2 | WP-05 | fixed in `5c22708` |
+| A19-02 | P2 | WP-06 | fixed in `5c22708` |
+| A19-03 | P2 | WP-06 | fixed in `5c22708` |
 | A19-04 | P2 | WP-31 | open |
 | A19-05 | P2 | WP-21d | open |
-| A20-01 | P2 | WP-06 | open |
-| A20-02 | P2 | WP-04 | open |
-| A20-03 | P2 | WP-05 | open |
+| A20-01 | P2 | WP-06 | fixed in `5c22708` |
+| A20-02 | P2 | WP-04 | fixed in `5c22708` |
+| A20-03 | P2 | WP-05 | fixed in `5c22708` |
 | A20-04 | P2 | WP-21b | open |
 | A20-05 | P2 | WP-21c | open |
 | A20-06 | P2 | WP-36 | fixed in `03ac52f` |
@@ -172,7 +172,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A23-01 | P2 | WP-09c | open |
 | A23-02 | P2 | WP-09f | open |
 | A23-03 | P2 | WP-09d | open |
-| A23-04 | P2 | WP-05 | open |
+| A23-04 | P2 | WP-05 | fixed in `5c22708` |
 | A23-06 | P2 | WP-22a | open |
 | A23-08 | P2 | WP-22b | open |
 | A23-09 | P2 | WP-22b | open |
@@ -210,25 +210,25 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | T07-01 | P2 | WP-42 | open |
 | T08-01 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
 | T08-02 | P2 | WP-41 | open |
-| M03-1 | audit | WP-03d | open |
-| M03-2 | audit | WP-03e | open |
-| M03-3 | audit | WP-03d | open |
-| M03-4 | audit | WP-03d | open |
-| M03-5 | audit | WP-03d | open |
-| M03-6 | audit | WP-03d | open |
-| M03-7 | audit | WP-03d | open |
-| M03-8 | audit | WP-03d | open |
+| M03-1 | audit | WP-03d | fixed in `5c22708` |
+| M03-2 | audit | WP-03e | fixed in `5c22708` |
+| M03-3 | audit | WP-03d | fixed in `5c22708` |
+| M03-4 | audit | WP-03d | fixed in `5c22708` |
+| M03-5 | audit | WP-03d | fixed in `5c22708` |
+| M03-6 | audit | WP-03d | fixed in `5c22708` |
+| M03-7 | audit | WP-03d | fixed in `5c22708` |
+| M03-8 | audit | WP-03d | fixed in `5c22708` |
 | M04-2 | audit | WP-15 | open |
-| M04-3 | audit | WP-03d | open |
-| M04-5 | audit | WP-03d | open |
+| M04-3 | audit | WP-03d | fixed in `5c22708` |
+| M04-5 | audit | WP-03d | fixed in `5c22708` |
 | M05-2 | audit | WP-16 | open |
-| M07-1 | P1 | WP-01c | open |
-| M07-2 | audit | WP-01c | open |
+| M07-1 | P1 | WP-01c | fixed in `5c22708` |
+| M07-2 | audit | WP-01c | fixed in `5c22708` |
 | M07-3 | audit | WP-14 | fixed in `fb5d813` |
 | M08-1 | audit | WP-11c | open |
 | M08-2 | audit | WP-11c | open |
 | M08-3 | audit | WP-11c | open |
-| M09-2 | audit | WP-03d | open |
+| M09-2 | audit | WP-03d | fixed in `5c22708` |
 
 Severities the audit corrected: A14-02 and A20-06 are P3 (still owned by WP-02 and WP-36). The audit's findings are described in `Claude outputs/audit-2026-11-24/00-audit-report.md` (not tracked by git) and in the WP text.
 
@@ -249,8 +249,23 @@ None yet.
 - WP-03a: audit key of a barrier is its WallId, else `<Name>#<n>`. Renaming a barrier with no WallId shows as "removed" plus "added".
 - WP-03b: an old point with no stored key is read as `legacy-<row id>`; the next save stores that key. Dates are audited as dates only (a change of the time of day alone writes no row).
 
+- The core set's remaining thirteen WPs (01a, 01b, 01c, 08, 07b, 03c, 04, 05, 03d, 03e, 06, 09a, 07m) were built as one stack and merged on 26 November 2026 with master's phantom-analysis work (2.11.0-2.12.0) in merge commit `5c22708`, version 2.12.1. Full check on the merged tree: 0 warnings, 7,995 passed, 0 failed (Olympus_2.Tests 7,356 + 12 skipped; Simulation 561; SyncService 48; PhantomQa 30).
+- Architecture decisions of the fix plan were renumbered at the merge: D124 Custom preshielding by equal transmission (WP-01a/01b), D125 lead specification at the design energy (WP-01c), D126 strict thickness text (WP-07b), D127 approved designs locked and verification floor-plan snapshot (WP-03e). Master's D122/D123 are phantom analysis.
+- Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
+- Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
+- Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+
 ## Later (out-of-scope findings from WP reports)
 
 - The shielding design editor shows numbers with three decimals and parses them back on save, and the verification editor does the same with four: an untouched record can be stored rounded, and the new audit rows of WP-03a and WP-03b now show that as a change. Fix planned in WP-17 (A17-07, A19-09).
 - The older verification audit rows (`SourceActivity`, `Background`, …) use four decimals; the new rows use the full value. A change below 0.0001 in those older rows is not logged.
 - The three merged worktrees and branches (`wp-00` … `wp-03b` under `.claude/worktrees/`) can be removed.
+- Verification floor-plan snapshot files are not carried by sync (known debt row in architecture.md).
+- The sync catalogue's site and unit photo-path rules no longer describe the file names (architecture.md 12).
+- Flaky under load, pass when rerun alone: UiStyleServiceTests.No_style_moves_a_control_on_any_page (1 px on the Dashboard, likely clock text), ComputeSetupTests (shared GPU state), DicomViewerViewModelTests.Dispose_deletes_zip_temp_folder (timing). Candidates for WP-41.
+- Files over 800 lines (pre-existing): Views/ShieldingDesignEditorView.axaml (1252), ViewModels/TestSessionEditorViewModel.cs (934), Tests AccountsAndSettingsTests.cs (1028).
+- Radionuclide "file now applied" notice is not one-time (no durable one-time notice mechanism); NM report date is the file's last-write date.
+- The design revision number has no unique index; two machines can create the same revision number. Thickness text: "1.500 mm" (European thousands dot) still reads 1.5 mm.
+- Meter import: upper-case exports (KVP, MAS) are refused rather than matched; a decimal comma in a semicolon CSV reads as not a number (safe).
+- docs/architecture/10-tests-olympus2.md lacks rows for several new test classes.
+- The merged worktrees and branches of the core set (wp-01a ... wp-07m, core-merge) can be removed.
