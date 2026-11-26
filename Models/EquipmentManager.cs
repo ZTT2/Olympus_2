@@ -102,6 +102,7 @@ public static class EquipmentManager
                 ("City", before.City, site.City),
                 ("State", before.State, site.State),
                 ("ZIP", before.ZIP, site.ZIP),
+                ("Photopath", before.PhotoPath, site.PhotoPath),
                 ("Shortcode", before.Shortcode, site.Shortcode),
                 ("CurrentTestStatus", before.CurrentTestStatus, site.CurrentTestStatus),
                 ("Owner", before.Owner, site.Owner),
@@ -232,7 +233,12 @@ public static class EquipmentManager
                 ("Make", before.Make, unit.Make),
                 ("Model", before.Model, unit.Model),
                 ("SerialNumber", before.SerialNumber, unit.SerialNumber),
+                ("ModelNumber", before.ModelNumber, unit.ModelNumber),
+                ("LocalID", before.LocalID, unit.LocalID),
+                ("Department", before.Department, unit.Department),
+                ("Photopath", before.PhotoPath, unit.PhotoPath),
                 ("Room", before.Room, unit.Room),
+                ("Notes", before.Notes, unit.Notes),
                 ("Owner", before.Owner, unit.Owner),
                 ("ReferenceModel", ReferenceModelName(transaction, before.ReferenceModelID), ReferenceModelName(transaction, unit.ReferenceModelID)),
                 ("TestIntervalMonths", before.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture), unit.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)),
@@ -246,7 +252,8 @@ public static class EquipmentManager
     /// Deletes the unit with its reports, unsigned test sessions and results, follow-ups, QC checks and records, image
     /// series, shielding designs and unsigned verifications, and removes it from dose reports, all in one transaction.
     /// Refused while the unit has signed test sessions or signed shielding verifications (board decision D-6): they are
-    /// the permanent record of what was measured.
+    /// the permanent record of what was measured. Every record removed with the unit gets the same Deleted audit row its
+    /// own delete writes (WP-03d, M03-1).
     /// </summary>
     public static void DeleteUnit(int? unitId)
     {
@@ -280,15 +287,9 @@ public static class EquipmentManager
         var verificationIds = Shielding.ShieldingVerificationManager.DeleteForUnit(transaction, id);
         afterCommit.Add(() => Services.VerificationPhotoStore.DeleteFolders(verificationIds));
 
-        const string sessionsOfUnit = "SELECT ID FROM TestSessions WHERE UnitID = $id";
-        Db.Execute(transaction, $"DELETE FROM TestResults WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
-        Db.Execute(transaction, $"DELETE FROM TestSessionInstruments WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
-        Db.Execute(transaction, $"DELETE FROM TestIssues WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
-        Db.Execute(transaction, $"DELETE FROM ReportDeliveries WHERE SessionID IN ({sessionsOfUnit})", ("$id", id));
-        Db.Execute(transaction, $"UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID IN ({sessionsOfUnit})", ("$id", id));
-        Db.Execute(transaction, "DELETE FROM TestSessions WHERE UnitID = $id", ("$id", id));
-        Db.Execute(transaction, "DELETE FROM QcRecords WHERE UnitID = $id", ("$id", id));
-        Db.Execute(transaction, "DELETE FROM QcChecks WHERE UnitID = $id", ("$id", id));
+        foreach (var sessionId in Db.Query(transaction, "SELECT ID FROM TestSessions WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
+            Testing.TestManager.DeleteSession(transaction, sessionId);
+        Qc.QualityControl.DeleteForUnit(transaction, id);
         foreach (var reportId in Db.Query(transaction, "SELECT ReportID FROM DoseReportUnits WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));

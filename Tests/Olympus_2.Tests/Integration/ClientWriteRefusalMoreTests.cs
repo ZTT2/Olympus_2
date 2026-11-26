@@ -18,12 +18,12 @@ namespace Olympus_2.Tests.Integration;
 public class ClientWriteRefusalMoreTests
 {
     private sealed record Seeded(int SiteId, int UnitId, int InstrumentId, int CheckId, int IssueId, int ContactId,
-        int VerificationId, int ModelId, ResourceItem Resource, int SeriesId);
+        int VerificationId, int ModelId, ResourceItem Resource, int SeriesId, int SessionId, UnitReport Report);
 
     private static readonly string[] Tables =
     [
         "TestInstruments", "QcChecks", "QcRecords", "TestIssues", "SiteContacts", "ShieldingVerifications", "ReferenceUnitModels",
-        "Resources", "Units", "TestSessions", "ImageAnnotations"
+        "Resources", "Units", "TestSessions", "ImageAnnotations", "UnitReports"
     ];
 
     private static Seeded Seed(TestDatabase db)
@@ -32,7 +32,7 @@ public class ClientWriteRefusalMoreTests
         var instrument = new TestInstrument { Name = "Chamber", Category = TestInstrument.SurveyMeterCategory, SerialNumber = "C-1" };
         InstrumentManager.Save(instrument);
         var checkId = QualityControl.AddCheck(new QcCheck { UnitId = unit.id!.Value, Name = "Daily output", Frequency = QcCheck.Daily });
-        TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1), scale: 3.0);
+        var session = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1), scale: 3.0);
         var issue = TestIssues.Get(unit.id!.Value).First();
         var contactId = SiteContacts.Save(new SiteContact { SiteId = site.SiteID!.Value, Name = "Cara" });
         var designId = ShieldingManager.AddDesign(new ShieldingDesign
@@ -50,8 +50,12 @@ public class ClientWriteRefusalMoreTests
         var resource = new ResourceItem { Modality = ModalityGroup.CT, SubType = "Publication", Title = "NCRP 147", Url = "https://example.org" };
         ReferenceDataManager.AddResource(resource);
         var seriesId = ImageSeriesManagerTests.Register(unit.id.Value);
+        var reportFile = Path.Combine(TestEnvironment.Root, $"report-{Guid.NewGuid():N}.pdf");
+        File.WriteAllText(reportFile, "%PDF-1.4");
+        var report = new UnitReport { UnitID = unit.id, Title = "Annual survey" };
+        UnitReportManager.AddReport(report, reportFile);
         return new Seeded(site.SiteID.Value, unit.id.Value, instrument.Id!.Value, checkId, issue.Id, contactId, verification.Id!.Value,
-            modelId, resource, seriesId);
+            modelId, resource, seriesId, session.Id!.Value, report);
     }
 
     private static Dictionary<string, Action> Writes(Seeded s) => new()
@@ -64,6 +68,9 @@ public class ClientWriteRefusalMoreTests
         ["QualityControl.Record"] = () => QualityControl.Record(s.CheckId, new DateTime(2026, 3, 2), 1.0, "Client"),
         ["TestIssues.Update"] = () => TestIssues.Update(s.IssueId, TestIssues.Critical, "Client", null),
         ["TestIssues.Resolve"] = () => TestIssues.Resolve(s.IssueId, "Fixed by client", DateTime.Now),
+        ["TestIssues.LinkRetest"] = () => TestIssues.LinkRetest(s.SessionId, s.SessionId),
+        ["UnitReportManager.AddReport"] = () => UnitReportManager.AddReport(new UnitReport { UnitID = s.UnitId, Title = "By client" }, s.Report.ResolvedFile!),
+        ["UnitReportManager.DeleteReport"] = () => UnitReportManager.DeleteReport(s.Report),
         ["SiteContacts.Save"] = () => SiteContacts.Save(new SiteContact { SiteId = s.SiteId, Name = "Client contact" }),
         ["SiteContacts.Delete"] = () => SiteContacts.Delete(s.ContactId),
         ["ShieldingVerificationManager.Save"] = () =>
@@ -106,7 +113,7 @@ public class ClientWriteRefusalMoreTests
     public static TheoryData<string> WriteNames()
     {
         var data = new TheoryData<string>();
-        foreach (var name in Writes(new Seeded(0, 0, 0, 0, 0, 0, 0, 0, new ResourceItem(), 0)).Keys) data.Add(name);
+        foreach (var name in Writes(new Seeded(0, 0, 0, 0, 0, 0, 0, 0, new ResourceItem(), 0, 0, new UnitReport())).Keys) data.Add(name);
         return data;
     }
 

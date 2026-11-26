@@ -434,20 +434,49 @@ public static class TestManager
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         var unitId = Db.ScalarLong(connection, "SELECT COALESCE(MAX(UnitID), 0) FROM TestSessions WHERE ID = $id", ("$id", sessionId));
         using var transaction = connection.BeginTransaction();
-        var unitLabel = existing is null ? null : AuditTrail.UnitLabel(transaction, existing.UnitId);
+        DeleteSession(transaction, sessionId);
+        CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
+        if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Deletes one unsigned session with its results, instruments, follow-ups and report deliveries inside the caller's
+    /// transaction, and writes its Deleted audit row (and one per follow-up), plus an unlink row for each follow-up whose
+    /// retest it was and each session that was its retest. Refuses a signed session. Used by <see cref="DeleteSession(int)"/>
+    /// and by the unit's deletion; the caller clears dangling task links and keeps the unit's status up to date.
+    /// </summary>
+    internal static void DeleteSession(SqliteTransaction transaction, int sessionId)
+    {
+        var existing = Db.Query(transaction,
+            "SELECT UnitID, TestType, TestDate, SignedDate, TestType || ', ' || substr(TestDate, 1, 10) FROM TestSessions WHERE ID = $id",
+            r => (UnitId: r.Int(0) ?? 0, Type: r.Str(1), Date: r.Date(2), Signed: r.Str(3), Link: r.Str(4)), ("$id", sessionId));
+        if (existing is [{ Signed.Length: > 0 }, ..])
+            throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
+        var label = existing is [var s, ..]
+            ? $"Unit {AuditTrail.UnitLabel(transaction, s.UnitId)}, {s.Type}, {s.Date?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"
+            : null;
+        var linkLabel = existing is [var l, ..] ? l.Link : null;   // as LinkRetest names the retest
+        if (label is not null)
+            AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+                null, label, null);
+        TestIssues.RecordDeleted(transaction, "SessionID = $id", ("$id", sessionId));
+        foreach (var issue in Db.Query(transaction, "SELECT ID FROM TestIssues WHERE RetestSessionID = $id AND SessionID <> $id",
+                     r => r.GetInt32(0), ("$id", sessionId)))
+            AuditTrail.Record(transaction, "TestIssue", issue.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                "RetestSession", linkLabel, null);
+        foreach (var retest in Db.Query(transaction, "SELECT ID FROM TestSessions WHERE RetestOfSessionID = $id AND ID <> $id",
+                     r => r.GetInt32(0), ("$id", sessionId)))
+            AuditTrail.Record(transaction, "TestSession", retest.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                "RetestOfSession", linkLabel, null);
         Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestIssues WHERE SessionID = $id", ("$id", sessionId));
+        Db.Execute(transaction, "DELETE FROM ReportDeliveries WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "UPDATE TestSessions SET RetestOfSessionID = NULL WHERE RetestOfSessionID = $id", ("$id", sessionId));
         Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
-        CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
-        if (existing is not null)
-            AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
-                null, $"Unit {unitLabel}, {existing.TestType}, {existing.TestDateDisplay}", null);
-        if (unitId > 0) UpdateUnitStatus(transaction, (int)unitId);
-        transaction.Commit();
     }
 
     /// <summary>

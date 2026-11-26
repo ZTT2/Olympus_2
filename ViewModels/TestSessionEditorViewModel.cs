@@ -892,6 +892,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
         try
         {
+            if (_retestOfSessionId is { } retestOf && TestIssues.RetestLinkProblem(retestOf, Unit.id.Value, _sessionId) is { } linkProblem)
+            {
+                ValidationMessage = linkProblem;   // checked before the save, so a refused link saves nothing
+                return false;
+            }
             var session = BuildSession(IsSigned ? TestSession.Complete : status);
             PreparePageSave(session);
             TestManager.SaveSession(session);

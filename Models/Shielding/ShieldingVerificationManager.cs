@@ -670,15 +670,27 @@ public static partial class ShieldingVerificationManager
         using (var connection = Db.Open())
         using (var transaction = connection.BeginTransaction())
         {
-            DeleteRows(transaction, "VerificationID = $id", ("$id", id));
-            Db.Execute(transaction, "DELETE FROM TestIssues WHERE VerificationID = $id", ("$id", id));
-            Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
+            Delete(transaction, id);
             CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
-            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
             transaction.Commit();
         }
 
         VerificationPhotoStore.DeleteFolder(id);
+    }
+
+    /// <summary>
+    /// Deletes one verification with its child rows and follow-ups inside the caller's transaction, and writes its Deleted
+    /// audit row (and one per follow-up). The caller has refused signed verifications, clears dangling task links and deletes
+    /// the photo folder after its commit.
+    /// </summary>
+    internal static void Delete(SqliteTransaction transaction, int id)
+    {
+        // The rows are written first, so they still name their records by Uid.
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted);
+        TestIssues.RecordDeleted(transaction, "VerificationID = $id", ("$id", id));
+        DeleteRows(transaction, "VerificationID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM TestIssues WHERE VerificationID = $id", ("$id", id));
+        Db.Execute(transaction, "DELETE FROM ShieldingVerifications WHERE ID = $id", ("$id", id));
     }
 
     /// <summary>
@@ -713,9 +725,7 @@ public static partial class ShieldingVerificationManager
             while (reader.Read()) ids.Add(reader.GetInt32(0));
         }
 
-        DeleteRows(transaction, $"VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
-        Db.Execute(transaction, $"DELETE FROM TestIssues WHERE VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE {where})", parameter);
-        Db.Execute(transaction, $"DELETE FROM ShieldingVerifications WHERE {where}", parameter);
+        foreach (var id in ids) Delete(transaction, id);
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         return ids;
     }

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 using Olympus_2.Services;
 
 namespace Olympus_2.Models.Testing;
@@ -178,17 +179,32 @@ public static class TestSchedule
         return result;
     }
 
-    /// <summary>Sets a modality's standard interval (months; 0 = not scheduled).</summary>
+    /// <summary>
+    /// Sets a modality's standard interval (months; 0 = not scheduled). A change is audited like a unit's own interval:
+    /// entity <c>TestInterval</c> keyed by the modality, field <c>TestIntervalMonths</c> (WP-03d, M03-6).
+    /// </summary>
     public static void SetInterval(string modality, int months)
     {
         ClientAccess.EnsureCanEdit();
         if (months < 0) throw new ArgumentOutOfRangeException(nameof(months), "The interval can't be negative.");
-        Db.Execute("""
-                   INSERT INTO TestIntervals (Modality, IntervalMonths, Uid) VALUES ($m, $i, $uid)
-                   ON CONFLICT(Modality) DO UPDATE SET IntervalMonths = excluded.IntervalMonths
-                   """, ("$m", Modalities.Normalize(modality) ?? modality), ("$i", months),
-            ("$uid", SyncStore.IntervalUid(Modalities.Normalize(modality) ?? modality)));
+        var key = Modalities.Normalize(modality) ?? modality;
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var before = Db.Query(transaction, "SELECT IntervalMonths FROM TestIntervals WHERE Modality = $m", r => r.Int(0), ("$m", key))
+            .FirstOrDefault() ?? DefaultIntervalMonths;
+        Db.Execute(transaction, """
+                                INSERT INTO TestIntervals (Modality, IntervalMonths, Uid) VALUES ($m, $i, $uid)
+                                ON CONFLICT(Modality) DO UPDATE SET IntervalMonths = excluded.IntervalMonths
+                                """, ("$m", key), ("$i", months), ("$uid", SyncStore.IntervalUid(key)));
+        AuditTrail.RecordChanges(transaction, AuditEntity, key, new (string, string?, string?)[]
+        {
+            ("TestIntervalMonths", before.ToString(CultureInfo.InvariantCulture), months.ToString(CultureInfo.InvariantCulture))
+        });
+        transaction.Commit();
     }
+
+    /// <summary>The audit entity of a modality's standard interval (the entity ID is the modality).</summary>
+    public const string AuditEntity = "TestInterval";
 
     /// <summary>The interval that applies to the unit (null = not scheduled) and whether it is the unit's own.</summary>
     public static (int? Months, bool IsOverride) IntervalFor(Units unit, IReadOnlyDictionary<string, int> intervals)

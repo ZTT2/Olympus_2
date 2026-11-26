@@ -324,27 +324,39 @@ public static class ReferenceComponents
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var before = Db.Query(connection, $"SELECT {FittedColumns} FROM UnitComponents WHERE ID = $id", ReadFitted, ("$id", id));
-        if (before.Count == 0) return;
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, "DELETE FROM UnitComponents WHERE ID = $id", ("$id", id));
-        AuditTrail.Record(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null,
-            $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, component {before[0].ComponentId}" +
-            (before[0].SerialNumber is { } s ? $", serial {s}" : ""), null);
+        RemoveFitted(transaction, id);
         transaction.Commit();
     }
 
-    /// <summary>Removes a unit's fitted components inside the unit's own deletion.</summary>
+    /// <summary>
+    /// Removes one fitted component inside the caller's transaction, with its Deleted audit row written first (so the row still
+    /// names it by Uid). Nothing when it is gone.
+    /// </summary>
+    private static void RemoveFitted(SqliteTransaction transaction, int id)
+    {
+        var before = Db.Query(transaction, $"SELECT {FittedColumns} FROM UnitComponents WHERE ID = $id", ReadFitted, ("$id", id));
+        if (before.Count == 0) return;
+        AuditTrail.Record(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null,
+            $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, component {before[0].ComponentId}" +
+            (before[0].SerialNumber is { } s ? $", serial {s}" : ""), null);
+        Db.Execute(transaction, "DELETE FROM UnitComponents WHERE ID = $id", ("$id", id));
+    }
+
+    /// <summary>Removes a unit's fitted components inside the unit's own deletion, each with its Deleted audit row.</summary>
     public static void DeleteForUnit(SqliteTransaction transaction, int unitId)
     {
+        List<int> ids;
         try
         {
-            Db.Execute(transaction, "DELETE FROM UnitComponents WHERE UnitID = $u", ("$u", unitId));
+            ids = Db.Query(transaction, "SELECT ID FROM UnitComponents WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId));
         }
         catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
         {
-            // no fitted components table in this database yet
+            return;   // no fitted components table in this database yet
         }
+
+        foreach (var id in ids) RemoveFitted(transaction, id);
     }
 
     private static UnitComponent ReadFitted(SqliteDataReader r) =>

@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Services;
 
@@ -554,6 +555,7 @@ public static partial class BackupService
         var interrupted = Models.Simulation.SimulationManager.InterruptRunning();
         if (interrupted > 0)
             LogService.Info($"Restore: {interrupted.ToString(CultureInfo.InvariantCulture)} simulated studies left running in the backup were marked Interrupted");
+        RecordRestore(path);
         Prune();
 
         // The restored file passed Validate, so a finding about the old database no longer applies.
@@ -561,6 +563,33 @@ public static partial class BackupService
 
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
         return safety;
+    }
+
+    /// <summary>The audit entity of a restore; the entity ID is <see cref="RestoreEntityId"/>.</summary>
+    public const string RestoreEntity = "Backup";
+
+    public const string RestoreEntityId = "Restore";
+
+    /// <summary>
+    /// Writes the restore into the restored database's own audit trail, as its newest row: action Restored, the backup's
+    /// file name and when it was taken (UTC), by the signed-in administrator (WP-03d, M03-3). The restore has already
+    /// happened, so a failure here is logged, not thrown.
+    /// </summary>
+    private static void RecordRestore(string path)
+    {
+        try
+        {
+            var taken = File.GetLastWriteTimeUtc(path).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            using var connection = Db.Open();
+            using var transaction = connection.BeginTransaction();
+            AuditTrail.Record(transaction, RestoreEntity, RestoreEntityId, AuditTrail.Restored, null, null,
+                $"{Path.GetFileName(path)}, taken {taken} UTC");
+            transaction.Commit();
+        }
+        catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            LogService.Error("Could not record the restore in the audit trail", e);
+        }
     }
 
     public static string FormatSize(long bytes) => bytes switch

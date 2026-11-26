@@ -42,7 +42,7 @@ public sealed class DoseReport
     public List<int> UnitIds { get; set; } = new();
 }
 
-public static class DoseReports
+public static partial class DoseReports
 {
     private const string Entity = "DoseReport";
 
@@ -116,9 +116,12 @@ public static class DoseReports
         }
         else
         {
-            var rows = Db.Query(connection, "SELECT ExamType, ExamDate, ResultsJson FROM DoseReports WHERE ID = $id",
-                r => (Type: r.Str(0), Date: r.Str(1), Results: r.Str(2)), ("$id", report.Id));
-            var before = rows.Count > 0 ? rows[0] : default;
+            // Read in the transaction, so the audited old values are the ones this save replaces.
+            var before = Db.Query(transaction, $"SELECT {Columns} FROM DoseReports WHERE ID = $id", Read, ("$id", report.Id)).FirstOrDefault();
+            if (before is not null)
+                before.UnitIds = Db.Query(transaction, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r", r => r.Int(0) ?? 0, ("$r", report.Id));
+            // Every changed field is audited (decision N6); names, MRNs and dates of birth never are.
+            var changes = before is null ? null : Changes(transaction, before, report, resultsJson);
             Db.Execute(transaction, """
                                     UPDATE DoseReports SET SiteID = $site, PatientMRN = $mrn, PatientName = $name, PatientDOB = $dob, ExamType = $type,
                                         ExamDate = $date, Physicist = $phys, InputsJson = $inputs, ResultsJson = $results,
@@ -126,13 +129,8 @@ public static class DoseReports
                                     WHERE ID = $id
                                     """, Values(report, inputsJson, resultsJson).Append(("$id", report.Id)).ToArray());
             Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", report.Id));
-            // Only the exam facts are audited: names and MRNs are not written to the audit trail.
-            AuditTrail.RecordChanges(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
-            {
-                ("ExamType", before.Type, report.ExamType),
-                ("ExamDate", before.Date, report.ExamDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                ("Results", before.Results, resultsJson),
-            }, now);
+            if (changes is not null)
+                AuditTrail.RecordChanges(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), changes, now);
         }
 
         foreach (var unitId in report.UnitIds.Distinct())

@@ -112,18 +112,28 @@ public static class ServiceCalls
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var before = Db.Query(connection, $"SELECT {Columns} FROM ServiceCalls WHERE ID = $id", Read, ("$id", id));
-        if (before.Count == 0) return;
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, "DELETE FROM ServiceCalls WHERE ID = $id", ("$id", id));
-        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
-            null, $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, {before[0].Vendor}, opened {Day(before[0].OpenedDate)}", null);
+        Delete(transaction, id);
         transaction.Commit();
     }
 
-    /// <summary>Removes a unit's service log inside the unit's own deletion.</summary>
-    public static void DeleteForUnit(SqliteTransaction transaction, int unitId) =>
-        Db.Execute(transaction, "DELETE FROM ServiceCalls WHERE UnitID = $u", ("$u", unitId));
+    /// <summary>Deletes one service call and writes its Deleted audit row inside the caller's transaction (nothing when it is gone).</summary>
+    internal static void Delete(SqliteTransaction transaction, int id)
+    {
+        var before = Db.Query(transaction, $"SELECT {Columns} FROM ServiceCalls WHERE ID = $id", Read, ("$id", id));
+        if (before.Count == 0) return;
+        // Written first, so the row still names the call by Uid.
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+            null, $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, {before[0].Vendor}, opened {Day(before[0].OpenedDate)}", null);
+        Db.Execute(transaction, "DELETE FROM ServiceCalls WHERE ID = $id", ("$id", id));
+    }
+
+    /// <summary>Removes a unit's service log inside the unit's own deletion, one audited <see cref="Delete(SqliteTransaction,int)"/> per call.</summary>
+    public static void DeleteForUnit(SqliteTransaction transaction, int unitId)
+    {
+        foreach (var id in Db.Query(transaction, "SELECT ID FROM ServiceCalls WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId)))
+            Delete(transaction, id);
+    }
 
     private static (string Vendor, string? Description) Check(DateTime opened, DateTime? closed, string? vendor, string? description)
     {

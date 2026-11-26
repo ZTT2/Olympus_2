@@ -25,6 +25,7 @@ public static partial class ImageSeriesManager
     public const string SignedLinkMessage = "This test is signed. Enter an amendment reason to change its images.";
     public const string SignedDeleteMessage = "Images linked to a signed test can't be deleted.";
     public const string OnlyTestSeriesBaseline = "Only test series can be baselines.";
+    public const string SignedScanSettingMessage = "This test is signed. Enter an amendment reason to rename the scan setting of its images.";
     public const string SignedKeyImageMessage = "This test is signed: its key images can't be changed here. Use Show in report on the testing dialog's Images tab, with an amendment reason.";
 
     private static readonly JsonSerializerOptions Json = new();
@@ -323,17 +324,23 @@ public static partial class ImageSeriesManager
                 ("$uid", Guid.NewGuid().ToString("N")), ("$s", seriesId), ("$session", sessionId), ("$t", test));
     }
 
-    /// <summary>Changes the scan setting, description and notes.</summary>
-    public static void UpdateDetails(int id, string scanSetting, string? description, string? notes)
+    /// <summary>
+    /// Changes the scan setting, description and notes. Renaming the scan setting of a series linked to a signed test needs
+    /// <paramref name="amendmentReason"/>, recorded as an amendment (WP-03d, M03-4).
+    /// </summary>
+    public static void UpdateDetails(int id, string scanSetting, string? description, string? notes, string? amendmentReason = null)
     {
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(scanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(scanSetting));
         using var c = Db.Open();
         var before = Existing(c, id);
+        var renamedOnSignedTest = before.ScanSetting != scanSetting.Trim() && IsSignedSession(c, before.TestSessionId);
+        if (renamedOnSignedTest && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedScanSettingMessage);
         var now = DateTime.UtcNow;
         using var tx = c.BeginTransaction();
         Db.Execute(tx, "UPDATE ImageSeries SET ScanSetting = $set, Description = $d, Notes = $n, ModifiedAt = $now WHERE ID = $id",
             ("$set", scanSetting.Trim()), ("$d", Blank(description)), ("$n", Blank(notes)), ("$now", now), ("$id", id));
+        if (renamedOnSignedTest) AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Amended, "ScanSetting", null, amendmentReason!.Trim(), now);
         AuditTrail.RecordChanges(tx, Entity, IdText(id), new (string, string?, string?)[]
         {
             ("ScanSetting", before.ScanSetting, scanSetting.Trim()),

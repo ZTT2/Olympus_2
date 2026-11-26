@@ -192,8 +192,26 @@ public static class QualityControl
             ("Frequency", before.Frequency, check.Frequency),
             ("LowLimit", before.LowLimit?.ToString("R", CultureInfo.InvariantCulture), check.LowLimit?.ToString("R", CultureInfo.InvariantCulture)),
             ("HighLimit", before.HighLimit?.ToString("R", CultureInfo.InvariantCulture), check.HighLimit?.ToString("R", CultureInfo.InvariantCulture)),
+            ("Units", before.Units, string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()),
         });
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Removes a unit's QC records and checks inside the unit's own deletion, with a Deleted audit row for each (the
+    /// shape of their Created rows: a record's value, a check's name).
+    /// </summary>
+    internal static void DeleteForUnit(SqliteTransaction transaction, int unitId)
+    {
+        foreach (var (id, value) in Db.Query(transaction, "SELECT ID, ResultValue FROM QcRecords WHERE UnitID = $u",
+                     r => (r.GetInt32(0), r.Real(1)), ("$u", unitId)))
+            AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
+                "Value", value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)", null);
+        foreach (var (id, name) in Db.Query(transaction, "SELECT ID, Name FROM QcChecks WHERE UnitID = $u",
+                     r => (r.GetInt32(0), r.Str(1)), ("$u", unitId)))
+            AuditTrail.Record(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Name", name, null);
+        Db.Execute(transaction, "DELETE FROM QcRecords WHERE UnitID = $u", ("$u", unitId));
+        Db.Execute(transaction, "DELETE FROM QcChecks WHERE UnitID = $u", ("$u", unitId));
     }
 
     /// <summary>Takes a check off the checklist. Its records stay, so past performance is still shown.</summary>

@@ -23,6 +23,7 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
         _scanSetting = series.ScanSetting;
         _description = series.Description;
         _notes = series.Notes;
+        _isSignedTest = ImageSeriesManager.IsLinkedToSignedSession(series.Id);
         ScanSettingOptions = ImageSeriesManager.ForUnit(series.UnitId).Select(s => s.ScanSetting)
             .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
         Subtitle = $"{series.KindText} · {(series.AcquisitionDate ?? series.CreatedAt).ToIsoDay()} · {series.ImageCount} images";
@@ -31,7 +32,19 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
     public string Subtitle { get; }
     public IReadOnlyList<string> ScanSettingOptions { get; }
 
-    [ObservableProperty] private string _scanSetting;
+    private readonly bool _isSignedTest;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAmendmentReason))]
+    private string _scanSetting;
+
+    /// <summary>The series is linked to a signed test: renaming its scan setting needs an amendment reason (M03-4).</summary>
+    public bool ShowAmendmentReason => _isSignedTest && !string.Equals(ScanSetting?.Trim(), _series.ScanSetting, StringComparison.Ordinal);
+
+    [ObservableProperty] private string? _amendmentReason;
+    [ObservableProperty] private string? _amendmentReasonError;
+
+    partial void OnAmendmentReasonChanged(string? value) => AmendmentReasonError = null;
     [ObservableProperty] private string? _description;
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private string? _validationMessage;
@@ -46,15 +59,21 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = ScanSettingError = null;
+        ValidationMessage = ScanSettingError = AmendmentReasonError = null;
         if (string.IsNullOrWhiteSpace(ScanSetting))
         {
             ValidationMessage = ScanSettingError = "Enter a scan setting.";
             return;
         }
+        if (ShowAmendmentReason && string.IsNullOrWhiteSpace(AmendmentReason))
+        {
+            ValidationMessage = AmendmentReasonError = "Enter an amendment reason: this test is signed.";
+            return;
+        }
         try
         {
-            ImageSeriesManager.UpdateDetails(_series.Id, ScanSetting.Trim(), Blank(Description), Blank(Notes));
+            ImageSeriesManager.UpdateDetails(_series.Id, ScanSetting.Trim(), Blank(Description), Blank(Notes),
+                ShowAmendmentReason ? AmendmentReason!.Trim() : null);
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or ArgumentException or SqliteException)
         {

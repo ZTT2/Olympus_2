@@ -354,9 +354,16 @@ change and its audit entry commit together. Covered (the entity names passed to 
 `ShieldingDesign`, `TestInstrument`, `CalendarTask`, `ServiceCall`, `TestSession` and `TestResult` (including signing,
 amendments and the report delivery dates), `ShieldingVerification` (including signing and amendments), `QcCheck` and `QcRecord`,
 `TestIssue` (follow-ups), `DoseReport` (without patient names or MRNs), `ImageSeries`, `PracticeBrand`,
-`AssetBackup` (each backup run), and the suite entities `TestSuiteVersion`, `Release`, `PracticeDefaultRelease`
+`AssetBackup` (each backup run), `Backup` (each restore, action `Restored`, written into the restored database), `UnitReport` (added and deleted),
+`TestInterval` (a modality's standard interval, keyed by the modality), and the suite entities `TestSuiteVersion`, `Release`, `PracticeDefaultRelease`
 and `UserReleasePin`, and `ReportTemplateVersion` (publish, retire, import, and the correction of the built-in Standard version 1), and the simulation entities `Phantom`, `SimulatedUnit` and `SimulatedStudy` (create, Acquire, rename, delete; D90). A draft's edits and the
-creation of a template are not audited. Audit text names records by label (serial number, site name, title, user name),
+creation of a template are not audited. A `User` row also records each password reset or change (field `Password`, never the
+password or its hash) and each change of a client's sites (field `ClientSites`, by name). Every column an audited update writes is
+audited or listed with the reason it is not (`AuditCoverageTests`). A cascade delete (a unit, a design, a session) writes the same
+Deleted row for each record it removes as deleting that record alone does (reports, service calls, designs, verifications,
+sessions, follow-ups, QC checks, QC records and fitted components), in the same transaction, before the record goes (so the row keeps
+its `EntityUid`); a cleared retest link gets an unlink row. A dose report save audits every changed field, inputs as
+`Input <name>`; free-text notes only as "changed", never their text. Audit text names records by label (serial number, site name, title, user name),
 never by local row ID: IDs differ between installations. The `EntityID` column still holds the row ID, so
 a record's history can be found. A shielding design's barrier changes are recorded under the design, with the field
 `Barrier <key> · <field>` (or `Barrier <key>` with "added"/"removed"), where the key is the barrier's floorplan wall id,

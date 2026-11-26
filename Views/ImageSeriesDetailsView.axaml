@@ -25,6 +25,13 @@
                     <TextBlock Classes="ErrorText" Text="{Binding ScanSettingError}"
                                IsVisible="{Binding ScanSettingError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
+                <StackPanel IsVisible="{Binding ShowAmendmentReason}" Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Amendment reason *"
+                             PlaceholderText="This test is signed: say why its scan setting changes" Text="{Binding AmendmentReason}"
+                             Classes.Error="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding AmendmentReasonError}"
+                               IsVisible="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
                 <TextBox shadUi:ControlAssist.Label="Description" Text="{Binding Description}" />
                 <TextBox shadUi:ControlAssist.Label="Notes" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap"
                          MinHeight="{DynamicResource NotesMinHeight}" />

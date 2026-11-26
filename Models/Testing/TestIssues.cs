@@ -215,13 +215,59 @@ public static class TestIssues
         transaction.Commit();
     }
 
-    /// <summary>Links the open issues of a failed session to the retest that re-measured them.</summary>
+    /// <summary>
+    /// Links the open issues of a failed session to the retest that re-measured them, with one audit row per issue. Refused
+    /// when the retest is of another unit. Returns how many issues were linked.
+    /// </summary>
     public static int LinkRetest(int originalSessionId, int retestSessionId)
     {
+        ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        return Db.Execute(connection, """
-                                      UPDATE TestIssues SET RetestSessionID = $r
-                                      WHERE SessionID = $s AND RetestSessionID IS NULL
-                                      """, ("$r", retestSessionId), ("$s", originalSessionId));
+        using var transaction = connection.BeginTransaction();
+        var units = Db.Query(transaction, "SELECT ID, UnitID FROM TestSessions WHERE ID IN ($s, $r)", r => (Id: r.GetInt32(0), Unit: r.Int(1)),
+            ("$s", originalSessionId), ("$r", retestSessionId));
+        int? UnitOf(int id) => units.FirstOrDefault(u => u.Id == id).Unit;
+        if (originalSessionId == retestSessionId) throw new InvalidOperationException(RetestOfItself);
+        if (UnitOf(originalSessionId) is not { } unit || UnitOf(retestSessionId) != unit)
+            throw new InvalidOperationException(RetestOfOtherUnit);
+
+        var retest = Db.Query(transaction, "SELECT TestType || ', ' || substr(TestDate, 1, 10) FROM TestSessions WHERE ID = $id",
+            r => r.Str(0), ("$id", retestSessionId)).FirstOrDefault();
+        var issues = Db.Query(transaction, "SELECT ID FROM TestIssues WHERE SessionID = $s AND RetestSessionID IS NULL",
+            r => r.GetInt32(0), ("$s", originalSessionId));
+        Db.Execute(transaction, """
+                                UPDATE TestIssues SET RetestSessionID = $r
+                                WHERE SessionID = $s AND RetestSessionID IS NULL
+                                """, ("$r", retestSessionId), ("$s", originalSessionId));
+        foreach (var id in issues)
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "RetestSession", null, retest);
+        transaction.Commit();
+        return issues.Count;
+    }
+
+    private const string RetestOfItself = "A test can't be linked as a retest of itself.";
+    private const string RetestOfOtherUnit = "A retest can only be linked to a test of the same unit.";
+
+    /// <summary>
+    /// Why a test of <paramref name="unitId"/> (saved as <paramref name="retestSessionId"/>, or not saved yet) can't be linked as
+    /// the retest of <paramref name="originalSessionId"/>, or null. The testing dialog checks it before saving, so a refused link
+    /// saves nothing.
+    /// </summary>
+    public static string? RetestLinkProblem(int originalSessionId, int unitId, int? retestSessionId)
+    {
+        if (retestSessionId == originalSessionId) return RetestOfItself;
+        var unit = Db.Query("SELECT UnitID FROM TestSessions WHERE ID = $s", r => r.Int(0), ("$s", originalSessionId)).FirstOrDefault();
+        return unit == unitId ? null : RetestOfOtherUnit;
+    }
+
+    /// <summary>
+    /// Writes a Deleted row for each follow-up matching <paramref name="where"/>, inside the caller's transaction and before it
+    /// deletes them (the deletion of their test session, shielding verification or unit).
+    /// </summary>
+    internal static void RecordDeleted(SqliteTransaction transaction, string where, params (string Name, object? Value)[] parameters)
+    {
+        foreach (var (id, name) in Db.Query(transaction, $"SELECT ID, TestName FROM TestIssues WHERE {where}",
+                     r => (r.GetInt32(0), r.Str(1)), parameters))
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "TestName", name, null);
     }
 }

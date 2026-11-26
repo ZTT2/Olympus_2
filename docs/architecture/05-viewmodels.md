@@ -1068,9 +1068,9 @@ Dialog view model for editing an image series' scan setting, description and not
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ImageSeriesDetailsViewModel(dialog, series)` | `dialog` (DialogManager), `series` (ImageSeries) | - | Copies the editable fields, reads the unit's other series (`ImageSeriesManager.ForUnit`) to offer distinct scan settings, builds the subtitle "kind · date · n images". |
-| State properties | - | - | `Subtitle`, `ScanSettingOptions`, `ScanSetting`, `Description`, `Notes`, `ValidationMessage`, `ScanSettingError`, `Saved`. |
+| State properties | - | - | `Subtitle`, `ScanSettingOptions`, `ScanSetting`, `Description`, `Notes`, `ValidationMessage`, `ScanSettingError`, `Saved`; `ShowAmendmentReason` (the series is on a signed test, read once in the constructor, and the scan setting differs from the stored one), `AmendmentReason`, `AmendmentReasonError` (cleared when the reason changes). |
 | `OnScanSettingChanged` | `value` | void | Clears the scan-setting error. |
-| `Save` (command) | - | void | Rejects a blank scan setting; calls `ImageSeriesManager.UpdateDetails(id, trimmed, blank->null, blank->null)`, showing `e.Message` for InvalidOperation / UnauthorizedAccess / Argument / Sqlite exceptions; on success sets `Saved` and closes the dialog with Success. |
+| `Save` (command) | - | void | Rejects a blank scan setting, and a blank amendment reason while `ShowAmendmentReason` (M03-4); calls `ImageSeriesManager.UpdateDetails(id, trimmed, blank->null, blank->null, reason when shown)`, showing `e.Message` for InvalidOperation / UnauthorizedAccess / Argument / Sqlite exceptions; on success sets `Saved` and closes the dialog with Success. |
 | `Cancel` (command) | - | void | Closes the dialog with Success = false. |
 | `Blank` (private static) | `s` (string?) | string? | Trimmed text or null when blank. |
 
@@ -2578,7 +2578,7 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, results of every entry plus archived ones, selected instruments, overall result |
 | `SaveDraft` / `Complete` ([RelayCommand]) | - | void | Save as Draft / Complete (Complete is disabled while page conflicts exist) |
 | `Save` | `status` (string) | `bool` | Persists, unregisters the crash saver, marks closed, releases images, closes the dialog with Success; no-op in trial |
-| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason; builds the session, `PreparePageSave`, `TestManager.SaveSession`, `RecordPageSave`, links retest to the original's issues when complete, sets `Result` and the saved-state snapshot; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage` |
+| `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session, `PreparePageSave`, `TestManager.SaveSession`, `RecordPageSave`, links retest to the original's issues when complete, sets `Result` and the saved-state snapshot; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage` |
 | `SaveDraftAfterError` | - | `string?` | Crash handler callback: saves a draft (never for completed, signed, read-only or trial sessions); returns a description or null |
 | `ExportPdf` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Builds the current session and saves a client-copy PDF via `ExportService.SaveAsync`; shows a message |
 | `CreateExportPdfAsync` | `session` | `Task<byte[]>` | Client-copy PDF on the session's stamped template |

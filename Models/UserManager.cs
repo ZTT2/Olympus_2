@@ -260,7 +260,9 @@ public static class UserManager
                     ("AccessLevel", before.AccessLevelName, user.AccessLevelName),
                     ("FirstName", before.FirstName, user.FirstName),
                     ("LastName", before.LastName, user.LastName),
+                    ("Title", before.Title, Trimmed(user.Title)),
                     ("Role", before.Role, user.Role),
+                    ("OfficeNumber", before.OfficeNumber, Trimmed(user.OfficeNumber)),
                     ("Email", before.EMail, user.EMail),
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
                 });
@@ -274,21 +276,39 @@ public static class UserManager
     public static void SetPassword(int? userId, string newPassword, bool requireChange = false)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can reset another account's password.");
-        WriteNewPassword(userId, newPassword, requireChange);
+        WriteNewPassword(userId, newPassword, requireChange, ownChange: false);
     }
 
-    private static void WriteNewPassword(int? userId, string newPassword, bool requireChange)
+    /// <summary>
+    /// Stores the new password's hash and writes one audit row (field <c>Password</c>) naming the account and whether it was
+    /// reset by an administrator or changed by its owner, never the password or its hash (WP-03d, M09-2, M04-3). A change made
+    /// before sign-in completes (the forced change) is recorded in the account's own name.
+    /// </summary>
+    private static void WriteNewPassword(int? userId, string newPassword, bool requireChange, bool ownChange)
     {
         if (userId is null) throw new ArgumentException("The account has not been saved yet.");
         ValidatePassword(newPassword);
         using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id";
-        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(newPassword));
-        command.Parameters.AddWithValue("$reset", requireChange ? 1 : 0);
-        command.Parameters.AddWithValue("$id", userId);
-        if (command.ExecuteNonQuery() == 0)
-            throw new InvalidOperationException("The account no longer exists.");
+        using var transaction = connection.BeginTransaction();
+        var username = Olympus_2.Data.Db.Query(transaction, "SELECT Username FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId))
+            .FirstOrDefault() ?? throw new InvalidOperationException("The account no longer exists.");
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id";
+            command.Parameters.AddWithValue("$password", PasswordHasher.Hash(newPassword));
+            command.Parameters.AddWithValue("$reset", requireChange ? 1 : 0);
+            command.Parameters.AddWithValue("$id", userId);
+            command.ExecuteNonQuery();
+        }
+
+        var what = ownChange
+            ? $"Changed for {username} with the current password"
+            : $"Reset for {username}{(requireChange ? ", new password required at next sign-in" : "")}";
+        Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.Value.ToString(CultureInfo.InvariantCulture),
+            Olympus_2.Models.Audit.AuditTrail.Changed, "Password", null, what,
+            user: ownChange && GlobalConfig.currentUser is null ? username : null);
+        transaction.Commit();
     }
 
     /// <summary>Changes your own password after checking the current one.</summary>
@@ -308,7 +328,7 @@ public static class UserManager
 
         if (newPassword == currentPassword)
             throw new ArgumentException("Choose a password different from the current one.");
-        WriteNewPassword(userId, newPassword, requireChange: false);
+        WriteNewPassword(userId, newPassword, requireChange: false, ownChange: true);
     }
 
     /// <summary>Deletes an account. The last administrator and the signed-in account cannot be deleted.</summary>
@@ -485,5 +505,6 @@ public static class UserManager
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture);
     private static object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
+    private static string? Trimmed(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
 }

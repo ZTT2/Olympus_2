@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models;
 
@@ -72,14 +73,26 @@ public static class ClientAccess
 
     /// <summary>
     /// Replaces an account's site assignments inside the caller's transaction (<see cref="UserManager.SaveAccount"/>).
-    /// The caller has checked for an administrator.
+    /// The caller has checked for an administrator. A change writes one audit row under the account, field
+    /// <c>ClientSites</c>, with the site names before and after (WP-03d, M03-7); both public paths come through here.
     /// </summary>
     internal static void SetSites(SqliteTransaction transaction, int userId, IEnumerable<int> siteIds)
     {
+        var before = SiteNames(transaction, userId);
         Db.Execute(transaction, "DELETE FROM ClientSites WHERE UserID = $user", ("$user", userId));
         foreach (var siteId in siteIds.Distinct())
             Db.Execute(transaction, "INSERT INTO ClientSites (UserID, SiteID) VALUES ($user, $site)", ("$user", userId), ("$site", siteId));
+        AuditTrail.RecordChanges(transaction, "User", userId.ToString(CultureInfo.InvariantCulture),
+            new (string, string?, string?)[] { ("ClientSites", before, SiteNames(transaction, userId)) });
     }
+
+    /// <summary>The account's assigned sites by name (never by row ID), sorted, for audit text.</summary>
+    private static string SiteNames(SqliteTransaction transaction, int userId) =>
+        string.Join("; ", Db.Query(transaction, """
+                                                SELECT COALESCE(s.SiteName, '(site no longer exists)') FROM ClientSites c
+                                                LEFT JOIN Sites s ON s.ID = c.SiteID WHERE c.UserID = $user
+                                                """, r => r.Str(0) ?? string.Empty, ("$user", userId))
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
 
     // ------------------------------------------------------------------ rules
 
@@ -279,22 +292,20 @@ public static class UnitReportManager
         try
         {
             using var connection = Db.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                                  INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
-                                  VALUES ($unit, $title, $type, $date, $path, $notes, $by, $added);
-                                  SELECT last_insert_rowid();
-                                  """;
-            command.Parameters.AddWithValue("$unit", report.UnitID);
-            command.Parameters.AddWithValue("$title", report.Title.Trim());
-            command.Parameters.AddWithValue("$type", report.ReportType);
-            command.Parameters.AddWithValue("$date", report.ReportDate is { } d ? (object)d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : DBNull.Value);
-            command.Parameters.AddWithValue("$path", report.FilePath);
-            command.Parameters.AddWithValue("$notes", string.IsNullOrWhiteSpace(report.Notes) ? DBNull.Value : (object)report.Notes.Trim());
-            command.Parameters.AddWithValue("$by", (object?)report.AddedBy ?? DBNull.Value);
-            command.Parameters.AddWithValue("$added", added.ToString("O", CultureInfo.InvariantCulture));
-            report.Id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-            return report.Id.Value;
+            using var transaction = connection.BeginTransaction();
+            Db.Execute(transaction, """
+                                    INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
+                                    VALUES ($unit, $title, $type, $date, $path, $notes, $by, $added)
+                                    """,
+                ("$unit", report.UnitID), ("$title", report.Title.Trim()), ("$type", report.ReportType),
+                ("$date", report.ReportDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$path", report.FilePath),
+                ("$notes", string.IsNullOrWhiteSpace(report.Notes) ? null : report.Notes.Trim()), ("$by", report.AddedBy),
+                ("$added", added.ToString("O", CultureInfo.InvariantCulture)));
+            var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Title", null, report.Title.Trim());
+            transaction.Commit();
+            report.Id = id;
+            return id;
         }
         catch
         {
@@ -303,31 +314,43 @@ public static class UnitReportManager
         }
     }
 
-    /// <summary>Removes the report and its copied file.</summary>
+    /// <summary>Removes the report and its copied file, with a Deleted audit row.</summary>
     public static void DeleteReport(UnitReport report)
     {
         ClientAccess.EnsureCanEdit();
         if (report.Id is null) return;
         using (var connection = Db.Open())
-        using (var command = connection.CreateCommand())
+        using (var transaction = connection.BeginTransaction())
         {
-            command.CommandText = "DELETE FROM UnitReports WHERE ID = $id";
-            command.Parameters.AddWithValue("$id", report.Id);
-            command.ExecuteNonQuery();
+            Delete(transaction, report.Id.Value);
+            transaction.Commit();
         }
 
         if (report.ResolvedFile is { } file && IsInReportsFolder(file)) TryDelete(file);
     }
 
+    private const string Entity = "UnitReport";
+
+    /// <summary>Deletes one report row and writes its Deleted audit row (the title) inside the caller's transaction.</summary>
+    private static void Delete(SqliteTransaction transaction, int id)
+    {
+        var title = Db.Query(transaction, "SELECT Title FROM UnitReports WHERE ID = $id", r => r.Str(0), ("$id", id));
+        if (title.Count == 0) return;
+        // Written first, so the row still names the report by Uid.
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Title", title[0], null);
+        Db.Execute(transaction, "DELETE FROM UnitReports WHERE ID = $id", ("$id", id));
+    }
+
     /// <summary>
-    /// Removes every report row of a deleted unit inside the caller's transaction. The copied files are deleted
-    /// by the actions added to <paramref name="afterCommit"/>, which the caller runs once it has committed.
+    /// Removes every report row of a deleted unit inside the caller's transaction, each with its Deleted audit row. The
+    /// copied files are deleted by the actions added to <paramref name="afterCommit"/>, which the caller runs once it has committed.
     /// </summary>
     internal static void DeleteReportsForUnit(SqliteTransaction transaction, int unitId, List<Action> afterCommit)
     {
-        var paths = Db.Query(transaction, "SELECT FilePath FROM UnitReports WHERE UnitID = $u",
-            r => r.GetString(0), ("$u", unitId));
-        Db.Execute(transaction, "DELETE FROM UnitReports WHERE UnitID = $u", ("$u", unitId));
+        var rows = Db.Query(transaction, "SELECT ID, FilePath FROM UnitReports WHERE UnitID = $u",
+            r => (Id: r.GetInt32(0), Path: r.GetString(1)), ("$u", unitId));
+        foreach (var row in rows) Delete(transaction, row.Id);
+        var paths = rows.Select(r => r.Path).ToList();
         foreach (var path in paths)
             afterCommit.Add(() =>
             {
