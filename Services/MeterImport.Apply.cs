@@ -28,7 +28,8 @@ public static partial class MeterImport
             {
                 var column = table.Columns.FirstOrDefault(c => c.Id == columnId && c.Kind != PageColumn.Calculated);
                 if (column is null) continue;
-                var value = cell.Number?.ToString("R", CultureInfo.InvariantCulture) ?? cell.Text;
+                // A converted reading carries its exact text (MeasurementUnits); otherwise the number's round-trip text.
+                var value = cell.Text ?? cell.Number?.ToString("R", CultureInfo.InvariantCulture);
                 if (string.IsNullOrEmpty(value)) continue;
                 var stored = current.Stored(row, columnId);
                 var defaultValue = current.Default(row, columnId);

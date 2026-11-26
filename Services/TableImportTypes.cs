@@ -4,6 +4,7 @@ namespace Olympus_2.Services;
 
 public sealed record TableImportResult(IReadOnlyList<ImportedRow> Rows, IReadOnlyList<string> Warnings, TableImportMapping Mapping);
 public sealed record ImportedRow(string? Label, int FileLine, IReadOnlyDictionary<string, ImportedCell> Cells);
+/// <summary>One file cell for a column: a reading's number, a choice or text; a reading converted to the column's unit also carries its exact text.</summary>
 public sealed record ImportedCell(double? Number, string? Text, bool Ambiguous);
 public sealed record TableImportMapping(IReadOnlyList<FileColumnMap> Columns, char Delimiter)
 {

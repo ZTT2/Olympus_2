@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Olympus_2.Models.Testing;
-using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.Services;
 
@@ -14,7 +12,7 @@ public sealed record MeterReading(string Name, double? Value, string? Unit);
 public sealed record MeterImportResult(IReadOnlyList<MeterReading> Readings, IReadOnlyList<string> Warnings);
 
 /// <summary>
-/// Reads the CSV that dosimeter software exports and fills matching results in a session. Columns are found by
+/// Reads the CSV that dosimeter software exports (comma, semicolon or tab, see <see cref="DetectDelimiter"/>). Columns are found by
 /// name (Name / Parameter / Test, Value / Result / Reading, Unit / Units), in any order, so one reader handles most
 /// exports. Vendor-specific binary or XML formats aren't read here.
 /// </summary>
@@ -28,11 +26,12 @@ public static partial class MeterImport
     {
         var readings = new List<MeterReading>();
         var warnings = new List<string>();
-        var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+        var lines = text.TrimStart('\uFEFF').Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
             .Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         if (lines.Count == 0) return new MeterImportResult(readings, new[] { "The file is empty." });
 
-        var header = Split(lines[0]).Select(h => h.Trim().ToLowerInvariant()).ToList();
+        var delimiter = DetectDelimiter(lines[0]);
+        var header = Split(lines[0], delimiter).Select(h => h.Trim().ToLowerInvariant()).ToList();
         var nameIndex = IndexOf(header, NameColumns);
         var valueIndex = IndexOf(header, ValueColumns);
         var unitIndex = IndexOf(header, UnitColumns);
@@ -44,7 +43,7 @@ public static partial class MeterImport
 
         for (var i = 1; i < lines.Count; i++)
         {
-            var cells = Split(lines[i]);
+            var cells = Split(lines[i], delimiter);
             if (cells.Count <= Math.Max(nameIndex, valueIndex))
             {
                 warnings.Add($"Line {i + 1}: too few columns, skipped.");
@@ -76,32 +75,6 @@ public static partial class MeterImport
         }
 
         return new MeterImportResult(readings, warnings);
-    }
-
-    /// <summary>
-    /// Copies readings into the matching results of a session (by test name, ignoring case). A reading matches a result
-    /// whose name equals it, or else one whose name contains it. Returns the names that didn't match any result.
-    /// </summary>
-    public static IReadOnlyList<string> Apply(TestSession session, IEnumerable<MeterReading> readings)
-    {
-        var unmatched = new List<string>();
-        foreach (var reading in readings)
-        {
-            if (reading.Value is not { } value)
-            {
-                unmatched.Add(reading.Name);
-                continue;
-            }
-
-            var target = session.Results.FirstOrDefault(r => string.Equals(r.TestName, reading.Name, StringComparison.OrdinalIgnoreCase))
-                         ?? session.Results.FirstOrDefault(r => r.TestName.Contains(reading.Name, StringComparison.OrdinalIgnoreCase));
-            if (target is null)
-                unmatched.Add(reading.Name);
-            else
-                target.ResultValue = value;
-        }
-
-        return unmatched;
     }
 
     private static int IndexOf(List<string> header, string[] candidates)

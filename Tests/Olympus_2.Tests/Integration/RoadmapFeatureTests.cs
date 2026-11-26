@@ -511,25 +511,6 @@ public class RoadmapFeatureTests
         Assert.Single(result.Warnings);
     }
 
-    [Fact]
-    public void Readings_fill_matching_results_and_unmatched_names_are_returned()
-    {
-        using var db = TestDatabase.Create();
-        var unit = UnitAt("Import Site", "IMP-1");
-        var session = Completed(unit, new DateTime(2026, 3, 11));
-        var stored = TestManager.GetSession(session.Id!.Value)!;
-        var name = stored.Results[0].TestName;
-
-        var unmatched = MeterImport.Apply(stored, new[]
-        {
-            new MeterReading(name, 1.23, null),
-            new MeterReading("Nothing like this", 9, null),
-        });
-
-        Assert.Equal(1.23, stored.Results[0].ResultValue);
-        Assert.Equal(new[] { "Nothing like this" }, unmatched);
-    }
-
     // ------------------------------------------------------------------ site visits
 
     [Fact]

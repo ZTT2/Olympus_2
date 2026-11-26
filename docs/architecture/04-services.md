@@ -46,9 +46,10 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [LegacyThicknessParser.cs](#legacythicknessparsercs) | 59 |
 | [LengthParser.cs](#lengthparsercs) | 49 |
 | [LogService.cs](#logservicecs) | 211 |
-| [MeterImport.Apply.cs](#meterimportapplycs) | 61 |
-| [MeterImport.cs](#meterimportcs) | 159 |
-| [MeterImport.Table.cs](#meterimporttablecs) | 115 |
+| [MeasurementUnits.cs](#measurementunitscs) | 188 |
+| [MeterImport.Apply.cs](#meterimportapplycs) | 62 |
+| [MeterImport.cs](#meterimportcs) | 132 |
+| [MeterImport.Table.cs](#meterimporttablecs) | 160 |
 | [NmShieldingCalculator.cs](#nmshieldingcalculatorcs) | 165 |
 | [OutsideDesign.cs](#outsidedesigncs) | 31 |
 | [PageCsvFiles.cs](#pagecsvfilescs) | 87 |
@@ -610,30 +611,48 @@ Rolling daily log file `olympus-yyyy-MM-dd.log` in `<appFolder>/Logs` (14 days k
 | `TeeWriter.WriteLine2` | `text` (string) | void | Writes "timestamp [CONSOLE] text" to the log unless empty. |
 | `TeeWriter.Encoding` | - | Encoding | The inner writer's encoding. |
 
+### MeasurementUnits.cs
+
+`Services/MeasurementUnits.cs` · 188 lines
+
+Measurement units of meter readings (not equipment units) for meter file import (finding A14-15). Synonyms: kVp = kV, "mm Al" = mmAl, u / μ / µ, "per" = "/", hr / hrs / hour(s) = h, sec(s) / second(s) = s, msec = ms, usec / µsec = µs, min(s) / minute(s) = min, and a dose-area or dose-length unit with any separator (·, *, ., space) and power (², 2, ^2). Families of one quantity: nGy … Gy (with cGy, dGy), µSv … Sv (with cSv, dSv), µR … R, mrem … rem, mrad … rad, each also per s, per min and per h; Gy·m² (dose-area: mGy·cm², µGy·m² …) and Gy·m (dose-length: mGy·cm …); ns … s; V/kV; µA … A; µAs … As; plus min, h, mmAl, mmCu alone. A value moves between prefixes only by a power of ten in `decimal` (2.01 mGy into a µGy field is exactly 2010). The base may differ in case ("GY", "mgy") but a prefix letter never does ("MGy" is not recognised). Pure, no state. Used by `MeterImport.ParseTable` and `TestSessionEditorViewModel.ApplyReadings`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UnitFit` (enum) | - | - | `Fill` (as is), `Convert` (move the decimal point), `Refuse` (not filled). |
+| `UnitCheck` (record struct) | Fit, Shift (int), Reason (string?) | - | The comparison result; `Shift` is the power of ten to multiply by; `Reason` is `NotRecognised` ("unit not recognised"), `OtherSystem` ("different unit system", rem/rad against Sv/Gy) or null (different quantity). |
+| `Normalize` | `unit` (string?) | string | Trims brackets, drops spaces and applies the synonyms above. |
+| `IsKnown` | `unit` (string?) | bool | True for a unit in the table (brackets allowed); used to recognise a unit row. |
+| `LooksLikeUnit` | `text` (string?) | bool | A known unit, or one short word with no spaces or digits; header bracket text such as "(tube 1)" is not a unit. |
+| `Compare` | `fileUnit`, `fieldUnit` (string?) | UnitCheck | One side without a unit, or the same unit: Fill. Same quantity, other prefix: Convert. Both given and either not recognised, or different quantities or systems: Refuse. |
+| `TryShift` | `value` (double), `shift` (int) | bool, out decimal | Parses the value's round-trip text into a decimal and multiplies or divides by 10^shift; false when it does not fit a decimal. |
+| `Format` | `value` (decimal), `provider` | string | No trailing zeros, no exponent. |
+| `Reason` | `check`, `fileUnit`, `fieldUnit` | string | "file mrem, field mSv, different unit system, not filled". |
+| `Refusal` | `field`, `check`, `fileUnit`, `fieldUnit` | string | "Dose: " + `Reason`. |
+
 ### MeterImport.Apply.cs
 
-`Services/MeterImport.Apply.cs` · 61 lines
+`Services/MeterImport.Apply.cs` · 62 lines
 
 Partial of `MeterImport`: turns a parsed table import into a plan of cell changes for a page table and then into the cell writes the user ticked. Used by `MeterImportPreviewViewModel`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ApplyToTable` | `result` (TableImportResult), `table` (PageTable), `current` (TableCells) | TableImportPlan | For each imported row picks the target row: next free rows after the highest stored row for an open table, row i+1 for a fixed table, or the row whose normalised label equals the file's label when matching by label (unmatched rows are dropped with a note); rows beyond the table maximum are dropped. For each non-calculated column cell builds a `PlannedChange` (old value = stored or default, new value as invariant "R" number or text), skips unchanged values (`SameCellValue`), marks changes that overwrite existing data as "listed" (needing a tick) versus new/default fills, carries the Ambiguous flag; returns the changes with counts of automatic and ticked ones, dropped rows and notes. |
+| `ApplyToTable` | `result` (TableImportResult), `table` (PageTable), `current` (TableCells) | TableImportPlan | For each imported row picks the target row: next free rows after the highest stored row for an open table, row i+1 for a fixed table, or the row whose normalised label equals the file's label when matching by label (unmatched rows are dropped with a note); rows beyond the table maximum are dropped. For each non-calculated column cell builds a `PlannedChange` (old value = stored or default, new value = the cell's text when it has one (a reading converted to the column's unit, or a choice or text), else the invariant "R" number), skips unchanged values (`SameCellValue`), marks changes that overwrite existing data as "listed" (needing a tick) versus new/default fills, carries the Ambiguous flag; returns the changes with counts of automatic and ticked ones, dropped rows and notes. |
 | `SameCellValue` | `column` (PageColumn), `old` (string?), `value` (string) | bool | Reading columns compare parsed numbers; others compare ordinal text. |
 | `Apply` | `plan` (TableImportPlan), `tickedLines` (IReadOnlySet<int>) | TableImportApplication | Creates a `CellWrite` for every change that is not listed, or is listed and whose index is ticked; counts the listed ones left out. |
 
 ### MeterImport.cs
 
-`Services/MeterImport.cs` · 159 lines
+`Services/MeterImport.cs` · 132 lines
 
-Core of the partial static class `MeterImport` that reads dosimeter-software CSV exports (the table-aware importer is in `MeterImport.Table.cs`, the apply step in `MeterImport.Apply.cs`). Declares `MeterReading` and `MeterImportResult`. This file holds the simple name/value/unit reader, the legacy `Apply` that writes onto a session's results, and the shared CSV splitting and delimiter detection. Pure parsing, invariant culture.
+Core of the partial static class `MeterImport` that reads dosimeter-software CSV exports (the table-aware importer is in `MeterImport.Table.cs`, the apply step in `MeterImport.Apply.cs`). Declares `MeterReading` and `MeterImportResult`. This file holds the simple name/value/unit reader and the shared CSV splitting and delimiter detection. (The legacy `Apply(TestSession, …)`, which had no production caller and ignored units, was removed in WP-07m.) Pure parsing, invariant culture.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `MeterReading` (record) | Name (string), Value (double?), Unit (string?) | - | One reading as the meter wrote it. |
 | `MeterImportResult` (record) | Readings, Warnings | - | Parsed readings plus lines that could not be read. |
-| `Parse` | `text` (string) | MeterImportResult | Splits into non-blank lines; the first line is the header (comma-split, lower-cased) and must contain a name column (name/parameter/test/quantity) and a value column (value/result/reading/measured), optional unit/units; each later line becomes a reading, with warnings for too few columns, no name, or a non-number (invariant `double.TryParse`); an empty value gives a reading with a null value. |
-| `Apply` | `session` (TestSession), `readings` (IEnumerable<MeterReading>) | IReadOnlyList<string> - unmatched names | Legacy: for each reading with a value finds the session result whose `TestName` equals the reading name (ignoring case), else the first whose name contains it, and sets `ResultValue`; readings without a value or match are returned as unmatched. Units are ignored. |
+| `Parse` | `text` (string) | MeterImportResult | Strips a BOM, splits into non-blank lines; the first line is the header (split on the delimiter `DetectDelimiter` finds, lower-cased) and must contain a name column (name/parameter/test/quantity) and a value column (value/result/reading/measured), optional unit/units; each later line becomes a reading, with warnings for too few columns, no name, or a non-number (invariant `double.TryParse`); an empty value gives a reading with a null value. |
 | `IndexOf` | `header` (List<string>), `candidates` (string[]) | int | Index of the first candidate name found in the header, else -1. |
 | `Split` | `line` (string), `delimiter` (char=',') | List<string> | CSV line split honouring double quotes and doubled quotes inside quoted fields. |
 | `DetectDelimiter` | `headerLine` (string) | char | Counts comma, semicolon and tab outside quotes; returns the unique most frequent, else comma. |
@@ -641,18 +660,20 @@ Core of the partial static class `MeterImport` that reads dosimeter-software CSV
 
 ### MeterImport.Table.cs
 
-`Services/MeterImport.Table.cs` · 115 lines
+`Services/MeterImport.Table.cs` · 160 lines
 
-Partial of `MeterImport`: parses a CSV/semicolon/tab file against a page table definition. Detects the delimiter, maps file columns to table columns (explicit mapping aliases, ids, labels, or the row-label column), skips a units row, and parses each cell by column kind (reading numbers with the decimal rule "auto"/"comma"/"point", choice items, text up to 1,000 characters), collecting warnings with line numbers.
+Partial of `MeterImport`: parses a CSV/semicolon/tab file against a page table definition. Detects the delimiter, maps file columns to table columns (explicit mapping aliases, ids, labels, or the row-label column), skips a units row, and parses each cell by column kind (reading numbers with the decimal rule "auto"/"comma"/"point", choice items, text up to 1,000 characters), collecting warnings with line numbers. Each file column keeps its unit (from the header's trailing brackets when they hold a unit, or from a unit row under the header, brackets ( ) or [ ] trimmed); a reading column converts it to the column's unit within one prefix family or refuses the whole column with one warning ("Exposure: file mR/h, field mR, not filled") through `MeasurementUnits`. A cell with its own unit ("2.01 mGy") uses that unit for that cell alone and is converted or refused (a line warning) by the same rules; the ambiguous-value warning names the text actually stored.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RowLabelColumn` | - | const string ":rowLabel" | Pseudo column id for the row-label column. |
-| `ParseTable` | `text` (string), `table` (PageTable), `mapping` (PageImport?), `culture` (CultureInfo?), `importMapping` (TableImportMapping?) | TableImportResult | Strips a BOM, splits lines, takes the header at `SkipRows` (a missing header gives a warning result), builds the initial file-column map (user override from `importMapping` wins), sets `MatchRowsByLabel` for fixed-row tables with a row header, warns about unmapped row labels and duplicate mappings, then reads each data line into an `ImportedRow` (label, file line number, cell values), skipping blank lines and a first row that only repeats the units. |
+| `ParseTable` | `text` (string), `table` (PageTable), `mapping` (PageImport?), `culture` (CultureInfo?), `importMapping` (TableImportMapping?) | TableImportResult | Strips a BOM, splits lines, takes the header at `SkipRows` (a missing header gives a warning result), builds the initial file-column map (user override from `importMapping` wins), sets `MatchRowsByLabel` for fixed-row tables with a row header, warns about unmapped row labels and duplicate mappings, then reads each data line into an `ImportedRow` (label, file line number, cell values), skipping blank lines and a first row of units (that row sets the file columns' units); reading cells are converted or refused per column by `MeasurementUnits.Compare`, a converted cell carrying its exact text. |
 | `Warn` (local function) | `message` (string) | void | Adds "Line n, column header: message" to the warnings. |
-| `CleanHeader` | `text` (string) | string | Trims the BOM and a trailing "(unit)" from a header. |
+| `HeaderUnit` | `header` (string) | string? | The text in a header's trailing brackets when `MeasurementUnits.LooksLikeUnit`, "Exposure (µR)" gives µR, "(tube 1)" gives null. |
+| `SplitCellUnit` | `raw` (string) | (string Number, string? Unit) | Splits "2.01 mGy" into the number text and its unit; a bare number, scientific notation ("1.2E-3") or a "%" has no unit, and a unit never starts with e/E plus a sign, digit or the end ("3 E" is not a number). |
+| `CleanHeader` | `text` (string) | string | Trims the BOM and a trailing "(unit)" from a header (for matching only; the unit is kept by `HeaderUnit`). |
 | `EqualHeader` | `header` (string?), `other` (string) | bool | Case-insensitive equality after `CleanHeader`. |
-| `IsUnitRow` | `cells`, `maps`, `table` | bool | True when every non-empty cell equals its mapped column's unit (optionally in parentheses). |
+| `IsUnitRow` | `cells`, `maps`, `table` | bool | True when every non-empty cell (optionally in parentheses) equals its mapped column's unit or is a unit `MeasurementUnits` knows. |
 | `ParseTableNumber` | `raw` (string), `unit` (string?), `rule` (string), `culture` (CultureInfo) | ParsedPageNumber | "auto" delegates to `PageClipboard.ParseNumber`; "comma"/"point" strip a trailing unit and %, validate against a strict regex with the chosen decimal and grouping characters, then parse invariantly (finite only); invalid gives an invalid result. |
 
 ### NmShieldingCalculator.cs

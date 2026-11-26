@@ -135,10 +135,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 469 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
-| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1008 |
+| [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 934 |
 | [TestSessionEditorViewModel.ForEach.cs](#testsessioneditorviewmodelforeachcs) | 37 |
 | [TestSessionEditorViewModel.Groups.cs](#testsessioneditorviewmodelgroupscs) | 137 |
 | [TestSessionEditorViewModel.Images.cs](#testsessioneditorviewmodelimagescs) | 277 |
+| [TestSessionEditorViewModel.MeterImport.cs](#testsessioneditorviewmodelmeterimportcs) | 117 |
 | [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
 | [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
@@ -2585,7 +2586,7 @@ One input of a test card with its readings. Moved out of `TestSessionEditorViewM
 
 ### TestSessionEditorViewModel.cs
 
-`ViewModels/TestSessionEditorViewModel.cs` · 1008 lines
+`ViewModels/TestSessionEditorViewModel.cs` · 934 lines
 
 The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, input, reading, walkthrough, symbol and instrument types each have their own file (`CarriedResultViewModel.cs`, `TestEntryViewModel.cs`, `TestInputViewModel.cs`, `ReadingViewModel.cs`, `WalkthroughStepDisplay.cs`, `WalkthroughEntryViewModel.cs`, `SuiteTestSymbols.cs`, `InstrumentChoiceViewModel.cs`). The dialog has tabs (Tests, Walkthrough, Summary, Equipment, Images). Two construction paths: the legacy `TestProtocol` path (results from `TestEvaluator`) and the suite path (`ResolvedSuite`, results from `SuiteTestEvaluator` with a dependency graph, carried results for retests, input pages). Reads: previous completed test (`TestManager.GetPreviousCompleted`), instruments (`InstrumentManager.GetInstruments`), carried results for stored retests. Writes via `TestManager.SaveSession` (tables of test sessions/results/instruments) and `TestIssues.LinkRetest`. Registers a draft saver with `CrashHandler` so an unexpected error saves a draft. Trial mode never writes. Unsaved-change detection compares a JSON snapshot (`CurrentState`).
 
@@ -2604,8 +2605,6 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `CarriedFor` | `session`, `resolved`, `fromDate` (out) | `List<TestResult>` | The session's carried results, or (for a reopened stored draft retest) re-reads them along the retest chain (`TestSessionFactory.CarriedForStoredRetest`); SqliteException is logged and gives an empty list |
 | `ProtocolOf` | `resolved`, `session` | `TestProtocol` | Maps the resolved suite to the protocol shape the dialog/report use (method "checklist"/"informational"/"formula", literal numeric limits only) |
 | `LiteralLimits` | `limits` (SuiteLimits?) | `TestLimits?` | Parses min/max with invariant culture; null when neither is a plain number |
-| `ImportMeterFile` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Opens a CSV file picker, parses with `MeterImport`, fills matching readings via `ApplyReadings`, reports filled/unmatched in `InfoMessage`; IO errors set `ValidationMessage` |
-| `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `(int Filled, IReadOnlyList<string> Unmatched)` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; writes into the first empty reading (or the only reading) using current-culture text |
 | `ActiveReadings` / `NextReading` | `current` (ReadingViewModel) | `ReadingViewModel?` | Next reading box in display order skipping Not performed tests |
 | `NextInput` | `current` (TestInputViewModel) | `TestInputViewModel?` | Next input in display order skipping Not performed tests |
 | `FirstEmptyReading` / `FirstEmptyInput` | - | `ReadingViewModel?` / `TestInputViewModel?` | First reading/input still needing a value among active tests |
@@ -2695,6 +2694,19 @@ Partial of the testing dialog for the Images tab: image series linked to this te
 | `KeyImageRow.Open` (command) | - | Task | Opens the viewer at the key slice. |
 | `ImageSeriesLinkViewModel` (class) | ctor: `dialog`, `candidates` (IReadOnlyList<ImageSeries>), `tests` (IReadOnlyList<(Id, Name)>) | - | Dialog to choose a candidate series and tests: `Candidates`, `HasNoCandidates`, `Tests` (selectable), `Selected`, `SelectedTestIds`. |
 | `ImageSeriesLinkViewModel.Link`, `.Cancel` (commands) | - | void | Link closes with success when a series is selected; Cancel closes with failure. |
+
+### TestSessionEditorViewModel.MeterImport.cs
+
+`ViewModels/TestSessionEditorViewModel.MeterImport.cs` · 117 lines
+
+The testing dialog's meter file import (Data menu › Import meter file…), moved out of `TestSessionEditorViewModel.cs` in WP-07m. Declares `MeterFill`. Units are compared by `MeasurementUnits`: a reading converts within one prefix family (2.01 mGy into a µGy field is 2010) or, for a different quantity, another unit system or a unit not recognised (both sides having a unit), is refused, leaving the field unchanged, and listed in `InfoMessage` with the reason.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MeterFill` (record) | Filled (int), Unmatched, Refused (IReadOnlyList<string>) | - | What a fill did; also deconstructs into (filled, unmatched). |
+| `ImportMeterFile` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Opens a CSV file picker, reads the file and sets `InfoMessage` from `MeterImportMessage`; IO errors set `ValidationMessage` |
+| `MeterImportMessage` | `text`, `fileName` (string) | string | Parses with `MeterImport.Parse`, fills via `ApplyReadings`, returns "Filled n readings from file." plus the file's warnings, "Not matched: …" and each refusal ("Dose: file mGy/s, field mGy/min, not filled.") |
+| `ApplyReadings` | `readings` (IEnumerable<MeterReading>) | `MeterFill` | Matches each reading name to a numeric input label, else a test name with exactly one numeric input; compares the reading's unit with the input's; refuses a different quantity; writes into the first empty reading (or the only reading): converted values as decimal text, others as before (current-culture text) |
 
 ### TestSessionEditorViewModel.Pages.cs
 
