@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="{DynamicResource DialogWidthMd}" d:DesignHeight="320"
+             x:Class="Olympus_2.Views.DesignReturnToDraftView"
+             x:DataType="viewmodel:DesignReturnToDraftViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ReturnToDraftCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Unlocks an approved or archived (regulated) design. The footer's primary button, as in ImageSeriesDetailsView's
+         amendment reason; Enter in the multi-line reason box adds a line, never submits. Ctrl+S also runs it. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Return to Draft"
+                                   Lead="The approved design becomes an editable draft again. The reason is kept in the audit trail."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Reason *" Text="{Binding Reason}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 Classes.Error="{Binding ReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding ReasonError}"
+                                   IsVisible="{Binding ReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Return to Draft" PrimaryIcon="LockOpen" PrimaryCommand="{Binding ReturnToDraftCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -196,7 +196,16 @@ public static partial class ShieldingManager
         EnsureNmNotBlocked(design);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
+        InsertDesign(connection, transaction, design);
+        AuditTrail.Record(transaction, DesignEntity, design.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+            null, null, $"{DesignLabel(design.Name, design.Revision)}, unit {UnitLabelOrBlank(transaction, design.UnitID)}");
+        transaction.Commit();
+        return design.DesignID!.Value;
+    }
 
+    /// <summary>Inserts the design row and its barriers inside the caller's transaction (no audit row) and sets the new IDs.</summary>
+    private static void InsertDesign(SqliteConnection connection, SqliteTransaction transaction, ShieldingDesign design)
+    {
         var now = DateTime.UtcNow;
         design.CreatedDate ??= now;
         design.ModifiedDate = now;
@@ -221,10 +230,6 @@ public static partial class ShieldingManager
         }
 
         WriteBarriers(connection, transaction, design);
-        AuditTrail.Record(transaction, DesignEntity, design.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
-            null, null, $"{DesignLabel(design.Name, design.Revision)}, unit {UnitLabelOrBlank(transaction, design.UnitID)}");
-        transaction.Commit();
-        return design.DesignID!.Value;
     }
 
     /// <summary>
@@ -237,7 +242,7 @@ public static partial class ShieldingManager
             throw new InvalidOperationException(blocked);
     }
 
-    /// <summary>Updates a design and replaces its barrier list.</summary>
+    /// <summary>Updates a design and replaces its barrier list. A design whose stored status is Approved is refused (<see cref="ApprovedLockMessage"/>).</summary>
     public static void UpdateDesign(ShieldingDesign design)
     {
         if (design.DesignID is null) return;
@@ -247,6 +252,7 @@ public static partial class ShieldingManager
         var before = GetDesign(design.DesignID);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
+        EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D125)
         design.ModifiedDate = DateTime.UtcNow;
 
         using (var command = connection.CreateCommand())
@@ -333,10 +339,12 @@ public static partial class ShieldingManager
     /// </summary>
     internal static void DeleteDesign(SqliteTransaction transaction, int designId, List<Action> afterCommit)
     {
-        var rows = Olympus_2.Data.Db.Query(transaction, "SELECT Name, Revision, FloorplanImagePath, FloorplanData FROM ShieldingDesigns WHERE ID = $id",
-            r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3)), ("$id", designId));
+        var rows = Olympus_2.Data.Db.Query(transaction, "SELECT Name, Revision, FloorplanImagePath, FloorplanData, Status FROM ShieldingDesigns WHERE ID = $id",
+            r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3), Status: r.Str(4)), ("$id", designId));
         if (rows.Count == 0) return;
         var existing = rows[0];
+        if (IsLockedStatus(existing.Status))   // D125; demonstration data removal drafts its own designs first
+            throw new InvalidOperationException(DeleteLockMessage(DesignLabel(existing.Name, existing.Revision), existing.Status));
 
         var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);
         if (signed > 0)

@@ -182,8 +182,9 @@ public static class SyncSchema
                 "SourceInstrumentID>?TestInstruments SourceName SourceNuclide SourceActivity SourceActivityUnit SourceReferenceDate SourceReferenceTime SurveyTime " +
                 "SourceCalibrationDue MeterInstrumentID>?TestInstruments MeterName MeterSerialNumber MeterCalibrationDue MeterMaxReading " +
                 "ReadingUnit DetectionMode Background ReferenceTolerancePercent PassFraction XrayKvp XrayMas XrayFiltration Version " +
-                "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate",
-                site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version"),
+                "SignedBy SignedCredentials SignedDate CreatedDate ModifiedDate FloorplanSnapshot",
+                site: "UnitID>Units.SiteID", lockPredicate: "Status = 'Signed'", version: "Version",
+                note: "FloorplanSnapshot (D125) holds the design's FloorplanData and FloorplanImagePath as JSON, file paths inside it as in ShieldingDesigns.FloorplanData."),
             Child("ShieldingVerificationBarriers", "ShieldingVerifications", "VerificationID",
                 "ID# VerificationID>ShieldingVerifications BarrierKey BarrierName Material SpecifiedThickness RequiredLeadEquivalent Result " +
                 "ResultReason Notes ThicknessResult InspectionStage InspectionHeight InspectionFullHeight InspectionResult VoidTestResult " +

@@ -58,7 +58,8 @@ public static partial class ShieldingVerificationManager
                                    SignedCredentials  TEXT,
                                    SignedDate  TEXT,
                                    CreatedDate  TEXT,
-                                   ModifiedDate  TEXT);
+                                   ModifiedDate  TEXT,
+                                   FloorplanSnapshot  TEXT);
                                """);
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS ShieldingVerificationBarriers (
@@ -103,6 +104,9 @@ public static partial class ShieldingVerificationManager
         foreach (var column in new[] { "SourceReferenceTime", "SurveyTime" }) // decay to the hour: "HH:mm", null = not recorded
             if (!Db.HasColumn(connection, "ShieldingVerifications", column))
                 Db.Execute(connection, $"ALTER TABLE ShieldingVerifications ADD COLUMN {column} TEXT");
+        // WP-03e (D125): the floor plan the verification was surveyed on; null in older rows.
+        if (!Db.HasColumn(connection, "ShieldingVerifications", "FloorplanSnapshot"))
+            Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN FloorplanSnapshot TEXT");
 
         // Phase 8: barrier sections, stable point keys, inspection items, voids and photos (architecture.md D27).
         foreach (var (column, type) in BarrierSectionColumns)
@@ -177,7 +181,7 @@ public static partial class ShieldingVerificationManager
         "SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate, " +
         "MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading, " +
         "ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration, " +
-        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue, SourceReferenceTime, SurveyTime";
+        "Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue, SourceReferenceTime, SurveyTime, FloorplanSnapshot";
 
     private static ShieldingVerification Read(SqliteDataReader r) => new()
     {
@@ -193,7 +197,8 @@ public static partial class ShieldingVerificationManager
         XrayKvp = r.Int(26), XrayMas = r.Real(27), XrayFiltration = r.Str(28),
         Version = r.Int(29) ?? 1, SignedBy = r.Str(30), SignedCredentials = r.Str(31), SignedDate = r.Date(32),
         CreatedDate = r.Date(33), ModifiedDate = r.Date(34), SourceCalibrationDue = r.Date(35),
-        SourceReferenceTime = ReferenceTimes.Parse(r.Str(36)), SurveyTime = ReferenceTimes.Parse(r.Str(37))
+        SourceReferenceTime = ReferenceTimes.Parse(r.Str(36)), SurveyTime = ReferenceTimes.Parse(r.Str(37)),
+        FloorplanSnapshot = r.Str(38)
     };
 
     private const string BarrierColumns =
@@ -355,6 +360,12 @@ public static partial class ShieldingVerificationManager
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
 
+        // The floor plan it was surveyed on (D125): an amendment keeps the signed one; an unsigned save takes a new one once
+        // the row has its ID (below), with its own copies of the images.
+        var amending = stored is { IsSigned: true };
+        v.FloorplanSnapshot = stored?.FloorplanSnapshot;
+        using var copies = new VerificationFloorplanFiles.PendingCopies();   // removed again unless the write commits
+
         var parameters = new (string, object?)[]
         {
             ("$design", v.DesignId), ("$unit", v.UnitId), ("$date", v.Date.Date), ("$surveyor", v.Surveyor), ("$method", v.Method),
@@ -365,7 +376,8 @@ public static partial class ShieldingVerificationManager
             ("$mmax", v.MeterMaxReading), ("$runit", v.ReadingUnit), ("$mode", v.DetectionMode), ("$bkg", v.Background),
             ("$tol", v.ReferenceTolerancePercent), ("$pass", v.PassFraction), ("$kvp", v.XrayKvp), ("$mas", v.XrayMas), ("$filt", v.XrayFiltration),
             ("$version", v.Version), ("$sby", v.SignedBy), ("$scred", v.SignedCredentials), ("$sdate", v.SignedDate), ("$modified", now),
-            ("$sreftime", ReferenceTimes.Text(v.SourceReferenceTime)), ("$stime", ReferenceTimes.Text(v.SurveyTime))
+            ("$sreftime", ReferenceTimes.Text(v.SourceReferenceTime)), ("$stime", ReferenceTimes.Text(v.SurveyTime)),
+            ("$plan", v.FloorplanSnapshot)
         };
 
         if (stored is null)
@@ -377,13 +389,13 @@ public static partial class ShieldingVerificationManager
                                         MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading,
                                         ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent, PassFraction, XrayKvp, XrayMas, XrayFiltration,
                                         Version, SignedBy, SignedCredentials, SignedDate, CreatedDate, ModifiedDate, SourceCalibrationDue,
-                                        SourceReferenceTime, SurveyTime)
+                                        SourceReferenceTime, SurveyTime, FloorplanSnapshot)
                                     VALUES ($design, $unit, $date, $surveyor, $method, $status, $result, $reason, $notes,
                                         $sid, $sname, $snuc, $sact, $sunit, $sref,
                                         $mid, $mname, $mserial, $mdue, $mmax,
                                         $runit, $mode, $bkg, $tol, $pass, $kvp, $mas, $filt,
                                         $version, $sby, $scred, $sdate, $modified, $modified, $sdue,
-                                        $sreftime, $stime)
+                                        $sreftime, $stime, $plan)
                                     """, parameters);
             v.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
@@ -399,7 +411,8 @@ public static partial class ShieldingVerificationManager
                                         MeterInstrumentID = $mid, MeterName = $mname, MeterSerialNumber = $mserial, MeterCalibrationDue = $mdue,
                                         MeterMaxReading = $mmax, ReadingUnit = $runit, DetectionMode = $mode, Background = $bkg,
                                         ReferenceTolerancePercent = $tol, PassFraction = $pass, XrayKvp = $kvp, XrayMas = $mas, XrayFiltration = $filt,
-                                        Version = $version, SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, ModifiedDate = $modified
+                                        Version = $version, SignedBy = $sby, SignedCredentials = $scred, SignedDate = $sdate, ModifiedDate = $modified,
+                                        FloorplanSnapshot = $plan
                                     WHERE ID = $id
                                     """, parameters.Append(("$id", (object?)v.Id)).ToArray());
             DeleteRows(transaction, "VerificationID = $id", ("$id", v.Id));
@@ -407,6 +420,11 @@ public static partial class ShieldingVerificationManager
 
         v.ModifiedDate = now;
         var id = v.Id!.Value;
+        if (!amending)
+        {
+            v.FloorplanSnapshot = VerificationFloorplanSnapshot.Take(transaction, v.DesignId, id, copies).ToJson();
+            Db.Execute(transaction, "UPDATE ShieldingVerifications SET FloorplanSnapshot = $plan WHERE ID = $id", ("$plan", v.FloorplanSnapshot), ("$id", id));
+        }
         foreach (var b in v.Barriers)
         {
             b.VerificationId = id;
@@ -516,7 +534,10 @@ public static partial class ShieldingVerificationManager
                 ("Photos", Num(stored.Photos.Count), Num(v.Photos.Count)),
                 ("FailedInspectionItems", FailedItems(stored), FailedItems(v)),
                 ("BarrierResults", BarrierSummary(stored), BarrierSummary(v)),
-                ("Notes", stored.Notes, v.Notes)
+                ("Notes", stored.Notes, v.Notes),
+                ("FloorplanSnapshot", null, string.Equals(VerificationFloorplanSnapshot.AuditForm(stored.FloorplanSnapshot),
+                        VerificationFloorplanSnapshot.AuditForm(v.FloorplanSnapshot), StringComparison.Ordinal) ? null
+                    : stored.FloorplanSnapshot is null ? ShieldingManager.AuditAdded : ShieldingManager.AuditChanged)
             }.Concat(AuditChanges(stored, v)), now);
             if (stored.IsSigned)
             {
@@ -527,7 +548,9 @@ public static partial class ShieldingVerificationManager
         }
 
         transaction.Commit();
+        copies.Keep();
         v.AmendmentReason = null;
+        if (!amending) VerificationFloorplanFiles.RemoveOthers(id, VerificationFloorplanSnapshot.FromJson(v.FloorplanSnapshot));
 
         var notPlaced = PlacePhotos(v);
 
@@ -649,14 +672,21 @@ public static partial class ShieldingVerificationManager
 
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        // A verification saved before snapshots existed stores the design's plan now, before it is locked (D125).
+        using var copies = new VerificationFloorplanFiles.PendingCopies();   // removed again unless the sign commits
+        var snapshot = v.FloorplanSnapshot ?? VerificationFloorplanSnapshot.Take(transaction, v.DesignId, id, copies).ToJson();
         Db.Execute(transaction, """
                                 UPDATE ShieldingVerifications SET Status = $status, SignedBy = $by, SignedCredentials = $cred, SignedDate = $date,
-                                    ModifiedDate = $modified WHERE ID = $id
+                                    ModifiedDate = $modified, FloorplanSnapshot = COALESCE(FloorplanSnapshot, $plan) WHERE ID = $id
                                 """,
             ("$status", VerificationStatuses.Signed), ("$by", signedBy.Trim()), ("$cred", credentials), ("$date", signedDate),
-            ("$modified", DateTime.UtcNow), ("$id", id));
+            ("$modified", DateTime.UtcNow), ("$id", id), ("$plan", snapshot));
+        if (v.FloorplanSnapshot is null)
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "FloorplanSnapshot", null,
+                ShieldingManager.AuditAdded);
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, "SignedBy", null, signedBy.Trim());
         transaction.Commit();
+        copies.Keep();
     }
 
     /// <summary>Deletes a verification with its barriers and points; a signed one can't be deleted.</summary>

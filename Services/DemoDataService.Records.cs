@@ -534,6 +534,11 @@ public static partial class DemoDataService
               AND DesignID IN (SELECT ID FROM ShieldingDesigns WHERE UnitID IN ({units}) AND Notes LIKE $marker)
             """, ("$by", DemoPhysicist), ("$credentials", DemoCredentials), ("$marker", "%" + Marker + "%"),
             ("$modified", DateTime.UtcNow));
+        // Approved and archived designs are locked against deletion (D125): the demonstration's own go back to Draft first.
+        Db.Execute(transaction, $"""
+            UPDATE ShieldingDesigns SET Status = 'Draft'
+            WHERE UnitID IN ({units}) AND Status IN ('Approved', 'Archived') AND Notes LIKE $marker
+            """, ("$marker", "%" + Marker + "%"));
         transaction.Commit();
     }
 

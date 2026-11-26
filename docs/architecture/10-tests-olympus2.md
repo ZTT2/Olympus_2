@@ -2756,7 +2756,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [CheckSourceInventoryTests.cs](#checksourceinventorytestscs) | 345 |
 | [ClientWriteRefusalMoreTests.cs](#clientwriterefusalmoretestscs) | 127 |
 | [ClientWriteRefusalSimulationTests.cs](#clientwriterefusalsimulationtestscs) | 133 |
-| [ClientWriteRefusalTests.cs](#clientwriterefusaltestscs) | 125 |
+| [ClientWriteRefusalTests.cs](#clientwriterefusaltestscs) | 129 |
 | [DatabaseTests.cs](#databasetestscs) | 357 |
 | [DbHelperTests.cs](#dbhelpertestscs) | 57 |
 | [DemoDataFeaturesTests.cs](#demodatafeaturestestscs) | 233 |
@@ -2770,7 +2770,11 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ScheduleAndEquipmentTests.cs](#scheduleandequipmenttestscs) | 457 |
 | [SchemaIndexTests.cs](#schemaindextestscs) | 63 |
 | [ServiceLogAndReportDeliveryTests.cs](#servicelogandreportdeliverytestscs) | 242 |
+| [ShieldingDesignDeleteLockTests.cs](#shieldingdesigndeletelocktestscs) | 90 |
+| [ShieldingDesignLockTests.cs](#shieldingdesignlocktestscs) | 280 |
 | [ShieldingVerificationAuditTests.cs](#shieldingverificationaudittestscs) | 256 |
+| [ShieldingVerificationFloorplanSnapshotTests.cs](#shieldingverificationfloorplansnapshottestscs) | 234 |
+| [ShieldingVerificationSnapshotFilesTests.cs](#shieldingverificationsnapshotfilestestscs) | 173 |
 | [ShieldingVerificationSectionsStorageTests.cs](#shieldingverificationsectionsstoragetestscs) | 299 |
 | [ShieldingVerificationTests.cs](#shieldingverificationtestscs) | 372 |
 | [SignAuditAndGuardTests.cs](#signauditandguardtestscs) | 111 |
@@ -2844,13 +2848,13 @@ Same refusal pattern for the simulation module: phantoms, simulated units, studi
 
 ### ClientWriteRefusalTests.cs
 
-`Tests/Olympus_2.Tests/Integration/ClientWriteRefusalTests.cs` · 125 lines
+`Tests/Olympus_2.Tests/Integration/ClientWriteRefusalTests.cs` · 129 lines
 
 Refusal tests for the core write paths (sites, units, shielding designs, dose reports, test sessions) as a Client, plus a counter-test that staff are not refused.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `Seed`, `Writes`, `WriteNames`, `Client` (helpers) | site and unit, shielding design, dose report, draft session; 14 named writes (EquipmentManager Add/Edit/Delete Site and Unit, ShieldingManager Add/Update/DeleteDesign, DoseReports Save/Delete, TestManager SaveSession/Sign/DeleteSession) | n/a |
+| `Seed`, `Writes`, `WriteNames`, `Client` (helpers) | site and unit, shielding design, dose report, draft session; 18 named writes (EquipmentManager Add/Edit/Delete Site and Unit, ShieldingManager Add/Update/DeleteDesign, RecalculateLeadEquivalents, NewRevision, ReturnToDraft, ArchiveDesign, DoseReports Save/Delete, TestManager SaveSession/Sign/DeleteSession) | n/a |
 | `A_client_cannot_write_and_the_rows_stay_as_they_were` (Theory) | each write as a Client | throws `UnauthorizedAccessException`; site/unit counts unchanged; names and make unchanged; design, report and draft session still present |
 | `Administrators_and_physicists_are_not_refused` (Theory over Administrator, Physicist) | `EditSite` with a new address | no exception; address updated to "2 Main St" |
 
@@ -3157,6 +3161,37 @@ Work-state rules for service calls and report deliveries, the schema/sync catalo
 | `Mark_Sent_and_Mark_Acknowledged_follow_the_selected_test` (AvaloniaFact) | Admin, `UnitTestingViewModel` on an unsigned then signed session | CanMarkSent false until signed; after sending DeliveryDisplay starts "Sent " and acknowledge becomes available; then "Acknowledged "; currentUser reset in `finally` |
 | `The_service_log_tab_lists_the_units_calls_and_the_editor_saves_them` (AvaloniaFact) | `ServiceCallEditorViewModel` with blank vendor, closed before opened, valid; `UnitServiceLogViewModel` | Messages "Enter the vendor." and "The closed date can't be before the opened date."; save clears message; calls appear only after `EnsureLoaded`, show "Open"; editing sets the call closed with title "Edit Service Call"; clearing the unit empties the tab |
 
+### ShieldingDesignDeleteLockTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ShieldingDesignDeleteLockTests.cs` · 90 lines
+
+Deleting and approved or archived designs (D125).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `An_approved_or_archived_design_is_not_deleted` (Theory) | Approved / Archived design deleted | "is approved/archived … Return it to Draft first to delete it"; design kept |
+| `A_draft_design_still_deletes` | Draft design deleted | gone |
+| `A_unit_with_an_approved_design_is_not_deleted_and_the_message_names_the_design` | unit with a draft and an approved design | refused naming "CT Room 120"; both designs kept; after Return to Draft the unit deletes |
+| `Removing_the_demonstration_data_still_removes_its_approved_designs` | demo data with approved designs, removed as Admin | every demo unit gone |
+
+### ShieldingDesignLockTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ShieldingDesignLockTests.cs` · 280 lines
+
+The lock on an Approved shielding design (WP-03e, D125) in a real database.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `AddDesign`, `StoredRows`, `Inputs`, `Plan` (helpers) | design with two barriers; every stored column of the design and barrier rows as text; every read-write property as text; a one-wall plan | n/a |
+| `Saving_an_approved_design_is_refused_and_changes_nothing` | edited approved design, then the same claiming Draft | `ApprovedLockMessage` both times; rows and audit count unchanged |
+| `A_draft_or_in_review_design_can_still_be_approved` (Theory) | Draft / In Review set to Approved | stored Approved |
+| `A_client_is_refused_before_the_lock_is_checked` | client: UpdateDesign, NewRevision, ReturnToDraft | `UnauthorizedAccessException` each; rows unchanged; one design |
+| `New_revision_copies_the_design_to_a_draft_and_leaves_the_approved_one_byte_identical` | approved Rev 2 with a plan; New revision, then the draft edited | source rows byte-identical; Draft Rev 3 with every input and barrier value copied, new barrier IDs; one Created audit row naming Rev 2 and Rev 3 |
+| `A_second_new_revision_takes_the_next_number_after_the_highest` | two New revisions of Rev 1 | Rev 2 and Rev 3 |
+| `New_revision_gives_the_draft_its_own_floorplan_files` | approved design with image and underlay files | draft has new paths with the same bytes; deleting the draft keeps the approved files |
+| `Only_an_administrator_with_a_reason_takes_an_approved_design_back_to_draft_and_it_is_audited` | physicist, admin with a blank reason, admin with a reason | physicist refused and blank reason refused (rows unchanged); then Draft, one Changed Status row Approved → Draft with the reason by the admin; editable again; a second Return to Draft refused |
+| `An_approved_design_can_be_archived_and_only_its_status_changes` | approved design archived | Archived; every other stored column unchanged; one Changed Status Approved → Archived row; then saving refused, archiving again or a draft refused, a client refused; Return to Draft works |
+
 ### ShieldingVerificationAuditTests.cs
 
 `Tests/Olympus_2.Tests/Integration/ShieldingVerificationAuditTests.cs` · 256 lines
@@ -3176,6 +3211,23 @@ The audit of a saved verification (finding A04-17): changed header and child val
 | `A_changed_header_field_writes_one_row` (theory, 13 fields) | One newly audited header field changed | Exactly one Changed row named after the column; saving again writes none |
 | `A_verification_with_every_field_filled_in_saved_again_unchanged_writes_no_row` | Every header, barrier, point, void and item field set with awkward numbers (thirds, 0.1 + 0.2, 1e-7) and an old point; saved | Two further unchanged saves write no row |
 | `Audit_values_use_a_decimal_point_under_a_comma_decimal_culture` | de-DE; pass fraction, a point reading and a void reading changed | Three rows with decimal points |
+
+### ShieldingVerificationFloorplanSnapshotTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ShieldingVerificationFloorplanSnapshotTests.cs` · 234 lines
+
+The floorplan snapshot of a shielding verification (WP-03e, D125).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Plan`, `AddDesign`, `NewVerification`, `ChangeDesignPlan`, `ReadText`, `AssetFile`, `AssertOwnCopy`, `StoredSnapshot` (helpers) | one-wall plans; a Draft design with plan and an image file; the snapshot's copy is inside the verification's folder with the same bytes; a one-point verification; a design plan change; PDF text; the stored column | n/a |
+| `Creating_a_verification_stores_the_design_floor_plan_and_each_unsigned_save_refreshes_it` | save, change the design, save again | snapshot of the plan and image path, then of the changed plan |
+| `A_signed_verification_keeps_its_snapshot_through_design_changes_and_amendments` | sign, change the design, amend | snapshot unchanged (the original plan) |
+| `Signing_a_verification_without_a_snapshot_stores_one_first` | completed row with the column cleared, design changed, sign | snapshot of the design at signing |
+| `A_signed_verification_report_draws_the_same_plan_after_the_design_changes` (Avalonia) | signed; design approved, revised, taken back to Draft and changed | report data `Floorplan` equal before and after, the original plan and image path; `FloorplanIsSnapshot` |
+| `A_verification_without_a_snapshot_draws_todays_design_and_says_so` (Avalonia) | column cleared, design changed | report data from today's design; PDF has `TodaysDesignNote`, not when drawn from a snapshot |
+| `A_draft_verification_report_draws_todays_design_and_says_so` (Avalonia) | saved Draft, design changed | report from today's design with `TodaysDesignNote` though a snapshot is stored |
+| `The_upgrade_adds_the_column_to_a_database_without_it_and_older_rows_have_no_snapshot` | column dropped; `EnsureCreated` twice | column back; old row null snapshot, other values kept |
 
 ### ShieldingVerificationSectionsStorageTests.cs
 
@@ -3197,6 +3249,21 @@ Storage of verification sections (inspection, void tests, voids, photos), photo-
 | `New_barriers_default_the_inspection_height_by_room` | Radiography and nuclear medicine designs | Radiography 2.1 height; nuclear medicine and the `nuclearMedicine: true` flag give full height |
 | `Invalid_section_values_are_refused` | Unknown inspection item code, void threshold factor 0.5, void without barrier | `ArgumentException` for each |
 | `Phase_7_databases_get_the_section_columns_and_tables` | Hand-built old-format database with one barrier row; `CreateTables` run twice; swaps `dbLocation_test` and restores it | Section columns and new tables exist, idempotent; existing row's InspectionStage is null |
+
+### ShieldingVerificationSnapshotFilesTests.cs
+
+`Tests/Olympus_2.Tests/Integration/ShieldingVerificationSnapshotFilesTests.cs` · 173 lines
+
+The floorplan snapshot owns its images (D125).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Png`, `Seed`, `Verification`, `Snapshot`, `Paths` (helpers) | blue/red PNGs; a design with drawing, imported drawing and an inserted image | n/a |
+| `Replacing_the_designs_drawing_after_signing_leaves_the_signed_report_unchanged` (Avalonia) | signed; the design's three files overwritten under the same names | report drawing bytes unchanged; snapshot names blue copies in the verification's folder |
+| `An_unsigned_save_copies_the_images_again_and_removes_the_previous_copies` | two unsigned saves | new copies, old ones gone, design files kept |
+| `A_signed_verifications_copies_are_never_touched_and_an_unsigned_ones_go_with_it` | signed then amended; an unsigned one deleted | signed copies unchanged; the unsigned folder removed |
+| `A_save_that_fails_after_copying_leaves_no_copies_behind` | trigger failing barrier inserts; a create and an update | no new snapshot folder; the stored copies intact |
+| `A_sign_that_fails_after_copying_leaves_no_copies_behind` | row without a snapshot; trigger failing the Signed audit row | no snapshot folder; snapshot still null |
 
 ### ShieldingVerificationTests.cs
 
@@ -8371,7 +8438,8 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ResourcePageTests.cs](#resourcepagetestscs) | 369 |
 | [ResourcesLoadFailureTests.cs](#resourcesloadfailuretestscs) | 126 |
 | [RoadmapScreenTests.cs](#roadmapscreentestscs) | 484 |
-| [ShieldingDesignEditorViewModelTests.cs](#shieldingdesigneditorviewmodeltestscs) | 440 |
+| [ShieldingDesignEditorViewModelTests.cs](#shieldingdesigneditorviewmodeltestscs) | 461 |
+| [ShieldingDesignLockEditorTests.cs](#shieldingdesignlockeditortestscs) | 132 |
 | [ShieldingDesignTreeTests.cs](#shieldingdesigntreetestscs) | 138 |
 | [ShieldingEditorStructureTests.cs](#shieldingeditorstructuretestscs) | 421 |
 | [ShieldingEditorTestHelper.cs](#shieldingeditortesthelpercs) | 19 |
@@ -8379,6 +8447,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ShieldingLoadFailureTests.cs](#shieldingloadfailuretestscs) | 253 |
 | [ShieldingReportPreviewTests.cs](#shieldingreportpreviewtestscs) | 149 |
 | [ShieldingSourcesEditorTests.cs](#shieldingsourceseditortestscs) | 165 |
+| [ShieldingVerificationEditorSnapshotTests.cs](#shieldingverificationeditorsnapshottestscs) | 96 |
 | [ShieldingVerificationEditorTests.cs](#shieldingverificationeditortestscs) | 600 |
 | [ShieldingVerificationLoadFailureTests.cs](#shieldingverificationloadfailuretestscs) | 232 |
 | [ShieldingVerificationSectionsEditorTests.cs](#shieldingverificationsectionseditortestscs) | 307 |
@@ -9422,7 +9491,7 @@ A grab-bag class of "roadmap" screens: keyboard test entry, signing and amendmen
 
 ### ShieldingDesignEditorViewModelTests.cs
 
-`Tests/Olympus_2.Tests/ViewModels/ShieldingDesignEditorViewModelTests.cs` · 440 lines
+`Tests/Olympus_2.Tests/ViewModels/ShieldingDesignEditorViewModelTests.cs` · 461 lines
 
 Covers `ShieldingDesignEditorViewModel` (radiographic design editor): defaults, kVp choice, barrier row calculations, drawn walls as barrier rows, floorplan tools, design goals panel, view mode, validation and save/reopen. Most tests use static in-memory `Site`/`Unit` (X-ray) with `ShieldingEditorTestHelper.NewEditor`; two use a real `TestDatabase`.
 
@@ -9444,10 +9513,24 @@ Covers `ShieldingDesignEditorViewModel` (radiographic design editor): defaults, 
 | `Symbols_can_be_armed_rotated_mirrored_duplicated_arranged_and_deleted` | Floorplan symbol commands (door) | Insert tool armed with kind Door and hint; rotate, mirror, duplicate, arrange and delete change the symbol list accordingly |
 | `Selecting_a_text_box_lets_its_height_follow_the_text` | Text box on the floorplan | `AutoFit` false then true after the command; `IsTextSelected` |
 | `Floorplan_content_flag_tracks_the_drawing` | Empty then drawn plan | `HasFloorplanContent` false then true |
-| `View_mode_locks_everything` | View mode on an existing design | `IsReadOnly`; name "Existing", revision "4", kVp "90 kVp", tube output "0.0523" loaded; editing commands refused |
+| `View_mode_locks_everything` | View mode on an existing In Review design (an approved one is locked, D125) | `IsReadOnly`; name "Existing", revision "4", kVp "90 kVp", tube output "0.0523" loaded; editing commands refused |
 | `Saving_requires_a_name_and_valid_numbers` | Save with no name, bad patients and tube output | Validation messages: name required, "Patients", "Tube output" |
 | `A_saved_design_with_drawn_barriers_reopens_for_editing_and_viewing` | Real DB: drawn design saved, reopened in edit and view modes | 2 linked barriers; "North" thickness "1 mm"; view mode read-only |
 | `Saving_writes_the_design_its_barriers_and_floorplan_to_the_database` | Real DB save | Name "Saved from editor", beam kVp 100, one barrier, floorplan stored |
+
+### ShieldingDesignLockEditorTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/ShieldingDesignLockEditorTests.cs` · 132 lines
+
+The design editor and the Shielding page with an approved (locked) design (WP-03e, D125).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `AddApproved` (helper) | site, unit and an approved Rev 1 design | n/a |
+| `An_approved_design_opens_read_only_even_for_edit_and_offers_new_revision` (Avalonia) | editor opened in Edit mode | `IsLocked`, read-only, Edit refused, lock message shown; New Revision gives a Draft Rev 2 through `RevisionCreated`; the source stays Approved |
+| `A_draft_design_is_not_locked` (Avalonia) | the new revision opened in Edit | not locked, editable, no New Revision |
+| `Return_to_draft_needs_a_reason_and_stores_the_draft_status` (Avalonia) | admin; dialog without, then with a reason | reason error and no change; then Draft, no message |
+| `Only_an_administrator_sees_return_to_draft_and_only_for_an_approved_design` (Avalonia) | admin and physicist pages, DesignStatus set | Return to Draft only for the admin with Approved or Archived; Archive design for Approved, physicist included |
 
 ### ShieldingDesignTreeTests.cs
 
@@ -9577,6 +9660,15 @@ Covers multiple sources per barrier in the radiographic `ShieldingDesignEditorVi
 | `Source_kind_follows_the_calculation_method_and_can_be_changed` | X-ray, CT, NM methods; change selected source kind | New source kind X-ray tube / CT isocentre / NM source location; selected kind name "X-ray tube"; changed source kind stored |
 | `Use_as_source_location_links_a_source_that_moves_with_the_symbol` | Floorplan symbol selected | `CanUseAsSourceLocation`; after linking it is false and `IsSourceLocation`; source kind CT isocentre; moving the symbol moves the source (Y 4) |
 | `Deleting_a_source_location_symbol_removes_its_source` | Two sources, one linked to a symbol | Deleting the symbol leaves one source |
+
+### ShieldingVerificationEditorSnapshotTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/ShieldingVerificationEditorSnapshotTests.cs` · 96 lines
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `The_editor_draws_the_snapshot_once_complete_and_the_design_while_draft` (Avalonia theory: Draft, Complete, Signed) | verification saved, design plan changed, editor opened | Draft draws today's wall, Complete/Signed the surveyed one; `FloorplanIsSnapshot` |
+| `Completing_in_the_editor_switches_the_drawing_to_the_snapshot` (Avalonia) | new verification with an imported drawing, completed in the editor | `FloorplanIsSnapshot`; the underlay is the verification's copy |
 
 ### ShieldingVerificationEditorTests.cs
 
@@ -10613,7 +10705,7 @@ Covers `ShieldingView`/`ShieldingViewModel` page behaviour: site picker lifecycl
 | `The_units_table_shows_each_units_due_state_as_a_status_chip` | `TestSchedule.Evaluate` for the unit | One StatusBadge chip with the state text and `UnitStatusClass`; mapping Overdue/NeverTested Fail, DueSoon Warning, UpToDate Pass |
 | `Opening_a_design_shows_the_editor_in_the_page_and_Back_returns_with_the_same_selection` | Physicist, `ViewDesignCommand`, Back button | Editor VM in View mode shown in the page, panes hidden, no DialogHeader, floorplan tab and canvas visible, title "Rad room"; Back clears the editor and restores panes and selection |
 | `Saving_in_the_page_editor_returns_with_the_saved_design_selected` | Edit, change notes, Save; then New design, name, Cancel, Discard | Saved design selected with notes updated; discarding a new design leaves one design row |
-| `Every_action_the_page_had_is_still_bound_and_the_design_menu_follows_the_menu_standard` | Picker then band; open design More menu and a row menu | Menu headers "Edit design", "View report", "Export PDF…", "Delete design…" with icons, separator, Destructive last, all enabled; 15 named commands bound; Open Design is Primary; no icon-only New Design/Verification buttons |
+| `Every_action_the_page_had_is_still_bound_and_the_design_menu_follows_the_menu_standard` | Picker then band; open design More menu and a row menu | Menu headers "Edit design", "View report", "Export PDF…", "Archive design…", "Return to Draft…" (D125), "Delete design…" with icons, separator, Destructive last, all enabled; 15 named commands bound; Open Design is Primary; no icon-only New Design/Verification buttons |
 
 ### SiteEditorFieldOrderTests.cs
 

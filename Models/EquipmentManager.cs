@@ -279,6 +279,7 @@ public static class EquipmentManager
                 "so the unit can't be deleted.");
         }
 
+        ShieldingManager.EnsureNoLockedDesigns(transaction, id, label);   // D125
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
         ReferenceComponents.DeleteForUnit(transaction, id);

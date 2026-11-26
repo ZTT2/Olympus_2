@@ -51,8 +51,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ServiceCalls.cs](#servicecallscs) | 137 |
 | [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
 | [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
-| [ShieldingManager.cs](#shieldingmanagercs) | 489 |
+| [ShieldingManager.cs](#shieldingmanagercs) | 507 |
 | [ShieldingManager.LeadEquivalent.cs](#shieldingmanagerleadequivalentcs) | 60 |
+| [ShieldingManager.Revisions.cs](#shieldingmanagerrevisionscs) | 177 |
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
 | [Sites.cs](#sitescs) | 19 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
@@ -726,7 +727,7 @@ The audit rows for `UpdateDesign` beyond the core fields: every design input the
 
 ### ShieldingManager.cs
 
-`Models/ShieldingManager.cs` · 489 lines
+`Models/ShieldingManager.cs` · 507 lines
 
 SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`ShieldingBarriers`), including the additive column migrations. Saving a design replaces all its barrier rows. A partial class: the audit diff of a save is in `ShieldingManager.Audit.cs`. Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ShieldingDesign"). Deleting a design (or all designs of a deleted unit) is refused while it has a signed verification, and removes verifications, floorplan image, underlay and inserted images after the commit. Uses raw `SqliteCommand`s and its own helper functions.
 
@@ -737,14 +738,15 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `GetDesignsForUnit` | `unitId` (int?) | `List<ShieldingDesign>` | A unit's designs (no barriers), most recently modified first, via `SELECT *`. |
 | `GetDesignCountsByUnit` | - | `Dictionary<int,int>` | Design count per unit. |
 | `GetDesign` | `designId` (int?) | `ShieldingDesign?` | One design with its barriers ordered by id. |
-| `AddDesign` | `design` | int - new id | Edit check; sets created (if null) and modified UTC dates; inserts design and barriers in one transaction; audits "Created" with design label and unit. |
-| `UpdateDesign` | `design` | void | No-op for a null id; edit check; reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
+| `AddDesign` | `design` | int - new id | Edit check; inserts design and barriers (`InsertDesign`) in one transaction; audits "Created" with design label and unit. |
+| `InsertDesign` | `connection`, `transaction`, `design` | void | Sets created (if null) and modified UTC dates, inserts the design row and its barriers inside the caller's transaction and sets the new IDs; no audit row (private; `AddDesign`, `NewRevision`). |
+| `UpdateDesign` | `design` | void | No-op for a null id; edit check; refuses a design whose stored status is Approved inside the transaction (`InvalidOperationException` `ApprovedLockMessage`, D125); reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
 | `DesignEntity` (const) | - | string | "ShieldingDesign". |
 | `DesignLabel` | `name`, `revision` | string | "Name Rev n" for audit text. |
 | `UnitLabelOrBlank` | `transaction`, `unitId` | string? | Unit label for audit text. |
 | `DeleteDesign(int?)` | `designId` | void | Edit check; deletes one design in a transaction and then runs the queued file clean-up. |
 | `DeleteDesignsForUnit` | `transaction`, `unitId`, `afterCommit` | void | Deletes every design of the unit (internal). |
-| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
+| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D125) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
 | `WriteBarriers` | `connection`, `transaction`, `design` | void | Inserts each barrier (19 columns) and sets its id. |
 | `AddDesignParameters` | `command`, `d` | void | Binds all design parameters; dates as UTC "o" text; NmHourlyCheck as 0/1. |
 | `ReadDesign` | `reader` | `ShieldingDesign` | Maps a design row by column name. |
@@ -760,6 +762,25 @@ Recalculate (WP-01a): stores the A14-21 correction of a draft design's lead equi
 |---|---|---|---|
 | `LeadEquivalentCorrectionReason` (internal const) | - | string | "A14-21 correction", recorded with each audit row. |
 | `RecalculateLeadEquivalents` | `designId` (int) | int - barriers changed | `ClientAccess.EnsureCanEdit()`; throws `InvalidOperationException` for a missing or non-Draft design; for each `Affected` barrier (`LeadEquivalentReview.Reviewed`) one `UPDATE ShieldingBarriers SET RequiredLeadEquivalent` and one `AuditTrail.Corrected` row (`Barrier <key> · RequiredLeadEquivalent`, old value, new value with the reason), all in one transaction. A second run changes nothing. |
+
+### ShieldingManager.Revisions.cs
+
+`Models/ShieldingManager.Revisions.cs` · 177 lines
+
+The lock on an Approved design (WP-03e, D125): the stored status Approved refuses `UpdateDesign`; New revision copies the design to a Draft; Return to Draft is the administrator's way back.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ApprovedStatus` (internal const) | - | string | "Approved". |
+| `ApprovedLockMessage` (const) | - | string | "This design is approved and locked. Start a new revision to change it." |
+| `EnsureNotApproved` | `transaction`, `designId` | void | Throws `InvalidOperationException` (`LockMessage`) when the stored row's status is Approved or Archived (private; called by `UpdateDesign`). |
+| `NewRevision` | `designId` (int) | int - new design id | `EnsureCanEdit()`; refuses a missing design and an NM design while radionuclide data is blocked; copies the design and barriers (`CopyForRevision`), numbers it one above the highest revision of the unit's designs with that name (and the source's), inserts it as Draft and writes one Created audit row (field Revision, "<name> Rev n from <name> Rev m, unit …"), in one transaction. The file copies are deleted if the write fails. The source is not changed. |
+| `ReturnToDraft` | `designId`, `reason` | void | `EnsureCanEdit()`, then `EnsureAdministrator`; `ArgumentException` for a blank reason; reads the stored status in the transaction (not Approved or Archived: `InvalidOperationException`), one UPDATE to Draft and one Changed audit row (Status, old status, "Draft (reason: …)"). |
+| `ArchiveDesign` | `designId` | void | `EnsureCanEdit()`; status-only UPDATE to Archived (and ModifiedDate) guarded by `Status = 'Approved'` (else `InvalidOperationException`), one Changed audit row Approved → Archived, one transaction. |
+| `ArchivedStatus` (internal const), `IsLockedStatus`, `ArchivedLockMessage`, `LockMessage` | status | bool / string | Approved and Archived lock a design; the refusal text for each. |
+| `DeleteLockMessage` (internal) | `designLabel`, `status` | string | "The design \"…\" is approved. Return it to Draft first to delete it." |
+| `EnsureNoLockedDesigns` (internal) | `transaction`, `unitId`, `unitLabel` | void | Throws `InvalidOperationException` naming the unit's first Approved or Archived design (`EquipmentManager.DeleteUnit`). |
+| `CopyForRevision` | `source`, `copies` | `ShieldingDesign` | The Draft copy of every design input and barrier value, with the floorplan image, imported drawing and inserted images copied to new files under `Assets/Shielding` (a missing file becomes null); each copy's stored path is added to `copies`. An I/O failure deletes the copies and throws `InvalidOperationException` (private). |
 
 ### SitePointsOfContact.cs
 
@@ -1854,14 +1875,15 @@ Publish-time validation of a layout (spec section 6). Produces `TemplateProblem`
 
 | File | Lines |
 |---|---|
-| [ShieldingVerification.cs](#shieldingverificationcs) | 489 |
+| [ShieldingVerification.cs](#shieldingverificationcs) | 491 |
 | [ShieldingVerificationManager.Audit.cs](#shieldingverificationmanagerauditcs) | 185 |
-| [ShieldingVerificationManager.cs](#shieldingverificationmanagercs) | 731 |
+| [ShieldingVerificationManager.cs](#shieldingverificationmanagercs) | 768 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 182 |
+| [VerificationFloorplanSnapshot.cs](#verificationfloorplansnapshotcs) | 58 |
 
 ### ShieldingVerification.cs
 
-`Models/Shielding/ShieldingVerification.cs` · 489 lines
+`Models/Shielding/ShieldingVerification.cs` · 491 lines
 
 Data model and unit/constant helpers for a shielding verification (a survey of an installed room against its shielding design). Declares constant holders `VerificationMethods`, `VerificationStatuses`, `VerificationResults`, `DetectionModes`, `ReadingUnits`, `ActivityUnits` and the entities `ShieldingVerification`, `ShieldingVerificationBarrier`, `ShieldingVerificationPoint`. Persisted by `ShieldingVerificationManager`; results on points/barriers are stored so signed records and reports do not change. Barriers are keyed by floorplan wall id (or name) because design barriers have no stable id.
 
@@ -1880,7 +1902,7 @@ Data model and unit/constant helpers for a shielding verification (a survey of a
 | `ReadingUnits.ToMicroGray` | `reading`, `unit` | double? | Inverse conversion; null for counts or unknown. |
 | `ActivityUnits` | - | - | Constants µCi, mCi, MBq, GBq, `All`, `MegaBecquerelPerMilliCurie` (37). |
 | `ActivityUnits.ToMegaBecquerel` | `activity` (double?), `unit` | double? | Converts to MBq; null for a null activity or unknown unit. |
-| `ShieldingVerification` (class) | - | - | State properties: Id, DesignId, UnitId, Date, Surveyor, SurveyTime, Method, Status, Result, ResultReason, Notes; check-source snapshot (SourceInstrumentId/Name/Nuclide/Activity/ActivityUnit/ReferenceDate/ReferenceTime/CalibrationDue); meter snapshot (MeterInstrumentId/Name/SerialNumber/CalibrationDue/MaxReading); ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent (20), PassFraction (0.9); X-ray beam (XrayKvp, XrayMas, XrayFiltration); Version, SignedBy, SignedCredentials, SignedDate, AmendmentReason (audit only), CreatedDate, ModifiedDate; child lists Barriers, Points, InspectionItems, Voids, Photos. |
+| `ShieldingVerification` (class) | - | - | State properties: Id, DesignId, UnitId, Date, Surveyor, SurveyTime, Method, Status, Result, ResultReason, Notes; check-source snapshot (SourceInstrumentId/Name/Nuclide/Activity/ActivityUnit/ReferenceDate/ReferenceTime/CalibrationDue); meter snapshot (MeterInstrumentId/Name/SerialNumber/CalibrationDue/MaxReading); ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent (20), PassFraction (0.9); X-ray beam (XrayKvp, XrayMas, XrayFiltration); Version, SignedBy, SignedCredentials, SignedDate, AmendmentReason (audit only), CreatedDate, ModifiedDate, FloorplanSnapshot (JSON, see `VerificationFloorplanSnapshot`; null before D125); child lists Barriers, Points, InspectionItems, Voids, Photos. |
 | `ShieldingVerification` derived properties | - | - | `SurveyMoment` (Date + SurveyTime via `ReferenceTimes.Combine`), `SourceReferenceMoment`, `IsCheckSource`, `IsXRay`, `IsSigned` (SignedDate not null), `IsLocked` (same), `IsComplete` (status Complete or Signed), `SourceActivityMBq`, `DateDisplay` (short date, current culture), `VersionDisplay` ("v2" when Version > 1). |
 | `ShieldingVerification.UseCheckSource` | `source` (TestInstrument?) | void | Copies id, label, nuclide, activity, unit, reference date/time and calibration due onto the verification (null clears). |
 | `ShieldingVerification.UseMeter` | `meter` (TestInstrument?) | void | Copies id, name, serial, calibration due; copies MaxReading only when the meter's reading unit is unset or equals the verification's unit. |
@@ -1915,14 +1937,14 @@ The audit rows for `Save` of an existing verification beyond the core field list
 
 ### ShieldingVerificationManager.cs
 
-`Models/Shielding/ShieldingVerificationManager.cs` · 731 lines
+`Models/Shielding/ShieldingVerificationManager.cs` · 768 lines
 
 Static storage for shielding verifications. Owns tables `ShieldingVerifications` (header, check-source and meter snapshot, signing columns), `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`, with VerificationID indexes (migrations by `Db.HasColumn` + `ALTER TABLE`). Every write requires edit rights and audits under entity "ShieldingVerification". Save replaces all child rows each time; a signed verification can only be saved with an amendment reason (version bump, signature kept). Photo files live under the verification photo store; staged files are cleaned after a week.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Entity` | - | const string | Audit entity name. |
-| `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
+| `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, FloorplanSnapshot (D125), barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
 | `BarrierSectionColumns` (internal) | - | array of (Column, Type) | The Phase 8 nullable barrier columns. |
 | `Columns`, `BarrierColumns`, `InspectionColumns`, `VoidColumns`, `PhotoColumns`, `PointColumns` (private consts) | - | string | Column lists matching the readers below. |
 | `Read`, `ReadBarrier`, `ReadInspection`, `ReadVoid`, `ReadPhoto`, `ReadPoint` (private) | `r` (SqliteDataReader) | entity | Row mappers with defaults (e.g. unit µSv/h, rate mode, tolerance 20, pass fraction 0.9). A point with a NULL `PointKey` gets the deterministic key `legacy-<row id>` (`LegacyPointKey`), the same on every read; nothing is written. A void without a key gets a new random key (`VoidKey` is NOT NULL, so this does not occur). |
@@ -1932,7 +1954,7 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `LatestForDesign` | `designId` | ShieldingVerification? | First of `GetForDesign`. |
 | `Get` | `id` | ShieldingVerification? | Header plus barriers, points, inspection items, voids and photos (five child queries), or null. |
 | `BarriersFromDesign` | `design` (ShieldingDesign), `nuclearMedicine` (bool?) | List of ShieldingVerificationBarrier | One seeded barrier per distinct non-empty key, with default inspection height (full for NM, else 2.1 m); `nuclearMedicine` overrides `design.IsNm`. |
-| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
+| `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction stores the floorplan snapshot (unsigned: `VerificationFloorplanSnapshot.Take` once the row has its ID, then `VerificationFloorplanFiles.RemoveOthers` after the commit; an amendment keeps the stored one), inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed; FloorplanSnapshot "added"/"changed" when it differs). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
 | `StagedPhotoFiles` | - | IReadOnlySet of string | Full paths of stored photo files that still sit in the staging folder (so clean-up keeps them). |
 | `InsertPhoto` (private) | `transaction`, `photo` | void | Inserts one photo row and sets its Id. |
 | `PlacePhotos` (private) | `v` | int - failed moves | `VerificationPhotoStore.MoveIntoPlace`, updates stored paths of moved photos in a new transaction, and for unsigned verifications `RemoveUnreferenced`. |
@@ -1940,7 +1962,7 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `BarrierSummary` (private) | `v` | string? | "label=result; ..." for audit, or null. |
 | `Validate` (private) | `v` | void | Throws `ArgumentException` for missing design/unit, unknown method/status/unit/mode/stage/void value/photo owner, invalid times, pass fraction outside (0,1], negative tolerance, points/items/voids without barrier key, unknown inspection code or answer, non-positive inspection height, void threshold factor <= 1, photos without file. |
 | `Num` (private, two overloads) | `d` (double?) / `i` (int?) | string? | Invariant text for audit ("0.####" for doubles). |
-| `Sign` | `id`, `signedBy`, `credentials`, `signedDate` | void | Edit check; requires a name, an existing, unsigned, completed verification; sets status Signed, signer, credentials, date, ModifiedDate and audits Signed/SignedBy. |
+| `Sign` | `id`, `signedBy`, `credentials`, `signedDate` | void | Edit check; requires a name, an existing, unsigned, completed verification; sets status Signed, signer, credentials, date, ModifiedDate and, when it has none, the floorplan snapshot of the design now (audited FloorplanSnapshot "added"), and audits Signed/SignedBy, in one transaction. |
 | `Delete` | `id` | void | Edit check; no-op if missing; refuses signed ones. Deletes children, the verification's `TestIssues`, the row, clears dangling task links (`CalendarTaskRepository.ClearDanglingLinks`), audits Deleted, then deletes the photo folder. The deletion is the internal `Delete(transaction, id)`, which also writes a Deleted row per follow-up (`TestIssues.RecordDeleted`). |
 | `DeleteForDesign`, `DeleteForUnit` | `transaction`, `designId` / `unitId` | List of int | Delete every verification of the design/unit (including signed ones; callers gate with the count methods) inside the caller's transaction, each through the internal `Delete` (one audit row each), returning their ids for photo-folder deletion after commit. |
 | `CountSignedForUnit`, `CountSignedForDesign` | `transaction`, `unitId` / `designId` | int | Number of signed verifications. |
@@ -1964,6 +1986,21 @@ Constant sets and small entities for the Phase 8 verification sections (inspecti
 | `ShieldingVoid.DisplayName` | `index` (int) | string | Label, or "V" plus index + 1. |
 | `ShieldingVerificationPhoto` (class) | - | - | State: Id, VerificationId, OwnerKind, BarrierKey, OwnerKey, FilePath (portable asset path), Caption, SortOrder, AddedDate. |
 | `ShieldingVerificationPhoto.BelongsTo` | `kind`, `barrierKey`, `ownerKey` | bool | Same kind and, unless it is a verification-level photo, same barrier and owner key. |
+
+### VerificationFloorplanSnapshot.cs
+
+`Models/Shielding/VerificationFloorplanSnapshot.cs` · 58 lines
+
+The floor plan a verification was surveyed on (D125), stored as JSON in `ShieldingVerifications.FloorplanSnapshot`: the design's `FloorplanData` (the plan JSON as stored, file paths included) and `FloorplanImagePath`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `VerificationFloorplanSnapshot` (record) | `FloorplanData`, `FloorplanImagePath` (string?) | - | Value equality: two snapshots are equal when both texts are. |
+| `Of` | `design` | snapshot | The design's plan and image path now. |
+| `DrawnFor` | `verification` | snapshot? | The stored snapshot of a Complete or Signed verification; null (draw today's design) for a Draft or a row without one. |
+| `ToJson` / `FromJson` | - / `json` | string / snapshot? | Serialise; read (null for empty or unreadable text). |
+| `Take` (internal) | `transaction`, `designId`, `verificationId`, `copies` (PendingCopies) | snapshot | The stored design's snapshot read inside the caller's transaction (empty when the design is gone), its images copied by `VerificationFloorplanFiles.Copy`. |
+| `AuditForm` (internal) | `json` | string? | The snapshot with file paths cut to file names, so a re-copy of the same drawing isn't audited as a change. |
 
 ## Models/Simulation
 

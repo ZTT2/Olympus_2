@@ -282,6 +282,22 @@
                                                     <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
+                                            <MenuItem Header="Archive design…"
+                                                      ToolTip.Tip="Set this approved design's status to Archived (it stays locked)"
+                                                      IsVisible="{Binding CanArchiveDesign}"
+                                                      Command="{Binding ArchiveDesignCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Return to Draft…"
+                                                      ToolTip.Tip="Administrators: take this approved design back to Draft, with a reason (audited)"
+                                                      IsVisible="{Binding CanReturnDesignToDraft}"
+                                                      Command="{Binding ReturnDesignToDraftCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="LockOpen" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
                                             <Separator />
                                             <MenuItem Header="Delete design…" Classes="Destructive" InputGesture="Delete"
                                                       IsEnabled="{Binding DesignSelected}"

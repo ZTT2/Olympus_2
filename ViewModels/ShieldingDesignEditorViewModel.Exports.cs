@@ -191,6 +191,18 @@ public partial class ShieldingDesignEditorViewModel
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
 
+        // Approved since it was opened (D125): refused before the floorplan files, which are rewritten in place, are touched.
+        if (_design.DesignID is { } storedId)
+        {
+            string? storedStatus = null;
+            var readProblem = Attempt(() => storedStatus = ShieldingManager.GetDesign(storedId)?.Status, "Could not save the design.");
+            if (readProblem is not null || ShieldingManager.IsLockedStatus(storedStatus))
+            {
+                ValidationMessage = readProblem ?? ShieldingManager.LockMessage(storedStatus);
+                return;
+            }
+        }
+
         if (SaveFloorplanFiles() is { } fileError)
         {
             ValidationMessage = fileError;

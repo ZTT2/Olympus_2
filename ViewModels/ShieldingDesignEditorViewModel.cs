@@ -49,7 +49,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReadOnly), nameof(IsEditable), nameof(IsViewMode),
         nameof(Title), nameof(Description), nameof(PrimaryButtonText), nameof(CancelButtonText), nameof(CanRemoveFloorplanImage),
-        nameof(HeaderTitle), nameof(DeleteItemText))]
+        nameof(HeaderTitle), nameof(DeleteItemText), nameof(ShowEditButton))]
     private ShieldingEditorMode _mode;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HeaderTitle))]
@@ -109,9 +109,10 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             Barriers.Remove(row);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSwitchToEdit))]
     private void SwitchToEdit()
     {
+        if (IsLocked) return;
         Mode = ShieldingEditorMode.Edit;
         MarkSaved();   // nothing could change in View mode: the comparison starts from here
     }

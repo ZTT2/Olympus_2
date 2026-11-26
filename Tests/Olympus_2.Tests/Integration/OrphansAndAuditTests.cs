@@ -441,6 +441,7 @@ public class AuditCoverageTests
         Assert.Contains(audit, e => e.Field == "Status" && e.OldValue == "Draft" && e.NewValue == "Approved");
         Assert.Contains(audit, e => e.Field == "Revision" && e.OldValue == "1" && e.NewValue == "2");
 
+        ShieldingManager.ReturnToDraft(id, "Test: delete it");   // an approved design can't be deleted (D125)
         ShieldingManager.DeleteDesign(id);
         Assert.Contains(AuditTrail.For("ShieldingDesign", key), e => e.Action == AuditTrail.Deleted && e.OldValue == "Rad Room Rev 2");
     }

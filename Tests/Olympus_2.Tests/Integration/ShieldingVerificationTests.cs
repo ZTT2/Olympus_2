@@ -16,7 +16,8 @@ public class ShieldingVerificationTests
         var (_, unit) = db.AddSiteAndUnit(site, serial);
         var id = ShieldingManager.AddDesign(new ShieldingDesign
         {
-            UnitID = unit.id, Name = "Rad Room", Status = "Approved", DesignType = ShieldingOptions.DesignTypes[0],
+            // In Review, not Approved: an approved design can't be deleted, alone or with its unit (D125).
+            UnitID = unit.id, Name = "Rad Room", Status = "In Review", DesignType = ShieldingOptions.DesignTypes[0],
             Barriers =
             {
                 new ShieldingBarrier { Name = "North", WallId = "w1", Material = "Lead", SpecifiedThickness = "1/16 in", RequiredLeadEquivalent = 0.9 },

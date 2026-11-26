@@ -102,13 +102,21 @@
                             Command="{Binding CancelCommand}">
                         <TextBlock Text="{Binding CancelButtonText}" />
                     </Button>
-                    <!-- View mode -->
+                    <!-- View mode; an approved design is locked and offers New Revision instead (D125) -->
                     <Button Classes="Primary"
-                            IsVisible="{Binding IsViewMode}"
+                            IsVisible="{Binding ShowEditButton}"
                             Command="{Binding SwitchToEditCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Pencil" />
                             <TextBlock Text="Edit" />
+                        </StackPanel>
+                    </Button>
+                    <Button Name="NewRevisionButton" Classes="Primary" IsVisible="{Binding IsLocked}"
+                            ToolTip.Tip="Copy this approved design to a new draft revision and open it"
+                            Command="{Binding NewRevisionCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CopyPlus" />
+                            <TextBlock Text="New Revision" />
                         </StackPanel>
                     </Button>
                     <!-- Create / edit mode -->

@@ -342,7 +342,8 @@ public class ShieldingDesignEditorViewModelTests
     {
         var design = new ShieldingDesign
         {
-            DesignID = 5, UnitID = 1, Name = "Existing", Revision = 4, Status = "Approved", BeamKvp = 90, TubeOutput = 0.0523,
+            // In Review, not Approved: an approved design is locked and never switches to Edit (D125, ShieldingDesignLockEditorTests).
+            DesignID = 5, UnitID = 1, Name = "Existing", Revision = 4, Status = "In Review", BeamKvp = 90, TubeOutput = 0.0523,
             PatientsPerWeek = 80, WorkloadPerPatient = 1.5,
             Barriers = { new ShieldingBarrier { Name = "North", BarrierType = "Secondary", Material = "Lead", SecondaryKerma = NcrpTable47.SideScatter } }
         };

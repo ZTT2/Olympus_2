@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [PasswordHasher.cs](#passwordhashercs) | 88 |
-| [SyncSchema.cs](#syncschemacs) | 396 |
+| [SyncSchema.cs](#syncschemacs) | 397 |
 | [SyncUid.cs](#syncuidcs) | 41 |
 
 ### PasswordHasher.cs
@@ -46,7 +46,7 @@ PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync
 
 ### SyncSchema.cs
 
-`Olympus.Sync.Contracts/SyncSchema.cs` · 396 lines
+`Olympus.Sync.Contracts/SyncSchema.cs` · 397 lines
 
 The shared sync catalogue (design OLY-19): every table and every column classified, so the app can generate Uid columns/triggers and the service can derive access, site paths, natural keys and lock rules. Declares enums `SyncGroup` (A locked, B editable, C append-only, D accounts, E local with synced keys), `ColumnKind`, `PushLevel`, records `ColumnDef` and `TableDef`, and static `SyncSchema` (catalogue version 6, built once into a frozen dictionary). Columns are written in a compact one-word-per-column syntax (`ID#` local key, `Col>Table` link, `Col>?Table` optional link, `Col*pattern` embedded link, `Col@rule` path, `Col!` local only, `Col~` derived, `Col^year` transform, `Col$admin` admin-only). Children (for example `TestResults`, `TestSessionInstruments`) have no Uid and follow their root's group. Pure data; no IO.
 

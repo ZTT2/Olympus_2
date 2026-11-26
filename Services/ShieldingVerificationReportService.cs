@@ -19,15 +19,25 @@ public sealed record ShieldingVerificationReportData(Sites Site, Units Unit, Shi
     ShieldingVerification Verification, byte[]? FloorplanImage, IReadOnlyList<VerificationReportPhoto> Photos)
 {
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+
+    /// <summary>The plan and image path the drawing was made from: the verification's snapshot, or today's design (D125).</summary>
+    public VerificationFloorplanSnapshot Floorplan { get; init; } = new(null, null);
+
+    /// <summary>True when <see cref="Floorplan"/> is the stored snapshot; false prints <see cref="ShieldingVerificationReportService.TodaysDesignNote"/>.</summary>
+    public bool FloorplanIsSnapshot { get; init; }
 }
 
 /// <summary>Reports recorded verification values without recalculating or changing the saved record.</summary>
 public static class ShieldingVerificationReportService
 {
+    /// <summary>Printed under the drawing of a Draft verification, or one saved before the surveyed plan was stored with it (D125).</summary>
+    public const string TodaysDesignNote = "Plan as of today's design: the plan is stored with the verification once it is completed.";
     public static ShieldingVerificationReportData CreateData(Sites site, Units unit, ShieldingDesign design,
         ShieldingVerification verification)
     {
-        var plan = FloorplanModel.FromJson(design.FloorplanData);
+        var stored = VerificationFloorplanSnapshot.DrawnFor(verification);
+        var floorplan = stored ?? VerificationFloorplanSnapshot.Of(design);
+        var plan = FloorplanModel.FromJson(floorplan.FloorplanData);
         using var underlay = ImageService.TryLoad(plan.UnderlayPath);
         var markers = verification.Points.Where(p => p.X.HasValue && p.Y.HasValue)
             .Select(p => new FloorplanMarker(p.X!.Value, p.Y!.Value, p.Label ?? "Point", p.Result switch
@@ -41,7 +51,7 @@ public static class ShieldingVerificationReportService
         var drawing = ExportService.RenderFloorplanPng(plan, underlay, false, markers: markers);
         if (drawing is null)
         {
-            using var imported = ImageService.TryLoad(design.FloorplanImagePath);
+            using var imported = ImageService.TryLoad(floorplan.FloorplanImagePath);
             drawing = ExportService.ToPng(imported);
         }
         var photos = verification.Photos.OrderBy(p => p.SortOrder).Select(p =>
@@ -58,7 +68,10 @@ public static class ShieldingVerificationReportService
             return new VerificationReportPhoto(string.Join(" · ", new[] { p.OwnerKind, barrier, owner, p.Caption }
                 .Where(s => !string.IsNullOrWhiteSpace(s))), ExportService.ToPng(image));
         }).ToList();
-        return new(site, unit, design, verification, drawing, photos) { Letterhead = PracticeBrandManager.LoadLetterhead() };
+        return new(site, unit, design, verification, drawing, photos)
+        {
+            Letterhead = PracticeBrandManager.LoadLetterhead(), Floorplan = floorplan, FloorplanIsSnapshot = stored is not null
+        };
     }
 
     private static string Text(object? value) => value switch
@@ -139,9 +152,10 @@ public static class ShieldingVerificationReportService
                     foreach (var item in v.VoidsFor(b))
                         Line(col, item.Label ?? "Void", $"Position ({Text(item.X)}, {Text(item.Y)}) m · Height {Text(item.HeightAboveFloor)} m · Size {Text(item.ApproximateSize)} · Reading {Text(item.Reading)} {v.ReadingUnit} · {Text(item.Description)} · {Text(item.Notes)}");
                 }
-                col.Item().PaddingTop(8).Text("Current design floorplan — not a historical verification snapshot").Bold();
+                col.Item().PaddingTop(8).Text(data.FloorplanIsSnapshot ? "Floorplan as surveyed" : "Current design floorplan").Bold();
                 if (data.FloorplanImage is { Length: > 0 }) col.Item().MaxHeight(340).Image(data.FloorplanImage).FitArea();
                 else col.Item().Text("Floorplan unavailable or not recorded.");
+                if (!data.FloorplanIsSnapshot) col.Item().Text(TodaysDesignNote).Italic();
                 col.Item().Text("Point circles show saved results; crosses mark recorded voids. Only records with floorplan coordinates are shown.").FontSize(8);
                 foreach (var photo in data.Photos)
                 {

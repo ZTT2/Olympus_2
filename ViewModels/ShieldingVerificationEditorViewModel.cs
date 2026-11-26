@@ -56,8 +56,9 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         DesignDisplay = design.Revision is null ? design.Name ?? "Shielding design" : $"{design.Name} · {design.RevisionDisplay}";
         CanEditAccess = GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
 
-        Floorplan = FloorplanModel.FromJson(design.FloorplanData);
-        UnderlayImage = ImageService.TryLoad(Floorplan.UnderlayPath);
+        // Today's design until Load shows the verification's own snapshot once it is Complete or Signed (D125).
+        _floorplan = FloorplanModel.FromJson(design.FloorplanData);
+        _underlayImage = ImageService.TryLoad(_floorplan.UnderlayPath);
         TubeOutputDisplay = design.TubeOutput is { } output
             ? $"Design tube output {output.ToString("0.###", CultureInfo.CurrentCulture)} mGy/mA·min at 1 m (used to cross-check the open reading)"
             : "The design has no measured tube output, so open readings aren't cross-checked.";
@@ -85,10 +86,34 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     public string UnitDisplay { get; }
     public string DesignDisplay { get; }
-    public FloorplanModel Floorplan { get; }
-    public Bitmap? UnderlayImage { get; }
+    /// <summary>The plan drawn (see <see cref="ShowFloorplanFor"/>).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFloorplan))]
+    private FloorplanModel _floorplan;
+
+    [ObservableProperty] private Bitmap? _underlayImage;
     public string TubeOutputDisplay { get; }
     public bool HasFloorplan => !Floorplan.IsEmpty;
+
+    /// <summary>The floorplan drawn is the verification's stored snapshot (Complete or Signed), not today's design.</summary>
+    [ObservableProperty] private bool _floorplanIsSnapshot;
+
+    /// <summary>The snapshot JSON drawn now (null: today's design), so a reload that changes nothing doesn't redraw.</summary>
+    private string? _drawnSnapshot;
+
+    /// <summary>
+    /// Draws the verification's floorplan snapshot once it is Complete or Signed, else today's design (D125). Runs on every
+    /// load, so completing the verification switches the drawing.
+    /// </summary>
+    private void ShowFloorplanFor(ShieldingVerification v)
+    {
+        var snapshot = VerificationFloorplanSnapshot.DrawnFor(v);
+        var json = snapshot?.ToJson();
+        if (json == _drawnSnapshot) return;
+        _drawnSnapshot = json;
+        Floorplan = FloorplanModel.FromJson(snapshot is not null ? snapshot.FloorplanData : _design.FloorplanData);
+        UnderlayImage = ImageService.TryLoad(Floorplan.UnderlayPath);
+        FloorplanIsSnapshot = snapshot is not null;
+    }
 
     /// <summary>The signed-in user may change verifications (Admin, Physicist).</summary>
     public bool CanEditAccess { get; }
@@ -301,6 +326,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     {
         _loading = true;
         _v = v;
+        ShowFloorplanFor(v);
 
         // A draft picks up barriers added to the design since it was started; a completed or signed one keeps its own.
         if (!v.IsComplete)

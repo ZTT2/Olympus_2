@@ -63,7 +63,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
 | [ShieldingReportService.LeadEquivalent.cs](#shieldingreportserviceleadequivalentcs) | 31 |
 | [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 409 |
-| [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 159 |
+| [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 173 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 220 |
 | [StartupTasks.cs](#startuptaskscs) | 73 |
 | [SurveyPlanner.cs](#surveyplannercs) | 283 |
@@ -76,6 +76,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UiScaleService.cs](#uiscaleservicecs) | 280 |
 | [UiStyleService.cs](#uistyleservicecs) | 186 |
 | [UserNotices.cs](#usernoticescs) | 25 |
+| [VerificationFloorplanFiles.cs](#verificationfloorplanfilescs) | 99 |
 | [VerificationPhotoStore.cs](#verificationphotostorecs) | 197 |
 
 ### AccessibleNames.cs
@@ -935,19 +936,20 @@ The pure calculation for a shielding verification (no database or UI). It declar
 
 ### ShieldingVerificationReportService.cs
 
-`Services/ShieldingVerificationReportService.cs` · 159 lines
+`Services/ShieldingVerificationReportService.cs` · 173 lines
 
 Builds the shielding verification report PDF (QuestPDF, Letter landscape) from saved values; it does not recalculate. `CreateData` runs on the UI thread and snapshots the floorplan drawing (with result-coloured point markers and void markers) and the photos as PNG bytes; `Generate`/`GeneratePdf` render on any thread. Declares `VerificationReportPhoto`, `ShieldingVerificationReportData` and the static service. Reads the practice letterhead from `PracticeBrandManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `VerificationReportPhoto` (record) | `Caption` (string), `Image` (byte[]?) | - | A photo caption and its PNG bytes |
-| `ShieldingVerificationReportData` (record) | `Site`, `Unit`, `Design`, `Verification`, `FloorplanImage` (byte[]?), `Photos` | - | Detached inputs; `Letterhead` init property (default `ReportLetterhead.None`) |
-| `ShieldingVerificationReportService.CreateData` | `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `verification` | ShieldingVerificationReportData | Parses the design's floorplan JSON, loads the underlay, makes markers for points (Pass/Fail/Warning/Pending by result) and voids having coordinates, renders the floorplan PNG (falls back to the imported floorplan image), loads each photo (ordered by SortOrder) and builds its caption from owner kind, barrier, owner label/inspection item name and caption; loads the letterhead |
+| `ShieldingVerificationReportData` (record) | `Site`, `Unit`, `Design`, `Verification`, `FloorplanImage` (byte[]?), `Photos` | - | Detached inputs; `Letterhead` init property (default `ReportLetterhead.None`); `Floorplan` (the `VerificationFloorplanSnapshot` drawn) and `FloorplanIsSnapshot` (false: drawn from today's design) init properties (D125) |
+| `ShieldingVerificationReportService.CreateData` | `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `verification` | ShieldingVerificationReportData | Takes the floorplan snapshot of a Complete or Signed verification (`DrawnFor`), else the design as it is now (D125); parses its floorplan JSON, loads the underlay, makes markers for points (Pass/Fail/Warning/Pending by result) and voids having coordinates, renders the floorplan PNG (falls back to the imported floorplan image), loads each photo (ordered by SortOrder) and builds its caption from owner kind, barrier, owner label/inspection item name and caption; loads the letterhead |
 | `CreateData` photo lambda | `p` (photo) | VerificationReportPhoto | Loads the image via `VerificationPhotoStore.Resolve`, resolves barrier/owner names, joins non-empty parts with " · "; the image is converted to PNG |
 | `ShieldingVerificationReportService.Text` (private) | `value` (object?) | string | Em dash for null/blank; doubles as "0.#####"; DateTime as "g"; otherwise ToString |
 | `ShieldingVerificationReportService.GeneratePdf` | `data` | byte[] | Generates into a memory stream |
 | `ShieldingVerificationReportService.Generate` | `data`, `output` (Stream) | void | Sets the QuestPDF community licence and glyph tolerance, then lays out: header (letterhead once, title, site/unit/date), footer (id, version, status, page n / total), summary lines (record, design reference, unit, surveyor, meter snapshot, check-source or x-ray, settings, signature, notes), then per barrier: specification snapshot, result reason, thickness result, a 5-column point table, inspection items, void test and voids; then the floorplan image and photos. Writes PDF metadata |
+| `ShieldingVerificationReportService.TodaysDesignNote` (const) | - | string | "Plan as of today's design: …", printed under the drawing when `FloorplanIsSnapshot` is false; the heading is then "Current design floorplan", else "Floorplan as surveyed" |
 | `ShieldingVerificationReportService.Status` | `v` | string | "Signed", "Complete - unsigned" or "Draft" |
 | `ShieldingVerificationReportService.Cell` | `c` (IContainer) | IContainer | Table cell style (bottom border, padding 4) |
 | `ShieldingVerificationReportService.Line` | `col` (ColumnDescriptor), `label`, `value` | void | One "label: value" text row with a semibold label |
@@ -1174,6 +1176,20 @@ A static event hub for notices that must outlive the page that raised them; the 
 | `UserNotices.Raised` / `InfoRaised` | - | events | Warning (title, message) and information (title, message, optional Open action) notices |
 | `UserNotices.Warn` | `title`, `message` | void | Raises `Raised` |
 | `UserNotices.Info` | `title`, `message`, `open` (Action?) | void | Raises `InfoRaised`; may be called from any thread |
+
+### VerificationFloorplanFiles.cs
+
+`Services/VerificationFloorplanFiles.cs` · 99 lines
+
+The image files of a verification's floorplan snapshot (D125), copied into `Assets/Shielding/Verifications/<id>/floorplan-<n>/` (inside the photo folder: backups carry them, deleting the verification removes them, photo clean-up never looks into subfolders).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FolderPrefix` (const) | - | string | "floorplan-". |
+| `Copy` | `verificationId`, `source` (snapshot) | snapshot | Copies the floorplan image, underlay and inserted images into a new snapshot folder and returns the snapshot naming the copies (missing files become null; nothing is copied when no file is named); an I/O failure removes the folder and throws `InvalidOperationException`. |
+| `RemoveOthers` | `verificationId`, `keep` (snapshot?) | void | Deletes the verification's snapshot folders that `keep` doesn't use (after an unsigned save). |
+| `Paths` | `snapshot` | file paths | Every path the snapshot names. |
+| `PendingCopies` (class) | `Track(snapshot)`, `Keep()`, `Dispose()` | - | The snapshot folders made during one write; deleted on dispose unless `Keep` was called after the commit. |
 
 ### VerificationPhotoStore.cs
 

@@ -711,6 +711,7 @@ public partial class ShieldingViewModel : PageViewModel
             RefreshCountsAndDesigns();
             NotifyUser("Shielding", successMessage);
         };
+        editor.RevisionCreated = revisionId => OpenRevision(editor, site, unit, revisionId);
         DesignEditor = editor;
     }
 

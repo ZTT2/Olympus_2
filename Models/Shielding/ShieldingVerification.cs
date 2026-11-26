@@ -248,6 +248,8 @@ public sealed class ShieldingVerification
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
+    public string? FloorplanSnapshot { get; set; }
+
     public List<ShieldingVerificationBarrier> Barriers { get; set; } = new();
     public List<ShieldingVerificationPoint> Points { get; set; } = new();
 

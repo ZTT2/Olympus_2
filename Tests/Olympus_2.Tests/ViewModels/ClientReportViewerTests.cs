@@ -247,7 +247,7 @@ public class ClientReportViewerTests
         using var db = TestDatabase.Create();
         var (north, _, _) = SeedSites();
         var unit = EquipmentManager.GetUnits().First(u => u.SiteID == north && u.Modality == Modalities.CT);
-        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "CT room", Revision = 2, Status = "Approved", DesignType = "New Installation" });
+        var designId = ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "CT room", Revision = 2, Status = "Approved", DesignType = "New Installation" });
 
         // A physicist attaches a report on the Equipment Manager page.
         var file = TempFile(".pdf");
@@ -305,6 +305,7 @@ public class ClientReportViewerTests
         UnitReportManager.AddReport(second, TempFile(".docx"));
         var copy = GlobalConfig.ResolveAssetPath(second.FilePath)!;
         Assert.True(File.Exists(copy));
+        ShieldingManager.ReturnToDraft(designId, "Test: unit removed");   // a unit with an approved design can't be deleted (D125)
         EquipmentManager.DeleteUnit(unit.id);
         Assert.Empty(UnitReportManager.GetReports(unit.id));
         Assert.False(File.Exists(copy));

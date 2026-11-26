@@ -37,6 +37,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DashboardViewModel.cs](#dashboardviewmodelcs) | 680 |
 | [DashboardViewModel.Worklist.cs](#dashboardviewmodelworklistcs) | 162 |
 | [DashboardWorklist.cs](#dashboardworklistcs) | 199 |
+| [DesignReturnToDraftViewModel.cs](#designreturntodraftviewmodelcs) | 57 |
 | [DicomViewerViewModel.cs](#dicomviewerviewmodelcs) | 556 |
 | [DicomViewerViewModel.Header.cs](#dicomviewerviewmodelheadercs) | 296 |
 | [DicomViewerViewModel.Host.cs](#dicomviewerviewmodelhostcs) | 28 |
@@ -103,13 +104,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingDesignEditorViewModel.FloorplanSync.cs](#shieldingdesigneditorviewmodelfloorplansynccs) | 178 |
 | [ShieldingDesignEditorViewModel.LeadSpecification.cs](#shieldingdesigneditorviewmodelleadspecificationcs) | 20 |
 | [ShieldingDesignEditorViewModel.Page.cs](#shieldingdesigneditorviewmodelpagecs) | 213 |
+| [ShieldingDesignEditorViewModel.Revision.cs](#shieldingdesigneditorviewmodelrevisioncs) | 46 |
 | [ShieldingDesignEditorViewModel.State.cs](#shieldingdesigneditorviewmodelstatecs) | 312 |
 | [ShieldingDesignEditorViewModel.Tools.cs](#shieldingdesigneditorviewmodeltoolscs) | 367 |
 | [ShieldingLeadEquivalentReviewViewModel.cs](#shieldingleadequivalentreviewviewmodelcs) | 176 |
 | [ShieldingMethodInputsViewModel.cs](#shieldingmethodinputsviewmodelcs) | 64 |
 | [ShieldingRows.cs](#shieldingrowscs) | 90 |
 | [ShieldingVerificationEditorViewModel.Calculation.cs](#shieldingverificationeditorviewmodelcalculationcs) | 194 |
-| [ShieldingVerificationEditorViewModel.cs](#shieldingverificationeditorviewmodelcs) | 386 |
+| [ShieldingVerificationEditorViewModel.cs](#shieldingverificationeditorviewmodelcs) | 392 |
 | [ShieldingVerificationEditorViewModel.Saving.cs](#shieldingverificationeditorviewmodelsavingcs) | 219 |
 | [ShieldingVerificationEditorViewModel.Setup.cs](#shieldingverificationeditorviewmodelsetupcs) | 151 |
 | [ShieldingVerificationEditorViewModel.SourcesAndPoints.cs](#shieldingverificationeditorviewmodelsourcesandpointscs) | 146 |
@@ -119,6 +121,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationStartViewModel.cs](#shieldingverificationstartviewmodelcs) | 74 |
 | [ShieldingViewModel.cs](#shieldingviewmodelcs) | 731 |
 | [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 69 |
+| [ShieldingViewModel.Revisions.cs](#shieldingviewmodelrevisionscs) | 81 |
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
@@ -542,6 +545,19 @@ Types for the Dashboard worklist: kinds, actions, shell destination, tiles, rows
 | `WorkItem.For(CalibrationDueItem)` | `item` | WorkItem | Calibration row; detail includes serial number when present. |
 | `WorkItem.For(TestIssue, Units?, DateTime)` | `issue`, `unit`, `today` | WorkItem | Open follow-up row with days open or "site told <date>"; critical issues are flagged as failures. |
 | `WorkGroup` (record) | `Kind`, `Title`, `Items` | - | Group with `Header` "Title (n)". |
+
+### DesignReturnToDraftViewModel.cs
+
+`ViewModels/DesignReturnToDraftViewModel.cs` · 57 lines
+
+The Return to Draft dialog (`DesignReturnToDraftView`, D125): an administrator gives the reason for taking an approved shielding design back to Draft.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| constructor | `dialog` (DialogManager), `designId`, `designLabel` | - | `Summary` is the design label ("Rad Room · Revision 2"). |
+| `Reason`, `ReasonError`, `ValidationMessage` | - | string? | The reason box, its message (cleared when it changes) and the footer message. |
+| `ReturnToDraft` (command) | - | void | Blank reason: field and footer message; else `Attempt(ShieldingManager.ReturnToDraft(id, trimmed))`, the message on failure, close with Success when it worked. |
+| `Cancel` (command) | - | void | Closes the dialog. |
 
 ### DicomViewerViewModel.cs
 
@@ -1800,7 +1816,7 @@ Main partial: the `ShieldingEditorMode` enum, the editor class declaration (deri
 | State properties | - | - | `Mode` (notifies read-only/title/button flags), `Name`, `RevisionText`, `DesignType`, `CalculationMethod` (notifies method flags and notes), `SelectedTabIndex`, `FloorplanPreview`, `UnderlayImage`, `Tool`; constants `FloorplanTab`=0, `DetailsTab`=1; `IsSetScaleTool`. |
 | `AddBarrier` (command) | - | void | Adds a manual secondary lead barrier named "Barrier N" with design goal 0.02; `UpdateRowLocks()`. |
 | `RemoveBarrier` (command) | `row` (BarrierRowViewModel?) | void | Removes the row only when it is not linked to a drawn wall. |
-| `SwitchToEdit` (command) | - | void | Mode = Edit and `MarkSaved()` so dirty tracking restarts. |
+| `SwitchToEdit` (command) | - | void | Not for a locked (Approved) design (`CanSwitchToEdit`); Mode = Edit and `MarkSaved()` so dirty tracking restarts. |
 | `CancelTool` | - | bool | Escape handler: Set Scale -> `DrawingImport.CancelScale()`, other tools -> Select; false when already on Select. |
 | `SetTool` (command) | `tool` (string?) | void | Parses the enum name; in view mode only Pan is allowed (otherwise Select). |
 | `DeleteSelectedItem` (command) | - | void | Edit mode: removes the selected wall/zone (clearing `AdjacentZoneId` on walls pointing at it)/source (via `RemoveSource`)/item, then clears selection. |
@@ -1833,7 +1849,7 @@ Partial of the shielding design editor: exports (floorplan PNG, PDF report), the
 | `CurrentDesignSnapshot` (internal) | - | ShieldingDesign | Syncs barriers from the floorplan when editable, then builds a new `ShieldingDesign` from every field (name default "Untitled design", parsed numbers, method inputs, barrier models) without touching the stored copy. |
 | `ImportFloorplanImage` (command, async) | `anchor` | Task | Picks an image through `ImageService`, forgets any PDF drawing, sets it as the underlay and refreshes the preview. |
 | `RemoveFloorplanImage` (command) | - | void | Removes the underlay and stored image and refreshes the preview. |
-| `Save` (command) | - | void | Validates (`Validate`), copies all fields into the design, syncs and copies the barriers, writes the floorplan files (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign`; on success refreshes the header line, marks saved and closes with saved = true. |
+| `Save` (command) | - | void | Validates (`Validate`), copies all fields into the design, syncs and copies the barriers, refuses with `ShieldingManager.ApprovedLockMessage` when the stored design is Approved (D125, before any file is written), writes the floorplan files (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign`; on success refreshes the header line, marks saved and closes with saved = true. |
 | `Cancel` (command) | - | void | `RequestClose()` (asks first when there are unsaved changes). |
 
 ### ShieldingDesignEditorViewModel.FloorplanSync.cs
@@ -1884,11 +1900,26 @@ Partial of the shielding design editor: the editor as a page of the Shielding pa
 | `Close` (private) | `saved` (bool) | void | Once: marks closed, calls `Closed(saved)` (or closes the dialog), then runs the after-close action. |
 | `CurrentState` (private) | - | string | Comparable text: the design snapshot without dates as JSON (named float literals allowed), the floorplan JSON and a "drawing changed" marker. |
 
+### ShieldingDesignEditorViewModel.Revision.cs
+
+`ViewModels/ShieldingDesignEditorViewModel.Revision.cs` · 46 lines
+
+Partial of the shielding design editor: the lock on an Approved design (D125).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `IsLocked` | - | bool | The design was stored as Approved or Archived when the editor opened it (set in the constructor). |
+| `ShowEditButton` | - | bool | View mode and not locked (the header's Edit button). |
+| `RevisionCreated` | - | Action<int>? | Set by the Shielding page: opens the new revision in place of this editor. |
+| `IsStoredApproved` (private static) | `design` | bool | Stored (has an ID) and status Approved. |
+| `CanSwitchToEdit` / `CanStartNewRevision` (private) | - | bool | Not locked / locked. |
+| `NewRevision` (command) | - | void | Locked only; `Attempt(ShieldingManager.NewRevision)` (message on failure), then `RevisionCreated(newId)`, or an info message naming the new revision when nothing is set. |
+
 ### ShieldingDesignEditorViewModel.State.cs
 
 `ViewModels/ShieldingDesignEditorViewModel.State.cs` · 312 lines
 
-One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/CAD selection state, display strings and option lists. The constructor builds the draft `ShieldingDesign` (new or loaded), the `FloorplanModel`, `MethodInputs`, `DrawingImport`, loads barrier rows (with `_suppressSync` set), loads the underlay and stored images, creates the `FloorplanChangeTracker`, then rebuilds zone choices, syncs barriers from the drawing, recalculates, refreshes the preview and calls `MarkSaved()`. Used by `ShieldingViewModel` when a design is opened. Nothing is persisted here.
+One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/CAD selection state, display strings and option lists. The constructor builds the draft `ShieldingDesign` (new or loaded), the `FloorplanModel`, `MethodInputs`, `DrawingImport`, loads barrier rows (with `_suppressSync` set), loads the underlay and stored images, creates the `FloorplanChangeTracker`, then rebuilds zone choices, syncs barriers from the drawing, recalculates, refreshes the preview and calls `MarkSaved()`. A stored Approved design sets `IsLocked`, opens in View mode even when Edit was asked, and shows `ShieldingManager.ApprovedLockMessage` as the info message (D125). Used by `ShieldingViewModel` when a design is opened. Nothing is persisted here.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2008,13 +2039,14 @@ Partial of the verification editor: the live recalculation pipeline. Any edit go
 
 ### ShieldingVerificationEditorViewModel.cs
 
-`ViewModels/ShieldingVerificationEditorViewModel.cs` · 386 lines
+`ViewModels/ShieldingVerificationEditorViewModel.cs` · 392 lines
 
 Main partial: the verification editor view model (a dialog opened from the Shielding page) and the `VerificationPrimaryStage` enum. It owns the working `ShieldingVerification` (`_v`), a nested `DialogManager` for check-source and signing dialogs, the barrier/point/void view models, floorplan markers, the instrument inventory and the editor state (dirty, amending, messages). Access: editing needs `ClientAccess.CanEdit(user)`; a signed verification is read-only unless amending.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingVerificationEditorViewModel` (ctor) | `pageDialog` (DialogManager), `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `existing` (ShieldingVerification?) | - | Creates the nested dialog host (registers instrument editor and sign dialogs), display strings, access flag, floorplan model and underlay from the design, tube-output text, NM flag; uses `existing` or creates a new verification from the design's barriers (surveyor = current user); creates the section context (staging session guid); subscribes a weak theme-change handler; `LoadInventory()` then `Load(_v)`. |
+| `Floorplan`, `UnderlayImage`, `FloorplanIsSnapshot`, `ShowFloorplanFor` (private) | observable / `v` | FloorplanModel, Bitmap?, bool | The plan drawn: the verification's floorplan snapshot when it is Complete or Signed (`DrawnFor`), else the design's current plan (D125); set at the start of every `Load`, so completing switches the drawing; unchanged snapshots don't redraw. |
 | `VerificationPrimaryStage` | - | - | enum: None, SaveDraft, Complete, Sign, SaveAmendment (which footer action is emphasised). |
 | `PrimaryStage` | get | VerificationPrimaryStage | Amending -> SaveAmendment; `CanSign` -> Sign; not completable -> None; unsaved -> SaveDraft; else Complete. |
 | Access/state flags | get | bool | `IsSigned`, `IsEditable` (access and (unsigned or amending)), `IsReadOnly`, `CanSaveDraft`, `CanComplete`, `CanSign` (saved, status Complete, not dirty), `CanAmend`, `IsSaveDraftPrimary`, `IsCompletePrimary`, `IsSignPrimary`, `HasValidationMessage`, `HasInfoMessage`, `HasSelectedBarrier`, `CanAddPoint`, `CanRemovePoint`, `CanAddVoid`, `HasFloorplan`. |
@@ -2238,7 +2270,7 @@ Main partial of the Shielding page: pick a site, then a unit, then manage the un
 | `ResultBadgeClass` (static) | `result` (string?) | string | Badge class for Pass, Fail, Warning, Pending. |
 | `VerificationResultChip` (static converter) | `VerificationListRow?` | Control? | Result badge for a verification row. |
 | `LoadSelectedDesign` | - | ShieldingDesign? | Loads the selected design's full record inside `Try`; null on failure. |
-| `OpenEditor` | `mode`, `site`, `unit`, `design`, `successMessage` | void | Creates the editor and sets `DesignEditor`; its `Closed` callback clears it and, after a save, remembers the design id, reloads counts/designs and shows a notice. |
+| `OpenEditor` | `mode`, `site`, `unit`, `design`, `successMessage` | void | Creates the editor and sets `DesignEditor`; its `Closed` callback clears it and, after a save, remembers the design id, reloads counts/designs and shows a notice; its `RevisionCreated` callback is `OpenRevision`. |
 | `UnitStatusCell`, `UnitStatusText`, `UnitStatusClass` | `unit` (Units) / `state` | Control / string? / string | Unit due-state chip (from `TestSchedule.Evaluate` and cached intervals) and its class (Overdue/NeverTested -> Fail, DueSoon -> Warning, UpToDate -> Pass). |
 
 ### ShieldingViewModel.LeadEquivalentReview.cs
@@ -2254,6 +2286,21 @@ The Shielding page's lead-equivalent review: the banner count (scanned on page l
 | `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count + LeadSpecificationReview.ScanVerifications().Count + RadionuclideDataReview.Scan().Count + ThicknessTextReview.Scan().Count)`; a failure shows the page's load error and keeps the count. |
 | `OpenLeadEquivalentReview` (command) | - | void | Opens `ShieldingLeadEquivalentReviewViewModel`. |
 | `AfterLeadEquivalentsRecalculated` (private) | - | void | Rescans and reloads the designs, keeping the selected design. |
+
+### ShieldingViewModel.Revisions.cs
+
+`ViewModels/ShieldingViewModel.Revisions.cs` · 81 lines
+
+Partial of the Shielding page: approved designs (D125).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CanReturnDesignToDraft` | - | bool | The selected design is approved or archived and the signed-in account is an administrator; raised when `DesignStatus` changes. |
+| `CanArchiveDesign` | - | bool | The selected design is approved and the account may edit. |
+| `ArchiveDesign` (command) | - | void | Asks "Archive …?", then `ShieldingManager.ArchiveDesign` through `Try` (toast), reselects and reloads. |
+| `ReturnDesignToDraft` (command) | - | void | Shows `DesignReturnToDraftViewModel` for the selected design; on success reselects it, reloads and toasts. |
+| `OpenRevision` (private) | `approved` (editor), `site`, `unit`, `revisionId` | void | Clears the approved design's editor, reloads with the revision selected, opens the revision in Edit mode and toasts "Revision n created as a draft." |
+| `LoadDesign` (private) | `designId` | ShieldingDesign? | `GetDesign` through `Try` (toast on failure). |
 
 ### ShieldingViewModel.SitePicker.cs
 

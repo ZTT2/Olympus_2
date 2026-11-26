@@ -34,6 +34,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CtProtocolsView.axaml.cs](#ctprotocolsviewaxamlcs) | 11 |
 | [DashboardView.axaml](#dashboardviewaxaml) | 741 |
 | [DashboardView.axaml.cs](#dashboardviewaxamlcs) | 62 |
+| [DesignReturnToDraftView.axaml](#designreturntodraftviewaxaml) | 46 |
+| [DesignReturnToDraftView.axaml.cs](#designreturntodraftviewaxamlcs) | 11 |
 | [DicomViewerView.axaml](#dicomviewerviewaxaml) | 74 |
 | [DicomViewerView.axaml.cs](#dicomviewerviewaxamlcs) | 228 |
 | [DicomViewerWindow.axaml](#dicomviewerwindowaxaml) | 21 |
@@ -101,7 +103,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SetPasswordView.axaml.cs](#setpasswordviewaxamlcs) | 11 |
 | [SettingsView.axaml](#settingsviewaxaml) | 333 |
 | [SettingsView.axaml.cs](#settingsviewaxamlcs) | 11 |
-| [ShieldingDesignEditorView.axaml](#shieldingdesigneditorviewaxaml) | 1237 |
+| [ShieldingDesignEditorView.axaml](#shieldingdesigneditorviewaxaml) | 1260 |
 | [ShieldingDesignEditorView.axaml.cs](#shieldingdesigneditorviewaxamlcs) | 59 |
 | [ShieldingLeadEquivalentReviewView.axaml](#shieldingleadequivalentreviewviewaxaml) | 141 |
 | [ShieldingLeadEquivalentReviewView.axaml.cs](#shieldingleadequivalentreviewviewaxamlcs) | 11 |
@@ -109,7 +111,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationEditorView.axaml.cs](#shieldingverificationeditorviewaxamlcs) | 16 |
 | [ShieldingVerificationStartView.axaml](#shieldingverificationstartviewaxaml) | 44 |
 | [ShieldingVerificationStartView.axaml.cs](#shieldingverificationstartviewaxamlcs) | 11 |
-| [ShieldingView.axaml](#shieldingviewaxaml) | 519 |
+| [ShieldingView.axaml](#shieldingviewaxaml) | 565 |
 | [ShieldingView.axaml.cs](#shieldingviewaxamlcs) | 11 |
 | [SignTestView.axaml](#signtestviewaxaml) | 54 |
 | [SignTestView.axaml.cs](#signtestviewaxamlcs) | 11 |
@@ -346,6 +348,29 @@ Code-behind for DashboardView. Subscribes to `DashboardViewModel.OpenRequested` 
 | `OnDataContextChanged` | `e` (EventArgs) | void | Unsubscribes `OnOpenRequested` from the previous `_dashboard`, stores the new `DataContext as DashboardViewModel`, and subscribes to its `OpenRequested` event |
 | `OnOpenRequested` | `destination` (DashboardDestination) - target page, site, unit, unit tab | void | Finds the `HomeView` ancestor's `HomeViewModel` (returns if none). `EquipmentManager`: `home.GoToEquipmentManager()` then, if `CurrentView` is `EquipmentManagerViewModel`, `Reveal(SiteId, UnitId, UnitTab)`. `TestEquipment`: executes `GoToTestEquipmentCommand`. `FollowUps`: executes `GoToFollowUpsCommand`. Other pages ignored |
 | `OnGoToChartPicked` | `sender` (object) - the ComboBox; `e` (SelectionChangedEventArgs) | void | If the combo has `SelectedIndex >= 0` and the DataContext is a `DashboardViewModel`, runs `GoToChartCommand` with the index then posts a UI-thread action that resets `SelectedIndex` to -1 |
+
+### DesignReturnToDraftView.axaml
+
+`Views/DesignReturnToDraftView.axaml` · 46 lines
+
+Small modal dialog (DataContext `DesignReturnToDraftViewModel`, D125) in which an administrator takes an approved shielding design back to Draft. The primary action is the footer's (as in `ImageSeriesDetailsView`'s amendment reason): Ctrl+S runs `ReturnToDraftCommand`, Esc runs `CancelCommand`; Enter in the multi-line reason box adds a line.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `DialogHeader` "Return to Draft" | `CancelCommand` | Title, lead (the reason is audited) and close |
+| Summary | `Summary` | Which design and revision |
+| Reason * | `Reason`, `ReasonError` | The required reason (multi-line) |
+| `DialogFooter` | `ValidationMessage`, `CancelCommand`, `ReturnToDraftCommand` | Cancel and the primary Return to Draft |
+
+### DesignReturnToDraftView.axaml.cs
+
+`Views/DesignReturnToDraftView.axaml.cs` · 11 lines
+
+Empty code-behind.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DesignReturnToDraftView()` | - | - | InitializeComponent only |
 
 ### DicomViewerView.axaml
 
@@ -1346,7 +1371,7 @@ Empty code-behind.
 
 ### ShieldingDesignEditorView.axaml
 
-`Views/ShieldingDesignEditorView.axaml` · 1237 lines
+`Views/ShieldingDesignEditorView.axaml` · 1260 lines
 
 The full-page shielding design editor (DataContext `ShieldingDesignEditorViewModel`) that replaces the site band and the three panes of the Shielding page while a design is open. Save/Cancel dialog keys are attached; plain Enter never saves. Local resource `FloorplanPreviewHeight` = 400 (ShieldingView defines the same key as 260). Local styles: barrier-table header/row, toolbar tool buttons (`Button.Tool.Active` highlight), Symbols menu items and a properties-panel combo stretch. Layout: a header (Back To Designs, design title with status chip, revision line and unit line, then Export PDF, Cancel, and one primary Edit (view mode) or Save/Create (edit mode) button), a message strip (validation error and info text), then a TabControl `EditorTabs` bound to `SelectedTabIndex` with two tabs. Floorplan tab: a toolbar (Draw: Select, Barrier, Door, Window, Area, Set Scale; Insert: Source, Symbols flyout, Text, Image; View: Pan, Grid flyout, Distances checkbox; Export PNG at right) with a one-line tool hint, the `FloorplanCanvas` drawing surface with a zoom overlay, and a properties panel that switches between Set Scale, Drawing (nothing selected), Barrier (result card with required thickness and sufficiency chip, editable fields, calculated values), Occupied Area, Source (X-ray, CT or nuclear-medicine fields) and Symbol/Text/Image sections, plus a Delete button; a status bar shows cursor text and mouse hints. Details tab: scrolling long form with Design (name, revision, type, status, designer, calculation method), method-specific workload sections (CT DLP, Outside design, Nuclear medicine TG-108, Radiographic workload), the floorplan image/PDF import and preview, the barrier table (13 columns with header, per-row editors, calculated Required and Additional cells, remove button or linked-to-floorplan icon, calculation status, Reload Constants) and notes.
 
@@ -1356,7 +1381,7 @@ The full-page shielding design editor (DataContext `ShieldingDesignEditorViewMod
 | `BackButton`, `CancelButton` | `CancelCommand`, `CancelButtonText` | Leave the editor (asks if unsaved) |
 | `EditorTitle`, `EditorStatusChip` | `HeaderTitle`, `Status`, `IsStatusApproved` | Design name and status |
 | Export PDF button | `GenerateReportCommand`, `IsExporting` | Save a PDF shielding report |
-| Edit / Save buttons (`SaveButton`) | `IsViewMode`, `SwitchToEditCommand`, `IsEditable`, `SaveCommand`, `PrimaryButtonText` | The one primary action per mode |
+| Edit / New Revision / Save buttons (`NewRevisionButton`, `SaveButton`) | `ShowEditButton`, `SwitchToEditCommand`, `IsLocked`, `NewRevisionCommand`, `IsEditable`, `SaveCommand`, `PrimaryButtonText` | The one primary action per mode; an approved (locked) design shows New Revision instead of Edit (D125) |
 | `EditorMessages`, `ValidationText` | `HasValidationMessage`, `ValidationMessage`, `HasInfoMessage`, `InfoMessage` | Errors and export confirmation |
 | `EditorTabs` | `SelectedTabIndex` | Floorplan and Details tabs |
 | `FloorplanToolbar`, `DrawGroup`, `InsertGroup`, `ViewGroup` | `SetToolCommand` (parameters Select, Wall, Door, Window, Zone, SetScale, Source, Pan), `IsSelectTool` etc., `InsertSymbolCommand`, `InsertImageCommand`, `ShowDistances`, `ToolHint` | CAD tools and view options |
@@ -1487,7 +1512,7 @@ The Shielding page (DataContext `ShieldingViewModel`). It has three mutually exc
 | `ShieldingSiteBand` | `ShowSitePickerCommand`, `SitePhoto`, `SiteImageExists`, `SiteList`, `SwitcherSite`, `SiteFactsTip`, `SiteAddress`, `ContactText`, `ParentFacility`, `ContactPhone`, `DesignGoals.Hint`, `DesignGoalsTitle`, `DesignGoalsLine` | Site header with switcher and design goals |
 | Units pane, `UnitGrid` | `SiteUnitCountText`, `ShieldedModalitiesOnly`, `SourceUnit`, `ShowEmptyUnits`, `EmptyUnitsText` | Units of the site |
 | Designs pane, `DesignGrid` | `NewDesignCommand`, `EditDesignCommand`, `DeleteDesignCommand`, `ViewDesignCommand`, `SiteDesignCountText`, `UnitSelected`, `SourceDesign`, `ShowEmptyDesigns` | Designs of the unit |
-| Summary header, `DesignMoreButton` | `DesignSelected`, `DesignName`, `DesignStatus`, `DesignIsApproved`, `DesignRevisionText`, `ViewDesignCommand`, `EditDesignCommand`, `ViewDesignReportCommand`, `GenerateReportCommand`, `DeleteDesignCommand` | Selected design actions |
+| Summary header, `DesignMoreButton` | `DesignSelected`, `DesignName`, `DesignStatus`, `DesignIsApproved`, `DesignRevisionText`, `ViewDesignCommand`, `EditDesignCommand`, `ViewDesignReportCommand`, `GenerateReportCommand`, `CanArchiveDesign`, `ArchiveDesignCommand`, `CanReturnDesignToDraft`, `ReturnDesignToDraftCommand`, `DeleteDesignCommand` | Selected design actions; "Archive design…" shows with an approved design, "Return to Draft…" for an administrator with an approved or archived design (D125) |
 | `DesignSummaryScroller`, `FloorplanPreview` | `HasDesignFloorplan`, `DesignFloorplan` | Floor plan image or empty box |
 | `VerificationRows` | `VerificationList`, `SelectedVerification`, `HasVerifications`, `OpenVerificationCommand`, `NewVerificationCommand`, `DeleteVerificationCommand`, `ViewVerificationReportCommand`, `GenerateVerificationReportCommand`; row `VerificationListRow` (`DateText`, `MethodText`, `StatusText`, `StatusIsFinal`, `Verification.IsSigned`), `ShieldingViewModel.VerificationResultChip` converter | Verifications of the design |
 | Details / Barriers / Notes | `DesignType`, `DesignDesigner`, `DesignWorkloadDistribution`, `DesignWorkload`, `DesignModified`, `DesignBarriers` (`LeadEquivalentDisplay`: the barrier copy's display fields and its `Note`), `HasDesignBarriers`, `DesignNotes` | Read-only design summary |
