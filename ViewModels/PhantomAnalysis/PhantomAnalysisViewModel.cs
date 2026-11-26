@@ -11,10 +11,8 @@ using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus.PhantomQa;
 using Olympus.Simulation.Criteria;
-using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
@@ -577,42 +575,20 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
 
     // ------------------------------------------------------------------ per-user settings
 
-    private static string? SettingsPrefix => GlobalConfig.currentUser?.UserId is { } id ? $"PhantomAnalysis.{id}." : null;
-
     private void LoadSettings()
     {
-        if (SettingsPrefix is not { } prefix) return;
         _loadingSettings = true;
-        try
-        {
-            if (AppSettings.Get(prefix + "Criteria") is { } key && Tables.FirstOrDefault(t => t.KeyAtVersion == key) is { } table) SelectedTable = table;
-            if (decimal.TryParse(AppSettings.Get(prefix + "NoiseTolerance"), NumberStyles.Float, CultureInfo.InvariantCulture, out var noise)) NoiseTolerancePercent = noise;
-            if (decimal.TryParse(AppSettings.Get(prefix + "ResolutionTolerance"), NumberStyles.Float, CultureInfo.InvariantCulture, out var res)) ResolutionToleranceLpPerCm = res;
-        }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException)
-        {
-            LogService.Warn("Could not read the phantom analysis settings.", e);
-        }
-        finally
-        {
-            _loadingSettings = false;
-        }
+        var choices = PhantomAnalysisChoicesStore.Load();
+        if (choices.CriteriaKey is { } key && Tables.FirstOrDefault(t => t.KeyAtVersion == key) is { } table) SelectedTable = table;
+        if (choices.NoiseTolerancePercent is { } noise) NoiseTolerancePercent = noise;
+        if (choices.ResolutionToleranceLpPerCm is { } res) ResolutionToleranceLpPerCm = res;
+        _loadingSettings = false;
     }
 
     private void SaveSettings()
     {
-        if (_loadingSettings || SettingsPrefix is not { } prefix) return;
-        try
-        {
-            using var connection = Db.Open();
-            AppSettings.Set(connection, prefix + "Criteria", SelectedTable.KeyAtVersion);
-            AppSettings.Set(connection, prefix + "NoiseTolerance", NoiseTolerancePercent.ToString(CultureInfo.InvariantCulture));
-            AppSettings.Set(connection, prefix + "ResolutionTolerance", ResolutionToleranceLpPerCm.ToString(CultureInfo.InvariantCulture));
-        }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException)
-        {
-            LogService.Warn("Could not keep the phantom analysis settings.", e);
-        }
+        if (!_loadingSettings)
+            PhantomAnalysisChoicesStore.Save(new PhantomAnalysisChoices(SelectedTable.KeyAtVersion, NoiseTolerancePercent, ResolutionToleranceLpPerCm));
     }
 
     public void Dispose()
