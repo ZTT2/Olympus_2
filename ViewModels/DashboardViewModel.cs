@@ -652,7 +652,7 @@ public partial class DashboardViewModel : PageViewModel
 
         var taskId = SelectedTask.Id;
         var removed = false;
-        if (!Try("Calendar", () => removed = CalendarTaskRepository.Approve(taskId, CurrentUserId),
+        if (!Try("Calendar", () => removed = CalendarTaskRepository.Approve(taskId, CurrentUser),
                 failure: "Could not approve the task.")) return;
         TasksChanged();
         NotifyUser("Calendar", removed

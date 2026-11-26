@@ -46,6 +46,140 @@ public class EquipmentManagerTests
     }
 
     [Fact]
+    public void A_unit_edit_that_changes_the_serial_number_to_another_units_is_refused_and_changes_nothing()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit("Serial Site", "SN-ONE");
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "XR", SerialNumber = "SN-TWO" });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-TWO");
+
+        second.SerialNumber = "SN-ONE";
+        second.Room = "9";
+        Assert.False(EquipmentManager.EditUnit(second));
+
+        var stored = EquipmentManager.GetUnit(second.id!.Value)!;
+        Assert.Equal("SN-TWO", stored.SerialNumber);
+        Assert.NotEqual("9", stored.Room);   // the whole edit was refused, not just the serial number
+    }
+
+    [Fact]
+    public void A_unit_that_already_shares_a_serial_number_stays_editable()
+    {
+        using var db = TestDatabase.Create();
+        var (site, first) = db.AddSiteAndUnit("Shared Site", "SN-ONE");
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "XR", SerialNumber = "SN-TWO" });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-TWO");
+        DeleteChecks.Run(db, $"UPDATE Units SET SerialNumber = 'SN-ONE' WHERE ID = {second.id}");   // older data: two units, one serial
+
+        var shared = EquipmentManager.GetUnit(second.id!.Value)!;
+        shared.Room = "9";
+        Assert.True(EquipmentManager.EditUnit(shared));
+        Assert.Equal("9", EquipmentManager.GetUnit(second.id.Value)!.Room);
+
+        var other = EquipmentManager.GetUnit(first.id!.Value)!;
+        other.Notes = "Checked";
+        Assert.True(EquipmentManager.EditUnit(other));
+        Assert.Equal("Checked", EquipmentManager.GetUnit(first.id.Value)!.Notes);
+
+        shared.SerialNumber = "SN-NEW";   // moving off the shared serial to a free one is allowed
+        Assert.True(EquipmentManager.EditUnit(shared));
+        Assert.Equal("SN-NEW", EquipmentManager.GetUnit(second.id.Value)!.SerialNumber);
+    }
+
+    [Fact]
+    public void A_site_edit_that_changes_the_name_to_another_sites_is_refused_and_changes_nothing()
+    {
+        using var db = TestDatabase.Create();
+        var (first, _) = db.AddSiteAndUnit("Site One", "SN-1");
+        var (second, _) = db.AddSiteAndUnit("Site Two", "SN-2");
+
+        second.Name = "Site One";
+        second.City = "Juneau";
+        Assert.False(EquipmentManager.EditSite(second));
+
+        var stored = EquipmentManager.GetSite(second.SiteID!.Value)!;
+        Assert.Equal("Site Two", stored.Name);
+        Assert.Equal("Anchorage", stored.City);
+        Assert.Equal("Site One", EquipmentManager.GetSite(first.SiteID!.Value)!.Name);
+
+        // The name is compared as AddSite compares it: letter for letter.
+        second.Name = "site one";
+        Assert.True(EquipmentManager.EditSite(second));
+        Assert.Equal("site one", EquipmentManager.GetSite(second.SiteID.Value)!.Name);
+        Assert.True(EquipmentManager.AddSite(new Sites { Name = "SITE ONE", FacilityName = "X", AddressLine1 = "x", City = "x", State = "x", ZIP = "x", Shortcode = "x" }));
+    }
+
+    [Fact]
+    public void A_site_that_already_shares_a_name_stays_editable()
+    {
+        using var db = TestDatabase.Create();
+        var (first, _) = db.AddSiteAndUnit("Site One", "SN-1");
+        var (second, _) = db.AddSiteAndUnit("Site Two", "SN-2");
+        DeleteChecks.Run(db, $"UPDATE Sites SET SiteName = 'Site One' WHERE ID = {second.SiteID}");   // older data: two sites, one name
+
+        var shared = EquipmentManager.GetSite(second.SiteID!.Value)!;
+        shared.City = "Juneau";
+        Assert.True(EquipmentManager.EditSite(shared));
+        Assert.Equal("Juneau", EquipmentManager.GetSite(second.SiteID.Value)!.City);
+
+        var other = EquipmentManager.GetSite(first.SiteID!.Value)!;
+        other.City = "Nome";
+        Assert.True(EquipmentManager.EditSite(other));
+        Assert.Equal("Nome", EquipmentManager.GetSite(first.SiteID.Value)!.City);
+    }
+
+    /// <summary>Older databases have no NOT NULL on these columns; the current schema does, so the test removes it.</summary>
+    private static void AllowNulls(TestDatabase db)
+    {
+        DeleteChecks.Run(db, """
+            PRAGMA writable_schema = ON;
+            UPDATE sqlite_master SET sql = replace(sql, 'SerialNumber  TEXT NOT NULL', 'SerialNumber  TEXT') WHERE type = 'table' AND name = 'Units';
+            UPDATE sqlite_master SET sql = replace(sql, 'SiteName  TEXT NOT NULL', 'SiteName  TEXT') WHERE type = 'table' AND name = 'Sites';
+            PRAGMA writable_schema = OFF;
+            """);
+        SqliteConnection.ClearAllPools();
+    }
+
+    [Fact]
+    public void A_unit_with_no_stored_serial_number_cannot_be_given_another_units_and_can_be_given_a_free_one()
+    {
+        using var db = TestDatabase.Create();
+        var (site, first) = db.AddSiteAndUnit("Null Site", "SN-ONE");
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "XR", SerialNumber = "SN-TWO" });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-TWO");
+        AllowNulls(db);
+        DeleteChecks.Run(db, $"UPDATE Units SET SerialNumber = NULL WHERE ID = {second.id}");
+
+        var edit = EquipmentManager.GetUnit(second.id!.Value)!;
+        edit.SerialNumber = first.SerialNumber;
+        Assert.False(EquipmentManager.EditUnit(edit));
+        Assert.Null(EquipmentManager.GetUnit(second.id.Value)!.SerialNumber);
+
+        edit.SerialNumber = "SN-FREE";
+        Assert.True(EquipmentManager.EditUnit(edit));
+        Assert.Equal("SN-FREE", EquipmentManager.GetUnit(second.id.Value)!.SerialNumber);
+    }
+
+    [Fact]
+    public void A_site_with_no_stored_name_cannot_be_given_another_sites_and_can_be_given_a_free_one()
+    {
+        using var db = TestDatabase.Create();
+        var (first, _) = db.AddSiteAndUnit("Site One", "SN-1");
+        var (second, _) = db.AddSiteAndUnit("Site Two", "SN-2");
+        AllowNulls(db);
+        DeleteChecks.Run(db, $"UPDATE Sites SET SiteName = NULL WHERE ID = {second.SiteID}");
+
+        var edit = EquipmentManager.GetSite(second.SiteID!.Value)!;
+        edit.Name = first.Name;
+        Assert.False(EquipmentManager.EditSite(edit));
+        Assert.Null(EquipmentManager.GetSite(second.SiteID.Value)!.Name);
+
+        edit.Name = "Site Free";
+        Assert.True(EquipmentManager.EditSite(edit));
+        Assert.Equal("Site Free", EquipmentManager.GetSite(second.SiteID.Value)!.Name);
+    }
+
+    [Fact]
     public void Units_can_be_added_edited_and_deleted()
     {
         using var db = TestDatabase.Create();

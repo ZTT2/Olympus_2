@@ -304,7 +304,7 @@ public class BoardsPageTests
         TaskBoardManager.SaveBoard(board, admin);
         var id = AddTask(admin, admin, "Renew certificate");
         CalendarTaskRepository.MarkComplete(id, admin.UserId!.Value);
-        CalendarTaskRepository.Approve(id, admin.UserId.Value);
+        CalendarTaskRepository.Approve(id, admin);
         var page = new BoardsViewModel();
 
         Assert.Empty(page.Board.Columns.SelectMany(c => c.Cards));   // archived: no longer on the board

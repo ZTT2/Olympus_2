@@ -185,7 +185,7 @@ public class CalendarTests
 
         var a = CalendarTaskRepository.SaveTask(NewTask(physicist, day.AddHours(9), day.AddHours(10), "A"), [], [], admin);
         Assert.False(CalendarTaskRepository.MarkComplete(a, physicist.UserId!.Value));
-        Assert.True(CalendarTaskRepository.Approve(a, admin.UserId!.Value));
+        Assert.True(CalendarTaskRepository.Approve(a, admin));
         var finished = CalendarTaskRepository.GetTask(a);
         Assert.NotNull(finished);                                            // kept: no task is deleted for being finished
         Assert.True(finished.IsFinished);
@@ -194,10 +194,10 @@ public class CalendarTests
         Assert.Contains(CalendarTaskRepository.GetBoardTasks(finished.BoardId, DateTime.Now), t => t.Id == a);
 
         var b = CalendarTaskRepository.SaveTask(NewTask(physicist, day.AddHours(11), day.AddHours(12), "B"), [], [], admin);
-        Assert.False(CalendarTaskRepository.Approve(b, admin.UserId!.Value));   // not completed yet: no effect
+        Assert.False(CalendarTaskRepository.Approve(b, admin));   // not completed yet: no effect
         Assert.NotNull(CalendarTaskRepository.GetTask(b));
         Assert.False(CalendarTaskRepository.MarkComplete(b, physicist.UserId!.Value));
-        Assert.True(CalendarTaskRepository.Approve(b, admin.UserId!.Value));
+        Assert.True(CalendarTaskRepository.Approve(b, admin));
         Assert.True(CalendarTaskRepository.GetTask(b)!.IsFinished);
         Assert.Empty(CalendarTaskRepository.GetTasksForDay(day, admin));
         Assert.Empty(CalendarTaskRepository.GetTaskCountsByDay(day, day, admin));

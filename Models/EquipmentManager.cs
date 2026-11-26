@@ -70,20 +70,28 @@ public static class EquipmentManager
         return added;
     }
 
-    public static void EditSite(Sites? site)
+    /// <summary>
+    /// Saves a site's changes. Returns false, and changes nothing, when the name CHANGES to one another site uses (compared
+    /// as <see cref="AddSite"/> compares it). Sites that already share a name stay editable.
+    /// </summary>
+    public static bool EditSite(Sites? site)
     {
-        if (site == null) return;
+        if (site == null) return false;
         ClientAccess.EnsureCanEdit();
         var before = site.SiteID is { } sid ? GetSite(sid) : null;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var parameters = SiteParameters(site);
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $sid AND SiteName IS NOT $name", parameters) > 0
+            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE SiteName = $name AND ID <> $sid", parameters) > 0)
+            return false;
         Db.Execute(transaction, """
                                 UPDATE Sites
                                 SET FacilityName = $FacilityName, SiteName = $name, AddressLine1 = $AL1, AddressLine2 = $AL2,
                                     City = $City, State = $State, ZIP = $ZIP, Photopath = $Photopath, Shortcode = $Shortcode,
                                     CurrentTestStatus = $CurrentTestStatus, Owner = $Owner
                                 WHERE ID = $sid
-                                """, SiteParameters(site));
+                                """, parameters);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, SiteEntity, Text(site.SiteID), new (string, string?, string?)[]
             {
@@ -99,6 +107,7 @@ public static class EquipmentManager
                 ("Owner", before.Owner, site.Owner),
             });
         transaction.Commit();
+        return true;
     }
 
     /// <summary>
@@ -192,13 +201,21 @@ public static class EquipmentManager
         return added;
     }
 
-    public static void EditUnit(Units? unit)
+    /// <summary>
+    /// Saves a unit's changes. Returns false, and changes nothing, when the serial number CHANGES to one another unit
+    /// uses (compared as <see cref="AddUnit"/> compares it). Units that already share a serial number stay editable.
+    /// </summary>
+    public static bool EditUnit(Units? unit)
     {
-        if (unit == null) return;
+        if (unit == null) return false;
         ClientAccess.EnsureCanEdit();
         var before = unit.id is { } id ? GetUnit(id) : null;
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
+        var parameters = UnitParameters(unit);
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $ID AND SerialNumber IS NOT $SerialNumber", parameters) > 0
+            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID", parameters) > 0)
+            return false;
         Db.Execute(transaction, """
                                 UPDATE Units
                                 SET SiteID = $SiteID, Modality = $Modality, Make = $Make, Model = $Model, SerialNumber = $SerialNumber,
@@ -206,7 +223,7 @@ public static class EquipmentManager
                                     Room = $Room, Notes = $Notes, Owner = $Owner, ReferenceModelID = $ReferenceModelID,
                                     TestIntervalMonths = $TestIntervalMonths, ManufactureDate = $ManufactureDate
                                 WHERE ID = $ID
-                                """, UnitParameters(unit));
+                                """, parameters);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -222,6 +239,7 @@ public static class EquipmentManager
                 ("ManufactureDate", before.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), unit.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             });
         transaction.Commit();
+        return true;
     }
 
     /// <summary>

@@ -47,6 +47,9 @@ public static partial class DemoDataService
     public const string ArtifactSetting = "Abdomen routine";
     public const string ArtifactDescription = "Ring artifact at the isocentre";
 
+    /// <summary>The refusal for adding or removing the demonstration data as anyone but an administrator.</summary>
+    public const string AdministratorRefusal = "Only an administrator can add or remove the demonstration data.";
+
     /// <summary>Synthetic series are written here, then saved (anonymised) through <see cref="SeriesSaver"/> and deleted.</summary>
     public static string ImageTempRoot => Path.Combine(Path.GetTempPath(), "Olympus", "DemoImages");
 
@@ -111,7 +114,7 @@ public static partial class DemoDataService
         // Demo data uses the built-in radionuclide table explicitly: it must not fail on (or carry) an installation's
         // radionuclide-data.json, blocked or not (A14-22).
         using var builtInTable = RadionuclideDataService.UseBuiltInTable();
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator(AdministratorRefusal);
         var now = (today ?? DateTime.Today).Date;
         var sites = EquipmentManager.GetSites();
         var siteIds = sites.Where(s => !string.IsNullOrWhiteSpace(s.Name) && s.SiteID is not null)
@@ -209,7 +212,7 @@ public static partial class DemoDataService
     /// <summary>Removes the demonstration units (with their tests) and the reference models it created.</summary>
     public static DemoDataResult Remove()
     {
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator(AdministratorRefusal);
         var units = EquipmentManager.GetUnits().Where(u => u.SerialNumber?.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
         PrepareDemoRecordsForUnitRemoval(units.Where(u => u.id is not null).Select(u => u.id!.Value).ToList());
         // Follow-ups and QC aren't removed with a unit, so the demonstration ones go first (with the other marked records).

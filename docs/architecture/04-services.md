@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
 | [AssetBackupService.cs](#assetbackupservicecs) | 194 |
 | [AttachableFileTypes.cs](#attachablefiletypescs) | 39 |
-| [BackupService.cs](#backupservicecs) | 562 |
+| [BackupService.cs](#backupservicecs) | 572 |
 | [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
 | [ChartStyle.cs](#chartstylecs) | 162 |
 | [ColorParser.cs](#colorparsercs) | 140 |
@@ -31,7 +31,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CrashHandler.cs](#crashhandlercs) | 256 |
 | [CsvWriter.cs](#csvwritercs) | 60 |
 | [CtShieldingCalculator.cs](#ctshieldingcalculatorcs) | 161 |
-| [DemoDataService.cs](#demodataservicecs) | 476 |
+| [DemoDataService.cs](#demodataservicecs) | 482 |
 | [DemoDataService.Records.cs](#demodataservicerecordscs) | 605 |
 | [DemoDataService.Shielding.cs](#demodataserviceshieldingcs) | 280 |
 | [DesignEnergy.cs](#designenergycs) | 100 |
@@ -139,7 +139,7 @@ The one list of file types a user can attach to a record (glossary: Attachable f
 
 ### BackupService.cs
 
-`Services/BackupService.cs` · 562 lines
+`Services/BackupService.cs` · 572 lines
 
 Database backup, restore and settings. Declares `BackupSettings` (persisted as `backup-settings.json` in the app folder), `BackupInfo` (a file in `<appFolder>/Backups`), `BackupCheck`, and the static `BackupService`. Backups use SQLite's online backup API (`BackupDatabase`) so they are consistent while the DB is in use, plus a ZIP (`<name> assets.zip`) of verification photos and practice-brand assets beside each. Automatic backups (start-up when due, exit when the DB or its `-wal` changed) are pruned to `KeepCount`; before-restore copies keep 5; before-upgrade copies are never pruned. `BackupGate` (re-entrant Lock) serialises CreateBackup/scheduled/exit/prune/restore; `SettingsGate` serialises writing the settings file. Raises `DatabaseRestoring` (handlers may veto) and `DatabaseRestored`. Restore is the only operation that checks `ClientAccess.EnsureCanEdit()`.
 
@@ -157,7 +157,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `BackupTo` | `path` (string) - target .db file | void | Under BackupGate: refuses a target that must not be replaced (`EnsureTargetCanBeReplaced`, throws InvalidOperationException with a sentence for the user); creates the folder; opens the live DB and a non-pooled `<path>.<8 hex>.partial` target and runs `BackupDatabase`; moves the partial over the target (`MoveIntoPlace`) and deletes any partial left in `finally`, so a failed backup leaves the old file as it was; then writes the assets ZIP beside it, logging (not throwing) IO/UnauthorizedAccess failures and deleting the old ZIP so a new database is never paired with old assets. |
 | `AssetsPathFor` | `backupPath` (string) | string | Folder of the backup + file stem + " assets.zip". |
 | `WriteAssets` | `zipPath` (string) | int - files written | Collects files under `IncludedAssetFolders` (verification photos, practice brand) whose relative path has no segment starting with `_`; with no files deletes an existing ZIP and returns 0; else writes entries relative to Assets (forward slashes, Fastest compression) to a `.partial` file and moves it over the ZIP. |
-| `RestoreAssets` | `zipPath` (string) | int - files restored | Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
+| `RestoreAssets` | `zipPath` (string) | int - files restored | `ClientAccess.EnsureAdministrator(RestoreRefusal)` first (`Restore` calls the private `RestoreAssetsCore` and skips it). Returns 0 when the ZIP is missing. Extracts only entries inside the included folders to Assets, overwriting same names, skipping entries that resolve outside the Assets root (zip-slip guard). Deletes nothing. |
 | `CreateBackup` | `prefix` (string), `now` (DateTime) | BackupInfo | Under BackupGate: names `<prefix><yyyy-MM-dd HHmmss>[ (n)].db` in Backups, calls `BackupTo`, sets the file mtime to `now`, logs, returns the info. |
 | `GetBackups` | - | List<BackupInfo> | All `*.db` files in Backups, newest (by LastWriteTime) first; files that vanish during listing are skipped. |
 | `LatestAutomatic` | - | BackupInfo? | First automatic backup from `GetBackups`. |
@@ -169,7 +169,7 @@ Database backup, restore and settings. Declares `BackupSettings` (persisted as `
 | `Prune` | - | int | Takes BackupGate and runs `PruneLocked`, which also removes `.partial` files over one hour old (`DeleteStalePartials`). |
 | `PruneLocked` | - | int - files removed | Deletes automatic backups beyond KeepCount and before-restore copies beyond 5 (and their assets ZIPs); a delete failure is logged and skipped. |
 | `Validate` | `path` (string) | BackupCheck | Fails for missing/empty file; opens read-only, runs `PRAGMA integrity_check` (must be exactly "ok"), requires tables Sites, Units and Users; success message counts sites, units, test sessions, accounts. SqliteException becomes a failed check. |
-| `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureCanEdit`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. |
+| `Restore` | `path` (string) - backup .db; `now` (DateTime) | BackupInfo - the safety copy | `ClientAccess.EnsureAdministrator(RestoreRefusal)`; validates; refuses the live DB itself; raises `DatabaseRestoring` (may throw InvalidOperationException to veto); under BackupGate runs `RestoreLocked`; then raises `DatabaseRestored`. |
 | `Serialised` | `action` (Action) | void | Runs the action under BackupGate. |
 | `RestoreLocked` | `path` (string), `now` (DateTime) | BackupInfo | Makes a before-restore safety backup; clears connection pools; `BackupDatabase` from the chosen file into the live DB path; clears pools; restores the assets ZIP (IO/Unauthorized/InvalidData logged); resets and re-runs `SuiteSeeder` start-up preparation; `DatabaseSchema.EnsureCreated()`; marks running simulations Interrupted (`SimulationManager.InterruptRunning`); prunes; clears `StartupTasks.IntegrityProblem`; logs. |
 | `FormatSize` | `bytes` (long) | string | "n B", "x.x KB" or "x.x MB" (current culture). |
@@ -313,7 +313,7 @@ NCRP 147 CT shielding by the DLP method for one barrier: computes weekly seconda
 
 ### DemoDataService.cs
 
-`Services/DemoDataService.cs` · 476 lines
+`Services/DemoDataService.cs` · 482 lines
 
 Main part of the partial static class that adds and removes made-up "demonstration data": reference models, 17 units at two sites ("Prov Test" must exist; "Providence Imaging Center" optional) each with years of completed, instrument-stamped tests generated from the suite sample settings, and synthetic CT/MR image series saved through the real `SeriesSaver`. Everything is marked (serial prefix `DEMO-`, `[Demonstration data]` note marker) so `Remove` can delete exactly what was created. Called by `AdminViewModel.DemoData` on a thread-pool thread; both entry points require `ClientAccess.EnsureCanEdit`. Randomness is seeded (default 20261106) so a run is reproducible; the newer-feature records use a separate stream (seed+1) so tests/images do not change. Tables touched include ReferenceModels, Units, TestSessions/results, TestIssues, image series tables, plus those of the Records and Shielding parts.
 
@@ -323,8 +323,8 @@ Main part of the partial static class that adds and removes made-up "demonstrati
 | `DemoModel`, `DemoUnit` (private records) | Group, UnitType, Make, Model, Values / Site, Serial, UnitType, Make, Model, Room, Department, LocalId, Quality, IntervalMonths | - | Static definitions: 11 reference models and 17 units (`Quality` biases a unit's readings; `IntervalMonths` overrides the interval). |
 | Constants and statics | - | - | `SerialPrefix`, `Marker`, `MainSite`, `SecondSite`, `DemoPhysicist`, scan-setting names, `ImageTempRoot` (temp folder under the OS temp path), `CtImageUnits`, `MrImageUnit`, `DriftUnit`, `ArtifactUnit`, `DemoModels`, `DemoUnits`. |
 | `IsInstalled` | - | bool | True when any Units row has a SerialNumber starting `DEMO-`. |
-| `Add` | `today` (DateTime? default today), `seed` (int), `includeImages` (bool) | DemoDataResult | Resolves sites by trimmed case-insensitive name (returns a message result if "Prov Test" is missing); reuses or creates marked reference models; `EnsureInstruments`; for each demo unit not already present adds it, generates history (`AddHistory`) and optionally images (`AddImages`); removes the empty temp folder; for newly added units adds signatures/follow-ups/retests, QC, shielding, dose reports; always adds contacts and calendar tasks; finally `DatabaseSchema.LinkUnitsToReferenceModels()`. Returns the counts and message ("already there" when no unit was added). |
-| `Remove` | - | DemoDataResult | Finds units with the DEMO- serial prefix, un-signs the demo-signed records (`PrepareDemoRecordsForUnitRemoval`, throws InvalidOperationException if other signed records exist), deletes follow-ups/QC/dose reports/contacts/calendar tasks (`RemoveUnitRecords`), counts sessions and deletes each unit, unlinks and deletes marked reference models, then removes (or retires if still used) marked instruments. Not wrapped in one transaction. |
+| `Add` | `today` (DateTime? default today), `seed` (int), `includeImages` (bool) | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; resolves sites by trimmed case-insensitive name (returns a message result if "Prov Test" is missing); reuses or creates marked reference models; `EnsureInstruments`; for each demo unit not already present adds it, generates history (`AddHistory`) and optionally images (`AddImages`); removes the empty temp folder; for newly added units adds signatures/follow-ups/retests, QC, shielding, dose reports; always adds contacts and calendar tasks; finally `DatabaseSchema.LinkUnitsToReferenceModels()`. Returns the counts and message ("already there" when no unit was added). |
+| `Remove` | - | DemoDataResult | `ClientAccess.EnsureAdministrator(AdministratorRefusal)`; finds units with the DEMO- serial prefix, un-signs the demo-signed records (`PrepareDemoRecordsForUnitRemoval`, throws InvalidOperationException if other signed records exist), deletes follow-ups/QC/dose reports/contacts/calendar tasks (`RemoveUnitRecords`), counts sessions and deletes each unit, unlinks and deletes marked reference models, then removes (or retires if still used) marked instruments. Not wrapped in one transaction. |
 | `AddImages` | `unit` (Units), `serial` (string) | int - series saved | Only for the CT and MR image units. Per session (oldest first) saves two series (CT: ACR abdomen and Daily water; MR: T1 and T2), the first session's as baselines; DEMO-CT-401's last series drifts +6 HU; DEMO-CT-402 additionally gets a ring-artifact series linked to its first follow-up. |
 | `SaveSeries` | `unitId`, `kind`, `scanSetting`, `baseline`, `sessionId`, `issueId`, `description`, `date`, `write` (Action<string> that writes DICOM into a folder) | int - 1 if saved else 0 | Writes the synthetic series to a unique temp folder, scans it with `DicomSeriesLoader`, saves it with `SeriesSaver.SaveAsync` (anonymised) on the thread pool and blocks for it; IO, argument, invalid-operation, DICOM, unauthorised and SQLite errors are logged and give 0; the temp folder is always deleted. |
 | `DeleteFolderIfEmpty` / `DeleteFolder` | `folder` (string) | void | Non-recursive / recursive delete swallowing IO and access errors. |

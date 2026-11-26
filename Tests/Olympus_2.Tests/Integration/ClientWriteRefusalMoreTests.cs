@@ -11,7 +11,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// The rest of the data classes that call <see cref="ClientAccess.EnsureCanEdit"/>: test equipment, QC, follow-ups,
+/// The rest of the data classes that call <see cref="ClientAccess.EnsureCanEdit"/> (or, for the restore and the demonstration data, <see cref="ClientAccess.EnsureAdministrator"/>): test equipment, QC, follow-ups,
 /// site contacts, shielding verifications, reference data, the test interval, key images and the demonstration data. Each write is
 /// run as a Client and must throw <see cref="UnauthorizedAccessException"/> and leave the stored rows as they were.
 /// </summary>
@@ -96,7 +96,11 @@ public class ClientWriteRefusalMoreTests
             SavedAnnotationMapper.KeyImage(s.SeriesId, 0, new WindowLevel(40, 400), true)),
         ["TestSchedule.SetInterval"] = () => TestSchedule.SetInterval(Modalities.XRayRoom, 6),
         ["DemoDataService.Add"] = () => DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false),
-        ["DemoDataService.Remove"] = () => DemoDataService.Remove()
+        ["DemoDataService.Remove"] = () => DemoDataService.Remove(),
+        ["BackupService.Restore"] = () => BackupService.Restore(NotThere, DateTime.Now),
+        ["BackupService.RestoreAssets"] = () => BackupService.RestoreAssets(NotThere),
+        ["CalendarTaskRepository.Approve"] = () => CalendarTaskRepository.Approve(1,
+            new User { UserId = 99, Username = "client.more", FirstName = "Clara", AccessLevel = AccessLevels.Client })
     };
 
     public static TheoryData<string> WriteNames()
@@ -128,5 +132,46 @@ public class ClientWriteRefusalMoreTests
 
         Assert.Equal(before, RowCounts());
         Assert.Equal("NCRP 147", ReferenceDataManager.GetResources(ModalityGroup.CT).Single(r => r.Id == seeded.Resource.Id).Title);
+    }
+
+    private static string NotThere => Path.Combine(TestEnvironment.Root, "no-such-backup.db");
+
+    /// <summary>The service-level writes that need an administrator: a physicist is refused as well as a client.</summary>
+    private static Dictionary<string, Action> AdministratorWrites() => new()
+    {
+        ["BackupService.Restore"] = () => BackupService.Restore(NotThere, DateTime.Now),
+        ["BackupService.RestoreAssets"] = () => BackupService.RestoreAssets(NotThere),
+        ["DemoDataService.Add"] = () => DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false),
+        ["DemoDataService.Remove"] = () => DemoDataService.Remove()
+    };
+
+    public static TheoryData<string> AdministratorWriteNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in AdministratorWrites().Keys) data.Add(name);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(AdministratorWriteNames))]
+    public void A_physicist_cannot_restore_or_change_the_demonstration_data_and_the_rows_stay_as_they_were(string write)
+    {
+        using var db = TestDatabase.Create();
+        Seed(db);
+        var before = RowCounts();
+        var sites = EquipmentManager.GetSites().Count;
+
+        GlobalConfig.currentUser = new User { UserId = 98, Username = "phys.more", FirstName = "Pat", AccessLevel = AccessLevels.Physicist };
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(AdministratorWrites()[write]);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+
+        Assert.Equal(before, RowCounts());
+        Assert.Equal(sites, EquipmentManager.GetSites().Count);
     }
 }

@@ -137,7 +137,9 @@ public class SaveFailureRecoveryTests
         Assert.Null(EquipmentManager.GetUnit(unitA.id!.Value)!.PhotoPath);
         DeleteChecks.Run(db, "DROP TRIGGER block_unit_update");
 
-        // Unit A takes unit B's serial number (editing doesn't check it) and a new photo: B's photo stays as it was.
+        // Older data: unit A shares unit B's serial number (an edit may no longer move a unit onto another's serial, so the
+        // set-up writes it directly). A still saves with a new photo: B's photo stays as it was.
+        DeleteChecks.Run(db, $"UPDATE Units SET SerialNumber = 'SN-B' WHERE ID = {unitA.id}");
         var editor = new UnitEditorViewModel(new DialogManager(), site, EquipmentManager.GetUnit(unitA.id!.Value)) { SerialNumber = "SN-B" };
         editor.SetPhoto(NewBitmap());
         editor.SaveCommand.Execute(null);
@@ -146,6 +148,31 @@ public class SaveFailureRecoveryTests
         var pathA = EquipmentManager.GetUnit(unitA.id!.Value)!.PhotoPath;
         Assert.NotEqual(unitB.PhotoPath, pathA);
         Assert.True(File.Exists(GlobalConfig.ResolveAssetPath(pathA)));
+    }
+
+    [AvaloniaFact]
+    public void A_refused_site_save_leaves_other_sites_photos_and_its_own_photo_path_alone()
+    {
+        using var db = TestDatabase.Create();
+        var (siteA, _) = db.AddSiteAndUnit("Photo Site A", "SN-A");
+        var (siteB, _) = db.AddSiteAndUnit("Photo Site B", "SN-B");   // the same state: the same file name once renamed
+        Directory.CreateDirectory(GlobalConfig.assetPath_Sites);
+        var photoA = Path.Combine(GlobalConfig.assetPath_Sites, $"Photo Site A_{siteA.State}.png");
+        File.WriteAllBytes(photoA, new byte[] { 1, 2, 3 });
+        var stored = EquipmentManager.GetSite(siteA.SiteID!.Value)!;
+        stored.PhotoPath = GlobalConfig.ToStoredAssetPath(photoA);
+        Assert.True(EquipmentManager.EditSite(stored));
+        var filesBefore = Directory.GetFiles(GlobalConfig.assetPath_Sites).Length;
+
+        var editor = new SiteEditorViewModel(new DialogManager(), EquipmentManager.GetSite(siteB.SiteID!.Value)) { Name = "Photo Site A" };
+        editor.SetPhoto(NewBitmap());
+        editor.SaveCommand.Execute(null);
+
+        Assert.Contains("already exists", editor.ValidationMessage);
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(photoA));   // before the fix: overwritten
+        Assert.Equal(filesBefore, Directory.GetFiles(GlobalConfig.assetPath_Sites).Length);
+        Assert.Null(EquipmentManager.GetSite(siteB.SiteID.Value)!.PhotoPath);
+        Assert.Equal("Photo Site B", EquipmentManager.GetSite(siteB.SiteID.Value)!.Name);
     }
 
     // ------------------------------------------------------------------ 11: calendar task after a rollback

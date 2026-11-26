@@ -454,4 +454,42 @@ public class TestEquipmentTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    [AvaloniaFact]
+    public void The_unit_editor_shows_the_duplicate_serial_message_when_an_edit_takes_another_units_serial()
+    {
+        using var db = TestDatabase.Create();
+        var (site, first) = db.AddSiteAndUnit("Editor Serial Site", "SN-ONE");
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "XR", SerialNumber = "SN-TWO" });
+        var second = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-TWO");
+
+        var editor = new UnitEditorViewModel(new DialogManager(), site, EquipmentManager.GetUnit(second.id!.Value)) { SerialNumber = first.SerialNumber };
+        editor.SaveCommand.Execute(null);
+
+        Assert.Equal("A unit with serial number SN-ONE already exists.", editor.ValidationMessage);
+        Assert.Equal(editor.ValidationMessage, editor.SerialNumberError);
+        Assert.Equal("SN-TWO", EquipmentManager.GetUnit(second.id.Value)!.SerialNumber);
+    }
+
+    [AvaloniaFact]
+    public void The_site_editor_shows_a_message_when_a_save_takes_another_sites_name()
+    {
+        using var db = TestDatabase.Create();
+        var (first, _) = db.AddSiteAndUnit("Editor Site One", "SN-1");
+        var (second, _) = db.AddSiteAndUnit("Editor Site Two", "SN-2");
+
+        var edit = new SiteEditorViewModel(new DialogManager(), EquipmentManager.GetSite(second.SiteID!.Value)) { Name = first.Name };
+        edit.SaveCommand.Execute(null);
+        Assert.Equal("A site named Editor Site One already exists.", edit.ValidationMessage);
+        Assert.Equal(edit.ValidationMessage, edit.NameError);
+        Assert.Equal("Editor Site Two", EquipmentManager.GetSite(second.SiteID.Value)!.Name);
+
+        var add = new SiteEditorViewModel(new DialogManager(), null)
+        {
+            FacilityName = "F", Name = "Editor Site One", Al1 = "1 Main St", City = "Anchorage", State = "Alaska", Zip = "99501", Shortcode = "ES"
+        };
+        add.SaveCommand.Execute(null);
+        Assert.Equal("A site named Editor Site One already exists.", add.ValidationMessage);
+        Assert.Single(EquipmentManager.GetSites(), s => s.Name == "Editor Site One");
+    }
 }

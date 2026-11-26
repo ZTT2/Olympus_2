@@ -254,7 +254,7 @@ public class OrphanAndAtomicDeleteTests
         Assert.NotNull(UserManager.GetUser(physicist.UserId));
 
         CalendarTaskRepository.MarkComplete(taskId, physicist.UserId.Value);
-        Assert.True(CalendarTaskRepository.Approve(taskId, admin.UserId!.Value));
+        Assert.True(CalendarTaskRepository.Approve(taskId, admin));
         // Finished, but still in its Done column: it blocks the delete until the board's archive period has passed.
         Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(physicist.UserId, admin.UserId));
         var board = Olympus_2.Models.Boards.TaskBoardManager.GetDefaultBoard()!;
@@ -670,7 +670,7 @@ public class AuditCoverageTests
 
         CalendarTaskRepository.MarkComplete(id, admin.UserId.Value);
         Assert.Contains(AuditTrail.For(CalendarTaskRepository.Entity, key), e => e.Field == "Completed" && e.NewValue == "Yes");
-        Assert.True(CalendarTaskRepository.Approve(id, admin.UserId.Value));
+        Assert.True(CalendarTaskRepository.Approve(id, admin));
         audit = AuditTrail.For(CalendarTaskRepository.Entity, key);
         Assert.Contains(audit, e => e.Field == "Approved" && e.NewValue == "Yes");
         Assert.DoesNotContain(audit, e => e.Action == AuditTrail.Deleted);   // a finished task is kept, not deleted

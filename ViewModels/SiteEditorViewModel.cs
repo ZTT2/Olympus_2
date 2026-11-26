@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -126,24 +127,40 @@ public partial class SiteEditorViewModel : ViewModelBase
         site.Owner = Owner?.Trim();
         if (!IsNew) site.CurrentTestStatus = _testStatus;
 
+        // A new file name for each new photo: a refused or failed save never replaces another site's photo file.
+        var previousPhoto = site.PhotoPath;
+        string? newPhoto = null;
         if (Photo != null && _photoChanged)
         {
             // A photo that can't be saved keeps the old one and stops the save, so the user knows.
-            var photoFailure = Attempt(() => site.PhotoPath = ImageService.SavePng(Photo, GlobalConfig.assetPath_Sites, $"{site.Name}_{site.State}"),
+            var photoFailure = Attempt(() => site.PhotoPath = newPhoto = ImageService.SavePng(Photo, GlobalConfig.assetPath_Sites,
+                    $"{site.Name}_{site.State}_{Guid.NewGuid().ToString("N")[..8]}"),
                 "Could not save the site photo.");
             if (photoFailure is not null)
             {
+                site.PhotoPath = previousPhoto;
                 ValidationMessage = photoFailure;
                 return;
             }
         }
 
+        var duplicate = false;
         ValidationMessage = Attempt(() =>
         {
-            if (IsNew) EquipmentManager.AddSite(site);
-            else EquipmentManager.EditSite(site);
+            duplicate = IsNew ? !EquipmentManager.AddSite(site) : !EquipmentManager.EditSite(site);
         }, "Could not save the site.");
-        if (ValidationMessage is not null) return;
+        if (duplicate) ValidationMessage = NameError = $"A site named {site.Name} already exists.";
+        if (ValidationMessage is not null)
+        {
+            site.PhotoPath = previousPhoto;
+            ImageService.DeleteStored(newPhoto);
+            return;
+        }
+
+        // The replaced photo's file goes, unless another site still shows it.
+        if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto
+            && !EquipmentManager.GetSites().Any(s => s.SiteID != site.SiteID && s.PhotoPath == previousPhoto))
+            ImageService.DeleteStored(previousPhoto);
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
@@ -161,6 +178,12 @@ public partial class SiteEditorViewModel : ViewModelBase
         if (bitmap is null)
             return;
 
+        SetPhoto(bitmap);
+    }
+
+    /// <summary>A new photo chosen for the site (saved with the site).</summary>
+    internal void SetPhoto(Bitmap bitmap)
+    {
         Photo = bitmap;
         _photoChanged = true;
     }

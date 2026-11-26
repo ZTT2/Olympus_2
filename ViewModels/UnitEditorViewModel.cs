@@ -335,7 +335,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         ValidationMessage = Attempt(() =>
         {
             if (IsNew) duplicate = !EquipmentManager.AddUnit(unit);
-            else EquipmentManager.EditUnit(unit);
+            else duplicate = !EquipmentManager.EditUnit(unit);
         }, "Could not save the unit.");
         if (duplicate) ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
         if (ValidationMessage is not null)

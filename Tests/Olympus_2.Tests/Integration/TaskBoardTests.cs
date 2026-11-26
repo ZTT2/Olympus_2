@@ -125,7 +125,7 @@ public class TaskBoardTests
         var board = TaskBoardManager.GetDefaultBoard()!;
         var id = CalendarTaskRepository.SaveTask(NewTask(physicist), [], [], admin);
         CalendarTaskRepository.MoveTask(id, Column(board, BoardColumnType.Done).Id, 0, physicist);
-        Assert.True(CalendarTaskRepository.Approve(id, admin.UserId!.Value));
+        Assert.True(CalendarTaskRepository.Approve(id, admin));
 
         var refused = CalendarTaskRepository.MoveTask(id, Column(board, BoardColumnType.ToDo).Id, 0, physicist);
         Assert.False(refused.Moved);
@@ -216,7 +216,7 @@ public class TaskBoardTests
         var id = CalendarTaskRepository.SaveTask(NewTask(admin, "Send signed report"), [], [], admin);
         var waiting = CalendarTaskRepository.SaveTask(NewTask(admin, "Awaiting approval"), [], [], admin);
         CalendarTaskRepository.MarkComplete(id, admin.UserId!.Value);
-        CalendarTaskRepository.Approve(id, admin.UserId.Value);
+        CalendarTaskRepository.Approve(id, admin);
         CalendarTaskRepository.MarkComplete(waiting, admin.UserId.Value);
         var task = CalendarTaskRepository.GetTask(id)!;
         var finished = BoardRules.FinishedAt(true, true, task.CompletedAt, task.ApprovedAt)!.Value;
@@ -441,7 +441,7 @@ public class TaskBoardTests
         // Completed but not approved: on a hidden board nobody could approve it.
         CalendarTaskRepository.MarkComplete(task, admin.UserId!.Value);
         Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SetClosed(id, true, admin));
-        Assert.True(CalendarTaskRepository.Approve(task, admin.UserId.Value));
+        Assert.True(CalendarTaskRepository.Approve(task, admin));
         TaskBoardManager.SetClosed(id, true, admin);
 
         var other = CalendarTaskRepository.SaveTask(NewTask(admin, "Elsewhere"), [], [], admin);
@@ -482,5 +482,37 @@ public class TaskBoardTests
         var change = Assert.Single(AuditTrail.For(CalendarTaskRepository.Entity, task.ToString()), e => e.Field == "Column");
         Assert.Equal("To do", change.OldValue);
         Assert.Equal("Done", change.NewValue);
+    }
+
+    [Fact]
+    public void Only_an_administrator_can_approve_a_task()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var physicist = AddAccount("b-phys", AccessLevels.Physicist);
+        var client = AddAccount("b-client", AccessLevels.Client);
+        var board = TaskBoardManager.GetDefaultBoard()!;
+        var id = CalendarTaskRepository.SaveTask(NewTask(physicist), [], [], admin);
+        CalendarTaskRepository.MoveTask(id, Column(board, BoardColumnType.Done).Id, 0, physicist);
+
+        var refused = Assert.Throws<UnauthorizedAccessException>(() => CalendarTaskRepository.Approve(id, physicist));
+        Assert.Equal(CalendarTaskRepository.ApproveRefusal, refused.Message);
+        Assert.Equal(BoardRules.ClientRefusal, Assert.Throws<UnauthorizedAccessException>(() => CalendarTaskRepository.Approve(id, client)).Message);
+        var task = CalendarTaskRepository.GetTask(id)!;
+        Assert.False(task.IsApproved);
+        Assert.Null(task.ApprovedByUserId);
+
+        Assert.True(CalendarTaskRepository.Approve(id, admin));
+        Assert.Equal(admin.UserId, CalendarTaskRepository.GetTask(id)!.ApprovedByUserId);
+    }
+
+    [Fact]
+    public void Approving_with_no_actor_is_refused_with_the_sentence()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var id = CalendarTaskRepository.SaveTask(NewTask(admin), [], [], admin);
+        Assert.Equal(CalendarTaskRepository.ApproveRefusal,
+            Assert.Throws<UnauthorizedAccessException>(() => CalendarTaskRepository.Approve(id, null!)).Message);
     }
 }

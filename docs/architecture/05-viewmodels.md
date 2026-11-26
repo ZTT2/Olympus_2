@@ -122,7 +122,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
-| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 177 |
+| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 186 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
 | [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
@@ -141,7 +141,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
 | [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 204 |
 | [UnitDesignsViewModel.cs](#unitdesignsviewmodelcs) | 144 |
-| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 384 |
+| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 391 |
 | [UnitImagesViewModel.cs](#unitimagesviewmodelcs) | 355 |
 | [UnitReportEditorViewModel.cs](#unitreporteditorviewmodelcs) | 121 |
 | [UnitReportsViewModel.cs](#unitreportsviewmodelcs) | 163 |
@@ -498,7 +498,7 @@ Core of the Dashboard page view model (partial class, PageViewModel; registered 
 | `OpenEditor` | `task` (CalendarTask?), `successMessage` (string), `draft` (CalendarTask?), `day` (DateTime?) | void | Shows `TaskEditorViewModel` in a dialog; on success selects the saved start date, reloads, reselects the saved task and toasts. |
 | `DeleteSelectedTask` (command) | - | void | Admin-only confirm dialog; `Try(CalendarTaskRepository.DeleteTask(id, user))`, then reload and toast. |
 | `MarkSelectedComplete` (command) | - | void | `Try(CalendarTaskRepository.MarkComplete(id, userId))`; toast says whether it was approved and removed or waits for approval. |
-| `ApproveSelected` (command) | - | void | `Try(CalendarTaskRepository.Approve(id, userId))` then reload and toast. |
+| `ApproveSelected` (command) | - | void | `Try(CalendarTaskRepository.Approve(id, CurrentUser))` (the repository refuses a non-administrator too) then reload and toast. |
 | `Refresh` (command) | - | void | Reads sites and units (counts, "Last updated"), charts, due units, due calibrations and QC/follow-ups. |
 | State properties | - | - | `ChartIndex`, `SiteCount`, `UnitCount`, `LastUpdated`, `Dialog`, `Toast`, `SelectedDate`, `DisplayMonth`, `TaskSummary`, `MonthTaskCount`, `SelectedTask`, `CalendarDays`, `TasksForSelectedDate`, `SelectedTaskAttachments`, `WeekdayNames`, `OverdueCount`, `DueSoonCount`, `UpToDateCount`, `DueUnits`, `DueCalibrations`, `QcSummary`. |
 
@@ -2322,7 +2322,7 @@ Display record for one card of the shared site picker, plus the chip-kind enum.
 
 ### SiteEditorViewModel.cs
 
-`ViewModels/SiteEditorViewModel.cs` · 177 lines
+`ViewModels/SiteEditorViewModel.cs` · 186 lines
 
 The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel.AddNewSite` / `EditSelectedSite`, which pass the live selected `Sites` object for an edit). Validates the required fields, mutates the `Sites` object, saves the photo as a PNG in the sites asset folder and writes through `EquipmentManager.AddSite` / `EditSite` (which check edit access and audit). Also declares `SiteValidation`.
 
@@ -2332,7 +2332,7 @@ The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel
 | Header properties | get | string / icon | `IsNew`, `IsEditing`, `DialogTitle`, `DialogDescription`, `SaveText`, `SaveIcon`, `StateOptions`, `isPhoto`, `HasValidationMessage`. |
 | State properties | - | - | `Name`, `Al1`, `Al2`, `City`, `State`, `Zip`, `Shortcode`, `FacilityName`, `Owner`, `Photo`, `ValidationMessage` and per-field `<Field>Error` strings. |
 | `On<Field>Changed` hooks (FacilityName, Name, Al1, City, State, Zip, Shortcode) | `value` | void | Clear that field's error message. |
-| `Save` (command) | - | void | Clears field errors; `SiteValidation.MissingFields` -> footer message plus per-field "Required: ..." messages and return. Otherwise writes trimmed values onto the existing (or a new) `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` named "<name>_<state>" (keeps the old path if saving fails); then `Attempt` calls `AddSite` or `EditSite`; on error shows the message, on success closes with Success. |
+| `Save` (command) | - | void | Clears field errors; `SiteValidation.MissingFields` -> footer message plus per-field "Required: ..." messages and return. Otherwise writes trimmed values onto the existing (or a new) `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` named "<name>_<state>" (keeps the old path if saving fails); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message, on success closes with Success. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets `Photo` and marks the photo as changed. |
 | `SiteValidation.MissingFields` (internal static) | `facility`, `name`, `address1`, `city`, `state`, `zip`, `shortcode` (string?) | string? | "Required: a, b, ..." listing blank required fields, else null (matches NOT NULL columns). |
@@ -2772,7 +2772,7 @@ The selected unit's Shielding Designs tab on the Client Report Viewer: a read-on
 
 ### UnitEditorViewModel.cs
 
-`ViewModels/UnitEditorViewModel.cs` · 384 lines
+`ViewModels/UnitEditorViewModel.cs` · 391 lines
 
 Dialog view model to add a unit to a site or edit one. Make and model are chosen from the reference unit models (filtered by modality group and unit type) so every unit is linked to a known model; an older unit whose make/model are not a reference model is kept as an "unlinked legacy" until changed. Also owns the test-interval override (standard interval of the modality, unit-only intervals, or a custom months value) and the unit photo (saved as PNG under the units asset folder). Reads reference models and test intervals through `Loading.Run`; writes through `EquipmentManager.AddUnit` / `EditUnit` (table Units). Also declares `UnitValidation`.
 
@@ -2797,7 +2797,7 @@ Dialog view model to add a unit to a site or edit one. Make and model are chosen
 | `OnModelChanged` | `value` | void | Clears error; normalises spelling to the option's |
 | `OnSerialNumberChanged` / `OnCustomIntervalMonthsChanged` | `value` | void | Clear their field error |
 | `Hints` | - | void | Raises `ReferenceHint`/`ShowReferenceHint` |
-| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields (per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto the existing (or new) `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` (duplicate serial refused) or `EditUnit` through `Attempt`; on failure restores `PhotoPath` and deletes the new photo; on success removes the replaced photo file unless another unit shows it, sets `Result` and closes with Success |
+| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields (per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto the existing (or new) `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` or `EditUnit` (each returns false for another unit's serial; the same "A unit with serial number X already exists." message) through `Attempt`; on failure restores `PhotoPath` and deletes the new photo; on success removes the replaced photo file unless another unit shows it, sets `Result` and closes with Success |
 | `Result` | - | `Units?` | The saved unit |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
 | `LoadImage` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Picks an image file and sets it as the photo |
@@ -3285,7 +3285,7 @@ The Boards page (physicist applications). Tabs: one per open `TaskBoard`, My tas
 | `LoadFilters` | - | void | Loading.Run `CalendarTaskRepository.GetUsers`; rebuilds the assignee list with Everyone first, keeping the selected user id. |
 | `Matches` | `task` | `bool` | Assignee filter (ignored on My tasks) and case-insensitive (current culture) contains on name, description, link text, assignee, notes. |
 | `MoveCard` | `card`, `column`, `index` | `bool` | Board.Move delegate. Resolves the target column id (`TaskCards.TargetColumnId`), refuses with a toast when none, ignores same-type drops on My tasks, converts the visible drop index to an index among all unfiltered cards of the column, calls `CalendarTaskRepository.MoveTask` via `Try`, toasts refusals and a "completed" note, then `TasksChanged`. |
-| `ApproveCard` ([RelayCommand]) | `card` | void | Admin-only (VM check); `CalendarTaskRepository.Approve(task.Id, CurrentUserId)`, toast, `TasksChanged`. |
+| `ApproveCard` ([RelayCommand]) | `card` | void | Admin-only (VM check); `CalendarTaskRepository.Approve(task.Id, CurrentUser)` (also refused there for a non-administrator), toast, `TasksChanged`. |
 | `ArchiveDaysText` | `days` (int) | `string` | "1 day" / "N days" (CurrentCulture). |
 | `TasksChanged` | - | void | Reloads the selected tab and the week strip. |
 | `AddTask` ([RelayCommand]) | `column` | void | Opens the editor for a new undated task in the column whose Add button was used, else the board's first To do column (0 if none). |

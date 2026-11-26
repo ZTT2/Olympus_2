@@ -27,12 +27,12 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [CalendarTask.cs](#calendartaskcs) | 175 |
 | [CalendarTaskRepository.Boards.cs](#calendartaskrepositoryboardscs) | 253 |
-| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 627 |
+| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 633 |
 | [ClientAccess.cs](#clientaccesscs) | 365 |
 | [CtProtocols.cs](#ctprotocolscs) | 118 |
 | [CTReport.cs](#ctreportcs) | 8 |
 | [DashboardCharts.cs](#dashboardchartscs) | 506 |
-| [EquipmentManager.cs](#equipmentmanagercs) | 308 |
+| [EquipmentManager.cs](#equipmentmanagercs) | 326 |
 | [Floorplan.cs](#floorplancs) | 619 |
 | [FloorplanItems.cs](#floorplanitemscs) | 242 |
 | [FluoroscopyReport.cs](#fluoroscopyreportcs) | 9 |
@@ -122,7 +122,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 
 ### CalendarTaskRepository.cs
 
-`Models/CalendarTaskRepository.cs` · 627 lines
+`Models/CalendarTaskRepository.cs` · 633 lines
 
 First half of the static partial `CalendarTaskRepository`: schema creation, the shared SELECT/row mapper, calendar queries, the save/delete/complete/approve writes and the audit helpers. Dates are stored as ISO-8601 local text ("s" format) so they compare as strings. Owns tables `CalendarTasks` (with additive columns BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName) and `CalendarTaskAttachments` (image blobs); board tables belong to `TaskBoardManager`. Every change writes an `AuditTrail` row (entity "CalendarTask").
 
@@ -144,7 +144,7 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | `AuditFields` (record struct) | - | - | Text snapshot used for audit diffs: Name, Description, StartAt, EndAt, Notes, AssignedTo, Scheduled, Unit, Site, FollowUp. |
 | `ReadAuditFields` | `transaction`, `taskId` | `AuditFields` | Reads the snapshot (dates blank when unscheduled; unit as "S/N <serial>"; assignee as stored name or username); default struct when the task is missing. |
 | `MarkComplete` | `taskId` (int), `assignedUserId` (int) | bool - now finished | UPDATE that completes the task only if it is assigned to that user and not yet completed, and moves it to the top of its board's first Done column. Audits Completed and Column. Returns whether the task is now completed and approved. |
-| `Approve` | `taskId` (int), `adminUserId` (int) | bool - now finished | Sets IsApproved/ApprovedBy/ApprovedAt only for completed, unapproved tasks; audits "Approved"; returns whether the task is finished. Does not itself check that the caller is an admin. |
+| `Approve` | `taskId` (int), `actor` (User) | bool - now finished | Throws `UnauthorizedAccessException` unless the actor may edit (`BoardRules.ClientRefusal`) and is an administrator (`ApproveRefusal`). Sets IsApproved/ApprovedBy (the actor's id)/ApprovedAt only for completed, unapproved tasks; audits "Approved"; returns whether the task is finished. |
 | `OthersTasksRefusal` (const) | - | string | Message for non-admins touching others' tasks. |
 | `OnCalendarSql` (const) | - | string | SQL predicate: scheduled and not (completed and approved). |
 | `ArchivedSql` (const) | - | string | SQL predicate (needs alias `b` and `$now`): completed and approved and the board's archive period (default 14 days) elapsed since the later of CompletedAt/ApprovedAt. |
@@ -292,7 +292,7 @@ Builds the data for the Dashboard's carousel of 27 charts. Each chart has a pure
 
 ### EquipmentManager.cs
 
-`Models/EquipmentManager.cs` · 308 lines
+`Models/EquipmentManager.cs` · 326 lines
 
 Static data manager for sites (`Sites` table) and units (`Units` table). Every write calls `ClientAccess.EnsureCanEdit()`, runs in a transaction and writes `AuditTrail` rows (entity "Site"/"Unit"). Also hosts the default admin account constants used by `DatabaseSchema`/`SyncStore`, and `createTables`, a one-line pass-through to `DatabaseSchema.EnsureCreated`. `Units.SiteID` is a TEXT column, hence the casts. Delete operations cascade to dependent tables and refuse to remove signed records.
 
@@ -304,13 +304,13 @@ Static data manager for sites (`Sites` table) and units (`Units` table). Every w
 | `ReadSite` | `r` (SqliteDataReader) | `Sites` | Maps the 12 site columns. |
 | `SiteParameters` | `s` (Sites) | tuple array | The named parameters for insert/update of a site. |
 | `AddSite` | `site` (Sites?) | bool | `EnsureCanEdit`; `INSERT ... WHERE NOT EXISTS (same SiteName)`; on success sets `SiteID` and audits "Created". False when the name existed or site is null. |
-| `EditSite` | `site` (Sites?) | void | `EnsureCanEdit`; reads the old row for the audit, updates all site fields, audits changed fields (not the photo path). Does nothing if the row id does not exist and has no duplicate-name check. |
+| `EditSite` | `site` (Sites?) | bool | `EnsureCanEdit`; reads the old row for the audit; in the same transaction returns false, changing nothing, when the name CHANGES to one another site uses (exact match, as `AddSite`; sites that already share a name stay editable); otherwise updates all site fields, audits changed fields (not the photo path) and returns true. Does nothing if the row id does not exist. |
 | `DeleteSite` | `siteId` (int?) | void | Refused (InvalidOperationException) while units (counted with a CAST on the text column) or dose reports reference the site. Otherwise audits and deletes its contacts, deletes the site, removes client assignments and dangling task links, audits "Deleted". |
 | `GetUnits` / `GetUnit` / `GetUnitsOfModel` | - / `unitId` / `referenceModelId` | `List<Units>` / `Units?` / `List<Units>` | All units / one unit / units based on a reference model. |
 | `ReadUnit` | `r` | `Units` | Maps the 18 unit columns (dates via `r.Date`). |
 | `UnitParameters` | `u` (Units) | tuple array | Named parameters for unit insert/update (manufacture date as "yyyy-MM-dd"). |
 | `AddUnit` | `unit` (Units?) | bool | `EnsureCanEdit`; inserts unless a unit with the same SerialNumber exists; sets `unit.id`; audits "Created" with make/model, unit label and site name. |
-| `EditUnit` | `unit` (Units?) | void | `EnsureCanEdit`; updates all editable fields (not LastTested/CurrentStatus); audits site, modality, make, model, serial, room, owner, reference model, test interval and manufacture date changes. No duplicate-serial check. |
+| `EditUnit` | `unit` (Units?) | bool | `EnsureCanEdit`; in the same transaction returns false, changing nothing, when the serial number CHANGES to one another unit uses (exact match, as `AddUnit`; units that already share a serial stay editable); otherwise updates all editable fields (not LastTested/CurrentStatus), audits site, modality, make, model, serial, room, owner, reference model, test interval and manufacture date changes, and returns true. |
 | `DeleteUnit` | `unitId` (int?) | void | Refused when the unit has signed test sessions or signed shielding verifications. Otherwise in one transaction removes reports, service calls, reference components, shielding designs, image series, verifications, test results/instruments/issues/deliveries, sessions, QC records and checks, dose-report links (audited on each report), detaches simulated units, deletes the unit, clears dangling task links and audits "Deleted"; after the commit runs queued file clean-up actions. |
 | `SiteEntity`, `UnitEntity` | - | string consts | Audit entity names. |
 | `Text` | `id` (int?) | string | Invariant id text (0 for null). |

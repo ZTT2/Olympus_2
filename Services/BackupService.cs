@@ -262,6 +262,16 @@ public static partial class BackupService
     /// </summary>
     public static int RestoreAssets(string zipPath)
     {
+        ClientAccess.EnsureAdministrator(RestoreRefusal);
+        return RestoreAssetsCore(zipPath);
+    }
+
+    /// <summary>The refusal for a restore by anyone but an administrator (the Admin page opens only for administrators).</summary>
+    public const string RestoreRefusal = "Only an administrator can restore a backup.";
+
+    // The restore's own call: Restore has already checked who is asking.
+    private static int RestoreAssetsCore(string zipPath)
+    {
         if (!File.Exists(zipPath)) return 0;
         var root = Path.GetFullPath(GlobalConfig.assetsRoot);
         var restored = 0;
@@ -475,7 +485,7 @@ public static partial class BackupService
     /// <see cref="DatabaseRestoring"/> handler refused (a simulation is still stopping).</exception>
     public static BackupInfo Restore(string path, DateTime now)
     {
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator(RestoreRefusal);
         var check = Validate(path);
         if (!check.IsValid) throw new InvalidOperationException(check.Message);
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
@@ -524,7 +534,7 @@ public static partial class BackupService
         // The photos saved with the backup (older backups have none).
         try
         {
-            var assets = RestoreAssets(AssetsPathFor(path));
+            var assets = RestoreAssetsCore(AssetsPathFor(path));
             if (assets > 0) LogService.Info($"Restored {assets.ToString(CultureInfo.InvariantCulture)} asset files with the backup");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)

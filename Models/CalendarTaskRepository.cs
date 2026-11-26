@@ -479,12 +479,17 @@ public static partial class CalendarTaskRepository
     }
 
     /// <summary>
-    /// Records an admin's sign-off. Only completed, unapproved tasks can be approved.
+    /// Records an administrator's sign-off. Only completed, unapproved tasks can be approved, and only by an administrator
+    /// who may edit (<see cref="BoardRules.ClientRefusal"/> for a client, <see cref="ApproveRefusal"/> for anyone else):
+    /// the check is here, not only in the screens. The approval is stored under <paramref name="actor"/>.
     /// Returns true if the task is now finished (completed and approved) and so has left the calendar. It stays in
     /// its Done column and counts as archived after the board's archive period.
     /// </summary>
-    public static bool Approve(int taskId, int adminUserId)
+    public static bool Approve(int taskId, User actor)
     {
+        if (actor is null) throw new UnauthorizedAccessException(ApproveRefusal);
+        if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
+        if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ApproveRefusal);
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
@@ -496,7 +501,7 @@ public static partial class CalendarTaskRepository
             """;
         command.Parameters.AddWithValue("$now", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$id", taskId);
-        command.Parameters.AddWithValue("$adminId", adminUserId);
+        command.Parameters.AddWithValue("$adminId", actor.UserId);
         var approved = command.ExecuteNonQuery() > 0;
         if (approved)
             AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "No", "Yes");
@@ -505,6 +510,8 @@ public static partial class CalendarTaskRepository
         transaction.Commit();
         return finished;
     }
+
+    public const string ApproveRefusal = "Only an administrator can approve a task.";
 
     public const string OthersTasksRefusal = "Only admins can edit other users' tasks or assign tasks to other users.";
 
