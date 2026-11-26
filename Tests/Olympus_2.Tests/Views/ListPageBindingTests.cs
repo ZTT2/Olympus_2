@@ -129,7 +129,7 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Follow_ups_detail_pane_is_wider_than_a_quarter_of_the_page()
+    public void Follow_ups_detail_pane_takes_34_to_45_percent_of_the_page_width()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();

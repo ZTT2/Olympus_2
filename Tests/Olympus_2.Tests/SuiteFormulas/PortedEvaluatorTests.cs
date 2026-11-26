@@ -644,7 +644,7 @@ public class PortedEvaluatorTests
     // ------------------------------------------------------------------ unknown function, library listing
 
     [Fact]
-    public void Unknown_function_is_a_problem_with_suggestion()
+    public void Unknown_function_is_F103_and_names_the_function()
     {
         // The suite parser gives no suggestion; the code and the name are asserted.
         var sqr = Failure("sqr(4)", new FormulaScope());

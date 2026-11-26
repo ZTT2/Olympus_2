@@ -163,12 +163,23 @@ public class SuiteViewerTests
         {
             var unit = AddCt(site, "GE", "Revolution", "CT-1");
 
-            var testing = Open(site, unit, readOnly: true);
+            var dialogs = new DialogManager();
+            var testing = new UnitTestingViewModel(dialogs, true, (_, _, _) => { });
+            testing.Load(unit, site);
 
             Assert.False(testing.CanEdit);
             Assert.True(testing.CanViewSuite);
             Assert.True(testing.ViewSuiteCommand.CanExecute(null));
-            testing.ViewSuiteCommand.Execute(null);
+
+            var (window, host) = DialogProbe.Show(dialogs);
+            try
+            {
+                Assert.False(DialogProbe.IsOpen(host));
+                testing.ViewSuiteCommand.Execute(null);
+                Assert.True(DialogProbe.IsOpen(host));
+                Assert.Contains(host.GetVisualDescendants().OfType<Avalonia.StyledElement>(), e => e.DataContext is SuiteViewerViewModel);
+            }
+            finally { window.Close(); }
         }
     }
 

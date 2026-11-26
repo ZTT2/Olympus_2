@@ -301,22 +301,28 @@ public class ShieldingVerificationSectionsEditorTests
         var view = new ShieldingVerificationEditorView { DataContext = vm };
         var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();
-        vm.SelectedTabIndex = 0;
-        Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(window.CaptureRenderedFrame());
-        vm.SelectedTabIndex = 1;
-        foreach (var tab in new[] { 0, 1, 2, 3 })
+        try
         {
-            vm.BarrierTabIndex = tab;
+            vm.SelectedTabIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotNull(window.CaptureRenderedFrame());
+            vm.SelectedTabIndex = 1;
+            foreach (var tab in new[] { 0, 1, 2, 3 })
+            {
+                vm.BarrierTabIndex = tab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(window.CaptureRenderedFrame());
+            }
+
+            vm.SelectedTabIndex = 2;
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(window.CaptureRenderedFrame());
         }
-
-        vm.SelectedTabIndex = 2;
-        Dispatcher.UIThread.RunJobs();
-        Assert.NotNull(window.CaptureRenderedFrame());
-        window.Close();
-        vm.DiscardUnsavedPhotos();
+        finally
+        {
+            window.Close();
+            vm.DiscardUnsavedPhotos();
+        }
     }
 
     /// <summary>Three staged photos; two thumbnail decodes hold the decode slots, the third waits, is removed, and must never be decoded.</summary>

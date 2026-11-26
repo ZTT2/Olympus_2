@@ -285,19 +285,25 @@ public sealed class SuiteViewerImagesTests : IDisposable
         await viewer.LoadImagesAsync();
         var view = new SuiteViewerView { DataContext = viewer };
         var window = TestWindows.Show(view, 1000, 900);
+        try
+        {
 
-        Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
-        var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-        Assert.Contains("Place the meter.", texts);
-        Assert.Contains("Meter in the beam", texts);
-        Assert.Contains("Image missing", texts);
-        Assert.Contains("1.", texts);
-        Assert.Contains("3.", texts);
-        var images = view.GetVisualDescendants().OfType<Image>().Where(i => i.IsEffectivelyVisible && i.Source != null).ToList();
-        Assert.Equal(2, images.Count);
-        Assert.All(images, i => Assert.True(i.Bounds.Width > 0 && i.Bounds.Height > 0, $"picture bounds {i.Bounds}"));
-        Assert.All(images, i => Assert.True(i.Bounds.Height <= 480));
-        window.Close();
+            Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
+            var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Contains("Place the meter.", texts);
+            Assert.Contains("Meter in the beam", texts);
+            Assert.Contains("Image missing", texts);
+            Assert.Contains("1.", texts);
+            Assert.Contains("3.", texts);
+            var images = view.GetVisualDescendants().OfType<Image>().Where(i => i.IsEffectivelyVisible && i.Source != null).ToList();
+            Assert.Equal(2, images.Count);
+            Assert.All(images, i => Assert.True(i.Bounds.Width > 0 && i.Bounds.Height > 0, $"picture bounds {i.Bounds}"));
+            Assert.All(images, i => Assert.True(i.Bounds.Height <= 480));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     // ------------------------------------------------------------------ layer scope
@@ -361,17 +367,23 @@ public sealed class SuiteViewerImagesTests : IDisposable
         var scopeTest = TestWith(Step("Open the panel."), Step("Take the reading.", subfolder + "/b.png"));
         var pane = new TestComparisonPane { DataContext = new TestComparisonViewModel(baseTest, scopeTest) };
         var window = TestWindows.Show(pane, 900, 900);
+        try
+        {
 
-        Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
-        var rows = pane.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cmp-row")).ToList();
-        var line = rows.Single(r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Step 2: image changed"));
-        Assert.Contains("changed", line.Classes);
-        Assert.True(line.IsEffectivelyVisible);
-        Assert.True(line.Bounds.Width > 0 && line.Bounds.Height > 0, $"line bounds {line.Bounds}");
-        Assert.NotNull(line.Background);
-        Assert.DoesNotContain(rows, r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Step 1: text changed"));
-        Assert.Contains(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Changed steps" && t.IsEffectivelyVisible);
-        window.Close();
+            Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");
+            var rows = pane.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cmp-row")).ToList();
+            var line = rows.Single(r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Step 2: image changed"));
+            Assert.Contains("changed", line.Classes);
+            Assert.True(line.IsEffectivelyVisible);
+            Assert.True(line.Bounds.Width > 0 && line.Bounds.Height > 0, $"line bounds {line.Bounds}");
+            Assert.NotNull(line.Background);
+            Assert.DoesNotContain(rows, r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Step 1: text changed"));
+            Assert.Contains(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Changed steps" && t.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -381,9 +393,15 @@ public sealed class SuiteViewerImagesTests : IDisposable
         var scopeTest = TestWith(Step("Open the panel."));
         var pane = new TestComparisonPane { DataContext = new TestComparisonViewModel(baseTest, scopeTest) };
         var window = TestWindows.Show(pane, 900, 900);
+        try
+        {
 
-        Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Changed steps" && t.IsEffectivelyVisible);
-        Assert.Equal(14, pane.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("cmp-row")));
-        window.Close();
+            Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Changed steps" && t.IsEffectivelyVisible);
+            Assert.Equal(14, pane.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("cmp-row")));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }

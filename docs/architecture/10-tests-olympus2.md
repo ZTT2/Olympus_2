@@ -799,9 +799,9 @@ Four dense one-line-style `[AvaloniaFact]` tests that page references survive li
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | `Save_To_Library_copies_a_test_that_owns_a_page` | `LibraryViewModel.SaveToLibrary` of test "a" with owned page | entry non-null with a single page |
-| `Save_To_Library_copies_a_test_that_reads_a_page` | test reading `{data.p.x}` | entry non-null (only that) |
+| `Save_To_Library_copies_a_test_that_reads_a_page` | test reading `{data.p.x}` | entry non-null; stored test keeps `{data.p.x}`; entry carries no pages |
 | `Rename_rewrites_the_page_test_in_the_base_and_a_layer_addPage` | definition with pages p (test "A"), q ("b") and an override AddPage; rename test to "renamed" via editor | page p's Test "renamed"; q's stays "b"; layer AddPage page Test "renamed" |
-| `Add_To_Suite_copies_a_library_test_that_reads_a_page` | Admin signed in, library entry reading a page, empty draft | AddToSuite non-null; one test in draft; resets current user in finally |
+| `Add_To_Suite_copies_a_library_test_that_reads_a_page` | Admin signed in, library entry reading a page, empty draft | AddToSuite non-null; the added test keeps `{data.p.x}` and is the one test in the draft; no page added; resets current user in finally |
 
 ### PageEditorCardTests.cs
 
@@ -2299,7 +2299,7 @@ Regression tests from review fixes in the viewer: measurement gating while a fra
 | `Uniform`, `SlowSecondSlice` (helpers) | 8x8 frame of value index x 100; pane with gated loader | frame; (pane, gate) |
 | `Measurement_waits_for_the_current_slice` | step while slice 1 is blocked | IsFrameCurrent false; `BeginShape` returns null; after release current and a rectangle measures mean 100 |
 | `Annotation_added_while_loading_is_measured_when_its_frame_arrives` | annotation added during load | Stats null at first; ValueText starts "Mean 100.0" after load |
-| `Abandoned_loads_are_skipped` | 200-frame cache, loader blocked; 51 requests then frame 100 | frame 100 loaded; at most 4 loads total |
+| `Abandoned_loads_are_skipped` | 200-frame cache, loader blocked; 51 requests then frame 100 | exactly frames 0, 1 and 100 loaded (the two slot holders and the last request); 2 to 50 skipped; gate wait and result wait time out at 30 s |
 | `Roi_stats_are_computed_when_drawing_ends` | rectangle drag | Stats null during drag; not null after `EndShape` |
 | `Garbage_after_the_dicm_preamble_never_throws` | 25 seeded random 400-byte bodies after "DICM" | each read gives a header or a skip reason |
 | `Compressed_multiframe_frame_is_decoded` | 5-frame object transcoded to RLE | frame 3 value 30 |
@@ -2876,7 +2876,7 @@ Holds three test classes: `EquipmentManagerTests` (sites/units CRUD), `UserAuthe
 | `UserAuthenticationTests.Plain_text_passwords_from_older_databases_are_hashed_and_still_work` | raw insert of a plain-text user | plain text login refused; after `createTables` stored value is a hash, `UpgradeStoredPasswords` returns 0 next time; login works with name, role, email, non-admin; logout clears user |
 | `ShieldingManagerTests.NewDesign` (helper) | full design with North (primary) and Door (secondary) barriers | n/a |
 | `ShieldingManagerTests.Designs_round_trip_with_all_fields_and_barriers` | add and read back | all design and barrier fields equal, TotalWorkload 312.5, CreatedDate set, floorplan JSON kept |
-| `ShieldingManagerTests.Updating_replaces_the_barrier_list` | rename, approve, drop one barrier, edit another | stored values; single barrier "2 mm"; `ModifiedDate >= CreatedDate` |
+| `ShieldingManagerTests.Updating_replaces_the_barrier_list` | rename, approve, drop one barrier, edit another | stored values; single barrier "2 mm"; `ModifiedDate` is not before a UTC time captured just before the update |
 | `ShieldingManagerTests.Designs_are_listed_and_counted_per_unit_and_can_be_deleted` | two designs on one unit | listing, counts, unknown and null unit empty; newest first; list view has no barriers; delete removes design and its barrier rows |
 | `ShieldingManagerTests.Deleting_a_design_removes_its_image_files` | design with plan image and floorplan item image files | both files deleted |
 | `ShieldingManagerTests.Old_databases_are_migrated_with_the_new_columns` | legacy ShieldingDesigns/Barriers tables | new columns present after `CreateTables`; legacy row readable with null kVp/method and effective method radiographic |
@@ -6910,7 +6910,7 @@ Ported tests of the old formula engine against the suite `FormulaEvaluator` (hea
 | `Index_past_the_readings_is_a_problem` | sum to 4 on 3 readings | E308 "reading 4 is needed" |
 | `Nested_operators` | nested sums | 9; 18 |
 | `Index_variable_is_not_bound_after_the_operator` | `{x.i}` after the operator | E300 "only allowed inside sum or product" |
-| `Unknown_function_is_a_problem_with_suggestion` | sqr(4), foo(4) | F103 naming the function (no suggestion asserted, despite name) |
+| `Unknown_function_is_F103_and_names_the_function` | sqr(4), foo(4) | F103 naming the function |
 | `Library_lists_every_function_with_a_description` | FormulaFunctions.Names | unique; contains expected names; descriptions present |
 | `Greek_symbols_include_the_usual_names` | alpha..omega as bare words | E300 each |
 | `Index_zero_is_a_problem` | `{x.0}` | E308 |
@@ -6931,7 +6931,7 @@ Ported lexer and parser tests for `FormulaLexer.Tokenize` and `FormulaParser.Par
 | `NonEnd` / `ParseOk` / `RefName` (helpers) | source string | tokens without End; asserts parse Ok and returns Root; name of a VariableExpr |
 | `Variable_token_carries_the_path_between_the_braces` | `{kvp80.average} + {test.hvl.result} + {unit.make} + {const.pi}` | 4 Variable tokens with those paths |
 | `Variable_span_covers_braces` | `{ a.b }` | one Variable token, text " a.b " (untrimmed), Start 0, Length 7 |
-| `Numbers_words_symbols_and_strings_and_comments_make_no_token` | `1.5e-3 times sqrt(2) "if" // note` | no errors; 7 tokens (number, word, word, parens, number, string); comment yields no token |
+| `Numbers_words_symbols_and_a_string_make_seven_tokens_and_a_trailing_comment_adds_none` | `1.5e-3 times sqrt(2) "if" // note` | no errors; 7 tokens (number, word, word, parens, number, string); no token holds the comment; the text without the comment also lexes to 7 |
 | `Dotted_words_stay_one_token` | `lt.eq` | single Word token "lt.eq" |
 | `Trailing_dot_is_not_part_of_a_word` | `ab.` | Word "ab" plus one F101 error |
 | `Two_character_comparison_symbols` | `a <= b >= c != d < e > f = g ! h` | symbol texts in order; lone `!` is an F101 error |
@@ -7769,7 +7769,7 @@ Property-by-property coverage of `SuiteJson.Read` (schema 1 envelope): required/
 | `The_D2_example_passes_the_schema_walker` | D2 JSON through `WalkSchema` (enum, required, additionalProperties, anyOf/oneOf, allOf, if/then/else, not, const, minItems, type) | no assertion fails |
 | `Every_seeded_definition_passes_the_schema_walker` | every suite and every version of the seeded DB exported | each export passes the walker |
 | `WalkSchema` (helper) | node, rule, root, path | asserts schema rules (see above) |
-| `The_schema_refuses_empty_inputs_without_pages` | D2 with `definition.pages` emptied | walker throws (some exception) |
+| `The_schema_refuses_empty_inputs_without_pages` | D2 with `definition.pages` emptied | walker throws the `minItems` assertion for `root.definition.tests[..].inputs` |
 
 ### SuiteJsonTests.cs
 
@@ -9692,7 +9692,7 @@ Covers `ShieldingVerificationEditorViewModel` and its view: new surveys, instrum
 | `An_added_check_source_is_chosen_at_once` | Added Co-57 source passed to the editor | Two check sources; new one selected; nuclide Co-57 |
 | `Users_who_cannot_edit_see_it_read_only` | Saved draft reopened as a Client user | Read-only, no save draft, no add point, Save false |
 | `A_draft_picks_up_barriers_added_to_the_design` | Draft saved, design gains a Door barrier, reopen | Barrier labels North, Floor, Door; first barrier keeps its point and Fail |
-| `The_editor_view_and_the_shielding_page_list_open` | Complete survey shown in a window, three tabs, list row, empty page | Frames render on each tab; one marker on the canvas; list row texts Fail / Complete / "Check source · Cs-137"; a fresh page has no verifications |
+| `The_editor_view_renders_every_tab_and_the_list_row_reads_the_saved_survey` | Complete survey shown in a window (closed in a finally), three tabs, list row | Frames render on each tab; one marker on the canvas; list row texts Fail / Complete / "Check source · Cs-137" |
 | `The_Primary_action_follows_the_survey_state` | Walks unsaved, draft, complete, edited, signed, amending, cancelled | Primary stage SaveDraft, Complete, Sign, Complete again, None, SaveAmendment, None; change notifications raised |
 | `A_user_who_cannot_edit_has_no_Primary_action` | Completed survey reopened as Client | Stage None; save shortcut cannot execute |
 | `ShowEditor(vm)` helper | Shows the view in a 1800x1200 window | View and window |
@@ -9813,7 +9813,7 @@ Covers the View Suite dialog for seeded CT suites: ordered sections and tests, o
 | `The_dialog_lists_the_seeded_suites_sections_and_tests_in_order_with_formulas_limits_and_walkthrough` | Seeded CT unit | Title, version, release, assignment and notice texts; sections and tests in suite order with counts; per-test formula, inputs, steps and purpose; some tests have formulas, limits, steps and inputs |
 | `A_unit_with_a_matching_override_layer_sees_the_resolved_tests_and_the_layers_text` | Acme Medical and Zeta Imaging units, layer published | Layered unit sees the renamed test and "· overrides: Acme Medical"; other unit does not |
 | `A_unit_with_no_released_suite_cannot_open_View_Suite_and_the_tip_says_why` | Default release setting removed | `CanViewSuite` false, command disabled, tip equals the disabled reason |
-| `View_Suite_command_still_works_for_a_read_only_view_model_though_the_button_is_hidden` | Read-only testing page | Cannot edit; can view suite; command executable and executed |
+| `View_Suite_command_still_works_for_a_read_only_view_model_though_the_button_is_hidden` | Read-only testing page with its own DialogManager shown in a DialogProbe window | Cannot edit; can view suite; command executable; executing opens a dialog holding a SuiteViewerViewModel |
 | `An_informational_test_shows_Recorded_and_no_limits_and_a_test_without_a_formula_has_no_formula_block` | Informational and checklist tests | Informational, "Recorded", no limits, input text "X (mm) · target 10"; checklist has no formula, "All items pass", layer text |
 | `Limits_read_as_the_testing_dialog_shows_them_and_formula_limits_show_their_formulas` | Literal, formula and pass-expression limits | Texts match `TestFormat.Limits`, the formula text and the criteria |
 | `The_dialog_draws_its_tests_and_typeset_formulas_when_shown` | Viewer shown through `ViewLocator` | View bounds; visible `MathBlock`s sized; first test name and Close button present |
@@ -10256,13 +10256,12 @@ A source-scanning guard over `Views/Designer/*.axaml` and `Views/TestSuitesView.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `AllowList`, `Tokens`, `Classes`, regex fields | Empty allow list; 10 token keys; 26 style selectors | Data for the checks |
-| `RepoRoot`, `ScannedFiles`, `Uncommented`, `IsDynamic`, `IsMarkup`, `Rule`, `ViolationsIn`, `IsAllowed` helpers | Parse tags and attributes (Setter handled as property/value), apply `Rule`, detect hex colours | Violation records (file, line, attribute, rule) |
-| `No_designer_view_has_a_literal_size_colour_or_font_outside_the_allow_list` | Scan the files | Files exist; zero violations not on the allow list |
-| `Every_allow_list_entry_still_matches_a_violation` | Allow list vs violations | No entry stale or without a reason |
+| `Tokens`, `Classes`, regex fields | 10 token keys; 26 style selectors | Data for the checks |
+| `RepoRoot`, `ScannedFiles`, `Uncommented`, `IsDynamic`, `IsMarkup`, `Rule`, `ViolationsIn` helpers | Parse tags and attributes (Setter handled as property/value), apply `Rule`, detect hex colours | Violation records (file, line, attribute, rule) |
+| `No_designer_view_has_a_literal_size_colour_or_font` | Scan the files | Files exist; zero violations |
 | `Section_4_tokens_resolve_and_classes_exist_in_the_shared_styles` | Headless window; `TryFindResource` per token; reads `Styles/Controls.axaml` | Every token resolves to a double; every selector string occurs in Controls.axaml |
 | `TestEditorPane_is_hosted_only_by_EditTestScreen` | Scan all `Views/**/*.axaml` | No other file hosts it; EditTestScreen.axaml does |
-| `Input_page_views_are_in_the_TestEditorPane_host_scan` | Three input-page view file names | Each exists in `Views/Designer` |
+| `Input_page_views_live_in_Views_Designer` | Three input-page view file names | Each exists in `Views/Designer` |
 
 ### DialogAnatomyTests.cs
 
@@ -10274,7 +10273,7 @@ Main part of `DialogAnatomyTests`: gathers all `Batch*` tables by reflection int
 |---|---|---|
 | `Dialogs`, `Collect()` | Reflects static fields named `Batch*` (sorted), merges into one dictionary | One factory per view type (`Add` throws on a duplicate) |
 | `BatchPattern` | `SetPasswordView`, `QcCheckEditorView`, `ImageSeriesDetailsView`, `ServiceCallEditorView`, `ImageSeriesLinkView`, `UnitReportEditorView` | View models |
-| `WidthTokens`, `ViewerDialogs`, `WidthExceptions` (empty) | Allowed DialogWidth* tokens; viewer list; no exceptions | Data |
+| `WidthTokens`, `ViewerDialogs` | Allowed DialogWidth* tokens; viewer list | Data |
 | `DialogNames()`, `Resource`, `RepoRoot`, `ViewSource`, `RootCardTag` helpers | Theory data of view names, resource lookup, find sln, load `Views/**/<name>.axaml` (exactly one file), first `<shadUi:Card>` tag | Fixtures |
 | `The_dialog_follows_the_shared_anatomy` (Theory over every dialog name) | New TestDatabase, instantiates the view with its view model, window 1800x1200 | Card width is one of the tokens; one DialogHeader and one DialogFooter; footer.Cancel is header.Close and non-null; non-blank title; one Outline (cancel) button. Viewer dialogs: no Primary command or button, no Save command, Esc binding. Others: Primary command and button, no IsDefault button, cancel left of primary, Save command equals primary, Ctrl+S and Esc bindings |
 | `The_dialog_source_uses_a_width_token_and_a_primary_only_when_it_is_not_a_viewer` (Theory) | Reads the AXAML | Root Card Width is `{DynamicResource DialogWidth...}`; the `DialogFooter` tag contains `PrimaryCommand=` exactly when the dialog is not a viewer |
@@ -10476,7 +10475,7 @@ Covers the "list page pattern" (title panel, list and detail panels, section foo
 | `SignInPhysicist`, `Host`, `BoundCommands`, `AssertBound`, `AssertListPagePattern`, `AssertFooterButton` helpers | Sign in; host window; gather logical and visual buttons plus KeyBindings; assert bindings; assert no visible PageTitle, a PanelTitle with the title, at least two "Panel" borders and a SectionFooter; footer button by label | Fixtures |
 | `Test_Equipment_follows_the_list_page_pattern_and_every_action_is_still_bound` | Save an instrument "Farmer chamber"; select it in the grouped source | Add/Edit/Retire/Delete/Reload/Clear Filter bound; columns Instrument, Type, Serial number, Calibration due, Status; SelectedHeading and status chip; PanelTitle shows the name; footer has Edit and Retire buttons |
 | `Follow_ups_follows_the_list_page_pattern_and_every_action_is_still_bound` | Empty follow-ups | Reload, Clear Filter, Today, Save Details, Resolve, Link artifact record commands bound |
-| `Follow_ups_detail_pane_is_wider_than_a_quarter_of_the_page` | View with a new VM | Detail panel width share of the two panels is within 0.34 to 0.45 |
+| `Follow_ups_detail_pane_takes_34_to_45_percent_of_the_page_width` | View with a new VM | Detail panel width share of the two panels is within 0.34 to 0.45 |
 | `Dosimetry_follows_the_list_page_pattern_and_every_action_is_still_bound` | Saved CT DoseReport (MRN-7, notes) | Commands bound incl. Ctrl+N key binding; ShownText "1 shown"; heading "Demo Patient, Devon"; "Exam type" and notes visible; footer Edit and Export PDF… |
 | `Resources_follows_the_list_page_pattern_and_every_action_is_still_bound` | `ResourceViewModel` selected tab | Tab commands (create, edit, delete, view, open, folder, url) and page reload/clear filter bound |
 

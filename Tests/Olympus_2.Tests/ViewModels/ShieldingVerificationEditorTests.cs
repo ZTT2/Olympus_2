@@ -368,7 +368,7 @@ public class ShieldingVerificationEditorTests
     }
 
     [AvaloniaFact]
-    public void The_editor_view_and_the_shielding_page_list_open()
+    public void The_editor_view_renders_every_tab_and_the_list_row_reads_the_saved_survey()
     {
         using var f = Create();
         var (vm, _) = Measured(f);
@@ -377,28 +377,30 @@ public class ShieldingVerificationEditorTests
         var view = new ShieldingVerificationEditorView { DataContext = vm };
         var window = new Window { Width = 1200, Height = 800, Content = view };
         window.Show();
-        foreach (var tab in new[] { 0, 1, 2 })
+        try
         {
-            vm.SelectedTabIndex = tab;
-            Dispatcher.UIThread.RunJobs();
-            Assert.NotNull(window.CaptureRenderedFrame());
-        }
+            foreach (var tab in new[] { 0, 1, 2 })
+            {
+                vm.SelectedTabIndex = tab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(window.CaptureRenderedFrame());
+            }
 
-        vm.SelectedTabIndex = 1;
-        Dispatcher.UIThread.RunJobs();
-        var canvas = view.GetVisualDescendants().OfType<FloorplanCanvas>().Single();
-        Assert.Single(canvas.Markers!);
-        window.Close();
+            vm.SelectedTabIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            var canvas = view.GetVisualDescendants().OfType<FloorplanCanvas>().Single();
+            Assert.Single(canvas.Markers!);
+        }
+        finally
+        {
+            window.Close();
+        }
 
         var row = new VerificationListRow(ShieldingVerificationManager.GetForDesign(f.Design.DesignID!.Value).Single());
         Assert.Equal(VerificationResults.Fail, row.ResultText);
         Assert.Equal(VerificationStatuses.Complete, row.StatusText);
         Assert.Equal("Check source · Cs-137", row.MethodText);
         Assert.Equal(FloorplanMarkerState.Fail, row.State);
-
-        var page = new ShieldingViewModel();
-        Assert.False(page.HasVerifications);
-        Assert.False(page.VerificationSelected);
     }
 
     // ------------------------------------------------------------------ footer: one stage-based Primary, keys (UI redesign 4.7c)

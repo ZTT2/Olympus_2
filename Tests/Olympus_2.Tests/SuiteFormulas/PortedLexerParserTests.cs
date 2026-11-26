@@ -70,7 +70,7 @@ public class PortedLexerParserTests
     }
 
     [Fact]
-    public void Numbers_words_symbols_and_strings_and_comments_make_no_token()
+    public void Numbers_words_symbols_and_a_string_make_seven_tokens_and_a_trailing_comment_adds_none()
     {
         var lexed = FormulaLexer.Tokenize("1.5e-3 times sqrt(2) \"if\" // note");
         Assert.Empty(lexed.Errors);
@@ -84,6 +84,9 @@ public class PortedLexerParserTests
         Assert.Equal((TokenKind.Number, "2"), (t[4].Kind, t[4].Text));
         Assert.Equal((TokenKind.RParen, ")"), (t[5].Kind, t[5].Text));
         Assert.Equal((TokenKind.String, "if"), (t[6].Kind, t[6].Text));
+        // The comment adds no token: the same text without it lexes to the same seven.
+        Assert.DoesNotContain(t, x => x.Text.Contains("note"));
+        Assert.Equal(7, NonEnd("1.5e-3 times sqrt(2) \"if\"").Count);
     }
 
     [Fact]

@@ -160,12 +160,6 @@ public partial class DialogAnatomyTests
         return match.Value;
     }
 
-    /// <summary>
-    ///     Dialogs whose root width is not a plain <c>Width="{DynamicResource DialogWidth...}"</c> on the card, with the
-    ///     reason. Keep this list short and explicit; do not loosen the rule for everyone.
-    /// </summary>
-    private static readonly Dictionary<string, string> WidthExceptions = new();
-
     [AvaloniaTheory]
     [MemberData(nameof(DialogNames))]
     public void The_dialog_source_uses_a_width_token_and_a_primary_only_when_it_is_not_a_viewer(string name)
@@ -173,8 +167,7 @@ public partial class DialogAnatomyTests
         var source = ViewSource(name);
 
         // Width: written as a token in the source (a literal such as Width="980" would pass the numeric check above).
-        if (!WidthExceptions.ContainsKey(name))
-            Assert.Matches(@"(?<![A-Za-z])Width=""\{DynamicResource DialogWidth", RootCardTag(source));
+        Assert.Matches(@"(?<![A-Za-z])Width=""\{DynamicResource DialogWidth", RootCardTag(source));
 
         // The viewer list matches the source: a viewer's footer has no PrimaryCommand, every other footer has one.
         var footer = Regex.Match(source, @"<controls:DialogFooter\b[^>]*?/>", RegexOptions.Singleline);

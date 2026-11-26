@@ -377,13 +377,14 @@ public class ShieldingManagerTests
         design.Status = "Approved";
         design.Barriers.RemoveAt(1);
         design.Barriers[0].Thickness = "2 mm";
+        var beforeUpdate = DateTime.UtcNow;
         ShieldingManager.UpdateDesign(design);
 
         var d = ShieldingManager.GetDesign(design.DesignID)!;
         Assert.Equal("Rad Room 3 (rev)", d.Name);
         Assert.Equal("Approved", d.Status);
         Assert.Equal("2 mm", Assert.Single(d.Barriers).Thickness);
-        Assert.True(d.ModifiedDate >= d.CreatedDate);
+        Assert.True(d.ModifiedDate!.Value.ToUniversalTime() >= beforeUpdate, "the update must stamp ModifiedDate");
     }
 
     [Fact]

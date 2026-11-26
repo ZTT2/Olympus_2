@@ -16,12 +16,6 @@ public class DesignerStyleTests
 {
     private sealed record Violation(string File, int Line, string Attribute, string Rule);
 
-    /// <summary>
-    ///     File name -> (exact attribute text, e.g. <c>Height="2"</c>, reason). An entry allows that attribute text in that
-    ///     file. Every entry must still match a violation (see Every_allow_list_entry_still_matches_a_violation).
-    /// </summary>
-    private static readonly Dictionary<string, (string Attribute, string Reason)[]> AllowList = new();
-
     private static readonly string[] Tokens =
     [
         "InspectorWidth", "SideColumnMinWidth", "LabelColumnWidth", "FormEditorMinHeight",
@@ -116,32 +110,17 @@ public class DesignerStyleTests
         }
     }
 
-    private static bool IsAllowed(Violation violation) =>
-        AllowList.TryGetValue(violation.File, out var entries) && entries.Any(entry => entry.Attribute == violation.Attribute);
-
     [Fact]
-    public void No_designer_view_has_a_literal_size_colour_or_font_outside_the_allow_list()
+    public void No_designer_view_has_a_literal_size_colour_or_font()
     {
         var files = ScannedFiles(RepoRoot.Find()).ToList();
         Assert.NotEmpty(files);
         Assert.All(files, file => Assert.True(File.Exists(file), file));
 
-        var found = files.SelectMany(ViolationsIn).Where(v => !IsAllowed(v))
+        var found = files.SelectMany(ViolationsIn)
             .Select(v => $"{v.File}:{v.Line} {v.Attribute} ({v.Rule})")
             .ToList();
         Assert.True(found.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, found));
-    }
-
-    [Fact]
-    public void Every_allow_list_entry_still_matches_a_violation()
-    {
-        var all = ScannedFiles(RepoRoot.Find()).SelectMany(ViolationsIn).ToList();
-        var stale = AllowList
-            .SelectMany(pair => pair.Value.Select(entry => (File: pair.Key, entry.Attribute, entry.Reason)))
-            .Where(e => string.IsNullOrWhiteSpace(e.Reason) || !all.Any(v => v.File == e.File && v.Attribute == e.Attribute))
-            .Select(e => $"{e.File} {e.Attribute} ({(string.IsNullOrWhiteSpace(e.Reason) ? "no reason given" : "no longer found")})")
-            .ToList();
-        Assert.True(stale.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, stale));
     }
 
     [AvaloniaFact]
@@ -184,9 +163,9 @@ public class DesignerStyleTests
     }
 
     [Fact]
-    public void Input_page_views_are_in_the_TestEditorPane_host_scan()
+    public void Input_page_views_live_in_Views_Designer()
     {
-        // The host scan above walks every file under Views, so these must exist there or the check could pass silently.
+        // These files must exist where the host scan above looks, or that check could pass silently.
         var views = Path.Combine(RepoRoot.Find(), "Views");
         string[] inputPageViews = ["InputPagePanel.axaml", "PageEditorView.axaml", "InputPagesScreen.axaml"];
         var missing = inputPageViews

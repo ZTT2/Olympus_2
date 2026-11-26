@@ -14,7 +14,7 @@ public class PageCopyRenameGuardTests
     }
     [AvaloniaFact] public void Save_To_Library_copies_a_test_that_reads_a_page()
     {
-        using var db = TestDatabase.Create(includeSuites: true); var vm = new LibraryViewModel(); Assert.NotNull(vm.SaveToLibrary(new() { Id = "r", Name = "Reader", Formula = "{data.p.x}" },"CT"));
+        using var db = TestDatabase.Create(includeSuites: true); var vm = new LibraryViewModel(); var entry = vm.SaveToLibrary(new() { Id = "r", Name = "Reader", Formula = "{data.p.x}" },"CT"); Assert.NotNull(entry); Assert.Equal("{data.p.x}",entry!.Test.Formula); Assert.Empty(entry.Pages);
     }
     [AvaloniaFact] public void Rename_rewrites_the_page_test_in_the_base_and_a_layer_addPage()
     {
@@ -30,7 +30,7 @@ public class PageCopyRenameGuardTests
         {
             var id = TestLibrary.Save("Page reader","CT",new SuiteTest { Id = "a", Formula = "{data.p.x}" });
             var vm = new LibraryViewModel(); var d = new SuiteDraftViewModel(0,new());
-            Assert.NotNull(vm.AddToSuite(TestLibrary.Get(id)!,d)); Assert.Single(d.Definition.Tests);
+            var added = vm.AddToSuite(TestLibrary.Get(id)!,d); Assert.NotNull(added); Assert.Equal("{data.p.x}",added!.Formula); Assert.Single(d.Definition.Tests); Assert.Same(added,d.Definition.Tests[0]); Assert.Empty(d.Definition.Pages);
         }
         finally { GlobalConfig.currentUser = null; }
     }

@@ -956,6 +956,8 @@ public class SuiteJsonPropertyTests
     [Fact] public void The_schema_refuses_empty_inputs_without_pages()
     {
         var schema = JsonNode.Parse(File.ReadAllText(SchemaPath()))!; var node = JsonNode.Parse(PageFixtures.D2Example)!; node["definition"]!["pages"] = new JsonArray();
-        Assert.NotNull(Record.Exception(() => WalkSchema(node,schema,schema,"root")));
+        var refused = Assert.ThrowsAny<Xunit.Sdk.TrueException>(() => WalkSchema(node,schema,schema,"root"));
+        Assert.Contains("root.definition.tests[", refused.Message);
+        Assert.Contains(".inputs: minItems", refused.Message);
     }
 }
