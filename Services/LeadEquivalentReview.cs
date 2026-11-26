@@ -129,20 +129,25 @@ public static class LeadEquivalentReview
 
     /// <summary>
     /// The barrier to show: a copy with the corrected lead equivalent and its note when affected, else
-    /// the stored value without a note. <paramref name="today"/> defaults to today.
+    /// the stored value without a note; plus the "thickness text re-read" notes (<see cref="ThicknessTextReview.NoteFor"/>).
+    /// <paramref name="today"/> defaults to today.
     /// </summary>
     public static LeadEquivalentDisplay ForDisplay(ShieldingDesign design, ShieldingBarrier barrier, DateTime? today = null)
     {
         var copy = barrier.Clone();
+        var date = today ?? DateTime.Today;
         var entry = IsCandidate(design, barrier) ? Review(design, barrier, ShieldingReportService.CalculationFloorplan(design)) : null;
-        switch (entry?.State)
+        string? note = null;
+        if (entry?.State == LeadEquivalentReviewState.Affected)
         {
-            case LeadEquivalentReviewState.Affected:
-                copy.RequiredLeadEquivalent = entry.Corrected;
-                return new LeadEquivalentDisplay(copy, CorrectedNote(today ?? DateTime.Today, entry.Stored));
-            default:
-                return new LeadEquivalentDisplay(copy, null);
+            copy.RequiredLeadEquivalent = entry.Corrected;
+            note = CorrectedNote(date, entry.Stored);
         }
+
+        // A15-02 (D124): saved thickness text the rule reads differently says so.
+        if (ThicknessTextReview.NoteFor(design, barrier, date) is { } reRead)
+            note = note is null ? reRead : note + Environment.NewLine + reRead;
+        return new LeadEquivalentDisplay(copy, note);
     }
 
     /// <summary>The design's barriers with each affected barrier replaced by a copy holding the corrected value (for seeding).</summary>

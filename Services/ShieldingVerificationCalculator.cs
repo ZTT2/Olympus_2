@@ -273,8 +273,8 @@ public static class ShieldingVerificationCalculator
         string? conversion = null;
         if (string.IsNullOrWhiteSpace(specification))
             specProblem = "The design gives no specified thickness to compare with.";
-        else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead))
-            specProblem = $"The specified thickness \"{specification}\" can't be read.";
+        else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead, out var readProblem))
+            specProblem = $"The specified thickness \"{specification}\" can't be read: {readProblem}.";
         else if (LeadSpecification.Resolve(barrier.Material, mm, isLead, designEnergies, out var conversionProblem) is not { } spec0)
             specProblem = conversionProblem;
         else if (energy.LeadEquivalentOf(spec0.Material, spec0.Millimetres) is { } pb)

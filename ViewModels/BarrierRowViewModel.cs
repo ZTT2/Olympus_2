@@ -195,7 +195,9 @@ public partial class BarrierRowViewModel : ObservableObject
         {
             AdditionalDisplay = "—";
             AdditionalLongDisplay = "Existing thickness not understood";
-            AdditionalDetail = $"Could not read the existing thickness '{Thickness}'. Enter e.g. 1.5, 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb.";
+            AdditionalDetail = ThicknessParser.TryParse(Thickness, out _, out _, out var problem)
+                ? $"Could not read the existing thickness '{Thickness}'. Enter e.g. 1.5, 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb."
+                : $"Could not read the existing thickness: {problem}. Enter e.g. 1.5, 1.5 mm, 1/16 in, 15 cm, or 0.8 mm Pb.";
             NeedsAdditional = false;
             return;
         }

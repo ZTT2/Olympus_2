@@ -1,56 +1,191 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Olympus_2.Services;
 
 /// <summary>
 /// Reads the free-text "Existing" barrier thickness, e.g. "1.5", "1.5 mm", "0.8 mm Pb", "1/16 in",
-/// "1 1/2\"", "15 cm", "6 inch". A bare number is taken as mm. "Pb" (or "lead") marks the value as a
-/// lead equivalent rather than a thickness of the barrier's own material.
+/// "1 1/2\"", "15 cm", "6 inch". A bare number is taken as mm. "Pb" (or "lead") directly after the unit marks the value
+/// as a lead equivalent rather than a thickness of the barrier's own material. The rule is D124 (A15-02); the reader before
+/// it is <see cref="LegacyThicknessParser"/>.
 /// </summary>
 public static partial class ThicknessParser
 {
-    [GeneratedRegex(@"^\s*(?:(?<whole>\d+)\s+)?(?<num>\d+(?:[.,]\d+)?|[.,]\d+)(?:\s*/\s*(?<den>\d+))?\s*(?<unit>mm|cm|m|in(?:ch(?:es)?)?|""|'')?\s*(?<pb>pb|lead)?",
-        RegexOptions.IgnoreCase)]
-    private static partial Regex Pattern();
+    // The number: an optional whole number before a fraction, then digits with a dot or comma decimal (ASCII digits only,
+    // so nothing else reaches double parsing).
+    [GeneratedRegex(@"^\s*(?:(?<whole>[0-9]+)\s+)?(?<num>[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)(?:\s*/\s*(?<den>[0-9]+))?",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex NumberPattern();
 
-    public static bool TryParse(string? text, out double millimetres, out bool isLeadEquivalent)
+    // A unit word ("in." too) or an inch mark (", '', ″, ”). Whether a unit word stands on its own is checked after.
+    [GeneratedRegex(@"\G\s*(?:(?<unit>mm|cm|m|inches|inch|in)(?<dot>\.)?|(?<unit>''|""|\u2033|\u201D))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex UnitPattern();
+
+    // A foot mark (', ′, ’) after the number: feet are not read.
+    [GeneratedRegex(@"\G\s*['\u2032\u2019]", RegexOptions.CultureInvariant)]
+    private static partial Regex FootMark();
+
+    private const string LeadToken = @"(?:pb|lead)(?:[\s-]*(?:equivalent|eq)\.?)?(?!\p{L})(?!-\p{L})";
+
+    // The lead group directly after the unit: "Pb", "lead", "Pb eq", "PbEq", "Pb-eq", "lead equivalent", bare or in brackets.
+    [GeneratedRegex(@"\G\s*(?:\(\s*" + LeadToken + @"\s*\)|\[\s*" + LeadToken + @"\s*\]|" + LeadToken + ")",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LeadGroup();
+
+    // Letters starting with "pb" / "lead" directly after the unit that are not the lead group ("Pbx", "leaded", "lead-lined").
+    [GeneratedRegex(@"\G\s*[\(\[]?\s*(?:pb|lead)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LeadStart();
+
+    // Later in the text: any word starting with "pb" ("Pb", "PbE", "Pb-lined"), or "lead" (with its eq forms) as a word of
+    // its own; "lead" inside a compound ("lead-lined") is not.
+    [GeneratedRegex(@"(?<!\p{L})(?:pb|" + LeadToken + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LeadWord();
+
+    /// <summary>
+    /// The message for a letter or mark after the number that is no known unit ("8 CMU", "1.5 metres", "6'", "6 (in)"), or
+    /// a "pb" / "lead" that isn't the lead group directly after the unit ("1.5 mm Pbx", "15 mm leaded glass",
+    /// "1.5 mm concrete Pb", "1.5 mm gypsum, Pb-lined").
+    /// </summary>
+    public static string UnreadableUnit(string text) => $"can't read the unit in '{text.Trim()}'";
+
+    /// <summary>The message for trailing text that holds another number ("1.5 mm Pb + 2 mm").</summary>
+    public static string MoreThanOneNumber(string text) => $"more than one number in '{text.Trim()}'";
+
+    /// <summary>The message for a number written with a thousands comma ("1,500 mm").</summary>
+    public static string UnreadableNumber(string text) => $"can't read the number in '{text.Trim()}'";
+
+    /// <summary>The message for any other text that isn't a thickness ("thick", "1 5").</summary>
+    public static string NotAThickness(string text) => $"no thickness in '{text.Trim()}'";
+
+    /// <inheritdoc cref="TryParse(string?, out double, out bool, out string?)"/>
+    public static bool TryParse(string? text, out double millimetres, out bool isLeadEquivalent) =>
+        TryParse(text, out millimetres, out isLeadEquivalent, out _);
+
+    /// <summary>
+    /// Reads <paramref name="text"/> (D124): the number (ASCII digits), then an optional unit (mm, cm, m, in, in., inch,
+    /// inches, or an inch mark ", '', ″, ”) that a non-letter or the lead group must follow, then the optional lead group
+    /// ("Pb", "lead", their "eq" / "equivalent" forms, bare or in brackets: the only thing that makes it a lead
+    /// equivalent). A bare number is mm only when nothing but the lead group follows. False, with
+    /// <paramref name="problem"/>, for a letter or mark that is no unit, a "pb" / "lead" that isn't the lead group, a foot
+    /// mark, a thousands comma, trailing text holding another number, or text that isn't a thickness. Never throws.
+    /// </summary>
+    public static bool TryParse(string? text, out double millimetres, out bool isLeadEquivalent, out string? problem)
     {
         millimetres = 0;
         isLeadEquivalent = false;
-        if (string.IsNullOrWhiteSpace(text)) return false;
-
-        var m = Pattern().Match(text);
-        if (!m.Success) return false;
-
-        var num = Parse(m.Groups["num"].Value);
-        if (m.Groups["den"].Success)
+        problem = null;
+        if (string.IsNullOrWhiteSpace(text))
         {
-            var den = Parse(m.Groups["den"].Value);
-            if (den <= 0) return false;
+            problem = "no thickness entered";
+            return false;
+        }
+
+        var number = NumberPattern().Match(text);
+        if (!number.Success)
+        {
+            problem = NotAThickness(text);
+            return false;
+        }
+
+        var numText = number.Groups["num"].Value;
+        var comma = numText.IndexOf(',');
+        if (comma >= 0 && numText.Length - comma - 1 == 3)
+        {
+            problem = UnreadableNumber(text);
+            return false;
+        }
+
+        var position = number.Index + number.Length;
+        var unit = UnitPattern().Match(text, position);
+        var unitName = "";
+        if (unit.Success)
+        {
+            var after = unit.Index + unit.Length;
+            var word = char.IsLetter(unit.Groups["unit"].Value[0]);
+            var isInch = unit.Groups["unit"].Value.StartsWith("in", StringComparison.OrdinalIgnoreCase);
+            var standsAlone = !word || after >= text.Length || !char.IsLetter(text[after]) || LeadStart().Match(text, after).Success;
+            if (standsAlone && (isInch || !unit.Groups["dot"].Success))
+            {
+                unitName = unit.Groups["unit"].Value.ToLowerInvariant();
+                position = after;
+            }
+            else if (standsAlone && unit.Groups["dot"].Success)
+            {
+                // "mm." and the like: the unit without its dot; the dot is trailing text.
+                unitName = unit.Groups["unit"].Value.ToLowerInvariant();
+                position = after - 1;
+            }
+        }
+        else if (FootMark().Match(text, position).Success)
+        {
+            problem = UnreadableUnit(text);
+            return false;
+        }
+
+        var lead = LeadGroup().Match(text, position);
+        if (lead.Success) position = lead.Index + lead.Length;
+        else if (LeadStart().Match(text, position).Success)
+        {
+            problem = UnreadableUnit(text);
+            return false;
+        }
+
+        var rest = text[position..];
+        if (rest.Any(char.IsDigit))
+        {
+            problem = MoreThanOneNumber(text);
+            return false;
+        }
+
+        // A bare number is mm only on its own (or with the lead group); a mark or word after it is no unit ("6 (in)").
+        if ((unitName.Length == 0 && !string.IsNullOrWhiteSpace(rest)) || LeadWord().IsMatch(rest))
+        {
+            problem = UnreadableUnit(text);
+            return false;
+        }
+
+        if (Parse(numText) is not { } num)
+        {
+            problem = NotAThickness(text);
+            return false;
+        }
+
+        if (number.Groups["den"].Success)
+        {
+            if (Parse(number.Groups["den"].Value) is not { } den || den <= 0)
+            {
+                problem = NotAThickness(text);
+                return false;
+            }
+
             num /= den;
         }
 
-        if (m.Groups["whole"].Success)
+        if (number.Groups["whole"].Success)
         {
             // "1 1/2" is a mixed number; "1 5" without a fraction is not a thickness.
-            if (!m.Groups["den"].Success) return false;
-            num += Parse(m.Groups["whole"].Value);
+            if (!number.Groups["den"].Success || Parse(number.Groups["whole"].Value) is not { } whole)
+            {
+                problem = NotAThickness(text);
+                return false;
+            }
+
+            num += whole;
         }
 
-        var factor = m.Groups["unit"].Value.ToLowerInvariant() switch
+        var factor = unitName switch
         {
             "cm" => 10.0,
             "m" => 1000.0,
-            "\"" or "''" or "in" or "inch" or "inches" => 25.4,
-            _ => 1.0
+            "" or "mm" => 1.0,
+            _ => 25.4      // in, inch, inches and the inch marks
         };
 
         millimetres = num * factor;
-        isLeadEquivalent = m.Groups["pb"].Success ||
-                           text.Contains("Pb", StringComparison.Ordinal) ||
-                           text.Contains("lead", StringComparison.OrdinalIgnoreCase);
+        isLeadEquivalent = lead.Success;
         return true;
     }
 
@@ -76,6 +211,9 @@ public static partial class ThicknessParser
         return new Additional(Math.Max(0, req - have), material == "Lead");
     }
 
-    private static double Parse(string s) =>
-        double.Parse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture);
+    /// <summary>An ASCII number with a dot or comma decimal; null when it can't be read or isn't finite.</summary>
+    private static double? Parse(string s) =>
+        double.TryParse(s.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) && double.IsFinite(d)
+            ? d
+            : null;
 }

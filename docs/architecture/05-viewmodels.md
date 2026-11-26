@@ -129,6 +129,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 567 |
 | [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 537 |
 | [TestEntryViewModel.cs](#testentryviewmodelcs) | 266 |
+| [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
 | [TestEquipmentViewModels.cs](#testequipmentviewmodelscs) | 466 |
 | [TestInputViewModel.cs](#testinputviewmodelcs) | 205 |
 | [TestSessionEditorViewModel.cs](#testsessioneditorviewmodelcs) | 1058 |
@@ -1948,9 +1949,9 @@ The lead-equivalent review list dialog (a viewer, Close only), opened from the S
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingLeadEquivalentReviewViewModel` (ctor) | `dialog` (DialogManager), `recalculated` (Action?) | - | Loads the list; `recalculated` runs after a Recalculate that changed something (the page refreshes). |
-| State properties | - | - | `Barriers`, `Designs`, `Verifications`, `LeadSpecifications` (row collections; the last read-only, D123), `HasBarriers`, `HasDesigns`, `HasVerifications`, `HasLeadSpecifications`, `ShowEmpty`, `Message` (footer). |
+| State properties | - | - | `Barriers`, `Designs`, `Verifications`, `LeadSpecifications` (row collections; read-only, D123), `RadionuclideData`, `ThicknessTexts` (read-only, "Thickness text re-read", D124), `HasBarriers`, `HasDesigns`, `HasVerifications`, `HasLeadSpecifications`, `HasRadionuclideData`, `HasThicknessTexts`, `ShowEmpty`, `Message` (footer). |
 | `NotDraftReason` (static) | `status` (string?) | string | "<Status> designs change only through the normal edit". |
-| `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications`, `LeadSpecificationReview.ScanVerifications` and the designs they name; then the four row lists. |
+| `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications`, `LeadSpecificationReview.ScanVerifications`, `RadionuclideDataReview.Scan`, `ThicknessTextReview.Scan` and the designs they name; then the row lists. |
 | `Recalculate` (command) | `row` (LeadEquivalentReviewDesignRow?) | void | Drafts only: `Attempt`s `ShieldingManager.RecalculateLeadEquivalents`; failure shows the message; success reports "n barriers recalculated in <design>", calls back and reloads. |
 | `Close` (command) | - | void | Closes the dialog. |
 | `LeadEquivalentReviewRow` (record) | Entry, DesignName | - | `BarrierName`, `PossiblyUnderShielded` (label `UnderShieldedText` "Possibly under-shielded: review"), `StoredText`, `CorrectedText` (corrected value or `DiffersText`). |
@@ -2249,7 +2250,7 @@ The Shielding page's lead-equivalent review: the banner count (scanned on page l
 |---|---|---|---|
 | `LeadEquivalentReviewCount`, `ShowLeadEquivalentReview`, `LeadEquivalentReviewText` | - | int / bool / string | The review list's size; the banner shows while it is above 0, never for a client (`ClientAccess.CanEdit`); "n barriers need a lead-equivalent review". |
 | `BarriersForDisplay` (internal static) | design | LeadEquivalentDisplay list | `LeadEquivalentReview.ForDisplay` for each barrier: the details pane's `DesignBarriers` (copies, never saved). |
-| `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count + LeadSpecificationReview.ScanVerifications().Count)`; a failure shows the page's load error and keeps the count. |
+| `RefreshLeadEquivalentReview` (private) | - | void | `Loading.Run("the lead-equivalent review", ScanAllDesigns().Count + LeadSpecificationReview.ScanVerifications().Count + RadionuclideDataReview.Scan().Count + ThicknessTextReview.Scan().Count)`; a failure shows the page's load error and keeps the count. |
 | `OpenLeadEquivalentReview` (command) | - | void | Opens `ShieldingLeadEquivalentReviewViewModel`. |
 | `AfterLeadEquivalentsRecalculated` (private) | - | void | Rescans and reloads the designs, keeping the selected design. |
 
@@ -2689,6 +2690,16 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 | `TestEntryViewModel.RaisePageVisibility` | - | void | Raises property changed for all the page visibility properties |
 | `TestEntryViewModel.ShowTestCard` | - | void | Asks the owner to scroll to this card (target of a shared-page link) |
 | `SharedPageLink` | `pageName`, `home` (TestEntryViewModel) | - | A line "Readings on "X" are entered under "Y"." with a `GoToCommand` that shows the home card; exposes `PageName`, `HomeName`, `Text` |
+
+### ThicknessTextReviewRow.cs
+
+`ViewModels/ThicknessTextReviewRow.cs` · 27 lines
+
+One row of the lead-equivalent review dialog's "Thickness text re-read" section (A15-02, D124): a design barrier's field, or a Complete or Signed verification barrier's Specified, with what it was read as and what it reads as now. Read-only.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ThicknessTextReviewRow` (record) | `Entry` (ThicknessTextReviewEntry), `DesignName` | - | `Title` ("Verification <date> (#id, status) · design · barrier" or "design (status) · barrier"), `FieldText` ("Specified: '<text>'"), `WasText`, `NowText` ("unreadable" when it can't be read) |
 
 ### TrimmedGridColumns.cs
 

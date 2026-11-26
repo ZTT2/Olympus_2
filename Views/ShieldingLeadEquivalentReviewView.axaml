@@ -209,6 +209,41 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasThicknessTexts}">
+                    <TextBlock Classes="SectionLabel" Text="{x:Static services:ThicknessTextReview.Reason}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Thickness text is now read more strictly: a unit must stand on its own, and only Pb or lead right after it makes a lead equivalent. These saved values now read differently. Completed or signed verifications keep their stored results; review them and amend through the normal edit." />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding ThicknessTexts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThicknessTextReviewRow">
+                                <Border Classes="Callout">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="RowTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FieldText}" />
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}"
+                                                   LineSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Was read as" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding WasText}" />
+                                            </StackPanel>
+                                            <StackPanel Classes="DetailField">
+                                                <TextBlock Classes="Hint" Text="Now read as" />
+                                                <TextBlock Classes="FieldValue" Text="{Binding NowText}" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>

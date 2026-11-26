@@ -15,9 +15,9 @@ public static class OutsideDesign
         if (string.IsNullOrWhiteSpace(text))
             return new BarrierResult(null, null, null, null, 0, null, "No requirement entered by the outside designer.");
 
-        if (!ThicknessParser.TryParse(text, out var mm, out var isLead))
+        if (!ThicknessParser.TryParse(text, out var mm, out var isLead, out var readProblem))
         {
-            var problem = $"Required shielding '{text}' not understood (e.g. 1.6 mm Pb, 1/16 in, 15 cm)";
+            var problem = $"Required shielding '{text}' not understood: {readProblem} (e.g. 1.6 mm Pb, 1/16 in, 15 cm)";
             return new BarrierResult(null, null, null, null, 0, problem, problem);
         }
 

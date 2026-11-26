@@ -43,6 +43,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [LeadEquivalentReview.cs](#leadequivalentreviewcs) | 188 |
 | [LeadSpecification.cs](#leadspecificationcs) | 114 |
 | [LeadSpecificationReview.cs](#leadspecificationreviewcs) | 102 |
+| [LegacyThicknessParser.cs](#legacythicknessparsercs) | 59 |
 | [LengthParser.cs](#lengthparsercs) | 49 |
 | [LogService.cs](#logservicecs) | 211 |
 | [MeterImport.Apply.cs](#meterimportapplycs) | 61 |
@@ -69,7 +70,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
 | [TestReportService.cs](#testreportservicecs) | 120 |
 | [ThemeService.cs](#themeservicecs) | 421 |
-| [ThicknessParser.cs](#thicknessparsercs) | 81 |
+| [ThicknessParser.cs](#thicknessparsercs) | 218 |
+| [ThicknessTextReview.cs](#thicknesstextreviewcs) | 175 |
 | [UiDensityService.cs](#uidensityservicecs) | 66 |
 | [UiScaleService.cs](#uiscaleservicecs) | 280 |
 | [UiStyleService.cs](#uistyleservicecs) | 186 |
@@ -520,7 +522,7 @@ Reviews saved lead equivalents for the A14-21 correction (WP-01a): a non-lead pr
 | `IsCandidate` | design, barrier | bool | Non-lead, primary, Custom preshielding with an amount, in a radiographic design. |
 | `ReviewDesign` / `Rank` / `ScanAllDesigns` | design / entries / - | entry list | One design's listed barriers; possibly under-shielded first; every saved radiographic design, ranked. |
 | `ScanVerifications` | - | verification entry list | Every verification of a saved radiographic design whose snapshot of a candidate barrier equals the legacy value where the corrected rule gives another (joined on design id and barrier key), with `DesignCorrected` when the design already holds the corrected value; found from stored data only, empty while no correction is available; read only. |
-| `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, else no note. Never the loaded barrier. |
+| `ForDisplay` | design, barrier, `today` (DateTime?) | LeadEquivalentDisplay | A clone: corrected value and `CorrectedNote` when affected, else no note; then any `ThicknessTextReview.NoteFor` lines. Never the loaded barrier. |
 | `WithCorrectedValues` (internal) | design | barrier list | The design's barriers with affected ones replaced by corrected copies (verification seeding). |
 | `Reviewed` (internal) | design | (Barrier, Entry) list | Each listed barrier with its entry, in barrier order (used by Recalculate and the report notes). |
 
@@ -557,6 +559,16 @@ The review of saved verifications for the lead-specification rule (D123), shown 
 | `LeadSpecificationReview.Rank` | `entries` | List | Wrong passes first, otherwise in order |
 | `LeadSpecificationReview.ScanVerifications` | - | List | Every saved design's Complete and Signed verifications, ranked; read-only |
 | `LeadSpecificationReview.DeepCopy` (internal) | `v` | ShieldingVerification | JSON round trip |
+
+### LegacyThicknessParser.cs
+
+`Services/LegacyThicknessParser.cs` · 59 lines
+
+The thickness-text reader as it was before D124 (A15-02), internal and never used to calculate; kept so `ThicknessTextReview` can find saved text the rule reads differently. Pinned by `ThicknessTextRuleTests` to its old output.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LegacyThicknessParser.TryParse` (internal) | `text`, `millimetres` (out), `isLeadEquivalent` (out) | bool | The old rule: a unit that merely starts a word counts ("8 CMU" = 80 mm), text after the match is ignored, "Pb" or "lead" anywhere makes a lead equivalent |
 
 ### LengthParser.cs
 
@@ -885,7 +897,7 @@ The shielding report's lead-equivalent correction notes (WP-01a). The report rec
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `LeadEquivalentCorrection` (internal record) | Barrier, Note | - | One note line. |
-| `CorrectionNotes` (internal) | design, `today` (DateTime) | LeadEquivalentCorrection list | The design's `Affected` barriers (`LeadEquivalentReview.Reviewed`) with their note. |
+| `CorrectionNotes` (internal) | design, `today` (DateTime) | LeadEquivalentCorrection list | The design's `Affected` barriers (`LeadEquivalentReview.Reviewed`) with their note, then one "Thickness text re-read …" note per re-read field (`ThicknessTextReview.Reviewed`). |
 | `CorrectionLines` (private) | column, notes | void | "<barrier>: <note>" lines in muted 7.5 pt under the barrier requirements table (after any calculation problems). |
 
 ### ShieldingVerificationCalculator.cs
@@ -1074,18 +1086,42 @@ Since 2.10.0 `Overlay` also adds the Style's material tokens for each themed var
 
 ### ThicknessParser.cs
 
-`Services/ThicknessParser.cs` · 81 lines
+`Services/ThicknessParser.cs` · 218 lines
 
-Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb", "1/16 in", "1 1/2\"") into millimetres and a lead-equivalent flag, and computes the additional shielding needed. A source-generated regex does the matching. Used by the shielding calculators, the barrier rows and the verification calculator.
+Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb", "1/16 in", "1 1/2\"") into millimetres and a lead-equivalent flag by the rule of D124, and computes the additional shielding needed. A source-generated regex does the matching. Used by the shielding calculators, the barrier rows and the verification calculator.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ThicknessParser` (static partial class) | - | - | Parser |
-| `ThicknessParser.Pattern` | - | Regex | Generated: optional whole number, number (comma or dot decimal), optional fraction, optional unit (mm, cm, m, in/inch/inches, ", ''), optional Pb/lead |
-| `ThicknessParser.TryParse` | `text` (string?), `millimetres` (out double), `isLeadEquivalent` (out bool) | bool | False for blank or no match, zero denominator, or "1 5" without a fraction; converts to mm (cm x10, m x1000, inch x25.4; default mm); lead flag from the Pb/lead group or the words anywhere in the text |
+| `NumberPattern` / `UnitPattern` / `FootMark` / `LeadGroup` / `LeadStart` / `LeadWord` (private) | - | Regex | Generated, ASCII digits only: the number; a unit word or inch mark; a foot mark; the lead group (Pb/lead with eq/equivalent forms, bare or bracketed); pb/lead letters that aren't the group; later in the text any word starting with pb, or lead as a word of its own |
+| `ThicknessParser.TryParse` | `text` (string?), `millimetres` (out double), `isLeadEquivalent` (out bool) | bool | The four-argument overload without the reason |
+| `ThicknessParser.TryParse` | `text`, `millimetres` (out), `isLeadEquivalent` (out), `problem` (out string?) | bool | D124; never throws. False with the reason for blank or no number, a thousands comma (`UnreadableNumber`), a letter or mark after the number that is no unit, a foot mark, pb/lead letters after the unit that aren't the lead group, a pb/lead word later in the text (`UnreadableUnit`), a bare number followed by anything but the lead group, trailing text holding another number (`MoreThanOneNumber`), zero denominator, "1 5" or a non-finite number (`NotAThickness`); converts to mm (cm x10, m x1000, inch x25.4; default mm); lead flag only from the lead group after the unit |
+| `ThicknessParser.UnreadableUnit` / `UnreadableNumber` / `MoreThanOneNumber` / `NotAThickness` | `text` | string | "can't read the unit in '<text>'" / "can't read the number in '<text>'" / "more than one number in '<text>'" / "no thickness in '<text>'" |
 | `ThicknessParser.Additional` (readonly record struct) | `Millimetres` (double), `InLead` (bool) | - | Extra shielding needed; mm and whether it is mm Pb |
 | `ThicknessParser.AdditionalNeeded` | `existing` (string?), `required` (double?), `requiredLead` (double?), `material` (string?) | Additional? | Null with no requirement or unreadable text; blank existing = none; a Pb-equivalent existing value on a non-lead material is compared with the required lead; otherwise max(0, required - have) |
-| `ThicknessParser.Parse` | `s` (string) | double | Invariant parse after replacing a comma decimal |
+| `ThicknessParser.Parse` | `s` (string) | double? | Invariant TryParse after replacing a comma decimal; null when not finite |
+
+### ThicknessTextReview.cs
+
+`Services/ThicknessTextReview.cs` · 175 lines
+
+"Thickness text re-read" (A15-02, D124): saved thickness text whose reading by `ThicknessParser` differs from `LegacyThicknessParser`'s, computed from the text as it is now, never stored. Read-only; drafts are not listed.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ThicknessValue` (readonly record struct) | `Millimetres`, `IsLeadEquivalent` | - | A reading; `ToString` "80 mm" / "0.8 mm Pb" |
+| `ThicknessTextChange` (enum) | - | - | `Unreadable`, `LeadChanged`, `ValueChanged` |
+| `ThicknessTextReviewEntry` (record) | design id, verification id (null for a design field), date, status, barrier key and name, field, text, `Was`, `Now` (null = unreadable) | - | One re-read field; `Change` |
+| `ThicknessTextReview.Reason` | - | string | "Thickness text re-read" (review section and note opening) |
+| `ExistingField` / `SpecifiedField` / `RequiredField` | - | string | "Existing", "Specified", "Required (designer)" |
+| `Read` / `ReadLegacy` (internal) | `text` | ThicknessValue? | The reading by the rule in force / before it (an exception from the old reader counts as unreadable) |
+| `IsReRead` | `text`, `was` (out), `now` (out) | bool | Non-blank text whose two readings differ (readable, lead flag or mm) |
+| `Note` | `date`, `text`, `was`, `now` (or an entry) | string | "Thickness text re-read <date> (software correction): '<text>' was read as <old>, now <new or unreadable>" |
+| `Describe` | `value` | string | The reading, or "unreadable" |
+| `Reviewed` (internal) / `ReviewDesign` | design | list | Each re-read Existing, Specified and Required (designer) field of a design that is not a draft, in barrier order |
+| `ReviewVerification` | verification | list | Complete or Signed only: each barrier whose Specified is re-read; the stored result is not re-evaluated |
+| `NoteFor` | design, barrier, `today` | string? | The barrier's notes, one line per field; null for none or a draft |
+| `Scan` | - | list | Every listed design field (design id order), then every listed verification; only reads |
 
 ### UiDensityService.cs
 

@@ -214,8 +214,8 @@ public static class SurveyPlanner
         double? b = null, specifiedPb = null;
         if (string.IsNullOrWhiteSpace(specification))
             specProblem = "The design gives no specified thickness to plan for.";
-        else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead))
-            specProblem = $"The specified thickness \"{specification}\" can't be read.";
+        else if (!ThicknessParser.TryParse(specification, out var mm, out var isLead, out var readProblem))
+            specProblem = $"The specified thickness \"{specification}\" can't be read: {readProblem}.";
         else if (LeadSpecification.Resolve(barrier.Material, mm, isLead, designEnergies, out var conversionProblem) is not { } spec)
             specProblem = conversionProblem;
         else
