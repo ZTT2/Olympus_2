@@ -30,6 +30,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [BulkObservableCollection.cs](#bulkobservablecollectioncs) | 23 |
 | [CalendarDayCell.cs](#calendardaycellcs) | 40 |
 | [CarriedResultViewModel.cs](#carriedresultviewmodelcs) | 34 |
+| [CardPhotoLoads.cs](#cardphotoloadscs) | 74 |
 | [ClientReportViewerViewModel.cs](#clientreportviewerviewmodelcs) | 111 |
 | [CtProtocolsViewModel.cs](#ctprotocolsviewmodelcs) | 123 |
 | [DashboardViewModel.Boards.cs](#dashboardviewmodelboardscs) | 82 |
@@ -48,11 +49,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DocumentViewerViewModel.cs](#documentviewerviewmodelcs) | 312 |
 | [DosimetryViewModels.cs](#dosimetryviewmodelscs) | 474 |
 | [DrawingImportViewModel.cs](#drawingimportviewmodelcs) | 182 |
-| [EquipmentManagerViewModel.cs](#equipmentmanagerviewmodelcs) | 554 |
+| [EquipmentManagerViewModel.cs](#equipmentmanagerviewmodelcs) | 558 |
 | [EquipmentManagerViewModel.ReportsAndDesigns.cs](#equipmentmanagerviewmodelreportsanddesignscs) | 147 |
-| [EquipmentManagerViewModel.SiteCards.cs](#equipmentmanagerviewmodelsitecardscs) | 245 |
+| [EquipmentManagerViewModel.SiteCards.cs](#equipmentmanagerviewmodelsitecardscs) | 237 |
 | [EquipmentManagerViewModel.SiteTools.cs](#equipmentmanagerviewmodelsitetoolscs) | 153 |
-| [EquipmentManagerViewModel.UnitSelection.cs](#equipmentmanagerviewmodelunitselectioncs) | 147 |
+| [EquipmentManagerViewModel.UnitSelection.cs](#equipmentmanagerviewmodelunitselectioncs) | 151 |
 | [ExistingFileChoice.cs](#existingfilechoicecs) | 9 |
 | [ExistingFilesViewModel.cs](#existingfilesviewmodelcs) | 49 |
 | [FollowUpViewModels.cs](#followupviewmodelscs) | 274 |
@@ -117,12 +118,12 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingVerificationEditorViewModel.SourcesAndPoints.cs](#shieldingverificationeditorviewmodelsourcesandpointscs) | 146 |
 | [ShieldingVerificationEditorViewModel.StoredResults.cs](#shieldingverificationeditorviewmodelstoredresultscs) | 83 |
 | [ShieldingVerificationRows.cs](#shieldingverificationrowscs) | 361 |
-| [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 635 |
+| [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 652 |
 | [ShieldingVerificationStartViewModel.cs](#shieldingverificationstartviewmodelcs) | 74 |
 | [ShieldingViewModel.cs](#shieldingviewmodelcs) | 731 |
 | [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 69 |
 | [ShieldingViewModel.Revisions.cs](#shieldingviewmodelrevisionscs) | 81 |
-| [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 286 |
+| [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 278 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
 | [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 209 |
@@ -380,6 +381,19 @@ A result a retest reads from the original test session, shown read-only with the
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `CarriedResultViewModel` | `result` (TestResult), `fromDate` (DateTime?) | - | Read-only line of an original result for a retest: `Name`, `ResultText`, `Status`, `FromText`, `Text` |
+
+### CardPhotoLoads.cs
+
+`ViewModels/CardPhotoLoads.cs` · 74 lines
+
+The photos of a page's site cards, shared by Equipment and Shielding (WP-24): decodes each distinct stored path once in the background through `PhotoLoader` and hands the bitmap to the page when it arrives; the card shows its placeholder until then. A card that goes away has its decode cancelled so it does not stay queued.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `CardPhotoLoads` (ctor) | `width` (int), `apply` (Action<int, Bitmap>) | - | Width the photos are decoded to; the callback puts an arrived bitmap on the card of a site id (UI thread). |
+| `Cached` | `path` (string?) | Bitmap? | The photo already decoded for the path, or null (not loaded yet, missing or undecodable). |
+| `Load` | `cards` ((int SiteId, string? Path) sequence) | void | Cancels and forgets pending decodes whose photo no shown card needs (a later `Load` asks again), then starts the decode of each shown card's photo not yet requested. |
+| `LoadAsync` | `siteId`, `path` | Task | Registers a `CancellationTokenSource`, awaits `PhotoLoader.LoadAsync`; unless cancelled, caches the result and calls `apply` for a bitmap. |
 
 ### ClientReportViewerViewModel.cs
 
@@ -826,7 +840,7 @@ Child view model of the shielding design editor for the floorplan drawing import
 
 ### EquipmentManagerViewModel.cs
 
-`ViewModels/EquipmentManagerViewModel.cs` · 554 lines
+`ViewModels/EquipmentManagerViewModel.cs` · 558 lines
 
 Core of the Equipment Manager page view model (partial, PageViewModel). The page has a site picker (cards plus a hidden grouped grid used for selection), a site band and units grid (grouped by modality) and a unit workspace of tabs. The Client Report Viewer subclasses it read-only (`IsReadOnly`, `VisibleSiteIds`, tab-index overrides, `OnSiteSelected`, `OnLoaded`). Creates the child tab view models (testing, images, reports, service log, components, tasks, designs) with the dialog manager, read-only flag and toast callback; none holds a reference back. `LoadSource` reads visible sites and units through `Loading.Run` and rebuilds the grids wholesale (`ShowLoaded`).
 
@@ -856,7 +870,7 @@ Core of the Equipment Manager page view model (partial, PageViewModel). The page
 | `SiteAddressLine` / `StretchedGrouped` (private static) | site / rows, header, width | string / HierarchicalTreeDataGridSource | Address text; grouped grid whose first column has a given width. |
 | `OnLoaded` / `OnSiteSelected` (virtual) | - | void | Hooks for the Client Report Viewer. |
 | `UpdateSelectedSite` | - | void | Sets site band texts, address, contacts, photo, clears unit selection, re-filters units, counts units per modality (14 count properties) and calls `OnSiteSelected`. |
-| `ShowSitePhotoAsync` | `path` (string?) | Task | Loads the photo at 960 px through `PhotoLoader`; the latest selection wins. |
+| `ShowSitePhotoAsync` | `path` (string?) | Task | Loads the photo at 960 px through `PhotoLoader` (decoded in the background); the latest selection wins and cancels the earlier decode. |
 | `Reveal` | `siteId` (int?), `unitId` (int?), `unitTab` (int?) | void | Clears filters, selects the site (opening it), optionally a unit and a unit tab (used by search and visits). |
 | State properties | - | - | `Dialog`, `Toast`, `Source`, `SourceUnit`, `FacilitySelected`, `UnitSelected`, `IsFiltering`, `IsUnitFiltering`, `IsSitePickerOpen`, `SiteName`, `Shortcode`, `ParentFacility`, `SiteOwner`, `SiteAddress`, `TestStatus`, `SitePhoto`, `UnitPhoto`, and per-modality counts (`CTCount`, `MRICount`, `UltrasoundCount`, `XRayRoomCount`, `XRayPortableCount`, `FluoroRoomCount`, `FluoroCArmCount`, `FluoroMiniCArmCount`, `FluoroCathLabCount`, `MammoRoomCount`, `MammoStereotacticCount`, `MammoMonitorCount`, `NMGammaCameraCount`, `NMPETCount`, `TotalUnitCount`). |
 
@@ -881,7 +895,7 @@ The unit workspace's Reports, Shielding Designs, Service Log, Components and Tas
 
 ### EquipmentManagerViewModel.SiteCards.cs
 
-`ViewModels/EquipmentManagerViewModel.SiteCards.cs` · 245 lines
+`ViewModels/EquipmentManagerViewModel.SiteCards.cs` · 237 lines
 
 The site picker's cards (state filter, summary text, photos, overdue chips), the unit status column and the site band's address and contact.
 
@@ -894,7 +908,7 @@ The site picker's cards (state filter, summary text, photos, overdue chips), the
 | `Plural` (private static) | `n`, `word` | string | "1 unit" / "N units". |
 | `RebuildSiteCards` | `shown` | void | Recomputes states (only replacing the list when it changed), cards sorted by name, summary text (shared state/facility), starts photo loads. |
 | `BuildCard` | `s` (Sites) | SiteCard | Card with unit count and an overdue/up-to-date chip from `TestSchedule.Evaluate` for each unit, cached photo. |
-| `LoadCardPhotos` / `LoadCardPhotoAsync` | cards / siteId, path | void / Task | Decodes each distinct stored photo path once (640 px) into `_cardPhotos` and swaps it into the card. |
+| `LoadCardPhotos` / `ApplyCardPhoto` / `CardPhotos` | cards / siteId, photo | void / void / CardPhotoLoads | `LoadCardPhotos` hands the cards' photo paths to the shared `CardPhotoLoads` (640 px, decoded in the background; pending decodes of cards no longer shown are cancelled); `ApplyCardPhoto` swaps the arrived bitmap into the matching card (the card shows its placeholder until then); `CardPhotos` is the lazily created helper. |
 | `LoadDueIntervals` | - | void | `Loading.Run("the test intervals")`; then rebuilds groups, unit filter and selected unit status. |
 | `UnitStatusCell` / `UnitStatusText` / `UnitStatusClass` | unit / due | Control / string | Status badge of a unit in the grid. |
 | `RaiseSelectedUnitStatus` / `OnSelectedUnitStatusTextChanged` / `OnSelectedUnitStatusClassChanged` | - | void | Raise pass/warning/fail/neutral flags. |
@@ -923,7 +937,7 @@ Site points of contact, CSV exports and the site-visit plan loop.
 
 ### EquipmentManagerViewModel.UnitSelection.cs
 
-`ViewModels/EquipmentManagerViewModel.UnitSelection.cs` · 147 lines
+`ViewModels/EquipmentManagerViewModel.UnitSelection.cs` · 151 lines
 
 Unit selection, unit tabs and the unit workspace header state.
 
@@ -936,7 +950,7 @@ Unit selection, unit tabs and the unit workspace header state.
 | `UpdateSelectedUnitDue` | `unit` (Units?) | void | Clears another unit's due text; `Loading.Run("the test schedule")` of intervals; sets interval and next-due text. |
 | `ShowSiteSummary` (command) | - | void | Opens `SiteSummaryViewModel` for the site's units. |
 | `UpdateSelectedUnit` | - | void | Updates selection state, details, due text, status, photo and hands the unit to Reports/Designs/Service Log/Components/Tasks/Testing/Images. |
-| `ShowUnitPhotoAsync` | `path` | Task | Loads the unit photo (960 px). |
+| `ShowUnitPhotoAsync` | `path` | Task | Loads the unit photo (960 px, decoded in the background); the latest selection wins and cancels the earlier decode. |
 
 ### ExistingFileChoice.cs
 
@@ -2176,7 +2190,7 @@ Row view models of the verification editor plus the number helper `VerificationT
 
 ### ShieldingVerificationSections.cs
 
-`ViewModels/ShieldingVerificationSections.cs` · 635 lines
+`ViewModels/ShieldingVerificationSections.cs` · 652 lines
 
 View models for the per-barrier sections of the verification editor: the shared `VerificationSectionContext`, combo-box helpers, photo items and lists, inspection checklist, and void test. All edit the `ShieldingVerification` object graph in memory (photos, inspection items, voids and barrier fields); persistence is done by the editor's Save. Photo files are copied by `VerificationPhotoStore` into a staging session folder and remembered in `Context.Imported` until the save.
 
@@ -2186,7 +2200,9 @@ View models for the per-barrier sections of the verification editor: the shared 
 | `VerificationSectionContext.Detached` | `v` (ShieldingVerification?) | VerificationSectionContext | Context for rows built outside an editor (tests): fixed verification, never locked. |
 | `SectionChoices` (static) | - | - | "—" placeholder helpers: `WithNone(options)` (list with "—" first), `FromChoice` ("—"/blank -> null), `ToChoice` (blank -> "—"). |
 | `PhotoItemViewModel` (class) | ctor: `photo` (ShieldingVerificationPhoto), `list` (PhotoListViewModel) | - | One photo with caption editing (`OnCaptionChanged` trims onto the model and notifies the context), `FullPath` (resolved asset path), `IsMissing`, `FileName`, `ToolTipText`, `IsReadOnly`. |
-| `PhotoItemViewModel.Thumbnail` | get | Bitmap? | Lazily decodes the file to 192 px width once (synchronous); null when missing or undecodable (warning logged). |
+| `PhotoItemViewModel.Thumbnail` | get | Bitmap? | Null (the frame without a picture) until the background decode is done; the first read starts `EnsureThumbnailAsync`, and `Thumbnail` changes when the bitmap arrives. Stays null when the file is missing or not an image. |
+| `PhotoItemViewModel.EnsureThumbnailAsync` | - | Task | Starts the thumbnail load once (`PhotoLoader.LoadAsync` at 192 px); finishes when it has arrived or failed. |
+| `PhotoItemViewModel.CancelThumbnail` | - | void | Drops the decode when still waiting; called by `PhotoListViewModel.Remove` and `RemoveAll`. |
 | `PhotoItemViewModel.RefreshAccess` | - | void | Raises `IsReadOnly`. |
 | `PhotoListViewModel` (class) | ctor: `context`, `kind` (string), `barrierKey`, `ownerKey` (string?) | - | Photos of one owner (verification, point, inspection item or void), loaded from `Verification.PhotosFor`. |
 | `PhotoListViewModel.AddFiles` | `paths` (IEnumerable<string>) | int - number added | Read-only: 0. For each path `VerificationPhotoStore.Import` into staging, records it in `Context.Imported`, adds a `ShieldingVerificationPhoto` (owner kind/keys, UTC date, sort order) to the verification and an item; IO/permission/invalid-operation errors are logged and joined into `Message`. Notifies the context when any were added. |
@@ -2306,7 +2322,7 @@ Partial of the Shielding page: approved designs (D127).
 
 ### ShieldingViewModel.SitePicker.cs
 
-`ViewModels/ShieldingViewModel.SitePicker.cs` · 286 lines
+`ViewModels/ShieldingViewModel.SitePicker.cs` · 278 lines
 
 Partial of `ShieldingViewModel` for the page's site picker (cards) and site band: opening/closing the picker, site/state filter, card building with async photos, grouped sites grid rebuild, site contact, the site switcher and the unsaved-changes leave guard (`IPageLeaveGuard`). Reads `SiteList`, `UnitList` and `_designCounts` already loaded by `LoadSource`; the contact comes from `SiteContacts.ForSite`.
 
@@ -2324,8 +2340,7 @@ Partial of `ShieldingViewModel` for the page's site picker (cards) and site band
 | `OpenSite` (command) | `card` (SiteCard?) | void | Selects the card's site in the sites grid and closes the picker when found. |
 | `RebuildSiteCards` | `shown` (IReadOnlyList<Sites>) | void | Recomputes the distinct sorted state list; builds cards (by name) with `ReplaceAll`; builds the summary "state · facility · N sites" using fields shared by all shown sites; starts photo loads. |
 | `BuildCard` | `s` (Sites) | SiteCard | Count text "n shielded units · m designs" from `UnitList` and `_designCounts`; cached photo if present; address from `EquipmentManagerViewModel.FullAddress`; no chip. |
-| `LoadCardPhotos` | `cards` | void | For each card whose site has a photo path not yet requested, starts `LoadCardPhotoAsync`. |
-| `LoadCardPhotoAsync` | `siteId` (int), `path` (string) | Task | Marks the path as requested (null), loads it with `PhotoLoader.LoadAsync` at 640 px, caches it and replaces the matching card in `SiteCards` with the photo. |
+| `LoadCardPhotos` / `ApplyCardPhoto` | `cards` / `siteId`, `photo` | void | Same as the Equipment page: the shared `CardPhotoLoads` (640 px, background decode, cancel on card removal); `ApplyCardPhoto` swaps the arrived bitmap into the matching card. |
 | `SiteFilterString` | get/set string | string | Setter stores the text, sets `IsFiltering`, rebuilds the sites, sets `NoSitesMatch`, raises change. |
 | `SiteMatchesFilter` | `x` (Sites), `filter` (string) | bool | Case-insensitive contains on name, shortcode, facility, state. |
 | `RebuildSites` | - | void | No-op before the grid exists. Filters `SiteList`, rebuilds cards, replaces `SiteGroups` (State/Facility/Site), expands all, re-selects the previously selected site while `_rebuildingSites` is set, refreshes the selection if it changed, and reopens the picker when no site is selected. |

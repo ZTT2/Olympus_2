@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -64,12 +65,11 @@ public static class SectionChoices
 
 // ====================================================================== photos
 
-/// <summary>One photo: its thumbnail (decoded small, on first use), caption, and whether its file is missing.</summary>
+/// <summary>One photo: its thumbnail (decoded small in the background on first use), caption, and whether its file is missing.</summary>
 public partial class PhotoItemViewModel : ObservableObject
 {
     private readonly PhotoListViewModel _list;
     private Bitmap? _thumbnail;
-    private bool _thumbnailTried;
 
     public PhotoItemViewModel(ShieldingVerificationPhoto photo, PhotoListViewModel list)
     {
@@ -94,28 +94,35 @@ public partial class PhotoItemViewModel : ObservableObject
     public string ToolTipText => IsMissing ? $"{FileName} (file missing)" : string.IsNullOrWhiteSpace(Caption) ? FileName : Caption!;
     public bool IsReadOnly => _list.IsReadOnly;
 
+    /// <summary>The thumbnail; null (the frame without a picture) until it has been decoded, then the property changes.</summary>
     public Bitmap? Thumbnail
     {
         get
         {
-            if (_thumbnailTried) return _thumbnail;
-            _thumbnailTried = true;
-            if (FullPath is not { } path) return null;
-            try
-            {
-                using var stream = File.OpenRead(path);
-                _thumbnail = Bitmap.DecodeToWidth(stream, 192);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                // Not an image Skia can decode (or unreadable): show the frame without a picture.
-                LogService.Warn($"Could not show verification photo {path}: {e.Message}");
-                _thumbnail = null;
-            }
-
+            _ = EnsureThumbnailAsync();
             return _thumbnail;
         }
     }
+
+    private Task? _thumbnailTask;
+    private readonly CancellationTokenSource _thumbnailCancel = new();
+
+    /// <summary>Starts decoding the thumbnail (once) and finishes when it has arrived or turned out to be missing or not an image.</summary>
+    public Task EnsureThumbnailAsync() => _thumbnailTask ??= LoadThumbnailAsync();
+
+    private async Task LoadThumbnailAsync()
+    {
+        if (FullPath is not { } path) return;
+        var bitmap = await PhotoLoader.LoadAsync(path, ThumbnailWidth, _thumbnailCancel.Token);
+        if (bitmap is null || _thumbnailCancel.IsCancellationRequested) return;
+        _thumbnail = bitmap;
+        OnPropertyChanged(nameof(Thumbnail));
+    }
+
+    /// <summary>Drops the thumbnail's decode when it is still waiting (the photo was removed).</summary>
+    public void CancelThumbnail() => _thumbnailCancel.Cancel();
+
+    private const int ThumbnailWidth = 192;
 
     public void RefreshAccess() => OnPropertyChanged(nameof(IsReadOnly));
 }
@@ -204,6 +211,7 @@ public partial class PhotoListViewModel : ObservableObject
     public void Remove(PhotoItemViewModel? item)
     {
         if (item is null || IsReadOnly) return;
+        item.CancelThumbnail();
         Items.Remove(item);
         Context.Verification.Photos.Remove(item.Photo);
         Raise();
@@ -225,7 +233,11 @@ public partial class PhotoListViewModel : ObservableObject
     /// <summary>Removes every photo of this owner from the verification (its point or void was removed).</summary>
     public void RemoveAll()
     {
-        foreach (var item in Items) Context.Verification.Photos.Remove(item.Photo);
+        foreach (var item in Items)
+        {
+            item.CancelThumbnail();
+            Context.Verification.Photos.Remove(item.Photo);
+        }
         Items.Clear();
         Raise();
     }

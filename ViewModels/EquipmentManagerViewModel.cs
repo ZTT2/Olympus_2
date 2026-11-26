@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
@@ -517,12 +518,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
     }
 
     private int _sitePhotoVersion;
+    private CancellationTokenSource? _sitePhotoCancel;
 
     /// <summary>Shows the site's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
     private async Task ShowSitePhotoAsync(string? path)
     {
         var version = ++_sitePhotoVersion;
-        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        _sitePhotoCancel?.Cancel();   // the earlier selection's decode is no longer wanted
+        var cancel = _sitePhotoCancel = new CancellationTokenSource();
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth, cancel.Token);
         if (version == _sitePhotoVersion) SitePhoto = photo;
     }
 

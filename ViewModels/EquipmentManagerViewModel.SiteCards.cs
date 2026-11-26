@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -108,7 +109,7 @@ public partial class EquipmentManagerViewModel
             (chip, kind) = overdue > 0 ? ($"{overdue.ToString(CultureInfo.CurrentCulture)} overdue", ChipKind.Error) : ("All up to date", ChipKind.Pass);
         }
 
-        var photo = s.PhotoPath is { Length: > 0 } path && _cardPhotos.TryGetValue(path, out var cached) ? cached : null;
+        var photo = CardPhotos.Cached(s.PhotoPath);
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, FullAddress(s), s.State?.Trim(), s.FacilityName,
             s.Shortcode, photo, Plural(units.Count, "unit"), chip, kind);
     }
@@ -118,25 +119,16 @@ public partial class EquipmentManagerViewModel
     /// <summary>Width the card photos are decoded to (the photo strip is about 400 px wide).</summary>
     private const int CardPhotoWidth = 640;
 
-    /// <summary>Decoded card photos by stored path; null when the photo is missing or does not decode.</summary>
-    private readonly Dictionary<string, Bitmap?> _cardPhotos = new(StringComparer.OrdinalIgnoreCase);
+    private CardPhotoLoads? _cardPhotos;
 
-    private void LoadCardPhotos(IEnumerable<SiteCard> cards)
-    {
-        foreach (var card in cards)
-        {
-            var site = SiteList.FirstOrDefault(s => s.SiteID == card.Id);
-            if (site?.PhotoPath is not { Length: > 0 } path || _cardPhotos.ContainsKey(path)) continue;
-            _ = LoadCardPhotoAsync(card.Id, path);
-        }
-    }
+    private CardPhotoLoads CardPhotos => _cardPhotos ??= new(CardPhotoWidth, ApplyCardPhoto);
 
-    private async Task LoadCardPhotoAsync(int siteId, string path)
+    private void LoadCardPhotos(IEnumerable<SiteCard> cards) =>
+        CardPhotos.Load(cards.Select(c => (c.Id, SiteList.FirstOrDefault(s => s.SiteID == c.Id)?.PhotoPath)));
+
+    /// <summary>A card's bitmap has arrived: the card (shown with its placeholder until now) is replaced with one that has the photo.</summary>
+    private void ApplyCardPhoto(int siteId, Bitmap photo)
     {
-        _cardPhotos[path] = null;   // loading: not started twice
-        var photo = await PhotoLoader.LoadAsync(path, CardPhotoWidth);
-        _cardPhotos[path] = photo;
-        if (photo is null) return;
         for (var i = 0; i < SiteCards.Count; i++)
             if (SiteCards[i].Id == siteId)
                 SiteCards[i] = SiteCards[i] with { Photo = photo };

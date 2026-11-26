@@ -56,7 +56,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageCsvText.cs](#pagecsvtextcs) | 21 |
 | [PdfText.cs](#pdftextcs) | 28 |
-| [PhotoLoader.cs](#photoloadercs) | 127 |
+| [PhotoLoader.cs](#photoloadercs) | 242 |
 | [RadionuclideData.cs](#radionuclidedatacs) | 338 |
 | [ReferenceTimes.cs](#referencetimescs) | 39 |
 | [ReportLetterhead.cs](#reportletterheadcs) | 91 |
@@ -754,18 +754,25 @@ Reads the text of each page of a PDF through PDFium (Docnet), used by the report
 
 ### PhotoLoader.cs
 
-`Services/PhotoLoader.cs` · 127 lines
+`Services/PhotoLoader.cs` · 242 lines
 
-Static cache of width-limited decoded photos (up to 32 most recently used, LRU via a linked list under a lock). The key is path (case-insensitive), file mtime, length and requested width, so an edited file is reloaded. Despite the async signature the decode runs inline on the calling thread (`Run` is `Task.FromResult`). Cached bitmaps are never disposed because they may be on screen. Used by the equipment manager, site cards and shielding site picker.
+Static cache of width-limited decoded photos, bounded by entry count (128, enough for a full site picker) and by pixel bytes (160 MB, width x height x 4 per bitmap); the least recently used go first until both hold (LRU via a linked list under a lock; the photo just stored always stays). The key is path (case-insensitive), file mtime, length and requested width, so an edited file is reloaded. Since WP-24 (A14-18) the decode is off the UI thread: a cache miss runs the slot wait, the decode and the slot release all on the pool (two decodes at once, `SemaphoreSlim`; a busy UI thread cannot stall the queue), decoding to raw BGRA pixels with SkiaSharp; only the bitmap creation and the cache update run on the UI thread. A cancelled request still waiting for a slot is dropped without decoding; a decode that finishes after its request was cancelled is still cached and the cancelled caller gets null. Cached bitmaps are never disposed because they may be on screen. Used by the equipment manager, `CardPhotoLoads` (site cards on Equipment and Shielding) and the verification photo thumbnails.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Key` (record struct) / `KeyComparer` | Path, LastWriteUtc, Length, Width | - | Cache key and its comparer (path case-insensitive). |
-| `LoadAsync` | `storedPath` (string?), `width` (int) | Task<Bitmap?> | Resolves the stored path with `GlobalConfig.ResolveAssetPath` (null if unresolved) and loads it through `Run`. |
-| `Clear` | - | void | Empties the cache (nothing is disposed). |
-| `Load` | `path` (string), `width` (int) | Bitmap? | Cache hit moves the entry to the front; otherwise reads the header width and uses `new Bitmap(stream)` when not wider than requested, else `Bitmap.DecodeToWidth`; stores it (if another thread cached the same key first, disposes its own and returns the cached one) and evicts beyond 32; any exception except OutOfMemory is logged as a warning and gives null. |
-| `HeaderWidth` | `path` (string) | int? | Pixel width via `SKCodec.Create(path)` without decoding, or null. |
-| `Run<T>` | `work` (Func<T>) | Task<T> | Runs the work inline and returns a completed task. |
+| `MaxEntries` / `MaxConcurrentDecodes` / `MaxBytes` (internal const) | - | int / int / long | 128 cached bitmaps; 2 decodes at once; 160 MB of pixels. |
+| `ByteBudget` / `CachedBytes` (internal static) | - | long | The byte limit in force (starts at `MaxBytes`; tests lower it) and the pixel bytes cached now. |
+| `DecodeObserver` (internal static) | - | Action<string>? | Test seam: called on the decoding (pool) thread with the path just before a decode. |
+| `InFlight` (internal static) | - | int | Requests waiting for a slot, decoding or creating their bitmap; 0 when idle (baselines and tests). |
+| `LoadAsync` | `storedPath` (string?), `width` (int), `cancel` (CancellationToken, optional) | Task<Bitmap?> | Resolves the stored path with `GlobalConfig.ResolveAssetPath` (null if unresolved or cancelled), returns a cached bitmap at once, otherwise `LoadUncachedAsync`. Never throws for a missing or corrupt file (null; warning logged). |
+| `LoadUncachedAsync` | `key`, `path`, `width`, `cancel` | Task<Bitmap?> | Pool: wait for a decode slot (cancellable), `Decode`, release. UI thread: `CreateBitmap` and `Store`. Returns null when the request was cancelled (even though a finished decode is kept). |
+| `Clear` | - | void | Empties the cache and the byte count (nothing is disposed). |
+| `TryGetCached` | `key` | Bitmap? | Cache hit moves the entry to the front. |
+| `Store` | `key`, `bitmap` | Bitmap | Caches the bitmap (if another caller cached the same key first, disposes ours and returns theirs), adds its bytes and evicts beyond 128 entries or `ByteBudget`. |
+| `BytesOf` | `bitmap` | long | Width x height x 4. |
+| `Decode` | `path`, `width` | Decoded? | Pool thread: `SKCodec` at the nearest supported scale, resized to the exact width (never enlarged) as BGRA premultiplied pixels; any exception except OutOfMemory is logged as a warning and gives null. |
+| `CreateBitmap` | `decoded` | Bitmap | UI thread: pinned copy of the pixels into a new `Bitmap`. |
 
 ### RadionuclideData.cs
 

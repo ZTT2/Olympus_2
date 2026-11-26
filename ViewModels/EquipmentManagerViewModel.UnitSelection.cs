@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -136,12 +137,15 @@ public partial class EquipmentManagerViewModel
     private const int PhotoWidth = 960;
 
     private int _unitPhotoVersion;
+    private CancellationTokenSource? _unitPhotoCancel;
 
     /// <summary>Shows the unit's photo (none when it is missing or does not decode); a later selection's photo wins.</summary>
     private async Task ShowUnitPhotoAsync(string? path)
     {
         var version = ++_unitPhotoVersion;
-        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth);
+        _unitPhotoCancel?.Cancel();   // the earlier selection's decode is no longer wanted
+        var cancel = _unitPhotoCancel = new CancellationTokenSource();
+        var photo = await PhotoLoader.LoadAsync(path, PhotoWidth, cancel.Token);
         if (version == _unitPhotoVersion) UnitPhoto = photo;
     }
 }

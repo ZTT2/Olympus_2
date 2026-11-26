@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using Olympus_2.Controls;
@@ -180,7 +181,7 @@ public partial class ShieldingViewModel : IPageLeaveGuard
         var units = UnitList.Where(u => u.SiteID == s.SiteID).ToList();
         var shielded = units.Count(u => ShieldingOptions.IsShielded(u.Modality));
         var designs = units.Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
-        var photo = s.PhotoPath is { Length: > 0 } path && _cardPhotos.TryGetValue(path, out var cached) ? cached : null;
+        var photo = CardPhotos.Cached(s.PhotoPath);
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, EquipmentManagerViewModel.FullAddress(s), s.State?.Trim(),
             s.FacilityName, s.Shortcode, photo,
             $"{Plural(shielded, "shielded unit", "shielded units")} · {Plural(designs, "design", "designs")}", null, ChipKind.None);
@@ -189,25 +190,16 @@ public partial class ShieldingViewModel : IPageLeaveGuard
     /// <summary>Width the card photos are decoded to.</summary>
     private const int CardPhotoWidth = 640;
 
-    /// <summary>Decoded card photos by stored path; null when the photo is missing or does not decode.</summary>
-    private readonly Dictionary<string, Bitmap?> _cardPhotos = new(StringComparer.OrdinalIgnoreCase);
+    private CardPhotoLoads? _cardPhotos;
 
-    private void LoadCardPhotos(IEnumerable<SiteCard> cards)
-    {
-        foreach (var card in cards)
-        {
-            var site = SiteList.FirstOrDefault(s => s.SiteID == card.Id);
-            if (site?.PhotoPath is not { Length: > 0 } path || _cardPhotos.ContainsKey(path)) continue;
-            _ = LoadCardPhotoAsync(card.Id, path);
-        }
-    }
+    private CardPhotoLoads CardPhotos => _cardPhotos ??= new(CardPhotoWidth, ApplyCardPhoto);
 
-    private async Task LoadCardPhotoAsync(int siteId, string path)
+    private void LoadCardPhotos(IEnumerable<SiteCard> cards) =>
+        CardPhotos.Load(cards.Select(c => (c.Id, SiteList.FirstOrDefault(s => s.SiteID == c.Id)?.PhotoPath)));
+
+    /// <summary>A card's bitmap has arrived: the card (shown with its placeholder until now) is replaced with one that has the photo.</summary>
+    private void ApplyCardPhoto(int siteId, Bitmap photo)
     {
-        _cardPhotos[path] = null;   // loading: not started twice
-        var photo = await PhotoLoader.LoadAsync(path, CardPhotoWidth);
-        _cardPhotos[path] = photo;
-        if (photo is null) return;
         for (var i = 0; i < SiteCards.Count; i++)
             if (SiteCards[i].Id == siteId)
                 SiteCards[i] = SiteCards[i] with { Photo = photo };

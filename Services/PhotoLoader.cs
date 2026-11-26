@@ -1,20 +1,51 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using Olympus_2.Data;
 using SkiaSharp;
 
 namespace Olympus_2.Services;
 
 /// <summary>
-/// Loads a stored photo decoded to a limited width (inline, on the calling thread) and keeps the
-/// most recently used bitmaps. Cached bitmaps are never disposed: one may still be on screen.
+/// Loads a stored photo decoded to a limited width and keeps the most recently used bitmaps. The file is decoded to raw
+/// pixels on a pool thread (at most <see cref="MaxConcurrentDecodes"/> at once) and the bitmap is created on the UI thread,
+/// so a page full of photos opens without waiting for them. Cached bitmaps are never disposed: one may still be on screen.
 /// </summary>
 public static class PhotoLoader
 {
-    private const int MaxEntries = 32;
+    /// <summary>Bitmaps kept: enough for a full site picker (about 130 sites) with room for the site and unit photos.</summary>
+    internal const int MaxEntries = 128;
+
+    /// <summary>Photos decoded at the same time; the rest wait (or are dropped when their request is cancelled).</summary>
+    internal const int MaxConcurrentDecodes = 2;
+
+    /// <summary>Pixel bytes kept (width x height x 4 per bitmap), alongside <see cref="MaxEntries"/>.</summary>
+    internal const long MaxBytes = 160L * 1024 * 1024;
+
+    /// <summary>The byte limit in force (<see cref="MaxBytes"/>); tests lower it.</summary>
+    internal static long ByteBudget = MaxBytes;
+
+    private static long _bytes;
+
+    /// <summary>Pixel bytes held by the cache now.</summary>
+    internal static long CachedBytes { get { lock (Gate) return _bytes; } }
+
+    private static long BytesOf(Bitmap bitmap) => (long)bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4;
+
+    private static readonly SemaphoreSlim Slots = new(MaxConcurrentDecodes);
+
+    /// <summary>Test seam: called with the path on the decoding thread, just before a photo is decoded.</summary>
+    internal static Action<string>? DecodeObserver;
+
+    /// <summary>A decoded photo: BGRA, premultiplied pixels.</summary>
+    private sealed record Decoded(byte[] Pixels, int Width, int Height);
 
     private readonly record struct Key(string Path, DateTime LastWriteUtc, long Length, int Width);
 
@@ -33,15 +64,81 @@ public static class PhotoLoader
     private static readonly Dictionary<Key, LinkedListNode<(Key Key, Bitmap Bitmap)>> Map = new(new KeyComparer());
     private static readonly LinkedList<(Key Key, Bitmap Bitmap)> Order = new(); // first = most recent
 
-    /// <summary>The bitmap for a stored photo path, at most <paramref name="width"/> pixels wide, or null when missing or undecodable.</summary>
-    public static async Task<Bitmap?> LoadAsync(string? storedPath, int width)
+    /// <summary>
+    /// The bitmap for a stored photo path, at most <paramref name="width"/> pixels wide, or null when missing, undecodable or
+    /// <paramref name="cancel"/>led. A cached photo comes back at once; otherwise the caller gets the bitmap on its own thread
+    /// (the UI thread) after the decode. A cancelled request that has not started decoding costs nothing.
+    /// </summary>
+    public static async Task<Bitmap?> LoadAsync(string? storedPath, int width, CancellationToken cancel = default)
     {
         // Same resolution as ImageService.TryLoad.
         var path = GlobalConfig.ResolveAssetPath(storedPath);
-        if (path is null)
+        if (path is null || cancel.IsCancellationRequested)
             return null;
 
-        return await Run(() => Load(path, width));
+        Key key;
+        try
+        {
+            var info = new FileInfo(path);
+            key = new Key(path, info.LastWriteTimeUtc, info.Length, width);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn($"Could not load photo {path}: {e.Message}");
+            return null;
+        }
+
+        if (TryGetCached(key) is { } cached)
+            return cached;
+
+        Interlocked.Increment(ref _inFlight);
+        try { return await LoadUncachedAsync(key, path, width, cancel); }
+        finally { Interlocked.Decrement(ref _inFlight); }
+    }
+
+    private static int _inFlight;
+
+    /// <summary>Requests that are waiting for a decode slot, decoding, or about to create their bitmap (for the baselines and tests: idle when 0).</summary>
+    internal static int InFlight => Volatile.Read(ref _inFlight);
+
+    private static async Task<Bitmap?> LoadUncachedAsync(Key key, string path, int width, CancellationToken cancel)
+    {
+        Decoded? decoded;
+        try
+        {
+            // The slot wait, the decode and the release all run on the pool: a busy UI thread must not stall the queue.
+            decoded = await Task.Run<Decoded?>(async () =>
+            {
+                await Slots.WaitAsync(cancel).ConfigureAwait(false);
+                try
+                {
+                    return cancel.IsCancellationRequested ? null : Decode(path, width);
+                }
+                finally { Slots.Release(); }
+            }, CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;   // cancelled while waiting for a slot: nothing was decoded
+        }
+
+        if (decoded is null)
+            return null;
+
+        try
+        {
+            // Back on the UI thread (the awaiting caller's context) only for the bitmap and the cache.
+            var bitmap = Dispatcher.UIThread.CheckAccess()
+                ? CreateBitmap(decoded)
+                : await Dispatcher.UIThread.InvokeAsync(() => CreateBitmap(decoded));
+            var stored = Store(key, bitmap);   // a decode that finished after its request was cancelled is still kept: the work is done
+            return cancel.IsCancellationRequested ? null : stored;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn($"Could not load photo {path}: {e.Message}");
+            return null;
+        }
     }
 
     /// <summary>Empties the cache.</summary>
@@ -51,54 +148,78 @@ public static class PhotoLoader
         {
             Map.Clear();
             Order.Clear();
+            _bytes = 0;
         }
     }
 
-    private static Bitmap? Load(string path, int width)
+    private static Bitmap? TryGetCached(Key key)
+    {
+        lock (Gate)
+        {
+            if (!Map.TryGetValue(key, out var hit))
+                return null;
+            Order.Remove(hit);
+            Order.AddFirst(hit);
+            return hit.Value.Bitmap;
+        }
+    }
+
+    /// <summary>Caches the bitmap; when another caller cached the same photo first, theirs is returned and ours released.</summary>
+    private static Bitmap Store(Key key, Bitmap bitmap)
+    {
+        lock (Gate)
+        {
+            if (Map.TryGetValue(key, out var raced))
+            {
+                bitmap.Dispose();
+                return raced.Value.Bitmap;
+            }
+
+            Map[key] = Order.AddFirst((key, bitmap));
+            _bytes += BytesOf(bitmap);
+            // Least recent first, until both limits hold (the photo just stored always stays).
+            while (Order.Count > 1 && (Order.Count > MaxEntries || _bytes > ByteBudget))
+            {
+                var last = Order.Last!;
+                Order.RemoveLast();
+                Map.Remove(last.Value.Key);
+                _bytes -= BytesOf(last.Value.Bitmap);
+            }
+        }
+        return bitmap;
+    }
+
+    /// <summary>Decodes the photo to BGRA pixels no wider than <paramref name="width"/> (never enlarged); null when it cannot be decoded. Runs on a pool thread.</summary>
+    private static Decoded? Decode(string path, int width)
     {
         try
         {
-            var info = new FileInfo(path);
-            var key = new Key(path, info.LastWriteTimeUtc, info.Length, width);
-            lock (Gate)
-            {
-                if (Map.TryGetValue(key, out var hit))
-                {
-                    Order.Remove(hit);
-                    Order.AddFirst(hit);
-                    return hit.Value.Bitmap;
-                }
-            }
+            DecodeObserver?.Invoke(path);
+            using var codec = SKCodec.Create(path);
+            if (codec is null)
+                return null;
 
-            Bitmap bitmap;
-            using (var stream = File.OpenRead(path))
-            {
-                // The width comes from the image header, so the photo is decoded once, never at full size first.
-                var pixelWidth = HeaderWidth(path);
-                stream.Position = 0;
-                bitmap = pixelWidth is { } w && w <= width
-                    ? new Bitmap(stream)                      // narrower than requested: keep as is, never enlarge
-                    : Bitmap.DecodeToWidth(stream, width);
-            }
+            var source = codec.Info;
+            if (source.Width <= 0 || source.Height <= 0)
+                return null;
 
-            lock (Gate)
-            {
-                if (Map.TryGetValue(key, out var raced))
-                {
-                    // Another caller cached this photo first: use theirs and release ours.
-                    bitmap.Dispose();
-                    return raced.Value.Bitmap;
-                }
+            var targetWidth = Math.Min(source.Width, width);
+            var targetHeight = Math.Max(1, (int)Math.Round((double)source.Height * targetWidth / source.Width));
 
-                Map[key] = Order.AddFirst((key, bitmap));
-                while (Order.Count > MaxEntries)
-                {
-                    var last = Order.Last!;
-                    Order.RemoveLast();
-                    Map.Remove(last.Value.Key);
-                }
-            }
-            return bitmap;
+            // The codec can often decode a JPEG at 1/2, 1/4 or 1/8 size directly; it never returns less than asked for.
+            var scaled = codec.GetScaledDimensions((float)targetWidth / source.Width);
+            var decodeInfo = new SKImageInfo(scaled.Width, scaled.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var full = new SKBitmap(decodeInfo);
+            var result = codec.GetPixels(decodeInfo, full.GetPixels());
+            if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+                return null;
+
+            if (scaled.Width == targetWidth && scaled.Height == targetHeight)
+                return new Decoded(full.GetPixelSpan().ToArray(), targetWidth, targetHeight);
+
+            using var resized = full.Resize(new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            return resized is null ? null : new Decoded(resized.GetPixelSpan().ToArray(), targetWidth, targetHeight);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -107,21 +228,15 @@ public static class PhotoLoader
         }
     }
 
-    /// <summary>The photo's pixel width read from its header, or null when SkiaSharp cannot read it.</summary>
-    private static int? HeaderWidth(string path)
+    /// <summary>Makes the bitmap from decoded pixels (the copy into the bitmap is the only work left for the UI thread).</summary>
+    private static Bitmap CreateBitmap(Decoded decoded)
     {
+        var handle = GCHandle.Alloc(decoded.Pixels, GCHandleType.Pinned);
         try
         {
-            using var codec = SKCodec.Create(path);
-            return codec?.Info.Width;
+            return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, handle.AddrOfPinnedObject(),
+                new PixelSize(decoded.Width, decoded.Height), new Vector(96, 96), decoded.Width * 4);
         }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            return null;
-        }
+        finally { handle.Free(); }
     }
-
-    // Runs inline: a width-limited decode with a cache is quick, and Services must not depend on the
-    // view models' Loader (architecture.md §2.1). The one place to change if decoding ever needs a pool thread.
-    private static Task<T> Run<T>(Func<T> work) => Task.FromResult(work());
 }

@@ -204,7 +204,7 @@ public class ShieldingVerificationSectionsEditorTests
     }
 
     [AvaloniaFact]
-    public void Photos_are_staged_until_the_first_save_and_follow_their_point()
+    public async Task Photos_are_staged_until_the_first_save_and_follow_their_point()
     {
         using var f = Create();
         var vm = f.Editor();
@@ -216,7 +216,21 @@ public class ShieldingVerificationSectionsEditorTests
         Assert.Equal(0, vm.VerificationPhotos.AddFiles(new[] { Path.Combine(TestEnvironment.Root, "missing.png") }));
         Assert.NotNull(vm.VerificationPhotos.Message);
         Assert.Contains("_staging", point.Photos.Items[0].Photo.FilePath);
-        Assert.NotNull(point.Photos.Items[0].Thumbnail);
+        var item = point.Photos.Items[0];
+        var changed = new List<string?>();
+        item.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        PhotoLoader.Clear();
+        var decoded = new System.Collections.Concurrent.ConcurrentBag<string>();
+        PhotoLoader.DecodeObserver = decoded.Add;
+        try
+        {
+            Assert.Null(item.Thumbnail);                     // the placeholder until the decode is done
+            await item.EnsureThumbnailAsync();
+        }
+        finally { PhotoLoader.DecodeObserver = null; }
+        Assert.Contains(item.FullPath!, decoded);            // decoded by PhotoLoader (off the UI thread)
+        Assert.NotNull(item.Thumbnail);
+        Assert.Contains(nameof(PhotoItemViewModel.Thumbnail), changed);   // the card is told when the bitmap arrives
 
         Assert.True(vm.Save(VerificationStatuses.Draft));
         var id = vm.Verification.Id!.Value;
@@ -304,4 +318,46 @@ public class ShieldingVerificationSectionsEditorTests
         window.Close();
         vm.DiscardUnsavedPhotos();
     }
+
+    /// <summary>Three staged photos; two thumbnail decodes hold the decode slots, the third waits, is removed, and must never be decoded.</summary>
+    private static async Task A_waiting_thumbnail_is_never_decoded_after(Action<PhotoListViewModel, PhotoItemViewModel> remove)
+    {
+        using var f = Create();
+        var vm = f.Editor();
+        var list = vm.VerificationPhotos!;
+        Assert.Equal(3, list.AddFiles(new[] { Png(), Png(), Png() }));
+        var items = list.Items.ToList();
+        var all = new HashSet<string>(items.Select(i => i.FullPath!), StringComparer.OrdinalIgnoreCase);
+        var release = new ManualResetEventSlim();
+        var started = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        PhotoLoader.Clear();
+        PhotoLoader.DecodeObserver = p =>
+        {
+            if (!all.Contains(p)) return;
+            started.Enqueue(p);
+            release.Wait(TimeSpan.FromSeconds(10));   // holds its decode slot
+        };
+        try
+        {
+            foreach (var item in items) _ = item.Thumbnail;
+            for (var i = 0; i < 200 && started.Count < 2; i++) await Task.Delay(25);
+            await Task.Delay(100);
+            Assert.Equal(2, started.Count);
+            var waiting = items.Single(i => !started.Contains(i.FullPath!));
+            remove(list, waiting);
+            release.Set();
+            for (var i = 0; i < 200 && PhotoLoader.InFlight > 0; i++) await Task.Delay(25);
+            Assert.Equal(0, PhotoLoader.InFlight);
+            Assert.DoesNotContain(waiting.FullPath!, started);
+        }
+        finally { PhotoLoader.DecodeObserver = null; release.Set(); }
+    }
+
+    [AvaloniaFact]
+    public Task Removing_a_photo_cancels_its_waiting_thumbnail_decode() =>
+        A_waiting_thumbnail_is_never_decoded_after((list, item) => list.Remove(item));
+
+    [AvaloniaFact]
+    public Task Removing_all_photos_cancels_their_waiting_thumbnail_decodes() =>
+        A_waiting_thumbnail_is_never_decoded_after((list, _) => list.RemoveAll());
 }

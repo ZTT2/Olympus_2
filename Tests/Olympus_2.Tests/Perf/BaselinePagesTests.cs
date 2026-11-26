@@ -136,31 +136,40 @@ public sealed class BaselinePagesTests : IDisposable
     // ------------------------------------------------------------------ WP-24
 
     [AvaloniaFact(Explicit = true)]
-    public void Site_card_photos()
+    public async Task Site_card_photos()
     {
         StressData.Fill(_db, sites: 130, unitsPerSite: 3, sessionsPerUnit: 2);
         var fill = System.Diagnostics.Stopwatch.StartNew();
         var folder = StressData.AddSitePhotos(_db, count: 30, megapixels: 12);
         TestContext.Current.SendDiagnosticMessage($"30 photos of 12 MP written in {fill.Elapsed.TotalSeconds:F1} s ({new FileInfo(Directory.GetFiles(folder)[0]).Length / 1024} KB each)");
+        // Decoding now runs in the background: the photo lines time what the UI thread does, and wait (untimed) for the background work between runs.
+        static async Task Idle() { while (PhotoLoader.InFlight > 0) await Task.Delay(20); }
         try
         {
             var paths = Directory.GetFiles(folder).OrderBy(p => p, StringComparer.Ordinal).ToList();
-            Baseline.Measure("WP-24", "site-card photos: PhotoLoader.LoadAsync x30 at 640 px, cache empty (UI thread, all 30)", () =>
+            await Baseline.MeasureAsync("WP-24", "site-card photos: PhotoLoader.LoadAsync x30 at 640 px, cache empty (UI thread: asking for all 30; decoding runs in the background)", () =>
             {
-                foreach (var path in paths) Assert.NotNull(PhotoLoader.LoadAsync(path, 640).GetAwaiter().GetResult());
-            }, before: PhotoLoader.Clear);
-            Baseline.Measure("WP-24", "site-card photos: one photo at 640 px, cache empty", () => PhotoLoader.LoadAsync(paths[0], 640).GetAwaiter().GetResult(), before: PhotoLoader.Clear);
+                foreach (var path in paths) _ = PhotoLoader.LoadAsync(path, 640);
+                return Task.CompletedTask;
+            }, before: async () => { await Idle(); PhotoLoader.Clear(); });
+            await Idle();
+            await Baseline.MeasureAsync("WP-24", "site-card photos: PhotoLoader.LoadAsync x30 at 640 px, cache empty (wall time until all 30 bitmaps have arrived)", () =>
+                Task.WhenAll(paths.Select(path => PhotoLoader.LoadAsync(path, 640))), before: async () => { await Idle(); PhotoLoader.Clear(); });
 
-            Baseline.Measure("WP-24", "Equipment page: open with 30 site photos (cache empty)", () => _ = new EquipmentManagerViewModel(), before: PhotoLoader.Clear);
-            Baseline.Measure("WP-24", "Equipment page: open with 30 site photos (cache warm)", () => _ = new EquipmentManagerViewModel());
-            Baseline.Measure("WP-24", "Equipment page: open, no photo loaded (reference)", () => _ = new EquipmentManagerViewModel(), before: () =>
+            await Baseline.MeasureAsync("WP-24", "Equipment page: open with 30 site photos (cache empty, UI thread)", () => { _ = new EquipmentManagerViewModel(); return Task.CompletedTask; },
+                before: async () => { await Idle(); PhotoLoader.Clear(); });
+            await Baseline.MeasureAsync("WP-24", "Equipment page: open with 30 site photos (cache warm, UI thread)", () => { _ = new EquipmentManagerViewModel(); return Task.CompletedTask; },
+                before: Idle);
+            await Baseline.MeasureAsync("WP-24", "Equipment page: open, no photo loaded (reference, UI thread)", () => { _ = new EquipmentManagerViewModel(); return Task.CompletedTask; }, before: async () =>
             {
+                await Idle();
                 PhotoLoader.Clear();
                 using var connection = _db.Open();
                 using var clear = connection.CreateCommand();
                 clear.CommandText = "UPDATE Sites SET PhotoPath = NULL";
                 clear.ExecuteNonQuery();
             });
+            await Idle();
         }
         finally
         {
