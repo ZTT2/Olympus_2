@@ -87,7 +87,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         // The first import of a session would otherwise pay for compiling the import code.
         DicomImportWarmUp.Start();
-        PhantomAnalysis = new PhantomAnalysis.PhantomAnalysisViewModel { SaveSlices = SaveSlices, CanStore = () => CanEdit };
+        PhantomAnalysis = new PhantomAnalysis.PhantomAnalysisViewModel { SaveSlices = SaveSlices, CanStore = () => CanSaveAnnotations && OpenedBySignedInAccount() };
         PhantomAnalysis.Attach(first);
         // A viewer always opens after sign-in: read this account's custom presets afresh (also after a restore or a
         // sync). The hosted constructor chains to this one. Unsubscribed in Dispose: the event is static.

@@ -94,7 +94,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private readonly Dictionary<string, double> _confirmed = new();
     private Dictionary<string, double>? _baseline;
     private readonly List<(int Slice, Annotation Annotation, string RoiId)> _rois = [];
-    private bool _isActive, _loadingSettings;
+    private bool _isActive, _loadingSettings, _kept;
 
     /// <summary>True when results may be kept with a saved series (not a client's read-only viewer).</summary>
     public Func<bool> CanStore { get; set; } = () => true;
@@ -206,7 +206,15 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Reset()
     {
         _work?.Cancel();
-        if (_pane?.Series is { } shown && ReferenceEquals(shown, _series) && _result is not null) return;
+        if (_pane?.Series is { } shown && ReferenceEquals(shown, _series) && _result is not null)
+        {
+            // Same series (another pane, or it was just saved or marked as baseline): run again from the cached input, so the
+            // ROIs are drawn on this pane and the result and baseline follow the saved series.
+            _kept = false;
+            Start();
+            return;
+        }
+        _kept = false;
         _rois.Clear(); // the pane cleared them with its annotations
         _series = _pane?.Series;
         _input = null;
@@ -300,13 +308,18 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                         Show(result);
                         Keep();
                         StatusText = string.Empty;
-                        await LoadBaselineAsync(series, analyzer, token);
+                        if (await AttemptAsync(() => LoadBaselineAsync(series, analyzer, token), "the details are in the log.") is { } why
+                            && !token.IsCancellationRequested)
+                        {
+                            StatusText = string.Empty;
+                            BaselineStatusText = "The baseline series could not be analysed: " + why;
+                        }
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
                     {
-                        StatusText = string.Empty; // a newer series, Cancel, or the page closed
+                        if (ReferenceEquals(cts, _work)) StatusText = string.Empty; // Cancel, or the page closed
                     }
-                }, "the details are in the log.") is { } message)
+                }, "the details are in the log.") is { } message && ReferenceEquals(cts, _work))
             {
                 StatusText = string.Empty;
                 ErrorText = FailedPrefix + message;
@@ -430,7 +443,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void DrawRois()
     {
         RemoveRois();
-        if (_pane?.Series is not { } series || _result is null) return;
+        if (_pane?.Series is not { } series || _result is null || _kept) return;
         foreach (var roi in _result.Rois)
         {
             if (_result.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station)?.ViewerIndex is not { } index) continue;
@@ -464,6 +477,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         foreach (var (_, a, _) in _rois) a.IsTransient = false;
         SaveSlices?.Invoke(_pane, _rois.Select(r => r.Slice).Distinct().ToList());
         _rois.Clear();
+        _kept = true;
         NotifyUser("Keep ROIs", "The ROIs are now measurements of this series.");
     }
 
@@ -471,13 +485,14 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
 
     private void Keep()
     {
-        if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore()) return;
-        PhantomAnalysisStore.Save(saved, Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed));
+        if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore() || _pane.HasShiftedSlices) return;
+        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed);
+        if (stored.Measured.Count > 0) PhantomAnalysisStore.Save(saved, stored);
     }
 
     private static StoredPhantomAnalysis Stored(string analyzerId, string? presetId, IReadOnlyDictionary<string, int> pins, PhantomAnalysisResult result,
         IReadOnlyDictionary<string, double> confirmed) => new(analyzerId, presetId ?? string.Empty, pins.ToDictionary(p => p.Key, p => p.Value),
-        result.Metrics.Where(m => m.Measured is not null && !m.Manual).ToDictionary(m => m.Test, m => m.Measured!.Value),
+        result.Metrics.Where(m => m.Measured is { } v && double.IsFinite(v) && !m.Manual).ToDictionary(m => m.Test, m => m.Measured!.Value),
         confirmed.ToDictionary(p => p.Key, p => p.Value), DateTime.UtcNow);
 
     private async Task LoadBaselineAsync(ImportedSeries series, IPhantomAnalyzer analyzer, CancellationToken token)
@@ -499,7 +514,9 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             StatusText = BaselineText;
             var folder = ImageSeriesManager.FullFolder(baseline);
             var scan = await DicomSeriesLoader.ScanAsync([folder], null, token);
-            var other = scan.Series.FirstOrDefault(s => string.Equals(s.Modality, series.Modality, StringComparison.OrdinalIgnoreCase));
+            // the largest series of that modality (as opening a saved series does): never a topogram
+            var other = scan.Series.Where(s => string.Equals(s.Modality, series.Modality, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(s => s.FrameCount).FirstOrDefault();
             StatusText = string.Empty;
             if (other is null)
             {
@@ -510,6 +527,11 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             var result = await Task.Run(() => analyzer.Analyse(PhantomAnalysisInputs.Of(analyzer.Inputs[0].Id, ReadSeries(other, token)),
                 PhantomAnalysisSettings.For(preset), token), token);
             stored = Stored(analyzer.Id, preset, new Dictionary<string, int>(), result, new Dictionary<string, double>());
+            if (stored.Measured.Count == 0)
+            {
+                BaselineStatusText = "The phantom was not found in the baseline series; open it and analyse it there.";
+                return;
+            }
             if (CanStore()) PhantomAnalysisStore.Save(baseline, stored);
         }
         if (token.IsCancellationRequested || !ReferenceEquals(series, _series)) return;

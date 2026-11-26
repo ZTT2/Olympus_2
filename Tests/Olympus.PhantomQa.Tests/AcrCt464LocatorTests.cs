@@ -79,6 +79,17 @@ public class AcrCt464LocatorTests
     }
 
     [Fact]
+    public void A_module_1_pin_on_a_slice_without_inserts_keeps_the_rotation_from_the_inserts_found()
+    {
+        var volume = AcrPainter.Paint(AcrPainter.Pose(0, 0, 0, 9), Helical);
+        int at80 = Helical.ToList().IndexOf(80);
+        var location = Locate(volume, new Dictionary<int, int> { [1] = at80 });
+        Assert.Equal(StationState.Pinned, location.Modules[0].State);
+        Assert.InRange(location.RotationDeg, 8, 10);
+        Assert.DoesNotContain(location.Notes, n => n.StartsWith("Rotation taken as 0", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_reversed_phantom_is_seen_end_over_end()
     {
         var location = Locate(AcrPainter.Paint(AcrPainter.Pose(-10, 6, 0, 5, reversed: true), AcrPainter.Range(-140, 20, 5)));

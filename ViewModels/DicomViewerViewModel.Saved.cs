@@ -232,7 +232,11 @@ public sealed partial class DicomViewerViewModel
     /// <summary>Saves <paramref name="slices"/> of <paramref name="pane"/> (the Phantom analysis tab's Keep ROIs).</summary>
     internal void SaveSlices(ViewerPaneViewModel pane, IEnumerable<int> slices)
     {
-        foreach (int slice in slices) MarkDirty(pane, slice);
+        foreach (int slice in slices)
+        {
+            foreach (var a in pane.AnnotationsOf(slice)) WatchLabel(a); // a renamed kept ROI is saved too
+            MarkDirty(pane, slice);
+        }
     }
 
     private void MarkDirty(ViewerPaneViewModel pane, int slice)

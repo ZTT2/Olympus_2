@@ -111,8 +111,17 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
                     : old;
         }
         int width = metrics.FindIndex(m => m.Test == "slice-width");
-        if (width >= 0 && location.Modules[0].Slice is { } s1)
+        if (width >= 0 && location.Modules[0].Slice is { } sw && location.Module1ZMm is { } zw
+            && Math.Abs(volume.SliceCentresZMm[sw] - zw) > AcrCtMetrics.WireSliceToleranceMm)
+            metrics[width] = metrics[width] with
+            {
+                Measured = null, Judged = null, Manual = false,
+                Missing = string.Create(CultureInfo.CurrentCulture,
+                    $"Needs a slice within {AcrCtMetrics.WireSliceToleranceMm:0} mm of module 1's centre (the wire ramps are short)"),
+            };
+        else if (width >= 0 && location.Modules[0].Slice is { } s1b)
         {
+            int s1 = s1b;
             var ramps = RealScanMeasures.WireRamps(volume, s1, placements[0]);
             string suggested = string.Join(" · ", ramps.Select(r => string.Create(CultureInfo.CurrentCulture, $"{r.Ramp} {r.Wires} wires ({r.WidthMm:0.0} mm)")));
             metrics[width] = metrics[width] with

@@ -48,7 +48,10 @@ public static class PhantomAnalysisStore
         try
         {
             if (Path.GetDirectoryName(path) is not { } folder || !Directory.Exists(folder)) return false;
-            File.WriteAllText(path, JsonSerializer.Serialize(analysis, Json));
+            // written beside it, then moved over it: a crash never leaves half a file
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(analysis, Json));
+            File.Move(temp, path, overwrite: true);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

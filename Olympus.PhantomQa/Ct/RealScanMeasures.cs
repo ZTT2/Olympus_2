@@ -44,11 +44,13 @@ public static class RealScanMeasures
     public static IReadOnlyList<BarPatternReading> BarPatterns(CtImageVolume v, int slice, PhantomDefinition phantom, PhantomPlacement placement, double noiseSdHu)
     {
         var result = new List<BarPatternReading>();
+        // above the pixel grid's Nyquist frequency a pattern can only show as an alias: never visible
+        double nyquistLpPerCm = 10 / (2 * v.PixelSpacingMm);
         foreach (var p in BarPatternMeasure.Locate(phantom, placement))
         {
-            double fundamental = Fundamental(v, slice, p.CentreXMm, p.CentreYMm, p.LpPerCm);
+            double fundamental = p.LpPerCm < nyquistLpPerCm ? Fundamental(v, slice, p.CentreXMm, p.CentreYMm, p.LpPerCm) : 0;
             double amplitude = Math.PI / 2 * fundamental;
-            result.Add(new BarPatternReading(p.LpPerCm, amplitude, amplitude >= BarPatternMeasure.RoseFactor * noiseSdHu));
+            result.Add(new BarPatternReading(p.LpPerCm, amplitude, p.LpPerCm < nyquistLpPerCm && amplitude >= BarPatternMeasure.RoseFactor * noiseSdHu));
         }
         return result;
     }

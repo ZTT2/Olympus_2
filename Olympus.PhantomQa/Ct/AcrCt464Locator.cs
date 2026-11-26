@@ -103,7 +103,9 @@ public static class AcrCt464Locator
         double? Mid(List<int> run) => run.Count == 0 ? null : (z[run[0]] + z[run[^1]]) / 2;
 
         // rotation and handedness from module 1's inserts: the pinned slice, else the middle of the module-1 run
-        int? insertSlice = pins.TryGetValue(1, out int p1) ? p1 : m1Run.Count > 0 ? m1Run[m1Run.Count / 2] : null;
+        // (a pinned slice that shows no inserts falls back to the run, so the rotation and handedness are not lost)
+        int? runMiddle = m1Run.Count > 0 ? m1Run[m1Run.Count / 2] : null;
+        int? insertSlice = pins.TryGetValue(1, out int p1) && Look(p1).IsModule1 ? p1 : runMiddle;
         double rotation = 0;
         if (insertSlice is { } si && Look(si) is { IsModule1: true, Edge: { } ce, Air: { } air, Bone: { } bone })
         {
@@ -112,7 +114,7 @@ public static class AcrCt464Locator
             rotation = CircularMean(a - AirAngleDeg, b - BoneAngleDeg);
         }
         else notes.Add("Rotation taken as 0°: module 1's inserts were not found.");
-        if (reversed) notes.Add("The phantom lies reversed (module 4 towards the head end); the analysis allows for it.");
+        if (reversed) notes.Add("The phantom lies end over end (its modules run the other way along the table); the analysis allows for it.");
 
         // module 1's z: from the pins, else from the module 1 and module 4 runs
         double? z1;
