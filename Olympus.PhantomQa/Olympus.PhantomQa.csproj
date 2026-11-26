@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Olympus phantom analysis: finds a QA phantom in real (or simulated) image series and measures it with the phantom models and
+         measures of Olympus.Simulation. No UI, database or DICOM dependencies: the app hands it decoded slices. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Olympus.PhantomQa</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Olympus.PhantomQa.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Olympus.Simulation\Olympus.Simulation.csproj" />
+    </ItemGroup>
+</Project>

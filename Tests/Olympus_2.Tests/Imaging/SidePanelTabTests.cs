@@ -48,7 +48,7 @@ public class SidePanelTabTests
         using var vm = new DicomViewerViewModel();
         vm.SelectedSideTab = SidePanelTab.Header;
         vm.SelectedSideTabIndex = -1;
-        vm.SelectedSideTabIndex = 4;
+        vm.SelectedSideTabIndex = 5;
         Assert.Equal(SidePanelTab.Header, vm.SelectedSideTab);
     }
 

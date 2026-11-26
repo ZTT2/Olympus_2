@@ -38,6 +38,9 @@ public sealed partial class Annotation : ObservableObject
     /// <summary>Text appended to <see cref="ValueText"/> by a mirrored ROI (difference from its source).</summary>
     public string? Suffix { get; set; }
 
+    /// <summary>Drawn by a phantom analysis: shown and measured, but not saved with the series until the user keeps it (Keep ROIs).</summary>
+    public bool IsTransient { get; set; }
+
     /// <summary>The annotation this one mirrors in another pane, if any.</summary>
     public Guid? MirrorOf { get; set; }
 

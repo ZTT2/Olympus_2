@@ -79,11 +79,11 @@ public sealed partial class DicomViewerViewModel
     /// </summary>
     [ObservableProperty] private SidePanelTab _selectedSideTab = SidePanelTab.Series;
 
-    /// <summary>The side panel's tabs in the order the tab strip shows them: Series, Measurements, Header, then Profile.</summary>
+    /// <summary>The side panel's tabs in the order the tab strip shows them: Series, Measurements, Header, Profile, then Phantom analysis.</summary>
     public static IReadOnlyList<SidePanelTab> SideTabOrder => SideTabs;
 
     private static readonly SidePanelTab[] SideTabs =
-        { SidePanelTab.Series, SidePanelTab.Measurements, SidePanelTab.Header, SidePanelTab.Profile };
+        { SidePanelTab.Series, SidePanelTab.Measurements, SidePanelTab.Header, SidePanelTab.Profile, SidePanelTab.PhantomAnalysis };
 
     /// <summary>The selected side panel tab as its position in the tab strip (<see cref="SideTabOrder"/>).</summary>
     public int SelectedSideTabIndex
@@ -100,6 +100,7 @@ public sealed partial class DicomViewerViewModel
             return;
         }
         OnPropertyChanged(nameof(SelectedSideTabIndex));
+        if (value == SidePanelTab.PhantomAnalysis) PhantomAnalysis.IsActive = true;
         HeaderViewChanged();
     }
 
