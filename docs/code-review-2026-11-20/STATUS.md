@@ -85,7 +85,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-65 | View-model bases and shared view pieces | - | not started | - |
 | WP-40 | Shared test support | yes | merged `e2ebe52` | - |
 | WP-41 | Tests free of clock, platform and machine state | - | not started | - |
-| WP-42 | Tests that cannot fail or assert the wrong thing | - | not started | - |
+| WP-42 | Tests that cannot fail or assert the wrong thing | - | merged `9036a36` | - |
 | WP-50 | P3 sweep, by review slice, from the WP-00t triage table | - | not started | - |
 
 ## P1 and P2 findings
@@ -135,7 +135,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A17-19 | P2 | WP-31 | open |
 | A17-23 | P2 | WP-23 | open |
 | A18-01 | P2 | WP-10a | open |
-| A18-08 | P2 | WP-21d | open |
+| A18-08 | P2 | WP-21d | closed: measured, not worth it (7.8 ms per cell edit, rule 16) |
 | A18-14 | P2 | WP-23 | open |
 | A18-18 | P2 | WP-32 | open |
 | A18-19 | P2 | WP-07 | open |
@@ -204,10 +204,10 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A13-03 | P2 | WP-35 | open |
 | T02-03 | P2 | - | closed: audit: a Windows-only guard exists |
 | T03-01 | P2 | WP-41 | open |
-| T03-02 | P2 | WP-42 | open |
+| T03-02 | P2 | WP-42 | fixed |
 | T03-04 | P2 | WP-41 | open |
 | T05-04 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
-| T07-01 | P2 | WP-42 | open |
+| T07-01 | P2 | WP-42 | fixed |
 | T08-01 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
 | T08-02 | P2 | WP-41 | open |
 | M03-1 | audit | WP-03d | fixed in `5c22708` |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-42 merged 26 November 2026 as `9036a36` (test-only, no bump): T03-02, T07-01 and the P3s T02-06, T03-03, T06-01, T06-02, T06-05, T07-02, T07-03, T08-03, T08-04, T08-05, T08-10. No test went red on current code. Full check: 7,362 + 639 passed, 6 failed (ComputeSetupTests, flaky, pass alone).
 - WP-24 merged 26 November 2026 as `6ee1806`, version 2.12.2. Full check: 0 warnings, 8,008 passed, 0 failed (Olympus_2.Tests 7,369 + 12 skipped). PhotoLoader cache is 128 entries and 160 MB; site and Shielding cards share `CardPhotoLoads`.
 
 ## Later (out-of-scope findings from WP reports)
@@ -280,7 +281,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - The three merged worktrees and branches (`wp-00` … `wp-03b` under `.claude/worktrees/`) can be removed.
 - Verification floor-plan snapshot files are not carried by sync (known debt row in architecture.md).
 - The sync catalogue's site and unit photo-path rules no longer describe the file names (architecture.md 12).
-- Flaky under load, pass when rerun alone: UiStyleServiceTests.No_style_moves_a_control_on_any_page (1 px on the Dashboard, likely clock text), ComputeSetupTests (shared GPU state), DicomViewerViewModelTests.Dispose_deletes_zip_temp_folder (timing). Candidates for WP-41.
+- Flaky under load, pass when rerun alone: UiStyleServiceTests.No_style_moves_a_control_on_any_page (1 px on the Dashboard, likely clock text), ComputeSetupTests (shared GPU state; seen again on WP-42's full check as 6 "thread cannot access this object" failures, 15/15 alone), DicomViewerViewModelTests.Dispose_deletes_zip_temp_folder (timing). Candidates for WP-41.
 - Files over 800 lines (pre-existing): Views/ShieldingDesignEditorView.axaml (1252), ViewModels/TestSessionEditorViewModel.cs (934), Tests AccountsAndSettingsTests.cs (1028).
 - Radionuclide "file now applied" notice is not one-time (no durable one-time notice mechanism); NM report date is the file's last-write date.
 - The design revision number has no unique index; two machines can create the same revision number. Thickness text: "1.500 mm" (European thousands dot) still reads 1.5 mm.
