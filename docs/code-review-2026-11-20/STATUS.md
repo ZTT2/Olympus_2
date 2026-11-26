@@ -62,7 +62,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started | - |
 | WP-22c | Report Templates: properties pane reloads once per edit | - | not started | - |
 | WP-23 | Fewer queries: QC, Follow-ups, Studies | - | not started | - |
-| WP-24 | Photos decoded off the UI thread | - | not started | - |
+| WP-24 | Photos decoded off the UI thread | - | merged `6ee1806` | - |
 | WP-25 | Floorplan: redraw and resync only when something changed | - | closed: measured, not worth it (drag step 8.8 ms, property edit 0.4 ms; design open 74 ms is not a finding) | - |
 | WP-26 | Simulation pages: parse snapshots once, quiet progress ticks | - | closed: measured, not worth it (Set-up edit 4.2 ms, progress tick 0.0 ms) | - |
 | WP-27 | Simulation numerics without changing a single bit | - | not started | - |
@@ -121,7 +121,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A14-12 | P2 | WP-08 | fixed in `5c22708` |
 | A14-15 | P2 | WP-07m | fixed in `5c22708` |
 | A14-17 | P2 | WP-08 | fixed in `5c22708` |
-| A14-18 | P2 | WP-24 | open |
+| A14-18 | P2 | WP-24 | fixed |
 | A14-21 | P2 | WP-01a | fixed in `5c22708` |
 | A14-22 | P2 | WP-08 | fixed in `5c22708` |
 | A15-01 | P2 | - | closed: by design as a pass rule |
@@ -251,7 +251,7 @@ Run on 26 November 2026, `8fa96ea`, Release: `dotnet build Tests\Olympus_2.Tests
 | WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3 | 50 / 200 | load and Releases not worth it; draft open borderline, with WP-22a |
 | WP-22c | Report Templates properties pane | not measured | - | open |
 | WP-23 | QC page load; record a value; Follow-ups load; Studies list; study screen | 280-292; 258-268; 58 (44.6 earlier); 203-263; 179-190 | 50 / 200 | QC and Studies worth doing; Follow-ups borderline |
-| WP-24 | 30 site photos at 12 MP, cache empty (UI thread) | 440-451 | 50 | worth doing |
+| WP-24 | 30 site photos at 12 MP, cache empty (UI thread) | 440-451; after WP-24: 13.9 page open, 1.2 requests (bitmaps all in 223 wall) | 50 | done |
 | WP-25 | floorplan drag step; property edit; open (100 barriers) | 8.8; 0.4; 74 | 16 | not worth it |
 | WP-26 | Set-up edit; job progress tick | 4.2; 0.0 | 16 | not worth it |
 
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-24 merged 26 November 2026 as `6ee1806`, version 2.12.2. Full check: 0 warnings, 8,008 passed, 0 failed (Olympus_2.Tests 7,369 + 12 skipped). PhotoLoader cache is 128 entries and 160 MB; site and Shielding cards share `CardPhotoLoads`.
 
 ## Later (out-of-scope findings from WP reports)
 
@@ -286,3 +287,4 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Meter import: upper-case exports (KVP, MAS) are refused rather than matched; a decimal comma in a semicolon CSV reads as not a number (safe).
 - docs/architecture/10-tests-olympus2.md lacks rows for several new test classes.
 - The merged worktrees and branches of the core set (wp-01a ... wp-07m, core-merge) can be removed.
+- WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
