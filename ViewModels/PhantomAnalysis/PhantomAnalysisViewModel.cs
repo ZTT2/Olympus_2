@@ -56,6 +56,11 @@ public sealed partial class ManualRow(string test, string label, string unit, do
     public string Unit { get; } = unit;
 
     [ObservableProperty] private decimal? _value = suggested is { } s ? Math.Round((decimal)s, 2) : null;
+
+    /// <summary>The step of the value box: whole spokes, 0.1 mm hole sizes, half-millimetre wire counts.</summary>
+    public decimal Increment => Unit == "spokes" ? 1m : Test == "high-contrast" ? 0.1m : 0.5m;
+    /// <summary>Spokes are counted whole; other confirmed values keep up to two decimals.</summary>
+    public string FormatString => Unit == "spokes" ? "0" : "0.0#";
     [ObservableProperty] private bool _isConfirmed;
 
     [RelayCommand]
@@ -75,7 +80,7 @@ public sealed partial class ManualRow(string test, string label, string unit, do
 public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposable
 {
     public const string NoSeriesText = "Open a series of a QA phantom (the ACR CT phantom) to analyse it.";
-    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom).";
+    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom; MR: the ACR large phantom).";
     public const string ReadingText = "Reading the images…";
     public const string LocatingText = "Finding the phantom and measuring it…";
     public const string BaselineText = "Analysing the baseline series…";
@@ -110,13 +115,21 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
 
     public PhantomAnalysisViewModel()
     {
-        _selectedTable = Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017) ?? Tables[0];
+        _tables = CriteriaTables.ForModality("CT");
+        _families = ProtocolFamilyChoice.All;
+        _selectedTable = _tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017) ?? _tables[0];
         _selectedFamily = ProtocolFamilyChoice.All[1];
         LoadSettings();
     }
 
-    public IReadOnlyList<CriteriaTable> Tables => CriteriaTables.All;
-    public IReadOnlyList<ProtocolFamilyChoice> Families => ProtocolFamilyChoice.All;
+    /// <summary>The criteria tables of the analyzer's modality.</summary>
+    [ObservableProperty] private IReadOnlyList<CriteriaTable> _tables;
+
+    /// <summary>The protocol families the analyzer's tables judge by.</summary>
+    [ObservableProperty] private IReadOnlyList<ProtocolFamilyChoice> _families;
+
+    /// <summary>Finds the other series of the viewer (the MRI analysis takes the study's sagittal localizer); set by the viewer.</summary>
+    public Func<IEnumerable<ImportedSeries>> OtherSeries { get; set; } = () => [];
 
     [ObservableProperty] private CriteriaTable _selectedTable;
     [ObservableProperty] private ProtocolFamilyChoice _selectedFamily;
@@ -236,10 +249,24 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         Presets = _analyzer?.RoiPresets ?? [];
         SelectedPreset = Presets.FirstOrDefault();
         Windows = _analyzer?.Windows ?? [];
+        _loadingSettings = true;
+        try
+        {
+            Tables = CriteriaTables.ForModality(_analyzer?.Modality ?? "CT");
+            Families = _analyzer is null ? ProtocolFamilyChoice.All : _analyzer.Families.Select(ProtocolFamilyChoice.Of).ToList();
+            var savedKey = _analyzer?.Modality == "CT" ? PhantomAnalysisChoicesStore.Load().CriteriaKey : null;
+            SelectedTable = Tables.FirstOrDefault(t => t.KeyAtVersion == savedKey) ?? Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017)
+                            ?? Tables.FirstOrDefault() ?? SelectedTable;
+            SelectedFamily = Families[0];
+        }
+        finally
+        {
+            _loadingSettings = false;
+        }
         Stations.Clear();
         foreach (var s in _analyzer?.Stations ?? []) Stations.Add(new StationRow(s, this));
         EmptyText = _series is null ? NoSeriesText : _analyzer is null ? NoAnalyzerText : string.Empty;
-        if (_series is not null)
+        if (_series is not null && _analyzer?.Modality == "CT")
             SelectedFamily = PhantomAnalysisLines.GuessFamily(_series.Description + " " + _pane?.SavedSeries?.ScanSetting);
         if (_pane?.SavedSeries is { } saved && PhantomAnalysisStore.Load(saved) is { } stored && stored.AnalyzerId == _analyzer?.Id)
         {
@@ -294,6 +321,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                             var input = await Task.Run(() => ReadSeries(series, token), token);
                             if (token.IsCancellationRequested) return;
                             _input = input;
+                            if (analyzer.Modality != "CT") SelectedFamily = ProtocolFamilyChoice.Of(analyzer.GuessFamily(input));
                         }
                         if (analyzer.CanAnalyse(_input) is { } reason)
                         {
@@ -302,7 +330,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                             return;
                         }
                         StatusText = LocatingText;
-                        var inputs = PhantomAnalysisInputs.Of(analyzer.Inputs[0].Id, _input);
+                        var inputs = await InputsAsync(series, analyzer, _input, token);
                         var result = await Task.Run(() => analyzer.Analyse(inputs, settings, token), token);
                         if (token.IsCancellationRequested || !ReferenceEquals(series, _series)) return;
                         Show(result);
@@ -331,9 +359,29 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         }
     }
 
+    /// <summary>
+    /// The analysis inputs: the shown series in the first role, and an optional one the analyzer wants (the MRI localizer) when the viewer
+    /// holds a series of the same study that fits it.
+    /// </summary>
+    private async Task<PhantomAnalysisInputs> InputsAsync(ImportedSeries series, IPhantomAnalyzer analyzer, QaSeries input, CancellationToken token)
+    {
+        var all = new Dictionary<string, QaSeries> { [analyzer.Inputs[0].Id] = input };
+        if (analyzer.Wants(Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.LocalizerRole))
+        {
+            string study = series.FrameCount > 0 ? series.FrameAt(0).Header.StudyUid : string.Empty;
+            var candidates = OtherSeries().Where(s => !ReferenceEquals(s, series) && s.FrameCount > 0).ToList();
+            // reading the candidates' frame geometry opens their files: off the UI thread
+            var localizer = await Task.Run(() => candidates.FirstOrDefault(s => s.FrameAt(0).Header.StudyUid == study && PhantomQaSeries.IsSagittalLocalizer(s)), token);
+            if (localizer is not null)
+                all[Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.LocalizerRole] = await Task.Run(() => ReadSeries(localizer, token), token);
+        }
+        return new PhantomAnalysisInputs(all);
+    }
+
     private void Show(PhantomAnalysisResult result)
     {
         _result = result;
+        if (result.Windows.Count > 0) Windows = result.Windows;
         foreach (var row in Stations)
         {
             var fit = result.Fit.Stations.FirstOrDefault(s => s.Station == row.Station.Id);
@@ -447,12 +495,13 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         foreach (var roi in _result.Rois)
         {
             if (_result.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station)?.ViewerIndex is not { } index) continue;
-            var info = series.FrameAt(index).Header.Image;
-            if (info?.Position is not { Length: >= 2 } origin || info.ColumnSpacingMm is not { } cs || info.RowSpacingMm is not { } rs) continue;
+            if (PhantomQaSeries.Geometry(series, index) is not { } g) continue;
+            double[] origin = g.Position;
+            double cs = g.ColumnSpacingMm, rs = g.RowSpacingMm, ry = roi.RadiusYMm ?? roi.RadiusMm;
             double cx = (roi.XMm - origin[0]) / cs + PixelCentre, cy = (roi.YMm - origin[1]) / rs + PixelCentre;
             var a = new Annotation(AnnotationKind.Ellipse) { Label = roi.Label, IsTransient = true };
-            a.Points.Add(new PixelPoint(cx - roi.RadiusMm / cs, cy - roi.RadiusMm / rs));
-            a.Points.Add(new PixelPoint(cx + roi.RadiusMm / cs, cy + roi.RadiusMm / rs));
+            a.Points.Add(new PixelPoint(cx - roi.RadiusMm / cs, cy - ry / rs));
+            a.Points.Add(new PixelPoint(cx + roi.RadiusMm / cs, cy + ry / rs));
             _pane.AnnotationsOf(index).Add(a);
             _rois.Add((index, a, roi.Id));
             if (index == _pane.SliceIndex) _pane.Remeasure(a);
@@ -609,7 +658,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
 
     private void SaveSettings()
     {
-        if (!_loadingSettings)
+        if (!_loadingSettings && (_analyzer is null || _analyzer.Modality == "CT"))
             PhantomAnalysisChoicesStore.Save(new PhantomAnalysisChoices(SelectedTable.KeyAtVersion, NoiseTolerancePercent, ResolutionToleranceLpPerCm));
     }
 

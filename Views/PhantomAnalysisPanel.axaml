@@ -138,6 +138,7 @@
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BaselineStatusText}" />
 
                 <ListBox x:Name="PhantomResultList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.Name="Phantom analysis results">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pa:PhantomAnalysisLine">
@@ -177,7 +178,7 @@
                             <DataTemplate x:DataType="pa:ManualRow">
                                 <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,4">
                                     <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
-                                    <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="0" Maximum="100" Increment="0.5" FormatString="0.0#"
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="0" Maximum="100" Increment="{Binding Increment}" FormatString="{Binding FormatString}"
                                                    AutomationProperties.Name="{Binding Label}" />
                                     <Button Grid.Column="2" Classes="Outline" Command="{Binding ConfirmCommand}" ToolTip.Tip="Use this value for the result">
                                         <StackPanel Classes="ButtonContent">

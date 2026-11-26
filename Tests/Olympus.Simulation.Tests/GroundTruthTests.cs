@@ -186,7 +186,7 @@ public class GroundTruthTests
     {
         CriteriaTable t2017 = CriteriaTables.Get(CriteriaTables.AcrCt2017), t2004 = CriteriaTables.Get(CriteriaTables.AcrCt2004);
         Assert.Equal("ACR CT 2017", t2017.Name);
-        Assert.Equal([CriteriaTables.AcrCt2017, CriteriaTables.AcrCt2004], CriteriaTables.All.Select(t => t.KeyAtVersion));
+        Assert.Equal([CriteriaTables.AcrCt2017, CriteriaTables.AcrCt2004], CriteriaTables.ForModality("CT").Select(t => t.KeyAtVersion));
 
         // polyethylene: −107 to −84 (2017) against −107 to −87 (2004)
         Assert.Equal(CriteriaOutcome.Pass, t2017.Evaluate("ct-number:polyethylene", ProtocolFamily.AdultAbdomen, -85).Outcome);

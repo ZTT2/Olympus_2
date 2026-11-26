@@ -1,0 +1,21 @@
+{
+  "key": "acr-mri-2005",
+  "version": 1,
+  "name": "ACR MRI 2005",
+  "modality": "MR",
+  "source": "ACR MRI Accreditation Program, Phantom Test Guidance for the ACR MRI Accreditation Program (large phantom, 06/05); numbers only",
+  "limits": [
+    { "test": "geometric:length", "max": 2, "source": "ACR MRI phantom test guidance 2005 p8" },
+    { "test": "geometric:slice-1", "max": 2, "source": "ACR MRI phantom test guidance 2005 p8" },
+    { "test": "geometric:slice-5", "max": 2, "source": "ACR MRI phantom test guidance 2005 p8" },
+    { "test": "high-contrast", "max": 1.0, "source": "ACR MRI phantom test guidance 2005 p11" },
+    { "test": "slice-thickness", "min": 4.3, "max": 5.7, "source": "ACR MRI phantom test guidance 2005 p13" },
+    { "test": "slice-position:1", "max": 5, "shouldMax": 4, "source": "ACR MRI phantom test guidance 2005 p15" },
+    { "test": "slice-position:11", "max": 5, "shouldMax": 4, "source": "ACR MRI phantom test guidance 2005 p15" },
+    { "test": "piu", "families": ["mrBelowThreeTesla"], "min": 87.5, "source": "ACR MRI phantom test guidance 2005 p17" },
+    { "test": "piu", "families": ["mrThreeTesla"], "min": 82.0, "source": "ACR MRI phantom test guidance 2005 p17" },
+    { "test": "ghosting", "max": 0.025, "source": "ACR MRI phantom test guidance 2005 p19" },
+    { "test": "low-contrast", "families": ["mrBelowThreeTesla"], "min": 9, "source": "ACR MRI phantom test guidance 2005 p21" },
+    { "test": "low-contrast", "families": ["mrThreeTesla"], "min": 37, "source": "ACR MRI phantom test guidance 2005 p21" }
+  ]
+}

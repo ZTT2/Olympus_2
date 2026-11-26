@@ -120,19 +120,20 @@ public class PhantomAnalysisTabTests
     }
 
     [AvaloniaFact]
-    public async Task An_MR_series_says_there_is_no_analysis_yet()
+    public async Task A_short_MR_series_says_the_ACR_analysis_needs_eleven_slices()
     {
         using var t = new TempFolder();
         SyntheticDicom.WriteMrSeries(t.Path, 3, size: 64);
         using var vm = await OpenAsync(t);
         Assert.False(vm.PhantomAnalysis.HasResults);
-        Assert.Equal(Olympus_2.ViewModels.PhantomAnalysis.PhantomAnalysisViewModel.NoAnalyzerText, vm.PhantomAnalysis.EmptyText);
+        Assert.Contains("needs the 11-slice axial ACR series", vm.PhantomAnalysis.EmptyText);
+        Assert.Contains("3 slices", vm.PhantomAnalysis.EmptyText);
     }
 
     /// <summary>
     /// UI check (AGENTS §5): the viewer with the Phantom analysis tab, dark theme, desktop and laptop sizes. Set OLYMPUS_PHANTOM_SHOTS
     /// to an output folder to save the .png files (skipped otherwise); OLYMPUS_ACR_SERIES, when set, is a folder of one real ACR CT
-    /// series to show instead of the painted one.
+    /// series to show instead of the painted one (OLYMPUS_ACR_SERIES_NAME picks a series of it by description).
     /// </summary>
     [AvaloniaFact]
     public async Task Screenshots_of_the_phantom_analysis_tab()
@@ -144,11 +145,12 @@ public class PhantomAnalysisTabTests
         var real = Environment.GetEnvironmentVariable("OLYMPUS_ACR_SERIES");
         using var vm = new DicomViewerViewModel();
         await vm.ImportPathsAsync([string.IsNullOrWhiteSpace(real) ? painted.Path : real]);
-        vm.OpenInPane(vm.Series.OrderByDescending(s => s.Series.FrameCount).First());
+        var seriesName = Environment.GetEnvironmentVariable("OLYMPUS_ACR_SERIES_NAME");
+        vm.OpenInPane(vm.Series.Where(s => string.IsNullOrWhiteSpace(seriesName) || s.Series.Description.Contains(seriesName, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.Series.FrameCount).First());
         await vm.ActivePane.LoadTask;
         vm.SelectedSideTab = SidePanelTab.PhantomAnalysis;
         await vm.PhantomAnalysis.WorkTask;
-        vm.PhantomAnalysis.SelectedLine = vm.PhantomAnalysis.Lines.First(l => l.Test == "ct-number:bone");
+        vm.PhantomAnalysis.SelectedLine = vm.PhantomAnalysis.Lines.FirstOrDefault(l => l.Test is "ct-number:bone" or "piu");
         foreach (var (width, height, name) in new[] { (1920, 1080, "desktop"), (1366, 768, "laptop") })
         {
             var window = new Window { Width = width, Height = height, Content = new DicomViewerView { DataContext = vm } };

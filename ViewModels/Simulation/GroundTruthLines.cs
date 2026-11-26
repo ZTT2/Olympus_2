@@ -17,6 +17,13 @@ public sealed record ProtocolFamilyChoice(ProtocolFamily Family, string Label)
         new(ProtocolFamily.PediatricAbdomen, "Pediatric Abdomen"), new(ProtocolFamily.HighResolutionChest, "High-Resolution Chest"),
     ];
 
+    /// <summary>The MRI families (the ACR MRI limits differ at 3 T).</summary>
+    public static IReadOnlyList<ProtocolFamilyChoice> Mr { get; } =
+        [new(ProtocolFamily.MrBelowThreeTesla, "Below 3 T"), new(ProtocolFamily.MrThreeTesla, "3 T")];
+
+    /// <summary>The choice of <paramref name="family"/>.</summary>
+    public static ProtocolFamilyChoice Of(ProtocolFamily family) => All.Concat(Mr).First(c => c.Family == family);
+
     /// <summary>The family a scan preset's name stands for (Adult Abdomen when it names none).</summary>
     public static ProtocolFamilyChoice ForPreset(string? presetName) =>
         All.FirstOrDefault(f => presetName is not null && presetName.StartsWith(f.Label, System.StringComparison.OrdinalIgnoreCase)) ?? All[1];

@@ -76,7 +76,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
     /// <summary>Applies a window preset to the image; set by the study screen.</summary>
     public Action<AcrWindow>? ApplyWindow { get; set; }
 
-    public IReadOnlyList<CriteriaTable> Tables => CriteriaTables.All;
+    public IReadOnlyList<CriteriaTable> Tables { get; } = CriteriaTables.ForModality("CT");
 
     public IReadOnlyList<ProtocolFamilyChoice> Families => ProtocolFamilyChoice.All;
 
