@@ -16,7 +16,7 @@ public static partial class ShieldingReportService
     /// The notes for the design's affected barriers (stored value is the legacy result, the rule in force gives another):
     /// the report prints the recalculated value, and this says so with the value when approved. Pending and differing
     /// barriers get no note, so the report stays as it was until the correction exists. Then one note per barrier field whose
-    /// thickness text the rule of D124 reads differently ("Thickness text re-read …", A15-02).
+    /// thickness text the rule of D126 reads differently ("Thickness text re-read …", A15-02).
     /// </summary>
     internal static List<LeadEquivalentCorrection> CorrectionNotes(ShieldingDesign design, DateTime today) =>
         LeadEquivalentReview.Reviewed(design)

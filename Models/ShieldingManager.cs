@@ -252,7 +252,7 @@ public static partial class ShieldingManager
         var before = GetDesign(design.DesignID);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
-        EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D125)
+        EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D127)
         design.ModifiedDate = DateTime.UtcNow;
 
         using (var command = connection.CreateCommand())
@@ -343,7 +343,7 @@ public static partial class ShieldingManager
             r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3), Status: r.Str(4)), ("$id", designId));
         if (rows.Count == 0) return;
         var existing = rows[0];
-        if (IsLockedStatus(existing.Status))   // D125; demonstration data removal drafts its own designs first
+        if (IsLockedStatus(existing.Status))   // D127; demonstration data removal drafts its own designs first
             throw new InvalidOperationException(DeleteLockMessage(DesignLabel(existing.Name, existing.Revision), existing.Status));
 
         var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);

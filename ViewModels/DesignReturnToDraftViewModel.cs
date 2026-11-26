@@ -7,7 +7,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The Return to Draft dialog: an administrator takes an approved shielding design back to Draft with a reason, which the
-/// audit trail keeps (<see cref="ShieldingManager.ReturnToDraft"/>, architecture.md D125).
+/// audit trail keeps (<see cref="ShieldingManager.ReturnToDraft"/>, architecture.md D127).
 /// </summary>
 public partial class DesignReturnToDraftViewModel : ViewModelBase
 {

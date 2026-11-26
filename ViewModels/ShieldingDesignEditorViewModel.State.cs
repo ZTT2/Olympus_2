@@ -85,7 +85,7 @@ public partial class ShieldingDesignEditorViewModel
         ShieldingDesign? design, DialogManager dialog)
     {
         _dialog = dialog;
-        // An approved design is locked (D125): it opens read-only whatever was asked.
+        // An approved design is locked (D127): it opens read-only whatever was asked.
         IsLocked = IsStoredApproved(design);
         _mode = IsLocked && mode == ShieldingEditorMode.Edit ? ShieldingEditorMode.View : mode;
         _site = site;

@@ -10,7 +10,7 @@ using static Olympus_2.Tests.Integration.ShieldingVerificationFloorplanSnapshotT
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// The floorplan snapshot owns its images (D125): the drawing, imported drawing and inserted images are copied into the
+/// The floorplan snapshot owns its images (D127): the drawing, imported drawing and inserted images are copied into the
 /// verification's own folder (inside Assets, so backups carry them), re-copied on each unsigned save, and never touched
 /// once it is signed.
 /// </summary>

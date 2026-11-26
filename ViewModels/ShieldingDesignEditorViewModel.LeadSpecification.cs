@@ -7,7 +7,7 @@ public partial class ShieldingDesignEditorViewModel
 {
     /// <summary>
     /// The hint under the barrier table when a non-lead barrier's specification reads as mm Pb ("North, Door: A
-    /// lead-equivalent requirement at the design energy…"); null when none does (D123).
+    /// lead-equivalent requirement at the design energy…"); null when none does (D125).
     /// </summary>
     public string? LeadSpecificationHintText
     {

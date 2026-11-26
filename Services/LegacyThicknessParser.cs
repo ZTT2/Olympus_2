@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// The thickness-text reader as it was before the rule of D124 (A15-02), kept only to find saved text the rule reads
+/// The thickness-text reader as it was before the rule of D126 (A15-02), kept only to find saved text the rule reads
 /// differently ("thickness text re-read", <see cref="ThicknessTextReview"/>). Never used to calculate. It took a unit
 /// that merely starts a word ("8 CMU" as 8 cm, "1.5 metres" as 1.5 m) and "Pb" or "lead" anywhere in the text.
 /// </summary>

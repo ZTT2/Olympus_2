@@ -9,11 +9,11 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.10.18</Version>
+        <Version>2.12.1</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;tools/**</DefaultItemExcludes>
+        <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;Olympus.SyncService/**;Olympus.Sync.Contracts/**;Olympus.Simulation/**;Olympus.Simulation.Gpu/**;Olympus.PhantomQa/**;tools/**</DefaultItemExcludes>
         <!-- Self-contained single-folder publishes for win-x64/arm64, osx-x64/arm64, linux-x64/arm64
              are produced by Packaging/publish.sh and Packaging/publish.ps1. -->
     </PropertyGroup>
@@ -70,6 +70,8 @@
     <ItemGroup>
         <!-- The phantom-simulation library (used by the app's simulation services and DICOM writer from Phase 3). -->
         <ProjectReference Include="Olympus.Simulation\Olympus.Simulation.csproj" />
+        <!-- Phantom analysis of real series (the DICOM Viewer's Phantom analysis tab). -->
+        <ProjectReference Include="Olympus.PhantomQa\Olympus.PhantomQa.csproj" />
         <!-- Its GPU back end (Phase 7): the app builds the session's GPU in Services/Simulation/ComputeSetup.cs. -->
         <ProjectReference Include="Olympus.Simulation.Gpu\Olympus.Simulation.Gpu.csproj" />
     </ItemGroup>

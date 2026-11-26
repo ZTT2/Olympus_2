@@ -8,7 +8,7 @@ using ShadUI;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The verification editor draws a Complete or Signed verification's floorplan snapshot, and today's design while Draft (D125).</summary>
+/// <summary>The verification editor draws a Complete or Signed verification's floorplan snapshot, and today's design while Draft (D127).</summary>
 public class ShieldingVerificationEditorSnapshotTests
 {
     private static string Plan(string wallName)

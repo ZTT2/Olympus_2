@@ -21,7 +21,7 @@ public class CascadeDeleteAuditTests
     {
         var designId = ShieldingManager.AddDesign(new ShieldingDesign
         {
-            // In Review, not Approved: an approved design can't be deleted, alone or with its unit (D125).
+            // In Review, not Approved: an approved design can't be deleted, alone or with its unit (D127).
             UnitID = unit.id, Name = "Room", Status = "In Review", DesignType = ShieldingOptions.DesignTypes[0],
             Barriers = { new ShieldingBarrier { Name = "North", WallId = "w1", Material = "Lead", SpecifiedThickness = "1/16 in" } }
         });

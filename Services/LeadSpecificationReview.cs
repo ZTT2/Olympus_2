@@ -9,7 +9,7 @@ using Olympus_2.Models.Shielding;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// One barrier of a Complete or Signed verification that the lead-specification rule concerns (D123): its stored result
+/// One barrier of a Complete or Signed verification that the lead-specification rule concerns (D125): its stored result
 /// beside the result the rule gives. <see cref="WrongPass"/>: stored Pass, now Fail, Inconclusive or Incomplete.
 /// </summary>
 public sealed record LeadSpecificationReviewEntry(
@@ -29,7 +29,7 @@ public sealed record LeadSpecificationReviewEntry(
 }
 
 /// <summary>
-/// The review of saved verifications for the lead-specification rule (WP-01c, M07-1; architecture.md D123): every Complete
+/// The review of saved verifications for the lead-specification rule (WP-01c, M07-1; architecture.md D125): every Complete
 /// or Signed verification with a non-lead barrier whose specification reads as mm Pb and that has measured points,
 /// evaluated again on a deep copy in memory, listed when the rule changes a barrier's result (an amended or unaffected
 /// record drops out). Read-only: a saved verification is never re-evaluated or written here; a

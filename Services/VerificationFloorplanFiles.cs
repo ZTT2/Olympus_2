@@ -9,7 +9,7 @@ using Olympus_2.Models.Shielding;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// The image files of a verification's floorplan snapshot (D125): the drawing, the imported drawing and inserted images
+/// The image files of a verification's floorplan snapshot (D127): the drawing, the imported drawing and inserted images
 /// are copied into <c>Assets/Shielding/Verifications/&lt;id&gt;/floorplan-&lt;n&gt;/</c> (inside the verification's photo folder,
 /// so backups carry them and deleting the verification removes them). The design editor rewrites a design's files in
 /// place, so a snapshot that named the design's files would change with it. Photo clean-up looks only at the top of the

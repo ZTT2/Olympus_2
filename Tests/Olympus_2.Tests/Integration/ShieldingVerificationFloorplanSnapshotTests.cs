@@ -10,7 +10,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// A shielding verification keeps the floor plan it was surveyed on (WP-03e, architecture.md D125):
+/// A shielding verification keeps the floor plan it was surveyed on (WP-03e, architecture.md D127):
 /// <c>ShieldingVerifications.FloorplanSnapshot</c> is written on every save while unsigned, never after signing, and the
 /// report draws from it. Older rows without one draw today's design and say so.
 /// </summary>

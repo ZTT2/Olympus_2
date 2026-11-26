@@ -10,7 +10,7 @@
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.ViewerSidePanelView">
 
-    <!-- Series, Measurements, Header and Profile tabs (in that order; SelectedSideTabIndex maps them). The page's data context
+    <!-- Series, Measurements, Header, Profile and Phantom analysis tabs (in that order; SelectedSideTabIndex maps them). The page's data context
          flows in; the selected tab is kept on the view model. -->
     <Grid>
     <TabControl x:Name="SideTabs" Classes="Strip" SelectedIndex="{Binding SelectedSideTabIndex, Mode=TwoWay}">
@@ -54,6 +54,9 @@
                 <lvc:CartesianChart Grid.Row="1" MinHeight="{DynamicResource ChartHeight}" Series="{Binding ProfileSeries}"
                                     XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
             </Grid>
+        </TabItem>
+        <TabItem Header="QA" ToolTip.Tip="Phantom analysis: finds a QA phantom and measures it" IsVisible="{Binding !IsHosted}">
+            <views:PhantomAnalysisPanel DataContext="{Binding PhantomAnalysis}" />
         </TabItem>
     </TabControl>
 

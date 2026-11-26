@@ -56,7 +56,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         DesignDisplay = design.Revision is null ? design.Name ?? "Shielding design" : $"{design.Name} · {design.RevisionDisplay}";
         CanEditAccess = GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
 
-        // Today's design until Load shows the verification's own snapshot once it is Complete or Signed (D125).
+        // Today's design until Load shows the verification's own snapshot once it is Complete or Signed (D127).
         _floorplan = FloorplanModel.FromJson(design.FloorplanData);
         _underlayImage = ImageService.TryLoad(_floorplan.UnderlayPath);
         TubeOutputDisplay = design.TubeOutput is { } output
@@ -101,7 +101,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     private string? _drawnSnapshot;
 
     /// <summary>
-    /// Draws the verification's floorplan snapshot once it is Complete or Signed, else today's design (D125). Runs on every
+    /// Draws the verification's floorplan snapshot once it is Complete or Signed, else today's design (D127). Runs on every
     /// load, so completing the verification switches the drawing.
     /// </summary>
     private void ShowFloorplanFor(ShieldingVerification v)
@@ -376,7 +376,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         _loading = false;
 
         UpdateInstrumentTexts();
-        // A Complete or Signed verification shows its stored results; a Draft recalculates (D123).
+        // A Complete or Signed verification shows its stored results; a Draft recalculates (D125).
         var stored = v.IsComplete ? null : LeadSpecificationResults(v);
         Recalculate(evaluate: !v.IsComplete);
         if (stored is not null && LeadSpecificationChanged(stored)) InfoMessage = LeadSpecificationRecalculatedNotice;

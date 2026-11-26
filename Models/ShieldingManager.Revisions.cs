@@ -10,7 +10,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>
-/// The lock on an Approved design (WP-03e, architecture.md D125): <see cref="UpdateDesign"/> refuses it, <see cref="NewRevision"/>
+/// The lock on an Approved design (WP-03e, architecture.md D127): <see cref="UpdateDesign"/> refuses it, <see cref="NewRevision"/>
 /// copies it to a Draft with the next revision number, and <see cref="ReturnToDraft"/> is the administrator's way back.
 /// </summary>
 public static partial class ShieldingManager
@@ -36,12 +36,12 @@ public static partial class ShieldingManager
             throw new InvalidOperationException(LockMessage(status));
     }
 
-    /// <summary>Why an Approved or Archived design can't be deleted (D125).</summary>
+    /// <summary>Why an Approved or Archived design can't be deleted (D127).</summary>
     internal static string DeleteLockMessage(string designLabel, string? status) =>
         $"The design \"{designLabel}\" is {status?.ToLowerInvariant()}. Return it to Draft first to delete it.";
 
     /// <summary>
-    /// Throws when the unit has an Approved or Archived design, naming it (D125): a unit is deleted with its designs, so it
+    /// Throws when the unit has an Approved or Archived design, naming it (D127): a unit is deleted with its designs, so it
     /// can't be deleted while one of them is locked. Read inside the caller's transaction.
     /// </summary>
     internal static void EnsureNoLockedDesigns(SqliteTransaction transaction, int unitId, string unitLabel)

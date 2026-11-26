@@ -20,7 +20,7 @@ public sealed partial class VerificationEnergy
 
 /// <summary>
 /// The design energy of a verification barrier: the energy data its shielding design was calculated with, at which a
-/// lead-equivalent specification ("2 mm Pb") of a non-lead barrier holds (WP-01c, architecture.md D123).
+/// lead-equivalent specification ("2 mm Pb") of a non-lead barrier holds (WP-01c, architecture.md D125).
 /// <list type="bullet">
 /// <item>Radiographic: NCRP 147 Table A.1 at exactly the beam kVp, no snapping or fallback; without a beam kVp the
 /// workload-distribution fit the design used, primary or secondary by the design barrier's type (both as

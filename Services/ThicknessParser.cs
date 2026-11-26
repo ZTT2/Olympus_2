@@ -8,7 +8,7 @@ namespace Olympus_2.Services;
 /// <summary>
 /// Reads the free-text "Existing" barrier thickness, e.g. "1.5", "1.5 mm", "0.8 mm Pb", "1/16 in",
 /// "1 1/2\"", "15 cm", "6 inch". A bare number is taken as mm. "Pb" (or "lead") directly after the unit marks the value
-/// as a lead equivalent rather than a thickness of the barrier's own material. The rule is D124 (A15-02); the reader before
+/// as a lead equivalent rather than a thickness of the barrier's own material. The rule is D126 (A15-02); the reader before
 /// it is <see cref="LegacyThicknessParser"/>.
 /// </summary>
 public static partial class ThicknessParser
@@ -65,7 +65,7 @@ public static partial class ThicknessParser
         TryParse(text, out millimetres, out isLeadEquivalent, out _);
 
     /// <summary>
-    /// Reads <paramref name="text"/> (D124): the number (ASCII digits), then an optional unit (mm, cm, m, in, in., inch,
+    /// Reads <paramref name="text"/> (D126): the number (ASCII digits), then an optional unit (mm, cm, m, in, in., inch,
     /// inches, or an inch mark ", '', ″, ”) that a non-letter or the lead group must follow, then the optional lead group
     /// ("Pb", "lead", their "eq" / "equivalent" forms, bare or in brackets: the only thing that makes it a lead
     /// equivalent). A bare number is mm only when nothing but the lead group follows. False, with

@@ -7,7 +7,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Saved results on opening (WP-01c, architecture.md D123): a Complete or Signed verification shows the results stored
+/// Saved results on opening (WP-01c, architecture.md D125): a Complete or Signed verification shows the results stored
 /// with it, never re-evaluated by a later rule; a Draft recalculates and says so when the lead-specification rule
 /// changed a result.
 /// </summary>

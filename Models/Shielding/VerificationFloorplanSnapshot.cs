@@ -5,7 +5,7 @@ using Olympus_2.Data;
 namespace Olympus_2.Models.Shielding;
 
 /// <summary>
-/// The floor plan a shielding verification was surveyed on (WP-03e, architecture.md D125): the design's
+/// The floor plan a shielding verification was surveyed on (WP-03e, architecture.md D127): the design's
 /// <see cref="ShieldingDesign.FloorplanData"/> (the plan JSON as stored, with its file paths) and
 /// <see cref="ShieldingDesign.FloorplanImagePath"/> at the last save before signing. Stored as JSON in
 /// <c>ShieldingVerifications.FloorplanSnapshot</c>; null there means a verification saved before snapshots existed.

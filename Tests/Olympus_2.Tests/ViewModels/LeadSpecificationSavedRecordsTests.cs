@@ -10,7 +10,7 @@ using ShadUI;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// Saved verifications and the lead-specification rule (WP-01c, D123): a Complete or Signed verification shows its stored
+/// Saved verifications and the lead-specification rule (WP-01c, D125): a Complete or Signed verification shows its stored
 /// results when opened and is listed for review with the new result beside them (wrong passes first, never saved); a
 /// Draft recalculates and says so only when the rule changed a result.
 /// </summary>

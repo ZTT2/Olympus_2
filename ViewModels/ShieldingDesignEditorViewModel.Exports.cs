@@ -191,7 +191,7 @@ public partial class ShieldingDesignEditorViewModel
         SyncBarriersFromFloorplan();
         _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
 
-        // Approved since it was opened (D125): refused before the floorplan files, which are rewritten in place, are touched.
+        // Approved since it was opened (D127): refused before the floorplan files, which are rewritten in place, are touched.
         if (_design.DesignID is { } storedId)
         {
             string? storedStatus = null;

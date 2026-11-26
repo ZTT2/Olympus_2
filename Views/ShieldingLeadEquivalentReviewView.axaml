@@ -12,7 +12,7 @@
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <!-- The lead-equivalent review list (a viewer: Close only). Barriers first, possibly under-shielded at the top; then
          the designs Recalculate can correct (drafts only); then the verifications whose snapshot is a lead equivalent the correction changes;
-         then the Complete and Signed verifications with a lead specification on a non-lead barrier (D123), wrong passes first, read-only;
+         then the Complete and Signed verifications with a lead specification on a non-lead barrier (D125), wrong passes first, read-only;
          then the Approved NM designs and Complete or Signed check-source verifications using a nuclide the radionuclide data file now changes (A14-22), read-only. -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>

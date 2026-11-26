@@ -3,7 +3,7 @@ using Olympus_2.Services;
 namespace Olympus_2.Tests.Services;
 
 /// <summary>
-/// The thickness-text rule (A15-02, D124): a unit must be followed by a non-letter or by "pb" / "lead"; lead equivalence
+/// The thickness-text rule (A15-02, D126): a unit must be followed by a non-letter or by "pb" / "lead"; lead equivalence
 /// comes only from that group; trailing text holding another number is rejected; a letter after the number that starts
 /// no unit makes the text unreadable, never a bare number in mm.
 /// </summary>

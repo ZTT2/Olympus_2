@@ -16,6 +16,8 @@ using Olympus_2.ViewModels;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views;
 using Olympus_2.Views.Simulation;
+using Olympus.Simulation.Physics.Ct;
+using ShadUI;
 using static Olympus_2.Tests.Simulation.SimulationDefinitionManagerTests;
 using Window = Avalonia.Controls.Window;
 
@@ -255,5 +257,19 @@ public class SimulationPageTests
             }
             finally { GlobalConfig.currentUser = null; }
         }
+    }
+
+    /// <summary>Regression: Reconstruct… on the study screen threw "Custom dialog with ReconstructViewModel is not registered"
+    /// because the page's dialog host never registered <see cref="ReconstructView"/>.</summary>
+    [AvaloniaFact]
+    public void Page_dialog_host_registers_the_Reconstruct_dialog()
+    {
+        using var page = As(() => new SimulationViewModel());
+        var settings = new ReconstructionSettings
+        {
+            Method = ReconstructionMethod.Fbp, Kernel = "Standard", Matrix = 512, FieldOfViewMm = 250, SliceThicknessMm = 5, SliceIncrementMm = 5,
+        };
+        var error = Record.Exception(() => page.Dialog.CreateDialog(new ReconstructViewModel(settings, settings)));
+        Assert.Null(error);
     }
 }

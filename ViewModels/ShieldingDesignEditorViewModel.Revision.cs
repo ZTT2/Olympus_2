@@ -6,7 +6,7 @@ using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The lock on an Approved design (WP-03e, architecture.md D125): a stored Approved design opens read-only, Edit is
+/// The lock on an Approved design (WP-03e, architecture.md D127): a stored Approved design opens read-only, Edit is
 /// unavailable, and New Revision copies it to a Draft that the Shielding page opens in its place.
 /// </summary>
 public partial class ShieldingDesignEditorViewModel

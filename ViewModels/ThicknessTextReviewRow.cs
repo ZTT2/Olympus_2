@@ -4,7 +4,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// A saved thickness text the rule of D124 reads differently (A15-02): a design barrier's field, or a Complete or Signed
+/// A saved thickness text the rule of D126 reads differently (A15-02): a design barrier's field, or a Complete or Signed
 /// verification barrier's specification, with what it was read as and what it reads as now. Read-only; a verification's
 /// stored result is not re-evaluated.
 /// </summary>

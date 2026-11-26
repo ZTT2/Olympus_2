@@ -15,7 +15,7 @@ public partial class ShieldingViewModel
 {
     /// <summary>
     /// How many barriers the lead-equivalent review list holds (0 hides the banner): design barriers plus the barriers of
-    /// Complete and Signed verifications with a lead specification on a non-lead barrier (D123), plus the designs and
+    /// Complete and Signed verifications with a lead specification on a non-lead barrier (D125), plus the designs and
     /// verifications listed under "Radionuclide data file now read" (A14-22), plus the fields listed under "Thickness text
     /// re-read" (A15-02); scanned on page load and reload.
     /// </summary>

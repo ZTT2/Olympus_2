@@ -102,7 +102,7 @@
                             Command="{Binding CancelCommand}">
                         <TextBlock Text="{Binding CancelButtonText}" />
                     </Button>
-                    <!-- View mode; an approved design is locked and offers New Revision instead (D125) -->
+                    <!-- View mode; an approved design is locked and offers New Revision instead (D127) -->
                     <Button Classes="Primary"
                             IsVisible="{Binding ShowEditButton}"
                             Command="{Binding SwitchToEditCommand}">

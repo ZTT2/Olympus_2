@@ -44,14 +44,14 @@ public class ViewerSidePanelViewTests
         => view.SidePanel.GetVisualDescendants().OfType<TabControl>().Single();
 
     [AvaloniaFact]
-    public void The_side_panel_has_its_four_tabs_with_the_series_list_in_the_first_and_nothing_left_of_the_panes()
+    public void The_side_panel_has_its_five_tabs_with_the_series_list_in_the_first_and_nothing_left_of_the_panes()
     {
         using var vm = new DicomViewerViewModel();
         var (window, view) = Show(vm);
         try
         {
             var headers = SideTabs(view).Items.OfType<TabItem>().Select(i => i.Header?.ToString()).ToArray();
-            Assert.Equal(new[] { "Series", "Measurements", "Header", "Profile" }, headers);
+            Assert.Equal(new[] { "Series", "Measurements", "Header", "Profile", "QA" }, headers);
 
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "SeriesList");
             Assert.NotNull(list.FindAncestorOfType<ViewerSeriesTab>());
@@ -91,7 +91,7 @@ public class ViewerSidePanelViewTests
             var strip = tabs.GetVisualDescendants().OfType<ScrollViewer>().First(sv => sv.GetVisualDescendants().OfType<TabItem>().Any());
             Assert.True(strip.Extent.Width <= strip.Viewport.Width + 0.5, $"extent {strip.Extent.Width} > viewport {strip.Viewport.Width}");
 
-            var header = tabs.Items.OfType<TabItem>().Last();               // the right-most tab (Profile)
+            var header = tabs.Items.OfType<TabItem>().Last();               // the right-most tab (QA, the Phantom analysis)
             var expand = panel.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Expand the panel");
             var headerRight = header.TranslatePoint(new Point(header.Bounds.Width, 0), panel)!.Value.X;
             var expandLeft = expand.TranslatePoint(new Point(0, 0), panel)!.Value.X;

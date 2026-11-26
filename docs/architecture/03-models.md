@@ -741,13 +741,13 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `GetDesign` | `designId` (int?) | `ShieldingDesign?` | One design with its barriers ordered by id. |
 | `AddDesign` | `design` | int - new id | Edit check; inserts design and barriers (`InsertDesign`) in one transaction; audits "Created" with design label and unit. |
 | `InsertDesign` | `connection`, `transaction`, `design` | void | Sets created (if null) and modified UTC dates, inserts the design row and its barriers inside the caller's transaction and sets the new IDs; no audit row (private; `AddDesign`, `NewRevision`). |
-| `UpdateDesign` | `design` | void | No-op for a null id; edit check; refuses a design whose stored status is Approved inside the transaction (`InvalidOperationException` `ApprovedLockMessage`, D125); reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
+| `UpdateDesign` | `design` | void | No-op for a null id; edit check; refuses a design whose stored status is Approved inside the transaction (`InvalidOperationException` `ApprovedLockMessage`, D127); reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
 | `DesignEntity` (const) | - | string | "ShieldingDesign". |
 | `DesignLabel` | `name`, `revision` | string | "Name Rev n" for audit text. |
 | `UnitLabelOrBlank` | `transaction`, `unitId` | string? | Unit label for audit text. |
 | `DeleteDesign(int?)` | `designId` | void | Edit check; deletes one design in a transaction and then runs the queued file clean-up. |
 | `DeleteDesignsForUnit` | `transaction`, `unitId`, `afterCommit` | void | Deletes every design of the unit (internal). |
-| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D125) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
+| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D127) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
 | `WriteBarriers` | `connection`, `transaction`, `design` | void | Inserts each barrier (19 columns) and sets its id. |
 | `AddDesignParameters` | `command`, `d` | void | Binds all design parameters; dates as UTC "o" text; NmHourlyCheck as 0/1. |
 | `ReadDesign` | `reader` | `ShieldingDesign` | Maps a design row by column name. |
@@ -768,7 +768,7 @@ Recalculate (WP-01a): stores the A14-21 correction of a draft design's lead equi
 
 `Models/ShieldingManager.Revisions.cs` · 177 lines
 
-The lock on an Approved design (WP-03e, D125): the stored status Approved refuses `UpdateDesign`; New revision copies the design to a Draft; Return to Draft is the administrator's way back.
+The lock on an Approved design (WP-03e, D127): the stored status Approved refuses `UpdateDesign`; New revision copies the design to a Draft; Return to Draft is the administrator's way back.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1905,7 +1905,7 @@ Data model and unit/constant helpers for a shielding verification (a survey of a
 | `ReadingUnits.ToMicroGray` | `reading`, `unit` | double? | Inverse conversion; null for counts or unknown. |
 | `ActivityUnits` | - | - | Constants µCi, mCi, MBq, GBq, `All`, `MegaBecquerelPerMilliCurie` (37). |
 | `ActivityUnits.ToMegaBecquerel` | `activity` (double?), `unit` | double? | Converts to MBq; null for a null activity or unknown unit. |
-| `ShieldingVerification` (class) | - | - | State properties: Id, DesignId, UnitId, Date, Surveyor, SurveyTime, Method, Status, Result, ResultReason, Notes; check-source snapshot (SourceInstrumentId/Name/Nuclide/Activity/ActivityUnit/ReferenceDate/ReferenceTime/CalibrationDue); meter snapshot (MeterInstrumentId/Name/SerialNumber/CalibrationDue/MaxReading); ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent (20), PassFraction (0.9); X-ray beam (XrayKvp, XrayMas, XrayFiltration); Version, SignedBy, SignedCredentials, SignedDate, AmendmentReason (audit only), CreatedDate, ModifiedDate, FloorplanSnapshot (JSON, see `VerificationFloorplanSnapshot`; null before D125); child lists Barriers, Points, InspectionItems, Voids, Photos. |
+| `ShieldingVerification` (class) | - | - | State properties: Id, DesignId, UnitId, Date, Surveyor, SurveyTime, Method, Status, Result, ResultReason, Notes; check-source snapshot (SourceInstrumentId/Name/Nuclide/Activity/ActivityUnit/ReferenceDate/ReferenceTime/CalibrationDue); meter snapshot (MeterInstrumentId/Name/SerialNumber/CalibrationDue/MaxReading); ReadingUnit, DetectionMode, Background, ReferenceTolerancePercent (20), PassFraction (0.9); X-ray beam (XrayKvp, XrayMas, XrayFiltration); Version, SignedBy, SignedCredentials, SignedDate, AmendmentReason (audit only), CreatedDate, ModifiedDate, FloorplanSnapshot (JSON, see `VerificationFloorplanSnapshot`; null before D127); child lists Barriers, Points, InspectionItems, Voids, Photos. |
 | `ShieldingVerification` derived properties | - | - | `SurveyMoment` (Date + SurveyTime via `ReferenceTimes.Combine`), `SourceReferenceMoment`, `IsCheckSource`, `IsXRay`, `IsSigned` (SignedDate not null), `IsLocked` (same), `IsComplete` (status Complete or Signed), `SourceActivityMBq`, `DateDisplay` (short date, current culture), `VersionDisplay` ("v2" when Version > 1). |
 | `ShieldingVerification.UseCheckSource` | `source` (TestInstrument?) | void | Copies id, label, nuclide, activity, unit, reference date/time and calibration due onto the verification (null clears). |
 | `ShieldingVerification.UseMeter` | `meter` (TestInstrument?) | void | Copies id, name, serial, calibration due; copies MaxReading only when the meter's reading unit is unset or equals the verification's unit. |
@@ -1947,7 +1947,7 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Entity` | - | const string | Audit entity name. |
-| `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, FloorplanSnapshot (D125), barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
+| `CreateTables` | - | void | Creates all six tables, adds columns (SourceCalibrationDue, SourceReferenceTime, SurveyTime, FloorplanSnapshot (D127), barrier section columns from `BarrierSectionColumns`, PointKey) when missing, creates indexes, and tries `VerificationPhotoStore.CleanStaleStaging(7 days, StagedPhotoFiles())`, logging IO/permission errors. |
 | `BarrierSectionColumns` (internal) | - | array of (Column, Type) | The Phase 8 nullable barrier columns. |
 | `Columns`, `BarrierColumns`, `InspectionColumns`, `VoidColumns`, `PhotoColumns`, `PointColumns` (private consts) | - | string | Column lists matching the readers below. |
 | `Read`, `ReadBarrier`, `ReadInspection`, `ReadVoid`, `ReadPhoto`, `ReadPoint` (private) | `r` (SqliteDataReader) | entity | Row mappers with defaults (e.g. unit µSv/h, rate mode, tolerance 20, pass fraction 0.9). A point with a NULL `PointKey` gets the deterministic key `legacy-<row id>` (`LegacyPointKey`), the same on every read; nothing is written. A void without a key gets a new random key (`VoidKey` is NOT NULL, so this does not occur). |
@@ -1994,7 +1994,7 @@ Constant sets and small entities for the Phase 8 verification sections (inspecti
 
 `Models/Shielding/VerificationFloorplanSnapshot.cs` · 58 lines
 
-The floor plan a verification was surveyed on (D125), stored as JSON in `ShieldingVerifications.FloorplanSnapshot`: the design's `FloorplanData` (the plan JSON as stored, file paths included) and `FloorplanImagePath`.
+The floor plan a verification was surveyed on (D127), stored as JSON in `ShieldingVerifications.FloorplanSnapshot`: the design's `FloorplanData` (the plan JSON as stored, file paths included) and `FloorplanImagePath`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

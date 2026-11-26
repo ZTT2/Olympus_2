@@ -7,7 +7,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Approved designs on the Shielding page (WP-03e, architecture.md D125): New Revision in the editor opens the new draft
+/// Approved designs on the Shielding page (WP-03e, architecture.md D127): New Revision in the editor opens the new draft
 /// in its place, and an administrator takes an approved design back to Draft from the design's "…" menu, with a reason.
 /// </summary>
 public partial class ShieldingViewModel

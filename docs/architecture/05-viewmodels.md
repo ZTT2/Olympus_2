@@ -304,7 +304,7 @@ One editable barrier row of the shielding design editor (typed by hand or genera
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `BarrierRowViewModel` (class) | - | - | ObservableObject row. |
-| `HasLeadSpecificationHint` / `SpecifiedThicknessTip` | - | bool / string | The specification a verification takes (specified, else existing) reads as mm Pb on a non-lead barrier (`LeadSpecification.Applies`, D123); the specified box's tooltip then adds `LeadSpecification.Hint`. Raised on Material, Thickness and SpecifiedThickness changes. |
+| `HasLeadSpecificationHint` / `SpecifiedThicknessTip` | - | bool / string | The specification a verification takes (specified, else existing) reads as mm Pb on a non-lead barrier (`LeadSpecification.Applies`, D125); the specified box's tooltip then adds `LeadSpecification.Hint`. Raised on Material, Thickness and SpecifiedThickness changes. |
 | `HidesRadiographicInputs` / `ShowMethodCellText` / `ShowCalculatedRequired` / `MethodCellText` | - | bool / string | Derived UI flags: CT, NM or outside method hides radiographic inputs; method text is "TG-108 sources", "CT scatter (DLP)" or empty; Required cell is calculated unless outside design. |
 | `ShowPreshielding` / `ShowSecondaryKerma` / `UsesUseFactor` | - | bool | Primary-only (preshielding, use factor) or secondary-only (K_sec) inputs shown when the method is radiographic. |
 | `SecondaryKermaEditable` / `PreshieldingEditable` / `SpecEditable` | - | bool | Editable unless `IsSpecReadOnly` (and primary/secondary as appropriate). |
@@ -552,7 +552,7 @@ Types for the Dashboard worklist: kinds, actions, shell destination, tiles, rows
 
 `ViewModels/DesignReturnToDraftViewModel.cs` · 57 lines
 
-The Return to Draft dialog (`DesignReturnToDraftView`, D125): an administrator gives the reason for taking an approved shielding design back to Draft.
+The Return to Draft dialog (`DesignReturnToDraftView`, D127): an administrator gives the reason for taking an approved shielding design back to Draft.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1164,7 +1164,7 @@ Interface for a page that can hold unsaved work (implemented by `ShieldingViewMo
 
 `ViewModels/LeadSpecificationReviewRow.cs` · 28 lines
 
-One row of the lead-equivalent review dialog's "Lead specification on a non-lead barrier" section (D123): a Complete or Signed verification's barrier with its stored and new result. Read-only.
+One row of the lead-equivalent review dialog's "Lead specification on a non-lead barrier" section (D125): a Complete or Signed verification's barrier with its stored and new result. Read-only.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1851,7 +1851,7 @@ Partial of the shielding design editor: exports (floorplan PNG, PDF report), the
 | `CurrentDesignSnapshot` (internal) | - | ShieldingDesign | Syncs barriers from the floorplan when editable, then builds a new `ShieldingDesign` from every field (name default "Untitled design", parsed numbers, method inputs, barrier models) without touching the stored copy. |
 | `ImportFloorplanImage` (command, async) | `anchor` | Task | Picks an image through `ImageService`, forgets any PDF drawing, sets it as the underlay and refreshes the preview. |
 | `RemoveFloorplanImage` (command) | - | void | Removes the underlay and stored image and refreshes the preview. |
-| `Save` (command) | - | void | Validates (`Validate`), copies all fields into the design, syncs and copies the barriers, refuses with `ShieldingManager.ApprovedLockMessage` when the stored design is Approved (D125, before any file is written), writes the floorplan files (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign`; on success refreshes the header line, marks saved and closes with saved = true. |
+| `Save` (command) | - | void | Validates (`Validate`), copies all fields into the design, syncs and copies the barriers, refuses with `ShieldingManager.ApprovedLockMessage` when the stored design is Approved (D127, before any file is written), writes the floorplan files (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign`; on success refreshes the header line, marks saved and closes with saved = true. |
 | `Cancel` (command) | - | void | `RequestClose()` (asks first when there are unsaved changes). |
 
 ### ShieldingDesignEditorViewModel.FloorplanSync.cs
@@ -1874,7 +1874,7 @@ Partial of the shielding design editor: keeps the barrier table in step with the
 
 `ViewModels/ShieldingDesignEditorViewModel.LeadSpecification.cs` · 20 lines
 
-Partial of the design editor: the hint under the barrier table for a lead specification on a non-lead barrier (D123).
+Partial of the design editor: the hint under the barrier table for a lead specification on a non-lead barrier (D125).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1906,7 +1906,7 @@ Partial of the shielding design editor: the editor as a page of the Shielding pa
 
 `ViewModels/ShieldingDesignEditorViewModel.Revision.cs` · 46 lines
 
-Partial of the shielding design editor: the lock on an Approved design (D125).
+Partial of the shielding design editor: the lock on an Approved design (D127).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1921,7 +1921,7 @@ Partial of the shielding design editor: the lock on an Approved design (D125).
 
 `ViewModels/ShieldingDesignEditorViewModel.State.cs` · 312 lines
 
-One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/CAD selection state, display strings and option lists. The constructor builds the draft `ShieldingDesign` (new or loaded), the `FloorplanModel`, `MethodInputs`, `DrawingImport`, loads barrier rows (with `_suppressSync` set), loads the underlay and stored images, creates the `FloorplanChangeTracker`, then rebuilds zone choices, syncs barriers from the drawing, recalculates, refreshes the preview and calls `MarkSaved()`. A stored Approved design sets `IsLocked`, opens in View mode even when Edit was asked, and shows `ShieldingManager.ApprovedLockMessage` as the info message (D125). Used by `ShieldingViewModel` when a design is opened. Nothing is persisted here.
+One partial of `ShieldingDesignEditorViewModel`: the constructor, the floorplan/CAD selection state, display strings and option lists. The constructor builds the draft `ShieldingDesign` (new or loaded), the `FloorplanModel`, `MethodInputs`, `DrawingImport`, loads barrier rows (with `_suppressSync` set), loads the underlay and stored images, creates the `FloorplanChangeTracker`, then rebuilds zone choices, syncs barriers from the drawing, recalculates, refreshes the preview and calls `MarkSaved()`. A stored Approved design sets `IsLocked`, opens in View mode even when Edit was asked, and shows `ShieldingManager.ApprovedLockMessage` as the info message (D127). Used by `ShieldingViewModel` when a design is opened. Nothing is persisted here.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1983,7 +1983,7 @@ The lead-equivalent review list dialog (a viewer, Close only), opened from the S
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingLeadEquivalentReviewViewModel` (ctor) | `dialog` (DialogManager), `recalculated` (Action?) | - | Loads the list; `recalculated` runs after a Recalculate that changed something (the page refreshes). |
-| State properties | - | - | `Barriers`, `Designs`, `Verifications`, `LeadSpecifications` (row collections; read-only, D123), `RadionuclideData`, `ThicknessTexts` (read-only, "Thickness text re-read", D124), `HasBarriers`, `HasDesigns`, `HasVerifications`, `HasLeadSpecifications`, `HasRadionuclideData`, `HasThicknessTexts`, `ShowEmpty`, `Message` (footer). |
+| State properties | - | - | `Barriers`, `Designs`, `Verifications`, `LeadSpecifications` (row collections; read-only, D125), `RadionuclideData`, `ThicknessTexts` (read-only, "Thickness text re-read", D126), `HasBarriers`, `HasDesigns`, `HasVerifications`, `HasLeadSpecifications`, `HasRadionuclideData`, `HasThicknessTexts`, `ShowEmpty`, `Message` (footer). |
 | `NotDraftReason` (static) | `status` (string?) | string | "<Status> designs change only through the normal edit". |
 | `Read` / `Apply` (private) | - / snapshot | - | `LeadEquivalentReview.ScanAllDesigns`, `ScanVerifications`, `LeadSpecificationReview.ScanVerifications`, `RadionuclideDataReview.Scan`, `ThicknessTextReview.Scan` and the designs they name; then the row lists. |
 | `Recalculate` (command) | `row` (LeadEquivalentReviewDesignRow?) | void | Drafts only: `Attempt`s `ShieldingManager.RecalculateLeadEquivalents`; failure shows the message; success reports "n barriers recalculated in <design>", calls back and reloads. |
@@ -2034,7 +2034,7 @@ Partial of the verification editor: the live recalculation pipeline. Any edit go
 |---|---|---|---|
 | `Changed` | `setup` (bool) - true when a Setup field changed | void | Skips while `_loading`; marks `IsDirty`; `Recalculate()`; when `setup`, `UpdatePlanner()`. |
 | `ApplySetup` | - | void | Copies Setup fields (date, surveyor, method, reading unit, detection mode, background, tolerance, pass percent as fraction, X-ray kVp/mAs/filtration, notes) onto `_v` (unreadable tolerance/pass values leave the old value; blank tolerance = 0); renumbers all points across barriers (SortOrder, BarrierKey, display Number) into a new `_v.Points`; collects inspection items and voids from the barrier sections into `_v.InspectionItems`/`_v.Voids`. |
-| `Recalculate(evaluate)` (private) | `evaluate` (bool) | void | `false` (a Complete or Signed verification as opened, D123): no `Evaluate`; points show `StoredEvaluation` and the void test `StoredVoidTest`. Otherwise as `Recalculate()`; `EvaluatePoint`, `EvaluateVoidTest` and the planner get `DesignEnergy.For(_design, barrier)`. |
+| `Recalculate(evaluate)` (private) | `evaluate` (bool) | void | `false` (a Complete or Signed verification as opened, D125): no `Evaluate`; points show `StoredEvaluation` and the void test `StoredVoidTest`. Otherwise as `Recalculate()`; `EvaluatePoint`, `EvaluateVoidTest` and the planner get `DesignEnergy.For(_design, barrier)`. |
 | `Recalculate` (public) | - | void | `Recalculate(evaluate: true)`. Skips while loading. `ApplySetup`, `Evaluate(_v, _design)`, energy text (`EnergyFor`); per point `EvaluatePoint` plus an expected open reading when distances exist, `point.Show`; per barrier `EvaluateVoidTest` (planner distances or defaults) and `VoidTest.Show`, `barrier.Refresh()`; then `OverallResult/Reason/State` and rebuilds `Markers` (points with coordinates plus voids on the floorplan). |
 | `UpdateInstrumentTexts` | - | void | Builds `CheckSourceText` (name, nuclide, activity, decayed activity on the verification date), `MeterText` (name, S/N, calibration due, max reading) and `InstrumentWarning` for expired meter calibration or check-source certificate. |
 | `UpdatePlanner` | - | void | Skips while loading. Clears `PlannerRows` and plan texts; for check-source methods, applies setup, builds `PlannerSettings` and, per barrier, `SurveyPlanner.Plan`, adds a `PlannerRow` (with `StrongEnough` candidates from `_inventory`) and sets `barrier.PlanText`; sets `PlannerMessage` for missing source or count-mode response. |
@@ -2048,7 +2048,7 @@ Main partial: the verification editor view model (a dialog opened from the Shiel
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ShieldingVerificationEditorViewModel` (ctor) | `pageDialog` (DialogManager), `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `existing` (ShieldingVerification?) | - | Creates the nested dialog host (registers instrument editor and sign dialogs), display strings, access flag, floorplan model and underlay from the design, tube-output text, NM flag; uses `existing` or creates a new verification from the design's barriers (surveyor = current user); creates the section context (staging session guid); subscribes a weak theme-change handler; `LoadInventory()` then `Load(_v)`. |
-| `Floorplan`, `UnderlayImage`, `FloorplanIsSnapshot`, `ShowFloorplanFor` (private) | observable / `v` | FloorplanModel, Bitmap?, bool | The plan drawn: the verification's floorplan snapshot when it is Complete or Signed (`DrawnFor`), else the design's current plan (D125); set at the start of every `Load`, so completing switches the drawing; unchanged snapshots don't redraw. |
+| `Floorplan`, `UnderlayImage`, `FloorplanIsSnapshot`, `ShowFloorplanFor` (private) | observable / `v` | FloorplanModel, Bitmap?, bool | The plan drawn: the verification's floorplan snapshot when it is Complete or Signed (`DrawnFor`), else the design's current plan (D127); set at the start of every `Load`, so completing switches the drawing; unchanged snapshots don't redraw. |
 | `VerificationPrimaryStage` | - | - | enum: None, SaveDraft, Complete, Sign, SaveAmendment (which footer action is emphasised). |
 | `PrimaryStage` | get | VerificationPrimaryStage | Amending -> SaveAmendment; `CanSign` -> Sign; not completable -> None; unsaved -> SaveDraft; else Complete. |
 | Access/state flags | get | bool | `IsSigned`, `IsEditable` (access and (unsigned or amending)), `IsReadOnly`, `CanSaveDraft`, `CanComplete`, `CanSign` (saved, status Complete, not dirty), `CanAmend`, `IsSaveDraftPrimary`, `IsCompletePrimary`, `IsSignPrimary`, `HasValidationMessage`, `HasInfoMessage`, `HasSelectedBarrier`, `CanAddPoint`, `CanRemovePoint`, `CanAddVoid`, `HasFloorplan`. |
@@ -2132,7 +2132,7 @@ Partial of the verification editor: check-source add/edit dialogs and the add/re
 
 `ViewModels/ShieldingVerificationEditorViewModel.StoredResults.cs` · 83 lines
 
-Partial of the verification editor: saved results on opening (WP-01c, D123). `Load` shows a Complete or Signed verification's stored results (never re-evaluated by a later rule; the first edit re-evaluates as usual) and recalculates a Draft, setting `InfoMessage` to the notice when the lead-specification rule changed a stored result.
+Partial of the verification editor: saved results on opening (WP-01c, D125). `Load` shows a Complete or Signed verification's stored results (never re-evaluated by a later rule; the first edit re-evaluates as usual) and recalculates a Draft, setting `InfoMessage` to the notice when the lead-specification rule changed a stored result.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2166,7 +2166,7 @@ Row view models of the verification editor plus the number helper `VerificationT
 | Point state properties | - | - | `Number`, `Label`, distance/reading/background/count-time texts, `Notes`; live results `ExpectedOpenText`, `TransmissionText`, `InferredText`, `SpecifiedText`, `Result`, `ResultReason`, `WarningsText`, `State`. |
 | `VerificationBarrierViewModel` (class) | ctor: `barrier` (ShieldingVerificationBarrier), `onFloorplan` (bool), `context` (VerificationSectionContext?) | - | Builds the inspection and void-test section view models (detached context when none given) and loads the notes. |
 | `VerificationBarrierViewModel` properties | get | various | `Barrier`, `Context`, `Points`, `Inspection`, `VoidTest`, `IsReadOnly`, `SectionsText`, `IsOnFloorplan`, `Label`, `Key`, `KindText`, `SpecificationText` (specified thickness, material, design required Pb), `PointCountText`, `HasPlan`, `ResultBrush`; observable `Result`, `ResultReason`, `State`, `PlanText`, `Notes`. |
-| `HasLeadSpecificationHint` / `LeadSpecificationHint` | get | bool / string | `LeadSpecification.Applies(Barrier)` and `LeadSpecification.Hint`: the Hint line under the selected barrier's specification on the Measurements tab (D123). |
+| `HasLeadSpecificationHint` / `LeadSpecificationHint` | get | bool / string | `LeadSpecification.Applies(Barrier)` and `LeadSpecification.Hint`: the Hint line under the selected barrier's specification on the Measurements tab (D125). |
 | `OnNotesChanged`, `OnStateChanged`, `OnPlanTextChanged` | `value` | void | Write trimmed notes to the model and notify the context unless loading; raise `ResultBrush` / `HasPlan`. |
 | `VerificationBarrierViewModel.Refresh` | - | void | Copies the barrier result/reason, derives the marker state (readings, inspection or void test done), refreshes the inspection and raises point count / sections text. |
 | `RefreshThemeBrushes`, `RefreshAccess` | - | void | Propagate theme/access refresh to points, inspection and void test. |
@@ -2293,7 +2293,7 @@ The Shielding page's lead-equivalent review: the banner count (scanned on page l
 
 `ViewModels/ShieldingViewModel.Revisions.cs` · 81 lines
 
-Partial of the Shielding page: approved designs (D125).
+Partial of the Shielding page: approved designs (D127).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2767,7 +2767,7 @@ The previous test of the testing dialog (moved out of `TestSessionEditorViewMode
 
 `ViewModels/ThicknessTextReviewRow.cs` · 27 lines
 
-One row of the lead-equivalent review dialog's "Thickness text re-read" section (A15-02, D124): a design barrier's field, or a Complete or Signed verification barrier's Specified, with what it was read as and what it reads as now. Read-only.
+One row of the lead-equivalent review dialog's "Thickness text re-read" section (A15-02, D126): a design barrier's field, or a Complete or Signed verification barrier's Specified, with what it was read as and what it reads as now. Read-only.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

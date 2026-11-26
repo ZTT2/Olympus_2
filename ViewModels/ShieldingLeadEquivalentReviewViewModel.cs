@@ -43,13 +43,13 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
     /// <summary>The verifications whose snapshot is a value the correction changes, beside the corrected value.</summary>
     public BulkObservableCollection<LeadEquivalentVerificationRow> Verifications { get; } = new();
 
-    /// <summary>Complete and Signed verifications the lead-specification rule concerns (D123), wrong passes first. Read-only.</summary>
+    /// <summary>Complete and Signed verifications the lead-specification rule concerns (D125), wrong passes first. Read-only.</summary>
     public BulkObservableCollection<LeadSpecificationReviewRow> LeadSpecifications { get; } = new();
 
     /// <summary>Approved NM designs and Complete or Signed check-source verifications using a nuclide the radionuclide data file now changes (A14-22). Read-only.</summary>
     public BulkObservableCollection<RadionuclideDataReviewRow> RadionuclideData { get; } = new();
 
-    /// <summary>Saved thickness text the rule of D124 reads differently ("Thickness text re-read", A15-02). Read-only.</summary>
+    /// <summary>Saved thickness text the rule of D126 reads differently ("Thickness text re-read", A15-02). Read-only.</summary>
     public BulkObservableCollection<ThicknessTextReviewRow> ThicknessTexts { get; } = new();
 
     public bool HasBarriers => Barriers.Count > 0;

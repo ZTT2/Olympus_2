@@ -3165,7 +3165,7 @@ Work-state rules for service calls and report deliveries, the schema/sync catalo
 
 `Tests/Olympus_2.Tests/Integration/ShieldingDesignDeleteLockTests.cs` · 90 lines
 
-Deleting and approved or archived designs (D125).
+Deleting and approved or archived designs (D127).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -3178,7 +3178,7 @@ Deleting and approved or archived designs (D125).
 
 `Tests/Olympus_2.Tests/Integration/ShieldingDesignLockTests.cs` · 280 lines
 
-The lock on an Approved shielding design (WP-03e, D125) in a real database.
+The lock on an Approved shielding design (WP-03e, D127) in a real database.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -3216,7 +3216,7 @@ The audit of a saved verification (finding A04-17): changed header and child val
 
 `Tests/Olympus_2.Tests/Integration/ShieldingVerificationFloorplanSnapshotTests.cs` · 234 lines
 
-The floorplan snapshot of a shielding verification (WP-03e, D125).
+The floorplan snapshot of a shielding verification (WP-03e, D127).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -3254,7 +3254,7 @@ Storage of verification sections (inspection, void tests, voids, photos), photo-
 
 `Tests/Olympus_2.Tests/Integration/ShieldingVerificationSnapshotFilesTests.cs` · 173 lines
 
-The floorplan snapshot owns its images (D125).
+The floorplan snapshot owns its images (D127).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -9513,7 +9513,7 @@ Covers `ShieldingDesignEditorViewModel` (radiographic design editor): defaults, 
 | `Symbols_can_be_armed_rotated_mirrored_duplicated_arranged_and_deleted` | Floorplan symbol commands (door) | Insert tool armed with kind Door and hint; rotate, mirror, duplicate, arrange and delete change the symbol list accordingly |
 | `Selecting_a_text_box_lets_its_height_follow_the_text` | Text box on the floorplan | `AutoFit` false then true after the command; `IsTextSelected` |
 | `Floorplan_content_flag_tracks_the_drawing` | Empty then drawn plan | `HasFloorplanContent` false then true |
-| `View_mode_locks_everything` | View mode on an existing In Review design (an approved one is locked, D125) | `IsReadOnly`; name "Existing", revision "4", kVp "90 kVp", tube output "0.0523" loaded; editing commands refused |
+| `View_mode_locks_everything` | View mode on an existing In Review design (an approved one is locked, D127) | `IsReadOnly`; name "Existing", revision "4", kVp "90 kVp", tube output "0.0523" loaded; editing commands refused |
 | `Saving_requires_a_name_and_valid_numbers` | Save with no name, bad patients and tube output | Validation messages: name required, "Patients", "Tube output" |
 | `A_saved_design_with_drawn_barriers_reopens_for_editing_and_viewing` | Real DB: drawn design saved, reopened in edit and view modes | 2 linked barriers; "North" thickness "1 mm"; view mode read-only |
 | `Saving_writes_the_design_its_barriers_and_floorplan_to_the_database` | Real DB save | Name "Saved from editor", beam kVp 100, one barrier, floorplan stored |
@@ -9522,7 +9522,7 @@ Covers `ShieldingDesignEditorViewModel` (radiographic design editor): defaults, 
 
 `Tests/Olympus_2.Tests/ViewModels/ShieldingDesignLockEditorTests.cs` · 132 lines
 
-The design editor and the Shielding page with an approved (locked) design (WP-03e, D125).
+The design editor and the Shielding page with an approved (locked) design (WP-03e, D127).
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
@@ -10705,7 +10705,7 @@ Covers `ShieldingView`/`ShieldingViewModel` page behaviour: site picker lifecycl
 | `The_units_table_shows_each_units_due_state_as_a_status_chip` | `TestSchedule.Evaluate` for the unit | One StatusBadge chip with the state text and `UnitStatusClass`; mapping Overdue/NeverTested Fail, DueSoon Warning, UpToDate Pass |
 | `Opening_a_design_shows_the_editor_in_the_page_and_Back_returns_with_the_same_selection` | Physicist, `ViewDesignCommand`, Back button | Editor VM in View mode shown in the page, panes hidden, no DialogHeader, floorplan tab and canvas visible, title "Rad room"; Back clears the editor and restores panes and selection |
 | `Saving_in_the_page_editor_returns_with_the_saved_design_selected` | Edit, change notes, Save; then New design, name, Cancel, Discard | Saved design selected with notes updated; discarding a new design leaves one design row |
-| `Every_action_the_page_had_is_still_bound_and_the_design_menu_follows_the_menu_standard` | Picker then band; open design More menu and a row menu | Menu headers "Edit design", "View report", "Export PDF…", "Archive design…", "Return to Draft…" (D125), "Delete design…" with icons, separator, Destructive last, all enabled; 15 named commands bound; Open Design is Primary; no icon-only New Design/Verification buttons |
+| `Every_action_the_page_had_is_still_bound_and_the_design_menu_follows_the_menu_standard` | Picker then band; open design More menu and a row menu | Menu headers "Edit design", "View report", "Export PDF…", "Archive design…", "Return to Draft…" (D127), "Delete design…" with icons, separator, Destructive last, all enabled; 15 named commands bound; Open Design is Primary; no icon-only New Design/Verification buttons |
 
 ### SiteEditorFieldOrderTests.cs
 

@@ -391,7 +391,7 @@ Third part of `DemoDataService`: builds three drawn demonstration shielding desi
 
 `Services/DesignEnergy.cs` · 100 lines
 
-The design energy of a verification barrier (WP-01c, D123): the energy data its shielding design was calculated with, at which a lead-equivalent specification of a non-lead barrier holds. Also the `VerificationEnergy.FromFits` factory (a partial of the class in `ShieldingVerificationCalculator.cs`). Used by the verification calculator, the survey planner, the void threshold and the verification editor.
+The design energy of a verification barrier (WP-01c, D125): the energy data its shielding design was calculated with, at which a lead-equivalent specification of a non-lead barrier holds. Also the `VerificationEnergy.FromFits` factory (a partial of the class in `ShieldingVerificationCalculator.cs`). Used by the verification calculator, the survey planner, the void threshold and the verification editor.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -533,7 +533,7 @@ Reviews saved lead equivalents for the A14-21 correction (WP-01a): a non-lead pr
 
 `Services/LeadSpecification.cs` · 114 lines
 
-The lead-specification rule (WP-01c, M07-1/M07-2; D123): "2 mm Pb" on a non-lead barrier is a requirement at the design energy. The one shared conversion used by the point evaluation, "Meets required", the survey planner and the void threshold. Declares `SpecifiedShielding`, `WallEquivalent` and the static `LeadSpecification`.
+The lead-specification rule (WP-01c, M07-1/M07-2; D125): "2 mm Pb" on a non-lead barrier is a requirement at the design energy. The one shared conversion used by the point evaluation, "Meets required", the survey planner and the void threshold. Declares `SpecifiedShielding`, `WallEquivalent` and the static `LeadSpecification`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -551,7 +551,7 @@ The lead-specification rule (WP-01c, M07-1/M07-2; D123): "2 mm Pb" on a non-lead
 
 `Services/LeadSpecificationReview.cs` · 102 lines
 
-The review of saved verifications for the lead-specification rule (D123), shown in the lead-equivalent review dialog and counted in the Shielding page's banner. Every Complete or Signed verification with a non-lead barrier whose specification reads as mm Pb and that has measured points is evaluated again on a deep copy in memory; nothing is written.
+The review of saved verifications for the lead-specification rule (D125), shown in the lead-equivalent review dialog and counted in the Shielding page's banner. Every Complete or Signed verification with a non-lead barrier whose specification reads as mm Pb and that has measured points is evaluated again on a deep copy in memory; nothing is written.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -567,7 +567,7 @@ The review of saved verifications for the lead-specification rule (D123), shown 
 
 `Services/LegacyThicknessParser.cs` · 59 lines
 
-The thickness-text reader as it was before D124 (A15-02), internal and never used to calculate; kept so `ThicknessTextReview` can find saved text the rule reads differently. Pinned by `ThicknessTextRuleTests` to its old output.
+The thickness-text reader as it was before D126 (A15-02), internal and never used to calculate; kept so `ThicknessTextReview` can find saved text the rule reads differently. Pinned by `ThicknessTextRuleTests` to its old output.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -869,7 +869,7 @@ Constants and the core NCRP 147 barrier calculation for radiographic shielding. 
 | `BarrierResult` (record) | RequiredThickness, RequiredLeadEquivalent, Transmission, UnshieldedKerma (double?), PreshieldingUsed (double), Problem (string?), Detail (string), Warning (string?) | - | Outcome; `Ok` is Problem is null. Shared by the radiographic, CT, NM and outside-design paths. |
 | `ArcherCalculator.Transmission` | `x`, `alpha`, `beta`, `gamma` (double) | double | B(x) = [(1+b/a) e^(a g x) - b/a]^(-1/g). |
 | `ArcherCalculator.Thickness` | `b`, `alpha`, `beta`, `gamma` (double) | double | Inverse Archer equation in mm; 0 for b >= 1. |
-| `ArcherCalculator.CustomLeadCredit` (internal delegate), `LegacyCustomLeadCredit`, `EqualTransmissionCustomLeadCredit`, `CurrentCustomLeadCredit` | `customMm`, material fit, lead fit | double (mm Pb) | How the lead-equivalent line credits Custom preshielding (typed in mm of the barrier material). Legacy: the typed mm as mm of lead (before A14-21). In force: the lead thickness of equal transmission by the call's own fits (D122). |
+| `ArcherCalculator.CustomLeadCredit` (internal delegate), `LegacyCustomLeadCredit`, `EqualTransmissionCustomLeadCredit`, `CurrentCustomLeadCredit` | `customMm`, material fit, lead fit | double (mm Pb) | How the lead-equivalent line credits Custom preshielding (typed in mm of the barrier material). Legacy: the typed mm as mm of lead (before A14-21). In force: the lead thickness of equal transmission by the call's own fits (D124). |
 | `ArcherCalculator.UseCustomLeadCredit` (internal) | `rule` | IDisposable | Substitutes the rule for the current async flow (AsyncLocal) until disposed: the legacy comparison of `LeadEquivalentReview` and tests. |
 | `ArcherCalculator.CalculateLegacy` (internal) | `i` (BarrierInputs) | BarrierResult | `Calculate` under the legacy rule. |
 | `Fit` (private record struct) | Alpha, Beta, Gamma, Source | - | Chosen fit. |
@@ -964,8 +964,8 @@ Builds the shielding verification report PDF (QuestPDF, Letter landscape) from s
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `VerificationReportPhoto` (record) | `Caption` (string), `Image` (byte[]?) | - | A photo caption and its PNG bytes |
-| `ShieldingVerificationReportData` (record) | `Site`, `Unit`, `Design`, `Verification`, `FloorplanImage` (byte[]?), `Photos` | - | Detached inputs; `Letterhead` init property (default `ReportLetterhead.None`); `Floorplan` (the `VerificationFloorplanSnapshot` drawn) and `FloorplanIsSnapshot` (false: drawn from today's design) init properties (D125) |
-| `ShieldingVerificationReportService.CreateData` | `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `verification` | ShieldingVerificationReportData | Takes the floorplan snapshot of a Complete or Signed verification (`DrawnFor`), else the design as it is now (D125); parses its floorplan JSON, loads the underlay, makes markers for points (Pass/Fail/Warning/Pending by result) and voids having coordinates, renders the floorplan PNG (falls back to the imported floorplan image), loads each photo (ordered by SortOrder) and builds its caption from owner kind, barrier, owner label/inspection item name and caption; loads the letterhead |
+| `ShieldingVerificationReportData` (record) | `Site`, `Unit`, `Design`, `Verification`, `FloorplanImage` (byte[]?), `Photos` | - | Detached inputs; `Letterhead` init property (default `ReportLetterhead.None`); `Floorplan` (the `VerificationFloorplanSnapshot` drawn) and `FloorplanIsSnapshot` (false: drawn from today's design) init properties (D127) |
+| `ShieldingVerificationReportService.CreateData` | `site` (Sites), `unit` (Units), `design` (ShieldingDesign), `verification` | ShieldingVerificationReportData | Takes the floorplan snapshot of a Complete or Signed verification (`DrawnFor`), else the design as it is now (D127); parses its floorplan JSON, loads the underlay, makes markers for points (Pass/Fail/Warning/Pending by result) and voids having coordinates, renders the floorplan PNG (falls back to the imported floorplan image), loads each photo (ordered by SortOrder) and builds its caption from owner kind, barrier, owner label/inspection item name and caption; loads the letterhead |
 | `CreateData` photo lambda | `p` (photo) | VerificationReportPhoto | Loads the image via `VerificationPhotoStore.Resolve`, resolves barrier/owner names, joins non-empty parts with " · "; the image is converted to PNG |
 | `ShieldingVerificationReportService.Text` (private) | `value` (object?) | string | Em dash for null/blank; doubles as "0.#####"; DateTime as "g"; otherwise ToString |
 | `ShieldingVerificationReportService.GeneratePdf` | `data` | byte[] | Generates into a memory stream |
@@ -1112,14 +1112,14 @@ Since 2.10.0 `Overlay` also adds the Style's material tokens for each themed var
 
 `Services/ThicknessParser.cs` · 218 lines
 
-Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb", "1/16 in", "1 1/2\"") into millimetres and a lead-equivalent flag by the rule of D124, and computes the additional shielding needed. A source-generated regex does the matching. Used by the shielding calculators, the barrier rows and the verification calculator.
+Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb", "1/16 in", "1 1/2\"") into millimetres and a lead-equivalent flag by the rule of D126, and computes the additional shielding needed. A source-generated regex does the matching. Used by the shielding calculators, the barrier rows and the verification calculator.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ThicknessParser` (static partial class) | - | - | Parser |
 | `NumberPattern` / `UnitPattern` / `FootMark` / `LeadGroup` / `LeadStart` / `LeadWord` (private) | - | Regex | Generated, ASCII digits only: the number; a unit word or inch mark; a foot mark; the lead group (Pb/lead with eq/equivalent forms, bare or bracketed); pb/lead letters that aren't the group; later in the text any word starting with pb, or lead as a word of its own |
 | `ThicknessParser.TryParse` | `text` (string?), `millimetres` (out double), `isLeadEquivalent` (out bool) | bool | The four-argument overload without the reason |
-| `ThicknessParser.TryParse` | `text`, `millimetres` (out), `isLeadEquivalent` (out), `problem` (out string?) | bool | D124; never throws. False with the reason for blank or no number, a thousands comma (`UnreadableNumber`), a letter or mark after the number that is no unit, a foot mark, pb/lead letters after the unit that aren't the lead group, a pb/lead word later in the text (`UnreadableUnit`), a bare number followed by anything but the lead group, trailing text holding another number (`MoreThanOneNumber`), zero denominator, "1 5" or a non-finite number (`NotAThickness`); converts to mm (cm x10, m x1000, inch x25.4; default mm); lead flag only from the lead group after the unit |
+| `ThicknessParser.TryParse` | `text`, `millimetres` (out), `isLeadEquivalent` (out), `problem` (out string?) | bool | D126; never throws. False with the reason for blank or no number, a thousands comma (`UnreadableNumber`), a letter or mark after the number that is no unit, a foot mark, pb/lead letters after the unit that aren't the lead group, a pb/lead word later in the text (`UnreadableUnit`), a bare number followed by anything but the lead group, trailing text holding another number (`MoreThanOneNumber`), zero denominator, "1 5" or a non-finite number (`NotAThickness`); converts to mm (cm x10, m x1000, inch x25.4; default mm); lead flag only from the lead group after the unit |
 | `ThicknessParser.UnreadableUnit` / `UnreadableNumber` / `MoreThanOneNumber` / `NotAThickness` | `text` | string | "can't read the unit in '<text>'" / "can't read the number in '<text>'" / "more than one number in '<text>'" / "no thickness in '<text>'" |
 | `ThicknessParser.Additional` (readonly record struct) | `Millimetres` (double), `InLead` (bool) | - | Extra shielding needed; mm and whether it is mm Pb |
 | `ThicknessParser.AdditionalNeeded` | `existing` (string?), `required` (double?), `requiredLead` (double?), `material` (string?) | Additional? | Null with no requirement or unreadable text; blank existing = none; a Pb-equivalent existing value on a non-lead material is compared with the required lead; otherwise max(0, required - have) |
@@ -1129,7 +1129,7 @@ Parses the free-text "Existing"/specified barrier thickness ("1.5", "0.8 mm Pb",
 
 `Services/ThicknessTextReview.cs` · 175 lines
 
-"Thickness text re-read" (A15-02, D124): saved thickness text whose reading by `ThicknessParser` differs from `LegacyThicknessParser`'s, computed from the text as it is now, never stored. Read-only; drafts are not listed.
+"Thickness text re-read" (A15-02, D126): saved thickness text whose reading by `ThicknessParser` differs from `LegacyThicknessParser`'s, computed from the text as it is now, never stored. Read-only; drafts are not listed.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1202,7 +1202,7 @@ A static event hub for notices that must outlive the page that raised them; the 
 
 `Services/VerificationFloorplanFiles.cs` · 99 lines
 
-The image files of a verification's floorplan snapshot (D125), copied into `Assets/Shielding/Verifications/<id>/floorplan-<n>/` (inside the photo folder: backups carry them, deleting the verification removes them, photo clean-up never looks into subfolders).
+The image files of a verification's floorplan snapshot (D127), copied into `Assets/Shielding/Verifications/<id>/floorplan-<n>/` (inside the photo folder: backups carry them, deleting the verification removes them, photo clean-up never looks into subfolders).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

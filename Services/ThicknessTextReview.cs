@@ -15,7 +15,7 @@ public readonly record struct ThicknessValue(double Millimetres, bool IsLeadEqui
         Millimetres.ToString("0.##", CultureInfo.CurrentCulture) + (IsLeadEquivalent ? " mm Pb" : " mm");
 }
 
-/// <summary>How the thickness-text rule (D124) changed the reading of one saved text.</summary>
+/// <summary>How the thickness-text rule (D126) changed the reading of one saved text.</summary>
 public enum ThicknessTextChange
 {
     /// <summary>Read as a number before, unreadable now.</summary>
@@ -51,7 +51,7 @@ public sealed record ThicknessTextReviewEntry(
 }
 
 /// <summary>
-/// "Thickness text re-read" (A15-02, D124): saved thickness text whose reading by <see cref="ThicknessParser"/> differs
+/// "Thickness text re-read" (A15-02, D126): saved thickness text whose reading by <see cref="ThicknessParser"/> differs
 /// from <see cref="LegacyThicknessParser"/>'s, for the text as it is now (computed, never stored). Design barriers of
 /// designs that are not drafts (Existing, Specified, Required (designer)) and verification barriers' Specified of
 /// Complete or Signed verifications; a draft just uses the rule. Read-only: nothing is recalculated, re-evaluated or

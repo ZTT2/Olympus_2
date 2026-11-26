@@ -305,7 +305,7 @@ public class ClientReportViewerTests
         UnitReportManager.AddReport(second, TempFile(".docx"));
         var copy = GlobalConfig.ResolveAssetPath(second.FilePath)!;
         Assert.True(File.Exists(copy));
-        ShieldingManager.ReturnToDraft(designId, "Test: unit removed");   // a unit with an approved design can't be deleted (D125)
+        ShieldingManager.ReturnToDraft(designId, "Test: unit removed");   // a unit with an approved design can't be deleted (D127)
         EquipmentManager.DeleteUnit(unit.id);
         Assert.Empty(UnitReportManager.GetReports(unit.id));
         Assert.False(File.Exists(copy));

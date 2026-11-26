@@ -20,7 +20,7 @@ public sealed record ShieldingVerificationReportData(Sites Site, Units Unit, Shi
 {
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
 
-    /// <summary>The plan and image path the drawing was made from: the verification's snapshot, or today's design (D125).</summary>
+    /// <summary>The plan and image path the drawing was made from: the verification's snapshot, or today's design (D127).</summary>
     public VerificationFloorplanSnapshot Floorplan { get; init; } = new(null, null);
 
     /// <summary>True when <see cref="Floorplan"/> is the stored snapshot; false prints <see cref="ShieldingVerificationReportService.TodaysDesignNote"/>.</summary>
@@ -30,7 +30,7 @@ public sealed record ShieldingVerificationReportData(Sites Site, Units Unit, Shi
 /// <summary>Reports recorded verification values without recalculating or changing the saved record.</summary>
 public static class ShieldingVerificationReportService
 {
-    /// <summary>Printed under the drawing of a Draft verification, or one saved before the surveyed plan was stored with it (D125).</summary>
+    /// <summary>Printed under the drawing of a Draft verification, or one saved before the surveyed plan was stored with it (D127).</summary>
     public const string TodaysDesignNote = "Plan as of today's design: the plan is stored with the verification once it is completed.";
     public static ShieldingVerificationReportData CreateData(Sites site, Units unit, ShieldingDesign design,
         ShieldingVerification verification)

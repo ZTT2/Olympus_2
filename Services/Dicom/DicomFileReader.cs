@@ -255,6 +255,7 @@ public static class DicomFileReader
         ("CTDIvol", DicomTag.CTDIvol),
         ("Kernel", DicomTag.ConvolutionKernel),
         ("Slice thickness", DicomTag.SliceThickness),
+        ("Gantry tilt", DicomTag.GantryDetectorTilt),
         ("Pitch", DicomTag.SpiralPitchFactor),
         ("FOV", DicomTag.ReconstructionDiameter),
         ("TR", DicomTag.RepetitionTime),

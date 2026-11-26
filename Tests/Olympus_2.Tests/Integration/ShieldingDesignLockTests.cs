@@ -6,7 +6,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// An Approved shielding design is locked (WP-03e, decision N2, architecture.md D125): saving it is refused, New revision
+/// An Approved shielding design is locked (WP-03e, decision N2, architecture.md D127): saving it is refused, New revision
 /// copies it to a Draft with the next revision number, and only an administrator with a reason takes it back to Draft.
 /// </summary>
 public class ShieldingDesignLockTests

@@ -52,7 +52,7 @@ public partial class BarrierRowViewModel : ObservableObject
 
     /// <summary>
     /// The specification a verification will take (specified, else existing) reads as mm Pb on a non-lead barrier: a
-    /// requirement at the design energy, not lead lining (D123).
+    /// requirement at the design energy, not lead lining (D125).
     /// </summary>
     public bool HasLeadSpecificationHint =>
         LeadSpecification.Applies(Material, string.IsNullOrWhiteSpace(SpecifiedThickness) ? Thickness : SpecifiedThickness);

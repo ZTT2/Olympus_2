@@ -1,0 +1,212 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pa="clr-namespace:Olympus_2.ViewModels.PhantomAnalysis"
+             xmlns:sim="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:qa="clr-namespace:Olympus.PhantomQa;assembly=Olympus.PhantomQa"
+             xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="480"
+             x:DataType="pa:PhantomAnalysisViewModel"
+             x:Class="Olympus_2.Views.PhantomAnalysisPanel">
+
+    <!-- Phantom analysis (ADD-015): the phantom found in the active pane's series, its modules (each with "use the slice on screen"),
+         the criteria table, protocol family and ROI sizes, one-click windows, then the results grouped by test, each with its
+         Pass/Fail chip, the criteria limit and the change from the unit's baseline. Rows read by eye (the CT wire count) are
+         confirmed below the results. Selecting a row shows its slice, selects its ROI and applies its window. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource PanelPadding}">
+            <StackPanel Classes="EmptyState" IsVisible="{Binding HasEmptyText}">
+                <LucideIcon Kind="Crosshair" />
+                <TextBlock Text="Phantom analysis" />
+                <TextBlock Text="{Binding EmptyText}" />
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasAnalyzer}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AnalyzerName}" />
+                    <Button x:Name="AnalyseButton" Grid.Column="1" Classes="Outline" Command="{Binding AnalyseCommand}"
+                            ToolTip.Tip="Find the phantom and measure it again">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RotateCw" />
+                            <TextBlock Text="Analyse again" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Status and Cancel while working; a failure with Retry -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsWorking}">
+                    <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Analysing the phantom" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding StatusText}" />
+                        <Button x:Name="CancelAnalysisButton" Classes="Outline" Command="{Binding CancelCommand}" ToolTip.Tip="Stop the analysis">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CircleStop" />
+                                <TextBlock Text="Cancel" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+                <Border x:Name="PhantomAnalysisError" Classes="Callout Warning" IsVisible="{Binding HasError}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ErrorText}" />
+                        <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding RetryCommand}" ToolTip.Tip="Run the analysis again">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="RotateCw" />
+                                <TextBlock Text="Retry" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Modules: where each was found, and "use the slice on screen" -->
+                <TextBlock Classes="FormLabel" Text="Modules" />
+                <ItemsControl x:Name="StationList" ItemsSource="{Binding Stations}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pa:StationRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,4">
+                                <Button Classes="Outline" Content="{Binding Label}" ToolTip.Tip="{Binding UseTip}" Command="{Binding UseThisSliceCommand}"
+                                        AutomationProperties.Name="{Binding UseTip}" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StateText}" />
+                                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Show this module's slice" IsVisible="{Binding HasSlice}"
+                                        Command="{Binding GoToCommand}" AutomationProperties.Name="Show this module's slice">
+                                    <LucideIcon Kind="Eye" />
+                                </Button>
+                                <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Let the analysis find this module again"
+                                        IsVisible="{Binding IsPinned}" Command="{Binding ClearPinCommand}" AutomationProperties.Name="Clear your choice">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FitText}" />
+
+                <ComboBox x:Name="CriteriaTableBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Criteria table"
+                          AutomationProperties.Name="Criteria table" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="criteria:CriteriaTable">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox x:Name="ProtocolFamilyBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol family"
+                          AutomationProperties.Name="Protocol family" ItemsSource="{Binding Families}" SelectedItem="{Binding SelectedFamily}" />
+                <ComboBox x:Name="RoiSizesBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="ROI sizes"
+                          AutomationProperties.Name="ROI sizes" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="qa:QaRoiPreset">
+                            <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="FormLabel" Text="Window" />
+                <ItemsControl x:Name="PhantomWindowList" ItemsSource="{Binding Windows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="qa:QaWindow">
+                            <Button Classes="Outline" Content="{Binding Text}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} window (width / level)'}"
+                                    Command="{Binding $parent[UserControl].((pa:PhantomAnalysisViewModel)DataContext).ApplyWindowPresetCommand}"
+                                    CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                    <Button x:Name="PhantomExportCsvButton" Classes="Outline" Command="{Binding ExportCsvCommand}"
+                            ToolTip.Tip="Saves every result, module and ROI as a CSV file">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileDown" />
+                            <TextBlock Text="Export CSV…" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="KeepRoisButton" Classes="Outline" Command="{Binding KeepRoisCommand}"
+                            ToolTip.Tip="Keep the analysis ROIs as measurements of this series">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pin" />
+                            <TextBlock Text="Keep ROIs" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+
+                <Rectangle Classes="HDivider" />
+                <TextBlock x:Name="PhantomCriteriaText" Classes="Body" TextWrapping="Wrap" Text="{Binding CriteriaText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BaselineStatusText}" />
+
+                <ListBox x:Name="PhantomResultList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="Phantom analysis results">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pa:PhantomAnalysisLine">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Group}" IsVisible="{Binding StartsGroup}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
+                                    <Border Grid.Column="1" Classes="StatusBadge" IsVisible="{Binding HasVerdict}"
+                                            Classes.Neutral="{Binding Verdict.IsNeutral}" Classes.Pass="{Binding Verdict.IsPass}"
+                                            Classes.Warning="{Binding Verdict.IsWarning}" Classes.Fail="{Binding Verdict.IsFail}"
+                                            Classes.Info="{Binding Verdict.IsInfo}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="{Binding Verdict.Icon}" />
+                                            <TextBlock Text="{Binding Verdict.Label}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto">
+                                    <TextBlock Classes="Hint" Text="Measured" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding MeasuredText}" />
+                                    <TextBlock Grid.Row="1" Classes="Hint" Text="Baseline" IsVisible="{Binding HasBaseline}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding BaselineText}"
+                                               IsVisible="{Binding HasBaseline}" />
+                                </Grid>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Read by eye: the app's suggestion, confirmed (or corrected) by the user before it is judged -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasManualRows}">
+                    <TextBlock Classes="FormLabel" Text="Confirm by eye" />
+                    <ItemsControl x:Name="ManualList" ItemsSource="{Binding ManualRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pa:ManualRow">
+                                <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,4">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="0" Maximum="100" Increment="{Binding Increment}" FormatString="{Binding FormatString}"
+                                                   AutomationProperties.Name="{Binding Label}" />
+                                    <Button Grid.Column="2" Classes="Outline" Command="{Binding ConfirmCommand}" ToolTip.Tip="Use this value for the result">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Check" />
+                                            <TextBlock Text="Confirm" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Expander Header="Baseline tolerances" IsExpanded="False" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="For the tests with no ACR limit, judged against the unit's baseline for the same scan setting. Remembered for your account." />
+                        <Grid ColumnDefinitions="*,120" ColumnSpacing="{DynamicResource SpaceSm}" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Body" VerticalAlignment="Center" Text="Noise SD within ± (%)" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding NoiseTolerancePercent}" Minimum="1" Maximum="100" Increment="5" FormatString="0"
+                                           AutomationProperties.Name="Noise tolerance, percent" />
+                            <TextBlock Grid.Row="1" Classes="Body" VerticalAlignment="Center" Text="Resolution down by at most (lp/cm)" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ResolutionToleranceLpPerCm}" Minimum="0" Maximum="5" Increment="1"
+                                           FormatString="0" AutomationProperties.Name="Resolution tolerance, line pairs per centimetre" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

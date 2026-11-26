@@ -104,7 +104,7 @@ public static partial class ShieldingVerificationManager
         foreach (var column in new[] { "SourceReferenceTime", "SurveyTime" }) // decay to the hour: "HH:mm", null = not recorded
             if (!Db.HasColumn(connection, "ShieldingVerifications", column))
                 Db.Execute(connection, $"ALTER TABLE ShieldingVerifications ADD COLUMN {column} TEXT");
-        // WP-03e (D125): the floor plan the verification was surveyed on; null in older rows.
+        // WP-03e (D127): the floor plan the verification was surveyed on; null in older rows.
         if (!Db.HasColumn(connection, "ShieldingVerifications", "FloorplanSnapshot"))
             Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN FloorplanSnapshot TEXT");
 
@@ -360,7 +360,7 @@ public static partial class ShieldingVerificationManager
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
 
-        // The floor plan it was surveyed on (D125): an amendment keeps the signed one; an unsigned save takes a new one once
+        // The floor plan it was surveyed on (D127): an amendment keeps the signed one; an unsigned save takes a new one once
         // the row has its ID (below), with its own copies of the images.
         var amending = stored is { IsSigned: true };
         v.FloorplanSnapshot = stored?.FloorplanSnapshot;
@@ -672,7 +672,7 @@ public static partial class ShieldingVerificationManager
 
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        // A verification saved before snapshots existed stores the design's plan now, before it is locked (D125).
+        // A verification saved before snapshots existed stores the design's plan now, before it is locked (D127).
         using var copies = new VerificationFloorplanFiles.PendingCopies();   // removed again unless the sign commits
         var snapshot = v.FloorplanSnapshot ?? VerificationFloorplanSnapshot.Take(transaction, v.DesignId, id, copies).ToJson();
         Db.Execute(transaction, """

@@ -144,7 +144,7 @@ public static class LeadEquivalentReview
             note = CorrectedNote(date, entry.Stored);
         }
 
-        // A15-02 (D124): saved thickness text the rule reads differently says so.
+        // A15-02 (D126): saved thickness text the rule reads differently says so.
         if (ThicknessTextReview.NoteFor(design, barrier, date) is { } reRead)
             note = note is null ? reRead : note + Environment.NewLine + reRead;
         return new LeadEquivalentDisplay(copy, note);

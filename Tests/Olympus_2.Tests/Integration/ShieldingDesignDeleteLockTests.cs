@@ -6,7 +6,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// An Approved or Archived design can't be deleted, alone or with its unit (D125); demonstration data removal still
+/// An Approved or Archived design can't be deleted, alone or with its unit (D127); demonstration data removal still
 /// removes its own approved designs.
 /// </summary>
 public class ShieldingDesignDeleteLockTests

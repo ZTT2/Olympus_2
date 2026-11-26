@@ -5,7 +5,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.Services;
 
-/// <summary>"Thickness text re-read" (A15-02, D124): saved text whose old and new readings differ, computed, never stored.</summary>
+/// <summary>"Thickness text re-read" (A15-02, D126): saved text whose old and new readings differ, computed, never stored.</summary>
 public class ThicknessTextReviewTests
 {
     private static readonly DateTime Today = new(2026, 11, 25);

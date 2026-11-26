@@ -353,7 +353,7 @@ Code-behind for DashboardView. Subscribes to `DashboardViewModel.OpenRequested` 
 
 `Views/DesignReturnToDraftView.axaml` · 46 lines
 
-Small modal dialog (DataContext `DesignReturnToDraftViewModel`, D125) in which an administrator takes an approved shielding design back to Draft. The primary action is the footer's (as in `ImageSeriesDetailsView`'s amendment reason): Ctrl+S runs `ReturnToDraftCommand`, Esc runs `CancelCommand`; Enter in the multi-line reason box adds a line.
+Small modal dialog (DataContext `DesignReturnToDraftViewModel`, D127) in which an administrator takes an approved shielding design back to Draft. The primary action is the footer's (as in `ImageSeriesDetailsView`'s amendment reason): Ctrl+S runs `ReturnToDraftCommand`, Esc runs `CancelCommand`; Enter in the multi-line reason box adds a line.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -1381,7 +1381,7 @@ The full-page shielding design editor (DataContext `ShieldingDesignEditorViewMod
 | `BackButton`, `CancelButton` | `CancelCommand`, `CancelButtonText` | Leave the editor (asks if unsaved) |
 | `EditorTitle`, `EditorStatusChip` | `HeaderTitle`, `Status`, `IsStatusApproved` | Design name and status |
 | Export PDF button | `GenerateReportCommand`, `IsExporting` | Save a PDF shielding report |
-| Edit / New Revision / Save buttons (`NewRevisionButton`, `SaveButton`) | `ShowEditButton`, `SwitchToEditCommand`, `IsLocked`, `NewRevisionCommand`, `IsEditable`, `SaveCommand`, `PrimaryButtonText` | The one primary action per mode; an approved (locked) design shows New Revision instead of Edit (D125) |
+| Edit / New Revision / Save buttons (`NewRevisionButton`, `SaveButton`) | `ShowEditButton`, `SwitchToEditCommand`, `IsLocked`, `NewRevisionCommand`, `IsEditable`, `SaveCommand`, `PrimaryButtonText` | The one primary action per mode; an approved (locked) design shows New Revision instead of Edit (D127) |
 | `EditorMessages`, `ValidationText` | `HasValidationMessage`, `ValidationMessage`, `HasInfoMessage`, `InfoMessage` | Errors and export confirmation |
 | `EditorTabs` | `SelectedTabIndex` | Floorplan and Details tabs |
 | `FloorplanToolbar`, `DrawGroup`, `InsertGroup`, `ViewGroup` | `SetToolCommand` (parameters Select, Wall, Door, Window, Zone, SetScale, Source, Pan), `IsSelectTool` etc., `InsertSymbolCommand`, `InsertImageCommand`, `ShowDistances`, `ToolHint` | CAD tools and view options |
@@ -1512,7 +1512,7 @@ The Shielding page (DataContext `ShieldingViewModel`). It has three mutually exc
 | `ShieldingSiteBand` | `ShowSitePickerCommand`, `SitePhoto`, `SiteImageExists`, `SiteList`, `SwitcherSite`, `SiteFactsTip`, `SiteAddress`, `ContactText`, `ParentFacility`, `ContactPhone`, `DesignGoals.Hint`, `DesignGoalsTitle`, `DesignGoalsLine` | Site header with switcher and design goals |
 | Units pane, `UnitGrid` | `SiteUnitCountText`, `ShieldedModalitiesOnly`, `SourceUnit`, `ShowEmptyUnits`, `EmptyUnitsText` | Units of the site |
 | Designs pane, `DesignGrid` | `NewDesignCommand`, `EditDesignCommand`, `DeleteDesignCommand`, `ViewDesignCommand`, `SiteDesignCountText`, `UnitSelected`, `SourceDesign`, `ShowEmptyDesigns` | Designs of the unit |
-| Summary header, `DesignMoreButton` | `DesignSelected`, `DesignName`, `DesignStatus`, `DesignIsApproved`, `DesignRevisionText`, `ViewDesignCommand`, `EditDesignCommand`, `ViewDesignReportCommand`, `GenerateReportCommand`, `CanArchiveDesign`, `ArchiveDesignCommand`, `CanReturnDesignToDraft`, `ReturnDesignToDraftCommand`, `DeleteDesignCommand` | Selected design actions; "Archive design…" shows with an approved design, "Return to Draft…" for an administrator with an approved or archived design (D125) |
+| Summary header, `DesignMoreButton` | `DesignSelected`, `DesignName`, `DesignStatus`, `DesignIsApproved`, `DesignRevisionText`, `ViewDesignCommand`, `EditDesignCommand`, `ViewDesignReportCommand`, `GenerateReportCommand`, `CanArchiveDesign`, `ArchiveDesignCommand`, `CanReturnDesignToDraft`, `ReturnDesignToDraftCommand`, `DeleteDesignCommand` | Selected design actions; "Archive design…" shows with an approved design, "Return to Draft…" for an administrator with an approved or archived design (D127) |
 | `DesignSummaryScroller`, `FloorplanPreview` | `HasDesignFloorplan`, `DesignFloorplan` | Floor plan image or empty box |
 | `VerificationRows` | `VerificationList`, `SelectedVerification`, `HasVerifications`, `OpenVerificationCommand`, `NewVerificationCommand`, `DeleteVerificationCommand`, `ViewVerificationReportCommand`, `GenerateVerificationReportCommand`; row `VerificationListRow` (`DateText`, `MethodText`, `StatusText`, `StatusIsFinal`, `Verification.IsSigned`), `ShieldingViewModel.VerificationResultChip` converter | Verifications of the design |
 | Details / Barriers / Notes | `DesignType`, `DesignDesigner`, `DesignWorkloadDistribution`, `DesignWorkload`, `DesignModified`, `DesignBarriers` (`LeadEquivalentDisplay`: the barrier copy's display fields and its `Note`), `HasDesignBarriers`, `DesignNotes` | Read-only design summary |

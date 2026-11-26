@@ -1,0 +1,149 @@
+using System.Globalization;
+using Olympus.Simulation.Criteria;
+
+namespace Olympus.PhantomQa;
+
+/// <summary>
+/// One decoded image of a series, in modality units (HU on CT, signal on MR): the pixel values row by row, the grid, Image Position
+/// (Patient) of the first pixel centre, Image Orientation (Patient) (row then column direction cosines) and its index in the viewer.
+/// </summary>
+public sealed record QaSlice(float[] Values, int Rows, int Columns, double RowSpacingMm, double ColumnSpacingMm, double[] PositionMm,
+    double[] Orientation, int ViewerIndex);
+
+/// <summary>
+/// A series handed to an analyzer: its modality, value unit, slices (in viewer order) and the header values an analyzer may need
+/// (<see cref="QaAttributes"/>).
+/// </summary>
+public sealed record QaSeries(string Modality, string Unit, IReadOnlyList<QaSlice> Slices, IReadOnlyDictionary<string, string> Attributes)
+{
+    /// <summary>A header value as a number (invariant culture), or null.</summary>
+    public double? Number(string key) =>
+        Attributes.TryGetValue(key, out var s) && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+}
+
+/// <summary>Keys of <see cref="QaSeries.Attributes"/>.</summary>
+public static class QaAttributes
+{
+    public const string SliceThicknessMm = "SliceThickness";
+    public const string BodyPart = "BodyPartExamined";
+    public const string Kernel = "ConvolutionKernel";
+    public const string SeriesDescription = "SeriesDescription";
+    public const string GantryTiltDeg = "GantryDetectorTilt";
+    public const string EchoTimeMs = "EchoTime";
+    public const string MagneticFieldStrengthT = "MagneticFieldStrength";
+}
+
+/// <summary>
+/// What an analyzer measures: its input series by role (a CT ACR analysis has one, "axial"; the ACR MRI analysis will take the
+/// sagittal localizer and the ACR T1 and T2 series).
+/// </summary>
+public sealed record PhantomAnalysisInputs(IReadOnlyDictionary<string, QaSeries> Series)
+{
+    /// <summary>One series in its role.</summary>
+    public static PhantomAnalysisInputs Of(string role, QaSeries series) => new(new Dictionary<string, QaSeries> { [role] = series });
+}
+
+/// <summary>An input role of an analyzer: its id ("axial") and what the user is told it needs.</summary>
+public sealed record InputRole(string Id, string Label);
+
+/// <summary>A named slice position of a phantom (CT "Module 1"; MRI "Slice 7"): the unit of the "use this slice" buttons.</summary>
+public sealed record StationInfo(string Id, string Label);
+
+/// <summary>How a station's slice was chosen.</summary>
+public enum StationState
+{
+    /// <summary>Recognised in the images.</summary>
+    Found,
+    /// <summary>Placed from the phantom's geometry (e.g. the 40 mm module spacing) and the stations that were found.</summary>
+    Placed,
+    /// <summary>Chosen by the user ("use this slice").</summary>
+    Pinned,
+    /// <summary>No slice of the series lies at the station.</summary>
+    Missing,
+}
+
+/// <summary>One station of a fit: its slice (viewer index) and z, the phantom centre in that slice, how it was chosen and a note.</summary>
+public sealed record StationFit(string Station, string Label, int? ViewerIndex, double? ZMm, double? CentreXMm, double? CentreYMm,
+    StationState State, string? Note = null);
+
+/// <summary>Where the phantom lies in the series: per station, its rotation about z, whether it lies reversed (end over end), and notes.</summary>
+public sealed record PhantomFit(IReadOnlyList<StationFit> Stations, double RotationDeg, bool Reversed, IReadOnlyList<string> Notes);
+
+/// <summary>A display window of a test, in the series' units.</summary>
+public sealed record QaWindow(string Name, double Width, double Level)
+{
+    /// <summary>"400 / 0".</summary>
+    public string Text => string.Create(CultureInfo.CurrentCulture, $"{Width:0} / {Level:0}");
+}
+
+/// <summary>A circular ROI in the patient frame (mm), on its station's slice; an ellipse when <paramref name="RadiusYMm"/> is set (x and y semi-axes).</summary>
+public sealed record QaRoi(string Id, string Label, string Station, double ZMm, double XMm, double YMm, double RadiusMm, double? RadiusYMm = null);
+
+/// <summary>
+/// One measured result: its criteria test key, group, label and unit; the measured value; the expected value where one is known (the
+/// simulated phantom's true value; none on a real scan); the value judged against the criteria; a detail line; why it could not be
+/// measured; the ROI it selects and the window it applies. A <see cref="Manual"/> metric is read by eye (e.g. the CT wire count): its
+/// measured value is the app's suggestion, judged only once the user confirms or enters the value.
+/// </summary>
+public sealed record QaMetric(string Test, string Group, string Label, string Unit, double? Measured, double? Expected, double? Judged,
+    string Detail, string? Missing, string? RoiId, QaWindow Window, bool Manual = false);
+
+/// <summary>An ROI size choice of an analyzer.</summary>
+public sealed record QaRoiPreset(string Id, string Label, string Tip);
+
+/// <summary>The user's choices for one analysis: the ROI sizes and the stations pinned to a slice (station id → viewer index).</summary>
+public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictionary<string, int> Pins)
+{
+    public static PhantomAnalysisSettings For(string roiPresetId) => new(roiPresetId, new Dictionary<string, int>());
+}
+
+/// <summary>An analysis: the fit, the ROIs and the results; <see cref="Windows"/> replaces the analyzer's windows when the image sets them (MRI signal has no fixed scale).</summary>
+public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> Rois, IReadOnlyList<QaMetric> Metrics)
+{
+    public IReadOnlyList<QaWindow> Windows { get; init; } = [];
+}
+
+/// <summary>Thrown when an analyzer cannot measure the inputs; the message is for the user.</summary>
+public sealed class PhantomAnalysisException(string message) : Exception(message);
+
+/// <summary>
+/// A phantom analysis (glossary: Phantom analysis): finds one QA phantom in its input series and measures it. One per phantom
+/// ("acr-ct-464"; later the ACR MRI phantoms and the water CT phantom).
+/// </summary>
+public interface IPhantomAnalyzer
+{
+    string Id { get; }
+    string Name { get; }
+    /// <summary>The DICOM modality the analyzer reads ("CT", "MR").</summary>
+    string Modality { get; }
+    IReadOnlyList<InputRole> Inputs { get; }
+    IReadOnlyList<StationInfo> Stations { get; }
+    IReadOnlyList<QaRoiPreset> RoiPresets { get; }
+    IReadOnlyList<QaWindow> Windows { get; }
+
+    /// <summary>The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength).</summary>
+    IReadOnlyList<ProtocolFamily> Families { get; }
+
+    /// <summary>The family a series most likely belongs to (from its description, body part or field strength).</summary>
+    ProtocolFamily GuessFamily(QaSeries series);
+
+    /// <summary>An optional input of <paramref name="role"/> the analysis can use (e.g. the MRI localizer); the viewer finds it in the same study.</summary>
+    bool Wants(string role) => Inputs.Skip(1).Any(r => r.Id == role);
+
+    /// <summary>Null when <paramref name="series"/> can be the analyzer's first input; otherwise why not, for the user.</summary>
+    string? CanAnalyse(QaSeries series);
+
+    /// <summary>Finds the phantom (honouring the pinned stations) and measures it.</summary>
+    /// <exception cref="PhantomAnalysisException">The inputs cannot be measured (the message says why).</exception>
+    PhantomAnalysisResult Analyse(PhantomAnalysisInputs inputs, PhantomAnalysisSettings settings, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The analyzers the app offers.</summary>
+public static class PhantomAnalyzers
+{
+    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Mr.AcrMriLargeAnalyzer()];
+
+    /// <summary>The analyzers that accept <paramref name="series"/> as their first input.</summary>
+    public static IReadOnlyList<IPhantomAnalyzer> For(QaSeries series) =>
+        All.Where(a => string.Equals(a.Modality, series.Modality, StringComparison.OrdinalIgnoreCase) && a.CanAnalyse(series) is null).ToList();
+}

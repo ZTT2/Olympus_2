@@ -15,7 +15,7 @@ public sealed record SpecifiedShielding(string? Material, double Millimetres, st
 public sealed record WallEquivalent(double Millimetres, VerificationEnergy Governing);
 
 /// <summary>
-/// A lead specification on a non-lead barrier (WP-01c, M07-1; architecture.md D123). "2 mm Pb" on a concrete wall is a
+/// A lead specification on a non-lead barrier (WP-01c, M07-1; architecture.md D125). "2 mm Pb" on a concrete wall is a
 /// lead-equivalent requirement that holds only at the design energy (<see cref="DesignEnergy"/>): it is converted to the
 /// wall's material there (equal transmission), and that thickness is what the check energy sees. With several design
 /// energies (an NM design with several nuclides) the most demanding, the thickest wall, governs. Missing data never

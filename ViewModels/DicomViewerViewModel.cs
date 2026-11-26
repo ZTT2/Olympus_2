@@ -87,6 +87,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         // The first import of a session would otherwise pay for compiling the import code.
         DicomImportWarmUp.Start();
+        PhantomAnalysis = new PhantomAnalysis.PhantomAnalysisViewModel { SaveSlices = SaveSlices, CanStore = () => CanSaveAnnotations && OpenedBySignedInAccount(), OtherSeries = () => Series.Select(i => i.Series) };
+        PhantomAnalysis.Attach(first);
         // A viewer always opens after sign-in: read this account's custom presets afresh (also after a restore or a
         // sync). The hosted constructor chains to this one. Unsubscribed in Dispose: the event is static.
         WindowPresetManager.Reload();
@@ -97,6 +99,9 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     {
         foreach (var pane in Panes) pane.RefreshPresets();
     }
+
+    /// <summary>The Phantom analysis side panel tab (follows the active pane).</summary>
+    public PhantomAnalysis.PhantomAnalysisViewModel PhantomAnalysis { get; }
 
     public DialogManager Dialog { get; } = new();
 
@@ -138,6 +143,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         newValue.IsActive = true;
         newValue.PropertyChanged += OnActivePaneLutChanged;
         OnActivePaneSwitched();
+        PhantomAnalysis.Attach(newValue);
         OnPropertyChanged(nameof(SelectedLut));
     }
 
@@ -527,6 +533,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         if (IsDisposed) return;
         IsDisposed = true;
         WindowPresetManager.Changed -= OnCustomPresetsChanged;
+        PhantomAnalysis.Dispose();
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();
