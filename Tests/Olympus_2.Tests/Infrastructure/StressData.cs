@@ -10,7 +10,7 @@ namespace Olympus_2.Tests.Infrastructure;
 /// 30,000 complete test sessions (dated over the last ten years) and 600,000 test results, plus a few hundred
 /// open follow-ups. Plain SQL in one transaction with reused commands, so it takes seconds.
 /// </summary>
-public static class StressData
+public static partial class StressData
 {
     private static readonly string[] States = { "Alaska", "Oregon", "Washington", "Idaho", "Montana", "Utah", "Nevada", "Ohio" };
     private static readonly string[] Makes = { "Siemens", "GE", "Philips", "Canon", "Hologic", "Fujifilm" };
