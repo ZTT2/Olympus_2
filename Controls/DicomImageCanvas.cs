@@ -517,9 +517,11 @@ public partial class DicomImageCanvas : Control
     {
         base.OnPointerCaptureLost(e);
         _windowDrag = null; _panDrag = null; _rightPress = null;
+        CancelTool();
     }
 
     private partial bool OnToolPressed(PointerPressedEventArgs e, Point at);
     private partial void OnToolMoved(PointerEventArgs e, Point at);
     private partial void OnToolReleased(PointerReleasedEventArgs e, Point at);
+    private partial void CancelTool();
 }

@@ -37,7 +37,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DesignReturnToDraftView.axaml](#designreturntodraftviewaxaml) | 46 |
 | [DesignReturnToDraftView.axaml.cs](#designreturntodraftviewaxamlcs) | 11 |
 | [DicomViewerView.axaml](#dicomviewerviewaxaml) | 74 |
-| [DicomViewerView.axaml.cs](#dicomviewerviewaxamlcs) | 228 |
+| [DicomViewerView.axaml.cs](#dicomviewerviewaxamlcs) | 249 |
 | [DicomViewerWindow.axaml](#dicomviewerwindowaxaml) | 21 |
 | [DicomViewerWindow.axaml.cs](#dicomviewerwindowaxamlcs) | 156 |
 | [DocumentViewerView.axaml](#documentviewerviewaxaml) | 144 |
@@ -391,7 +391,7 @@ The DICOM Viewer page and the reusable viewer surface (x:DataType `DicomViewerVi
 
 ### DicomViewerView.axaml.cs
 
-`Views/DicomViewerView.axaml.cs` · 228 lines
+`Views/DicomViewerView.axaml.cs` · 249 lines
 
 Code-behind for the viewer surface. It wires the shared ribbon, creates the side panel in code, manages the side panel pop-out window (docked / popped out / expanded), sizes the status line against the ribbon tabs, makes a clicked pane the active pane, and implements the viewer keyboard shortcuts with a tunnelling KeyDown handler. Subscribes to the view model's `PropertyChanged`, `SidePanelWindowRequested` and `SidePanelWindowCloseRequested` for the lifetime of the DataContext.
 
@@ -412,8 +412,10 @@ Code-behind for the viewer surface. It wires the shared ribbon, creates the side
 | `OnDetachedFromVisualTree` | `e` | void | Closes the side panel window unless `KeepSidePanelWindowOnDetach` |
 | `OnViewModelPropertyChanged` | `sender`, `e` (PropertyChangedEventArgs) | void | On `SidePanelMode`/`IsSidePanelExpanded` updates width; on `ShowsSidePanel` (when not popped out) updates the host's visibility |
 | `UpdateSidePanelWidth` | - | void (private) | Sets `SidePanelHost.Width` to `SidePanelLayout.Docked` or `SidePanelLayout.ExpandedWidth(panes + side width)` when expanded; not animated |
-| `OnAnyPointerPressed` | `sender`, `e` (PointerPressedEventArgs) | void | Tunnelling: if the event source sits inside a `DicomImageCanvas` with a `Pane`, sets `vm.ActivePane` to it |
-| `OnKeyDown` | `sender`, `e` (KeyEventArgs) | void | Tunnelling shortcut handler; ignored when the source is a TextBox, Button, ListBoxItem, ComboBox, CheckBox, TabItem or NumericUpDown. Plain Up/Down step 1 slice, PageUp/PageDown 10; Space toggles cine; T toggles image text; Escape sets the Pointer tool; Delete/Backspace deletes the selected annotation; digits 1-6 and numpad 1-6 apply window preset N; otherwise a tool key via `ViewerShortcuts.ToolFor`. Sets `e.Handled = true` for every handled key |
+| `OnAnyPointerPressed` | `sender`, `e` (PointerPressedEventArgs) | void | Tunnelling: unless the source is in a hosted dialog, if it sits inside a `DicomImageCanvas` whose `Pane` is one of `vm.Panes`, sets `vm.ActivePane` to it |
+| `IsInsideHostedDialog` | `source` (object?) | bool | True when a `ShadUI.DialogHost` lies between the source and this view (the viewer's own dialog host, or one nested in its dialog, such as the black-out editor in Save series); a host around the whole viewer does not count |
+| `LeavesKeyAlone` | `source` | bool | `IsInsideHostedDialog`, or the source is a TextBox, Button, ListBoxItem, ComboBox, CheckBox, TabItem or NumericUpDown |
+| `OnKeyDown` | `sender`, `e` (KeyEventArgs) | void | Tunnelling shortcut handler; every shortcut is a plain key (any of Ctrl, Alt, Shift, Win held: the key passes through), and keys `LeavesKeyAlone` names are ignored. Up/Down step 1 slice, PageUp/PageDown 10; Space toggles cine; T toggles image text; Escape sets the Pointer tool; Delete/Backspace deletes the selected annotation; digits 1-6 and numpad 1-6 apply window preset N; otherwise a tool key via `ViewerShortcuts.ToolFor`. Sets `e.Handled = true` for every handled key |
 
 ### DicomViewerWindow.axaml
 

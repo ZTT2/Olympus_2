@@ -182,6 +182,23 @@ public sealed partial class ViewerPaneViewModel
         AnnotationCompleted?.Invoke(this, a);
     }
 
+    /// <summary>
+    /// Drops the stroke in progress without finishing it (the pointer was lost before the release): a new shape is
+    /// removed; an angle's second arm is taken back, so its first arm waits for the next click as before.
+    /// </summary>
+    public void CancelShape()
+    {
+        if (_drawing is not { } a) return;
+        _drawing = null;
+        if (a.Kind == AnnotationKind.Angle && ReferenceEquals(_pendingAngle, a) && a.Points.Count == 3)
+        {
+            a.Points.RemoveAt(2);
+            Remeasure(a);
+            return;
+        }
+        Remove(a);
+    }
+
     private static bool TooSmall(Annotation a) => a.Kind switch
     {
         AnnotationKind.Distance or AnnotationKind.Profile => ImageGeometry.DistancePixels(a.Points[0], a.Points[1]) < 1,
@@ -245,6 +262,16 @@ public sealed partial class ViewerPaneViewModel
     {
         Remeasure(a);
         AnnotationMoved?.Invoke(this, a);
+    }
+
+    /// <summary>Puts a measurement whose move was cancelled back at <paramref name="from"/> (its points before the move) and measures it again.</summary>
+    public void CancelMove(Annotation a, IReadOnlyList<PixelPoint> from)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(from);
+        a.Points.Clear();
+        a.Points.AddRange(from);
+        Remeasure(a);
     }
 
     public void DeleteSelected()

@@ -176,4 +176,82 @@ public class MeasurementToolTests
         Assert.NotNull(window.CaptureRenderedFrame());
         window.Close();
     }
+
+    /// <summary>The pointer the canvas pressed with, so a test can take its capture away as another window or a popup does.</summary>
+    private static Func<IPointer> PressedPointer(DicomImageCanvas canvas)
+    {
+        IPointer? pointer = null;
+        canvas.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        return () => pointer!;
+    }
+
+    /// <summary>A02-11: losing the pointer mid-stroke drops the half-drawn shape; the finished one stays as it was.</summary>
+    [AvaloniaFact]
+    public async Task Losing_the_pointer_while_drawing_drops_the_unfinished_shape()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        var canvas = new DicomImageCanvas { Pane = pane, Tool = ViewerTool.Distance, Width = 320, Height = 320 };
+        var pointer = PressedPointer(canvas);
+        var window = TestWindows.Show(canvas, 320, 320);
+        try
+        {
+            window.MouseDown(new Point(100, 160), MouseButton.Left);
+            window.MouseMove(new Point(200, 160), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(200, 160), MouseButton.Left);
+            var finished = Assert.Single(pane.Annotations);
+            var points = finished.Points.ToList();
+            var value = finished.ValueText;
+
+            window.MouseDown(new Point(100, 220), MouseButton.Left);
+            window.MouseMove(new Point(180, 220), RawInputModifiers.LeftMouseButton);
+            pointer().Capture(null);   // capture lost, and no release follows
+            window.MouseMove(new Point(260, 260));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(finished, Assert.Single(pane.Annotations));
+            Assert.Equal(points, finished.Points);
+            Assert.Equal(value, finished.ValueText);
+
+            // The next stroke draws one new shape as usual.
+            window.MouseDown(new Point(100, 280), MouseButton.Left);
+            window.MouseMove(new Point(200, 280), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(200, 280), MouseButton.Left);
+            Assert.Equal(2, pane.Annotations.Count);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>A02-11: losing the pointer while moving a measurement puts it back, measured, and later hovering does not move it.</summary>
+    [AvaloniaFact]
+    public async Task Losing_the_pointer_while_moving_puts_the_measurement_back()
+    {
+        using var t = new TempFolder();
+        using var pane = await Loaded(t);
+        var roi = Draw(pane, ViewerTool.Rectangle, new PixelPoint(4, 4), new PixelPoint(20, 20));
+        var points = roi.Points.ToList();
+        var value = roi.ValueText;
+        Assert.NotNull(roi.Stats);
+        var canvas = new DicomImageCanvas { Pane = pane, Tool = ViewerTool.Pointer, Width = 320, Height = 320 };
+        var pointer = PressedPointer(canvas);
+        var window = TestWindows.Show(canvas, 320, 320);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var inside = canvas.TranslatePoint(new Point(0, 0), window)!.Value + canvas.ImageToScreen(new PixelPoint(12, 4));
+            window.MouseDown(inside, MouseButton.Left);
+            window.MouseMove(inside + new Point(40, 30), RawInputModifiers.LeftMouseButton);
+            Assert.NotEqual(points, roi.Points);   // it was being moved
+            pointer().Capture(null);
+            window.MouseMove(inside + new Point(80, 60));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(roi, Assert.Single(pane.Annotations));
+            Assert.Equal(points, roi.Points);
+            Assert.NotNull(roi.Stats);
+            Assert.Equal(value, roi.ValueText);
+        }
+        finally { window.Close(); }
+    }
 }

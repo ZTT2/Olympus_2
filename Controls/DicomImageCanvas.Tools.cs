@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Input;
@@ -13,6 +15,7 @@ namespace Olympus_2.Controls;
 public partial class DicomImageCanvas
 {
     private Annotation? _moving;
+    private List<PixelPoint>? _movedFrom;
     private PixelPoint _lastImagePoint;
     private bool _drawingShape;
     private Point? _zoomDrag;
@@ -39,6 +42,7 @@ public partial class DicomImageCanvas
                 pane.Selected = hit;
                 if (hit is null) return false;
                 _moving = hit;
+                _movedFrom = hit.Points.ToList();
                 _lastImagePoint = image;
                 e.Pointer.Capture(this);
                 return true;
@@ -82,8 +86,25 @@ public partial class DicomImageCanvas
         if (_moving is { } moved && pane is not null) pane.FinishMove(moved);
         _drawingShape = false;
         _moving = null;
+        _movedFrom = null;
         _zoomDrag = null;
         e.Pointer.Capture(null);
+    }
+
+    /// <summary>
+    /// The pointer was taken away mid-drag (another window, a popup, a touch cancel), so no release will come: the
+    /// stroke in progress is dropped and a measurement being moved goes back where it was. Finished measurements stay.
+    /// A normal release clears the state first, so the capture it gives up cancels nothing.
+    /// </summary>
+    private partial void CancelTool()
+    {
+        var pane = Pane;
+        if (_drawingShape) pane?.CancelShape();
+        if (_moving is { } moved && _movedFrom is { } from) pane?.CancelMove(moved, from);
+        _drawingShape = false;
+        _moving = null;
+        _movedFrom = null;
+        _zoomDrag = null;
     }
 
     partial void DrawAnnotationsCore(DrawingContext context, ViewerPaneViewModel pane)

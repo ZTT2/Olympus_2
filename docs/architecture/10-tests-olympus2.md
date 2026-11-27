@@ -1712,7 +1712,7 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | [LatestOnlyTests.cs](#latestonlytestscs) | 23 |
 | [LutFilesTests.cs](#lutfilestestscs) | 67 |
 | [MeasurementLabelTests.cs](#measurementlabeltestscs) | 120 |
-| [MeasurementToolTests.cs](#measurementtooltestscs) | 180 |
+| [MeasurementToolTests.cs](#measurementtooltestscs) | 257 |
 | [NativePixelReaderTests.cs](#nativepixelreadertestscs) | 255 |
 | [OverlayAndRendererTests.cs](#overlayandrenderertestscs) | 191 |
 | [PaneImageTextTests.cs](#paneimagetexttestscs) | 164 |
@@ -1723,7 +1723,7 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | [ReviewFixTests.cs](#reviewfixtestscs) | 166 |
 | [RoiAndProfileTests.cs](#roiandprofiletestscs) | 127 |
 | [SavedSliceMappingTests.cs](#savedslicemappingtestscs) | 164 |
-| [SaveSeriesDialogTests.cs](#saveseriesdialogtestscs) | 242 |
+| [SaveSeriesDialogTests.cs](#saveseriesdialogtestscs) | 298 |
 | [SeriesSaverTests.cs](#seriessavertestscs) | 314 |
 | [SidePanelLayoutTests.cs](#sidepanellayouttestscs) | 16 |
 | [SidePanelTabTests.cs](#sidepaneltabtestscs) | 202 |
@@ -1733,6 +1733,7 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | [TempFolder.cs](#tempfoldercs) | 16 |
 | [UnitImagesTests.cs](#unitimagestestscs) | 373 |
 | [ViewerContextMenuTests.cs](#viewercontextmenutestscs) | 278 |
+| [ViewerHostedDialogInputTests.cs](#viewerhosteddialoginputtestscs) | 150 |
 | [ViewerPaneLutTests.cs](#viewerpaneluttestscs) | 75 |
 | [ViewerPaneTests.cs](#viewerpanetestscs) | 258 |
 | [ViewerPolishTests.cs](#viewerpolishtestscs) | 645 |
@@ -2248,7 +2249,7 @@ Covers `Annotation.Measure` label lines and `OverlayLayout` shapes/label request
 
 ### MeasurementToolTests.cs
 
-`Tests/Olympus_2.Tests/Imaging/MeasurementToolTests.cs` · 180 lines
+`Tests/Olympus_2.Tests/Imaging/MeasurementToolTests.cs` · 257 lines
 
 Covers measurement tools on `ViewerPaneViewModel` (begin/update/end shape, hit test, move, delete, profile FWHM, freehand, text) and one headless canvas drag on `DicomImageCanvas`. Loads a synthetic CT series via `TempFolder`. Ctor sets en-US culture.
 
@@ -2267,6 +2268,9 @@ Covers measurement tools on `ViewerPaneViewModel` (begin/update/end shape, hit t
 | `Freehand_drag_creates_polygon_roi` | 4-point drag | >= 4 points; mean ~100 |
 | `Text_tool_adds_an_editable_note` | text tool click | ValueText "Note", then "Streak" after Label set |
 | `Canvas_drag_with_distance_tool_adds_annotation` (AvaloniaFact) | 320x320 canvas, mouse down/move/move/up | one annotation ending " mm"; value ~ 100/Scale x 0.5; rendered frame not null |
+| `PressedPointer` (helper) | handler on the canvas's PointerPressed (handled too) | the pointer, so a test can take its capture away |
+| `Losing_the_pointer_while_drawing_drops_the_unfinished_shape` (AvaloniaFact) | finished distance; second stroke, capture taken away mid-drag, then a hover move | only the finished annotation, points and value unchanged; the next stroke adds one new annotation |
+| `Losing_the_pointer_while_moving_puts_the_measurement_back` (AvaloniaFact) | rectangle ROI dragged with the Pointer tool, capture taken away, then a hover move | same single annotation back at its points, stats and value as before |
 
 ### NativePixelReaderTests.cs
 
@@ -2460,7 +2464,7 @@ Covers mapping between saved slice indexes and a re-scanned series when files ar
 
 ### SaveSeriesDialogTests.cs
 
-`Tests/Olympus_2.Tests/Imaging/SaveSeriesDialogTests.cs` · 242 lines
+`Tests/Olympus_2.Tests/Imaging/SaveSeriesDialogTests.cs` · 298 lines
 
 Headless tests of `SaveSeriesViewModel` (the "save imported series to a unit" dialog): unit preselection by device serial, validation messages, blackout, baselines, amendment reasons, context locking, and the Siemens preview. `TestDatabase` plus synthetic CT/ultrasound series from `TempFolder`; ctor sets en-US.
 
@@ -2477,6 +2481,7 @@ Headless tests of `SaveSeriesViewModel` (the "save imported series to a unit" di
 | `Save_registers_each_included_series` | three series, third excluded, first has setting, second baseline, session and first test selected | no error; 2 results and 2 stored series both linked to the session; the "Daily water" one is baseline; linked test is the selected one; row statuses "Saved"/not saved |
 | `Context_locks_unit_session_and_kind` | `SaveSeriesContext(unit, session, Test)` with another unit matching by serial | IsContextLocked; unit, site, session from context; IsTestSeries |
 | `Save_dialog_view_opens` | view in 1100x900 window, toggle artifact/test | renders; PreviewText not empty |
+| `A_save_that_fails_on_a_damaged_file_shows_a_message_and_keeps_the_dialog_open` | file rewritten after import with Rows 64 (pixels too short), black-out planned, dialog shown in a DialogHost | row "Not saved"; message "<title>: …"; no result, not saving, nothing registered; dialog not closed and still shown (A18-22, not reproduced: the damaged-file errors are all of listed types) |
 | `The_preview_lists_siemens_reconstruction_elements_as_kept` | Siemens fixture file | single "Kept: " line naming reconstruction method (0029,1011), strength (0029,1043), private creator (0029,0010); Subtitle mentions "reconstruction method and strength" |
 
 ### SeriesSaverTests.cs
@@ -2635,6 +2640,19 @@ Headless-Avalonia tests of the DICOM image canvas mouse handling (middle/right d
 | `The_menu_keeps_to_the_menu_standard` | menu with a target | <= 8 top-level items; labels in sentence case; Delete last; exactly one destructive |
 | `The_opened_menu_shows_submenus_shortcut_hints_and_delete_last` | open real menu over a line | items Tools, Colour, Reset, Delete with icons; Delete has gesture and "Destructive" class; separator before it; tool submenu labels and Select gesture |
 | `Menu_entries_choose_the_tool_and_reset_the_view` | run "Distance" and Reset entries | vm.Tool and ribbon option Distance; pan 0, zoom 1 after reset |
+
+### ViewerHostedDialogInputTests.cs
+
+`Tests/Olympus_2.Tests/Imaging/ViewerHostedDialogInputTests.cs` · 150 lines
+
+A25-01: `DicomViewerView`'s pointer and key handlers leave alone a dialog shown inside the viewer (the black-out editor with its own `DicomImageCanvas`, opened in the viewer's `Dialog`), and its shortcuts act only without modifiers. Headless Avalonia with a one-series viewer.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Viewer`, `Press`, `OpenEditor` (helpers) | viewer with a 3-slice CT; raise KeyDown and return its args; register and show `BlackoutEditorViewModel` in `vm.Dialog` | the editor and its canvas |
+| `A_click_on_the_canvas_in_a_hosted_dialog_leaves_the_active_pane_unchanged` | mouse click on the editor's canvas | ActivePane still `Panes[0]`, which stays active |
+| `Keys_pressed_in_a_hosted_dialog_do_not_reach_the_viewer` | T, R, Down, Delete, then Esc from the editor's canvas | tool, image text and slice unchanged; Esc not taken by the viewer |
+| `A_shortcut_with_a_modifier_held_does_nothing` | Space, T, Esc, Delete, Back with Ctrl, Alt, Shift or Win | none handled; no cine, text, tool or deletion change; the plain keys still toggle cine, choose Select and delete |
 
 ### ViewerPaneLutTests.cs
 

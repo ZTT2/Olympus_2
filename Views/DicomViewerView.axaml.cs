@@ -187,38 +187,59 @@ public partial class DicomViewerView : UserControl
 
     private DicomViewerViewModel? Vm => DataContext as DicomViewerViewModel;
 
-    /// <summary>Any click on a pane (any button) makes it the active pane.</summary>
+    /// <summary>
+    /// Any click on one of the viewer's own panes (any button) makes it the active pane. A canvas in a dialog shown
+    /// inside the viewer (the black-out editor of Save series) has a pane of its own and is left alone.
+    /// </summary>
     private void OnAnyPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Vm is { } vm && (e.Source as Avalonia.Visual)?.FindAncestorOfType<DicomImageCanvas>(includeSelf: true) is { Pane: { } pane })
+        if (Vm is not { } vm || IsInsideHostedDialog(e.Source)) return;
+        if ((e.Source as Visual)?.FindAncestorOfType<DicomImageCanvas>(includeSelf: true) is { Pane: { } pane } && vm.Panes.Contains(pane))
             vm.ActivePane = pane;
     }
 
     /// <summary>
-    /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Ignored while an input control has focus (typing a label, a ribbon
-    /// button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box); clicking a pane
-    /// focuses it again.
+    /// True when <paramref name="source"/> is in a dialog shown inside this view (its dialog host, or one nested in a
+    /// dialog): the dialog's own keys and clicks are its business, not the viewer's. A dialog host around the whole
+    /// viewer does not count.
+    /// </summary>
+    private bool IsInsideHostedDialog(object? source)
+    {
+        for (var v = source as Visual; v is not null && !ReferenceEquals(v, this); v = v.GetVisualParent())
+            if (v is ShadUI.DialogHost) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// True when the viewer leaves a key alone: it comes from a hosted dialog, or an input control has focus (typing a
+    /// label, a ribbon button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box).
+    /// </summary>
+    private bool LeavesKeyAlone(object? source) =>
+        IsInsideHostedDialog(source) || source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown;
+
+    /// <summary>
+    /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Every
+    /// shortcut is a plain key: with Ctrl, Alt, Shift or Win held the key passes through (Ctrl+1/2/3 to a hosting page's
+    /// tabs, Ctrl+arrows, Ctrl+Space). Ignored as <see cref="LeavesKeyAlone"/> says; clicking a pane focuses it again.
     /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (Vm is not { } vm || e.Source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown) return;
+        if (Vm is not { } vm || e.KeyModifiers != KeyModifiers.None || LeavesKeyAlone(e.Source)) return;
         var pane = vm.ActivePane;
-        // Arrows and digits act only without a modifier, so Ctrl+1/2/3 (a hosting page's tabs) and Ctrl+arrows pass through.
-        var plain = e.KeyModifiers == KeyModifiers.None;
         switch (e.Key)
         {
-            case Key.Up when plain: pane.Step(-1); break;
-            case Key.Down when plain: pane.Step(1); break;
-            case Key.PageUp when plain: pane.Step(-10); break;
-            case Key.PageDown when plain: pane.Step(10); break;
+            case Key.Up: pane.Step(-1); break;
+            case Key.Down: pane.Step(1); break;
+            case Key.PageUp: pane.Step(-10); break;
+            case Key.PageDown: pane.Step(10); break;
             case Key.Space: pane.ToggleCine(); break;
             case Key.T: vm.ShowImageText = !vm.ShowImageText; break;
             case Key.Escape: vm.Tool = ViewerTool.Pointer; break;
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;
-            case >= Key.D1 and <= Key.D6 when plain: pane.ApplyPreset(e.Key - Key.D0); break;
-            case >= Key.NumPad1 and <= Key.NumPad6 when plain: pane.ApplyPreset(e.Key - Key.NumPad0); break;
+            case >= Key.D1 and <= Key.D6: pane.ApplyPreset(e.Key - Key.D0); break;
+            case >= Key.NumPad1 and <= Key.NumPad6: pane.ApplyPreset(e.Key - Key.NumPad0); break;
             default:
-                // A tool's own key (P, Z, D, A, E, R, F, L, X; see ViewerShortcuts.ToolKeys), never with Ctrl, Alt, Shift or Win.
+                // A tool's own key (P, Z, D, A, E, R, F, L, X, N; see ViewerShortcuts.ToolKeys).
                 if (ViewerShortcuts.ToolFor(e.Key, e.KeyModifiers) is not { } tool) return;
                 vm.Tool = tool;
                 break;
