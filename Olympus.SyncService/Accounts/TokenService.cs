@@ -21,7 +21,8 @@ public sealed record SignInResult(SignInStatus Status, TokenPair? Tokens = null)
 /// <summary>
 /// Sign-in, devices and tokens (design §10.3). Access tokens and refresh tokens are random 256-bit values, opaque to the
 /// client; the server keeps only their SHA-256 hashes. Access tokens last 15 minutes, refresh tokens 30 days sliding;
-/// every refresh replaces the refresh token, so a used one cannot be used again.
+/// every refresh replaces the refresh token with the next link of a keyed chain, so a used one cannot be used again;
+/// presenting the one just replaced is treated as theft and revokes that device (finding M09-5).
 /// </summary>
 public sealed class TokenService
 {
@@ -29,12 +30,14 @@ public sealed class TokenService
     private readonly AccountStore _accounts;
     private readonly SyncOptions _options;
     private readonly TimeProvider _time;
+    private readonly RefreshKey _refreshKey;
     // A real hash to check against when the user name is unknown, so both failures take the same time.
     private readonly string _dummyHash;
     internal string DummyHash => _dummyHash;
 
-    public TokenService(SqliteDatabase db, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time)
+    public TokenService(SqliteDatabase db, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time, RefreshKey refreshKey)
     {
+        _refreshKey = refreshKey;
         _db = db;
         _accounts = accounts;
         _options = options.Value;
@@ -77,33 +80,38 @@ public sealed class TokenService
         return new SignInResult(SignInStatus.Ok, tokens);
     }
 
-    /// <summary>Swaps a refresh token for a new pair. Null when the token is unknown, used, expired or revoked.</summary>
+    /// <summary>
+    /// Swaps a refresh token for a new pair. Null when the token is unknown, used, expired or revoked. Refresh tokens form
+    /// a keyed chain (<see cref="RefreshKey"/>): the new token is derived from the one presented and only its hash is
+    /// stored. A token that matches no stored hash but whose successor does is the one the device's latest refresh
+    /// replaced; presenting it revokes that device (its newest refresh token and access tokens stop working too), because
+    /// either the client or a thief holds a copy. There is no grace period: two refreshes with the same token at once
+    /// revoke the device. Only the latest replaced token is detectable; older and made-up ones are simply unknown.
+    /// </summary>
     public TokenPair? Refresh(string refreshToken)
     {
         var now = _time.GetUtcNow();
         using var connection = _db.Open();
-        using var transaction = connection.BeginTransaction();
+        using var transaction = connection.BeginTransaction(deferred: false); // writers queue, so a loser sees the winner's result
 
-        string deviceUid, accountUid, expiresText;
-        bool revoked;
-        using (var select = connection.CreateCommand())
+        var current = FindByRefreshHash(connection, transaction, Hash(refreshToken));
+        if (current is null)
         {
-            select.Transaction = transaction;
-            select.CommandText = "SELECT DeviceUid, AccountUid, RefreshExpiresAt, RevokedAt FROM Devices WHERE RefreshHash = $hash";
-            select.Parameters.AddWithValue("$hash", Hash(refreshToken));
-            using var reader = select.ExecuteReader();
-            if (!reader.Read()) return null;
-            deviceUid = reader.GetString(0);
-            accountUid = reader.GetString(1);
-            expiresText = reader.GetString(2);
-            revoked = !reader.IsDBNull(3);
+            if (FindByRefreshHash(connection, transaction, Hash(_refreshKey.Next(refreshToken))) is { } replaced)
+            {
+                if (!replaced.Revoked) RevokeInTransaction(connection, transaction, replaced.DeviceUid);
+                transaction.Commit();
+            }
+
+            return null;
         }
 
+        var (deviceUid, accountUid, expiresText, revoked) = current.Value;
         if (revoked || SqliteDatabase.FromText(expiresText) <= now) return null;
         var account = _accounts.FindByUid(accountUid);
         if (account is null || account.Disabled || account.PasswordChangeRequired) return null;
 
-        var refresh = NewToken();
+        var refresh = _refreshKey.Next(refreshToken);
         var refreshExpires = now.AddDays(_options.RefreshTokenDays);
         using (var update = connection.CreateCommand())
         {
@@ -120,6 +128,17 @@ public sealed class TokenService
         var tokens = IssueAccessToken(connection, transaction, deviceUid, refresh, refreshExpires, now);
         transaction.Commit();
         return tokens;
+    }
+
+    private static (string DeviceUid, string AccountUid, string ExpiresText, bool Revoked)? FindByRefreshHash(
+        SqliteConnection connection, SqliteTransaction transaction, string hash)
+    {
+        using var select = connection.CreateCommand();
+        select.Transaction = transaction;
+        select.CommandText = "SELECT DeviceUid, AccountUid, RefreshExpiresAt, RevokedAt FROM Devices WHERE RefreshHash = $hash";
+        select.Parameters.AddWithValue("$hash", hash);
+        using var reader = select.ExecuteReader();
+        return reader.Read() ? (reader.GetString(0), reader.GetString(1), reader.GetString(2), !reader.IsDBNull(3)) : null;
     }
 
     /// <summary>The account and device behind an access token, or null when it is unknown, expired or revoked.</summary>
@@ -151,10 +170,16 @@ public sealed class TokenService
     {
         using var connection = _db.Open();
         using var transaction = connection.BeginTransaction();
+        var found = RevokeInTransaction(connection, transaction, deviceUid);
+        transaction.Commit();
+        return found;
+    }
+
+    private bool RevokeInTransaction(SqliteConnection connection, SqliteTransaction transaction, string deviceUid)
+    {
         var found = Execute(connection, transaction, "UPDATE Devices SET RevokedAt = $now WHERE DeviceUid = $device AND RevokedAt IS NULL", deviceUid) == 1
                     || Exists(connection, transaction, deviceUid);
         Execute(connection, transaction, "DELETE FROM AccessTokens WHERE DeviceUid = $device", deviceUid);
-        transaction.Commit();
         return found;
     }
 

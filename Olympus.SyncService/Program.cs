@@ -1,3 +1,5 @@
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Olympus.SyncService;
 using Olympus.SyncService.Accounts;
@@ -20,7 +22,21 @@ builder.Services.AddSingleton(sp =>
 });
 builder.Services.AddSingleton<IRowStore, SqliteRowStore>();
 builder.Services.AddSingleton<AccountStore>();
+builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<SyncOptions>>((forwarded, sync) =>
+{
+    // Believe X-Forwarded-For only from the configured proxies; the framework's default (any loopback address) is removed.
+    // No hop limit: the header is read from the right through every listed proxy and stops at the first address that is
+    // not listed, which is the client. Entries to the left of that (anything a client invented) are never believed.
+    forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    forwarded.ForwardLimit = null;
+    forwarded.KnownProxies.Clear();
+    forwarded.KnownIPNetworks.Clear();
+    foreach (var proxy in sync.Value.TrustedProxies)
+        if (IPAddress.TryParse(proxy?.Trim(), out var address)) forwarded.KnownProxies.Add(address);
+});
 builder.Services.AddSingleton<AccessLogStore>();
 builder.Services.AddSingleton(sp => new BlobStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<DataPaths>().Blobs, sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<IBlobAccess, StaffOnlyBlobAccess>();
@@ -31,6 +47,33 @@ var app = builder.Build();
 
 // Create the row store file and tables at start-up, not on the first request.
 app.Services.GetRequiredService<SqliteDatabase>();
+
+// The key for refresh-token chains is created or loaded now, not on the first refresh.
+app.Services.GetRequiredService<RefreshKey>();
+
+var syncOptions = app.Services.GetRequiredService<IOptions<SyncOptions>>().Value;
+if (string.IsNullOrWhiteSpace(syncOptions.SetupSecret))
+    app.Logger.LogInformation("Sync:SetupSecret is not set: /admin/bootstrap is disabled.");
+else if (syncOptions.SetupSecret.Length < SyncOptions.MinSetupSecretLength)
+    app.Logger.LogWarning("Sync:SetupSecret is shorter than {Length} characters and is treated as unset: /admin/bootstrap is disabled.", SyncOptions.MinSetupSecretLength);
+
+// With no trusted proxy configured the middleware would believe every client (it trusts anyone when its lists are empty),
+// so it is only added when at least one valid proxy address is set.
+var givenProxies = syncOptions.TrustedProxies.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).ToList();
+var validProxies = givenProxies.Where(p => IPAddress.TryParse(p, out _)).ToList();
+foreach (var bad in givenProxies.Except(validProxies))
+    app.Logger.LogWarning("Sync:TrustedProxies entry \"{Entry}\" is not an IP address and is ignored.", bad);
+if (givenProxies.Count > 0 && validProxies.Count == 0)
+    throw new InvalidOperationException("Sync:TrustedProxies has entries but none is a valid IP address; fix or remove it.");
+if (validProxies.Count > 0)
+{
+    app.UseForwardedHeaders();
+    app.Logger.LogInformation("Client address: X-Forwarded-For, believed only through the proxies {Proxies}.", string.Join(", ", validProxies));
+}
+else
+{
+    app.Logger.LogInformation("Client address: the connection's own address (no trusted proxy configured; X-Forwarded-For is ignored).");
+}
 
 app.UseMiddleware<AccessLogMiddleware>();
 app.MapSyncEndpoints();

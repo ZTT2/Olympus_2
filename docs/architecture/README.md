@@ -232,5 +232,5 @@ A view (`.axaml`) has a table of regions and controls with what each is bound to
 
 ### Tests: Olympus.SyncService.Tests
 
-**`Tests/Olympus.SyncService.Tests`**: [AuthTests.cs](12-tests-syncservice.md#authtestscs), [FileTests.cs](12-tests-syncservice.md#filetestscs), [HashTests.cs](12-tests-syncservice.md#hashtestscs), [MinimumAppVersionTests.cs](12-tests-syncservice.md#minimumappversiontestscs), [OperationsTests.cs](12-tests-syncservice.md#operationstestscs), [ServiceFixture.cs](12-tests-syncservice.md#servicefixturecs)
+**`Tests/Olympus.SyncService.Tests`**: [AuthTests.cs](12-tests-syncservice.md#authtestscs), [FileTests.cs](12-tests-syncservice.md#filetestscs), [HashTests.cs](12-tests-syncservice.md#hashtestscs), [MinimumAppVersionTests.cs](12-tests-syncservice.md#minimumappversiontestscs), [OperationsTests.cs](12-tests-syncservice.md#operationstestscs), [ServiceFixture.cs](12-tests-syncservice.md#servicefixturecs), [ThrottleTests.cs](12-tests-syncservice.md#throttletestscs)
 
