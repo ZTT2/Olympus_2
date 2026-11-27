@@ -55,11 +55,11 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-20 | Baselines, test data that can show the cost, and the "not worth it" rule | - | merged `8fa96ea` | - |
 | WP-21a | Formulas parsed once | - | closed: measured, not worth it (single edit 0.0 ms, page-cell edit 7-8 ms per keystroke) | - |
 | WP-21b | Test entry reuses its graph and reads only what evaluation needs | - | closed: measured, not worth it (dialog open 6.6 ms; live preview refresh 24 ms, a one-shot command) | - |
-| WP-21c | Bulk fills evaluate once | - | not started | - |
+| WP-21c | Bulk fills evaluate once | - | closed: measured, not worth it (170 ms after WP-21d) | - |
 | WP-21d | View Suite builds its pages once; page-cell edits refresh one row | - | merged `518e677` | - |
 | WP-21e | Resolving a unit's suite: one connection, each read once | - | closed: measured, not worth it (1.9 ms) | - |
-| WP-22a | Test designer: one validation per edit, no repeated suite work | - | not started | - |
-| WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started | - |
+| WP-22a | Test designer: one validation per edit, no repeated suite work | - | merged `c7581a2` | - |
+| WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started (speed part closed; A23-09 and A23-08's error banners remain; needs WP-09f, WP-09g) | - |
 | WP-22c | Report Templates: properties pane reloads once per edit | - | not started | - |
 | WP-23 | Fewer queries: QC, Follow-ups, Studies | - | merged `160bcf8` | - |
 | WP-24 | Photos decoded off the UI thread | - | merged `6ee1806` | - |
@@ -153,27 +153,27 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A20-02 | P2 | WP-04 | fixed in `5c22708` |
 | A20-03 | P2 | WP-05 | fixed in `5c22708` |
 | A20-04 | P2 | WP-21b | open |
-| A20-05 | P2 | WP-21c | open |
+| A20-05 | P2 | WP-21c | closed: measured, not worth it (170 ms) |
 | A20-06 | P2 | WP-36 | fixed in `03ac52f` |
 | A21-01 | P2 | WP-22c | open |
 | A21-02 | P2 | WP-26 | open |
 | A21-03 | P2 | WP-04 | closed: refuted as an access bug; hardening in WP-04 |
 | A22-01 | P2 | WP-09f | open |
-| A22-08 | P2 | WP-22a | open |
+| A22-08 | P2 | WP-22a | fixed |
 | A22-10 | P2 | WP-09e | fixed |
 | A22-11 | P2 | WP-09e | fixed |
 | A22-15 | P2 | WP-09f | open |
-| A22-17 | P2 | WP-22b | open |
+| A22-17 | P2 | WP-22b | closed: measured, not worth it (Releases refresh 1.0 ms) |
 | A22-18 | P2 | WP-09f | open |
-| A22-20 | P2 | WP-22a | open |
-| A22-24 | P2 | WP-22a | open |
+| A22-20 | P2 | WP-22a | fixed |
+| A22-24 | P2 | WP-22a | fixed |
 | A22-25 | P2 | WP-34d | open |
 | A22-26 | P2 | WP-09c | closed: not reproduced (tests pin it) |
 | A23-01 | P2 | WP-09c | fixed |
 | A23-02 | P2 | WP-09f | open |
 | A23-03 | P2 | WP-09d | fixed |
 | A23-04 | P2 | WP-05 | fixed in `5c22708` |
-| A23-06 | P2 | WP-22a | open |
+| A23-06 | P2 | WP-22a | fixed |
 | A23-08 | P2 | WP-22b | open |
 | A23-09 | P2 | WP-22b | open |
 | A24-10 | P2 | WP-10c | open |
@@ -244,11 +244,11 @@ Run on 26 November 2026, `8fa96ea`, Release: `dotnet build Tests\Olympus_2.Tests
 |---|---|---|---|---|
 | WP-21a/b | test entry single edit; page-cell edit | 0.0; 7.8 | 16 / keystroke | not worth it |
 | WP-21b | open testing dialog (X-ray room); live preview refresh | 6.6; 24.6 | 50 / 200 | not worth it |
-| WP-21c | Copy Previous, X-ray room (332 page readings); meter import | 204 (185-211); 0.0 | 200 one-shot | borderline: re-measure after WP-21d |
+| WP-21c | Copy Previous, X-ray room (332 page readings); meter import | 204 (185-211); 0.0; after WP-21d: 170 | 200 one-shot | not worth it |
 | WP-21d | View Suite, build the dialog | 379-423; after WP-21d: 5.5 | 200 one-shot | done |
 | WP-21e | resolve a unit's suite | 1.9 | 50 | not worth it |
-| WP-22a | designer edit: test form; page editor; scope | 159; 126; 37 (varies up to 2x) | 16 / keystroke | worth doing |
-| WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3 | 50 / 200 | load and Releases not worth it; draft open borderline, with WP-22a |
+| WP-22a | designer edit: test form; page editor; scope | 159; 126; 37 (varies up to 2x); after WP-22a: 0.2; 0.1; 0.2 (one validation per pause, 20-50) | 16 / keystroke | done |
+| WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3; after WP-22a: 1.6; 45; 1.0 | 50 / 200 | not worth it (speed); WP-22b keeps its behaviour fixes |
 | WP-22c | Report Templates properties pane | not measured | - | open |
 | WP-23 | QC page load; record a value; Follow-ups load; Studies list; study screen | 280-292; 258-268; 58 (44.6 earlier); 203-263; 179-190 ; after WP-23: QC 45, record 48, Follow-ups 20, Studies 60-65, study screen 153 | 50 / 200 | done |
 | WP-24 | 30 site photos at 12 MP, cache empty (UI thread) | 440-451; after WP-24: 13.9 page open, 1.2 requests (bitmaps all in 223 wall) | 50 | done |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-22a merged 27 November 2026 as `c7581a2`, version 2.12.9: decision D129 (the designer validates once, 300 ms after the last edit; §13 edited). Full check: 0 warnings, 8,085 passed, 0 failed. Re-measure of all baselines on `c7581a2` (Release): every Phase 2 line is under its rule; open: WP-22b's behaviour fixes (after WP-09f, WP-09g) and WP-22c (not measured, after WP-34a).
 - WP-09e merged 27 November 2026 as `2ad3b5a`, version 2.12.8. Full check: 0 warnings, 8,066 passed, 1 failed (UiStyleServiceTests, the known Dashboard clock-text flake; 51/51 alone). In a make/model layer the page editor still checks formulas against the base suite's scope (Later).
 - WP-09d merged 27 November 2026 as `3314a06`, version 2.12.7. An id another test has or had is refused with a message under the id box. Full check: 0 warnings, 8,060 passed, 0 failed.
 - WP-09c merged 27 November 2026 as `1f8f650`, version 2.12.6. Full check: 0 warnings, 8,054 passed, 0 failed.
@@ -296,5 +297,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - The merged worktrees and branches of the core set (wp-01a ... wp-07m, core-merge) can be removed.
 - WP-16: changing a check's working days also changes how past days are shown (grid and the missed look-back use the current mask; records are not rewritten). Documented in D128 and daily-qc.md; a proper fix needs a dated history of the mask (a second column or table, outside rule 8).
 - WP-23: `QualityControl.RecordsForSite` and `OutOfLimit` are used only by tests now; `ChecksFor`'s comment says daily first but its SQL sorts Weekly first (test pins the actual order).
+- WP-22a: a shared input page's formula problem carries no item path in SuiteProblem, so the page editor's and the Input Pages card's lists miss it (the inline error shows; Publish is blocked by the suite check). Pre-existing. In a make/model layer the page editor checks formulas against the base scope.
+- Full test runs: use `--blame-hang-timeout` of at least 15 minutes; `UiStyleServiceTests.No_style_moves_a_control_on_any_page` takes about 3 minutes. `EditGuardViewModelTests` showed one "thread cannot access this object" cleanup failure (as ComputeSetupTests did); WP-41 candidate.
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
