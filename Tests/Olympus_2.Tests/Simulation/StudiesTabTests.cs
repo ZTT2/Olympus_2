@@ -270,4 +270,15 @@ public class StudiesTabTests
         }
         finally { window.Close(); }
     }
+
+    [Theory]   // A24-17: whole seconds are rounded first, so the seconds never read 60
+    [InlineData(59.6, "1 min 0 s")]
+    [InlineData(119.6, "2 min 0 s")]
+    [InlineData(65.2, "1 min 5 s")]
+    [InlineData(12.4, "12 s")]
+    public void The_duration_fact_never_shows_sixty_seconds(double seconds, string expected)
+    {
+        var row = StudyRow.From(new SimulatedStudy { Name = "Timed", DurationSeconds = seconds });
+        Assert.Equal(expected, row.Facts.Single(f => f.Label == "Duration").Value);
+    }
 }

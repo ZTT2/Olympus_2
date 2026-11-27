@@ -490,8 +490,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
         _ = ShowSitePhotoAsync(site?.PhotoPath);
         LoadContacts(site);
 
-        SourceUnit.RowSelection?.Clear();
+        // The selected unit stays selected when it is still among the site's units (a saved unit or site, A17-21); a unit of
+        // another site is not, and the regroup deselects it. A re-read unit is a new object: its workspace is shown again.
+        var before = SelectedUnitItem;
         ApplyUnitFilter();
+        if (SelectedUnitItem is { } kept && !ReferenceEquals(kept, before)) UpdateSelectedUnit();
 
         var units = site is null
             ? Array.Empty<Units>()
