@@ -61,7 +61,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-22a | Test designer: one validation per edit, no repeated suite work | - | not started | - |
 | WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started | - |
 | WP-22c | Report Templates: properties pane reloads once per edit | - | not started | - |
-| WP-23 | Fewer queries: QC, Follow-ups, Studies | - | not started | - |
+| WP-23 | Fewer queries: QC, Follow-ups, Studies | - | merged `160bcf8` | - |
 | WP-24 | Photos decoded off the UI thread | - | merged `6ee1806` | - |
 | WP-25 | Floorplan: redraw and resync only when something changed | - | closed: measured, not worth it (drag step 8.8 ms, property edit 0.4 ms; design open 74 ms is not a finding) | - |
 | WP-26 | Simulation pages: parse snapshots once, quiet progress ticks | - | closed: measured, not worth it (Set-up edit 4.2 ms, progress tick 0.0 ms) | - |
@@ -101,7 +101,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A02-17 | P2 | WP-10f | open |
 | A02-26 | P2 | WP-25 | open |
 | A02-32 | P2 | WP-10d | open |
-| A04-11 | P2 | WP-23 | open |
+| A04-11 | P2 | WP-23 | fixed |
 | A04-12 | P2 | WP-34b | open |
 | A04-17 | P2 | WP-03b | fixed in `3cc2ee9` |
 | A04-23 | P2 | WP-03c | fixed in `5c22708` |
@@ -133,10 +133,10 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A16-10 | P2 | WP-11b | open |
 | A17-01 | P2 | WP-10a | open |
 | A17-19 | P2 | WP-31 | open |
-| A17-23 | P2 | WP-23 | open |
+| A17-23 | P2 | WP-23 | fixed |
 | A18-01 | P2 | WP-10a | open |
 | A18-08 | P2 | WP-21d | closed: measured, not worth it (7.8 ms per cell edit, rule 16) |
-| A18-14 | P2 | WP-23 | open |
+| A18-14 | P2 | WP-23 | fixed |
 | A18-18 | P2 | WP-32 | open |
 | A18-19 | P2 | WP-07 | open |
 | A18-21 | P2 | WP-32 | open |
@@ -177,11 +177,11 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A23-08 | P2 | WP-22b | open |
 | A23-09 | P2 | WP-22b | open |
 | A24-10 | P2 | WP-10c | open |
-| A24-15 | P2 | WP-23 | open |
+| A24-15 | P2 | WP-23 | fixed |
 | A24-16 | P2 | WP-10c | open |
 | A24-19 | P2 | WP-26 | open |
 | A24-20 | P2 | WP-26 | open |
-| A24-24 | P2 | WP-23 | open |
+| A24-24 | P2 | WP-23 | closed: measured, not worth it (179-190 ms; 153 ms after WP-23) |
 | A24-25 | P2 | WP-26 | open |
 | A25-01 | P2 | WP-10b | open |
 | A25-02 | P2 | WP-10e | open |
@@ -250,7 +250,7 @@ Run on 26 November 2026, `8fa96ea`, Release: `dotnet build Tests\Olympus_2.Tests
 | WP-22a | designer edit: test form; page editor; scope | 159; 126; 37 (varies up to 2x) | 16 / keystroke | worth doing |
 | WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3 | 50 / 200 | load and Releases not worth it; draft open borderline, with WP-22a |
 | WP-22c | Report Templates properties pane | not measured | - | open |
-| WP-23 | QC page load; record a value; Follow-ups load; Studies list; study screen | 280-292; 258-268; 58 (44.6 earlier); 203-263; 179-190 | 50 / 200 | QC and Studies worth doing; Follow-ups borderline |
+| WP-23 | QC page load; record a value; Follow-ups load; Studies list; study screen | 280-292; 258-268; 58 (44.6 earlier); 203-263; 179-190 ; after WP-23: QC 45, record 48, Follow-ups 20, Studies 60-65, study screen 153 | 50 / 200 | done |
 | WP-24 | 30 site photos at 12 MP, cache empty (UI thread) | 440-451; after WP-24: 13.9 page open, 1.2 requests (bitmaps all in 223 wall) | 50 | done |
 | WP-25 | floorplan drag step; property edit; open (100 barriers) | 8.8; 0.4; 74 | 16 | not worth it |
 | WP-26 | Set-up edit; job progress tick | 4.2; 0.0 | 16 | not worth it |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-23 merged 27 November 2026 as `160bcf8`, version 2.12.5. QC rules in one pure function (`QcStanding.Evaluate`); site read is 3 queries; unit selection reads fresh. Studies' cost was the row detail line parsing the phantom snapshot twice per study. Full check: 0 warnings, 8,048 passed, 0 failed.
 - WP-16 merged 27 November 2026 as `1da8fdd`, version 2.12.4: decision D128, column `QcChecks.WorkingDays` (bit mask Mon=1 ... Sun=64; upgrade gives existing daily checks Monday to Friday), SyncSchema version 7. Full check: 0 warnings, 8,035 passed, 0 failed (Olympus_2.Tests 7,396 + 12 skipped).
 - WP-21d merged 26 November 2026 as `518e677` (merge `c1934af`), version 2.12.3: A19-05 only (A18-08 closed as measured). Full check: 0 warnings, 8,008 passed, 1 failed: WP-42's `Abandoned_loads_are_skipped` asserted before every request had settled (under load a slot's pool task started after frame 100); fixed in the same commit, 5/5 green alone.
 - WP-42 merged 26 November 2026 as `9036a36` (test-only, no bump): T03-02, T07-01 and the P3s T02-06, T03-03, T06-01, T06-02, T06-05, T07-02, T07-03, T08-03, T08-04, T08-05, T08-10. No test went red on current code. Full check: 7,362 + 639 passed, 6 failed (ComputeSetupTests, flaky, pass alone).
@@ -291,5 +292,6 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - docs/architecture/10-tests-olympus2.md lacks rows for several new test classes.
 - The merged worktrees and branches of the core set (wp-01a ... wp-07m, core-merge) can be removed.
 - WP-16: changing a check's working days also changes how past days are shown (grid and the missed look-back use the current mask; records are not rewritten). Documented in D128 and daily-qc.md; a proper fix needs a dated history of the mask (a second column or table, outside rule 8).
+- WP-23: `QualityControl.RecordsForSite` and `OutOfLimit` are used only by tests now; `ChecksFor`'s comment says daily first but its SQL sorts Weekly first (test pins the actual order).
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
