@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/Suites](#testsolympus_2testssuites) (53 files)
 - [Tests/Olympus_2.Tests/Sync](#testsolympus_2testssync) (4 files)
 - [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (7 files)
-- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (77 files)
+- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (78 files)
 - [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (46 files)
 
 ## Tests/Olympus_2.Tests/Calculation
@@ -8514,7 +8514,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [HomeSidebarTests.cs](#homesidebartestscs) | 406 |
 | [InputPageEntryEndToEndTests.cs](#inputpageentryendtoendtestscs) | 200 |
 | [InputPageViewModelTests.cs](#inputpageviewmodeltestscs) | 130 |
-| [LeaveGuardTests.cs](#leaveguardtestscs) | 127 |
+| [LeaveGuardTests.cs](#leaveguardtestscs) | 190 |
 | [LoadStateTests.cs](#loadstatetestscs) | 443 |
 | [MeterImportPreviewViewModelTests.cs](#meterimportpreviewviewmodeltestscs) | 67 |
 | [MultiReadingDialogTests.cs](#multireadingdialogtestscs) | 550 |
@@ -8535,6 +8535,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ResourcePageTests.cs](#resourcepagetestscs) | 369 |
 | [ResourcesLoadFailureTests.cs](#resourcesloadfailuretestscs) | 126 |
 | [RoadmapScreenTests.cs](#roadmapscreentestscs) | 484 |
+| [ShellPageLifetimeTests.cs](#shellpagelifetimetestscs) | 228 |
 | [ShieldingDesignEditorViewModelTests.cs](#shieldingdesigneditorviewmodeltestscs) | 461 |
 | [ShieldingDesignLockEditorTests.cs](#shieldingdesignlockeditortestscs) | 132 |
 | [ShieldingDesignTreeTests.cs](#shieldingdesigntreetestscs) | 138 |
@@ -9141,18 +9142,21 @@ Covers `InputPageViewModel`/`InputTableViewModel` entry rules and (second class 
 
 ### LeaveGuardTests.cs
 
-`Tests/Olympus_2.Tests/ViewModels/LeaveGuardTests.cs` · 127 lines
+`Tests/Olympus_2.Tests/ViewModels/LeaveGuardTests.cs` · 190 lines
 
 Covers the page leave guard (`IPageLeaveGuard`) as used by `HomeViewModel` navigation and `MainViewModel` sign-out/exit/sign-in. Uses a `GuardedPage` stub that counts questions and keeps the pending action; signs in Admin through `MainViewModel.LoginCommand` over a fresh `TestDatabase`.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | `GuardedPage` (nested class) | `HasUnsavedWork`, `Asked` counter, `TryLeave(leave)` (stores action, returns false), `Settle()` | Test double |
-| `SignedInOnAGuardedPage()` helper | Factory with a guarded Shielding page; login Admin; go to Shielding | Main, home, guarded page |
+| `SignedInOnAGuardedPage(real)` helper | Factory with a guarded Shielding page (and `real` pages for some names, else plain pages); login Admin; go to Shielding | Main, home, guarded page |
 | `Another_page_waits_for_the_answer_and_opens_after_it` | Go to Settings from the guarded page | Still on guarded page, asked once; after `Settle` the Settings page opens |
 | `Sign_out_asks_about_unsaved_work_first_and_signs_out_after_the_answer` | Sign out command | Still signed in and on home while asked; after settle `CurrentUser` null, `LoginViewModel` shown |
 | `Exit_Olympus_asks_about_unsaved_work_before_it_asks_about_closing` | Exit command | Asked once, app not closed, pending action stored |
 | `A_new_sign_in_opens_its_start_page_even_if_the_last_page_still_had_unsaved_work` | Sign out with unsaved work, sign in again | Home shown, not the old page, never asked, page is Dashboard |
+| `A_Dashboard_opened_after_the_answer_can_still_open_Boards` | Real Dashboard; Dashboard chosen from the guarded page, then `Settle` (A18-01) | Dashboard shown with `OpenBoards` set; invoking it opens Boards |
+| `Boards_opened_after_the_answer_can_still_open_a_unit_in_Equipment_Manager` | Real Boards; Boards chosen from the guarded page, then `Settle` | `OpenUnit` set; invoking it opens Equipment Manager |
+| `A_study_chosen_from_another_page_opens_after_the_answer` | Real Simulation page and a study; `OpenSimulationStudy` from the guarded page, then `Settle` | Simulation page shown with that study open |
 
 ### LoadStateTests.cs
 
@@ -9585,6 +9589,22 @@ A grab-bag class of "roadmap" screens: keyboard test entry, signing and amendmen
 | `The_dose_editor_requires_the_exam_date_and_saves_both_dates` | Dose editor | Exam date defaults to today, DOB optional null; clearing gives "Required: Exam date" (also `ExamDateError`) and no id; saving stores both dates |
 | `The_client_report_viewer_switches_between_units_and_a_sites_dosimetry_reports` | Viewer with a dose report "MRN-9" | Units view then dosimetry view flags; one dose report with MRN-9 |
 | `The_dose_report_pdf_and_the_combined_visit_pdf_are_produced` (async) | Dose report and two sessions | PDF over 1000 bytes starting "%PDF"; combined PDF for sessions a and b longer than a single one |
+
+### ShellPageLifetimeTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/ShellPageLifetimeTests.cs` · 228 lines
+
+WP-10a, A17-01: how long the shell's pages live. `HomeViewModel` disposes the page it leaves once, every visit gets a new page, a page kept by the leave guard's Stay stays undisposed, leaving the Simulation page does not stop its acquisition, and the app's disposable pages are not kept by the service container (`App.BuildServices`).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `DisposablePage`, `GuardedDisposablePage` (nested classes) | Count `Dispose` calls; the guarded one keeps its leave action until `Settle()` | Test doubles |
+| `Leaving_a_page_disposes_it_once_and_coming_back_gets_a_new_page` | Settings (disposable) → Dashboard → Settings → Settings → Dashboard | Each Settings page is a new instance, disposed exactly once when left |
+| `Stay_keeps_the_page_on_screen_and_undisposed_and_leaving_it_later_disposes_it_once` | Two page changes asked for from a guarded disposable page, never settled; then `Settle` | Page stays current and undisposed; after `Settle` the last page asked for opens and the old page is disposed once |
+| `Leaving_the_Simulation_page_while_its_acquisition_runs_leaves_the_job_running_to_the_end` | Gated acquisition of the study on screen; go to Dashboard | Study screen closed, job still running; after release the study is Complete |
+| `The_app_s_disposable_pages_are_let_go_once_the_shell_has_disposed_them` | The six disposable pages from `App.BuildServices`'s factory, each disposed; weak references, GC with real time for in-flight thumbnail drawing | All collected while the provider is alive (red before the fix) |
+| `Every_other_page_of_the_app_holds_nothing_to_dispose` | Every other page name from the app's factory | None is `IDisposable`; the lists cover the whole enum |
+| `VisitAndLeave`, `IsAlive`, `Flush` helpers | - | Non-inlined so a Debug build keeps no hidden reference; dispatcher drained |
 
 ### ShieldingDesignEditorViewModelTests.cs
 

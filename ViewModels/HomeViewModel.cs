@@ -44,8 +44,9 @@ public partial class HomeViewModel : PageViewModel
             Services.UserNotices.Warn("Open", Models.Simulation.SimulationManager.NotFoundMessage);
             return;
         }
-        if (CurrentView is not Simulation.SimulationViewModel) GoToSimulation();
-        if (CurrentView is Simulation.SimulationViewModel page) page.Open(study.Id);
+        // On another page the study opens once the Simulation page does, also when the leave guard runs the page change later.
+        if (CurrentView is Simulation.SimulationViewModel shown) shown.Open(study.Id);
+        else OpenSimulation(page => page.Open(study.Id));
     }
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
@@ -79,15 +80,31 @@ public partial class HomeViewModel : PageViewModel
         });
     }
 
-    /// <summary>Shows a page and makes it the current page (highlighted in the sidebar). Callers check access first.</summary>
-    private void Open(ApplicationPageNames page, string title)
+    /// <summary>
+    /// Shows a page and makes it the current page (highlighted in the sidebar), then runs <paramref name="opened"/> on it: the
+    /// shell's wiring for that page (the Dashboard's Open Boards, a unit card of Boards, a study on the Simulation page). Callers
+    /// check access first. A page change the leave guard defers runs this same method later, wiring included, so the page the
+    /// user gets after Save or Discard is wired exactly like one opened at once.
+    /// </summary>
+    private void Open(ApplicationPageNames page, string title, Action<PageViewModel>? opened = null)
     {
-        if (!MayLeaveCurrentPage(() => Open(page, title))) return;
+        if (!MayLeaveCurrentPage(() => Open(page, title, opened))) return;
         ViewTitleName = title;
         using (Services.LogService.Time($"Open page {page}"))
             CurrentView = _pageFactory.GetPageViewModel(page);
         CurrentPageName = page;
+        opened?.Invoke(CurrentView);
     }
+
+    /// <summary>
+    /// <see cref="Open(ApplicationPageNames, string, Action{PageViewModel}?)"/> with wiring for the page's own type. A page of
+    /// another type (the plain pages of a test's page factory) is shown without it.
+    /// </summary>
+    private void Open<TPage>(ApplicationPageNames page, string title, Action<TPage> opened) where TPage : PageViewModel =>
+        Open(page, title, view =>
+        {
+            if (view is TPage typed) opened(typed);
+        });
 
     /// <summary>
     /// Physicist applications (Dashboard and the pages in the Physics testing, Radiation safety and Physics tools
@@ -130,8 +147,7 @@ public partial class HomeViewModel : PageViewModel
     private void GoToDashboard()
     {
         if (!CanOpenPhysicistApplications) return;
-        Open(ApplicationPageNames.Dashboard, "Dashboard");
-        if (CurrentView is DashboardViewModel dashboard) dashboard.OpenBoards = GoToBoards;   // the Schedule's Open Boards
+        Open<DashboardViewModel>(ApplicationPageNames.Dashboard, "Dashboard", dashboard => dashboard.OpenBoards = GoToBoards);   // the Schedule's Open Boards
     }
 
     /// <summary>
@@ -142,20 +158,18 @@ public partial class HomeViewModel : PageViewModel
     private void GoToBoards()
     {
         if (!CanOpenPhysicistApplications) return;
-        Open(ApplicationPageNames.Boards, "Boards");
-        if (CurrentView is Boards.BoardsViewModel boards)
-            boards.OpenUnit = unit =>
-            {
-                GoToEquipmentManager();
-                if (CurrentView is EquipmentManagerViewModel page) page.Reveal(unit.SiteID, unit.id);
-            };
+        Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards =>
+            boards.OpenUnit = unit => OpenEquipmentManager(page => page.Reveal(unit.SiteID, unit.id)));
     }
 
     [RelayCommand]
-    public void GoToEquipmentManager()
+    public void GoToEquipmentManager() => OpenEquipmentManager(static _ => { });
+
+    /// <summary>Opens Equipment Manager, then runs <paramref name="opened"/> on it (reveal a site or unit).</summary>
+    private void OpenEquipmentManager(Action<EquipmentManagerViewModel> opened)
     {
         if (!CanOpenPhysicistApplications) return;
-        Open(ApplicationPageNames.EquipmentManager, "Equipment Manager");
+        Open(ApplicationPageNames.EquipmentManager, "Equipment Manager", opened);
     }
     [RelayCommand]
     private void GoToShielding()
@@ -194,13 +208,20 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>Simulation: synthetic phantoms and simulated imaging (physicists and administrators; hidden from clients).</summary>
     [RelayCommand]
-    private void GoToSimulation()
+    private void GoToSimulation() => OpenSimulation(static _ => { });
+
+    /// <summary>Opens the Simulation page, then runs <paramref name="opened"/> on it (show a study).</summary>
+    private void OpenSimulation(Action<Simulation.SimulationViewModel> opened)
     {
         if (!CanOpenPhysicistApplications) return;
-        Open(ApplicationPageNames.Simulation, "Simulation");
+        Open(ApplicationPageNames.Simulation, "Simulation", opened);
     }
 
-    /// <summary>Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left.</summary>
+    /// <summary>
+    /// Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left: the shell disposes
+    /// the page it leaves, once (every visit gets a new page; the app's page factory creates the disposable pages outside the
+    /// service container, so nothing else holds or disposes them). A page the leave guard keeps (Stay) is never left, so never disposed.
+    /// </summary>
     partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
     {
         if (oldValue is Simulation.SimulationViewModel oldSimulation) oldSimulation.PropertyChanged -= OnSimulationPageChanged;
