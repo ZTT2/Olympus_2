@@ -1,4 +1,4 @@
-﻿# Status: plan to address the code review of 20 November 2026
+# Status: plan to address the code review of 20 November 2026
 
 The running record for [plan.md](plan.md). Written **only by the lead, after a merge** (plan rule 7); branches never edit it, except the WP-00 branch that creates it.
 
