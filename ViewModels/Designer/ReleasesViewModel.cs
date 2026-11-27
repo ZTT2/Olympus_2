@@ -105,9 +105,12 @@ public sealed class ReleaseListRow
 /// retire and set-as-practice-default actions. Retiring a release that users are pinned to, and setting a default
 /// that leaves units uncovered, first ask for confirmation (spec stage A section 5).
 /// </summary>
-public sealed partial class ReleasesViewModel : ObservableObject
+public sealed partial class ReleasesViewModel : ViewModelBase
 {
     private Action? _confirmAction;
+
+    /// <inheritdoc />
+    protected override bool ShowOnlyOwnMessages => true;
 
     /// <summary>The label of the entry that means Standard version 1 (a null template version).</summary>
     public const string StandardTemplateText = "Standard (default)";
@@ -249,33 +252,19 @@ public sealed partial class ReleasesViewModel : ObservableObject
         return new ReleaseTemplateOption(versionId, name + (version.State == SuiteStates.Retired ? " (retired)" : " (not available for this modality)"));
     }
 
-    private bool Run(Action action)
+    /// <summary>
+    /// Runs a release action. On failure the plain message goes to <see cref="StatusMessage"/> (this tab has no toast host): our own
+    /// messages (a rule that refused, an administrator needed) as written, a busy database as "try again", anything else as
+    /// <paramref name="failed"/> plus what to do. The details go to the log.
+    /// </summary>
+    private bool Run(Action action, string failed)
     {
-        try
+        if (Attempt(action, failed + " Try again in a moment. The details are in the log.") is { } message)
         {
-            action();
-            return true;
-        }
-        catch (SuiteLifecycleException e)
-        {
-            StatusMessage = e.Message;
+            StatusMessage = message;
             return false;
         }
-        catch (TemplateLifecycleException e)
-        {
-            StatusMessage = e.Message;
-            return false;
-        }
-        catch (UnauthorizedAccessException e)
-        {
-            StatusMessage = e.Message;
-            return false;
-        }
-        catch (ArgumentException e)
-        {
-            StatusMessage = e.Message;
-            return false;
-        }
+        return true;
     }
 
     private void ClearConfirmation()
@@ -299,7 +288,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         var copy = SelectedRelease?.Release.Id;
         var name = "New release";
         for (var n = 2; Releases.Any(r => string.Equals(r.Release.Name, name, StringComparison.OrdinalIgnoreCase)); n++) name = $"New release {n}";
-        if (!Run(() => created = ReleaseManager.CreateDraftRelease(name, null, copy))) return;
+        if (!Run(() => created = ReleaseManager.CreateDraftRelease(name, null, copy), "The draft release could not be created.")) return;
         StatusMessage = $"Created the draft '{created!.Name}'.";
         Reselect(created.Id);
     }
@@ -311,7 +300,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
             .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
-        if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items))) return;
+        if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items), "The draft could not be saved.")) return;
         StatusMessage = "Saved the draft.";
         Reselect(row.Release.Id);
     }
@@ -321,7 +310,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
     private void DeleteDraft()
     {
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
-        if (!Run(() => ReleaseManager.DeleteDraftRelease(row.Release.Id))) return;
+        if (!Run(() => ReleaseManager.DeleteDraftRelease(row.Release.Id), "The draft could not be deleted.")) return;
         StatusMessage = $"Deleted the draft '{row.Release.Name}'.";
         Refresh();
     }
@@ -336,7 +325,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (StatusMessage != "Saved the draft.") return;
         var name = Name;
         ReleasePublishResult? result = null;
-        if (!Run(() => result = ReleaseManager.PublishRelease(id))) return;
+        if (!Run(() => result = ReleaseManager.PublishRelease(id), "The release could not be published.")) return;
         StatusMessage = result!.Published ? $"Published '{name}'. It can no longer be changed." : "Not published: " + string.Join(" ", result.Problems);
         Reselect(id);
     }
@@ -348,7 +337,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !IsPublishedSelected) return;
         var id = row.Release.Id;
         ReleaseRetireResult? result = null;
-        if (!Run(() => result = ReleaseManager.RetireRelease(id, false))) return;
+        if (!Run(() => result = ReleaseManager.RetireRelease(id, false), "The release could not be retired.")) return;
         if (result!.Retired)
         {
             StatusMessage = $"Retired '{row.Release.Name}'.";
@@ -364,7 +353,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         ConfirmLabel = "Retire Anyway";
         _confirmAction = () =>
         {
-            if (!Run(() => result = ReleaseManager.RetireRelease(id, true))) return;
+            if (!Run(() => result = ReleaseManager.RetireRelease(id, true), "The release could not be retired.")) return;
             StatusMessage = result!.Retired ? $"Retired '{row.Release.Name}'." : "The release was not retired.";
             Reselect(id);
         };
@@ -383,7 +372,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         if (SelectedRelease is not { } row || !CanSetDefault) return;
         var id = row.Release.Id;
         PracticeDefaultResult? result = null;
-        if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, false))) return;
+        if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, false), "The practice default could not be set.")) return;
         if (result!.Changed)
         {
             StatusMessage = $"'{row.Release.Name}' is now the practice default.";
@@ -395,7 +384,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         ConfirmLabel = "Set Default Anyway";
         _confirmAction = () =>
         {
-            if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, true))) return;
+            if (!Run(() => result = ReleaseManager.SetPracticeDefault(id, true), "The practice default could not be set.")) return;
             StatusMessage = $"'{row.Release.Name}' is now the practice default.";
             Reselect(id);
         };
@@ -505,7 +494,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
 
         BundleImportResult? result = null;
-        if (!Run(() => result = ReleaseBundle.Import(bundle))) return;
+        if (!Run(() => result = ReleaseBundle.Import(bundle), "The bundle could not be imported.")) return;
         _openBundle = bundle;
         BundleLines.Clear();
         foreach (var line in result!.Lines) BundleLines.Add(line);
@@ -539,7 +528,7 @@ public sealed partial class ReleasesViewModel : ObservableObject
         }
 
         Release? created = null;
-        if (!Run(() => created = ReleaseBundle.CreateRelease(bundle))) return;
+        if (!Run(() => created = ReleaseBundle.CreateRelease(bundle), "The release could not be created from the bundle.")) return;
         // The bundle is used up: closing it keeps a second click from making a second draft release.
         ClearBundle();
         Reselect(created!.Id);

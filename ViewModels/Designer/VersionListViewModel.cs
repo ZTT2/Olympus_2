@@ -6,6 +6,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -185,6 +186,19 @@ public abstract partial class VersionListViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanCompare));
     }
 
+    /// <inheritdoc />
+    protected override bool ShowOnlyOwnMessages => true;
+
+    /// <summary>
+    /// Also shows a failure in <see cref="Message"/>. The designer screens have no toast host, so without this a failed
+    /// action would show nothing at all.
+    /// </summary>
+    protected override void NotifyUser(string title, string message, bool success = true)
+    {
+        if (!success) Message = message;
+        base.NotifyUser(title, message, success);
+    }
+
     /// <summary>Asks <see cref="Confirm"/>; false when declined or not set.</summary>
     protected async Task<bool> AskAsync(string text, string confirmLabel) => Confirm is not null && await Confirm(text, confirmLabel);
 
@@ -195,7 +209,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
         if (!HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
         var replaceExisting = OwnerHasDraft();
         if (replaceExisting && !await AskAsync(ReplaceDraftQuestion(row), "Replace Draft")) return;
-        if (Try(ActionTitle, () => CreateDraftFrom(row, replaceExisting)))
+        if (Try(ActionTitle, () => CreateDraftFrom(row, replaceExisting),
+                failure: "The new draft could not be started, and nothing was changed. Try again in a moment."))
         {
             Message = $"Draft started from {row.Label}.";
             Reload();
@@ -208,7 +223,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
     {
         if (SelectedRow is not { } row || row.State != SuiteStates.Draft) return;
         if (!await AskAsync("Delete this draft? It cannot be recovered.", "Delete Draft")) return;
-        if (Try(ActionTitle, () => DeleteDraftVersion(row)))
+        if (Try(ActionTitle, () => DeleteDraftVersion(row),
+                failure: "The draft could not be deleted. It is still there. Try again in a moment."))
         {
             Message = "Draft deleted.";
             Reload();
@@ -221,7 +237,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
     {
         if (SelectedRow is not { } row || row.State != SuiteStates.Published) return;
         if (!await AskAsync(RetireQuestion(row), "Retire")) return;
-        if (Try(ActionTitle, () => RetireVersion(row)))
+        if (Try(ActionTitle, () => RetireVersion(row),
+                failure: "The version could not be retired. It is still published. Try again in a moment."))
         {
             Message = $"{row.Label} retired.";
             Reload();
@@ -234,7 +251,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
     {
         if (!HasOwner || !CanExport || SelectedRow is not { } row || PickSavePath is null) return;
         VersionExport? export = null;
-        var error = await AttemptAsync(() => Task.Run(() => { export = BuildExport(row); }));
+        var error = await AttemptAsync(() => Task.Run(() => { export = BuildExport(row); }),
+            "The export file could not be built. Try again in a moment.");
         if (error is not null || export is null)
         {
             if (error is not null) NotifyUser(ActionTitle, error, success: false);
@@ -243,7 +261,17 @@ public abstract partial class VersionListViewModel : ViewModelBase
         var path = await PickSavePath(export.FileName);
         if (string.IsNullOrWhiteSpace(path)) return;
         var bytes = export.Bytes;
-        error = await AttemptAsync(async () => await File.WriteAllBytesAsync(path, bytes));
+        const string saveFailed = "The file could not be saved. Check that you can write to that folder, then try again.";
+        try
+        {
+            await File.WriteAllBytesAsync(path, bytes);
+            error = null;
+        }
+        catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Error($"{GetType().Name}: {saveFailed}", e);
+            error = saveFailed;
+        }
         if (error is not null) NotifyUser(ActionTitle, error, success: false);
         else Message = "Exported to " + Path.GetFileName(path) + "." + export.Notice;
     }
@@ -256,7 +284,8 @@ public abstract partial class VersionListViewModel : ViewModelBase
         var a = CompareWithRow!;
         var b = SelectedRow!;
         object? created = null;
-        if (Try(ActionTitle, () => created = BuildDiff(a, b)))
+        if (Try(ActionTitle, () => created = BuildDiff(a, b),
+                failure: "The two versions could not be compared. Try again, or pick other versions."))
             DiffContent = created;
     }
 

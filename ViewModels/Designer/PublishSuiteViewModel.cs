@@ -78,6 +78,9 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private readonly string _suiteName;
     private ReleaseChoice? _createNextChoice;
 
+    /// <inheritdoc />
+    protected override bool ShowOnlyOwnMessages => true;
+
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them.</summary>
     public PublishSuiteViewModel(DialogManager dialog, int draftVersionId)
         : this(null, dialog, draftVersionId)
@@ -202,28 +205,24 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanPublish))]
     private void Publish()
     {
-        try
+        var codes = Warnings.Select(w => w.Code).Distinct().ToList();
+        PublishResult? result = null;
+        // Publishing is one database transaction, so a failure leaves the draft exactly as it was.
+        if (Attempt(() => result = SuiteManager.Publish(_draftId, ChangeNote, codes),
+                "The draft could not be published, and it has not been changed. Try again in a moment.") is { } failure)
         {
-            var codes = Warnings.Select(w => w.Code).Distinct().ToList();
-            var result = SuiteManager.Publish(_draftId, ChangeNote, codes);
-            if (!result.Published)
-            {
-                ErrorMessage = "The draft could not be published: " + string.Join("; ", result.Problems.Where(p => p.IsError).Select(p => p.Code));
-                return;
-            }
-            PublishedVersionNumber = result.VersionNumber;
-            ErrorMessage = null;
-            LoadReleaseChoices();
-            HasPublished = true;
+            ErrorMessage = failure;
+            return;
         }
-        catch (SuiteLifecycleException ex)
+        if (!result!.Published)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = "The draft could not be published: " + string.Join("; ", result.Problems.Where(p => p.IsError).Select(p => p.Code));
+            return;
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            ErrorMessage = ex.Message;
-        }
+        PublishedVersionNumber = result.VersionNumber;
+        ErrorMessage = null;
+        LoadReleaseChoices();
+        HasPublished = true;
     }
 
     /// <summary>Cancel before publishing, or Close after it: closes the dialog; after a publish it closes with success so the page reloads.</summary>
@@ -306,43 +305,33 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             return;
         }
         Release? created = null;
-        try
+        Release? target = null;
+        if (Attempt(() =>
+            {
+                target = choice.IsCreateNext
+                    ? created = ReleaseManager.CreateDraftRelease(NextReleaseName(), null, ReleaseManager.DefaultRelease()?.Id)
+                    : choice.Release!;
+                var existing = ReleaseManager.GetItems(target.Id);
+                var items = existing.Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
+                items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal))?.TemplateVersionID });
+                ReleaseManager.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
+            }, "The version could not be added to the release. Nothing was changed. Try again in a moment.") is { } failure)
         {
-            var target = choice.IsCreateNext
-                ? created = ReleaseManager.CreateDraftRelease(NextReleaseName(), null, ReleaseManager.DefaultRelease()?.Id)
-                : choice.Release!;
-            var existing = ReleaseManager.GetItems(target.Id);
-            var items = existing.Where(i => !string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal)).ToList();
-            items.Add(new ReleaseItem { ReleaseId = target.Id, Modality = _modality, SuiteVersionId = _draftId, TemplateVersionID = existing.FirstOrDefault(i => string.Equals(Modalities.Normalize(i.Modality), _modality, StringComparison.Ordinal))?.TemplateVersionID });
-            ReleaseManager.SaveDraftRelease(target.Id, target.Name, target.Notes, target.ReportTemplate, items);
-            IsAddedToRelease = true;
-            ReleaseNotice = $"Added {_suiteName} version {PublishedVersionNumber} to the draft release '{target.Name}'.";
-            LoadReleaseChoices();
-            SelectedRelease = AvailableDraftReleases.FirstOrDefault(c => c.Release?.Id == target.Id) ?? SelectedRelease;
-        }
-        catch (SuiteLifecycleException ex)
-        {
-            ReleaseNotice = ex.Message;
+            ReleaseNotice = failure;
             DiscardCreated(created);
+            return;
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            ReleaseNotice = ex.Message;
-            DiscardCreated(created);
-        }
-        catch (ArgumentException ex)
-        {
-            ReleaseNotice = ex.Message;
-            DiscardCreated(created);
-        }
+        IsAddedToRelease = true;
+        ReleaseNotice = $"Added {_suiteName} version {PublishedVersionNumber} to the draft release '{target!.Name}'.";
+        LoadReleaseChoices();
+        SelectedRelease = AvailableDraftReleases.FirstOrDefault(c => c.Release?.Id == target.Id) ?? SelectedRelease;
     }
 
     /// <summary>Removes a draft release this click created when filling it failed, so a retry does not leave an empty one behind.</summary>
     private void DiscardCreated(Release? created)
     {
         if (created is null) return;
-        try { ReleaseManager.DeleteDraftRelease(created.Id); }
-        catch (SuiteLifecycleException) { /* Leave it: the notice already says what went wrong. */ }
-        catch (UnauthorizedAccessException) { /* Same. */ }
+        // Leave it when this fails too: the notice already says what went wrong, and Attempt logs it.
+        Attempt(() => ReleaseManager.DeleteDraftRelease(created.Id), "The empty draft release could not be removed.");
     }
 }
