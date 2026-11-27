@@ -41,15 +41,17 @@ public sealed record ScopeChoice(string Name, OverrideLayer? Layer);
 public partial class InputPagesCardViewModel : ViewModelBase
 {
     private readonly SuiteDefinition? _definition;
+    private readonly string? _modality;
     private string? _removeId;
 
     /// <summary>Creates an empty card (no scope).</summary>
     public InputPagesCardViewModel() { }
 
-    /// <summary>Creates the card for a scope; <paramref name="definition"/> gives the tests that read the pages.</summary>
-    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition, ScopeViewModel? layers = null)
+    /// <summary>Creates the card for a scope; <paramref name="definition"/> gives the tests that read the pages; <paramref name="modality"/> is the suite's, for the unit attributes a page formula may use.</summary>
+    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition, ScopeViewModel? layers = null, string? modality = null)
     {
         _definition = definition;
+        _modality = modality;
         _baseScope = scope;
         _layers = layers;
         Scope = scope;
@@ -255,7 +257,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
         if (SelectedPage is not { } item) return;
         if (item.Page.Test is { } owner) { OpenTestRequested?.Invoke(owner); return; }
         var id = item.Page.Id;
-        Editor = new PageEditorViewModel(item.Page, () => Write(id, item.Page), new PageEditorContext { Definition = _definition },
+        Editor = new PageEditorViewModel(item.Page, () => Write(id, item.Page), new PageEditorContext { Definition = _definition, Modality = _modality },
             Scope?.IsLayer == true && item.Origin == PageOrigin.RemovedInLayer,
             Scope?.IsLayer == true ? Scope.BasePage(id) : null, Scope?.IsLayer == true);
     }

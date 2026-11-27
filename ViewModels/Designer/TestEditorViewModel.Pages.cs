@@ -47,7 +47,7 @@ public sealed partial class TestEditorViewModel
 
     // The one place that builds the page editor view model of the owned page.
     private PageEditorViewModel CreatePageEditor(SuitePage page) =>
-        new(page, Edited, new PageEditorContext { Definition = _context?.Definition });
+        new(page, Edited, new PageEditorContext { Definition = _context?.Definition, Modality = _context?.Modality });
 
     /// <summary>The shared pages (no owner) this test reads in a formula, limit, condition or Applies when, in definition order.</summary>
     public IReadOnlyList<SuitePage> SharedPagesRead

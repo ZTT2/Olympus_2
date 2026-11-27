@@ -17,24 +17,18 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     private readonly PageColumn _column;
     private readonly PageTable? _table;
     private readonly SuitePage? _page;
-    private readonly Func<IReadOnlyList<SuitePage>>? _pages;
-    private readonly Func<IReadOnlyList<SuiteConstant>>? _constants;
-    private readonly IReadOnlyDictionary<string, bool>? _tests;
-    private readonly IReadOnlyDictionary<string, UnitAttributeInfo>? _unitAttributes;
+    private readonly Func<ValidationContext>? _formulaContext;
     private readonly PageColumn? _published;
     private readonly PageColumn? _base;
     private readonly Action? _changed;
     private bool _statTickLocal;
     private string _notice = string.Empty;
 
-    /// <summary>Wraps <paramref name="column"/>. Everything after it is optional. <paramref name="table"/> and <paramref name="page"/> give the formula context and the stat tick; <paramref name="publishedColumn"/> is the same column in the last published version (id lock, W512); <paramref name="baseColumn"/> is the column of the layer below (<see cref="BaseValueText"/>); <paramref name="changed"/> runs after every edit.</summary>
+    /// <summary>Wraps <paramref name="column"/>. Everything after it is optional. <paramref name="table"/> and <paramref name="page"/> give the stat tick and, without <paramref name="formulaContext"/>, a formula context of this page only; <paramref name="formulaContext"/> is the page editor's context for the column (<see cref="PageEditorViewModel.FormulaContextFor"/>); <paramref name="publishedColumn"/> is the same column in the last published version (id lock, W512); <paramref name="baseColumn"/> is the column of the layer below (<see cref="BaseValueText"/>); <paramref name="changed"/> runs after every edit.</summary>
     public PageColumnEditorViewModel(PageColumn column, PageTable? table = null, SuitePage? page = null,
-        Func<IReadOnlyList<SuitePage>>? pages = null, Func<IReadOnlyList<SuiteConstant>>? constants = null,
-        IReadOnlyDictionary<string, bool>? tests = null, IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null,
-        PageColumn? publishedColumn = null, PageColumn? baseColumn = null, Action? changed = null)
+        Func<ValidationContext>? formulaContext = null, PageColumn? publishedColumn = null, PageColumn? baseColumn = null, Action? changed = null)
     {
-        _column = column; _table = table; _page = page; _pages = pages; _constants = constants; _tests = tests;
-        _unitAttributes = unitAttributes; _published = publishedColumn; _base = baseColumn; _changed = changed;
+        _column = column; _table = table; _page = page; _formulaContext = formulaContext; _published = publishedColumn; _base = baseColumn; _changed = changed;
         _statTickLocal = column.Kind == PageColumn.Reading;
         Items = new ObservableCollection<string>(column.Items ?? new List<string>());
     }
@@ -90,28 +84,27 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     public string? Formula
     {
         get => _column.Formula;
-        set { if (!CanEditFormula) return; var v = Blank(value); if (v == _column.Formula) return; _column.Formula = v; Raise(nameof(Formula)); OnPropertyChanged(nameof(FormulaContext)); }
+        set { if (!CanEditFormula) return; var v = Blank(value); if (v == _column.Formula) return; _column.Formula = v; Raise(nameof(Formula)); RefreshFormulaContext(); }
     }
 
-    /// <summary>What the formula editor checks a calculated column against (rebuilt on every read). Null for other kinds.</summary>
-    public ValidationContext? FormulaContext
+    /// <summary>Raises the formula, its context and its error text again after the table editor wrote the formula into the model (<see cref="PageTableEditorViewModel.SetFormula"/>).</summary>
+    internal void RefreshFormula() { OnPropertyChanged(nameof(Formula)); OnPropertyChanged(nameof(BaseValueText)); RefreshFormulaContext(); }
+
+    /// <summary>Raises the context and the error text again: the page editor dropped its cached context after an edit.</summary>
+    internal void RefreshFormulaContext() { OnPropertyChanged(nameof(FormulaContext)); OnPropertyChanged(nameof(FormulaProblemText)); }
+
+    /// <summary>What the formula editor checks a calculated column against: the page editor's context (the suite's pages, constants, tests and unit attributes), else this page alone. Null for other kinds.</summary>
+    public ValidationContext? FormulaContext => !IsCalculated ? null : _formulaContext?.Invoke() ?? PageOnlyContext();
+
+    // Without a page editor: this page, no constants, tests or unit attributes.
+    private ValidationContext PageOnlyContext()
     {
-        get
-        {
-            if (!IsCalculated) return null;
-            var pages = (_pages?.Invoke() ?? new List<SuitePage>()).ToList();
-            if (_page is not null && pages.All(p => p.Id != _page.Id)) pages.Add(_page);
-            var contexts = PageContext.From(pages);
-            PageTableContext? table = null;
-            if (_page is not null && _table is not null) contexts[_page.Id].Tables.TryGetValue(_table.Id, out table);
-            var tests = _tests ?? new Dictionary<string, bool>(StringComparer.Ordinal);
-            return new ValidationContext(FormulaPart.PageColumn, _page?.Test ?? string.Empty, Array.Empty<string>(),
-                (_constants?.Invoke() ?? new List<SuiteConstant>()).Select(c => c.Id), tests)
-            {
-                Pages = contexts, Table = table,
-                UnitAttributes = _unitAttributes ?? new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal)
-            };
-        }
+        var pages = _page is null ? new List<SuitePage>() : new List<SuitePage> { _page };
+        var contexts = PageContext.From(pages);
+        PageTableContext? table = null;
+        if (_page is not null && _table is not null) contexts[_page.Id].Tables.TryGetValue(_table.Id, out table);
+        return new ValidationContext(FormulaPart.PageColumn, _page?.Test ?? string.Empty, Array.Empty<string>(), Array.Empty<string>(),
+            new Dictionary<string, bool>(StringComparer.Ordinal)) { Pages = contexts, Table = table };
     }
 
     /// <summary>The first formula error as "code message", or empty.</summary>

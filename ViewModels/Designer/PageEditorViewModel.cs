@@ -147,18 +147,6 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         foreach (var cell in Cells) cell.OriginTag = OriginTag(null, cell.Id);
     }
 
-    /// <summary>What the formula editor checks a calculated page cell against.</summary>
-    internal ValidationContext CellFormulaContext()
-    {
-        var pages = (_context?.Definition?.Pages ?? new List<SuitePage>()).ToList();
-        if (pages.All(p => p.Id != Page.Id)) pages.Add(Page);
-        return new ValidationContext(FormulaPart.PageCell, Page.Test ?? string.Empty, Array.Empty<string>(),
-            (_context?.Definition?.Constants ?? new List<SuiteConstant>()).Select(c => c.Id), new Dictionary<string, bool>(StringComparer.Ordinal))
-        {
-            Pages = PageContext.From(pages)
-        };
-    }
-
     public ObservableCollection<PageTableEditorViewModel> Tables { get; } = new();
     public ObservableCollection<PageCellEditorViewModel> Cells { get; } = new();
 
@@ -316,6 +304,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
 
     internal void Edited()
     {
+        RefreshFormulaContexts();
         _changed?.Invoke();
         UsedBy = ComputeUsedBy();
         OnPropertyChanged(string.Empty);

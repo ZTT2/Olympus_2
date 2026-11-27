@@ -366,6 +366,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [PageEditorCardTests.cs](#pageeditorcardtestscs) | 284 |
 | [PageEditorGapTests.cs](#pageeditorgaptestscs) | 236 |
 | [PageEditorViewModelTests.cs](#pageeditorviewmodeltestscs) | 168 |
+| [PageFormulaContextTests.cs](#pageformulacontexttestscs) | 151 |
 | [PageRemoveGuardTests.cs](#pageremoveguardtestscs) | 36 |
 | [PageTabBreadcrumbTests.cs](#pagetabbreadcrumbtestscs) | 43 |
 | [ProblemsScreenTests.cs](#problemsscreentestscs) | 100 |
@@ -872,6 +873,23 @@ Gap-filling tests for `PageEditorViewModel`: cell editing, read-only page, layer
 | `The_problems_strip_shows_F221_and_refreshes_once_300_ms_after_the_last_change` | fake timer | no F221 until change; timer running; refresh after Fire shows F221 |
 | `The_preview_equals_the_entry_view_model_of_the_same_page_and_calculates_its_cells` | page with rows/cells | Preview non-null; row count equals expected entry VM; cells calculated |
 | `A_text_column_offers_no_formula` | text column | ColumnOffersFormula false; SetFormula false |
+
+### PageFormulaContextTests.cs
+
+`Tests/Olympus_2.Tests/Designer/PageFormulaContextTests.cs` · 151 lines
+
+WP-09e (A22-10, A22-11): page column and page cell formulas are checked against the same scope as `SuiteValidator` (constants, tests, pages, unit attributes of the modality "CT"), the context is cached per editor, and the error text follows every edit. In-memory definitions; the last test opens a `TestDatabase`.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `ModalityAttribute`, `Definition`, `Editor`, `ValidatorFlagsFormulas`, `Raised` | builders: a CT-only number attribute; page p with table t (x reading, y calculated), optional cell c and constant k | n/a |
+| `A_column_using_a_constant_and_a_unit_attribute_shows_no_error_and_agrees_with_the_validator` | column `{x} * {const.k} * {unit.attr}`; then `{const.nope}` | no `FormulaProblemText` and no F problem from the validator; the broken one: F201 in both |
+| `A_cell_formula_using_a_unit_attribute_and_a_constant_shows_no_error_and_agrees_with_the_validator` | cell `{const.k} * {unit.attr}` | no error; validator agrees |
+| `Typing_a_broken_column_formula_shows_the_error_and_fixing_it_clears_it` | `Formula` setter broken then fixed | `FormulaProblemText` raised each time; error then empty |
+| `Set_formula_on_the_table_refreshes_the_column_formula_and_its_error_text` | `SetFormula` broken then fixed | `Formula` and `FormulaProblemText` raised; error then empty |
+| `Adding_the_constant_after_the_editor_opened_clears_the_error` | no constant; add k to the definition | F201 on column and cell, then empty |
+| `The_context_is_built_once_and_rebuilt_after_an_edit` | read twice; add a column | same instance, then a new one |
+| `The_test_editor_and_the_input_pages_card_pass_the_suite_modality_to_the_page_editor` | owned page in a CT test editor; shared page opened from a CT card | no unit-attribute error in either |
 
 ### PageRemoveGuardTests.cs
 
