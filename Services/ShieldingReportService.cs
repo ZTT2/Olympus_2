@@ -33,10 +33,13 @@ public static partial class ShieldingReportService
 {
     /// <summary>
     /// Gathers a saved design's report inputs, including the rendered floorplan. Call on the UI thread;
-    /// then <see cref="GeneratePdf"/> can run anywhere.
+    /// then <see cref="GeneratePdf"/> can run anywhere. Refuses a design that is not Approved for a client account
+    /// (<see cref="InvalidOperationException"/> with a message for the user; WP-15, M04-2).
     /// </summary>
     public static ShieldingReportData CreateData(Sites site, Units unit, ShieldingDesign design)
     {
+        if (!ShieldingManager.IsVisibleTo(GlobalConfig.currentUser, design.Status))
+            throw new InvalidOperationException(ShieldingManager.NotAvailableToClientMessage);
         var floorplan = FloorplanModel.FromJson(design.FloorplanData);
         var underlay = ImageService.TryLoad(floorplan.UnderlayPath);
         var image = ExportService.RenderFloorplanPng(floorplan, underlay, showGrid: false)

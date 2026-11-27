@@ -71,7 +71,7 @@ public static partial class ShieldingManager
     public static int NewRevision(int designId)
     {
         ClientAccess.EnsureCanEdit();
-        var source = GetDesign(designId) ?? throw new InvalidOperationException("This shielding design no longer exists.");
+        var source = LoadDesign(designId) ?? throw new InvalidOperationException("This shielding design no longer exists.");
         EnsureNmNotBlocked(source);
 
         var copies = new List<string>();

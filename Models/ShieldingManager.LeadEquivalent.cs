@@ -23,7 +23,7 @@ public static partial class ShieldingManager
     public static int RecalculateLeadEquivalents(int designId)
     {
         ClientAccess.EnsureCanEdit();
-        var design = GetDesign(designId) ?? throw new InvalidOperationException("This shielding design no longer exists.");
+        var design = LoadDesign(designId) ?? throw new InvalidOperationException("This shielding design no longer exists.");
         if (!string.Equals(design.Status, DraftStatus, StringComparison.Ordinal))
             throw new InvalidOperationException("Only a draft design can be recalculated. Set the design's status to Draft first.");
 
