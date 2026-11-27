@@ -9,10 +9,14 @@ public sealed class DataPaths
         RowStore = Path.Combine(Root, "rows.db");
         Blobs = Path.Combine(Root, "blobs");
         Backups = Path.Combine(Root, "backups");
+        RefreshKey = Path.Combine(Root, "refresh.key");
     }
 
     public string Root { get; }
     public string RowStore { get; }
     public string Blobs { get; }
     public string Backups { get; }
+
+    /// <summary>File holding the secret for refresh-token chains.</summary>
+    public string RefreshKey { get; }
 }

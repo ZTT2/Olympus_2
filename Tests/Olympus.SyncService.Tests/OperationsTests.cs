@@ -1,5 +1,7 @@
 using System.Net;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 
@@ -62,6 +64,84 @@ public sealed class OperationsTests : IDisposable
 
         Assert.Equal(Enumerable.Range(1, 200).Select(i => (long)i), taken.OrderBy(n => n));
         Assert.Equal(200, store.CurrentSeq());
+    }
+
+    private BackupJob JobWith(IRowStore store, Action<string>? delete = null) => new(store, Options.Create(new SyncOptions { BackupsToKeep = 2 }),
+        _s.Time, _s.Get<DataPaths>(), NullLogger<BackupJob>.Instance, delete);
+
+    [Fact]
+    public void Backup_WhenDeletingAnOldFileIsRefused_StillWritesTheNewOneAndPrunesTheRest()
+    {
+        var folder = Path.Combine(_s.Folder, "backups");
+        Directory.CreateDirectory(folder);
+        var deletable = Path.Combine(folder, "rows-20200101-000001000.db");
+        var stuck = Path.Combine(folder, "rows-20200101-000002000.db");
+        var kept = Path.Combine(folder, "rows-20200101-000003000.db");
+        foreach (var path in new[] { deletable, stuck, kept }) File.WriteAllText(path, "old");
+        var refused = new List<string>();
+
+        // Deletes are tried newest first, so the refused one comes before the deletable one. Works the same on every OS.
+        var job = JobWith(_s.Get<IRowStore>(), path =>
+        {
+            if (path == stuck)
+            {
+                refused.Add(path);
+                throw new UnauthorizedAccessException("refused");
+            }
+
+            File.Delete(path);
+        });
+        var created = job.RunOnce();
+
+        Assert.True(File.Exists(created));
+        Assert.Equal(new[] { stuck }, refused);
+        Assert.False(File.Exists(deletable)); // pruning went on past the one that failed
+        Assert.True(File.Exists(stuck));
+    }
+
+    [Fact]
+    public void Backup_WritesToATempFileAndRenames_AFailedCopyLeavesNothingAndTempsDoNotCount()
+    {
+        var folder = Path.Combine(_s.Folder, "backups");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "rows-20200101-000001000.db.tmp"), "left by a crash");
+        var failing = new FailingStore();
+
+        Assert.Throws<IOException>(() => JobWith(failing).RunOnce());
+        Assert.Empty(Directory.GetFiles(folder)); // no half-written backup, the failed temp and the old leftover are gone
+
+        var job = JobWith(_s.Get<IRowStore>());
+        job.RunOnce();
+        _s.Time.Advance(TimeSpan.FromDays(1));
+        job.RunOnce();
+        _s.Time.Advance(TimeSpan.FromDays(1));
+        job.RunOnce();
+        Assert.Equal(2, Directory.GetFiles(folder, "*.db").Length);
+        Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
+    }
+
+    private sealed class FailingStore : IRowStore
+    {
+        public long AllocateSeq() => 0;
+        public long CurrentSeq() => 0;
+        public bool IsHealthy() => true;
+
+        public void BackupTo(string destinationFile)
+        {
+            File.WriteAllText(destinationFile, "half");
+            throw new IOException("disk full");
+        }
+    }
+
+    [Fact]
+    public void Backup_WhenTheFolderCannotBeUsed_TryRunOnceLogsAndReturnsNull()
+    {
+        File.WriteAllText(Path.Combine(_s.Folder, "backups"), "a file where the folder should be");
+
+        Assert.Null(_s.Get<BackupJob>().TryRunOnce());
+
+        File.Delete(Path.Combine(_s.Folder, "backups"));
+        Assert.NotNull(_s.Get<BackupJob>().TryRunOnce()); // the next interval works again
     }
 
     [Fact]

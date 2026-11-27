@@ -15,10 +15,10 @@ public sealed class AuthTests : IDisposable
     [Fact]
     public async Task Bootstrap_CreatesTheFirstAdministratorOnce()
     {
-        var first = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin", password = "long enough" });
+        var first = await _s.BootstrapAsync("Admin", "long enough");
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        var second = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Other", password = "long enough" });
+        var second = await _s.BootstrapAsync("Other", "long enough");
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         Assert.Equal("already_bootstrapped", await _s.ErrorOf(second));
 
@@ -30,12 +30,145 @@ public sealed class AuthTests : IDisposable
     public async Task Bootstrap_WithRequestsAtTheSameTime_CreatesOnlyOneAdministrator()
     {
         var requests = Enumerable.Range(0, 8)
-            .Select(i => Task.Run(() => _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin" + i, password = "long enough" })))
+            .Select(i => Task.Run(() => _s.BootstrapAsync("Admin" + i, "long enough")))
             .ToArray();
         var responses = await Task.WhenAll(requests);
 
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
         Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.Created), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+    }
+
+    [Fact]
+    public async Task Bootstrap_WithoutASetupSecretInTheConfiguration_IsRefused()
+    {
+        using var open = new ServiceFixture(settings => settings.Remove("Sync:SetupSecret"));
+        var response = await open.BootstrapAsync("Admin", "long enough", secret: "anything");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("setup_disabled", await open.ErrorOf(response));
+        Assert.False(open.Get<AccountStore>().Any());
+
+        // An empty header must not match an empty (unset) secret either.
+        Assert.Equal(HttpStatusCode.Forbidden, (await open.BootstrapAsync("Admin", "long enough", secret: "")).StatusCode);
+        Assert.False(open.Get<AccountStore>().Any());
+    }
+
+    [Fact]
+    public async Task Bootstrap_WithASetupSecretShorterThan32Characters_IsRefusedEvenWhenItMatches()
+    {
+        const string weak = "0123456789012345678901234567890"; // 31 characters
+        using var weakService = new ServiceFixture(settings => settings["Sync:SetupSecret"] = weak);
+        var response = await weakService.BootstrapAsync("Admin", "long enough", weak);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("setup_disabled", await weakService.ErrorOf(response));
+        Assert.False(weakService.Get<AccountStore>().Any());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("wrong-secret")]
+    [InlineData(ServiceFixture.SetupSecret + " ")]
+    [InlineData("test-setup-secret-0123456789-abcdefghij")]
+    public async Task Bootstrap_WithAMissingOrWrongSecret_IsRefusedAndCreatesNothing(string? secret)
+    {
+        var response = await _s.BootstrapAsync("Admin", "long enough", secret);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("invalid_setup_secret", await _s.ErrorOf(response));
+        Assert.False(_s.Get<AccountStore>().Any());
+    }
+
+    [Fact]
+    public async Task Bootstrap_OnceAnAccountExists_RefusesBeforeLookingAtTheBody()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+
+        // A body that would fail validation (400) still gets 409: nothing is validated or hashed once an account exists.
+        var response = await _s.BootstrapAsync("", "x");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("already_bootstrapped", await _s.ErrorOf(response));
+        // And a wrong secret still gets no hint that the service is already set up.
+        Assert.Equal("invalid_setup_secret", await _s.ErrorOf(await _s.BootstrapAsync("Admin", "long enough", "wrong-secret")));
+    }
+
+    [Fact]
+    public async Task RefreshToken_Reused_RevokesThatDevice_ButNotTheAccountsOtherDevices()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var laptop = await _s.SignInAsync("phys", device: "Laptop");
+        var other = await _s.SignInAsync("phys", device: "Other PC");
+
+        var first = await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken });
+        var renewed = await ServiceFixture.ReadSessionAsync(first);
+        Assert.Equal(HttpStatusCode.OK, (await _s.GetAsync("/sync/hello", renewed)).StatusCode);
+
+        var reuse = await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, reuse.StatusCode);
+
+        // The thief's reuse also killed the token the real client got, and its access token.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = renewed.RefreshToken })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _s.GetAsync("/sync/hello", renewed)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _s.GetAsync("/sync/hello", other)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = other.RefreshToken })).StatusCode);
+    }
+
+    [Fact]
+    public async Task RefreshToken_ThatWasNeverIssued_RevokesNothing()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var laptop = await _s.SignInAsync("phys");
+        foreach (var garbage in new[] { "not-a-token", new string('A', 43), laptop.AccessToken })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = garbage })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await _s.GetAsync("/sync/hello", laptop)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken })).StatusCode);
+    }
+
+    [Fact]
+    public async Task RefreshToken_Reuse_IsStillDetectedAfterARestartWithTheSameKeyFile()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var laptop = await _s.SignInAsync("phys");
+        var renewed = await ServiceFixture.ReadSessionAsync(await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken }));
+        Assert.Equal(32, new FileInfo(Path.Combine(_s.Folder, "refresh.key")).Length);
+
+        using var restarted = new ServiceFixture(settings => settings["Sync:DataFolder"] = _s.Folder);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await restarted.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await restarted.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = renewed.RefreshToken })).StatusCode);
+    }
+
+    [Fact]
+    public async Task AStoreWithoutAKeyFile_StillRefreshes_AndGetsAKeyThatDetectsReuseFromThenOn()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var laptop = await _s.SignInAsync("phys"); // issued before the key existed, as in an older store
+        var keyFile = Path.Combine(_s.Folder, "refresh.key");
+        var oldKey = File.ReadAllBytes(keyFile);
+        File.Delete(keyFile);
+
+        using var restarted = new ServiceFixture(settings => settings["Sync:DataFolder"] = _s.Folder);
+        Assert.NotEqual(oldKey, File.ReadAllBytes(keyFile));
+        var renewed = await restarted.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken });
+        Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await restarted.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await restarted.GetAsync("/sync/hello", await ServiceFixture.ReadSessionAsync(renewed))).StatusCode);
+    }
+
+    [Fact]
+    public async Task TwoRefreshesWithTheSameTokenAtOnce_RevokeTheDevice_WithNoGracePeriod()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        for (var round = 0; round < 5; round++)
+        {
+            var laptop = await _s.SignInAsync("phys", device: "Laptop " + round);
+            var both = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+                Task.Run(() => _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = laptop.RefreshToken }))));
+
+            Assert.Single(both, r => r.StatusCode == HttpStatusCode.OK);
+            Assert.Single(both, r => r.StatusCode == HttpStatusCode.Unauthorized);
+            var winner = await ServiceFixture.ReadSessionAsync(both.Single(r => r.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _s.GetAsync("/sync/hello", winner)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await _s.Client.PostAsJsonAsync("/auth/refresh", new { refreshToken = winner.RefreshToken })).StatusCode);
+        }
     }
 
     [Fact]
@@ -58,7 +191,7 @@ public sealed class AuthTests : IDisposable
     [Fact]
     public async Task Bootstrap_RefusesABlankUserName()
     {
-        var response = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "  ", password = "long enough" });
+        var response = await _s.BootstrapAsync("  ", "long enough");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -73,7 +206,7 @@ public sealed class AuthTests : IDisposable
     [Fact]
     public async Task Bootstrap_RefusesAShortPassword()
     {
-        var response = await _s.Client.PostAsJsonAsync("/admin/bootstrap", new { username = "Admin", password = "short" });
+        var response = await _s.BootstrapAsync("Admin", "short");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 

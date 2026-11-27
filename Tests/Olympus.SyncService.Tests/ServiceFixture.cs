@@ -2,6 +2,10 @@ using Olympus.Sync.Contracts;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -18,6 +22,20 @@ public sealed class ManualTime : TimeProvider
     public void Advance(TimeSpan span) => _now += span;
 }
 
+/// <summary>TestServer has no socket, so it reports no remote address; this gives every request one.</summary>
+internal sealed class FakeConnectionAddress : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use((context, nextMiddleware) =>
+        {
+            context.Connection.RemoteIpAddress = IPAddress.Parse(ServiceFixture.ConnectionAddress);
+            return nextMiddleware();
+        });
+        next(app);
+    };
+}
+
 public sealed record Session(string DeviceUid, string AccessToken, string RefreshToken);
 
 /// <summary>
@@ -27,6 +45,10 @@ public sealed record Session(string DeviceUid, string AccessToken, string Refres
 public sealed class ServiceFixture : IDisposable
 {
     public const string Password = "correct horse";
+    public const string SetupSecret = "Test-Setup-Secret-0123456789-ABCDEFGHIJ"; // 39 characters, above the 32 minimum
+
+    /// <summary>The address the test server reports for the connection: the reverse proxy, when one is configured.</summary>
+    public const string ConnectionAddress = "10.0.0.1";
 
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -37,14 +59,19 @@ public sealed class ServiceFixture : IDisposable
         {
             ["Sync:DataFolder"] = Folder,
             ["Sync:PasswordIterations"] = "1000",
-            ["Sync:BackupIntervalHours"] = "0"
+            ["Sync:BackupIntervalHours"] = "0",
+            ["Sync:SetupSecret"] = SetupSecret
         };
         configure?.Invoke(settings);
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             foreach (var (key, value) in settings) builder.UseSetting(key, value);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Time);
+                services.AddTransient<IStartupFilter, FakeConnectionAddress>();
+            });
         });
         Client = _factory.CreateClient();
     }
@@ -57,6 +84,22 @@ public sealed class ServiceFixture : IDisposable
 
     public Account AddAccount(string username, string level, bool passwordChangeRequired = false) =>
         Get<AccountStore>().Create(username, PasswordHasher.Hash(Password, 1000), level, passwordChangeRequired)!;
+
+    /// <summary>Posts to <c>/admin/bootstrap</c> with the set-up secret (or the one given; null sends none).</summary>
+    public async Task<HttpResponseMessage> BootstrapAsync(string username, string password, string? secret = SetupSecret)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/admin/bootstrap") { Content = JsonContent.Create(new { username, password }) };
+        if (secret is not null) request.Headers.Add("X-Setup-Secret", secret);
+        return await Client.SendAsync(request);
+    }
+
+    /// <summary>Signs in from a client address, as a reverse proxy would report it in X-Forwarded-For.</summary>
+    public async Task<HttpResponseMessage> LoginFromAsync(string clientAddress, string username, string password = Password)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/auth/login") { Content = JsonContent.Create(new { username, password, deviceName = "Test PC" }) };
+        request.Headers.Add("X-Forwarded-For", clientAddress);
+        return await Client.SendAsync(request);
+    }
 
     public async Task<HttpResponseMessage> LoginAsync(string username, string password = Password, string device = "Test PC") =>
         await Client.PostAsJsonAsync("/auth/login", new { username, password, deviceName = device });
@@ -95,8 +138,10 @@ public sealed class ServiceFixture : IDisposable
     {
         Client.Dispose();
         _factory.Dispose();
-        // Pooled connections keep the files open, which blocks deleting them on Windows.
-        SqliteConnection.ClearAllPools();
+        // Pooled connections keep the files open, which blocks deleting them on Windows. Only this service's pool is cleared:
+        // ClearAllPools would also close connections that tests running in parallel in this process are still using.
+        using (var handle = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(Folder, "rows.db"), Pooling = true }.ToString()))
+            SqliteConnection.ClearPool(handle);
         try
         {
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);

@@ -8,22 +8,23 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Tests/Olympus.SyncService.Tests](#testsolympussyncservicetests) (6 files)
+- [Tests/Olympus.SyncService.Tests](#testsolympussyncservicetests) (7 files)
 
 ## Tests/Olympus.SyncService.Tests
 
 | File | Lines |
 |---|---|
-| [AuthTests.cs](#authtestscs) | 296 |
+| [AuthTests.cs](#authtestscs) | 429 |
 | [FileTests.cs](#filetestscs) | 181 |
 | [HashTests.cs](#hashtestscs) | 28 |
 | [MinimumAppVersionTests.cs](#minimumappversiontestscs) | 47 |
-| [OperationsTests.cs](#operationstestscs) | 90 |
-| [ServiceFixture.cs](#servicefixturecs) | 108 |
+| [OperationsTests.cs](#operationstestscs) | 170 |
+| [ServiceFixture.cs](#servicefixturecs) | 151 |
+| [ThrottleTests.cs](#throttletestscs) | 344 |
 
 ### AuthTests.cs
 
-`Tests/Olympus.SyncService.Tests/AuthTests.cs` · 296 lines
+`Tests/Olympus.SyncService.Tests/AuthTests.cs` · 429 lines
 
 Black-box HTTP tests of the sync service's accounts and authentication (bootstrap, login, forced password change, tokens and expiry, refresh rotation, device revocation, logout, device list, password change, disabled accounts, stubbed push/pull). Each test class instance builds its own `ServiceFixture` (temp data folder, in-process `WebApplicationFactory<Program>`, `ManualTime` clock) and disposes it; tests are `[Fact]` and async.
 
@@ -34,6 +35,15 @@ Black-box HTTP tests of the sync service's accounts and authentication (bootstra
 | `ForcedPasswordChange_NeedsNoTokenAndThenAllowsSignIn` | Account with `passwordChangeRequired`; POST `/auth/password` wrong, weak, valid | 401, 400, 204; old password login 401, new password 200 |
 | `Bootstrap_RefusesABlankUserName` | Username "  " | 400 |
 | `Login_WithABlankUserNameOrNoPassword_IsABadRequest` | Blank user name; missing password | 400 both |
+| `Bootstrap_WithoutASetupSecretInTheConfiguration_IsRefused` | No `Sync:SetupSecret`; any or empty header | 403 `setup_disabled`, no account |
+| `Bootstrap_WithASetupSecretShorterThan32Characters_IsRefusedEvenWhenItMatches` | 31-character secret, matching header | 403 `setup_disabled`, no account |
+| `Bootstrap_WithAMissingOrWrongSecret_IsRefusedAndCreatesNothing` (theory) | No header, empty, wrong, trailing space, wrong case | 403 `invalid_setup_secret`, no account |
+| `Bootstrap_OnceAnAccountExists_RefusesBeforeLookingAtTheBody` | Account exists; invalid body; wrong secret | 409 despite the invalid body; wrong secret still 403 |
+| `RefreshToken_ThatWasNeverIssued_RevokesNothing` | Garbage tokens, an access token as refresh token | 401 each; the device still works and refreshes |
+| `RefreshToken_Reuse_IsStillDetectedAfterARestartWithTheSameKeyFile` | Second host on the same data folder | Replay 401 and the newer token dead; `refresh.key` is 32 bytes |
+| `AStoreWithoutAKeyFile_StillRefreshes_AndGetsAKeyThatDetectsReuseFromThenOn` | Key file deleted, host restarted | New key; old-style token refreshes 200; its replay 401 and the new token dead |
+| `TwoRefreshesWithTheSameTokenAtOnce_RevokeTheDevice_WithNoGracePeriod` | Two parallel refreshes, five rounds | One 200, one 401; the winner's tokens are revoked too |
+| `RefreshToken_Reused_RevokesThatDevice_ButNotTheAccountsOtherDevices` | Refresh twice with the same token | 401; the newer refresh token and access token die; the other device keeps working |
 | `Bootstrap_RefusesAShortPassword` | Password "short" | 400 |
 | `Login_WithGoodCredentials_ReturnsTokensAndTheyWork` | Physicist account, sign in as "PHYS" | `/sync/hello` 200 with accessLevel "Physicist" |
 | `Login_WrongPasswordUnknownUserAndDisabledAccount_AllGetTheSameAnswer` | Wrong password, unknown user, disabled account | Each 401 with error "invalid_credentials" |
@@ -97,7 +107,7 @@ Release-consistency checks reading the repo files: `SyncOptions.MinimumAppVersio
 
 ### OperationsTests.cs
 
-`Tests/Olympus.SyncService.Tests/OperationsTests.cs` · 90 lines
+`Tests/Olympus.SyncService.Tests/OperationsTests.cs` · 170 lines
 
 Black-box and component tests of operational features: health, access log, server sequence allocation, backups. Its fixture sets `Sync:BackupsToKeep = 2`.
 
@@ -106,11 +116,20 @@ Black-box and component tests of operational features: health, access log, serve
 | `Health_AnswersWithoutSignIn_AndIsNotLogged` | GET `/health` anonymous | 200; access log empty |
 | `AccessLog_HasOneRowPerRequest_WithAccountDeviceAndStatus_AndNoBodies` | Anonymous hello, bad login, good login, hello with a query string | 4 rows newest first; newest path `/sync/hello` (no query) 200 with account and device uid; login 200 with no account; login 401; hello 401 without account; `PatientFieldsSent` false on all |
 | `AllocateSeq_GivesUniqueNumbersWithoutGaps_UnderParallelCallers` (sync [Fact]) | `IRowStore.AllocateSeq` 8 threads x 25 | Sequence is exactly 1..200 with no gaps or duplicates; `CurrentSeq` 200 (0 at start) |
+| `Backup_WhenDeletingAnOldFileIsRefused_StillWritesTheNewOneAndPrunesTheRest` | Injected delete that throws `UnauthorizedAccessException` for one old file (any OS) | New backup written; the other old file removed; no exception |
+| `Backup_WritesToATempFileAndRenames_AFailedCopyLeavesNothingAndTempsDoNotCount` | Store whose copy fails halfway; a stale `.db.tmp` | `IOException`, folder empty afterwards; later runs keep only 2 `.db` files and no temps |
+| `Backup_WhenTheFolderCannotBeUsed_TryRunOnceLogsAndReturnsNull` | A file where the `backups` folder should be | `TryRunOnce` returns null without throwing; works again once the file is gone |
 | `Backup_WritesAReadableCopy_AndKeepsOnlyTheNewest` (sync [Fact]) | Run `BackupJob.RunOnce` three times a day apart | First backup deleted, two files remain; newest opens in SQLite and its Accounts row is "phys" |
+
+### ThrottleTests.cs
+
+`Tests/Olympus.SyncService.Tests/ThrottleTests.cs` · 344 lines
+
+Sign-in back-off (A09-02) through the endpoints, with the manual clock: 429 and Retry-After after 5 failures, correct password refused during back-off, doubling wait capped at 300 s, a patient attacker staying at 300 s until 15 quiet minutes, refused attempts not extending the wait, reset of count and level on success, 15-minute expiry, identical answers for unknown names, key normalisation, per-account isolation, the 20-per-address limit, IPv6 /64 sharing and IPv4-mapped addresses, forwarded headers ignored unless the connection is a trusted proxy (several hops walked from the right), invalid proxy entries, shared limit on `/auth/password`, 400s not counted, and (on `LoginThrottle` directly) bounded memory, eviction order (held keys never forgotten, new keys refused when nothing is free), expiry and parallel admission.
 
 ### ServiceFixture.cs
 
-`Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 108 lines
+`Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 151 lines
 
 Shared infrastructure for the sync service tests; no test methods.
 
@@ -118,9 +137,10 @@ Shared infrastructure for the sync service tests; no test methods.
 |---|---|---|
 | `ManualTime : TimeProvider` | Starts 2026-11-08 12:00 UTC; `Advance(span)` | Controllable clock |
 | `Session` record | Device uid, access token, refresh token | Data holder |
-| `ServiceFixture(configure)` (IDisposable) | Temp folder `olympus-sync-tests-<guid>`; settings `Sync:DataFolder`, `PasswordIterations` 1000, `BackupIntervalHours` 0, plus caller overrides; `WebApplicationFactory<Program>` with the manual clock as `TimeProvider`; creates the client | Exposes `Folder`, `Time`, `Client` |
+| `ServiceFixture(configure)` (IDisposable) | Temp folder `olympus-sync-tests-<guid>`; settings `Sync:DataFolder`, `PasswordIterations` 1000, `BackupIntervalHours` 0, `SetupSecret` (a 39-character value), plus caller overrides; `WebApplicationFactory<Program>` with the manual clock as `TimeProvider`; creates the client | Exposes `Folder`, `Time`, `Client`; a startup filter gives every request the connection address 10.0.0.1 (`ConnectionAddress`) |
 | `Get<T>()` | Resolves a service | The service |
 | `AddAccount(username, level, passwordChangeRequired)` | Creates an account via `AccountStore` with `PasswordHasher.Hash("correct horse", 1000)` | The created `Account` |
+| `BootstrapAsync`, `LoginFromAsync` | POST `/admin/bootstrap` with the set-up secret header; login with an `X-Forwarded-For` address | Response |
 | `LoginAsync`, `SignInAsync`, `ReadSessionAsync` | POST `/auth/login`; parse tokens | Response / `Session` |
 | `SendAsync`, `GetAsync` | Request with optional bearer token | Response |
 | `ErrorOf(response)` | Parses `{ "error": ... }` | The error code or null |

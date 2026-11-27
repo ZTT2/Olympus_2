@@ -10,7 +10,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 - [Olympus.Sync.Contracts](#olympussynccontracts) (3 files)
 - [Olympus.SyncService](#olympussyncservice) (4 files)
-- [Olympus.SyncService/Accounts](#olympussyncserviceaccounts) (4 files)
+- [Olympus.SyncService/Accounts](#olympussyncserviceaccounts) (6 files)
 - [Olympus.SyncService/Data](#olympussyncservicedata) (4 files)
 - [Olympus.SyncService/Endpoints](#olympussyncserviceendpoints) (3 files)
 - [Olympus.SyncService/Files](#olympussyncservicefiles) (2 files)
@@ -84,39 +84,40 @@ The record id used on the wire: 32 lowercase hex characters.
 
 | File | Lines |
 |---|---|
-| [BackupJob.cs](#backupjobcs) | 61 |
-| [DataPaths.cs](#datapathscs) | 18 |
-| [Program.cs](#programcs) | 43 |
-| [SyncOptions.cs](#syncoptionscs) | 30 |
+| [BackupJob.cs](#backupjobcs) | 104 |
+| [DataPaths.cs](#datapathscs) | 22 |
+| [Program.cs](#programcs) | 86 |
+| [SyncOptions.cs](#syncoptionscs) | 46 |
 
 ### BackupJob.cs
 
-`Olympus.SyncService/BackupJob.cs` · 61 lines
+`Olympus.SyncService/BackupJob.cs` · 104 lines
 
 Hosted `BackgroundService` that backs up the row store on a timer: `VACUUM INTO backups/rows-<UTC yyyyMMdd-HHmmssfff>.db`, keeping the newest `BackupsToKeep` (at least 1). Blobs are not copied (they never change). Interval 0 turns it off.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `BackupJob` (ctor) | `store`, `options`, `time`, `paths`, `log` | - | Takes the backup folder from `DataPaths`. |
-| `BackupJob.RunOnce` | - | string - new file path | Creates the folder, writes one backup, deletes older `rows-*.db` beyond the retention count. |
-| `BackupJob.ExecuteAsync` | `stoppingToken` | Task | Waits on a `PeriodicTimer` and calls `RunOnce`; logs IO and Sqlite failures and keeps going; exits on cancellation. First backup is after one interval. |
+| `BackupJob` (ctor) | `store`, `options`, `time`, `paths`, `log`, `deleteFile` (optional) | - | Takes the backup folder from `DataPaths`; `deleteFile` (default `File.Delete`) lets tests make deletes fail. |
+| `BackupJob.RunOnce` | - | string - new file path | Creates the folder, removes leftover `.db.tmp` files, writes the copy to `rows-<time>.db.tmp` and renames it on success (deleting the temp on failure), then deletes older `rows-*.db` beyond the retention count (temps never count); each delete has its own try, so one that fails (logged as a warning) does not stop the rest. |
+| `BackupJob.TryRunOnce` | - | string? | `RunOnce` for the timer: logs file, permission (`UnauthorizedAccessException`) and Sqlite errors and returns null, so the service keeps running and tries again at the next interval. |
+| `BackupJob.ExecuteAsync` | `stoppingToken` | Task | Waits on a `PeriodicTimer` and calls `TryRunOnce`; exits on cancellation. First backup is after one interval. |
 
 ### DataPaths.cs
 
-`Olympus.SyncService/DataPaths.cs` · 18 lines
+`Olympus.SyncService/DataPaths.cs` · 22 lines
 
-The folder layout under the configured data folder: `rows.db`, `blobs`, `backups`.
+The folder layout under the configured data folder: `rows.db`, `blobs`, `backups`, `refresh.key`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `DataPaths` (ctor) | `root` | - | Resolves the full root path and derives `RowStore`, `Blobs`, `Backups`. |
-| `DataPaths` properties | - | - | `Root`, `RowStore`, `Blobs`, `Backups`. |
+| `DataPaths` (ctor) | `root` | - | Resolves the full root path and derives `RowStore`, `Blobs`, `Backups`, `RefreshKey`. |
+| `DataPaths` properties | - | - | `Root`, `RowStore`, `Blobs`, `Backups`, `RefreshKey`. |
 
 ### Program.cs
 
-`Olympus.SyncService/Program.cs` · 43 lines
+`Olympus.SyncService/Program.cs` · 86 lines
 
-Entry point: binds `SyncOptions`, registers singletons (`TimeProvider`, `DataPaths`, `SqliteDatabase` created with `EnsureCreated`, `IRowStore`, `AccountStore`, `TokenService`, `AccessLogStore`, `BlobStore`, `StaffOnlyBlobAccess`, `BackupJob` as a hosted service), forces the database to be created at start-up, adds `AccessLogMiddleware`, maps the endpoints and runs. Declares `public partial class Program` for test hosting.
+Entry point: binds `SyncOptions`, registers singletons (`TimeProvider`, `DataPaths`, `SqliteDatabase` created with `EnsureCreated`, `IRowStore`, `AccountStore`, `RefreshKey`, `TokenService`, `LoginThrottle`, `AccessLogStore`, `BlobStore`, `StaffOnlyBlobAccess`, `BackupJob` as a hosted service), forces the database and the refresh key to be created at start-up, logs the set-up secret state (a secret under 32 characters is warned about and treated as unset), configures `ForwardedHeadersOptions` from `SyncOptions.TrustedProxies` (no hop limit: walked from the right through listed proxies) and adds `UseForwardedHeaders` only when a valid proxy address is configured (the middleware trusts everyone when its lists are empty); warns about each entry that is not an IP address, throws at start when entries were given but none is valid, and logs which client-address source is in effect; adds `AccessLogMiddleware`, maps the endpoints and runs. Declares `public partial class Program` for test hosting.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -125,13 +126,13 @@ Entry point: binds `SyncOptions`, registers singletons (`TimeProvider`, `DataPat
 
 ### SyncOptions.cs
 
-`Olympus.SyncService/SyncOptions.cs` · 30 lines
+`Olympus.SyncService/SyncOptions.cs` · 46 lines
 
 Configuration section `Sync`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MinimumAppVersion` ("2.0.25"), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7); constant `Section`. No validation. |
+| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MinimumAppVersion` ("2.0.25"), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7), `SetupSecret` (null; required by `/admin/bootstrap`, at least 32 characters or it counts as unset), `TrustedProxies` (empty; proxies whose `X-Forwarded-For` is believed); constants `Section`, `MinSetupSecretLength` (32). No validation. |
 
 ## Olympus.SyncService/Accounts
 
@@ -140,7 +141,9 @@ Configuration section `Sync`.
 | [AccessLevel.cs](#accesslevelcs) | 14 |
 | [Account.cs](#accountcs) | 10 |
 | [AccountStore.cs](#accountstorecs) | 105 |
-| [TokenService.cs](#tokenservicecs) | 237 |
+| [LoginThrottle.cs](#loginthrottlecs) | 192 |
+| [RefreshKey.cs](#refreshkeycs) | 49 |
+| [TokenService.cs](#tokenservicecs) | 262 |
 
 ### AccessLevel.cs
 
@@ -184,21 +187,49 @@ SQLite access to the service's `Accounts` table (user name stored lower-cased an
 | `AccountStore.Key` | `username` | string | Trim and lower-case invariant. |
 | `AccountStore.Find` | `where` (SQL fragment), `value` | Account? | Shared single-row reader. |
 
+### LoginThrottle.cs
+
+`Olympus.SyncService/Accounts/LoginThrottle.cs` · 192 lines
+
+In-memory back-off for password guessing (A09-02). Sliding 15-minute count: 5 attempts per account, 20 per client address; the next attempt is refused with 429 until a wait has passed. A separate per-key back-off level rises with each admitted attempt beyond the limit and falls to 0 only after 15 minutes with no attempt, so the wait after an attempt is 2^(level + 1) seconds capped at 300 (6th attempt waits 2 s, then 4, 8 ... 300) and a patient attacker stays at 300. Attempts are recorded when admitted (before the password is checked), so parallel guesses cannot pass and a correct password during a back-off is refused. When a map (default 50,000 keys) is full, free keys (under the limit, level 0, fewest attempts first) are dropped; held keys are never forgotten and, if nothing is free, a new key is refused with 429 (60 s). IPv6 counts per /64, IPv4-mapped IPv6 as IPv4. Declares `ThrottleDecision`, `ThrottleTicket` and `LoginThrottle`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `LoginThrottle` (ctor) | `time`, `maxTrackedKeys` (50,000) | - | Clock injected (`TimeProvider`). |
+| `LoginThrottle.AccountKey` | `username` | string | Trimmed lower-case key, cut to 256 characters. |
+| `LoginThrottle.AddressKey` | `address` (IPAddress?) | string | IPv4-mapped folded to IPv4; IPv6 cut to its /64; null gives "unknown". |
+| `LoginThrottle.Admit` | `username`, `address` | ThrottleDecision | Refuses (retry seconds) while either key is in back-off or no room can be made for a new key, else records an attempt for both and returns a ticket. Unknown user names are tracked like real ones. |
+| `LoginThrottle.Succeeded` | `ticket` | void | Clears the account's record (count and level) and removes that attempt from the address. |
+| `LoginThrottle.TrackedAccounts` / `TrackedAddresses` | - | int | Number of keys held. |
+
+### RefreshKey.cs
+
+`Olympus.SyncService/Accounts/RefreshKey.cs` · 49 lines
+
+The server's 32-byte secret for refresh-token chains (M09-5), stored in `refresh.key` in the data folder (owner-only mode on Unix) and created on first run.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RefreshKey` (ctor) | `path` | - | Loads the key file, or creates it (also when it is missing or not 32 bytes). |
+| `RefreshKey.Next` | `token` | string | `HMAC-SHA256(key, token)` in the same URL-safe form as other tokens: the refresh token that follows this one. |
+
 ### TokenService.cs
 
-`Olympus.SyncService/Accounts/TokenService.cs` · 237 lines
+`Olympus.SyncService/Accounts/TokenService.cs` · 262 lines
 
 Sign-in, devices and tokens. Access and refresh tokens are random 256-bit URL-safe values; only their SHA-256 hashes are stored (tables `Devices`, `AccessTokens`). Access tokens last `AccessTokenMinutes` (15), refresh tokens `RefreshTokenDays` (30, sliding, replaced at every refresh). Declares records `TokenPair`, `DeviceInfo`, `AuthContext`, `SignInResult` and enum `SignInStatus`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TokenPair`, `DeviceInfo`, `AuthContext`, `SignInResult` (records), `SignInStatus` (enum Ok, BadCredentials, PasswordChangeRequired) | - | - | Result and data types. |
-| `TokenService` (ctor) | `db`, `accounts`, `options`, `time` | - | Creates a dummy password hash (using `PasswordIterations`) so unknown-user sign-ins cost the same time. |
+| `TokenService` (ctor) | `db`, `accounts`, `options`, `time`, `refreshKey` | - | Creates a dummy password hash (using `PasswordIterations`) so unknown-user sign-ins cost the same time. |
 | `TokenService.DummyHash` | - | string | The dummy hash (internal, used by `/auth/password`). |
 | `TokenService.SignIn` | `username`, `password`, `deviceName` | SignInResult | Verifies against the account or the dummy hash; bad credentials or disabled gives BadCredentials; a password-change flag gives PasswordChangeRequired; otherwise inserts a `Devices` row and issues tokens in one transaction. |
-| `TokenService.Refresh` | `refreshToken` | TokenPair? | In one transaction finds the device by refresh hash; null if unknown, revoked, expired, or the account is missing, disabled or must change password; replaces the refresh hash only if unchanged; issues a new access token. |
+| `TokenService.Refresh` | `refreshToken` | TokenPair? | In one immediate-mode transaction finds the device by refresh hash; the new refresh token is `RefreshKey.Next` of the presented one and only its hash is stored. A token that matches nothing but whose successor matches a stored hash is a reuse: the device is revoked (M09-5), no grace, so two refreshes with the same token at once revoke it; made-up tokens revoke nothing. Null if unknown, revoked, expired, or the account is missing, disabled or must change password; issues a new access token. |
+| `TokenService.FindByRefreshHash` | `connection`, `transaction`, `hash` | tuple? | Device row for a stored refresh hash. |
 | `TokenService.Authenticate` | `accessToken` | AuthContext? | Joins `AccessTokens` and non-revoked `Devices`; null when unknown or expired or the account is disabled. |
 | `TokenService.RevokeDevice` | `deviceUid` | bool | Marks the device revoked, deletes its access tokens; true when it exists. |
+| `TokenService.RevokeInTransaction` | `connection`, `transaction`, `deviceUid` | bool | The revoke steps inside a caller's transaction (also used when a used refresh token is replayed). |
 | `TokenService.RevokeOtherDevices` | `accountUid`, `keepDeviceUid` | void | Revokes every non-revoked device of the account except one. |
 | `TokenService.ListDevices` | `accountUid` (string?) | IReadOnlyList<DeviceInfo> | Devices of one account or all, oldest first. |
 | `TokenService.OwnerOf` | `deviceUid` | string? | Account uid owning the device (via `ListDevices(null)`). |
@@ -257,7 +288,7 @@ The service's single SQLite file: connection string (pooling), per-connection `b
 | `SqliteDatabase.ToText` | `time` (DateTimeOffset) | string | UTC text in the fixed format. |
 | `SqliteDatabase.FromText` | `text` | DateTimeOffset | Exact parse of that format as UTC (throws on any other format). |
 | `SqliteDatabase.Open` | - | SqliteConnection | Opens a connection and sets the pragmas. |
-| `SqliteDatabase.EnsureCreated` | - | void | Sets WAL mode and runs the `CREATE ... IF NOT EXISTS` schema, seeding the single `ServerState` row. |
+| `SqliteDatabase.EnsureCreated` | - | void | Sets WAL mode and runs the `CREATE ... IF NOT EXISTS` schema, seeding the single `ServerState` row |
 
 ### SqliteRowStore.cs
 
@@ -305,17 +336,18 @@ Extension methods carrying the auth context through `HttpContext.Items`.
 
 ### SyncEndpoints.cs
 
-`Olympus.SyncService/Endpoints/SyncEndpoints.cs` · 181 lines
+`Olympus.SyncService/Endpoints/SyncEndpoints.cs` · 211 lines
 
-Declares the minimal-API routes and request records (`BootstrapRequest`, `LoginRequest`, `RefreshRequest`, `ChangePasswordRequest`, `ForcedPasswordRequest`, `FileCheckRequest`). Routes: `GET /health`; `POST /admin/bootstrap` (first administrator, once); `POST /auth/login`, `/auth/password` (token-less forced change), `/auth/refresh`, `/auth/logout`; `GET /devices`, `DELETE /devices/{deviceUid}`; `POST /account/password`; `GET /sync/hello`, `POST /sync/push` and `GET /sync/pull` (both 501 stubs); `POST /files/check`, `PUT /files/{sha256}`, `GET /files/{sha256}` (blob store). Endpoint filters `SignedIn` (401) and `Staff` (403) guard the routes. Minimum password length is 8.
+Declares the minimal-API routes and request records (`BootstrapRequest`, `LoginRequest`, `RefreshRequest`, `ChangePasswordRequest`, `ForcedPasswordRequest`, `FileCheckRequest`). Routes: `GET /health`; `POST /admin/bootstrap` (first administrator, once, with the `X-Setup-Secret` header); `POST /auth/login`, `/auth/password` (token-less forced change), `/auth/refresh`, `/auth/logout`; `GET /devices`, `DELETE /devices/{deviceUid}`; `POST /account/password`; `GET /sync/hello`, `POST /sync/push` and `GET /sync/pull` (both 501 stubs); `POST /files/check`, `PUT /files/{sha256}`, `GET /files/{sha256}` (blob store). Endpoint filters `SignedIn` (401) and `Staff` (403) guard the routes. Minimum password length is 8.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SyncEndpoints.MapSyncEndpoints` | `app` (WebApplication) | void | Registers all routes above. |
 | `/health` handler | `store` | 200 `{status:ok}` or 503 | Uses `IRowStore.IsHealthy`. |
-| `/admin/bootstrap` handler | request, accounts, options | 201 with accountUid, 400, or 409 | Needs a user name and an 8+ character password; creates the first administrator once. |
-| `/auth/login` handler | request, tokens | 200 tokens, 400, 401, or 403 `password_change_required` | Calls `TokenService.SignIn`; blank device name becomes "Unnamed device". |
-| `/auth/password` handler | request, accounts, tokens, options | 204, 400 or 401 | Verifies the current password (dummy hash for unknown users), stores a new hash, revokes every device. |
+| `/admin/bootstrap` handler | request, context, accounts, options | 201 with accountUid, 400, 403 (`setup_disabled`, `invalid_setup_secret`) or 409 | Refuses when `SetupSecret` is unset, blank or under 32 characters (`setup_disabled`) or the header differs (constant-time compare of SHA-256 digests), then 409 once any account exists (before validation or hashing), then needs a user name and an 8+ character password and creates the first administrator once. |
+| `/auth/login` handler | request, context, tokens, throttle | 200 tokens, 400, 401, 403 `password_change_required`, or 429 `too_many_attempts` with Retry-After | Asks `LoginThrottle.Admit` first (refused before the password is checked), then `TokenService.SignIn`; a right password clears the counter; blank device name becomes "Unnamed device". |
+| `/auth/password` handler | request, context, accounts, tokens, throttle, options | 204, 400, 401 or 429 | Same back-off as login; verifies the current password (dummy hash for unknown users), stores a new hash, revokes every device. |
+| `SyncEndpoints.SecretMatches` / `ClientAddress` / `TooManyAttempts` | - | - | Constant-time secret compare; the throttle key of the connection's (forwarded, if from a trusted proxy) address; the 429 answer with `Retry-After`. |
 | `/auth/refresh` handler | request, tokens | 200, 400 or 401 | Swaps the refresh token. |
 | `/auth/logout` handler | context, tokens | 204 | Revokes the caller's device. |
 | `/devices` handler | context, tokens | list | Administrators see all devices, others their own; marks the current one. |

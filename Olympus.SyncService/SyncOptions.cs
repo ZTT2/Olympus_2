@@ -27,4 +27,20 @@ public sealed class SyncOptions
     public int BackupIntervalHours { get; set; } = 24;
 
     public int BackupsToKeep { get; set; } = 7;
+
+    public const int MinSetupSecretLength = 32;
+
+    /// <summary>
+    /// Secret that <c>POST /admin/bootstrap</c> must present in the <c>X-Setup-Secret</c> header. Unset, blank or shorter
+    /// than <see cref="MinSetupSecretLength"/> characters: bootstrap is refused. Key: <c>Sync:SetupSecret</c> (environment variable <c>Sync__SetupSecret</c>).
+    /// </summary>
+    public string? SetupSecret { get; set; }
+
+    /// <summary>
+    /// Addresses of the reverse proxies whose <c>X-Forwarded-For</c> header is believed (the only trusted source of the
+    /// client address); list every hop. Empty: the header is ignored and the connection's own address is used. Entries
+    /// given but none valid: the service refuses to start. Key:
+    /// <c>Sync:TrustedProxies</c> (list; environment variables <c>Sync__TrustedProxies__0</c>, <c>__1</c> ...).
+    /// </summary>
+    public string[] TrustedProxies { get; set; } = Array.Empty<string>();
 }

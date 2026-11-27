@@ -1,0 +1,39 @@
+# Olympus.SyncService: deployment note
+
+The multi-user sync service (design OLY-19 section 10). Not part of the desktop app.
+
+## Configuration keys (section `Sync`)
+
+Set them in `appsettings.json`, or as environment variables with `__` for the colon (`Sync__SetupSecret`).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Sync:DataFolder` | `data` | Row store, blobs and backups. |
+| `Sync:SetupSecret` | unset | Secret for the one-time first administrator, at least 32 characters. While unset or shorter, `POST /admin/bootstrap` is refused (403 `setup_disabled`) and a warning is logged. |
+| `Sync:TrustedProxies` | empty | Addresses of the reverse proxies whose `X-Forwarded-For` header is believed (`Sync:TrustedProxies:0`, `:1` ...). Empty: the header is ignored. An entry that is not an IP address is warned about; entries given but none valid stop the service starting. The start-up log says which client-address source is in effect. |
+| `Sync:BackupIntervalHours`, `Sync:BackupsToKeep` | 24, 7 | Nightly row-store backup; 0 hours turns it off. |
+
+## First administrator
+
+1. Set `Sync:SetupSecret` to a long random value and start the service on an empty data folder.
+2. `POST /admin/bootstrap` with the header `X-Setup-Secret: <the secret>` and a JSON body `{"username": "...", "password": "..."}` (password at least 8 characters).
+3. Once any account exists the endpoint answers 409 and nothing else happens. Remove the secret from the configuration afterwards if you like; it is not needed again.
+
+## Reverse proxy (recommended)
+
+Run the service behind a reverse proxy that terminates TLS (nginx, Caddy, IIS ARR), and keep the service itself bound to
+the proxy's network only. The service throttles password guessing per account (5 failures in 15 minutes) and per client
+address (20 in 15 minutes; IPv6 addresses count per /64): after that the 6th attempt for an account must wait 2 seconds, the next 4, 8 ... up to 300 seconds, and attempts inside the wait get HTTP 429 with a `Retry-After`. The wait only drops back after 15 minutes without an attempt, so a patient attacker stays at 300 seconds. Refusal
+happens before the password is checked, so a correct password during a back-off is also refused until the wait is over.
+Accounts are never locked permanently; counters are in memory and start empty after a restart.
+
+Refresh tokens form a chain whose key is the file `refresh.key` in the data folder (random, created on first run, owner-only on Unix; on Windows keep the data folder private). Back it up with the data folder; if it is lost a new one is made, tokens already issued still work, but replays of them are no longer detected.
+
+For the address limit to see the real client, list the proxy's address in `Sync:TrustedProxies` and make the proxy set
+`X-Forwarded-For` (it must overwrite, not append to, a value sent by the client). By default one hop is expected: list the proxy that connects to the service. With several proxies in a chain, list every one of them; the header is read from the right through the listed proxies and the first address that is not listed is the client, so anything a client invents to the left is never believed. Without a trusted proxy the service uses
+the connection's own address; if a proxy is in front but not listed, every user shares the proxy's address and the
+20-per-address limit would throttle everyone at once.
+
+## Refresh tokens: clients must not retry
+
+Using a refresh token that was already replaced revokes that device (a stolen copy, or a client that refreshed twice), and there is no grace period: two refreshes with the same token at the same time revoke the device too. A client must therefore refresh single-flight (one refresh at a time, every request waiting for the same result) and must never retry a refresh automatically, for example after a timeout where it may not know whether the server processed it; it should sign in again instead.

@@ -2,6 +2,8 @@ using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Files;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 
@@ -18,6 +20,7 @@ public static class SyncEndpoints
 {
     public const int MinPasswordLength = 8;
     private const int MaxHashesPerCheck = 10_000;
+    public const string SetupSecretHeader = "X-Setup-Secret";
 
     public static void MapSyncEndpoints(this WebApplication app)
     {
@@ -25,8 +28,14 @@ public static class SyncEndpoints
             store.IsHealthy() ? Results.Ok(new { status = "ok" }) : (IResult)Results.Json(new { status = "unhealthy" }, statusCode: 503));
 
         // Stage 2a stand-in for the founding upload (design §10.4): the first administrator, once, on an empty service.
-        app.MapPost("/admin/bootstrap", (BootstrapRequest request, AccountStore accounts, IOptions<SyncOptions> options) =>
+        // Order matters: configured secret, then the secret itself (constant time), then "an account exists" (before the
+        // body is looked at or anything is hashed), then validation and the hash.
+        app.MapPost("/admin/bootstrap", (BootstrapRequest request, HttpContext context, AccountStore accounts, IOptions<SyncOptions> options) =>
         {
+            var secret = options.Value.SetupSecret;
+            if (string.IsNullOrWhiteSpace(secret) || secret.Length < SyncOptions.MinSetupSecretLength) return Error(403, "setup_disabled");
+            if (!SecretMatches(context.Request.Headers[SetupSecretHeader].ToString(), secret)) return Error(403, "invalid_setup_secret");
+            if (accounts.Any()) return Error(409, "already_bootstrapped");
             if (string.IsNullOrWhiteSpace(request.Username) || (request.Password?.Length ?? 0) < MinPasswordLength)
                 return Error(400, "invalid_request");
             var hash = PasswordHasher.Hash(request.Password!, options.Value.PasswordIterations);
@@ -35,10 +44,14 @@ public static class SyncEndpoints
                 : Error(409, "already_bootstrapped");
         });
 
-        app.MapPost("/auth/login", (LoginRequest request, TokenService tokens) =>
+        app.MapPost("/auth/login", (LoginRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.Password is null) return Error(400, "invalid_request");
+            // Refused before the password is looked at, so a correct password during a back-off is refused too.
+            var admission = throttle.Admit(request.Username, ClientAddress(context));
+            if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
             var result = tokens.SignIn(request.Username, request.Password, string.IsNullOrWhiteSpace(request.DeviceName) ? "Unnamed device" : request.DeviceName.Trim());
+            if (result.Status != SignInStatus.BadCredentials) throttle.Succeeded(admission.Ticket);
             return result.Status switch
             {
                 SignInStatus.Ok => Results.Ok(ToJson(result.Tokens!)),
@@ -48,13 +61,17 @@ public static class SyncEndpoints
         });
 
         // Needs no token: an account flagged "password change required" cannot sign in, so this is its only way in (§10.3).
-        app.MapPost("/auth/password", (ForcedPasswordRequest request, AccountStore accounts, TokenService tokens, IOptions<SyncOptions> options) =>
+        // It guesses passwords like /auth/login does, so it shares that endpoint's back-off.
+        app.MapPost("/auth/password", (ForcedPasswordRequest request, HttpContext context, AccountStore accounts, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.CurrentPassword is null) return Error(400, "invalid_request");
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
+            var admission = throttle.Admit(request.Username, ClientAddress(context));
+            if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
             var account = accounts.FindByUsername(request.Username);
             var ok = PasswordHasher.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
             if (account is null || account.Disabled || !ok) return Error(401, "invalid_credentials");
+            throttle.Succeeded(admission.Ticket);
             accounts.SetPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(account.AccountUid, "");
             return Results.NoContent();
@@ -167,6 +184,19 @@ public static class SyncEndpoints
 
     private static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         AccessLevel.IsStaff(context.HttpContext.Auth()?.Account.AccessLevel) ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
+
+    /// <summary>Constant-time comparison: both sides are hashed first so the lengths match and nothing leaks about either.</summary>
+    private static bool SecretMatches(string supplied, string expected) =>
+        CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(supplied)), SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+
+    /// <summary>The key the client's address counts under: the forwarded address when the connection came from a trusted proxy (set by the forwarded-headers middleware), IPv6 per /64.</summary>
+    private static string ClientAddress(HttpContext context) => LoginThrottle.AddressKey(context.Connection.RemoteIpAddress);
+
+    private static IResult TooManyAttempts(HttpContext context, int retryAfterSeconds)
+    {
+        context.Response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Error(429, "too_many_attempts");
+    }
 
     private static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
 
