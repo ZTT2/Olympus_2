@@ -116,7 +116,6 @@ public sealed class TestDatabase : IDisposable
         _previous = GlobalConfig.dbLocation_test;
         GlobalConfig.currentUser = null;   // each test starts signed out (a client left signed in can't write)
         Path = System.IO.Path.Combine(TestEnvironment.Root, $"test_{Guid.NewGuid():N}.db");
-        GlobalConfig.appState = "Design";
         GlobalConfig.dbLocation_test = Path;
         _previousCacheParent = Olympus_2.Services.Simulation.SimulationStore.CacheParentOverride;
         SimulationCacheParent = System.IO.Path.Combine(TestEnvironment.Root, $"sim_{Guid.NewGuid():N}");

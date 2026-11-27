@@ -47,7 +47,7 @@ flowchart LR
     subgraph APP [Olympus desktop app · .NET 10 · Avalonia 12]
         UI[Views + ViewModels] --> CORE[Models / managers + Services]
     end
-    CORE --> DB[(SQLite database<br/>Olympus2.db / Olympus2_Test.db)]
+    CORE --> DB[(SQLite database<br/>Olympus2_Test.db)]
     CORE --> FILES[(Data folder<br/>Assets · TestProtocols · Backups · Logs · JSON settings)]
     CORE --> PDF[PDF / PNG / CSV exports<br/>chosen by the user]
     METER[Meter software CSV] --> CORE
@@ -202,7 +202,7 @@ accounts on the Client Report Viewer. The Client Report Viewer *inherits*
 
 | Store | Location | Contents |
 |---|---|---|
-| SQLite database | data folder: `Olympus2.db` (Prod) or `Olympus2_Test.db` (Design, `GlobalConfig.appState`) | All records. |
+| SQLite database | data folder: `Olympus2_Test.db` (one file; the name is historical and kept so existing data is found; `GlobalConfig.currentDBPath`) | All records. |
 | Asset folder | `Assets/` (Sites, Units, Personnel, Shielding, Resources, Reports, Images, Practice, `TestSuites/images`, `ReportTemplates/images`) | Photos, attached reports, resource library, floorplan images; anonymised image series in `Images/<unit id>/<series uid>/` (files never change after saving; a save in progress lives in `Images/.staging/` until it is registered, D28). |
 | Test suites | tables `TestSuites`, `TestSuiteVersions`, `Releases`, `ReleaseItems`, `UserReleasePins`, `UserReleaseNotices`, `TestLibrary` | The tests each modality runs, as versioned JSON snapshots (D31, D33); the release each user last saw notes for (D60); single tests kept apart from any suite. |
 | Test report templates | tables `ReportTemplates`, `ReportTemplateVersions`; columns `ReleaseItems.TemplateVersionID`, `TestSessions.TemplateVersionID` | The layout of each test report, as versioned JSON in the same draft / published / retired lifecycle as suites (D62); Standard version 1 is seeded (D63); pictures are files (§5.5). |
@@ -724,7 +724,6 @@ Found by analysis on 7 Nov 2026. Fix when the area is next touched (with tests),
 | Errors | `catch (Exception` remains in view models other than `UnitTestingViewModel` (36 counted by `DebtRatchetTests`, which may only fall). | Some failures there bypass `Try` / `Attempt`. | Convert them when the page is next touched; lower `catch-count.txt`. |
 | Sync | The draft rule for shared input pages (highest revision wins, equal-revision difference is a conflict) is a requirement on the future sync client; sync is not built (S§8.3). | A client built without the rule loses a physicist's page data on a merge. | Stage 2b carries the rule as an acceptance test of the sync client (see the sync design note §8.7 and "Stage 2b spec must carry"). |
 | Sync | `SimulatedStudies`/`SimulationReconstructions` are local-only by catalogue declaration only; no sync code reads `LocalOnlyRows` yet, and their `AuditLog` rows (group C) carry study names. | When the sync engine is built it must honour `LocalOnlyRows` for rows and their audit entries. | Implement in the sync push. |
-| Database choice | `GlobalConfig.appState` is never set to `"Prod"` outside tests, so every installation opens `Olympus2_Test.db`; `dbLocation_prod` and the Prod branch are unreachable (review A01-01). | The Admin page says "Test database"; the sync design ("only the Prod database syncs") cannot hold. No data is at risk: one file is used consistently. | Decide the selector (one explicit `GlobalConfig.UseDatabase(path)` or a build setting) before the sync client is built; migrate the file name once. |
 | Layering | `Services/PageCsvRows.cs` uses `Olympus_2.ViewModels` (found 20 Nov 2026). | A service depends on a view model type. | Pass the rows in as a plain record. |
 | Transactions | Saves made of several manager calls without one transaction: account + sites + release pin (`UserEditorViewModel.Save`), delete draft + create draft (New Draft From), task save + card move (review A20-03, A23-04, A19-01). | A failure in the middle leaves a half-written record and a retry that fails differently. | One manager method per user action, one transaction inside it (§6.3). |
 | Editors | The shielding design editor still writes onto the live design before the save succeeds (review A19-03, A20-01; the site, unit, instrument and task editors now edit a copy, WP-06). | A refused or failed save leaves unsaved values on screen until a reload. | Edit a copy; apply it to the list object after the manager returns (WP-34c). |

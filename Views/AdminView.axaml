@@ -392,7 +392,7 @@
                                 </Border>
                                 <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="GroupLabel" Text="{Binding AppStateLabel}" />
+                                        <TextBlock Classes="GroupLabel" Text="{Binding DatabaseLabel}" />
                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
                                         <TextBlock Classes="Hint" Text="{Binding DatabaseSize, StringFormat='Size {0}'}" />
                                     </StackPanel>

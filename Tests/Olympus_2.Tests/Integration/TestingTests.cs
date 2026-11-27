@@ -274,7 +274,6 @@ public class TestSessionStorageTests
     {
         var path = Path.Combine(TestEnvironment.Root, $"old_{Guid.NewGuid():N}.db");
         var previous = GlobalConfig.dbLocation_test;
-        GlobalConfig.appState = "Design";
         GlobalConfig.currentUser = null;
         GlobalConfig.dbLocation_test = path;
         try

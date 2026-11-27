@@ -17,14 +17,14 @@ public static partial class BackupService
     private static readonly byte[] SqliteHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
 
     /// <summary>
-    /// True when <paramref name="path"/> is the database Olympus uses (the current, production or test database) or one of its
+    /// True when <paramref name="path"/> is the database Olympus uses (the current database) or one of its
     /// <c>-wal</c>, <c>-shm</c> or <c>-journal</c> files. Compared after resolving <c>..</c>, symbolic links and Unicode
     /// normalisation, ignoring letter case. Other files in the data folder, including the Backups folder, are not refused.
     /// </summary>
     internal static bool IsLiveDatabaseFile(string path)
     {
         var target = CanonicalPath(path);
-        foreach (var live in new[] { GlobalConfig.currentDBPath, GlobalConfig.dbLocation_prod, GlobalConfig.dbLocation_test })
+        foreach (var live in new[] { GlobalConfig.currentDBPath })
         {
             if (string.IsNullOrEmpty(live)) continue;
             var canonical = CanonicalPath(live);
