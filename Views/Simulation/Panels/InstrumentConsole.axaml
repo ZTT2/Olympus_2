@@ -73,6 +73,8 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock x:Name="PresetNotice" Classes="Hint" TextWrapping="Wrap" Text="{Binding Setup.PresetNotice}"
+                               IsVisible="{Binding Setup.HasPresetNotice}" />
                     <controls:ReadoutStepper x:Name="KvStepper" Label="{Binding Setup.Kv.Label}" Unit="{Binding Setup.Kv.Unit}"
                                              Value="{Binding Setup.Kv.Text, Converter={x:Static controls:ReadoutStepper.NumberText}}"
                                              Minimum="{Binding Setup.Kv.Min}" Maximum="{Binding Setup.Kv.Max}" IsReadOnly="{Binding Setup.IsLocked}"

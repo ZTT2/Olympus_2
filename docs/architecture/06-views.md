@@ -4121,6 +4121,7 @@ The Instrument workspace's Set-up column (data context `StudyScreenViewModel`; a
 | `NoSetupText` | `HasSetup`, `StudyScreenViewModel.NoSetupText` | Shown when the study has no set-up |
 | `Gantry` (`GantrySchematic`) | `StageSteps`, `Chip.Label`, `Setup.SliceCentre.Text`, `Setup.SliceThickness.Text` | Ring stepper and scan plane drawing |
 | `TechniqueSection`, `PresetBox`, `BowtieBox` | `Setup.PresetChoices`, `SelectedPreset`, `Setup.Bowties`, `Bowtie`, `IsEditable` | Preset and bowtie choice (hit-test disabled when not editable) |
+| `PresetNotice` | `Setup.PresetNotice`, `Setup.HasPresetNotice` | Which out-of-range fields a preset pick put back (A24-28) |
 | `KvStepper`, `MAsStepper`, `RotationStepper` | `Setup.Kv`, `Setup.MAs`, `Setup.RotationTime` (Label, Unit, Text, Min, Max, Hint) | Readout steppers with fixed small-change steps from `InstrumentWorkspaceViewModel` |
 | `ReconstructionSection`, `ConsoleMethodPicker` | `Setup.MethodPicker` | Reconstruction method and IR strength |
 | `KernelStepper`, `ConsoleKernelPicker` | `Setup.Kernel`, `Setup.KernelPicker` (Index, MinIndex, MaxIndex, IsSiemensStyle, DecodeLine1) | Kernel index stepper; readout flyout opens the full picker |
@@ -4488,6 +4489,7 @@ Set-up > Technique (data context `StudySetupViewModel`): scan preset combo, nume
 |---|---|---|
 | Root `Panel`, `SetupLockedDash` | `IsLocked` | Locked look |
 | `PresetBox` | `PresetChoices`, `SelectedPreset`, `PresetTip`, `IsEditable` | Scan preset |
+| `PresetNotice` | `PresetNotice`, `HasPresetNotice` | Which out-of-range fields a preset pick put back (A24-28) |
 | Fields ItemsControl | `TechniqueFields` (`UnitNumberField`) | Typed technique fields |
 | `BowtieBox` | `Bowties`, `Bowtie`, `IsEditable` | Bowtie filter |
 

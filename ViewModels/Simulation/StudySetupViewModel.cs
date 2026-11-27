@@ -33,6 +33,9 @@ public sealed partial class StudySetupViewModel : ObservableObject
     private readonly Action _changed;
     private bool _loading;
     private StudySettings? _loaded;
+
+    /// <summary>The last set-up shown with every field in range (A24-28).</summary>
+    private StudySettings? _lastValid;
     private SimulatedUnitDefinition? _unit;
     private PhantomDefinition? _phantom;
 
@@ -243,6 +246,8 @@ public sealed partial class StudySetupViewModel : ObservableObject
             DetectorText = string.Create(CultureInfo.CurrentCulture,
                 $"Energy-integrating GOS scintillator · {ct.Detector.Channels} channels{(ct.Detector.QuarterDetectorOffset ? " · quarter-detector offset" : string.Empty)}");
             _loaded = settings;
+            _lastValid = null;
+            PresetNotice = null;
             IsEditable = editable;
             IsLoaded = true;
             Refresh();
@@ -273,13 +278,16 @@ public sealed partial class StudySetupViewModel : ObservableObject
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(UnitNumberField.Text)) return;
+        if (!_loading) PresetNotice = null;   // the user edits again: the notice of the last preset pick is done
         OnPropertyChanged(nameof(HasErrors));
         Changed();
     }
 
     partial void OnSelectedPresetChanged(ScanPresetChoice? value)
     {
-        if (_loading || value?.Preset is not { } preset || Current() is not { } current) return;
+        if (_loading || value?.Preset is not { } preset) return;
+        PresetNotice = null;
+        if ((Current() ?? WithInvalidFieldsReset()) is not { } current) return;
         var applied = preset.ApplyTo(current, Bowties, _phantom);
         _loading = true;
         try
@@ -302,6 +310,51 @@ public sealed partial class StudySetupViewModel : ObservableObject
         }
         Changed();
     }
+
+    /// <summary>
+    /// A preset picked while a field is out of range (A24-28): each such field takes its saved value back, so the preset can apply
+    /// as the user asked instead of being ignored while the picker shows it. The set-up after that, or null when it is still invalid.
+    /// "Saved" is the last valid set-up shown (what the autosave stored), else the one loaded.
+    /// </summary>
+    private StudySettings? WithInvalidFieldsReset()
+    {
+        if ((_lastValid ?? _loaded) is not { } loaded) return null;
+        var reset = new List<string>();
+        _loading = true;
+        try
+        {
+            foreach (var (field, saved) in FieldValues(loaded))
+            {
+                if (!field.HasError) continue;
+                field.Text = Format(saved);
+                reset.Add(string.Create(CultureInfo.CurrentCulture, $"{field.Label} reset to {Format(saved)}{UnitSuffix(field.Unit)}"));
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+        if (reset.Count > 0) PresetNotice = string.Join("; ", reset) + " (was out of range).";
+        return Current();
+    }
+
+    private static string UnitSuffix(string unit) => unit.Length == 0 ? string.Empty : unit == "°" ? unit : " " + unit;
+
+    /// <summary>"Rotation time reset to 0.5 s (was out of range)." after a preset pick put out-of-range fields back (A24-28); null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPresetNotice))]
+    private string? _presetNotice;
+
+    public bool HasPresetNotice => PresetNotice is not null;
+
+    /// <summary>Each number field with its value in <paramref name="s"/>.</summary>
+    private IEnumerable<(UnitNumberField Field, double Value)> FieldValues(StudySettings s) =>
+    [
+        (Kv, s.Kv), (MAs, s.MAs), (RotationTime, s.RotationTimeS), (Rows, s.Rows), (RowWidth, s.RowWidthMm), (SliceThickness, s.SliceThicknessMm),
+        (SliceCount, s.SliceCount), (SliceSpacing, s.SliceSpacingMm), (SliceCentre, s.SliceCentreZMm), (FieldOfView, s.FieldOfViewMm),
+        (ElectronicNoise, s.ElectronicNoiseCounts), (OffsetX, s.Placement.OffsetXMm), (OffsetY, s.Placement.OffsetYMm),
+        (OffsetZ, s.Placement.OffsetZMm), (Rotation, s.Placement.RotationZDeg),
+    ];
 
     partial void OnBowtieChanged(string? value) => Changed();
     partial void OnKernelChanged(string? value)
@@ -380,6 +433,7 @@ public sealed partial class StudySetupViewModel : ObservableObject
             MethodPicker.Check(Kernel, SliceThickness.Value);
             if (Current() is { } current)
             {
+                _lastValid = current;
                 SliceRangeText = current.Quality == SimulationQuality.Preview ? PreviewRangeText(current.SliceCentresMm()) : RangeText(current.SliceCentresMm());
                 SelectedPreset = ScanPreset.Matching(current) is { } preset
                     ? PresetChoices.First(c => c.Preset == preset)
