@@ -33,7 +33,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-09a | Start from last follows the retest chain | yes | merged `5c22708` | - |
 | WP-09b | One rule for a free test id | - | not started | - |
 | WP-09c | Open Suite and Edit Draft reach the draft; notes boxes keep what is typed | - | merged `1f8f650` | - |
-| WP-09d | Editing a test id keeps its own input page and nobody else's | - | not started | - |
+| WP-09d | Editing a test id keeps its own input page and nobody else's | - | merged `3314a06` | - |
 | WP-09e | Column formula editor validates with the real context | - | not started | - |
 | WP-09f | Test Suites commands report their failures | - | not started | - |
 | WP-09g | One owner for the suite and template file pickers | - | not started | - |
@@ -171,7 +171,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A22-26 | P2 | WP-09c | closed: not reproduced (tests pin it) |
 | A23-01 | P2 | WP-09c | fixed |
 | A23-02 | P2 | WP-09f | open |
-| A23-03 | P2 | WP-09d | open |
+| A23-03 | P2 | WP-09d | fixed |
 | A23-04 | P2 | WP-05 | fixed in `5c22708` |
 | A23-06 | P2 | WP-22a | open |
 | A23-08 | P2 | WP-22b | open |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-09d merged 27 November 2026 as `3314a06`, version 2.12.7. An id another test has or had is refused with a message under the id box. Full check: 0 warnings, 8,060 passed, 0 failed.
 - WP-09c merged 27 November 2026 as `1f8f650`, version 2.12.6. Full check: 0 warnings, 8,054 passed, 0 failed.
 - WP-23 merged 27 November 2026 as `160bcf8`, version 2.12.5. QC rules in one pure function (`QcStanding.Evaluate`); site read is 3 queries; unit selection reads fresh. Studies' cost was the row detail line parsing the phantom snapshot twice per study. Full check: 0 warnings, 8,048 passed, 0 failed.
 - WP-16 merged 27 November 2026 as `1da8fdd`, version 2.12.4: decision D128, column `QcChecks.WorkingDays` (bit mask Mon=1 ... Sun=64; upgrade gives existing daily checks Monday to Friday), SyncSchema version 7. Full check: 0 warnings, 8,035 passed, 0 failed (Olympus_2.Tests 7,396 + 12 skipped).
