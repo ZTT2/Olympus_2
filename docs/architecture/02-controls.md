@@ -29,9 +29,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DialogFooter.cs](#dialogfootercs) | 107 |
 | [DialogHeader.cs](#dialogheadercs) | 104 |
 | [DialogKeys.cs](#dialogkeyscs) | 191 |
-| [DicomImageCanvas.cs](#dicomimagecanvascs) | 525 |
+| [DicomImageCanvas.cs](#dicomimagecanvascs) | 527 |
 | [DicomImageCanvas.Menu.cs](#dicomimagecanvasmenucs) | 72 |
-| [DicomImageCanvas.Tools.cs](#dicomimagecanvastoolscs) | 142 |
+| [DicomImageCanvas.Tools.cs](#dicomimagecanvastoolscs) | 163 |
 | [DispatcherDraftTimer.cs](#dispatcherdrafttimercs) | 31 |
 | [DragThreshold.cs](#dragthresholdcs) | 20 |
 | [FloorplanCanvas.cs](#floorplancanvascs) | 568 |
@@ -371,7 +371,7 @@ Static attached-property helper (`DialogKeys : AvaloniaObject`, private ctor) gi
 
 ### DicomImageCanvas.cs
 
-`Controls/DicomImageCanvas.cs` · 525 lines
+`Controls/DicomImageCanvas.cs` · 527 lines
 
 `DicomImageCanvas : Control` (partial) draws one DICOM viewer pane with custom rendering: window/levelled frame bitmap fitted to the pane times zoom and pan, black-out preview rectangles, annotations, "Loading slice…"/error/empty messages, the image text plan (corner text, orientation letters, scale bar, colour bar, measurement labels with leaders), a drop-target wash and an active-pane border. Input: wheel = slice step, Ctrl+wheel = zoom about the cursor (swapped when a host disables wheel-steps), middle-drag = window/level, right-drag = pan, right click = menu, left = current tool. It is also a drop target for series dragged from the series list (`SeriesDrag`), opened via the ancestor `DicomViewerViewModel`. The `WriteableBitmap` is cached and rewritten only when the frame, window, invert or LUT changes.
 
@@ -404,8 +404,8 @@ Static attached-property helper (`DialogKeys : AvaloniaObject`, private ctor) gi
 | `DicomImageCanvas.OnPointerPressed` | `e` | void | Focuses. Right button starts a pan and a possible click; middle starts window/level drag; left with the Pan tool starts a pan; otherwise left goes to `OnToolPressed`. |
 | `DicomImageCanvas.OnPointerMoved` | `e` | void | Window drag -> `pane.AdjustWindow`; pan drag (after the drag threshold for a right press) -> `pane.Pan`; else `OnToolMoved`. |
 | `DicomImageCanvas.OnPointerReleased` | `e` | void | Ends window/pan drags; a right press that never moved past the threshold opens the context menu; else `OnToolReleased`. |
-| `DicomImageCanvas.OnPointerCaptureLost` | `e` | void | Clears window drag, pan drag and right-press state (not the tool states). |
-| `OnToolPressed` / `OnToolMoved` / `OnToolReleased` | - | - | Partial method declarations implemented in `DicomImageCanvas.Tools.cs`. |
+| `DicomImageCanvas.OnPointerCaptureLost` | `e` | void | Clears window drag, pan drag and right-press state, then `CancelTool` (a lost capture means no release will come). |
+| `OnToolPressed` / `OnToolMoved` / `OnToolReleased` / `CancelTool` | - | - | Partial method declarations implemented in `DicomImageCanvas.Tools.cs`. |
 
 ### DicomImageCanvas.Menu.cs
 
@@ -421,18 +421,19 @@ Partial class `DicomImageCanvas`: the viewer context menu opened by a right clic
 
 ### DicomImageCanvas.Tools.cs
 
-`Controls/DicomImageCanvas.Tools.cs` · 142 lines
+`Controls/DicomImageCanvas.Tools.cs` · 163 lines
 
 Partial class `DicomImageCanvas`: left-button measurement tools and annotation drawing. Pointer tool selects and drags an annotation; Zoom tool drags to zoom; other tools begin/update/end a shape through the pane view model. Also draws annotation shapes (lines, ellipses, polygons, crosses with a dark under-stroke) from `OverlayLayout.Shapes` and subscribes to the pane's `AnnotationsChanged`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| State fields | - | - | `_moving` (annotation being dragged), `_lastImagePoint`, `_drawingShape`, `_zoomDrag` (last screen point), `_annotationSource` (pane being watched). |
+| State fields | - | - | `_moving` (annotation being dragged), `_movedFrom` (its points when the move began), `_lastImagePoint`, `_drawingShape`, `_zoomDrag` (last screen point), `_annotationSource` (pane being watched). |
 | `DicomImageCanvas.WatchAnnotations` | `pane` | void | Moves the `AnnotationsChanged` subscription from the old pane to the new. |
 | `DicomImageCanvas.OnAnnotationsChanged` | `sender`, `e` | void | `InvalidateVisual`. |
-| `DicomImageCanvas.OnToolPressed` | `e`; `at` (Point) | bool - handled | Without a frame false. Pointer tool: selects the annotation under the pointer (clears selection when none), starts a move and captures the pointer if there is one. Zoom: remembers the point and captures. Other tools: `pane.BeginShape(Tool, image)`; null means nothing started; otherwise captures. |
+| `DicomImageCanvas.OnToolPressed` | `e`; `at` (Point) | bool - handled | Without a frame false. Pointer tool: selects the annotation under the pointer (clears selection when none), starts a move (remembering its points) and captures the pointer if there is one. Zoom: remembers the point and captures. Other tools: `pane.BeginShape(Tool, image)`; null means nothing started; otherwise captures. |
 | `DicomImageCanvas.OnToolMoved` | `e`; `at` | void | Moves the annotation by the image-space delta (`final:false`), or zooms by exp(-dy/200) with notification, or updates the shape being drawn. |
-| `DicomImageCanvas.OnToolReleased` | `e`; `at` | void | Ends the shape at the point, finishes the move, clears all three states and releases pointer capture. |
+| `DicomImageCanvas.OnToolReleased` | `e`; `at` | void | Ends the shape at the point, finishes the move, clears the tool states and releases pointer capture. |
+| `DicomImageCanvas.CancelTool` | - | void | After a lost capture: `pane.CancelShape()` for a stroke in progress, `pane.CancelMove(moved, _movedFrom)` for a move (back to where it was), and clears the tool states; finished measurements stay. Cancels nothing after a normal release (the states are already clear). |
 | `DicomImageCanvas.DrawAnnotationsCore` | `context`; `pane` | void | Ensures the annotation watch is on this pane, draws unselected annotations then the selected one on top. |
 | `DicomImageCanvas.DrawShapes` | `context`; `a` (Annotation) | void | For each `OverlayLayout` primitive picks a pen by highlight/dashed and strokes an under-stroke then the pen: lines, ellipses, polylines/polygons (StreamGeometry, closed when flagged), and four short cross ticks 2-8 px from the centre. |
 

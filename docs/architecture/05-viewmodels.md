@@ -159,7 +159,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UserEditorViewModel.cs](#usereditorviewmodelcs) | 240 |
 | [UserMessages.cs](#usermessagescs) | 22 |
 | [ViewerContextMenu.cs](#viewercontextmenucs) | 71 |
-| [ViewerPaneViewModel.Annotations.cs](#viewerpaneviewmodelannotationscs) | 275 |
+| [ViewerPaneViewModel.Annotations.cs](#viewerpaneviewmodelannotationscs) | 302 |
 | [ViewerPaneViewModel.cs](#viewerpaneviewmodelcs) | 389 |
 | [ViewerPaneViewModel.Saved.cs](#viewerpaneviewmodelsavedcs) | 95 |
 | [ViewerPaneViewModel.Slider.cs](#viewerpaneviewmodelslidercs) | 23 |
@@ -3125,7 +3125,7 @@ Data description of the DICOM viewer's right-click context menu, built from the 
 
 ### ViewerPaneViewModel.Annotations.cs
 
-`ViewModels/ViewerPaneViewModel.Annotations.cs` · 275 lines
+`ViewModels/ViewerPaneViewModel.Annotations.cs` · 302 lines
 
 Partial of `ViewerPaneViewModel` for the measurements drawn on a pane. Each slice keeps its own `ObservableCollection<Annotation>` in `_bySlice`; `Annotations` is the current slice's list. Drawing is a begin/update/end stroke protocol driven by the canvas; angle annotations take two strokes (the first draws one arm, the next click places the other arm). Raises events so the canvas redraws and mirrored panes follow.
 
@@ -3144,12 +3144,14 @@ Partial of `ViewerPaneViewModel` for the measurements drawn on a pane. Each slic
 | `BeginShape` | `tool`, `p` (PixelPoint, image pixels) | `Annotation?` | Needs the slice's own frame. For an angle with a pending first arm adds the third point; otherwise creates an annotation (one point for probe/text/freehand, else two), adds and selects it and measures it without ROI stats |
 | `UpdateShape` | `p` | void | Follows the mouse: freehand appends points at least 1 px apart, probe/text move, others move the last point; remeasures while drawing |
 | `EndShape` | `p` | void | Finishes the stroke: a too-small shape is removed; a first angle arm becomes the pending angle; otherwise measures fully and raises `AnnotationCompleted` |
+| `CancelShape` | - | void | Drops the stroke in progress without finishing it (the canvas lost the pointer): a new shape is removed; an angle's second arm is taken back, leaving the first arm pending |
 | `TooSmall` | `a` | `bool` | Size test per kind (distance/profile under 1 px, ellipse/rectangle degenerate, freehand under 3 points) |
 | `HitTest` | `p`, `tolerance` | `Annotation?` | Topmost annotation within the tolerance (image pixels) |
 | `Hits` | `a`, `p`, `tol` | `bool` | Segment distance for lines/angles, 3x tolerance around probe/text, bounding box for the rest |
 | `SegmentDistance` | `p`, `a`, `b` | `double` | Distance from a point to a segment |
 | `MoveAnnotation` | `a`, `dx`, `dy`, `final` (bool) | void | Offsets the annotation and either finishes (measure + `AnnotationMoved`) or only remeasures while dragging |
 | `FinishMove` | `a` | void | Measures the moved annotation and raises `AnnotationMoved` |
+| `CancelMove` | `a`, `from` (its points before the move) | void | Puts the points back and measures again; no `AnnotationMoved` (mirrors never saw the drag) |
 | `DeleteSelected` | - | void | Removes the selected annotation |
 | `Remove` | `a` | void | Removes it from every slice's list, clears selection/pending angle, raises `AnnotationsChanged` and `AnnotationRemoved` |
 | `Remeasure` | `a`, `whileDrawing` | void | Measures against the current frame (clears the measurement if the frame is not the slice's own, or for ROI statistics while drawing), refreshes selected measures and redraws |

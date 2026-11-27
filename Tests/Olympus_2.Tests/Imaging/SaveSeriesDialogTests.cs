@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FellowOakDicom;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -238,5 +239,60 @@ public class SaveSeriesDialogTests
         Assert.Contains("Reconstruction strength (0029,1043)", kept);
         Assert.Contains("Private creator (0029,0010)", kept);
         Assert.Contains("reconstruction method and strength", vm.Subtitle);
+    }
+
+    /// <summary>
+    /// A18-22 (not reproduced, closed with this test): the finding feared that a save error of a type the dialog does
+    /// not list would escape with no message. Damaged files of several kinds (a header that claims more pixels than the
+    /// file holds, a truncated or garbage file, missing pixel data) all fail with a type it lists. A failure is shown
+    /// on the row and in the dialog, nothing is registered, and the dialog stays open for another try.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_save_that_fails_on_a_damaged_file_shows_a_message_and_keeps_the_dialog_open()
+    {
+        using var db = TestDatabase.Create();
+        MatchingUnit(db);
+        using var t = new TempFolder();
+        var series = await CtSeries(t);
+        // The file changes on disk after the import: its header now claims more rows than its pixels hold.
+        var path = series.Slices[0].FilePath;
+        var file = DicomFile.Open(path, FileReadOption.ReadAll);
+        file.Dataset.AddOrUpdate(DicomTag.Rows, (ushort)64);
+        using (var copy = new MemoryStream())
+        {
+            file.Save(copy);
+            File.WriteAllBytes(path, copy.ToArray());
+        }
+
+        var dialogs = new DialogManager();
+        dialogs.Register<SaveSeriesView, SaveSeriesViewModel>();
+        var vm = new SaveSeriesViewModel(dialogs, new[] { series });
+        var window = new Window { Width = 1300, Height = 1000, Content = new DialogHost { Manager = dialogs } };
+        window.Show();
+        try
+        {
+            var closed = false;
+            dialogs.CreateDialog(vm).WithSuccessCallback(_ => closed = true).Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            vm.IsArtifactRecord = true;
+            vm.Description = "Streaks";
+            var row = Assert.Single(vm.Rows);
+            row.ScanSetting = "Head";
+            vm.BlackoutEditor = _ => Task.FromResult<BlackoutPlan?>(new BlackoutPlan(new[] { new BlackoutRect(0, 0, 64, 64) },
+                new Dictionary<int, IReadOnlyList<BlackoutRect>>()));
+            await vm.BlackOutCommand.ExecuteAsync(row);
+            await vm.SaveCommand.ExecuteAsync(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("Not saved", row.Status);
+            Assert.StartsWith($"{row.Title}: ", vm.ValidationMessage);
+            Assert.True(vm.ValidationMessage!.Length > row.Title.Length + 2);
+            Assert.Empty(vm.Result);
+            Assert.False(vm.IsSaving);
+            Assert.Empty(ImageSeriesManager.ForUnit(vm.SelectedUnit!.id!.Value));
+            Assert.False(closed);
+            Assert.Contains(window.GetVisualDescendants(), v => v is SaveSeriesView { DataContext: SaveSeriesViewModel shown } && ReferenceEquals(shown, vm));
+        }
+        finally { window.Close(); }
     }
 }
