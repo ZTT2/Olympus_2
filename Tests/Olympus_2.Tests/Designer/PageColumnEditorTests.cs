@@ -93,6 +93,47 @@ public class PageColumnEditorTests
     }
 
     [Fact]
+    public void The_stat_checkbox_keeps_one_reading_column_ticked_and_stores_all_ticked_as_no_list()
+    {
+        // A22-14: the page editor's checkbox goes through the table's S415 rule
+        var page = new SuitePage { Id = "p", Name = "P", Tables = { Table(new PageColumn { Id = "a" }, new PageColumn { Id = "b" }) } };
+        var editor = new PageEditorViewModel(page);
+        var a = editor.Tables[0].Columns[0];
+        var b = editor.Tables[0].Columns[1];
+        a.StatTick = false;
+        Assert.Equal(new[] { "b" }, page.Tables[0].StatColumns);
+        b.StatTick = false;   // the last ticked column
+        Assert.True(b.StatTick);
+        Assert.Equal(new[] { "b" }, page.Tables[0].StatColumns);
+        Assert.False(string.IsNullOrEmpty(b.Notice));
+        a.StatTick = true;
+        Assert.Null(page.Tables[0].StatColumns);   // every reading column ticked: no list
+        Assert.True(a.StatTick && b.StatTick);
+    }
+
+    [Fact]
+    public void A_read_only_table_refuses_the_tick_without_the_last_column_notice()
+    {
+        var page = new SuitePage { Id = "p", Name = "P", Tables = { Table(new PageColumn { Id = "a" }, new PageColumn { Id = "b" }) } };
+        var editor = new PageEditorViewModel(page, isReadOnly: true);
+        var a = editor.Tables[0].Columns[0];
+        a.StatTick = false;
+        Assert.True(a.StatTick);
+        Assert.Null(page.Tables[0].StatColumns);
+        Assert.True(string.IsNullOrEmpty(a.Notice));
+    }
+
+    [Fact]
+    public void A_column_editor_on_its_own_table_keeps_the_last_reading_column_ticked_too()
+    {
+        var table = Table(new PageColumn { Id = "a" }, new PageColumn { Id = "note", Kind = PageColumn.Text });
+        var a = new PageColumnEditorViewModel(table.Columns[0], table);
+        a.StatTick = false;
+        Assert.True(a.StatTick);
+        Assert.Null(table.StatColumns);
+    }
+
+    [Fact]
     public void A_calculated_column_has_a_formula_context_and_other_kinds_have_none()
     {
         var calc = new PageColumn { Id = "avg", Kind = PageColumn.Calculated, Formula = "{data.p.t.x.1}" };
