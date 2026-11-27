@@ -116,7 +116,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 6;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117)
+    public const int Version = 7;   // 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -214,7 +214,8 @@ public static class SyncSchema
                 note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
             Root("UnitReports", B,
                 "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID"),
-            Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active", site: "UnitID>Units.SiteID"),
+            Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active WorkingDays", site: "UnitID>Units.SiteID",
+                note: "WorkingDays (D128) is a daily check's seven-day mask, Monday 1 to Sunday 64; weekly checks store 127."),
             Root("ServiceCalls", B, "ID# UnitID>Units OpenedDate ClosedDate Vendor Description CreatedDate", site: "UnitID>Units.SiteID"),
             Root("ReportDeliveries", B, "ID# SessionID>TestSessions SentDate AcknowledgedDate", site: "SessionID>TestSessions.UnitID>Units.SiteID",
                 note: "Kept apart from TestSessions: a signed session is locked, and sending its report is not an amendment."),

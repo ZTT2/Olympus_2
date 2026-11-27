@@ -18,7 +18,7 @@ public enum QcMark
     /// <summary>A record of a check that is not judged.</summary>
     Recorded,
 
-    /// <summary>The last period passed with no record: yesterday for a daily check, last week for a weekly one.</summary>
+    /// <summary>The last period passed with no record: the previous working day for a daily check, last week for a weekly one.</summary>
     Missed,
 
     /// <summary>Today (daily) or this week (weekly), not recorded yet.</summary>
@@ -28,7 +28,10 @@ public enum QcMark
     NoRecord,
 
     /// <summary>A day or week after today: nothing to show.</summary>
-    Future
+    Future,
+
+    /// <summary>A day, up to today, that is not one of the daily check's working days and has no record: nothing to show (N5).</summary>
+    NotWorkingDay
 }
 
 /// <summary>
@@ -39,13 +42,17 @@ public sealed record QcDayCell(int Column, int Span, DateTime Day, QcMark Mark, 
 {
     /// <summary>The cell shows a record (Pass, Fail or Recorded): selecting it opens that record.</summary>
     public bool HasRecord => Record is not null;
+
+    /// <summary>A day that is not one of the daily check's working days (the strip shades it).</summary>
+    public bool IsOffDay { get; init; }
 }
 
 /// <summary>
 /// Builds the QC page's day grid (pure): the days shown (whole Monday-to-Sunday weeks ending with this week, as
 /// <see cref="QualityControl.StartOfWeek"/>) and, for each check, one cell per day (daily) or per week (weekly) with
-/// the mark for its record. Only the two states the app knows are called missed: yesterday for a daily check and last
-/// week for a weekly one (<see cref="QualityControl.DueFor"/>); older gaps are "No record".
+/// the mark for its record. Only the two states the app knows are called missed: the previous working day for a daily
+/// check and last week for a weekly one (<see cref="QualityControl.DueFor"/>); older gaps are "No record", and a day that
+/// is not one of a daily check's working days is never due or missed.
 /// </summary>
 public static class QcDayGrid
 {
@@ -125,17 +132,21 @@ public static class QcDayGrid
             return cells;
         }
 
+        // The state says whether the check was missed; the mark goes on the day the missed rule looked at.
+        var missedDay = state == QcDueState.Missed ? QcWorkingDays.PreviousWorkingDay(check.StoredWorkingDays, day0) : null;
         for (var i = 0; i < weeks * 7; i++)
         {
             var day = first.AddDays(i);
             var iso = day.ToIsoDay();
             var record = mine.LastOrDefault(r => r.Performed.Date == day);
-            cells.Add(record is not null ? RecordCell(i, 1, record, check, caption: false)
+            var cell = record is not null ? RecordCell(i, 1, record, check, caption: false)
                 : day > day0 ? new QcDayCell(i, 1, day, QcMark.Future, null, iso, null)
+                : !check.IsWorkingDay(day) ? new QcDayCell(i, 1, day, QcMark.NotWorkingDay, null, $"{iso} · Not a working day", null)
                 : day == day0 ? new QcDayCell(i, 1, day, QcMark.Due, null, $"{iso} · Due today", null)
-                : day == day0.AddDays(-1) && state == QcDueState.Missed
+                : day == missedDay
                     ? new QcDayCell(i, 1, day, QcMark.Missed, null, $"{iso} · Missed", null)
-                    : new QcDayCell(i, 1, day, QcMark.NoRecord, null, $"{iso} · No record", null));
+                    : new QcDayCell(i, 1, day, QcMark.NoRecord, null, $"{iso} · No record", null);
+            cells.Add(cell with { IsOffDay = !check.IsWorkingDay(day) });
         }
 
         return cells;
@@ -165,7 +176,8 @@ public static class QcDayGrid
     }
 
     /// <summary>
-    /// A check's status line: Done, Out of limit (done, but the latest value failed), Due or Missed, today or this week.
+    /// A check's status line: Done, Out of limit (done, but the latest value failed), Due or Missed, today or this week, or
+    /// Not due today (a daily check on a day that is not one of its working days).
     /// </summary>
     public static string StateText(QcCheck check, QcDueState state, bool outOfLimit)
     {
@@ -174,7 +186,8 @@ public static class QcDayGrid
         {
             QcDueState.Done when outOfLimit => daily ? "Out of limit today" : "Out of limit this week",
             QcDueState.Done => daily ? "Done today" : "Done this week",
-            QcDueState.Missed => daily ? "Missed yesterday" : "Missed last week",
+            QcDueState.Missed => daily ? "Missed last working day" : "Missed last week",
+            QcDueState.NotDue => "Not due today",
             _ => daily ? "Due today" : "Due this week"
         };
     }

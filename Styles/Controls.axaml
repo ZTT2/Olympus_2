@@ -1495,6 +1495,36 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
     </Style>
+    <!-- Day chip: one day of a row of day toggles (a daily QC check's working days, QcCheckEditorView). Off is a plain outline;
+         on is the primary fill with its own foreground, so the state never rests on a faint tint. -->
+    <Style Selector="ToggleButton.DayChip">
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_DayFace" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource SmCornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.DayChip:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+    </Style>
+    <Style Selector="ToggleButton.DayChip:checked">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
+    </Style>
     <!-- ===== end reference model list fields ===== -->
 
     <!-- ===== Date field (step 3.3) =====

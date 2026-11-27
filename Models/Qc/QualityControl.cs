@@ -28,6 +28,18 @@ public sealed class QcCheck
     public DateTime CreatedDate { get; set; } = DateTime.Today;
     public bool Active { get; set; } = true;
 
+    /// <summary>
+    /// The days a daily check is done (<see cref="QcWorkingDays"/> mask, Monday to Friday by default); any other day is never
+    /// due and never missed. Weekly checks ignore it and store every day.
+    /// </summary>
+    public int WorkingDays { get; set; } = QcWorkingDays.MondayToFriday;
+
+    /// <summary>The mask as stored: the check's working days for a daily check, every day for a weekly one.</summary>
+    public int StoredWorkingDays => Frequency == Daily ? WorkingDays & QcWorkingDays.EveryDay : QcWorkingDays.EveryDay;
+
+    /// <summary>True when the day is one of the check's working days (always true for a weekly check).</summary>
+    public bool IsWorkingDay(DateTime day) => QcWorkingDays.Includes(StoredWorkingDays, day.DayOfWeek);
+
     public bool HasLimits => LowLimit is not null || HighLimit is not null;
     public string LimitText => (LowLimit, HighLimit) switch
     {
@@ -41,14 +53,23 @@ public sealed class QcCheck
 /// <summary>One performed check: when, by whom, the value, and whether it was within limits.</summary>
 public sealed record QcRecord(int Id, int CheckId, int UnitId, DateTime Performed, string? PerformedBy, double? Value, string Status, string? Notes);
 
-public enum QcDueState { Due, Done, Missed }
+public enum QcDueState
+{
+    Due,
+    Done,
+    Missed,
 
-/// <summary>A check's standing today: due, done, or missed (its last period passed without a record).</summary>
+    /// <summary>Today is not one of a daily check's working days and nothing was missed: nothing is due (N5).</summary>
+    NotDue
+}
+
+/// <summary>A check's standing today: due, done, missed (its last period passed without a record), or not due (not a working day).</summary>
 public sealed record QcDueItem(QcCheck Check, QcDueState State, DateTime? LastPerformed);
 
 /// <summary>
-/// Daily and weekly QC checklists for each unit. Daily checks are due each day and weekly checks each Monday-to-Sunday
-/// week. A check whose period passed with no record is shown as missed until a record is made. Values outside their
+/// Daily and weekly QC checklists for each unit. Daily checks are due on each of their working days (Monday to Friday by
+/// default, <see cref="QcCheck.WorkingDays"/>) and weekly checks each Monday-to-Sunday week. A check whose last period (the
+/// previous working day, or last week) passed with no record is shown as missed. Values outside their
 /// limits are marked Fail. Records are kept (never edited away) and every change is in the audit trail.
 /// </summary>
 public static class QualityControl
@@ -70,8 +91,20 @@ public static class QualityControl
                                    HighLimit  REAL,
                                    Units  TEXT,
                                    CreatedDate  TEXT NOT NULL,
-                                   Active  INTEGER NOT NULL DEFAULT 1);
+                                   Active  INTEGER NOT NULL DEFAULT 1,
+                                   WorkingDays  INTEGER NOT NULL DEFAULT 127);
                                """);
+        // WP-16 (N5, D128): the working days of a daily check. An older database gets the column with every day, then its
+        // daily checks get Monday to Friday (N5's default); weekly checks keep every day. Only when the column is added.
+        if (!Db.HasColumn(connection, "QcChecks", "WorkingDays"))
+        {
+            using var upgrade = connection.BeginTransaction();
+            Db.Execute(upgrade, "ALTER TABLE QcChecks ADD COLUMN WorkingDays INTEGER NOT NULL DEFAULT 127");
+            Db.Execute(upgrade, "UPDATE QcChecks SET WorkingDays = $mask WHERE Frequency = $daily",
+                ("$mask", QcWorkingDays.MondayToFriday), ("$daily", QcCheck.Daily));
+            upgrade.Commit();
+        }
+
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS QcRecords (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,14 +122,22 @@ public static class QualityControl
                                """);
     }
 
-    private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active";
+    private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays";
 
     private static QcCheck ReadCheck(SqliteDataReader r) => new()
     {
         Id = r.Int(0), UnitId = r.Int(1) ?? 0, Frequency = r.Str(2) ?? QcCheck.Daily, Name = r.Str(3) ?? string.Empty,
         LowLimit = r.Real(4), HighLimit = r.Real(5), Units = r.Str(6), CreatedDate = r.Date(7) ?? DateTime.Today,
-        Active = r.Bool(8) ?? true
+        Active = r.Bool(8) ?? true, WorkingDays = ReadWorkingDays(r.Str(2), r.Int(9))
     };
+
+    /// <summary>
+    /// The stored mask, Monday to Friday for a daily check whose mask has no day (rows that came from sync or an import;
+    /// the editor and <see cref="Problem"/> refuse such a check), every day for a weekly one.
+    /// </summary>
+    private static int ReadWorkingDays(string? frequency, int? stored) =>
+        stored is { } mask && (mask & QcWorkingDays.EveryDay) != 0 ? mask & QcWorkingDays.EveryDay
+        : frequency == QcCheck.Weekly ? QcWorkingDays.EveryDay : QcWorkingDays.MondayToFriday;
 
     private static QcRecord ReadRecord(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2) ?? 0, r.Date(3) ?? DateTime.MinValue, r.Str(4), r.Real(5), r.Str(6) ?? Recorded, r.Str(7));
@@ -142,12 +183,16 @@ public static class QualityControl
         return Array.Empty<QcCheck>();
     }
 
+    /// <summary>The message for a daily check with no working day ticked (it would never be due).</summary>
+    public const string NoWorkingDays = "Choose at least one working day.";
+
     /// <summary>Why a check can't be saved, or null when it is valid.</summary>
     public static string? Problem(QcCheck check)
     {
         if (string.IsNullOrWhiteSpace(check.Name)) return "Name the check, for example \"CT water phantom: CT number\".";
         if (!QcCheck.Frequencies.Contains(check.Frequency)) return "Choose Daily or Weekly.";
         if (check.LowLimit is { } low && check.HighLimit is { } high && low > high) return "The lower limit is above the upper limit.";
+        if (check.StoredWorkingDays == 0) return NoWorkingDays;
         return null;
     }
 
@@ -159,10 +204,10 @@ public static class QualityControl
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, """
-                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active)
-                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1)
+                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
+                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
                                 """,
-            ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
             ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
         check.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         AuditTrail.Record(transaction, "QcCheck", check.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
@@ -182,9 +227,10 @@ public static class QualityControl
                      ?? throw new InvalidOperationException("That check no longer exists.");
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, """
-                                UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units WHERE ID = $id
+                                UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units, WorkingDays = $days
+                                WHERE ID = $id
                                 """,
-            ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$days", check.StoredWorkingDays), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
             ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$id", id));
         AuditTrail.RecordChanges(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
         {
@@ -193,6 +239,7 @@ public static class QualityControl
             ("LowLimit", before.LowLimit?.ToString("R", CultureInfo.InvariantCulture), check.LowLimit?.ToString("R", CultureInfo.InvariantCulture)),
             ("HighLimit", before.HighLimit?.ToString("R", CultureInfo.InvariantCulture), check.HighLimit?.ToString("R", CultureInfo.InvariantCulture)),
             ("Units", before.Units, string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()),
+            ("WorkingDays", QcWorkingDays.Text(before.StoredWorkingDays), QcWorkingDays.Text(check.StoredWorkingDays)),
         });
         transaction.Commit();
     }
@@ -269,8 +316,9 @@ public static class QualityControl
     public static DateTime StartOfWeek(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     /// <summary>
-    /// Each active check's standing on the given day. A daily check is missed when yesterday had no record (from the day
-    /// the check was added). A weekly check is missed when last week had no record.
+    /// Each active check's standing on the given day. A daily check is missed when its previous working day had no record
+    /// (from the day the check was added), and not due on a day that is not a working day. A weekly check is missed when
+    /// last week had no record.
     /// </summary>
     public static List<QcDueItem> DueFor(int unitId, DateTime today)
     {
@@ -292,11 +340,10 @@ public static class QualityControl
             else
             {
                 done = RecordCount(id, day, day.AddDays(1)) > 0;
-                var yesterday = day.AddDays(-1);
-                missed = yesterday >= check.CreatedDate.Date && RecordCount(id, yesterday, day) == 0;
+                missed = PreviousDay(check, day) is { } previous && RecordCount(id, previous, previous.AddDays(1)) == 0;
             }
 
-            var state = missed ? QcDueState.Missed : done ? QcDueState.Done : QcDueState.Due;
+            var state = StateOf(check, day, done, missed);
             result.Add(new QcDueItem(check, state, last));
         }
 
@@ -331,16 +378,28 @@ public static class QualityControl
             else
             {
                 done = mine.Contains(day);
-                wasMissed = day.AddDays(-1) >= check.CreatedDate.Date && !mine.Contains(day.AddDays(-1));
+                wasMissed = PreviousDay(check, day) is { } previous && !mine.Contains(previous);
             }
 
-            if (wasMissed) missed++;
-            else if (!done) due++;
+            var state = StateOf(check, day, done, wasMissed);
+            if (state == QcDueState.Missed) missed++;
+            else if (state == QcDueState.Due) due++;
         }
 
         var outOfLimit = records.Count(r => r.Status == Fail && r.Date.Date >= weekStart);
         return (due, missed, outOfLimit);
     }
+
+    /// <summary>
+    /// The day a daily check's missed rule looks at: its last working day before <paramref name="day"/>, or null when that
+    /// day is before the check was added (or the check has no working day).
+    /// </summary>
+    public static DateTime? PreviousDay(QcCheck check, DateTime day) =>
+        QcWorkingDays.PreviousWorkingDay(check.StoredWorkingDays, day) is { } previous && previous >= check.CreatedDate.Date ? previous : null;
+
+    /// <summary>Missed wins, then done; otherwise due on a working day and not due on any other day.</summary>
+    private static QcDueState StateOf(QcCheck check, DateTime day, bool done, bool missed) =>
+        missed ? QcDueState.Missed : done ? QcDueState.Done : check.IsWorkingDay(day) ? QcDueState.Due : QcDueState.NotDue;
 
     /// <summary>Every record of a check, oldest first (used for trends).</summary>
     public static List<QcRecord> History(int checkId) =>

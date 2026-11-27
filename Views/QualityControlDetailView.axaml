@@ -122,6 +122,12 @@
                                         <TextBlock Text="{Binding SelectedCheck.StateText}" />
                                     </StackPanel>
                                 </Border>
+                                <Border Classes="StatusBadge Neutral" IsVisible="{Binding SelectedCheck.IsNotDue, FallbackValue=False}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <LucideIcon Kind="CalendarOff" />
+                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
+                                    </StackPanel>
+                                </Border>
                             </Panel>
                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Frequency" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedCheck.FrequencyText}" />

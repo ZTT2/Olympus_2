@@ -96,7 +96,7 @@
                             <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Due" />
                         </StackPanel>
                     </Border>
-                    <Border Classes="QcStat Bad" ToolTip.Tip="Daily checks missed yesterday and weekly checks missed last week">
+                    <Border Classes="QcStat Bad" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="CircleX" />
                             <TextBlock x:Name="MissedTotal" Classes="QcCount" Text="{Binding SiteMissed}" />

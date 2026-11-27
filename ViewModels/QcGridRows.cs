@@ -59,6 +59,9 @@ public sealed partial class QcGridRow : ObservableObject
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
 
+    /// <summary>Today is not one of the daily check's working days (the neutral "Not due today" chip).</summary>
+    public bool IsNotDue => Item.State == QcDueState.NotDue;
+
     /// <summary>This row's check is the page's selected check.</summary>
     [ObservableProperty] private bool _isSelected;
 

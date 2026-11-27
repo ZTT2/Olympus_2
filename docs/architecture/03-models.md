@@ -1449,6 +1449,7 @@ Owner of the `WindowLevelPresets` table (UserID, Modality, Name, Centre, Width, 
 |---|---|
 | [QcDayGrid.cs](#qcdaygridcs) | 181 |
 | [QcTrend.cs](#qctrendcs) | 106 |
+| [QcWorkingDays.cs](#qcworkingdayscs) | 58 |
 | [QualityControl.cs](#qualitycontrolcs) | 368 |
 
 ### QcDayGrid.cs
@@ -1459,8 +1460,8 @@ Pure builder for the QC page's day grid. Declares `QcMark`, `QcDayCell` and stat
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `QcMark` (enum) | - | - | `Pass`, `Fail`, `Recorded`, `Missed`, `Due`, `NoRecord`, `Future`. |
-| `QcDayCell` (record) | `Column`, `Span`, `Day`, `Mark`, `Record?`, `ToolTip`, `Caption?` | - | One cell; `HasRecord` is true when a record is shown. |
+| `QcMark` (enum) | - | - | `Pass`, `Fail`, `Recorded`, `Missed`, `Due`, `NoRecord`, `Future`, `NotWorkingDay` (a past or today's day that is not one of a daily check's working days and has no record: drawn empty, tooltip "Not a working day"; D128). |
+| `QcDayCell` (record) | `Column`, `Span`, `Day`, `Mark`, `Record?`, `ToolTip`, `Caption?` | - | One cell; `HasRecord` is true when a record is shown; `IsOffDay` (init) marks a day that is not one of the daily check's working days (`QcDayStrip` shades it). |
 | `QcDayGrid.TwoWeeks`, `FourWeeks` | - | const int 14 / 28 | Grid day counts. |
 | `Weeks` | `dayCount` | int | `max(1, dayCount / 7)`. |
 | `FirstDay` | `today`, `dayCount` | DateTime | Monday of this week minus the earlier weeks shown. |
@@ -1471,7 +1472,7 @@ Pure builder for the QC page's day grid. Declares `QcMark`, `QcDayCell` and stat
 | `Cells` | `check`, `state` (QcDueState), `records` (any checks), `today`, `dayCount` | IReadOnlyList of QcDayCell | Filters records to the check (latest per day or week wins, ordered by Performed then Id) and emits record, Future, Due, Missed or NoRecord cells with tooltips; weekly cells carry a caption. |
 | `RecordCell` (private) | `column`, `span`, `record`, `check`, `caption` | QcDayCell | Builds a record cell with tooltip "day . value units . status". |
 | `IsOutOfLimit` | `check`, `records`, `today` | bool | True when the latest record in the current day/week is Fail. |
-| `StateText` | `check`, `state`, `outOfLimit` | string | Status line, e.g. "Done today", "Out of limit this week", "Missed yesterday", "Due this week". |
+| `StateText` | `check`, `state`, `outOfLimit` | string | Status line, e.g. "Done today", "Out of limit this week", "Missed last working day", "Due this week", "Not due today" (`QcDueState.NotDue`). |
 
 ### QcTrend.cs
 
@@ -1491,33 +1492,49 @@ Pure maths of the QC trend chart: which records are plotted, value scale, and pi
 | `QcTrend.Layout` | `points`, `scale`, `low`, `high`, `selectedDay`, `area` | QcTrendLayout | X follows the date (first point at left, last at right; one point at left); builds points, upper/lower limit lines with labels, tick lines, the limit band (only when both limits), the selected-day X (only within the plotted dates) and the first/last day text. |
 | `X` (local function) | `day` | double | Horizontal position for a date. |
 
+### QcWorkingDays.cs
+
+`Models/Qc/QcWorkingDays.cs` · 58 lines
+
+The working days of a daily QC check as a seven-day bit mask (D128): Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MondayToFriday`, `EveryDay` | - | const int | 31 and 127. |
+| `Week` | - | IReadOnlyList of DayOfWeek | Monday to Sunday, in mask order. |
+| `Bit`, `Includes`, `Of` | day / mask, day / days | int / bool / int | A day's bit, whether a mask has it, the mask of a set of days. |
+| `ShortName` | `day` | string | "Mon" … "Sun" (editor toggles, audit text). |
+| `Text` | `mask` | string | "Monday to Friday", "Every day", "None" or the short names ("Mon, Wed, Sat"); the audit form. |
+| `PreviousWorkingDay` | `mask`, `day` | DateTime? | The last day in the mask before `day`, at most 7 days back; null for an empty mask. |
+
 ### QualityControl.cs
 
 `Models/Qc/QualityControl.cs` · 368 lines
 
-Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueState`, `QcDueItem` and static `QualityControl`, which owns tables `QcChecks` (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active) and `QcRecords` (CheckID, UnitID, PerformedDate yyyy-MM-dd, PerformedBy, ResultValue, Status, Notes) with indexes. Writes need edit rights and are audited ("QcCheck", "QcRecord"). Weeks run Monday to Sunday.
+Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueState`, `QcDueItem` and static `QualityControl`, which owns tables `QcChecks` (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays) and `QcRecords` (CheckID, UnitID, PerformedDate yyyy-MM-dd, PerformedBy, ResultValue, Status, Notes) with indexes. Writes need edit rights and are audited ("QcCheck", "QcRecord"). Weeks run Monday to Sunday.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `QcCheck` (class) | - | - | State properties: Id, UnitId, Frequency (Daily/Weekly), Name, LowLimit, HighLimit, Units, CreatedDate, Active. `HasLimits` and `LimitText` ("a to b units", "at least", "at most", "not judged") are derived. |
+| `QcCheck` (class) | - | - | State properties: Id, UnitId, Frequency (Daily/Weekly), Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays (`QcWorkingDays` mask, Monday to Friday by default). `HasLimits` and `LimitText` ("a to b units", "at least", "at most", "not judged") are derived; `StoredWorkingDays` (the mask for a daily check, 127 for a weekly one) and `IsWorkingDay(day)`. |
 | `QcRecord` (record) | `Id`, `CheckId`, `UnitId`, `Performed`, `PerformedBy`, `Value`, `Status`, `Notes` | - | One performed check. |
-| `QcDueState` (enum), `QcDueItem` (record) | `Due`, `Done`, `Missed`; `Check`, `State`, `LastPerformed` | - | A check's standing. |
+| `QcDueState` (enum), `QcDueItem` (record) | `Due`, `Done`, `Missed`, `NotDue`; `Check`, `State`, `LastPerformed` | - | A check's standing; `NotDue`: today is not one of a daily check's working days and nothing was missed (D128). |
 | `QualityControl.Pass/Fail/Recorded` | - | const string | Status values. |
-| `CreateTables` | - | void | Creates both tables and indexes on UnitID and (CheckID, PerformedDate). |
-| `ReadCheck`, `ReadRecord` (private) | `r` | QcCheck / QcRecord | Row mappers with defaults. |
+| `CreateTables` | - | void | Creates both tables and indexes on UnitID and (CheckID, PerformedDate). Upgrade: adds `WorkingDays INTEGER NOT NULL DEFAULT 127` when missing and, in the same transaction, sets daily checks to 31 (D128). |
+| `ReadCheck`, `ReadRecord` (private) | `r` | QcCheck / QcRecord | Row mappers with defaults. A daily check whose stored mask has no day reads as Monday to Friday, a weekly one as every day (`ReadWorkingDays`). |
 | `StandardChecks` | `modality` (string?) | IReadOnlyList of QcCheck | Starter checklist per modality (CT, mammography, MRI, NM gamma camera, NM PET) with limits where ACR sets one; empty otherwise. |
 | `C` (local function) | `frequency`, `name`, `low`, `high`, `units` | QcCheck | Check factory inside StandardChecks. |
-| `Problem` | `check` | string? | Name required, frequency Daily/Weekly, low <= high. |
+| `Problem` | `check` | string? | Name required, frequency Daily/Weekly, low <= high, a daily check has at least one working day (`NoWorkingDays`). |
 | `AddCheck` | `check` | int - new id | Edit check, validation (`ArgumentException`), insert with CreatedDate, audit Created/Name, commit; sets `check.Id`. |
-| `UpdateCheck` | `check` | void | Edit check, requires saved id and existing row (`InvalidOperationException`); updates frequency, name, limits, units and audits Name, Frequency, LowLimit, HighLimit (round-trip invariant text) and Units changes. |
+| `UpdateCheck` | `check` | void | Edit check, requires saved id and existing row (`InvalidOperationException`); updates frequency, name, limits, units and working days, and audits Name, Frequency, LowLimit, HighLimit (round-trip invariant text), Units and WorkingDays (as `QcWorkingDays.Text`) changes. |
 | `DeleteForUnit` (internal) | `transaction`, `unitId` | void | Inside the unit's deletion: a Deleted row per QC record (field Value) and per check (field Name), then deletes both. |
 | `Retire` | `checkId` | void | Sets Active = 0 and audits Active Yes to No; records stay. |
 | `ChecksFor` | `unitId`, `includeRetired` | List of QcCheck | Unit's checks, daily first then by name. |
 | `Evaluate` | `check`, `value` (double?) | string | Recorded when no limits or no value; Pass when within inclusive limits; else Fail. |
 | `Record` | `checkId`, `performed`, `value`, `performedBy`, `notes` | QcRecord | Edit check; loads the check (throws if missing); status from `Evaluate`; performer defaults to the current user; inserts the date as yyyy-MM-dd; audits Created/Value; returns the new record. |
 | `StartOfWeek` | `day` | DateTime | Monday of the week containing the date. |
-| `DueFor` | `unitId`, `today` | List of QcDueItem | For each active check: Done if a record exists today/this week; Missed if yesterday/last week (from the check's creation) has none; Missed wins over Done. Uses `LastPerformed` and `RecordCount` per check. |
-| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last Monday). OutOfLimit counts every Fail record from this Monday. |
+| `DueFor` | `unitId`, `today` | List of QcDueItem | For each active check: Done if a record exists today/this week; Missed if the previous working day (daily, `PreviousDay`) or last week (weekly), from the check's creation, has none; Missed wins over Done; otherwise Due on a working day and NotDue on any other day. Uses `LastPerformed` and `RecordCount` per check. |
+| `PreviousDay` | `check`, `day` | DateTime? | The daily check's last working day before `day`, or null when that is before the check was added. |
+| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last Monday), with `DueFor`'s rules (NotDue counts as neither). OutOfLimit counts every Fail record from this Monday. |
 | `History` | `checkId` | List of QcRecord | All records of a check, oldest first. |
 | `RecordsForSite` | `siteId`, `fromInclusive`, `toExclusive` | List of QcRecord | All records of the site's units in the date range, oldest first, in one read. |
 | `OutOfLimit` | `unitId`, `since` | List of QcRecord | Fail records for the unit since the day, newest first. |

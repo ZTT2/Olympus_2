@@ -1,6 +1,6 @@
 # Daily QC
 
-Use this page for routine quality control that technologists do between test sessions. Each unit has a checklist of daily and weekly checks. Record a value for each check and Olympus tells you what is due, missed or out of limit. Weeks run Monday to Sunday. QC is not a test session, and its results are kept for the annual survey.
+Use this page for routine quality control that technologists do between test sessions. Each unit has a checklist of daily and weekly checks. Record a value for each check and Olympus tells you what is due, missed or out of limit. Weeks run Monday to Sunday. A daily check is done on its working days (Monday to Friday unless you change them); on any other day it is never due and never missed. QC is not a test session, and its results are kept for the annual survey.
 
 The page shows two weeks at a glance: every check of every unit at the site, with a mark for each day of last week and this week. Pick a mark to open that record, and record today's value in the panel on the right.
 
@@ -11,10 +11,10 @@ The page is **QC** in the sidebar section PHYSICS TESTING. It is shown to Admini
 ## Read the page
 
 1. Open **QC** and choose a site from the **Site** drop-down at the top left.
-2. Beside it are the site's totals: **Due** (daily checks due today and weekly checks due this week), **Missed** (daily checks missed yesterday and weekly checks missed last week) and **Out of limit this week**.
+2. Beside it are the site's totals: **Due** (daily checks due today and weekly checks due this week), **Missed** (daily checks missed on their last working day and weekly checks missed last week) and **Out of limit this week**.
 3. The legend on the right explains the marks used in the grid.
 4. The main panel, **Last week and this week**, lists the units of the site. Each unit has a bar with its name, modality, room and serial number, and its status: **Up to date**, a count of due, missed and out-of-limit checks, or **No checklist**.
-5. Under each bar is one row per check: its name, frequency and limits, then one cell for each day from last week's Monday to this week's Sunday, and the check's status on the right: **Done today** / **Done this week**, **Out of limit today** / **Out of limit this week**, **Due today** / **Due this week**, or **Missed yesterday** / **Missed last week**. Today's column is outlined.
+5. Under each bar is one row per check: its name, frequency and limits, then one cell for each day from last week's Monday to this week's Sunday, and the check's status on the right: **Done today** / **Done this week**, **Out of limit today** / **Out of limit this week**, **Due today** / **Due this week**, **Missed last working day** / **Missed last week**, or **Not due today** (a daily check on a day that is not one of its working days). Today's column is outlined. Days that are not one of a daily check's working days are shaded in its row.
 6. A weekly check has one cell per week, showing the date and value of that week's record.
 
 If the grid is wider than the panel (on a laptop screen, for example), scroll it sideways inside the panel. The column headings move with it.
@@ -28,11 +28,11 @@ Every mark has its own icon, so you can tell them apart without relying on colou
 | Pass (tick) | A record within the check's limits. |
 | Fail (exclamation mark, filled) | A record outside the limits. It counts as out of limit. |
 | Recorded (dot) | A record of a check that has no limits (recorded but not judged). |
-| Missed (cross) | No record yesterday (daily check) or last week (weekly check). |
+| Missed (cross) | No record on the last working day (daily check; on a Monday that is usually Friday) or last week (weekly check). |
 | Due (clock, dashed outline) | Not recorded yet today (daily) or this week (weekly). |
 | No record (dash) | An older day or week without a record. Olympus does not know whether the unit was in use that day, so it does not call these missed. |
 
-Days after today are left empty.
+Days after today, and days that are not one of a daily check's working days (shaded) without a record, are left empty. A record made on such a day is still shown.
 
 ## Open a record
 
@@ -68,7 +68,7 @@ Olympus remembers the unit you chose while the page is open, also after a reload
 ## Set up a unit's checklist
 
 1. A unit with no checks shows "This unit has no QC checklist yet." under its bar. Click **Add Standard Checks** there to load the starting ACR checklist for CT, mammography, MRI or nuclear medicine. Adjust the limits to your own QC manual afterwards.
-2. To add your own check, click **Add Check** on the unit's bar (or press Ctrl+N to add one to the unit of the selected check). Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged.
+2. To add your own check, click **Add Check** on the unit's bar (or press Ctrl+N to add one to the unit of the selected check). Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged. For a daily check, choose its **Working days** with the seven day buttons (Mon to Sun; Monday to Friday are on for a new check). Tick Saturday for a unit that is checked on Saturdays: Saturday is then due, and is missed on Sunday if it had no record. Changing the working days also changes how past days are shown: the grid shades and empties the days by the check's current working days, and its past records stay as they were.
 3. To change a check, open it and click the pencil button (Edit the selected check), or press F2. Changing a limit does not change past results.
 4. To remove a check, open it, click the archive button, then **Retire**. The check leaves the checklist but its history is kept.
 
@@ -92,6 +92,7 @@ Press F5 or click the reload button at the top right of the grid to read the pag
 | Limits must be numbers (or left empty). | A limit field holds text. | Enter a number or clear it. |
 | Name the check, for example "CT water phantom: CT number". | The check has no name. | Enter a name. |
 | The lower limit is above the upper limit. | Limits are the wrong way round. | Swap them. |
+| Choose at least one working day. | A daily check has no working day ticked, so it would never be due. | Tick the days the check is done. |
 | No DICOM images found. | The chosen files or folder hold no DICOM images. | Choose different files. |
 | Saved {n} image series. | Images attached. | None. |
 | Could not load QC / the checklist / record the check: … | A database or permission error. | Click Reload; if it repeats, ask an administrator to check the log. |

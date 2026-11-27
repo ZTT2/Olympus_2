@@ -88,6 +88,9 @@ public partial class QcCheckRow : ObservableObject
         : "Enter records it. Leave it blank to log that the check was performed.";
     public bool IsMissed => Item.State == QcDueState.Missed;
     public bool IsDue => Item.State == QcDueState.Due;
+
+    /// <summary>Today is not one of the daily check's working days (the neutral "Not due today" chip).</summary>
+    public bool IsNotDue => Item.State == QcDueState.NotDue;
     public string LastText => Item.LastPerformed is { } d ? $"Last {d.ToIsoDay()}" : "Never recorded";
 
     /// <summary>The check's units, shown as a labelled value in the detail pane ("—" when it has none).</summary>
@@ -399,7 +402,7 @@ public partial class QualityControlViewModel : PageViewModel
     }
 }
 
-/// <summary>Adds or edits a QC check: its name, how often, and the acceptable range.</summary>
+/// <summary>Adds or edits a QC check: its name, how often (with a daily check's working days), and the acceptable range.</summary>
 public partial class QcCheckEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
@@ -442,7 +445,7 @@ public partial class QcCheckEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = NameError = LowLimitError = HighLimitError = null;
+        ValidationMessage = NameError = LowLimitError = HighLimitError = WorkingDaysError = null;
         var lowIsNumber = Limit(LowText, out var low);
         var highIsNumber = Limit(HighText, out var high);
         if (!lowIsNumber || !highIsNumber)
@@ -458,12 +461,14 @@ public partial class QcCheckEditorViewModel : ViewModelBase
         _check.LowLimit = low;
         _check.HighLimit = high;
         _check.Units = Units;
+        _check.WorkingDays = SelectedWorkingDays;
         if (QualityControl.Problem(_check) is { } problem)
         {
             ValidationMessage = problem;
             // The field the problem is about, in QualityControl.Problem's order (name, frequency, limits).
             if (string.IsNullOrWhiteSpace(_check.Name)) NameError = problem;
             else if (QcCheck.Frequencies.Contains(_check.Frequency) && low > high) LowLimitError = problem;
+            else if (problem == QualityControl.NoWorkingDays) WorkingDaysError = problem;
             return;
         }
 

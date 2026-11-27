@@ -35,7 +35,7 @@ public class QcDetailPaneTests
         var judged = QualityControl.AddCheck(new QcCheck
         {
             UnitId = unit.id!.Value, Name = Judged, Frequency = QcCheck.Daily, LowLimit = 1, HighLimit = 2, Units = "cGy",
-            CreatedDate = DateTime.Today
+            CreatedDate = DateTime.Today, WorkingDays = QcWorkingDays.EveryDay   // every day: the real clock's weekday doesn't matter
         });
         var notJudged = QualityControl.AddCheck(new QcCheck
         {

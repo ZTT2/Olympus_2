@@ -50,7 +50,8 @@ public class AuditCoverageTests
         new("QcCheck", "Models/Qc/QualityControl.cs", "UpdateCheck", "QcChecks",
             new Dictionary<string, string>
             {
-                ["Frequency"] = "Frequency", ["Name"] = "Name", ["LowLimit"] = "LowLimit", ["HighLimit"] = "HighLimit", ["Units"] = "Units"
+                ["Frequency"] = "Frequency", ["Name"] = "Name", ["LowLimit"] = "LowLimit", ["HighLimit"] = "HighLimit", ["Units"] = "Units",
+                ["WorkingDays"] = "WorkingDays"
             },
             new Dictionary<string, string>()),
         new("ServiceCall", "Models/ServiceCalls.cs", "Update", "ServiceCalls",

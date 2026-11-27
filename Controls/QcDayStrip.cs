@@ -13,8 +13,8 @@ namespace Olympus_2.Controls;
 
 /// <summary>
 /// The day cells of one check's row on the QC page, drawn in one control (a grid of a dozen units has hundreds of
-/// cells): a mark per day, or one cell per week with its date and value for a weekly check. Weekend columns are
-/// shaded, today's column is outlined and the selected record's mark is ringed. A click or the Left and Right arrow
+/// cells): a mark per day, or one cell per week with its date and value for a weekly check. Days that are not one of
+/// a daily check's working days are shaded, today's column is outlined and the selected record's mark is ringed. A click or the Left and Right arrow
 /// keys (Home, End) pick a cell and run <see cref="SelectCommand"/> with it; the tooltip and the accessible name say
 /// what the cell holds ("2026-11-12 · 8.4 HU · Fail").
 /// </summary>
@@ -170,7 +170,7 @@ public sealed class QcDayStrip : QcCanvas
         foreach (var cell in cells)
         {
             var x = cell.Column * w;
-            if (cell.Span == 1 && cell.Day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            if (cell.Span == 1 && cell.IsOffDay)
                 context.DrawRectangle(p.Weekend, null, new Rect(x, 0, w, h));
             if (cell.Column > 0 && cell.Column % 7 == 0) context.DrawLine(line, new Point(x + 0.5, 0), new Point(x + 0.5, h));
         }

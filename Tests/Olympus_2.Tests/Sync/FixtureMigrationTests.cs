@@ -205,6 +205,17 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
 
     [Theory]
     [MemberData(nameof(Schemas))]
+    public void An_old_daily_QC_check_gets_Monday_to_Friday_as_its_working_days(string schema)
+    {
+        var db = migrated.For(schema, out _);
+        using var c = db.Open();
+
+        Assert.Equal(31, Db.ScalarLong(c, "SELECT WorkingDays FROM QcChecks WHERE ID = 1"));   // WP-16 (N5): 'Water phantom', Daily
+        Assert.Equal("Water phantom", Db.Query(c, "SELECT Name FROM QcChecks WHERE ID = 1", r => r.Str(0)).Single());
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemas))]
     public void A_second_start_changes_nothing(string schema)
     {
         var db = migrated.For(schema, out _);

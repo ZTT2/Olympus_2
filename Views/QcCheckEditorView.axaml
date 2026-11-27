@@ -18,7 +18,7 @@
         </shadUi:Card.Header>
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
+            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
                   RowSpacing="{DynamicResource SpaceLg}">
                 <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="{DynamicResource SpaceXs}">
                     <TextBox shadUi:ControlAssist.Label="Check *" PlaceholderText="e.g. Water phantom: mean CT number" Text="{Binding Name}"
@@ -41,6 +41,25 @@
                                IsVisible="{Binding HighLimitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
                 <TextBox Grid.Row="1" Grid.Column="2" VerticalAlignment="Top" shadUi:ControlAssist.Label="Units" PlaceholderText="e.g. HU" Text="{Binding Units}" />
+                <!-- A daily check's working days (N5): one toggle chip per day; other days are never due or missed -->
+                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsDaily}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="Working days" />
+                    <ItemsControl x:Name="WorkingDays" ItemsSource="{Binding WorkingDayChips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ListChoiceChip">
+                                <ToggleButton Classes="DayChip" Content="{Binding Text}" IsChecked="{Binding IsOn}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="The check is due on these days only. Other days are never due or missed." />
+                    <TextBlock Classes="ErrorText" Text="{Binding WorkingDaysError}"
+                               IsVisible="{Binding WorkingDaysError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
             </Grid>
         </ScrollViewer>
 

@@ -316,7 +316,7 @@ public class RoadmapFeatureTests
         var checkId = QualityControl.AddCheck(new QcCheck
         {
             UnitId = unit.id!.Value, Frequency = QcCheck.Daily, Name = "Water phantom CT number", LowLimit = -5, HighLimit = 5, Units = "HU",
-            CreatedDate = DateTime.Today.AddDays(-5)
+            CreatedDate = DateTime.Today.AddDays(-5), WorkingDays = QcWorkingDays.EveryDay   // every day: the real clock's weekday doesn't matter
         });
         var today = DateTime.Today;
 
