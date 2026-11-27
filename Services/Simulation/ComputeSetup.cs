@@ -222,6 +222,7 @@ public static class ComputeSetup
         {
             result = new GpuProbeResult(GpuProbeOutcome.Failed, null, $"The GPU check could not run ({e.Message}), so the simulation runs on the CPU.");
         }
+        if (result.Warning is { } warning) LogService.Warn(warning);
         if (result.Outcome == GpuProbeOutcome.Available) LogService.Info($"GPU ready: {result.Device!.Adapter.DisplayName}, {result.Device.Adapter.Library}");
         else LogService.Warn($"GPU not used ({result.Outcome}): {result.Explanation}");
         lock (Gate)

@@ -79,8 +79,7 @@ public static partial class SimulationJobs
             token.ThrowIfCancellationRequested();
             var raw = result.NoiseFreeProjections ?? throw new InvalidOperationException("The acquisition gave no raw data.");
 
-            ReportProgress(job, DoseStage, PipelineShare);
-            var dose = job.Runner.Dose(job.Request, new CallbackProgress<double>(f => ReportProgress(job, DoseStage, PipelineShare + (DoseProgressEnd - PipelineShare) * f)), token);
+            var dose = ReadDose(job, token);
             token.ThrowIfCancellationRequested();
 
             ReportProgress(job, RawDataStage, DoseProgressEnd);
@@ -90,18 +89,7 @@ public static partial class SimulationJobs
             ReportProgress(job, ImagesStage, RawDataProgressEnd);
             var reconstruction = DefaultReconstruction(job.Request, result.Volume, result.Fingerprint.Iterative);
             var folder = store.StagingReconstructionFolder(job.StudyUid, reconstruction.Uid);
-            var fingerprint = result.Fingerprint.ToJson();
-            var slices = result.Volume.SliceCount;
-            var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
-                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder)
-            {
-                Dose = dose, ImageComments = ImageComments(result.Fingerprint), Reconstruction = ReconstructionInfo(result.Fingerprint.Iterative),
-            };
-            var written = await DicomSimulationWriter.WriteAsync(request,
-                new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
-                token).ConfigureAwait(false);
-            reconstruction.FileCount = written.Files.Count;
-            reconstruction.SizeBytes = written.Files.Sum(f => new FileInfo(f).Length);
+            var fingerprint = await WriteSeriesAsync(job, result, reconstruction, folder, dose, 1, token).ConfigureAwait(false);
 
             // The last point at which Cancel stores nothing: after this the rows commit and the files move into place.
             token.ThrowIfCancellationRequested();

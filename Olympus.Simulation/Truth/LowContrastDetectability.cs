@@ -64,14 +64,12 @@ public static class LowContrastDetectability
         double pixel = m.PixelSpacingMm;
         var noise = new float[plane];
         var clean = new float[plane];
-        double sum2 = 0;
         for (int k = 0; k < plane; k++)
         {
             clean[k] = reference.Hu[t * plane + k];
             noise[k] = m.Hu[s * plane + k] - clean[k];
-            sum2 += (double)noise[k] * noise[k];
         }
-        if (!(Math.Sqrt(sum2 / plane) > AcrCtMetrics.NoNoiseSdHu))
+        if (AcrCtMetrics.NoiseIsOff(inputs.QuantumNoise, AcrCtMetrics.DifferenceRmsHu(m, s, reference, t)))
         {
             why = AcrCtMetrics.NotMeasurableNoNoise;
             return null;

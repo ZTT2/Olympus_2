@@ -52,6 +52,8 @@ public static class PhantomQaSeries
                 if (technique.TryGetValue(name, out var value)) attributes[key] = value;
         if (first?.Image?.SliceThicknessMm is { } thickness)
             attributes[QaAttributes.SliceThicknessMm] = thickness.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (first is { IsSimulated: true, FilePath: { Length: > 0 } path } && SimulationFingerprintReader.QuantumNoise(path) is { } quantumNoise)
+            attributes[QaAttributes.QuantumNoise] = quantumNoise ? "true" : "false";
         if (series.Description is { Length: > 0 } description) attributes[QaAttributes.SeriesDescription] = description;
         if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
             attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);

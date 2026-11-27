@@ -346,7 +346,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
             var t = GroundTruth.Measure(r, measured, reference, roi => roi.RegionId is { } region
                 ? GroundTruth.SpectrumEstimateHu(source.Phantom, request.Materials, region, request.Kv) : null);
             var m = AcrCtMetrics.Compute(new AcrMetricInputs(source.Phantom, request.Placement, measured, reference,
-                request.SliceThicknessMm ?? measured.SliceThicknessMm, preset, request.Recipe.SliceProfileSamples > 1));
+                request.SliceThicknessMm ?? measured.SliceThicknessMm, preset, request.Recipe.SliceProfileSamples > 1, request.Recipe.QuantumNoise));
             return (r, t, m);
         }, token);
         if (BeforeMeasurementShown is { } hold) await hold(preset);
