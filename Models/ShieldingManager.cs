@@ -102,41 +102,65 @@ public static partial class ShieldingManager
         alter.ExecuteNonQuery();
     }
 
-    /// <summary>All designs for a unit (without barriers), newest first.</summary>
+    /// <summary>
+    /// True when the signed-in account may see only Approved designs: a client (any account that is not an administrator or
+    /// physicist), like a client seeing only Complete test sessions (WP-15, M04-2, decision N3). Nobody signed in (start-up,
+    /// demonstration data, the test suite) sees every design. Archived designs are hidden from clients too: they are retired,
+    /// not the current approved design.
+    /// </summary>
+    public static bool ShowsOnlyApproved(User? user) => user is not null && !ClientAccess.CanEdit(user);
+
+    /// <summary>True when <paramref name="user"/> may see a design with <paramref name="status"/>.</summary>
+    public static bool IsVisibleTo(User? user, string? status) =>
+        !ShowsOnlyApproved(user) || string.Equals(status, ApprovedStatus, StringComparison.Ordinal);
+
+    /// <summary>What a client is told when a design is not available to them.</summary>
+    public const string NotAvailableToClientMessage = "This shielding design isn't available yet. Clients can see designs once they are approved.";
+
+    /// <summary>All designs for a unit (without barriers), newest first. A client gets the Approved ones only.</summary>
     public static List<ShieldingDesign> GetDesignsForUnit(int? unitId)
     {
         var designs = new List<ShieldingDesign>();
         if (unitId is null) return designs;
+        var approvedOnly = ShowsOnlyApproved(GlobalConfig.currentUser);
 
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
                                   SELECT * FROM ShieldingDesigns
-                                  WHERE UnitID = $unit
+                                  WHERE UnitID = $unit AND ($all = 1 OR Status = $approved)
                                   ORDER BY COALESCE(ModifiedDate, CreatedDate) DESC, ID DESC
                               """;
         command.Parameters.AddWithValue("$unit", unitId);
+        command.Parameters.AddWithValue("$all", approvedOnly ? 0 : 1);
+        command.Parameters.AddWithValue("$approved", ApprovedStatus);
         using var reader = command.ExecuteReader();
         while (reader.Read())
             designs.Add(ReadDesign(reader));
         return designs;
     }
 
-    /// <summary>Number of designs per unit, used for the counts shown next to units.</summary>
+    /// <summary>Number of designs per unit, used for the counts shown next to units (a client's count is of Approved designs).</summary>
     public static Dictionary<int, int> GetDesignCountsByUnit()
     {
         var counts = new Dictionary<int, int>();
         using var connection = Olympus_2.Data.Db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT UnitID, COUNT(*) FROM ShieldingDesigns GROUP BY UnitID";
+        command.CommandText = "SELECT UnitID, COUNT(*) FROM ShieldingDesigns WHERE ($all = 1 OR Status = $approved) GROUP BY UnitID";
+        command.Parameters.AddWithValue("$all", ShowsOnlyApproved(GlobalConfig.currentUser) ? 0 : 1);
+        command.Parameters.AddWithValue("$approved", ApprovedStatus);
         using var reader = command.ExecuteReader();
         while (reader.Read())
             counts[reader.GetInt32(0)] = reader.GetInt32(1);
         return counts;
     }
 
-    /// <summary>Loads one design including its barriers.</summary>
-    public static ShieldingDesign? GetDesign(int? designId)
+    /// <summary>Loads one design including its barriers; null for a client when it is not Approved (as if it did not exist).</summary>
+    public static ShieldingDesign? GetDesign(int? designId) =>
+        LoadDesign(designId) is { } design && IsVisibleTo(GlobalConfig.currentUser, design.Status) ? design : null;
+
+    /// <summary>Loads one design including its barriers, whatever its status: for the write paths, which refuse a client first.</summary>
+    private static ShieldingDesign? LoadDesign(int? designId)
     {
         if (designId is null) return null;
 
@@ -249,7 +273,7 @@ public static partial class ShieldingManager
         ClientAccess.EnsureCanEdit();
         EnsureNmNotBlocked(design);
 
-        var before = GetDesign(design.DesignID);
+        var before = LoadDesign(design.DesignID);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
         EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D127)

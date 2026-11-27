@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
 using ShadUI;
@@ -131,7 +132,9 @@ public sealed partial class UnitDesignsViewModel : ViewModelBase
         await TryAsync("Shielding designs", async () =>
         {
             var design = ShieldingManager.GetDesign(designId)
-                         ?? throw new InvalidOperationException("The design no longer exists.");
+                         ?? throw new InvalidOperationException(ShieldingManager.ShowsOnlyApproved(GlobalConfig.currentUser)
+                             ? ShieldingManager.NotAvailableToClientMessage
+                             : "The design no longer exists.");
             var data = ShieldingReportService.CreateData(site, unit, design);
             var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
                 ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
