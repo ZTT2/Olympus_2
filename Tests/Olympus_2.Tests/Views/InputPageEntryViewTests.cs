@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -82,6 +83,37 @@ public class InputPageEntryViewTests
         var field = view.GetVisualDescendants().OfType<Control>().First(c => c is TextBox or ComboBox && ReferenceEquals(c.DataContext, cell) && c.IsEffectivelyVisible);
         field.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
         Dispatcher.UIThread.RunJobs();
+    }
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_failing_paste_is_reported_in_the_page_message_and_does_not_escape(bool failsLate)
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView
+        {
+            DataContext = vm,
+            ClipboardTextReader = async () =>
+            {
+                if (failsLate) await Task.Yield();
+                throw new InvalidOperationException("clipboard is locked by another process");
+            }
+        };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var cell = vm.Tables[0].Rows[0].Cells[0];
+            view.FocusCell(cell);
+            var field = view.GetVisualDescendants().OfType<Control>().First(c => c is TextBox or ComboBox && ReferenceEquals(c.DataContext, cell) && c.IsEffectivelyVisible);
+            var args = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Avalonia.Input.Key.V, KeyModifiers = KeyModifiers.Control };
+            field.RaiseEvent(args);
+            Assert.True(args.Handled);
+            await view.LastPaste;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Could not paste from the clipboard.", vm.Toast);
+        }
+        finally { window.Close(); }
     }
     [AvaloniaFact]
     public void Read_only_cells_take_no_focus_or_input()

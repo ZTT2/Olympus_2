@@ -103,7 +103,36 @@ public partial class InputPageEntryView : UserControl
             cell.Pick(_choicePrefix); e.Handled = true;
         }
     }
-    private async void OnCellKeyDown(object? sender, KeyEventArgs e)
+    /// <summary>Reads the clipboard text; null when there is none. Replaceable so tests can simulate an unavailable clipboard.</summary>
+    public Func<Task<string?>>? ClipboardTextReader { get; set; }
+    /// <summary>The paste started by the last Ctrl+V; tests await it.</summary>
+    internal Task LastPaste { get; private set; } = Task.CompletedTask;
+    private async Task<string?> ReadClipboardText()
+    {
+        if (ClipboardTextReader is { } reader) return await reader();
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        return clipboard is null ? null : await clipboard.TryGetTextAsync();
+    }
+    /// <summary>Awaited paste. The key handler is synchronous and has already marked the event handled, so nothing here may escape to the dispatcher: a failure is logged and shown in the page message.</summary>
+    private Task PasteAsync(InputPageViewModel page, PageTableViewModel? table, int? row, int column) => LastPaste = PasteCore(page, table, row, column);
+    private async Task PasteCore(InputPageViewModel page, PageTableViewModel? table, int? row, int column)
+    {
+        try
+        {
+            var text = await ReadClipboardText();
+            if (text is null) return;
+            if (table is not null) table.PasteText(text, row!.Value, column); else page.PasteCellText(text, column);
+        }
+        // Broad on purpose: this is the UI entry point of an async paste and the failures come from three layers
+        // (platform clipboard: COM/IO/InvalidOperation, the paste parser, the stored-value write). Any of them must
+        // end here as a message rather than reach the dispatcher.
+        catch (Exception ex)
+        {
+            LogService.Error("Paste into the input page failed", ex);
+            page.Toast = "Could not paste from the clipboard.";
+        }
+    }
+    private void OnCellKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not InputPageViewModel { IsReadOnly: false } page || Field(e.Source) is not { } field ||
             field.DataContext is not PageCellViewModel cell) return;
@@ -116,11 +145,7 @@ public partial class InputPageEntryView : UserControl
         if (control && e.Key == Key.V)
         {
             e.Handled = true;
-            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-            if (clipboard is null) return;
-            var text = await clipboard.TryGetTextAsync();
-            if (text is null) return;
-            if (table is not null) table.PasteText(text, key.Row!.Value, column); else page.PasteCellText(text, column);
+            _ = PasteAsync(page, table, key.Row, column);
             return;
         }
         if (control && e.Key == Key.Z) { page.Undo(); e.Handled = true; return; }

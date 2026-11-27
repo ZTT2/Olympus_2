@@ -61,7 +61,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ImageSeriesLinkView.axaml](#imageserieslinkviewaxaml) | 65 |
 | [ImageSeriesLinkView.axaml.cs](#imageserieslinkviewaxamlcs) | 11 |
 | [InputPageEntryView.axaml](#inputpageentryviewaxaml) | 123 |
-| [InputPageEntryView.axaml.cs](#inputpageentryviewaxamlcs) | 175 |
+| [InputPageEntryView.axaml.cs](#inputpageentryviewaxamlcs) | 200 |
 | [InstrumentEditorView.axaml](#instrumenteditorviewaxaml) | 96 |
 | [InstrumentEditorView.axaml.cs](#instrumenteditorviewaxamlcs) | 11 |
 | [LoginView.axaml](#loginviewaxaml) | 126 |
@@ -770,7 +770,7 @@ Data-entry surface for one input page of a test suite (x:DataType `InputPageView
 
 ### InputPageEntryView.axaml.cs
 
-`Views/InputPageEntryView.axaml.cs` · 175 lines
+`Views/InputPageEntryView.axaml.cs` · 200 lines
 
 Code-behind for the input page entry surface. It gives each table the view-level services it needs (file pickers and the meter-import preview dialog), computes `ExportAvailable`, implements spreadsheet-style keyboard handling for cells (paste, undo, delete, Tab/Enter/arrow navigation through `PageNavigation`, including moving on to the next input outside the page), type-ahead selection in choice cells, and commits a cell on focus loss.
 
@@ -787,7 +787,11 @@ Code-behind for the input page entry surface. It gives each table the view-level
 | `Field` | `source` (object?) | Control? (private static) | The nearest TextBox or ComboBox on the source's visual ancestor chain whose DataContext is a `PageCellViewModel` |
 | `OnCellLostFocus` | `sender`, `e` (RoutedEventArgs) | void | Calls `PageCellViewModel.Leave()` for the cell that lost focus |
 | `OnCellTextInput` | `sender`, `e` (TextInputEventArgs) | void | For an editable choice cell: builds a type-ahead prefix (reset after 1 s or when no item starts with it), calls `cell.Pick(prefix)` and handles the event |
-| `OnCellKeyDown` | `sender`, `e` (KeyEventArgs) | async void (private) | For editable pages only. Resolves the cell's table, row and column from `cell.Key`. Ctrl+V pastes clipboard text into the table (`PasteText`) or the page cells (`PasteCellText`); Ctrl+Z `Undo`; Delete clears the cell (Ctrl+Delete clears the table row); Up/Down in a choice cell or mid-text in a TextBox pass through; Tab, Shift+Tab, Enter, Shift+Enter, Ctrl+Enter, Up and Down are mapped to `PageMove` and resolved by `PageNavigation.Move` over a `PageNavigationShape` built from the current values; a target cell is focused on the dispatcher, a "row limit" toast is set when hit, and past the page it moves focus to the next or previous visible enabled TextBox/ComboBox in the window |
+| `ClipboardTextReader` | - | Func<Task<string?>>? (public property) | Optional clipboard reader; null uses the window's clipboard. Lets tests simulate an unavailable clipboard |
+| `LastPaste` | - | Task (internal) | The paste started by the last Ctrl+V; tests await it |
+| `ReadClipboardText` | - | Task<string?> (private) | Reads text through `ClipboardTextReader` or the TopLevel clipboard; null when none |
+| `PasteAsync` / `PasteCore` | `page`, `table`, `row`, `column` | Task (private) | Reads the clipboard and pastes into the table (`PasteText`) or page cells (`PasteCellText`). Catches any exception (clipboard, parser and write layers all meet here at a UI entry point), logs it with `LogService.Error` and sets the page `Toast` to "Could not paste from the clipboard." |
+| `OnCellKeyDown` | `sender`, `e` (KeyEventArgs) | void (private) | For editable pages only. Resolves the cell's table, row and column from `cell.Key`. Ctrl+V marks the event handled and starts `PasteAsync` (not awaited by the handler); Ctrl+Z `Undo`; Delete clears the cell (Ctrl+Delete clears the table row); Up/Down in a choice cell or mid-text in a TextBox pass through; Tab, Shift+Tab, Enter, Shift+Enter, Ctrl+Enter, Up and Down are mapped to `PageMove` and resolved by `PageNavigation.Move` over a `PageNavigationShape` built from the current values; a target cell is focused on the dispatcher, a "row limit" toast is set when hit, and past the page it moves focus to the next or previous visible enabled TextBox/ComboBox in the window |
 | `FocusCell` | `cell` (PageCellViewModel) | void (public) | Finds the visible, enabled, focusable TextBox/ComboBox bound to `cell`, brings it into view, focuses it and selects all text in a TextBox |
 
 ### InstrumentEditorView.axaml
