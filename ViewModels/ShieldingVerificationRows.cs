@@ -73,13 +73,13 @@ public partial class VerificationPointViewModel : ObservableObject
         _isReadOnly = isReadOnly ?? (() => false);
         _loading = true;
         Label = point.Label;
-        SourceDistanceText = VerificationText.Format(point.SourceDistance);
-        DetectorDistanceText = VerificationText.Format(point.DetectorDistance);
-        OpenDistanceText = VerificationText.Format(point.OpenDistance);
-        OpenReadingText = VerificationText.Format(point.OpenReading);
-        ShieldedReadingText = VerificationText.Format(point.ShieldedReading);
-        PointBackgroundText = VerificationText.Format(point.PointBackground);
-        CountTimeText = VerificationText.Format(point.CountTimeSeconds);
+        Show(nameof(SourceDistanceText), point.SourceDistance, t => SourceDistanceText = t);
+        Show(nameof(DetectorDistanceText), point.DetectorDistance, t => DetectorDistanceText = t);
+        Show(nameof(OpenDistanceText), point.OpenDistance, t => OpenDistanceText = t);
+        Show(nameof(OpenReadingText), point.OpenReading, t => OpenReadingText = t);
+        Show(nameof(ShieldedReadingText), point.ShieldedReading, t => ShieldedReadingText = t);
+        Show(nameof(PointBackgroundText), point.PointBackground, t => PointBackgroundText = t);
+        Show(nameof(CountTimeText), point.CountTimeSeconds, t => CountTimeText = t);
         Notes = point.Notes;
         _loading = false;
         Photos = new PhotoListViewModel(barrier.Context, PhotoOwnerKinds.Point, barrier.Key, point.PointKey);
@@ -153,15 +153,24 @@ public partial class VerificationPointViewModel : ObservableObject
 
     partial void OnWarningsTextChanged(string? value) => OnPropertyChanged(nameof(HasWarnings));
 
-    partial void OnLabelChanged(string? value) { Point.Label = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
-    partial void OnSourceDistanceTextChanged(string? value) { Point.SourceDistance = VerificationText.Parse(value); Edited(); }
-    partial void OnDetectorDistanceTextChanged(string? value) { Point.DetectorDistance = VerificationText.Parse(value); Edited(); }
-    partial void OnOpenDistanceTextChanged(string? value) { Point.OpenDistance = VerificationText.Parse(value); Edited(); }
-    partial void OnOpenReadingTextChanged(string? value) { Point.OpenReading = VerificationText.Parse(value); Edited(); }
-    partial void OnShieldedReadingTextChanged(string? value) { Point.ShieldedReading = VerificationText.Parse(value); Edited(); }
-    partial void OnPointBackgroundTextChanged(string? value) { Point.PointBackground = VerificationText.Parse(value); Edited(); }
-    partial void OnCountTimeTextChanged(string? value) { Point.CountTimeSeconds = VerificationText.Parse(value); Edited(); }
-    partial void OnNotesChanged(string? value) { Point.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
+    // The boxes show the point's values rounded (four decimals). A box that reads the text it was shown with stands for the stored
+    // value, bit for bit (also after an edit undone); any other text is written back parsed as typed (A19-09).
+    private readonly UntouchedNumbers _numbers = new();
+
+    private void Show(string property, double? value, Action<string?> setText) =>
+        _numbers.Show(property, value, VerificationText.Format(value), setText);
+
+    private double? StoredOrTyped(string property, string? text) => _numbers.Value(property, text, VerificationText.Parse);
+
+    partial void OnLabelChanged(string? value) { if (!_loading) Point.Label = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
+    partial void OnSourceDistanceTextChanged(string? value) { Point.SourceDistance = StoredOrTyped(nameof(SourceDistanceText), value); Edited(); }
+    partial void OnDetectorDistanceTextChanged(string? value) { Point.DetectorDistance = StoredOrTyped(nameof(DetectorDistanceText), value); Edited(); }
+    partial void OnOpenDistanceTextChanged(string? value) { Point.OpenDistance = StoredOrTyped(nameof(OpenDistanceText), value); Edited(); }
+    partial void OnOpenReadingTextChanged(string? value) { Point.OpenReading = StoredOrTyped(nameof(OpenReadingText), value); Edited(); }
+    partial void OnShieldedReadingTextChanged(string? value) { Point.ShieldedReading = StoredOrTyped(nameof(ShieldedReadingText), value); Edited(); }
+    partial void OnPointBackgroundTextChanged(string? value) { Point.PointBackground = StoredOrTyped(nameof(PointBackgroundText), value); Edited(); }
+    partial void OnCountTimeTextChanged(string? value) { Point.CountTimeSeconds = StoredOrTyped(nameof(CountTimeText), value); Edited(); }
+    partial void OnNotesChanged(string? value) { if (!_loading) Point.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
 
     private void Edited()
     {

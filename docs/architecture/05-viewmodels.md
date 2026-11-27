@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [ViewModels](#viewmodels) (130 files)
+- [ViewModels](#viewmodels) (131 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
@@ -144,6 +144,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestSessionEditorViewModel.Pages.cs](#testsessioneditorviewmodelpagescs) | 388 |
 | [TestSessionEditorViewModel.Previous.cs](#testsessioneditorviewmodelpreviouscs) | 88 |
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
+| [UntouchedNumbers.cs](#untouchednumberscs) | 63 |
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
 | [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 204 |
 | [UnitDesignsViewModel.cs](#unitdesignsviewmodelcs) | 144 |
@@ -318,10 +319,12 @@ One editable barrier row of the shielding design editor (typed by hand or genera
 | `ApplyRequired` | `result` (BarrierResult) | void | Stores `_result`, sets problem flag/detail; sets RequiredDisplay ("-", "None" or "x mm" plus lead equivalent) and RequiredLongDisplay. |
 | `IsPrimary` / `IsSecondary` / `IsLinked` / `IsEditable` / `CanRemove` / `UseFactorEditable` | - | bool | Primary when BarrierType is "Primary" (anything else counts as secondary); linked when WallId set; removable when not read-only and not linked. |
 | `SecondaryKermaOptions` / `PreshieldingOptions` / `BarrierTypeOptions` / `MaterialOptions` | - | string[] | Option lists from `NcrpTable47`, `ShieldingConstantsService`, `ShieldingOptions`. |
-| `From` (static) | `b` (ShieldingBarrier) | BarrierRowViewModel | Builds a row from a stored barrier; numbers formatted with `ShieldingDesignEditorViewModel.Format`, preshielding defaults to "none", K_sec normalised. |
-| `ToModel` | - | ShieldingBarrier | Builds the model: trims text, parses numbers, use factor / preshielding only for primary, K_sec only for secondary, copies required thickness and lead equivalent from the last OK result. |
-| `Validate` | - | string? | First problem found (name required, distance > 0, occupancy 0-1, use factor 0-1 for primary, goal >= 0, custom preshielding >= 0) or null. |
-| `CheckNumber` (private static) | `text`, `min`, `max` (double), `bad` (out string?) | bool | True for blank text or a parseable number in range. |
+| `From` (static) | `b` (ShieldingBarrier) | BarrierRowViewModel | Builds a row from a stored barrier; numbers shown with `ShieldingDesignEditorViewModel.Format` through the `Show*` methods, which keep the stored numbers (`UntouchedNumbers`), preshielding defaults to "none", K_sec normalised. |
+| `Distance` / `Occupancy` / `UseFactor` / `DesignGoal` / `PreshieldingCustom` | - | double? | The number a box stands for: the stored or drawn one, bit for bit, while its text is untouched; else the text parsed as typed (A17-07). Used by the calculation, `ToModel`, `Validate` and the wall write-back. |
+| `ShowDistance` … `ShowPreshieldingCustom` / `SyncNumber` (internal) | `value` (double?) / `property`, `value` | void | Show a number rounded and keep it; `SyncNumber` (floorplan sync) goes through `UntouchedNumbers.Sync` (a drawing change below the display precision still reaches the stored number). |
+| `ToModel` | - | ShieldingBarrier | Builds the model: trims text, takes the numbers the boxes stand for (untouched = stored), use factor / preshielding only for primary, K_sec only for secondary, copies required thickness and lead equivalent from the last OK result. |
+| `Validate` | - | string? | First problem found (name required, distance > 0, occupancy 0-1, use factor 0-1 for primary, goal >= 0, custom preshielding >= 0) or null. Ranges are checked on the number that is saved (a stored 1.0004 shown as "1" is out of range); the text only says whether there is a number. |
+| `CheckNumber` (private static) | `text`, `min`, `max` (double), `bad` (out string?) | bool | `text`, `value` (double?), `min`, `max`, `bad`: true for a blank box or one whose saved number is in range; `bad` is the full number. |
 | State properties | - | - | `Name`, `BarrierType`, `IsCtMethod`, `IsNmMethod`, `IsOutsideMethod`, `SpecifiedThickness`, `RequiredByDesigner`, `AdjacentArea`, `Material`, `DistanceText`, `OccupancyText`, `UseFactorText`, `DesignGoalText`, `Thickness`, `Notes`, `SecondaryKerma`, `Preshielding`, `PreshieldingCustomText`, `RequiredDisplay`, `RequiredLongDisplay`, `RequiredDetail`, `HasCalculationProblem`, `AdditionalDisplay`, `AdditionalLongDisplay`, `AdditionalDetail`, `NeedsAdditional`, `WallId`, `IsReadOnly`, `IsSpecReadOnly`. |
 
 ### BlackoutEditorViewModel.cs
@@ -869,7 +872,7 @@ Core of the Equipment Manager page view model (partial, PageViewModel). The page
 | `ShowLoaded` | `visible`, `sites`, `units` | void | Replaces the lists, builds new grid sources (site columns: Name, Shortcode, Address, Units; unit columns: Unit, Serial, Room, Status), clears selections and filters, rebuilds groups, updates site/unit selection and calls `OnLoaded`. |
 | `SiteAddressLine` / `StretchedGrouped` (private static) | site / rows, header, width | string / HierarchicalTreeDataGridSource | Address text; grouped grid whose first column has a given width. |
 | `OnLoaded` / `OnSiteSelected` (virtual) | - | void | Hooks for the Client Report Viewer. |
-| `UpdateSelectedSite` | - | void | Sets site band texts, address, contacts, photo, clears unit selection, re-filters units, counts units per modality (14 count properties) and calls `OnSiteSelected`. |
+| `UpdateSelectedSite` | - | void | Sets site band texts, address, contacts, photo, re-filters units keeping the selected unit when it is one of this site's (a saved unit or site, A17-21; a re-read unit is shown again through `UpdateSelectedUnit`), counts units per modality (14 count properties) and calls `OnSiteSelected`. |
 | `ShowSitePhotoAsync` | `path` (string?) | Task | Loads the photo at 960 px through `PhotoLoader` (decoded in the background); the latest selection wins and cancels the earlier decode. |
 | `Reveal` | `siteId` (int?), `unitId` (int?), `unitTab` (int?) | void | Clears filters, selects the site (opening it), optionally a unit and a unit tab (used by search and visits). |
 | State properties | - | - | `Dialog`, `Toast`, `Source`, `SourceUnit`, `FacilitySelected`, `UnitSelected`, `IsFiltering`, `IsUnitFiltering`, `IsSitePickerOpen`, `SiteName`, `Shortcode`, `ParentFacility`, `SiteOwner`, `SiteAddress`, `TestStatus`, `SitePhoto`, `UnitPhoto`, and per-modality counts (`CTCount`, `MRICount`, `UltrasoundCount`, `XRayRoomCount`, `XRayPortableCount`, `FluoroRoomCount`, `FluoroCArmCount`, `FluoroMiniCArmCount`, `FluoroCathLabCount`, `MammoRoomCount`, `MammoStereotacticCount`, `MammoMonitorCount`, `NMGammaCameraCount`, `NMPETCount`, `TotalUnitCount`). |
@@ -931,9 +934,9 @@ Site points of contact, CSV exports and the site-visit plan loop.
 | `ManageContacts` (command) | - | void | Opens `SiteContactsViewModel` (read-only for clients); reloads contacts on success. |
 | `ExportUnitsCsv` / `ExportResultsCsv` (commands) | `anchor` (Control?) | Task | CSV of the site's units / all completed results for the site or the selected unit. |
 | `ExportCsv` | `anchor`, `title`, `fileName`, `build` (Func<string>) | Task | `TryAsync` save dialog; builds the bytes with a UTF-8 BOM on the pool. |
-| `PlanSiteVisit` (command) | - | void | Remembers the site and opens today's visit plan (blocked read-only). |
+| `PlanSiteVisit` (command) | - | void | Opens today's visit plan (blocked read-only). `_visitSiteId` is set only when the plan starts a test and cleared when a plan is shown or the started test is cancelled (`Testing.EditorCancelled`), so a plan closed without a test stays closed (A17-20). |
 | `ShowVisit` | `site` | void | Dialog with `SiteVisitViewModel`; picking a unit reveals it on its Test Results tab and starts a new test. |
-| `ContinueVisit` | - | void | After a testing change: when a visit site is remembered, reports completion if no units remain due, else re-posts the plan dialog at background priority. |
+| `ContinueVisit` | - | void | After a testing change of the visit site (selected site): once per started test, reports completion if no units remain due, else re-posts the plan dialog at background priority. |
 
 ### EquipmentManagerViewModel.UnitSelection.cs
 
@@ -1088,7 +1091,7 @@ The shell's page host. Holds `CurrentView` (a transient page view model made by 
 | `HomeViewModel.OnSimulationPageChanged` | `sender`, `e` | void | Refreshes the jobs indicator when the page's `OpenStudy` changes. |
 | `HomeViewModel.RefreshSearchIndex` | - | void | `Loading.Run("the search index", GlobalSearch.BuildIndex, ...)`; drops the result if `ResetSearch` ran meanwhile, otherwise stores it and re-runs the search for the current text. |
 | `HomeViewModel.ResetSearch` | - | void | Bumps the generation, drops the index, closes the search, clears results and selection (on sign-in / sign-out). |
-| `HomeViewModel.OnSearchTextChanged` | `value` (string?) | void | Clears results; loads the index if missing and no load error; fills up to 12 `GlobalSearch.Find` hits; selects the first; opens the popup when text is non-blank. |
+| `HomeViewModel.OnSearchTextChanged` | `value` (string?) | void | Clears results; loads the index if missing and no load error (an index built at once has already searched the text through its apply step: returns, A18-02); fills up to 12 `GlobalSearch.Find` hits; selects the first; opens the popup when text is non-blank. |
 | `HomeViewModel.MoveSearchSelection` | `step` (int) | void | Moves the highlighted hit, clamped to the list. |
 | `HomeViewModel.OpenSearchHit` (command, public) | `hit` (SearchHit?) - defaults to the selected hit | void | Leave-guard check; opens Equipment Manager (physicists) or Client Report Viewer and calls `page.Reveal(siteId, unitId, tab 1 for test hits)`; closes the search. |
 | `HomeViewModel.CloseSearch` | - | void | Closes the popup and clears the text. |
@@ -2024,7 +2027,9 @@ Small view model owned by the design editor (`MethodInputs`) holding the inputs 
 | State properties | - | - | `OutsideDesigner`, `OutsideCompany`, `OutsideReportReference`, `NmHourlyCheck` (default true), `HeadProceduresText`, `BodyProceduresText`, `HeadDlpText`, `BodyDlpText`, `CtContrastPercentText` (the five CT text inputs also notify `CtWeeklyKermaDisplay`), `CtKvpChoice` (label string, default `NcrpCtData.DefaultKvp`, notifies `CtKvp`). |
 | `CtKvpOptions` | get | string[] | kVp labels of `NcrpCtData.KvpValues`. |
 | `CtKvp` | get | int? | The kVp whose label equals `CtKvpChoice`; null when none matches (0). |
-| `CtWeeklyKermaDisplay` | get | string | `CtShieldingCalculator.WeeklyKermaAt1m` from the parsed CT inputs, shown "{0:0.###} mGy/wk at 1 m" (current culture), or "—". |
+| `HeadProcedures` / `BodyProcedures` / `HeadDlp` / `BodyDlp` / `CtContrastPercent` | get | double? | The number each CT box stands for: stored bit for bit while its text is untouched, else the text as typed (A17-07). |
+| `ShowStored` | `design` (ShieldingDesign) | void | Shows a saved design's CT workload rounded and keeps the stored numbers (`UntouchedNumbers`). |
+| `CtWeeklyKermaDisplay` | get | string | `CtShieldingCalculator.WeeklyKermaAt1m` from the CT numbers above, shown "{0:0.###} mGy/wk at 1 m" (current culture), or "—". |
 | `OnNmHourlyCheckChanged`, `OnHeadProceduresTextChanged`, `OnBodyProceduresTextChanged`, `OnHeadDlpTextChanged`, `OnBodyDlpTextChanged`, `OnCtContrastPercentTextChanged`, `OnCtKvpChoiceChanged` | `value` | void | Each calls `OnChanged()`. |
 
 ### ShieldingRows.cs
@@ -2052,7 +2057,7 @@ Partial of the verification editor: the live recalculation pipeline. Any edit go
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Changed` | `setup` (bool) - true when a Setup field changed | void | Skips while `_loading`; marks `IsDirty`; `Recalculate()`; when `setup`, `UpdatePlanner()`. |
-| `ApplySetup` | - | void | Copies Setup fields (date, surveyor, method, reading unit, detection mode, background, tolerance, pass percent as fraction, X-ray kVp/mAs/filtration, notes) onto `_v` (unreadable tolerance/pass values leave the old value; blank tolerance = 0); renumbers all points across barriers (SortOrder, BarrierKey, display Number) into a new `_v.Points`; collects inspection items and voids from the barrier sections into `_v.InspectionItems`/`_v.Voids`. |
+| `ApplySetup` | - | void | Copies Setup fields (date, surveyor, method, reading unit, detection mode, background, tolerance, pass percent as fraction, X-ray kVp/mAs/filtration, notes) onto `_v` (unreadable tolerance/pass values leave the old value; blank tolerance = 0; background, tolerance, pass percent and mAs whose box reads the text `Load` showed keep the stored number, `UntouchedNumbers`, A19-09); renumbers all points across barriers (SortOrder, BarrierKey, display Number) into a new `_v.Points`; collects inspection items and voids from the barrier sections into `_v.InspectionItems`/`_v.Voids`. |
 | `Recalculate(evaluate)` (private) | `evaluate` (bool) | void | `false` (a Complete or Signed verification as opened, D125): no `Evaluate`; points show `StoredEvaluation` and the void test `StoredVoidTest`. Otherwise as `Recalculate()`; `EvaluatePoint`, `EvaluateVoidTest` and the planner get `DesignEnergy.For(_design, barrier)`. |
 | `Recalculate` (public) | - | void | `Recalculate(evaluate: true)`. Skips while loading. `ApplySetup`, `Evaluate(_v, _design)`, energy text (`EnergyFor`); per point `EvaluatePoint` plus an expected open reading when distances exist, `point.Show`; per barrier `EvaluateVoidTest` (planner distances or defaults) and `VoidTest.Show`, `barrier.Refresh()`; then `OverallResult/Reason/State` and rebuilds `Markers` (points with coordinates plus voids on the floorplan). |
 | `UpdateInstrumentTexts` | - | void | Builds `CheckSourceText` (name, nuclide, activity, decayed activity on the verification date), `MeterText` (name, S/N, calibration due, max reading) and `InstrumentWarning` for expired meter calibration or check-source certificate. |
@@ -2176,7 +2181,7 @@ Row view models of the verification editor plus the number helper `VerificationT
 | `VerificationText.Show` | `value` (double?), `unit` (string?) | string | Display with about 3 significant figures (thousand separators >= 1000; scientific below 0.01), "—" for null, optional unit suffix. |
 | `VerificationText.StateFor` | `result` (string?), `hasReadings` (bool) | FloorplanMarkerState | Pass/Fail by result; Pending when no readings; Inconclusive/Incomplete -> Warning; else Pending. |
 | `VerificationPointViewModel` (class) | ctor: `point` (ShieldingVerificationPoint), `barrier` (VerificationBarrierViewModel), `changed` (Action), `isReadOnly` (Func<bool>?) | - | Fills the text fields from the point (loading flag on) and creates the point's `PhotoListViewModel`. |
-| Text-change hooks `OnLabelChanged`, `OnSourceDistanceTextChanged`, `OnDetectorDistanceTextChanged`, `OnOpenDistanceTextChanged`, `OnOpenReadingTextChanged`, `OnShieldedReadingTextChanged`, `OnPointBackgroundTextChanged`, `OnCountTimeTextChanged`, `OnNotesChanged` | `value` (string?) | void | Parse (or trim) the text onto the model point and call `Edited()`. |
+| Text-change hooks `OnLabelChanged`, `OnSourceDistanceTextChanged`, `OnDetectorDistanceTextChanged`, `OnOpenDistanceTextChanged`, `OnOpenReadingTextChanged`, `OnShieldedReadingTextChanged`, `OnPointBackgroundTextChanged`, `OnCountTimeTextChanged`, `OnNotesChanged` | `value` (string?) | void | A number box that reads the text it was shown with writes back the stored value, bit for bit (also after an edit undone); other text is parsed as typed (`UntouchedNumbers`, A19-09). Label and notes are not written while loading. All call `Edited()`. |
 | `VerificationPointViewModel.Edited` | - | void | Raises `DisplayName`; calls the editor's changed callback unless loading. |
 | `VerificationPointViewModel.InvalidField` | - | string? | First of source/detector/open distance, open/shielded reading, point background, count time whose text is not a number, as a message; else null. |
 | `VerificationPointViewModel.Show` | `e` (PointEvaluation), `readingUnit` (string?), `energyLabel` (string?) | void | Displays expected open reading, transmission (with "≤" below detection), inferred and specified lead equivalents (mm Pb, with energy), result, reason, warnings, marker state. |
@@ -2220,17 +2225,17 @@ View models for the per-barrier sections of the verification editor: the shared 
 | `InspectionItemViewModel` (class) | ctor: `item` (ShieldingInspectionItem), `definition` (InspectionItems.Item), `inspection`, `context` | - | One checklist item: result choice (Pass/Fail/N/A or "—"), notes, photos. |
 | `InspectionItemViewModel` members | - | - | `Name`, `Hint` (height item shows the barrier's inspection height text), `IsReadOnly`, `ResultBrush` (pass/fail/pending), `ResultOptions`; hooks `OnResultChoiceChanged`, `OnNotesChanged` write to the item and notify the context unless loading; `RefreshThemeBrushes`, `RefreshHint`, `RefreshAccess`. |
 | `BarrierInspectionViewModel` (class) | ctor: `barrier` (ShieldingVerificationBarrier), `context` | - | Builds an item view model for every definition in `InspectionItems.All` (stored item or a new empty one) and loads stage, full-height flag and height text (default 2.1 m). |
-| `BarrierInspectionViewModel` hooks | `value` | void | `OnStageChoiceChanged`, `OnFullHeightChanged`, `OnHeightTextChanged` (height > 0 else null) write the barrier and call `Edited()` (refresh hints; notify context unless loading). |
+| `BarrierInspectionViewModel` hooks | `value` | void | `OnStageChoiceChanged`, `OnFullHeightChanged`, `OnHeightTextChanged` (height > 0 else null; the stored height while the box reads as shown, a missing one takes the default shown, A19-09) write the barrier and call `Edited()` (refresh hints; notify context unless loading). |
 | `BarrierInspectionViewModel.StoredItems` | get | IEnumerable<ShieldingInspectionItem> | Items with an answer or note. |
 | `BarrierInspectionViewModel.InvalidField` | - | string? | Message when the height is unreadable or <= 0 (not checked when full height). |
 | `BarrierInspectionViewModel.Refresh` | - | void | Copies the barrier's inspection result and the reason from `ShieldingVerificationSections.EvaluateInspection`. |
 | `BarrierInspectionViewModel.RefreshThemeBrushes`, `.RefreshAccess` | - | void | Propagate to items. |
 | `VoidViewModel` (class) | ctor: `gap` (ShieldingVoid), `barrier` (VerificationBarrierViewModel), `context` | - | One void: label, height above floor, description, reading, approximate size, notes, photos; `Number`, `DisplayName`, `IsOnFloorplan`, `PositionText`. |
-| `VoidViewModel` hooks / `Clean` | `value` | void / string? | `OnLabelChanged`, `OnHeightTextChanged`, `OnDescriptionChanged`, `OnReadingTextChanged`, `OnApproximateSizeChanged`, `OnNotesChanged` write to the model (numbers via `VerificationText.Parse`) and call `Edited()`; `Clean` trims blank to null. |
+| `VoidViewModel` hooks / `Clean` | `value` | void / string? | `OnLabelChanged`, `OnHeightTextChanged`, `OnDescriptionChanged`, `OnReadingTextChanged`, `OnApproximateSizeChanged`, `OnNotesChanged` write to the model (numbers: the stored value while the box reads as shown, else `VerificationText.Parse`; text fields not while loading, A19-09) and call `Edited()`; `Clean` trims blank to null. |
 | `VoidViewModel.InvalidField`, `.RefreshAccess`, `.Edited` | - | string? / void | First unreadable height/reading; raise access; notify the context unless loading. |
 | `SuggestedVoidViewModel` (record) | `Text` (string), `Record` (IRelayCommand) | - | A point above the void threshold offered as a void. |
 | `BarrierVoidTestViewModel` (class) | ctor: `barrier` (VerificationBarrierViewModel), `context` | - | Loads the barrier's voids (numbered) and result, method, coverage, baseline and threshold factor. |
-| `BarrierVoidTestViewModel` hooks | `value` | void | `OnResultChoiceChanged` (Not tested -> null), `OnMethodChoiceChanged`, `OnCoverageChoiceChanged`, `OnBaselineTextChanged` (> 0 else null), `OnThresholdFactorTextChanged` (> 1 else null) write to the barrier and notify the context unless loading; `OnSelectedVoidChanged` raises `CanRemoveVoid`. |
+| `BarrierVoidTestViewModel` hooks | `value` | void | `OnResultChoiceChanged` (Not tested -> null), `OnMethodChoiceChanged`, `OnCoverageChoiceChanged`, `OnBaselineTextChanged` (> 0 else null), `OnThresholdFactorTextChanged` (> 1 else null) write to the barrier (the stored value while the box reads as shown, A19-09) and notify the context unless loading; `OnSelectedVoidChanged` raises `CanRemoveVoid`. |
 | `BarrierVoidTestViewModel.AddVoid` | `x`, `y` (double?), `reading` (double?), `description` (string?) | VoidViewModel | Creates and adds a void, renumbers, forces the result to Fail, selects it and notifies the context. |
 | `BarrierVoidTestViewModel.RemoveVoid` | `row` (VoidViewModel?) | void | Removes the void's photos and the void, clears selection, renumbers, notifies. |
 | `BarrierVoidTestViewModel.Renumber` | - | void | Sets `Number` and `SortOrder` from list position. |
@@ -2810,6 +2815,20 @@ Static extension helpers that add text/template columns to TreeDataGrid sources 
 | `WithTrimmedText<T>` | `source` (FlatTreeDataGridSource<T>), `header`, `value`, `width` | the same source | Flat-list equivalent of `WithItemTrimmedText` |
 | `TrimmedCell` | `text` (string?) | `Control` | A vertically centred TextBlock with character-ellipsis trimming and a tooltip when text is non-blank |
 
+### UntouchedNumbers.cs
+
+`ViewModels/UntouchedNumbers.cs` · 63 lines
+
+The stored numbers behind a form's number boxes (A17-07, A19-09). A box shows its number rounded; while it reads exactly the text it was shown with (also after an edit undone or the same text retyped) it stands for the stored number, bit for bit, so opening and saving a record never rewrites it. Any other text stands for itself, parsed as typed. Used by `BarrierRowViewModel`, `ShieldingDesignEditorViewModel` (workload, tube output), `ShieldingMethodInputsViewModel` (CT workload), `ShieldingVerificationEditorViewModel` (Setup numbers), `VerificationPointViewModel`, `VoidViewModel`, `BarrierInspectionViewModel` (height) and `BarrierVoidTestViewModel`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UntouchedNumbers` (internal sealed class) | - | - | Per box: the number and the text it was shown with; per box fed by the drawing: the drawing's last number. |
+| `Show` | `property`, `value` (double?), `text`, `setText` | void | Keeps (`value`, `text`) for the box, then writes `text`. |
+| `Sync` | `property`, `value`, `text`, `shown`, `setText` | void | A number from the floorplan: the first after loading is only remembered (the stored number stays) unless the box reads differently; later the box takes the drawing's number whenever it changes bit for bit, also below the display precision. |
+| `IsUntouched` | `property`, `text`, `stored` (out double?) | bool | The box reads the text it was shown with; `stored` is its number. |
+| `Value` | `property`, `text`, `parse` | double? | The stored number while untouched, else `text` parsed. |
+
 ### UnitComponentEditorViewModel.cs
 
 `ViewModels/UnitComponentEditorViewModel.cs` · 77 lines
@@ -3006,6 +3025,7 @@ The selected unit's testing in the Equipment Manager and Client Report Viewer: t
 | `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host |
 | `RedrawChartsForTheme` | - | void | Rebuilds the history chart, the trend chart and (if built) the pass-rate chart from the loaded data |
 | `Changed` (event) | - | `Action` | Raised after a session is saved/deleted/signed/marked (unit status changes) |
+| `EditorCancelled` (event) | - | `Action` | Raised when the testing dialog closes without saving (its cancel callback); ends a site visit's plan loop (A17-20) |
 | State properties | - | - | `IsReadOnly`, `CanEdit`, `HasUnit`, `ShowNoUnit`, `Protocol`, `ActiveTab`, `Sessions`, `SessionSource`, `SelectedSession`, `SessionCount`, `HasSelectedSession`, `CanDeleteSession`, `ShowNoSessions`, `OpenText`, `NoSessionsText`, `CanMarkSent`, `CanMarkAcknowledged`, `CanSign`, `CanRetest`, performance properties (`PerformanceTests`, `PerformanceTiles`, `InSuiteTests`, `NoLongerInSuiteTests`, `HasNoLongerInSuite`, `HasPerformance`, `ShowNoPerformance`, `ChartTests`, `SelectedChartTest`, history/pass-rate series and axes, `HistoryKey`) and comparison properties (`ComparisonMessage`, `ShowComparisonMessage`, `ComparisonNeedsTests`, `ComparisonRows`, `HasComparison`, `ComparisonSummary`, `ComparisonTiles`, deviation and trend series/axes, `SelectedComparison`, `TrendKey`); tab index constants `TestingTab`=1, `PerformanceTab`=2, `ComparisonTab`=3 |
 | `Load` | `unit` (Units?), `site` (Sites?) | void | Sets the unit (null if unsaved) and site, clears Internal Copy, loads the legacy protocol and assignment, discards pending analysis loads and cached results, clears both analysis tabs, reloads sessions and rebuilds whichever analysis tab is showing |
 | `OnActiveTabChanged` | `value` | void | Builds the Performance or Comparison tab on first show |
@@ -3915,7 +3935,7 @@ Editor for one column of an input-page table (E section 4.3). It edits the wrapp
 | `FormulaContext` | - | ValidationContext? | Calculated columns: the `formulaContext` callback (the page editor's cached `FormulaContextFor(PageColumn, tableId)`), else `PageOnlyContext`. Null for other kinds. |
 | `PageOnlyContext` (private) | - | ValidationContext | This page and table only; no constants, tests or unit attributes. |
 | `FormulaProblemText` | - | string | First error of `FormulaValidator.Validate` as "code message" or empty. |
-| `StatTick` | `value` (bool) | bool | Reading columns only (other kinds set a notice when ticked). Without table uses a local flag; with a table edits `StatColumns` (null list means all reading columns). |
+| `StatTick` | `value` (bool) | bool | Reading columns only (other kinds set a notice when ticked). Without table uses a local flag; with a table goes through the table editor's `SetStatTick` (or `PageTableEditorViewModel.TryStatTick` on a table alone): unticking the last ticked column is refused with its notice and the box stays ticked (S415, A22-14); a read-only table refuses without a notice. `SetStatTick` (internal init) / `RefreshStatTick` (internal) wire it. |
 | `Items` | - | ObservableCollection<string> | Choice items. |
 | `Norm` (private static) | `s` (string) | string | `PageClipboard.Normalize`. |
 | `AddItem` | `text` (string) | bool | Choice only; refused for empty, too long, duplicate or 50 items; adds and syncs. |
@@ -4028,7 +4048,7 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 | `AddColumn` | `kind` (string, reading) | PageColumnEditorViewModel? | Adds a reading/calculated/choice/text column with a unique id ("column", "column_2"...), label "Column n", empty formula or Yes/No items; null when read-only/invalid kind. |
 | `RemoveColumn` | `columnId` (string) | bool | Removes the column and its stat tick and import alias. |
 | `MoveColumn` | `tableId`, `columnId` (string), `index` (int) | bool | Reorders a column (clamped); false when unchanged. |
-| `SetStatTick` | `columnId` (string), `ticked` (bool) | bool | Ticks/unticks a reading column; refuses to untick the last one (S415); stores null when all reading columns are ticked; syncs the column editors. |
+| `SetStatTick` | `columnId` (string), `ticked` (bool) | bool | Ticks/unticks a reading column (the page editor's checkbox comes here, A22-14); refuses to untick the last one (S415); stores null when all reading columns are ticked; raises the column editors' `StatTick`. `TryStatTick` (internal static) is the rule: the new list in column order, or false. |
 | `AddRowLabel` | `label` (string) | bool | Fixed tables: appends a row label and a null default entry to columns that have defaults. |
 | `RemoveRowLabel` | `index` (int) | bool | Removes a row label (the last one stays) and the matching default/demo entries. |
 | `SetRowLabel` | `index` (int), `label` (string) | bool | Renames a row label. |
@@ -5154,7 +5174,7 @@ The Ground truth tab of the study screen. Declares the record `GroundTruthSource
 | `OnSelectedTableChanged` / `OnSelectedFamilyChanged` | new value | void | Call `Rejudge`. |
 | `OnSelectedPresetChanged` | `value` (RoiPresetChoice) | void | When a measurement exists, remeasures with the new ROI preset through `Guarded(MeasureAsync(...))` and stores the task in `WorkTask`. |
 | `CancelReference` ([RelayCommand], enabled while working out truth) | - | void | Cancels the reference job's linked token. |
-| `Retry` ([RelayCommand], enabled when an error shows) | - | void | Clears the error and runs `LoadAsync` again for the current source. |
+| `Retry` ([RelayCommand], enabled when an error shows) | - | void | Clears the error and runs `LoadAsync` again for the current source; `LoadCoreAsync` measures again when the results shown are not of the current preset and reference (`_shown`), so Retry after a failed measurement measures (A24-04). |
 | `OnSelectedLineChanged` | `value` (GroundTruthLine?) | void | Applies the line's window and redraws the ROIs with the line's ROI selected. |
 | `IsActive` | - | bool (set-only effect) | Setter latches true once; if a load was pending it starts it. |
 | `Load` | `source` (GroundTruthSource?), `emptyText` (string) | Task | Cancels the running work, clears all results and state, shows the empty text for no source or a non-ACR phantom, selects the family from the preset name, defers the work until the tab is active (status text) or starts `LoadAsync`. |
@@ -5590,7 +5610,7 @@ A row of the Studies list and the study browser. Declares `StudyRow` (Observable
 | `Facts` | - | IReadOnlyList<StudyFact> | Quality, seed, duration, raw data size or "not on this computer", number of reconstructions, created by, created. |
 | `ReconstructionNames` | - | IReadOnlyList<string> | Names with "(default)" marked. |
 | `RecipeText` / `SubtitleText` | - | string | Recipe parts joined by " · "; the subtitle leaves out parts the study's name already contains. Both recompute `StudyStates.RecipeOf` on each get. |
-| `DurationText` | `seconds` (double) | string | "N s" below a minute, else "M min S s". |
+| `DurationText` | `seconds` (double) | string | Rounded to whole seconds first, then "N s" below a minute, else "M min S s" (never 60 s, A24-17). |
 | `Dispose` | - | void | Clears and disposes the thumbnail. |
 | `StudyFact` (record) | Label, Value | - | A label and value of the preview facts. |
 | `SimulationSizes.Size` | `bytes` (long) | string | GiB with one decimal from 1 GiB, else MiB with two decimals below 0.1 MiB (when non-zero) or one decimal; current culture. |
@@ -5878,7 +5898,7 @@ The Set-up sections of a study (Technique, Geometry, Detector, Physics, Placemen
 | `Load` | `settings` (StudySettings), `unit` (SimulatedUnitDefinition), `editable` (bool), `phantom` (PhantomDefinition?) | void | Under the loading guard: rebuilds all number fields from the unit's ranges and the settings, bowties, kernel and a new kernel picker, method picker, physics toggles, quality, orientation and detector text, then refreshes the facts. Throws for a null argument or a non-CT unit. No change is reported. |
 | `Current` | - | StudySettings? | The set-up as shown (the loaded settings with the fields' values), or null when nothing is loaded or a field is out of range. |
 | `OnFieldChanged` | `sender`, `e` (PropertyChangedEventArgs) | void | On a field's Text change raises HasErrors and `Changed`. |
-| `OnSelectedPresetChanged` | `value` (ScanPresetChoice?) | void | A user pick: applies the preset to the current settings (kV, mAs, bowtie, kernel, slice values, field of view, method) under the loading guard and reports one change; ignored while loading or when the current values are invalid. |
+| `OnSelectedPresetChanged` | `value` (ScanPresetChoice?) | void | A user pick: applies the preset to the current settings (kV, mAs, bowtie, kernel, slice values, field of view, method) under the loading guard and reports one change; ignored while loading. With a field out of range, each such field first takes the last valid set-up's value (`WithInvalidFieldsReset`, `FieldValues`, `_lastValid`, A24-28) and `PresetNotice` names them ("Rotation time reset to 0.5 s (was out of range)."; shown under the preset picker, cleared by the next field edit or load). |
 | `OnBowtieChanged` / `OnScatterChanged` / `OnScatterCorrectionChanged` / `OnBoneCorrectionChanged` / `OnNoiseChanged` / `OnAntiScatterGridChanged` / `OnIsRealisticQualityChanged` / `OnIsHeadFirstChanged` | new value | void | Each calls `Changed`. |
 | `OnKernelChanged` | `value` (string?) | void | Keeps the picker on the same kernel (`Select`) and calls `Changed`. |
 | `OnIsEditableChanged` | `value` (bool) | void | Passes editability to the kernel and method pickers. |

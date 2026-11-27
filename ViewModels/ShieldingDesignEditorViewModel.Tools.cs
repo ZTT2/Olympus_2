@@ -206,7 +206,7 @@ public partial class ShieldingDesignEditorViewModel
     /// Soft warning under the tube-output box when the typed value is above 0 and below <see cref="LowTubeOutput"/>;
     /// null otherwise. It never blocks saving.
     /// </summary>
-    public string? TubeOutputHint => ParseNumber(TubeOutputText) is > 0 and < LowTubeOutput
+    public string? TubeOutputHint => TubeOutput is > 0 and < LowTubeOutput
         ? "Low for mGy/mA·min at 1 m (typical 3 to 6). A value in mGy/mAs is multiplied by 60."
         : null;
 
@@ -264,8 +264,8 @@ public partial class ShieldingDesignEditorViewModel
         _recalculating = true;
         try
         {
-            var n = ParseNumber(PatientsPerWeekText);
-            var w = ParseNumber(WorkloadPerPatientText);
+            var n = PatientsPerWeek;
+            var w = WorkloadPerPatient;
             var problems = 0;
             string? firstProblem = null;
 
@@ -277,14 +277,14 @@ public partial class ShieldingDesignEditorViewModel
                     WorkloadDistribution, n, w,
                     IsPrimary: row.IsPrimary,
                     Material: row.Material,
-                    Distance: ParseNumber(row.DistanceText),
-                    Occupancy: ParseNumber(row.OccupancyText),
-                    UseFactor: ParseNumber(row.UseFactorText),
-                    DesignGoal: ParseNumber(row.DesignGoalText),
+                    Distance: row.Distance,
+                    Occupancy: row.Occupancy,
+                    UseFactor: row.UseFactor,
+                    DesignGoal: row.DesignGoal,
                     Preshielding: row.Preshielding,
-                    CustomPreshielding: ParseNumber(row.PreshieldingCustomText),
+                    CustomPreshielding: row.PreshieldingCustom,
                     Kvp: BeamKvp,
-                    TubeOutput: ParseNumber(TubeOutputText),
+                    TubeOutput: TubeOutput,
                     SecondaryComponent: row.SecondaryKerma,
                     Sources: Floorplan.CombinedSourcesFor(wall, n, w)));
                 row.ApplyResult(result);
@@ -345,7 +345,7 @@ public partial class ShieldingDesignEditorViewModel
                     wall.Preshielding = row.Preshielding;
                     break;
                 case nameof(BarrierRowViewModel.PreshieldingCustomText):
-                    wall.PreshieldingCustom = ParseNumber(row.PreshieldingCustomText) ?? 0;
+                    wall.PreshieldingCustom = row.PreshieldingCustom ?? 0;
                     break;
                 case nameof(BarrierRowViewModel.SecondaryKerma):
                     wall.SecondaryKerma = row.SecondaryKerma;

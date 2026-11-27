@@ -343,11 +343,12 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
         Method = v.Method;
         ReadingUnit = v.ReadingUnit;
         DetectionMode = v.DetectionMode;
-        BackgroundText = VerificationText.Format(v.Background);
-        TolerancePercentText = VerificationText.Format(v.ReferenceTolerancePercent);
-        PassPercentText = VerificationText.Format(Math.Round(v.PassFraction * 100, 4));
+        // Shown rounded; ApplySetup leaves the stored numbers alone until their text changes (A19-09).
+        Numbers.Show(nameof(BackgroundText), v.Background, VerificationText.Format(v.Background), t => BackgroundText = t);
+        Numbers.Show(nameof(TolerancePercentText), v.ReferenceTolerancePercent, VerificationText.Format(v.ReferenceTolerancePercent), t => TolerancePercentText = t);
+        Numbers.Show(nameof(PassPercentText), v.PassFraction, VerificationText.Format(Math.Round(v.PassFraction * 100, 4)), t => PassPercentText = t);
         XrayKvpText = v.XrayKvp?.ToString(CultureInfo.CurrentCulture);
-        XrayMasText = VerificationText.Format(v.XrayMas);
+        Numbers.Show(nameof(XrayMasText), v.XrayMas, VerificationText.Format(v.XrayMas), t => XrayMasText = t);
         XrayFiltration = v.XrayFiltration;
         Notes = v.Notes;
         AmendmentReason = null;
