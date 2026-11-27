@@ -49,7 +49,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-12 | Sync service: sign-in back-off; the backup job survives a file error | - | not started | - |
 | WP-13 | Database selector says what it does | - | not started | - |
 | WP-15 | Client accounts see only Approved shielding designs | - | not started | - |
-| WP-16 | QC checks have working days | - | not started | - |
+| WP-16 | QC checks have working days | - | merged `1da8fdd` | - |
 | WP-17 | Nine user-visible bugs promoted from the P3 list | - | not started | - |
 | WP-37 | Page ids are fixed: delete the unreachable rename | - | not started | - |
 | WP-20 | Baselines, test data that can show the cost, and the "not worth it" rule | - | merged `8fa96ea` | - |
@@ -221,7 +221,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | M04-2 | audit | WP-15 | open |
 | M04-3 | audit | WP-03d | fixed in `5c22708` |
 | M04-5 | audit | WP-03d | fixed in `5c22708` |
-| M05-2 | audit | WP-16 | open |
+| M05-2 | audit | WP-16 | fixed |
 | M07-1 | P1 | WP-01c | fixed in `5c22708` |
 | M07-2 | audit | WP-01c | fixed in `5c22708` |
 | M07-3 | audit | WP-14 | fixed in `fb5d813` |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-16 merged 27 November 2026 as `1da8fdd`, version 2.12.4: decision D128, column `QcChecks.WorkingDays` (bit mask Mon=1 ... Sun=64; upgrade gives existing daily checks Monday to Friday), SyncSchema version 7. Full check: 0 warnings, 8,035 passed, 0 failed (Olympus_2.Tests 7,396 + 12 skipped).
 - WP-21d merged 26 November 2026 as `518e677` (merge `c1934af`), version 2.12.3: A19-05 only (A18-08 closed as measured). Full check: 0 warnings, 8,008 passed, 1 failed: WP-42's `Abandoned_loads_are_skipped` asserted before every request had settled (under load a slot's pool task started after frame 100); fixed in the same commit, 5/5 green alone.
 - WP-42 merged 26 November 2026 as `9036a36` (test-only, no bump): T03-02, T07-01 and the P3s T02-06, T03-03, T06-01, T06-02, T06-05, T07-02, T07-03, T08-03, T08-04, T08-05, T08-10. No test went red on current code. Full check: 7,362 + 639 passed, 6 failed (ComputeSetupTests, flaky, pass alone).
 - WP-24 merged 26 November 2026 as `6ee1806`, version 2.12.2. Full check: 0 warnings, 8,008 passed, 0 failed (Olympus_2.Tests 7,369 + 12 skipped). PhotoLoader cache is 128 entries and 160 MB; site and Shielding cards share `CardPhotoLoads`.
@@ -289,4 +290,6 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Meter import: upper-case exports (KVP, MAS) are refused rather than matched; a decimal comma in a semicolon CSV reads as not a number (safe).
 - docs/architecture/10-tests-olympus2.md lacks rows for several new test classes.
 - The merged worktrees and branches of the core set (wp-01a ... wp-07m, core-merge) can be removed.
+- WP-16: changing a check's working days also changes how past days are shown (grid and the missed look-back use the current mask; records are not rewritten). Documented in D128 and daily-qc.md; a proper fix needs a dated history of the mask (a second column or table, outside rule 8).
+- ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
