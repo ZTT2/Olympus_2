@@ -27,6 +27,8 @@
                                             </StackPanel>
                                         </Button>
                                     </Grid>
+                                    <TextBlock x:Name="IdErrorText" Classes="ErrorText" Text="{Binding IdError}" TextWrapping="Wrap"
+                                               IsVisible="{Binding IdError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Classes="FieldLabel Stacked" Text="Name" />

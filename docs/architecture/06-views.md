@@ -2371,7 +2371,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [TestComparisonPane.axaml.cs](#testcomparisonpaneaxamlcs) | 13 |
 | [TestEditorPane.axaml](#testeditorpaneaxaml) | 19 |
 | [TestEditorPane.axaml.cs](#testeditorpaneaxamlcs) | 13 |
-| [TestIdentityPanel.axaml](#testidentitypanelaxaml) | 140 |
+| [TestIdentityPanel.axaml](#testidentitypanelaxaml) | 142 |
 | [TestIdentityPanel.axaml.cs](#testidentitypanelaxamlcs) | 13 |
 | [TestInputPanel.axaml](#testinputpanelaxaml) | 78 |
 | [TestInputPanel.axaml.cs](#testinputpanelaxamlcs) | 13 |
@@ -3111,13 +3111,13 @@ Code-behind; only initialises the component.
 
 ### TestIdentityPanel.axaml
 
-`Views/Designer/TestIdentityPanel.axaml` · 140 lines
+`Views/Designer/TestIdentityPanel.axaml` · 142 lines
 
-The Identity sub-tab, bound to `TestEditorViewModel`; three form cards in a scroller. "Identity" (`IdentityGroup`): Test id box (editable by `IsIdEditable`) with Rename... (`RenameCommand`, `CanRename`), Name (`Name`, "Base:" hint when `IsNameChanged`), Group (`Section`); a rename callout (`IsRenaming`: `NewId`, `RenameCountText`, `RenameError`, Rename = `ApplyRenameCommand`, Cancel = `CancelRenameCommand`); Kind combo (`TestEditorViewModel.KindChoices`, `Kind`) and, when `HasForEachOptions`, a "For each" combo (`ForEachOptions`, `SelectedForEach`). "When this test applies": formula editors `ConditionEditor` (`Condition`, `ConditionContext`, `ConditionProblem`) and `AppliesEditor` (`AppliesWhen`, `AppliesContext`, `AppliesProblem`), each with an expand button (`ExpandFormulaCommand`, parameters "Condition" and "Applies"). "Reference and criteria": Reference and Criteria text boxes.
+The Identity sub-tab, bound to `TestEditorViewModel`; three form cards in a scroller. "Identity" (`IdentityGroup`): Test id box (editable by `IsIdEditable`; `IdErrorText` under it shows `IdError` when a typed id is refused) with Rename... (`RenameCommand`, `CanRename`), Name (`Name`, "Base:" hint when `IsNameChanged`), Group (`Section`); a rename callout (`IsRenaming`: `NewId`, `RenameCountText`, `RenameError`, Rename = `ApplyRenameCommand`, Cancel = `CancelRenameCommand`); Kind combo (`TestEditorViewModel.KindChoices`, `Kind`) and, when `HasForEachOptions`, a "For each" combo (`ForEachOptions`, `SelectedForEach`). "When this test applies": formula editors `ConditionEditor` (`Condition`, `ConditionContext`, `ConditionProblem`) and `AppliesEditor` (`AppliesWhen`, `AppliesContext`, `AppliesProblem`), each with an expand button (`ExpandFormulaCommand`, parameters "Condition" and "Applies"). "Reference and criteria": Reference and Criteria text boxes.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| id, name, group | `Id`, `IsIdEditable`, `Name`, `BaseName`, `IsNameChanged`, `Section` | identify the test |
+| id, name, group | `Id`, `IsIdEditable`, `IdError`, `Name`, `BaseName`, `IsNameChanged`, `Section` | identify the test |
 | rename callout | `IsRenaming`, `NewId`, `RenameCountText`, `RenameError`, `ApplyRenameCommand`, `CancelRenameCommand` | rename the id across the draft |
 | Kind, For each | `KindChoices`, `Kind`, `HasForEachOptions`, `ForEachOptions`, `SelectedForEach` | test kind and component repetition |
 | `ConditionEditor`, `AppliesEditor` | `Condition`, `AppliesWhen`, contexts and problem texts | when the test is included or applies |

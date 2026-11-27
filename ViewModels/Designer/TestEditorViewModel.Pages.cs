@@ -73,6 +73,7 @@ public sealed partial class TestEditorViewModel
         var n = 1;
         while (taken.Contains($"page{n}")) n++;
         d.Pages.Add(new SuitePage { Id = $"page{n}", Name = $"{(string.IsNullOrWhiteSpace(Test.Name) ? Test.Id : Test.Name)} page", Test = Test.Id });
+        _idOwnedPages = null;   // the id box takes the owned pages again on its next change
         LastEditedField = nameof(OwnedPage);
         Edited();
     }
@@ -85,6 +86,7 @@ public sealed partial class TestEditorViewModel
     {
         if (_context?.Definition is not { } d) return;
         d.Pages.RemoveAll(p => string.Equals(p.Test, Test.Id, StringComparison.OrdinalIgnoreCase));
+        _idOwnedPages = null;
         LastEditedField = nameof(OwnedPage);
         Edited();
     }

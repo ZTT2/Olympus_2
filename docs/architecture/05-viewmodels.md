@@ -3498,9 +3498,10 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
-| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 760 |
+| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 671 |
 | [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 58 |
-| [TestEditorViewModel.Pages.cs](#testeditorviewmodelpagescs) | 100 |
+| [TestEditorViewModel.Id.cs](#testeditorviewmodelidcs) | 151 |
+| [TestEditorViewModel.Pages.cs](#testeditorviewmodelpagescs) | 102 |
 | [TestSuitesViewModel.cs](#testsuitesviewmodelcs) | 547 |
 | [TestSuitesViewModel.Navigation.cs](#testsuitesviewmodelnavigationcs) | 428 |
 | [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 212 |
@@ -4331,7 +4332,7 @@ The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder`
 
 ### TestEditorViewModel.cs
 
-`ViewModels/Designer/TestEditorViewModel.cs` · 760 lines
+`ViewModels/Designer/TestEditorViewModel.cs` · 671 lines
 
 The test form of the designer: edits one `SuiteTest` in place (identity, kind, inputs grid, formula, limits, condition, applies, for-each, reference text, walkthrough) and shows a live preview, a Problems strip and a walkthrough preview. Used for a draft's test, an override-layer test (with a base test to compare) and a library test. It is `IDisposable`: the owner disposes it when replacing it so timers and picture reads stop. Every edit calls the owner's `changed` action, then debounces the Problems refresh and preview rebuild (300 ms) through an `IDraftTimer` from the context, or a separate preview timer, or immediately when none is given. Reads Units through `UnitSource` or the live preview; counts stored results via `TestManager.CountStoredResults`.
 
@@ -4365,8 +4366,7 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `Set<T>` | `current`, `value`, `apply`, `field` | void (private) | If changed: applies, records `LastEditedField`, `Edited()` |
 | `Limits` | - | SuiteLimits | The test's limits, created on demand |
 | `Blank` | `v` (string?) | string? | Null for blank text |
-| Text properties | - | - | `Id` (set ignored when locked), `Name`, `Section`, `Reference`, `Criteria`, `Formula`, `ResultUnit`, `Decimals`, `LimitMin`, `LimitMax`, `LimitPass`, `Condition`; blank text stored as null; all go through `Set` |
-| `IsIdLocked` / `IsIdEditable` | - | bool | Locked when `context.IsPublished(Test)`; editable otherwise |
+| Text properties | - | - | `Name`, `Section`, `Reference`, `Criteria`, `Formula`, `ResultUnit`, `Decimals`, `LimitMin`, `LimitMax`, `LimitPass`, `Condition`; blank text stored as null; all go through `Set` |
 | `IsChecklist` | get/set bool | bool | Kind is checklist; setting writes Checklist or Numeric |
 | `KindChoices` | - | IReadOnlyList<string> | "Numeric", "Informational", "Checklist" |
 | `Kind` (get/set) | string | string | Displays the stored lower-case kind capitalised; the setter accepts only the three kinds, ignores unchanged, clears limits for Informational, sets `LastEditedField`, `Edited()` |
@@ -4388,11 +4388,6 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `FormulaInputIds` | - | IReadOnlyList<string> | Input ids read by the parsed result formula |
 | `RemoveInputBlocker` | `row`, `formulaInputIds` | string? | Message when the formula reads the input, else null |
 | `RemoveInput` | `row` (InputRowViewModel?) | void ([RelayCommand]) | Removes the row (or the selected input) unless blocked; updates selection and quick-fill input; `InputEdited()` |
-| Rename state | - | - | Observable `IsRenaming`, `NewId`, `RenameError`, `RenameCountText`; `CanRename` (= `IsIdLocked`) |
-| `Rename` | - | void ([RelayCommand]) | For a published test: counts stored results/units of the id set (`ResolvedSuite.IdSet`, `CountResults` or `TestManager.CountStoredResults`), fills the count text and opens the panel |
-| `ApplyRename` | - | void ([RelayCommand]) | Validates the new id; on success appends the old id to `PreviousIds`, sets `Test.Id`, repoints pages in the definition and override AddPage ops, closes the panel, `LastEditedField = null`, `Edited()` |
-| `CancelRename` | - | void ([RelayCommand]) | Closes the panel and clears the error |
-| `RenameProblem` | `id` (string) | string | Empty text, pattern `^[a-z][A-Za-z0-9]*$` and 40 characters, same as the current id, used as another test's id or previous id, or one of this test's previous ids; else empty |
 
 ### TestEditorViewModel.ForEach.cs
 
@@ -4410,9 +4405,28 @@ Partial of the test form holding the "For each" picker (repeat a test once per f
 | `SelectedForEach` (get) | - | ForEachOption | The option matching `Test.ForEach`, else None |
 | `SelectedForEach` (set) | `value` (ForEachOption) | void | If different from the current kind: writes `Test.ForEach`, sets `LastEditedField = "ForEach"` and calls `Edited()` |
 
+### TestEditorViewModel.Id.cs
+
+`ViewModels/Designer/TestEditorViewModel.Id.cs` · 151 lines
+
+Partial of the test form holding the test id: the id box of a never-published test and Rename… of a published one. The id box updates on every keystroke, so the pages the test owns (base pages and override-layer AddPage pages) are taken once, by reference, at the first change and moved to each new id; an id another test has now or as a previous id is refused, so a half-typed id never captures another test's pages (A23-03). Add Input Page, Remove Input Page and Rename… clear the set so it is taken again; the form itself is rebuilt on selecting another test, Undo, Redo, discard and reload, and Undo restores page ownership with the snapshot.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Id` | get/set string | string | Get: the refused text while one is held, else `Test.Id`. Set (ignored when locked): an id `DuplicateIdProblem` refuses is kept as the box text with `IdError` set, and nothing else changes; otherwise clears `IdError`, takes the owned-page set if not yet taken, moves each of those pages still owned by the old id to the new id, writes `Test.Id`, `LastEditedField = "Id"`, `Edited()` |
+| `IdError` | - | string (observable) | Why the typed id was refused; empty when the box shows the test's id. Shown under the Test id box (`IdErrorText` in `TestIdentityPanel`) |
+| `IsIdLocked` / `IsIdEditable` | - | bool | Locked when `context.IsPublished(Test)`; editable otherwise |
+| Rename state | - | - | Observable `IsRenaming`, `NewId`, `RenameError`, `RenameCountText`; `CanRename` (= `IsIdLocked`) |
+| `Rename` | - | void ([RelayCommand]) | For a published test: counts stored results/units of the id set (`ResolvedSuite.IdSet`, `CountResults` or `TestManager.CountStoredResults`), fills the count text and opens the panel |
+| `ApplyRename` | - | void ([RelayCommand]) | Validates the new id; on success appends the old id to `PreviousIds`, sets `Test.Id`, repoints the pages owned by the old id (`PagesOwnedBy`), clears the id box's owned-page set, closes the panel, `LastEditedField = null`, `Edited()` |
+| `CancelRename` | - | void ([RelayCommand]) | Closes the panel and clears the error |
+| `RenameProblem` | `id` (string) | string | Empty text, pattern `^[a-z][A-Za-z0-9]*$` and 40 characters, same as the current id, `DuplicateIdProblem`, or one of this test's previous ids; else empty |
+| `PagesOwnedBy` (private) | `id` (string) | List<SuitePage> | Base pages and override AddPage pages whose `Test` is `id` (case-insensitive); empty without a definition |
+| `DuplicateIdProblem` (private) | `id` (string) | string | "already used by another test" or "a previous id of 'x'" for an id another test has now or had (case-insensitive); empty for a free or empty id |
+
 ### TestEditorViewModel.Pages.cs
 
-`ViewModels/Designer/TestEditorViewModel.Pages.cs` · 100 lines
+`ViewModels/Designer/TestEditorViewModel.Pages.cs` · 102 lines
 
 Partial of the test form holding the Applies when formula and the input-page panel of the test (owned page, shared pages it reads).
 
@@ -4425,9 +4439,9 @@ Partial of the test form holding the Applies when formula and the input-page pan
 | `CreatePageEditor` | `page` (SuitePage) | PageEditorViewModel | Builds the page editor with `Edited` as the change callback |
 | `SharedPagesRead` | - | IReadOnlyList<SuitePage> | Ownerless pages whose `{data.<id>.` appears in Formula, When, Applies or the limit texts |
 | `EditSharedPageRequested` | event Action<string> | - | Raised with a shared page id |
-| `AddInputPage` | - | void ([RelayCommand], CanExecute `CanAddInputPage`) | Adds a page `pageN` (first free id, case-insensitive) named "<test name> page" owned by this test; sets `LastEditedField`; `Edited()` |
+| `AddInputPage` | - | void ([RelayCommand], CanExecute `CanAddInputPage`) | Adds a page `pageN` (first free id, case-insensitive) named "<test name> page" owned by this test; clears the id box's owned-page set; sets `LastEditedField`; `Edited()` |
 | `CanAddInputPage` | - | bool | Definition present and no owned page |
-| `RemoveOwnedPage` | - | void ([RelayCommand], CanExecute `CanRemoveOwnedPage`) | Removes all pages owned by this test; `Edited()` |
+| `RemoveOwnedPage` | - | void ([RelayCommand], CanExecute `CanRemoveOwnedPage`) | Removes all pages owned by this test; clears the id box's owned-page set; `Edited()` |
 | `CanRemoveOwnedPage` | - | bool | An owned page exists |
 | `EditSharedPage` | `pageId` (string?) | void ([RelayCommand]) | Raises `EditSharedPageRequested` for a non-empty id |
 
