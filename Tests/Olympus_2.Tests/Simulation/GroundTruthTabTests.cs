@@ -205,6 +205,29 @@ public class GroundTruthTabTests
     }
 
     [AvaloniaFact]
+    public async Task Retry_after_a_failed_ROI_preset_measurement_measures_again()
+    {
+        // A24-04: both volumes were known, so Retry ran neither step and only hid the error
+        using var tab = new GroundTruthTabViewModel { ReadVolume = (_, _) => Flat(), RunReference = (_, _, _) => Flat(), IsActive = true };
+        await tab.Load(Source());
+        tab.BeforeMeasurementShown = _ => throw new InvalidOperationException("measure failed");
+        tab.SelectedPreset = RoiPresetChoice.All[1];
+        await tab.WorkTask;
+        Assert.StartsWith(GroundTruthTabViewModel.FailedPrefix, tab.ErrorText);
+
+        var measured = new List<RoiPreset>();
+        tab.BeforeMeasurementShown = preset =>
+        {
+            measured.Add(preset);
+            return Task.CompletedTask;
+        };
+        tab.RetryCommand.Execute(null);
+        await tab.WorkTask;
+        Assert.Null(tab.ErrorText);
+        Assert.Equal([RoiPresetChoice.All[1].Preset], measured);
+    }
+
+    [AvaloniaFact]
     public void A_phantom_without_the_ACR_modules_says_so()
     {
         using var tab = new GroundTruthTabViewModel { IsActive = true };
