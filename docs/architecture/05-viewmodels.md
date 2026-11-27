@@ -86,10 +86,10 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReferenceComponentEditorViewModel.cs](#referencecomponenteditorviewmodelcs) | 144 |
 | [ReferenceComponentLinks.cs](#referencecomponentlinkscs) | 20 |
 | [ReferenceDataEditorViewModels.cs](#referencedataeditorviewmodelscs) | 418 |
-| [ReferenceFieldEditors.cs](#referencefieldeditorscs) | 166 |
+| [ReferenceFieldEditors.cs](#referencefieldeditorscs) | 197 |
 | [ReleaseNotesViewModel.cs](#releasenotesviewmodelcs) | 217 |
 | [ResourceViewModels.Components.cs](#resourceviewmodelscomponentscs) | 122 |
-| [ResourceViewModels.cs](#resourceviewmodelscs) | 570 |
+| [ResourceViewModels.cs](#resourceviewmodelscs) | 593 |
 | [SaveSeriesViewModel.cs](#saveseriesviewmodelcs) | 467 |
 | [SelectedUnitDetails.cs](#selectedunitdetailscs) | 22 |
 | [SeriesPickerRow.cs](#seriespickerrowcs) | 13 |
@@ -1544,7 +1544,7 @@ Two editor dialogs of the Resources page. `ReferenceModelEditorViewModel` create
 
 ### ReferenceFieldEditors.cs
 
-`ViewModels/ReferenceFieldEditors.cs` · 166 lines
+`ViewModels/ReferenceFieldEditors.cs` · 197 lines
 
 Building blocks of the reference-data editors: one `ReferenceFieldEditor` per schema field (text / number, choice, yes-no, choice list chips, free list chips, single or multi link), the chip types and `ReferenceFieldSection`. `EffectiveValue` yields the string that is stored.
 
@@ -1552,17 +1552,18 @@ Building blocks of the reference-data editors: one `ReferenceFieldEditor` per sc
 |---|---|---|---|
 | `LinkOption` (record) | `Uid` (stored sync id), `Name` (shown) | - | A record a link field can point at; `ToString` returns the name. |
 | `ListChoiceChip(text, isOn, changed)` | `text`, `isOn` (bool), `changed` (Action) | - | Toggle chip of a fixed-choice list; `OnIsOnChanged` calls `changed`. |
-| `ListItemChip` (record) | `Value`, `Text` (strings), `IsUnresolved` (bool) | - | Chip of a free-list item or picked link; `Tip` explains an unresolved link. |
+| `ListItemChip` (record) | `Value`, `Text` (strings), `IsUnresolved` (bool), `IsCheck` (bool, default false) | - | Chip of a free-list item or picked link; `Tip` explains an unresolved link or a chip to check; `CheckText` ("check: 7,5 may be one number") marks a stored number list that may hold a decimal comma (`NumberText.IsAmbiguousStoredList`: "7,5", "70 / 80 / 7,5"; WP-07), shown in place of the text. |
+| `NumberCheck`, `HasNumberCheck` | - | string?, bool | Number fields (WP-07): unedited stored text with a "," that formulas do not read (`NumberText.NeedsCheck`), or typed text that `ParseTyped` finds ambiguous with a mark that is not the computer's decimal mark ("1.500" in German: "check: 1.500 is read as 1,5"). Shown under the field with a warning triangle. |
 | `ReferenceFieldEditor(field, value, linkOptions)` | `field` (ReferenceField), `value` (string?), `linkOptions` (IReadOnlyList<LinkOption>?) | - | Sets up options ("—" first), selected option, choice chips or chip items (split by `ReferenceModelSchema.SplitList`) and the selected link. |
 | Display properties | - | - | `Field`, `Label`, `Placeholder`, `Help`, `IsChoice`, `IsTextEntry`, `IsChoiceList`, `IsFreeList`, `IsLinkMany`, `IsLinkOne`, `HasChips`, `Options`, `ChoiceChips`, `Items`, `LinkOptions` (options not yet picked), `AllLinkOptions`, `HasNoLinkOptions`, `NoLinkOptionsText`. |
 | State properties | - | - | `Value`, `SelectedOption`, `NewItem`, `SelectedLink`, `LinkToAdd`. |
 | `OnValueChanged`, `OnSelectedOptionChanged`, `OnSelectedLinkChanged` | value | void | Raise `EffectiveValue`. |
 | `OnLinkToAddChanged` | `value` (LinkOption?) | void | Adds the picked link as a chip, resets the picker, updates `LinkOptions` / `EffectiveValue`. |
-| `AddItem` (command) | - | void | Adds the typed items (split on ";", and "," for number lists) that are not already present. |
+| `AddItem` (command) | - | void | Adds the typed items that are not already present. Number lists: `NumberText.SplitTypedList` (";", new lines, and "," unless it is the computer's decimal mark), each item `NumberText.NormaliseTyped` (stored with a point); other lists split on ";" and new lines. |
 | `RemoveItem` (command) | `chip` (ListItemChip?) | void | Removes the chip. |
 | `ItemsChanged` (private) | - | void | Raises `LinkOptions` and `EffectiveValue`. |
-| `ChipFor` (private) | `item` (string) | ListItemChip | Plain chip, or for link fields the option's name (unresolved when the Uid is unknown). |
-| `EffectiveValue` | - | string? | Choice-list: ticked chips joined; chip lists: items joined; single link: selected Uid (else the typed value); otherwise the trimmed value or option, null when empty or "—". |
+| `ChipFor` (private) | `item` (string) | ListItemChip | Plain chip (number-list items shown with `NumberText.ForDisplay`), or for link fields the option's name (unresolved when the Uid is unknown). |
+| `EffectiveValue` | - | string? | Choice-list: ticked chips joined; chip lists: items joined (a stored "7,5" is one chip, so it is written back unchanged); single link: selected Uid (else the typed value); Number: the stored text as it was while the shown text is unedited (the constructor shows it with `NumberText.ForDisplay`), else `NumberText.NormaliseTyped`; otherwise the trimmed value or option, null when empty or "—". |
 | `ReferenceFieldSection` (record) | `Name`, `Fields` | - | Group of editors; `Header` = upper-case name. |
 
 ### ReleaseNotesViewModel.cs
@@ -1600,7 +1601,7 @@ Partial of `ModalityResourcesViewModel`: the component catalogue view (X-ray det
 
 ### ResourceViewModels.cs
 
-`ViewModels/ResourceViewModels.cs` · 570 lines
+`ViewModels/ResourceViewModels.cs` · 593 lines
 
 The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` tab per resource modality group, loading all reference models, resources and component entries in one `Loading.Run` and splitting them per tab. Each tab has a view selector (Reference Models / component catalogue / Resources), a filter box (and resource type filter), a grid, a detail pane (sections, performance averages, CT default protocols, file / URL actions) and create / edit / delete dialogs. Also declares `DetailRow` and `DetailSection`.
 
@@ -1626,7 +1627,7 @@ The Resources page. `ResourceViewModel` hosts one `ModalityResourcesViewModel` t
 | `UpdateSelectedModel` | - | void | Copies the grid selection, builds the detail sections, CT read-only protocols, resets and (if that tab is open) reloads performance. |
 | `UpdateSelectedResource` | - | void | Copies the grid selection. |
 | `BuildSections` (public static) | `model` (ReferenceModel) | IReadOnlyList<DetailSection> | "Unit" section, one section per schema section of the model's modality / unit type, "Other" for unknown, non-protocol keys. |
-| `DisplayValue` (private static) | `field`, `value` | string? | Replaces link Uids by the linked record's name (hybrid links look up reference models, others the component catalogue). |
+| `DisplayValue` (private static) | `field`, `value` | string? | Replaces link Uids by the linked record's name (hybrid links look up reference models, others the component catalogue). Numbers: `NumberText.ForDisplay`; number lists: as stored where the decimal mark is a point, else items joined "; " with the computer's mark; a stored "7,5" list gets "(check: may be one number)" (WP-07). |
 | `Row` (private static) | `label`, `value` | DetailRow | Row with an em dash and `IsEmpty` when blank. |
 | `Create`, `Edit`, `Delete` (commands) | - | void | Dispatch on the current view to the model / component / resource editor or delete confirmation. |
 | `OpenFile`, `OpenFolder`, `OpenUrl` (commands, async) | `anchor` (Control?) | Task | Open the resolved file, its folder or the URL through `LauncherService`; failure toasts. A file that is not an attachable type or fails to open gets a toast with a "Show in folder" button. |

@@ -109,7 +109,15 @@ public static class DoseWorksheet
         return fields;
     }
 
-    public static DoseCalculation Calculate(string examType, string? method, IReadOnlyDictionary<string, string?> inputs)
+    /// <summary>A calculation from stored inputs (a saved report, re-read each time it is built): <see cref="NumberText.TryParseStored"/>.</summary>
+    public static DoseCalculation Calculate(string examType, string? method, IReadOnlyDictionary<string, string?> inputs) =>
+        Calculate(examType, method, inputs, typed: false);
+
+    /// <summary>
+    /// A calculation; <paramref name="typed"/> when the inputs are being typed in the worksheet, which reads them with
+    /// <see cref="TryNumber"/> (current culture, then a point) so "1,5" stays refused on an English computer.
+    /// </summary>
+    public static DoseCalculation Calculate(string examType, string? method, IReadOnlyDictionary<string, string?> inputs, bool typed)
     {
         method ??= MethodsFor(examType).FirstOrDefault();
         var results = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
@@ -126,7 +134,7 @@ public static class DoseWorksheet
                 return new DoseCalculation(results, steps, $"Enter the {field.Label.ToLowerInvariant()}.");
             }
 
-            if (!TryNumber(text, out var v))
+            if (!(typed ? TryNumber(text, out var v) : NumberText.TryParseStored(text, out v)))
                 return new DoseCalculation(results, steps, $"{field.Label}: '{text}' is not a number.");
             values[field.Key] = v;
         }
@@ -233,6 +241,7 @@ public static class DoseWorksheet
 
     private static string FirstLine(string message) => message.Split('\n')[0].Split(" (Parameter")[0];
 
+    /// <summary>A typed number (worksheet inputs, QC values): current culture, then invariant.</summary>
     public static bool TryNumber(string text, out double value) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);

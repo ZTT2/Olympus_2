@@ -40,13 +40,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [MammographyReport.cs](#mammographyreportcs) | 8 |
 | [MRIReport.cs](#mrireportcs) | 6 |
 | [NuclearMedicineReport.cs](#nuclearmedicinereportcs) | 10 |
+| [NumberText.cs](#numbertextcs) | 149 |
 | [PerformanceAverages.cs](#performanceaveragescs) | 82 |
 | [PracticeBrand.cs](#practicebrandcs) | 278 |
 | [ReferenceComponents.cs](#referencecomponentscs) | 373 |
-| [ReferenceData.cs](#referencedatacs) | 423 |
+| [ReferenceData.cs](#referencedatacs) | 425 |
 | [ReferenceDataManager.cs](#referencedatamanagercs) | 440 |
 | [ReferenceModelFields.cs](#referencemodelfieldscs) | 298 |
-| [ReferenceModelRetiredKeys.cs](#referencemodelretiredkeyscs) | 152 |
+| [ReferenceModelRetiredKeys.cs](#referencemodelretiredkeyscs) | 156 |
 | [ReferenceModelSeeder.cs](#referencemodelseedercs) | 208 |
 | [ServiceCalls.cs](#servicecallscs) | 137 |
 | [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
@@ -455,6 +456,26 @@ Empty placeholder class `NuclearMedicineReport` with private empty nested classe
 |---|---|---|---|
 | `NuclearMedicineReport` and nested `GammaCamera`, `PET` | - | - | Empty stubs, unused. |
 
+### NumberText.cs
+
+`Models/NumberText.cs` · 149 lines
+
+The two ways text becomes a number (WP-07, A18-19, A05-04): what the user types, and what is already stored. Principle: nothing that is stored and reads as a value today reads as a different value afterwards, on the computer that wrote it. File formats (DICOM, JSON, the formula lexer, report layouts) use neither and stay invariant; the Simulation library keeps its own invariant copy; test readings keep `TestFormat.TryParse` (typed) and `ReadingKeys.ParseNumber` (stored, invariant).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TypedNumber` (record struct) | `Value` (double?), `Ambiguous` (bool), `Invariant` (string?) | - | A typed number, whether a single "," or "." before three digits could be a thousands separator, and the typed digits with a point ("7,50" is "7.50"). |
+| `ParseTyped` | `text`, `culture` | `TypedNumber` | The former `PageClipboard.ParseNumber` core: both marks accepted; both together, the last is the decimal mark; one repeated, thousands groups; one once before three digits (non-zero whole part) is ambiguous and the culture decides. |
+| `TryParseStored`, `ParseStored` | `text` | bool / double? | Today's reader exactly (current culture, then invariant, `NumberStyles.Float`); only when that gives no value, `^[+-]?digits,digits$` is a decimal comma, except one to three digits, ",", exactly three digits ("1,000", "0,125"), which stays no value. |
+| `NormaliseTyped` | `text`, `culture` | string | The text to store for a typed number: kept as typed when it has no "," and reads with a point, or is not a number, or is an ambiguous form read as thousands in the culture; otherwise `TypedNumber.Invariant`. |
+| `ForDisplay` | `stored`, `culture` | string | A plain number stored with a point shown with the culture's decimal mark, by swapping the mark in the text (never through a double); anything else as stored. |
+| `SplitTypedList` | `text`, `culture` | string[] | Typed list items: ";" and new lines, and "," unless it is the culture's decimal mark. |
+| `IsAmbiguousList` | `stored` | bool | Exactly one "," between digits, nothing else ("7,5"): may be one number or two; kept, shown to check, listed by the scan. |
+| `IsAmbiguousStoredList` | `stored` | bool | No ";" and a piece between "/" or ", " of the "7,5" form ("70 / 80 / 7,5", "0,6 / 1,2"): the one rule for the upgrade (leaves it) and the editor (one chip to check, written back byte-identical). |
+| `NeedsCheck` | `stored` | bool | Number text with a "," that does not read with a point (formulas, which read invariant, give it no value); the editor marks it. |
+| `TryParseToday` | `text`, `out value` | bool | The reader before WP-07 (current culture, then invariant); `Validate` keeps it. |
+| `IsAmbiguousFocalSpots` | `stored` | bool | A "/"- or ";"-piece with a "," between digits and no ".": the focal-spot upgrade leaves it. |
+
 ### PerformanceAverages.cs
 
 `Models/PerformanceAverages.cs` · 82 lines
@@ -537,7 +558,7 @@ Component catalogues (X-ray detectors, ultrasound transducers, NM collimators) a
 
 ### ReferenceData.cs
 
-`Models/ReferenceData.cs` · 423 lines
+`Models/ReferenceData.cs` · 425 lines
 
 Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X-Ray, Fluoroscopy, CT, MRI, Ultrasound, Mammography, Nuclear Medicine) with the unit modalities each covers, plus a "General" tab with no unit models. The reference-field types (`ReferenceFieldKind`, `ReferenceFieldTier`, `ReferenceLinkTarget`, `ReferenceField`) describe what is recorded per make/model. `ReferenceModelSchema` (partial static class; the field lists are in ReferenceModelFields.cs) chooses the field list for a group/unit type and validates, splits and parses values. `ReferenceModel` is a make/model baseline record (values stored as JSON in `ReferenceUnitModels.Data`); `ResourceItem` is a document or link kept for a tab (table `Resources`); `ResourceSubTypes` lists the kinds.
 
@@ -561,11 +582,11 @@ Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X
 | `ReferenceModelSchema.FieldsFor` | `group`, `unitType` | `IReadOnlyList<ReferenceField>` | The group's list (monitor/PET list for those unit types) filtered by applies-to; empty for an unknown group. |
 | `ReferenceModelSchema.AllFieldsFor` | `group` | `IReadOnlyList<ReferenceField>` | Every field of every list in the group, first occurrence of each key. |
 | `ReferenceModelSchema.SectionsFor` | `group`, `unitType` | `IEnumerable<string>` | Section names in first-appearance order. |
-| `ReferenceModelSchema.Validate` | `field`, `value` | string? | Blank is valid. Returns an error text for a non-number Number, a Choice/YesNo outside its options, a List with a non-numeric item (numeric lists) or an item outside the choices; else null. |
-| `ReferenceModelSchema.SplitList` | `value`, `numeric` (bool) | `IReadOnlyList<string>` | Splits on ";" and newlines (and "," when numeric), trimmed, empties dropped. |
+| `ReferenceModelSchema.Validate` | `field`, `value` | string? | Blank is valid. Returns an error text for a non-number Number, a Choice/YesNo outside its options, a List with a non-numeric item (numeric lists) or an item outside the choices; else null. Numbers and list items are read with `NumberText.TryParseToday` (the reader before WP-07); a number list that may hold a decimal comma (`NumberText.IsAmbiguousStoredList`) is valid, as it is kept unchanged and shown to check. |
+| `ReferenceModelSchema.SplitList` | `value`, `numeric` (bool) | `IReadOnlyList<string>` | Splits on ";" and newlines (and "," when numeric), trimmed, empties dropped. The stored-list reader: unchanged by WP-07, so a stored "7,5" still reads as 7 and 5 (`NumberText.IsAmbiguousList` marks it). Typed lists use `NumberText.SplitTypedList`. |
 | `ReferenceModelSchema.JoinList` | `items` | string? | Trims, drops blanks and duplicates (ordinal), joins with "; "; null when empty. |
 | `ReferenceModelSchema.NumbersOf` | `value` | `IReadOnlyList<double>` | The finite numbers of a number-list value; unparsable items skipped. |
-| `ReferenceModelSchema.TryParseNumber` | `text`, `value` (out double) | bool | Parses trimmed text as a float number with the current culture, falling back to the invariant culture. |
+| `ReferenceModelSchema.TryParseNumber` | `text`, `value` (out double) | bool | Stored reference text as a number: `NumberText.TryParseStored` (today's current-culture-then-invariant reader, plus a decimal comma that reads as nothing today; WP-07). Used by `NumbersOf` and `CtProtocols.Evaluate`; `Validate` keeps `NumberText.TryParseToday`, so a stored "7,5" is still refused on an English computer. |
 | `ReferenceModelSchema.ListFor` | `group`, `unitType` | `IReadOnlyList<ReferenceField>` | The unfiltered list for the group (Mammography monitor, NM PET lists chosen by unit type). |
 | `ReferenceModelSchema.ListsOf` | `group` | `IEnumerable<IReadOnlyList<ReferenceField>>` | Both lists for Mammography and Nuclear Medicine, else the one list. |
 | `ReferenceModelSchema.Is` | `a`, `b` | bool | Case-insensitive equality. |
@@ -630,7 +651,7 @@ Pure data half of the partial `ReferenceModelSchema`: the reviewed field lists (
 
 ### ReferenceModelRetiredKeys.cs
 
-`Models/ReferenceModelRetiredKeys.cs` · 152 lines
+`Models/ReferenceModelRetiredKeys.cs` · 156 lines
 
 Back-compatibility half of `ReferenceModelSchema`: keys that earlier field lists used and that formulas may still read as `{unit.<key>}`, and the upgrade applied when an older model is opened in the editor. Pure functions over a `ReferenceModel`; nothing is read from or written to the database here.
 
@@ -639,7 +660,7 @@ Back-compatibility half of `ReferenceModelSchema`: keys that earlier field lists
 | `RetiredReferenceKey` (record) | `Key`, `Label`, `Kind` (ReferenceFieldKind), `Derive` (Func<ReferenceModel,string?>) | - | An old key and how to compute its value from the new fields or from the value still stored under the old key. |
 | `ReferenceModelUpgrade` (record) | `Values` (new field values), `Replaced` (old keys to drop) | - | Result of `Upgrade`. |
 | `ReferenceModelSchema.RetiredKeysFor` | `group`, `unitType` | `IReadOnlyList<RetiredReferenceKey>` | Retired keys for the group/unit type (X-ray DAP meter, focal spots, inherent filtration, detector size, pixel pitch; fluoroscopy AKR limits; CT max kV; ultrasound max frequency; mammography tomosynthesis/contrast modes; NM hybrid CT, TOF, axial FOV), excluding any key the current list already has. |
-| `ReferenceModelSchema.Upgrade` | `model` (ReferenceModel) | `ReferenceModelUpgrade` | Converts old values to the new fields (only into fields still empty): DAP meter Yes/No to KAP meter choice, Yes/No KAP meter to choice, inherent to total filtration, focal spot pair to small/large, tomosynthesis/contrast flags to FDA modes, "Battery / capacitor" generator to power source, hybrid CT "No" to CT option "None", crystal to scintillator, and re-joins lists typed with "/" or "," into "; "-separated form. Local function `Set(key, value, oldKey)` writes a value if the field exists and is empty and records the replaced old key. |
+| `ReferenceModelSchema.Upgrade` | `model` (ReferenceModel) | `ReferenceModelUpgrade` | Converts old values to the new fields (only into fields still empty): DAP meter Yes/No to KAP meter choice, Yes/No KAP meter to choice, inherent to total filtration, focal spot pair to small/large, tomosynthesis/contrast flags to FDA modes, "Battery / capacitor" generator to power source, hybrid CT "No" to CT option "None", crystal to scintillator, and re-joins lists typed with "/" or "," into "; "-separated form. Since WP-07 it leaves alone a number list that may hold a decimal comma (`NumberText.IsAmbiguousStoredList`) and a focal-spot text with a decimal comma (`NumberText.IsAmbiguousFocalSpots`; "0,6 / 1,2" used to become small 0, large 6), so opening and saving never rewrites them. Local function `Set(key, value, oldKey)` writes a value if the field exists and is empty and records the replaced old key. |
 | `FocalSpots` (private static) | - | `RetiredReferenceKey` | "focalSpots" text derived as "small / large" from the two focal-spot fields. |
 | `Stored` | `key`, `label`, `kind` | `RetiredReferenceKey` | Retired key whose value is just the stored value under that key. |
 | `Mode` | `key`, `label`, `mode` | `RetiredReferenceKey` | Yes/No derived from whether the FDA modes list contains the mode (stored value when the list is empty). |
@@ -1045,7 +1066,7 @@ Builds the "unit pipeline" view: units grouped in columns by work state. Declare
 |---|---|
 | [DoseCalculator.cs](#dosecalculatorcs) | 159 |
 | [DoseReports.cs](#dosereportscs) | 211 |
-| [DoseWorksheet.cs](#doseworksheetcs) | 242 |
+| [DoseWorksheet.cs](#doseworksheetcs) | 251 |
 
 ### DoseCalculator.cs
 
@@ -1089,7 +1110,7 @@ Persistence for dosimetry reports. Declares the `DoseReport` model and the stati
 
 ### DoseWorksheet.cs
 
-`Models/Dosimetry/DoseWorksheet.cs` · 242 lines
+`Models/Dosimetry/DoseWorksheet.cs` · 251 lines
 
 The per-exam-type worksheets: which inputs each method needs and how they become results plus a step-by-step working. One worksheet drives the live editor, the stored report and its PDF. Declares `DoseField`, `DoseCalculation` and static `DoseWorksheet`. Results are keyed by display names with units (constants `EsdPerExposure`, `EsdTotal`, `SkinDose`, `Dlp`, `EffectiveDose`, `Ssde`, `FetalDose`); method names are constants (`RadiographOutput`, `FluoroRateTime`, `FluoroReferenceKerma`, `CtDlp`, `FetalCtInRange`, `FetalFromEntrance`, `FetalEntered`). Used by `DosimetryViewModels`, `DoseReportService`, `QualityControlViewModels` (via `TryNumber`) and the demo data generator.
 
@@ -1099,10 +1120,10 @@ The per-exam-type worksheets: which inputs each method needs and how they become
 | `DoseCalculation` (record) | `Results` (name to double?), `Steps` (text lines), `Problem` (string?) | - | Outcome. `IsComplete` = no problem and at least one result. |
 | `MethodsFor` | `examType` (string) | IReadOnlyList of string | Methods offered for the exam type (Radiography 1, Fluoroscopy 2, CT 1, Fetal 3, otherwise none). |
 | `FieldsFor` | `examType`, `method` (string?, null = first method) | IReadOnlyList of DoseField | Input fields for the method (keys such as output, refDistance, mas, fsd, bsf, exposures, rate, minutes, kar, kap, firp, table, ctdi, length, region, phantom, ap, lat, ga, esd, fraction, fetal); empty for an unknown method. |
-| `Calculate` | `examType`, `method`, `inputs` (key to text) | DoseCalculation | Parses every non-optional field (skipping `region`): returns a Problem for a missing or non-numeric value. Then runs the method's `DoseCalculator` formula and appends the working lines. Radiography supports an exposure count (whole number >= 1) giving per-exposure and total ESD; fluoroscopy adds an "upper estimate" note; CT gives DLP, optional effective dose (region must be a known factor) and optional SSDE (needs ap, lat and phantom); fetal methods give a fetal dose (entered value must be non-negative). `ArgumentOutOfRangeException` from the calculator becomes a Problem (labelled with the field when the parameter name contains the field key) and discards results. Fetal results get a `FetalContext` line. |
+| `Calculate` | `examType`, `method`, `inputs` (key to text), optional `typed` (bool) | DoseCalculation | Stored inputs (a saved report, the demo data) are read with `NumberText.TryParseStored`; the worksheet being typed passes `typed: true` and reads with `TryNumber` (WP-07). Parses every non-optional field (skipping `region`): returns a Problem for a missing or non-numeric value. Then runs the method's `DoseCalculator` formula and appends the working lines. Radiography supports an exposure count (whole number >= 1) giving per-exposure and total ESD; fluoroscopy adds an "upper estimate" note; CT gives DLP, optional effective dose (region must be a known factor) and optional SSDE (needs ap, lat and phantom); fetal methods give a fetal dose (entered value must be non-negative). `ArgumentOutOfRangeException` from the calculator becomes a Problem (labelled with the field when the parameter name contains the field key) and discards results. Fetal results get a `FetalContext` line. |
 | `FetalContext` | `fetalDoseMgy` | string | Guidance sentence for below / at-or-above 50 mGy. |
 | `FirstLine` (private) | `message` | string | First line of an exception message with the "(Parameter ...)" suffix removed. |
-| `TryNumber` | `text`, `out value` | bool | Parses with the current culture, then the invariant culture (NumberStyles.Float, no thousands separators). |
+| `TryNumber` | `text`, `out value` | bool | The typed-number reader (worksheet typing, QC values): current culture, then the invariant culture (NumberStyles.Float, no thousands separators). |
 | `F` | `v` (double) | string | Display format: "0" for zero; >= 100 no decimals, >= 10 one decimal, >= 1 two decimals, below 1 "G3"; current culture. |
 
 ## Models/Imaging
@@ -2713,7 +2734,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [LegacyProtocolMapper.cs](#legacyprotocolmappercs) | 185 |
 | [LibraryCopy.cs](#librarycopycs) | 3 |
 | [OverrideOpBuilder.cs](#overrideopbuildercs) | 175 |
-| [PageClipboard.cs](#pageclipboardcs) | 198 |
+| [PageClipboard.cs](#pageclipboardcs) | 167 |
 | [PageCopier.cs](#pagecopiercs) | 70 |
 | [PageDemoData.cs](#pagedemodatacs) | 40 |
 | [PageGuard.cs](#pageguardcs) | 10 |
@@ -2852,7 +2873,7 @@ Derives the override op (patch, replace, remove, add, and the page equivalents) 
 
 ### PageClipboard.cs
 
-`Models/Testing/Suites/PageClipboard.cs` · 198 lines
+`Models/Testing/Suites/PageClipboard.cs` · 167 lines
 
 Pure (no I/O, no state) clipboard handling for input pages. It parses tab-separated text (spreadsheet paste, with quoted fields), parses numbers that may use either decimal convention, and applies a pasted block to a table (from a physical row and column) or to the free-standing cells of a page, producing a new `PageEntries` map plus counters for the note the page shows afterwards. Also hosts `Normalize`, the whitespace-collapsing lower-case key used all over for matching choice items and row labels (used by `PageCopier`, `FormulaValidator`, `FormulaEvaluator`, `MeterImport`, the page editors). Used by `InputPageViewModel` and `PageColumnEditorViewModel`.
 
@@ -2864,8 +2885,7 @@ Pure (no I/O, no state) clipboard handling for input pages. It parses tab-separa
 | `PageClipboard.Normalize` | `text` (string) | string - trimmed, runs of whitespace collapsed to one space, lower-cased invariant | The shared "same text" key. |
 | `PageClipboard.Parse` | `text` (string) - raw clipboard text, `culture` (CultureInfo) | `PastedBlock` | Hand-written TSV reader. Tab ends a field; CR, LF or CRLF ends a row; a field that starts with `"` is quoted (a doubled `""` is a quote, line breaks inside become a space). A trailing line break does not create an extra empty row; empty text gives one row with one empty field. |
 | `PageClipboard.ParseNumber(text, culture)` | `text` (string), `culture` (CultureInfo) | `ParsedPageNumber` | Calls the overload below with no unit. |
-| `PageClipboard.ParseNumber(text, culture, unit)` | `text` (string), `culture` (CultureInfo) - decides which separator is the decimal one when the text is ambiguous, `unit` (string?) - a trailing unit to strip | `ParsedPageNumber` | Trims, strips a trailing unit (case-insensitive) and a trailing `%`, then matches sign, digits with `.`/`,` separators and optional exponent. Both separators present: the last one is the decimal point and the other must group in threes. One separator repeated: must be grouping (threes). One separator once: with exactly 3 digits after it and a non-zero integer part it is ambiguous and the culture decides (decimal point if the culture's decimal separator equals it, else grouping); otherwise it is the decimal point. Parses invariant; non-finite or unmatched text gives an invalid result. |
-| `PageClipboard.Grouped` (private) | `text` (string), `separator` (char) | bool | True when the first group is non-empty, all groups are digits and every group after the first has exactly three digits. |
+| `PageClipboard.ParseNumber(text, culture, unit)` | `text` (string), `culture` (CultureInfo) - decides which separator is the decimal one when the text is ambiguous, `unit` (string?) - a trailing unit to strip | `ParsedPageNumber` | Trims, strips a trailing unit (case-insensitive) and a trailing `%`, then reads with `NumberText.ParseTyped` (moved there in WP-07, unchanged), which matches sign, digits with `.`/`,` separators and optional exponent. Both separators present: the last one is the decimal point and the other must group in threes. One separator repeated: must be grouping (threes). One separator once: with exactly 3 digits after it and a non-zero integer part it is ambiguous and the culture decides (decimal point if the culture's decimal separator equals it, else grouping); otherwise it is the decimal point. Parses invariant; non-finite or unmatched text gives an invalid result. |
 | `PageClipboard.Copy` (private) | `source` (PageEntries?) | `PageEntries` | New map holding copies of the source's `Values` and `Cells` (empty when null). |
 | `PageClipboard.ApplyTo(block, table, row, column, existing)` | `block` (PastedBlock), `table` (PageTable), `row` / `column` (int) - 1-based physical start, `existing` (PageEntries?) | `PagePasteResult` | Throws `ArgumentOutOfRangeException` when row or column < 1. Target columns are the table's columns from `column` on, minus calculated ones. Capacity is the label count (fixed) or `MaxRows ?? 50`. Drops a header row (`IsHeader`), then writes cell by cell: out-of-range cells are counted in `Dropped`, blank cells skipped; reading columns go through `ParseNumber` (invalid goes to `Drafts` and `InvalidNumbers`, ambiguous is stored and flagged); choice columns must match an item by `Normalize` (stored as the item text, else `InvalidChoices` and a draft); text columns are cut to 1,000 characters and refused when the table's text would pass 100,000. Sets `DisplayedRows` (fixed: capacity; open: `min(max, max(Start ?? 3, highest used row))`). |
 | `PageClipboard.IsHeader` (private) | `rows`, `columns` (reading and choice target columns), `culture` | bool | Needs at least two rows. The first row is a header when, for every reading column, its cell is not number-like and has a letter, and the second row's cell (when present) parses as a number. |

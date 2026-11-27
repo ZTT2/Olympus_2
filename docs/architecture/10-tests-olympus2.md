@@ -4643,6 +4643,8 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [ContentImageStoreTests.cs](#contentimagestoretestscs) | 401 |
 | [LogTimingTests.cs](#logtimingtestscs) | 19 |
 | [MeterImportTableTests.cs](#meterimporttabletestscs) | 175 |
+| [NumberTextCharacterisationTests.cs](#numbertextcharacterisationtestscs) | 151 |
+| [NumberTextTests.cs](#numbertexttestscs) | 145 |
 | [PageCsvFilesTests.cs](#pagecsvfilestestscs) | 119 |
 | [PageCsvTextTests.cs](#pagecsvtexttestscs) | 139 |
 | [ParserTests.cs](#parsertestscs) | 134 |
@@ -4650,6 +4652,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [PracticeBrandTests.cs](#practicebrandtestscs) | 335 |
 | [ShieldingVerificationReportTests.cs](#shieldingverificationreporttestscs) | 136 |
 | [StartupTasksTests.cs](#startuptaskstestscs) | 139 |
+| [StoredNumberCommaScanTests.cs](#storednumbercommascantestscs) | 174 |
 | [TestSessionFactoryPagesTests.cs](#testsessionfactorypagestestscs) | 59 |
 | [ThemeContrastTests.cs](#themecontrasttestscs) | 77 |
 | [ThemeServiceTests.cs](#themeservicetestscs) | 398 |
@@ -4857,6 +4860,18 @@ Two classes of pure parser tests: `ThicknessParser` (shielding thickness text, "
 | `Formats_hex_rgb_and_hsl` | Color 267FD9 (and with alpha 0x80) | "#267FD9", "#80267FD9", "rgb(38, 127, 217)" and the hsl form |
 | `Hex_round_trips_through_every_format` | Hex | Parse -> ToHex/ToRgb/ToHsl -> parse returns same colour |
 
+### NumberTextCharacterisationTests.cs
+
+`Tests/Olympus_2.Tests/Services/NumberTextCharacterisationTests.cs` · 151 lines
+
+WP-07 step 0. One table of 19 texts ("7.5", "7,5", "-0,5", ",5", "7,", "1,5E-3", "0,125", "1,000", "12,500", "125,000", "1,0000", "0,12", "1.000", "12.500", "70, 80, 100", "70,80,100", "0.6,1.2", "7; 5", "0,6 / 1,2"), each run under en-US and de-DE (`TestCulture.Use`) through every reader: reference Number field (`TryParseNumber`, `Validate`), reference number list (`NumbersOf`), stored and typed test readings (`ReadingKeys.ParseNumber`, `TestFormat.TryParse`), typed and stored dose inputs (`DoseWorksheet.TryNumber`, `Calculate`), pasted page cells (`PageClipboard.ParseNumber`) and the upgrade of an older model (CT list, X-ray focal spots). Pinned green on the code before WP-07; each row WP-07 changed carries a `// WP-07:` comment with the reason.
+
+### NumberTextTests.cs
+
+`Tests/Olympus_2.Tests/Services/NumberTextTests.cs` · 145 lines
+
+`NumberText`. `Nothing_stored_that_reads_today_reads_differently_on_the_computer_that_wrote_it` is WP-07's acceptance test: over every text of up to five characters from "015,.-E ", up to four from digits, ",", ".", "-", "+", U+2212, NBSP, U+202F, "∞", "NaN" and apostrophes, plus numbers as en-US, de-DE, fr-FR, de-CH and sv-SE write them, under each of those cultures, a text the old reader reads gives the same value from `ParseStored`, a text it does not read only newly reads when it is digits "," digits, and `NumbersOf` gives the old list. Theories: new readings in English, thousands forms that stay no value, typed reading in both marks, display swap, typed list splitting, ambiguous lists and focal-spot texts.
+
 ### PhotoLoaderTests.cs
 
 `Tests/Olympus_2.Tests/Services/PhotoLoaderTests.cs` · 89 lines
@@ -4908,6 +4923,12 @@ Covers `ShieldingVerificationReportService.GeneratePdf` and data preparation for
 | `Long_measurement_tables_continue_across_pages` | Many measurements | More than one page; "Measurement 99" present |
 | `Data_preparation_handles_missing_assets_and_prints_the_current_floorplan` (Avalonia) | `FloorplanModel`, a photo with a missing file | Floorplan image prepared; single photo has null Image; "Current design floorplan" printed; PDF larger than one without the floorplan |
 | `Export_command_requires_a_selected_verification` (Avalonia) | `ShieldingViewModel` | Command disabled with none selected, enabled when one is selected, disabled again after clearing |
+
+### StoredNumberCommaScanTests.cs
+
+`Tests/Olympus_2.Tests/Services/StoredNumberCommaScanTests.cs` · 174 lines
+
+WP-07 step 1 (rule 14). Skipped unless `OLYMPUS_SCAN_DB` names a backup copy; copies it to a temp folder, copies a "-wal" and "-shm" beside it, opens the copy read-only, deletes it after, and writes to `OLYMPUS_SCAN_OUT` (and the test output) four sections with counts and, per hit, record id, field key and the value's shape (digit runs as 9): Number values with "," and no "." (models, retired keys, CT protocol parameters, components) and whether WP-07 now reads them; number lists with "," (the "7,5" form marked); focal-spot texts the upgrade would have misread; numeric test inputs with "," (`TestResults.InputData`) with session id, status and signed.
 
 ### StartupTasksTests.cs
 
@@ -8575,6 +8596,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [QualityControlListTests.cs](#qualitycontrollisttestscs) | 372 |
 | [ReadablePageKeyTests.cs](#readablepagekeytestscs) | 14 |
 | [RecordedDisplayTests.cs](#recordeddisplaytestscs) | 254 |
+| [ReferenceNumberEntryTests.cs](#referencenumberentrytestscs) | 156 |
 | [ReferenceTabsAndViewerTests.cs](#referencetabsandviewertestscs) | 691 |
 | [ReleaseNotesTemplateTests.cs](#releasenotestemplatetestscs) | 193 |
 | [ReleaseNotesTests.cs](#releasenotestestscs) | 280 |
@@ -9474,6 +9496,12 @@ Covers how "Recorded" (informational) results and renamed tests appear in Unit T
 | `Retest_Failed_takes_the_failed_items_and_never_a_Recorded_one` | Session with failed, passed and Recorded results | Overall Fail; retest contains only "b"; a session with only Recorded gives null |
 | `A_renamed_tests_history_merges_through_its_previous_ids` | Results under old id and new id | One row "kvpAccuracy" with 2 results, mean 5.5; `HasNoLongerInSuite` false |
 | `The_No_longer_in_suite_group_appears_only_when_it_has_a_result` | Results for "gone" and "a" | Group shown with "gone"; in-suite group has "a"; when all current, no group and 2 in-suite rows |
+
+### ReferenceNumberEntryTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/ReferenceNumberEntryTests.cs` · 156 lines
+
+WP-07 (Q5 (a)) on `ReferenceFieldEditor`, the model editor and the details list: typed numbers stored with a point in en-US and de-DE, thousands forms kept as typed, stored numbers shown with the computer's mark and saved unchanged, typed lists split on ";" in German, a stored list "7,5" shown as one chip to check and saved unchanged, opening and saving a model with list "7,5" or focal spots "0,6 / 1,2" keeps the stored text, and the details list shows numbers in the computer's mark.
 
 ### ReferenceTabsAndViewerTests.cs
 
