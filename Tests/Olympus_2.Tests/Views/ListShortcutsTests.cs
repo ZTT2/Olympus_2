@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -24,6 +25,9 @@ public class ListShortcutsTests
         public readonly TextBox Filter = new();
         public readonly TreeDataGrid Grid;
         public readonly ListBox List;
+        public readonly Button ToolbarButton = new() { Content = "Add report" };
+        public readonly ComboBox Combo = new() { ItemsSource = new[] { "A", "B" } };
+        public readonly CheckBox Check = new() { Content = "Show all" };
         public bool CanDelete = true;
         private readonly Window _window;
 
@@ -40,7 +44,7 @@ public class ListShortcutsTests
                 ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<Row>((_, _) =>
                     new StackPanel { Children = { new TextBox(), new Button { Content = "Record" }, new TextBlock { Text = "label" } } })
             };
-            Panel = new Border { Child = new StackPanel { Children = { Filter, Grid, List } } };
+            Panel = new Border { Child = new StackPanel { Children = { Filter, ToolbarButton, Combo, Check, Grid, List } } };
             ListShortcuts.SetAddCommand(Panel, new RelayCommand(() => Ran.Add("add")));
             ListShortcuts.SetEditCommand(Panel, new RelayCommand(() => Ran.Add("edit")));
             ListShortcuts.SetDeleteCommand(Panel, new RelayCommand(() => Ran.Add("delete"), () => CanDelete));
@@ -101,6 +105,68 @@ public class ListShortcutsTests
         f.Press(box, Key.F5);
         f.Press(box, Key.N, KeyModifiers.Control);
         Assert.Equal(["reload", "add"], f.Ran);
+    }
+
+    public static TheoryData<string, Key> EditingKeys => new()
+    {
+        { "button", Key.Enter }, { "button", Key.Delete }, { "button", Key.F2 },
+        { "combo", Key.Enter }, { "combo", Key.Delete }, { "combo", Key.F2 },
+        { "check", Key.Enter }, { "check", Key.Delete }, { "check", Key.F2 },
+        { "text", Key.Enter }, { "text", Key.Delete }, { "text", Key.F2 }
+    };
+
+    [AvaloniaTheory]
+    [MemberData(nameof(EditingKeys))]
+    public void Editing_keys_on_a_focused_button_combo_check_or_text_box_stay_with_that_control(string control, Key key)
+    {
+        using var f = new Fixture();
+        Control target = control switch
+        {
+            "button" => f.ToolbarButton,
+            "combo" => f.Combo,
+            "check" => f.Check,
+            _ => f.Filter
+        };
+
+        f.Press(target, key);
+        Assert.Empty(f.Ran);
+
+        // A control inside the button (its content) counts as the button.
+        if (control == "button")
+        {
+            f.Press(f.First<ContentPresenter>(f.ToolbarButton), key);
+            Assert.Empty(f.Ran);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Keys_that_are_not_editing_keys_still_work_on_a_focused_button_combo_or_check_box()
+    {
+        using var f = new Fixture();
+        foreach (var control in new Control[] { f.ToolbarButton, f.Combo, f.Check })
+        {
+            f.Press(control, Key.F5);
+            f.Press(control, Key.N, KeyModifiers.Control);
+        }
+
+        Assert.Equal(["reload", "add", "reload", "add", "reload", "add"], f.Ran);
+    }
+
+    [AvaloniaFact]
+    public void Editing_keys_still_run_when_the_list_or_a_non_interactive_element_has_focus()
+    {
+        using var f = new Fixture();
+        var item = f.First<ListBoxItem>(f.List);
+        var label = item.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "label");
+
+        foreach (var target in new Control[] { f.List, item, label, f.Panel })
+        {
+            f.Press(target, Key.Enter);
+            f.Press(target, Key.Delete);
+            f.Press(target, Key.F2);
+        }
+
+        Assert.Equal(["open", "delete", "edit", "open", "delete", "edit", "open", "delete", "edit", "open", "delete", "edit"], f.Ran);
     }
 
     [AvaloniaFact]

@@ -10209,7 +10209,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [InputPageEntryViewTests.cs](#inputpageentryviewtestscs) | 101 |
 | [InputPagesScreenLayoutTests.cs](#inputpagesscreenlayouttestscs) | 33 |
 | [ListPageBindingTests.cs](#listpagebindingtestscs) | 211 |
-| [ListShortcutsTests.cs](#listshortcutstestscs) | 169 |
+| [ListShortcutsTests.cs](#listshortcutstestscs) | 235 |
 | [MathBlockTests.cs](#mathblocktestscs) | 169 |
 | [MeterImportPreviewViewTests.cs](#meterimportpreviewviewtestscs) | 37 |
 | [MiddleDragPanTests.cs](#middledragpantestscs) | 32 |
@@ -10578,16 +10578,19 @@ Covers the "list page pattern" (title panel, list and detail panels, section foo
 
 ### ListShortcutsTests.cs
 
-`Tests/Olympus_2.Tests/Views/ListShortcutsTests.cs` · 169 lines
+`Tests/Olympus_2.Tests/Views/ListShortcutsTests.cs` · 235 lines
 
 Covers the `ListShortcuts` attached behaviour (Ctrl+N add, F2 edit, Delete, F5 reload, Enter open, Ctrl+F filter, double-tap open, inner-list overrides) and `StatusBadgeCell.Create`. Uses a nested `Fixture` with a panel holding a filter TextBox, a TreeDataGrid and a ListBox of two rows, recording command names in `Ran`.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `Row` record, `Fixture` (nested) | Rows First/Second, panel with attached add/edit/delete/reload/open commands and filter box; `Press`, `First<T>`, `CanDelete` flag | Test rig |
+| `Row` record, `Fixture` (nested) | Rows First/Second, toolbar button, combo box and check box, panel with attached add/edit/delete/reload/open commands and filter box; `Press`, `First<T>`, `CanDelete` flag | Test rig |
 | `Keys_pressed_on_a_row_run_the_matching_command` | Ctrl+N, F2, Delete, F5, Enter, plain A, Shift+Delete on a grid row | Ran = add, edit, delete, reload, open (A and Shift+Delete ignored) |
 | `A_command_that_cannot_run_is_left_alone` | `CanDelete = false`, Delete | Nothing ran |
 | `Editing_keys_in_a_text_box_stay_with_the_text_box` | Keys in a TextBox inside a list item | Delete, Enter, F2 ignored; F5 and Ctrl+N run (reload, add) |
+| `Editing_keys_on_a_focused_button_combo_check_or_text_box_stay_with_that_control` (theory, 12 cases) | Enter, Delete, F2 on a toolbar Button (and its content), ComboBox, CheckBox, filter TextBox | Nothing ran |
+| `Keys_that_are_not_editing_keys_still_work_on_a_focused_button_combo_or_check_box` | F5 and Ctrl+N on button, combo, check box | Ran = reload, add, three times |
+| `Editing_keys_still_run_when_the_list_or_a_non_interactive_element_has_focus` | Enter, Delete, F2 on the ListBox, a list item, a label, the panel | open, delete, edit for each |
 | `Ctrl_F_moves_the_focus_to_the_filter_box` | Ctrl+F on a row | Filter focused; no command ran |
 | `A_double_click_opens_only_when_it_is_on_a_row` | `HandleDoubleTap` on cell, label, column header, filter, panel, button, text box | True for cell and label; false for the rest; Ran = open, open |
 | `An_inner_list_wins_only_for_the_shortcuts_it_sets_itself` | Inner list sets delete and open commands | Ran = inner delete, reload (panel), delete (grid row), inner open; panel double-tap on label is left to the inner list |

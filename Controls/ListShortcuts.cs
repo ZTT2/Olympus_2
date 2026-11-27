@@ -14,8 +14,9 @@ namespace Olympus_2.Controls;
 ///     anywhere inside it:
 ///     Ctrl+N add, F2 edit, Delete delete, F5 reload, Enter or a double-click on a row open, Ctrl+F go to the
 ///     filter box. A command runs only if its <c>CanExecute</c> allows it, with a null parameter.
-///     Keys typed in a text box keep their usual meaning (Delete, Enter and F2 are left to it), and a
-///     double-click on a button, check box or text box inside a row is left to that control.
+///     Keys typed in a text box, button, check box or combo box keep their usual meaning (Delete, Enter and F2
+///     are left to the focused control: Enter presses the button or opens the combo), and a double-click on a
+///     button, check box or text box inside a row is left to that control.
 ///     A list inside the panel can set a shortcut of its own (usually its open command): it then wins for that
 ///     shortcut only.
 /// </summary>
@@ -108,8 +109,8 @@ public sealed class ListShortcuts : AvaloniaObject
         AvaloniaProperty? action = null;
         if (command && key == Key.N) action = AddCommandProperty;
         else if (modifiers == KeyModifiers.None && key == Key.F5) action = ReloadCommandProperty;
-        else if (modifiers == KeyModifiers.None && !IsInside<TextBox>(source, owner))
-            // Editing keys: inside a text box they belong to the text box.
+        else if (modifiers == KeyModifiers.None && !TakesEditingKeys(source, owner))
+            // Editing keys: on a text box, button, check box or combo box they belong to that control.
             action = key switch
             {
                 Key.F2 => EditCommandProperty,
@@ -152,10 +153,15 @@ public sealed class ListShortcuts : AvaloniaObject
         return false;
     }
 
-    private static bool IsInside<T>(Visual? source, Visual owner) where T : Visual
+    /// <summary>
+    ///     True if <paramref name="source" /> is, or is inside, a control between it and <paramref name="owner" />
+    ///     that uses Enter, Delete or F2 itself: a text box, a button (a check box and a radio button are toggle
+    ///     buttons), or a combo box.
+    /// </summary>
+    internal static bool TakesEditingKeys(Visual? source, Visual owner)
     {
         for (var visual = source; visual is not null && !ReferenceEquals(visual, owner); visual = visual.GetVisualParent())
-            if (visual is T)
+            if (visual is TextBox or Button or ToggleButton or ComboBox)
                 return true;
         return false;
     }

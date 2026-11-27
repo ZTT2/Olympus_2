@@ -44,7 +44,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [FormulaEditor.cs](#formulaeditorcs) | 620 |
 | [GantrySchematic.cs](#gantryschematiccs) | 278 |
 | [GroupHeaderCell.cs](#groupheadercellcs) | 49 |
-| [ListShortcuts.cs](#listshortcutscs) | 169 |
+| [ListShortcuts.cs](#listshortcutscs) | 175 |
 | [LoadErrorBanner.axaml](#loaderrorbanneraxaml) | 26 |
 | [LoadErrorBanner.axaml.cs](#loaderrorbanneraxamlcs) | 12 |
 | [MathBlock.cs](#mathblockcs) | 152 |
@@ -712,9 +712,9 @@ Static factory for the first-column cell of a grouped `TreeDataGrid`: a `Border.
 
 ### ListShortcuts.cs
 
-`Controls/ListShortcuts.cs` · 169 lines
+`Controls/ListShortcuts.cs` · 175 lines
 
-Attached-property behaviour (`ListShortcuts : AvaloniaObject`, private ctor) giving every list page the same keys: Ctrl/Cmd+N add, F2 edit, Delete delete, F5 reload, Enter or double-click on a row open, Ctrl/Cmd+F focus the filter box. Attach commands (and `FilterBox`) to the panel or list; the first time any is set, a tunnelling KeyDown and a DoubleTapped handler are installed once (flag `IsHooked`). Commands run only when `CanExecute(null)`. A closer control that sets the same shortcut wins for that shortcut. Editing keys are left alone inside a `TextBox`.
+Attached-property behaviour (`ListShortcuts : AvaloniaObject`, private ctor) giving every list page the same keys: Ctrl/Cmd+N add, F2 edit, Delete delete, F5 reload, Enter or double-click on a row open, Ctrl/Cmd+F focus the filter box. Attach commands (and `FilterBox`) to the panel or list; the first time any is set, a tunnelling KeyDown and a DoubleTapped handler are installed once (flag `IsHooked`). Commands run only when `CanExecute(null)`. A closer control that sets the same shortcut wins for that shortcut. Editing keys (F2, Delete, Enter) are left alone on a focused `TextBox`, `Button`, `ToggleButton` (check box, radio button) or `ComboBox`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -722,11 +722,11 @@ Attached-property behaviour (`ListShortcuts : AvaloniaObject`, private ctor) giv
 | Static ctor | - | - | Calls `Hook` when any of the six public properties changes. |
 | `ListShortcuts.Hook` | `owner` | void | Once per control, adds the tunnel KeyDown and bubble DoubleTapped handlers. |
 | `ListShortcuts.OnKeyDown` / `OnDoubleTapped` | `sender`, `e` | void | Skip handled events; call `HandleKey` / `HandleDoubleTap` and mark handled when something ran. |
-| `ListShortcuts.HandleKey` | `owner`; `key`; `modifiers`; `source` (Visual?) | bool | Ctrl/Cmd+F focuses (and selects all in) an enabled visible filter box unless a closer control sets its own; Ctrl/Cmd+N and F5 pick Add/Reload; F2/Delete/Enter pick Edit/Delete/Open when no modifier and the source is not inside a TextBox; runs the chosen command unless a closer control sets the same shortcut. |
+| `ListShortcuts.HandleKey` | `owner`; `key`; `modifiers`; `source` (Visual?) | bool | Ctrl/Cmd+F focuses (and selects all in) an enabled visible filter box unless a closer control sets its own; Ctrl/Cmd+N and F5 pick Add/Reload; F2/Delete/Enter pick Edit/Delete/Open when no modifier and the source is not inside a TextBox, Button, ToggleButton or ComboBox (`TakesEditingKeys`); runs the chosen command unless a closer control sets the same shortcut. |
 | `ListShortcuts.HandleDoubleTap` | `owner`; `source` | bool | Runs the open command when no closer control sets it and the tap was on a row. |
 | `ListShortcuts.IsOnRow` | `source`; `owner` | bool | True when the source is under a `TreeDataGridRow` or `ListBoxItem` of the owner and not under a Button, ToggleButton or TextBox first. |
 | `ListShortcuts.IsSetCloser` | `shortcut` (AvaloniaProperty); `owner`; `source` | bool | True when a control between source and owner has a non-null value of that property. |
-| `ListShortcuts.IsInside<T>` | `source`; `owner` | bool | True when a visual of type T lies between source and owner. |
+| `ListShortcuts.TakesEditingKeys` | `source`; `owner` | bool | True when the source is, or is inside, a TextBox, Button, ToggleButton or ComboBox between it and the owner (those controls keep Enter, Delete and F2). |
 | `ListShortcuts.Run` | `command` | bool | Executes with a null parameter when it exists and can execute. |
 
 ### LoadErrorBanner.axaml
