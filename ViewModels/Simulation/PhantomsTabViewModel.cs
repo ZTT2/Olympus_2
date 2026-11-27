@@ -1,15 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Phantoms;
 using Olympus_2.Models.Simulation;
-using Olympus_2.Services;
 using Olympus_2.Services.Simulation;
 using ShadUI;
 
@@ -91,31 +88,8 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         return rows;
     }
 
-    private static PhantomDefinition? Readable(Phantom saved)
-    {
-        try
-        {
-            return PhantomJson.Read(saved.DefinitionJson);
-        }
-        catch (InvalidDataException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-        catch (JsonException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-        catch (SchemaVersionException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-    }
-
-    private static PhantomDefinition? NotListed(string name, Exception e)
-    {
-        LogService.Warn($"The saved phantom '{name}' can't be read by this version and is not listed", e);
-        return null;
-    }
+    private static PhantomDefinition? Readable(Phantom saved) =>
+        SavedDefinitions.TryRead(saved.DefinitionJson, PhantomJson.Read, "phantom", saved.Name, out _);
 
     private void ApplyPhantoms(List<PhantomRow> rows)
     {

@@ -3711,7 +3711,7 @@ Code-behind that only calls `InitializeComponent`.
 
 `Views/Simulation/NewStudyView.axaml` · 100 lines
 
-The New Study dialog (view model `NewStudyViewModel`). A centred card (width `DialogWidthEditor`) with a name box and two side-by-side columns: the synthetic phantom list (thumbnail or shapes icon, name, source) and the simulated unit list preceded by a modality segmented filter (visible only when more than one modality exists). The footer has Cancel and Create; Enter and Escape are wired to Create and Cancel.
+The New Study dialog (view model `NewStudyViewModel`). A centred card (width `DialogWidthEditor`) with a name box and two side-by-side columns: the synthetic phantom list (thumbnail or shapes icon, name, source) and the simulated unit list preceded by a modality segmented filter (visible only when more than one modality exists). A muted note under the name box appears only when saved phantoms or units from a newer version were left out. The footer has Cancel and Create; Enter and Escape are wired to Create and Cancel.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|

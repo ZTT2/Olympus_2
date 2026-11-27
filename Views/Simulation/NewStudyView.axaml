@@ -22,6 +22,9 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <TextBox x:Name="StudyNameBox" shadUi:ControlAssist.Label="Name" Text="{Binding Name}" />
 
+                <TextBlock x:Name="NewerVersionNote" Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasNewerVersionNote}"
+                           Text="{Binding NewerVersionNote}" />
+
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                     <!-- Synthetic phantom -->
                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">

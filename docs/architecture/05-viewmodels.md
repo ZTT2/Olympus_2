@@ -5023,14 +5023,15 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [KernelDetails.cs](#kerneldetailscs) | 109 |
 | [KernelPickerViewModel.cs](#kernelpickerviewmodelcs) | 421 |
 | [KernelPickerViewModel.Readouts.cs](#kernelpickerviewmodelreadoutscs) | 235 |
-| [NewStudyViewModel.cs](#newstudyviewmodelcs) | 263 |
+| [NewStudyViewModel.cs](#newstudyviewmodelcs) | 259 |
 | [PhantomRow.cs](#phantomrowcs) | 98 |
-| [PhantomsTabViewModel.cs](#phantomstabviewmodelcs) | 240 |
+| [PhantomsTabViewModel.cs](#phantomstabviewmodelcs) | 214 |
 | [ReconstructionMethodViewModel.cs](#reconstructionmethodviewmodelcs) | 169 |
 | [ReconstructionRow.cs](#reconstructionrowcs) | 36 |
 | [ReconstructViewModel.cs](#reconstructviewmodelcs) | 176 |
+| [SavedDefinitions.cs](#saveddefinitionscs) | 53 |
 | [SimulatedUnitRow.cs](#simulatedunitrowcs) | 88 |
-| [SimulatedUnitsTabViewModel.cs](#simulatedunitstabviewmodelcs) | 191 |
+| [SimulatedUnitsTabViewModel.cs](#simulatedunitstabviewmodelcs) | 165 |
 | [SimulationCommands.cs](#simulationcommandscs) | 104 |
 | [SimulationViewModel.cs](#simulationviewmodelcs) | 184 |
 | [StudiesTabViewModel.Actions.cs](#studiestabviewmodelactionscs) | 93 |
@@ -5038,7 +5039,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [StudiesTabViewModel.Preview.cs](#studiestabviewmodelpreviewcs) | 78 |
 | [StudyDetails.cs](#studydetailscs) | 113 |
 | [StudyRow.cs](#studyrowcs) | 141 |
-| [StudyScreenViewModel.Actions.cs](#studyscreenviewmodelactionscs) | 265 |
+| [StudyScreenViewModel.Actions.cs](#studyscreenviewmodelactionscs) | 266 |
 | [StudyScreenViewModel.Browser.cs](#studyscreenviewmodelbrowsercs) | 51 |
 | [StudyScreenViewModel.cs](#studyscreenviewmodelcs) | 242 |
 | [StudyScreenViewModel.Dose.cs](#studyscreenviewmodeldosecs) | 113 |
@@ -5278,9 +5279,9 @@ Partial of `KernelPickerViewModel`: the readouts and the MTF curve drawing. Decl
 
 ### NewStudyViewModel.cs
 
-`ViewModels/Simulation/NewStudyViewModel.cs` · 263 lines
+`ViewModels/Simulation/NewStudyViewModel.cs` · 259 lines
 
-The New Study dialog. Declares `PhantomChoice`, `ModalityOption`, `UnitChoice` and `NewStudyViewModel`. It lists built-in phantoms (latest version of each key) and the user's saved phantoms, all simulated units (built-in and saved) filtered by modality, suggests a name "phantom · unit · d MMM" until the user types one, draws phantom thumbnails in the background and on Create saves a Draft study with snapshots of the chosen phantom and unit (`SimulationManager.CreateStudy`, table of simulated studies) and a random seed. Reads (`PhantomManager.All`, `SimulatedUnitManager.All`) run synchronously in the constructor.
+The New Study dialog. Declares `PhantomChoice`, `ModalityOption`, `UnitChoice` and `NewStudyViewModel`. It lists built-in phantoms (latest version of each key) and the user's saved phantoms, all simulated units (built-in and saved) filtered by modality, suggests a name "phantom · unit · d MMM" until the user types one, draws phantom thumbnails in the background and on Create saves a Draft study with snapshots of the chosen phantom and unit (`SimulationManager.CreateStudy`, table of simulated studies) and a random seed. Reads (`PhantomManager.All`, `SimulatedUnitManager.All`) run synchronously in the constructor; saved phantoms and units that are malformed or were saved by a newer version (schema version above this build's) are left out through `SavedDefinitions.TryRead`, and `NewerVersionNote` says how many of the newer ones.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -5288,8 +5289,8 @@ The New Study dialog. Declares `PhantomChoice`, `ModalityOption`, `UnitChoice` a
 | `ModalityOption` (class) | `name` (string), `select` (Action<string>) | - | A modality segment; when `IsSelected` becomes true it calls `select(Name)`. |
 | `ModalityOption.OnIsSelectedChanged` | `value` (bool) | void | Reports the selection to the dialog. |
 | `UnitChoice` (record) | Name, Modality, Json, BuiltInKey, SavedId | - | A selectable unit; `Source` and `Detail` ("CT · Built-in"). |
-| `NewStudyViewModel..ctor` | `dialog` (DialogManager?) | - | Reads phantoms and units, builds the modality options (selecting the first), selects the first phantom and first unit of that modality, suggests the name and starts the thumbnail drawing task. |
-| `NewStudyViewModel` state | - | - | SelectedModality, VisibleUnits, SelectedPhantom, SelectedUnit, Name, ValidationMessage (+HasValidationMessage), CreatedStudyId, ThumbnailsTask; read-only Phantoms, Units, Modalities, HasModalityChoice, DialogTitle, Subtitle. |
+| `NewStudyViewModel..ctor` | `dialog` (DialogManager?) | - | Reads phantoms and units (setting `NewerVersionNote`), builds the modality options (selecting the first), selects the first phantom and first unit of that modality, suggests the name and starts the thumbnail drawing task. |
+| `NewStudyViewModel` state | - | - | SelectedModality, VisibleUnits, SelectedPhantom, SelectedUnit, Name, ValidationMessage (+HasValidationMessage), CreatedStudyId, ThumbnailsTask; read-only Phantoms, Units, Modalities, HasModalityChoice, NewerVersionNote (+HasNewerVersionNote), DialogTitle, Subtitle. |
 | `OnSelectedModalityChanged` | `value` (string?) | void | Refreshes `VisibleUnits` and keeps the selected unit if still visible, else the first. |
 | `OnSelectedPhantomChanged` / `OnSelectedUnitChanged` | new value | void | Re-suggest the name. |
 | `OnNameChanged` | `value` (string?) | void | Marks the name as edited by the user unless the VM set it; clears the validation message. |
@@ -5323,7 +5324,7 @@ One row of the Phantoms tab: a built-in phantom (by key@version) or a saved one,
 
 ### PhantomsTabViewModel.cs
 
-`ViewModels/Simulation/PhantomsTabViewModel.cs` · 240 lines
+`ViewModels/Simulation/PhantomsTabViewModel.cs` · 214 lines
 
 The Phantoms tab of the Simulation page (a child view model: dialogs via the page's DialogManager, toasts through `notify`). Lists built-in phantoms then saved ones as `PhantomRow`, shows axial/coronal/sagittal preview slices of the selection, opens the generator parameters form (Edit a Copy for built-ins, Open for own) and deletes own phantoms (`PhantomManager.Delete`). Loads via `Loading.Run("synthetic phantoms", ...)`. Thumbnails and preview bitmaps are disposed on reload, selection change and Dispose.
 
@@ -5333,8 +5334,7 @@ The Phantoms tab of the Simulation page (a child view model: dialogs via the pag
 | `PhantomsTabViewModel` state | - | - | Phantoms (BulkObservableCollection), SelectedPhantom, AxialImage, CoronalImage, SagittalImage, ThumbnailsTask, PreviewTask, PhantomSaved event; derived HasSelectedPhantom, IsBuiltInSelected, PrimaryLabel, PrimaryTip, PhantomSummary; constant BuiltInHint. |
 | `Reload` ([RelayCommand], public) | - | void | Reads the phantoms again through `Loading.Run`. |
 | `ReadPhantoms` | - | List<PhantomRow> | Built-in rows (latest per key) then saved rows whose JSON can be read. |
-| `Readable` | `saved` (Phantom) | PhantomDefinition? | Parses a saved phantom; InvalidDataException, JsonException and SchemaVersionException are logged as a warning and the phantom is not listed. |
-| `NotListed` | `name` (string), `e` (Exception) | PhantomDefinition? | Logs the warning and returns null. |
+| `Readable` | `saved` (Phantom) | PhantomDefinition? | Parses a saved phantom through `SavedDefinitions.TryRead`; one that can't be read (malformed, or a newer schema version) is logged and not listed. |
 | `ApplyPhantoms` | `rows` (List<PhantomRow>) | void | Disposes the new rows when disposed; else replaces the list, re-selects the previously selected phantom (by saved id or built-in key), updates the summary, disposes old rows and starts thumbnail drawing. |
 | `Select` | `phantomId` (int) | void | Selects the saved phantom with that id (unchanged when absent). |
 | `CanRunPrimary` / `CanDelete` | - | bool | Primary needs a parametric phantom; Delete needs a saved phantom. |
@@ -5399,6 +5399,18 @@ The Reconstruct dialog: edits a `ReconstructionSettings` (method with IR strengt
 | `Reconstruct` ([RelayCommand]) | - | void | Stores `Current` in `Result` and closes the dialog with Success. |
 | `Cancel` ([RelayCommand]) | - | void | Clears `Result` and closes. |
 
+### SavedDefinitions.cs
+
+`ViewModels/Simulation/SavedDefinitions.cs` · 53 lines
+
+Internal static helper shared by the New Study dialog and the Phantoms and Simulated Units tabs for reading a saved phantom or simulated unit definition.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TryRead<T>` | `json`, `read` (Func<string,T>), `kind`, `name` (string), `newer` (out bool) | T? | Returns the definition, or null after logging one warning when it is malformed (InvalidDataException, JsonException) or saved by a newer version (SchemaVersionException; `newer` is then true). |
+| `NewerNote` | `phantoms`, `units` (int) | string? | The note "N saved phantoms and M saved simulated units were made by a newer version of Olympus and can't be offered here. Update Olympus to use them."; null when both are 0. |
+| `Skipped<T>` | `kind`, `name` (string), `e` (Exception) | T? | Logs the warning and returns null. |
+
 ### SimulatedUnitRow.cs
 
 `ViewModels/Simulation/SimulatedUnitRow.cs` · 88 lines
@@ -5414,7 +5426,7 @@ One row of the Simulated Units tab: a built-in or saved unit with its definition
 
 ### SimulatedUnitsTabViewModel.cs
 
-`ViewModels/Simulation/SimulatedUnitsTabViewModel.cs` · 191 lines
+`ViewModels/Simulation/SimulatedUnitsTabViewModel.cs` · 165 lines
 
 The Simulated Units tab of the Simulation page (a child view model: dialogs through the page's DialogManager, New Study and toasts through delegates). Lists built-in units (latest of each key, default physics) then the user's saved units, each group's first row carrying a heading ("Built-in (N)", "Mine (N)"); shows a preview for the selection; New Simulated Unit, Edit (own) or Edit a Copy (built-in) open `EditSimulatedUnitViewModel`; Delete removes an own unit through `SimulatedUnitManager.Delete`. Loads via `Loading.Run("simulated units", ...)`.
 
@@ -5425,8 +5437,7 @@ The Simulated Units tab of the Simulation page (a child view model: dialogs thro
 | `Reload` ([RelayCommand], public) | - | void | `Loading.Run` of `ReadUnits` and `ApplyUnits`. |
 | `ReadUnits` | - | List<SimulatedUnitRow> | Built-in rows with default physics and a "Built-in" heading on the first, then saved units whose parameters JSON is readable (physics from `SimulatedUnitPhysics.FromJson`) with a "Mine" heading on the first. |
 | `Heading` | `group` (string), `count` (int) | string | "Group (count)". |
-| `Readable` | `saved` (SimulatedUnit) | SimulatedUnitDefinition? | Parses the saved definition; InvalidDataException, JsonException and SchemaVersionException are logged and the unit is not listed. |
-| `NotListed` | `name` (string), `e` (Exception) | SimulatedUnitDefinition? | Logs a warning and returns null. |
+| `Readable` | `saved` (SimulatedUnit) | SimulatedUnitDefinition? | Parses the saved definition through `SavedDefinitions.TryRead`; one that can't be read (malformed, or a newer schema version) is logged and not listed. |
 | `ApplyUnits` | `rows` (List<SimulatedUnitRow>) | void | Replaces the list, re-selects the previous unit (by saved id or built-in key) or else the first row, updates the summary. |
 | `Select` | `unitId` (int) | void | Selects the saved unit with that id (unchanged when absent). |
 | `NewUnit` ([RelayCommand]) | - | void | Opens the dialog for a new unit starting from the selected unit, else the generic 64-slice CT, else the first row; does nothing without a start. |
@@ -5585,7 +5596,7 @@ A row of the Studies list and the study browser. Declares `StudyRow` (Observable
 
 ### StudyScreenViewModel.Actions.cs
 
-`ViewModels/Simulation/StudyScreenViewModel.Actions.cs` · 265 lines
+`ViewModels/Simulation/StudyScreenViewModel.Actions.cs` · 266 lines
 
 Partial of `StudyScreenViewModel`: the study actions (⋯ menu: Open in DICOM Viewer, Rename, Duplicate, Delete), the autosaved notes and Export DICOM. Notes are saved through a `DraftAutosave<string>` polled by a 250 ms `DispatcherTimer`; every write goes through `SimulationManager` (SaveNotes, Rename, Duplicate, Delete) wrapped in `Try`.
 
@@ -5604,7 +5615,7 @@ Partial of `StudyScreenViewModel`: the study actions (⋯ menu: Open in DICOM Vi
 | `IsPresent` | - | bool | The study is not missing. |
 | `Duplicate` ([RelayCommand]) | - | void | Flushes notes and the set-up, `Try`s `SimulationManager.Duplicate`, and asks the page to open the copy. |
 | `Delete` ([RelayCommand]) | - | void | Refused with a toast while running or while any acquisition/reconstruction job exists; otherwise confirms with a dialog (immediate without one) and calls `DeleteNow`. |
-| `DeleteNow` | - | void | Cancels pending notes and set-up autosaves, `Try`s `SimulationManager.Delete`, and goes Back on success. |
+| `DeleteNow` | - | void | `Try`s `SimulationManager.Delete`; only when it succeeded are the pending notes and set-up autosaves cancelled (and the set-up timer stopped) and Back called; a refused or failed delete leaves typed text waiting to be saved. |
 | `CanExport` | - | bool | Files exist and no export runs. |
 | `ExportDicom` ([RelayCommand]) | - | Task | Starts `ExportDicomAsync` and stores it in `ExportTask`. |
 | `ExportDicomAsync` | - | Task | Asks for a destination folder, then (through `TryAsync`) copies the default reconstruction with progress into a new "study – reconstruction" folder via `ExportSimulationStudy.ExportAsync`; toasts the target; always clears `IsExporting`. |
