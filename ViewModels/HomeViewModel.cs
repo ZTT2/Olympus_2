@@ -293,7 +293,12 @@ public partial class HomeViewModel : PageViewModel
         SearchResults.Clear();
         if (!string.IsNullOrWhiteSpace(value))
         {
-            if (_searchIndex is null && !Loading.HasError) RefreshSearchIndex();
+            if (_searchIndex is null && !Loading.HasError)
+            {
+                RefreshSearchIndex();
+                // Built at once (inline loading): its apply step has already searched this text, so the hits are not added twice (A18-02).
+                if (_searchIndex is not null) return;
+            }
             // A failed index load leaves no index: the search finds nothing until the next focus or Retry
             // (typing does not re-run the failed build).
             if (_searchIndex is not null)
