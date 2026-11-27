@@ -2366,7 +2366,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [SuiteHomeView.axaml](#suitehomeviewaxaml) | 93 |
 | [SuiteHomeView.axaml.cs](#suitehomeviewaxamlcs) | 13 |
 | [SuiteListPane.axaml](#suitelistpaneaxaml) | 132 |
-| [SuiteListPane.axaml.cs](#suitelistpaneaxamlcs) | 63 |
+| [SuiteListPane.axaml.cs](#suitelistpaneaxamlcs) | 46 |
 | [SuitePreviewPane.axaml](#suitepreviewpaneaxaml) | 102 |
 | [SuitePreviewPane.axaml.cs](#suitepreviewpaneaxamlcs) | 13 |
 | [SuiteSeedBanner.axaml](#suiteseedbanneraxaml) | 18 |
@@ -2384,7 +2384,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [TryDraftView.axaml](#trydraftviewaxaml) | 74 |
 | [TryDraftView.axaml.cs](#trydraftviewaxamlcs) | 13 |
 | [VersionListPane.axaml](#versionlistpaneaxaml) | 135 |
-| [VersionListPane.axaml.cs](#versionlistpaneaxamlcs) | 33 |
+| [VersionListPane.axaml.cs](#versionlistpaneaxamlcs) | 16 |
 | [WalkthroughEditorPane.axaml](#walkthrougheditorpaneaxaml) | 16 |
 | [WalkthroughEditorPane.axaml.cs](#walkthrougheditorpaneaxamlcs) | 26 |
 | [WalkthroughOverviewPanel.axaml](#walkthroughoverviewpanelaxaml) | 202 |
@@ -2983,19 +2983,18 @@ The suite list (left panel of the Suites tab), bound to `SuiteListViewModel`. A 
 
 ### SuiteListPane.axaml.cs
 
-`Views/Designer/SuiteListPane.axaml.cs` · 63 lines
+`Views/Designer/SuiteListPane.axaml.cs` · 46 lines
 
-Code-behind of the suite list: opens a suite on double-click or Enter and supplies the file-open dialog.
+Code-behind of the suite list: opens a suite on double-click or Enter. It owns no file dialogs: the Test Suites page supplies them.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteListPane` (class) | - | - | the pane's `UserControl` |
-| `SuiteListPane()` | - | - | initialises; on each DataContext change that is a `SuiteListViewModel` sets its `PickOpenPath` to `PickAsync`; adds a bubbling key handler on `SuiteRows` (also for handled events) |
+| `SuiteListPane()` | - | - | initialises; adds a bubbling key handler on `SuiteRows` (also for handled events) |
 | `OpenSelected` (internal) | - | bool - true when a command ran | when the DataContext has a selected row and an `OpenCommand` that can execute, executes it |
 | `OnRowsDoubleTapped` | sender, `e` (`TappedEventArgs`) | void | ignores taps that are not on a `ListBoxItem`; otherwise `OpenSelected()` and marks handled when it ran |
 | `OnRowsKeyDown` | sender, `e` (`KeyEventArgs`) | void | Enter with no modifiers runs `OpenSelected()` and marks handled when it ran |
 | `OnCreateSuiteClick` | sender, `e` | void | hides the New Suite flyout after Create Suite ran |
-| `PickAsync` | - | Task of string? - local path | opens the storage provider's open-file picker titled "Import a test suite" (single file, filter `*.json`) and returns the chosen file's local path, or null when none or no storage provider |
 
 ### SuitePreviewPane.axaml
 
@@ -3206,15 +3205,14 @@ The Versions screen of a suite (and any `VersionListViewModel`), bound to `Versi
 
 ### VersionListPane.axaml.cs
 
-`Views/Designer/VersionListPane.axaml.cs` · 33 lines
+`Views/Designer/VersionListPane.axaml.cs` · 16 lines
 
-Code-behind that supplies the save-file dialog to the version list's view model.
+Code-behind of the version list pane. It has no logic and owns no file dialogs: the Test Suites page supplies the pickers (`SuiteListViewModel.PickSavePath`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `VersionListPane` (class) | - | - | the pane's `UserControl` |
-| `VersionListPane()` | - | - | initialises; on each DataContext change that is a `VersionListViewModel` sets its `PickSavePath` to `PickAsync` |
-| `PickAsync` | `suggested` (string) - suggested file name | Task of string? - local path | opens the save-file picker titled `ExportDialogTitle` (or "Export a version"), default extension json, no file-type list; returns the local path or null when cancelled or no storage provider |
+| `VersionListPane()` | - | - | initialises |
 
 ### WalkthroughEditorPane.axaml
 

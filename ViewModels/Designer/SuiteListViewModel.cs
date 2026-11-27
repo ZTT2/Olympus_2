@@ -261,9 +261,6 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>The pane's title: "Suite Versions".</summary>
     public override string VersionsTitle => "Suite Versions";
 
-    /// <summary>The title of the export file dialog.</summary>
-    public override string ExportDialogTitle => "Export a suite version";
-
     /// <summary>The title of the toasts shown when an action fails.</summary>
     protected override string ActionTitle => "Test Suites";
 

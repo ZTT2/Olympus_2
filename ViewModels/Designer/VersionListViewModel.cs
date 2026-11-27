@@ -99,9 +99,6 @@ public abstract partial class VersionListViewModel : ViewModelBase
     /// <summary>The pane's title: "Suite Versions" on the Test Suites page.</summary>
     public abstract string VersionsTitle { get; }
 
-    /// <summary>The title of the export file dialog.</summary>
-    public abstract string ExportDialogTitle { get; }
-
     /// <summary>The title of the toasts shown when an action fails ("Test Suites").</summary>
     protected abstract string ActionTitle { get; }
 

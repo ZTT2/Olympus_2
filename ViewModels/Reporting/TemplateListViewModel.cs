@@ -184,9 +184,6 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>The pane's title: "Template Versions".</summary>
     public override string VersionsTitle => "Template Versions";
 
-    /// <summary>The title of the export file dialog.</summary>
-    public override string ExportDialogTitle => "Export a template version";
-
     /// <summary>The title of the toasts shown when an action fails.</summary>
     protected override string ActionTitle => "Report Templates";
 

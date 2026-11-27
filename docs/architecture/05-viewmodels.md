@@ -4330,7 +4330,7 @@ The suite list and suite version list of the Test Suites page's Suites tab. It d
 | `CreateSuite` | - | void ([RelayCommand]) | Does nothing without a chosen modality. Name defaults to "{modality} annual survey". Calls `SuiteManager.CreateSuite(modality, name, null)` inside `Try` (administrator check inside the manager); on success clears the name, reloads, selects the new suite and sets `Message` |
 | `IsNoSuitesVisible` / `IsNoMatchVisible` | - | bool | Empty-state flags: no suites at all; suites exist but the filter hides all |
 | `SelectedVersion` / `CompareWith` / `Diff` | get/set | typed row / `SuiteDiffViewModel?` | Typed mirrors of the base `SelectedRow`, `CompareWithRow`, `DiffContent` |
-| `VersionsTitle`, `ExportDialogTitle`, `ActionTitle` | - | string | "Suite Versions", "Export a suite version", "Test Suites" |
+| `VersionsTitle`, `ActionTitle` | - | string | "Suite Versions", "Test Suites" |
 | `HasSuite` / `HasOwner` | - | bool | True when a suite is selected |
 | `Reload` | - | void (override) | Remembers selected suite and version ids; rebuilds `Suites`, builds a `SuiteListRow` per suite (two queries: latest published, draft), rebuilds filters, the New Suite modality choices (modalities without a suite; selects the first), raises `CanCreateSuite`, `SummaryText`, applies the filter, reselects the old suite (else the first), reloads versions and reselects the old version (else the first) |
 | `OnSelectedSuiteChanged` | `value` (TestSuite?) | void | Loads the versions, selects the first, clears `CompareWith`, syncs the selected row |
@@ -4660,7 +4660,7 @@ Abstract base of the version pane shared by the Test Suites page and the Report 
 | `Rows` | - | ObservableCollection<IVersionRow> | Versions, filled by the derived class |
 | `SelectedRow`, `CompareWithRow`, `DiffContent` (get/set) | value | - | Setters use `SetProperty`, raise the Can... flags (or `HasDiff`) and call the derived hook |
 | State | - | - | Observable `Message`, `SubjectName`, `BackCommand`; delegates `PickSavePath`, `PickOpenPath`, `Confirm` |
-| Abstract/virtual members | - | - | `VersionsTitle`, `ExportDialogTitle`, `ActionTitle`, `HasOwner`, `Reload`, `OwnerHasDraft`, `CreateDraftFrom(row, replaceExisting)`, `DeleteDraftVersion`, `RetireVersion`, `BuildExport`, `BuildDiff`; virtual `ReplaceDraftQuestion`, `RetireQuestion`, `OnSelectedRowReplaced`, `OnCompareWithRowReplaced`, `OnDiffContentReplaced`, `CanExport` |
+| Abstract/virtual members | - | - | `VersionsTitle`, `ActionTitle`, `HasOwner`, `Reload`, `OwnerHasDraft`, `CreateDraftFrom(row, replaceExisting)`, `DeleteDraftVersion`, `RetireVersion`, `BuildExport`, `BuildDiff`; virtual `ReplaceDraftQuestion`, `RetireQuestion`, `OnSelectedRowReplaced`, `OnCompareWithRowReplaced`, `OnDiffContentReplaced`, `CanExport` |
 | `CanDeleteDraft`, `CanRetire`, `CanNewDraftFrom`, `CanCompare`, `HasDiff` | - | bool | Flags from the selected state |
 | `RaiseFlags` | - | void | Raises the five Can... notifications |
 | `AskAsync` | `text`, `confirmLabel` | Task<bool> | Asks `Confirm`; false if unset or declined |
@@ -5016,7 +5016,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | `TemplateDiffViewModel` | `leftTitle`, `left`, `rightTitle`, `right` | - | Compares two layouts with `TemplateDiff.Compare` and exposes `Title` ("a to b"), `Result`, `Summary`, `Lines` (page/style settings, added, removed, moved, changed blocks), `IsEmpty`. |
 | `TemplateDiffViewModel.ToString` | - | `string` | Title, summary and each line as plain text. |
 | `TemplateListViewModel` ctor | - | - | Wires count/empty-state notifications to the two collections and calls `Reload`. |
-| Display | - | `string` / `bool` | `TemplatesCountText`, `HasTemplates`, `VersionsCountText`, `HasVersions`, `NoVersionsText`, `HasTemplate`, `VersionsTitle`, `ExportDialogTitle`, `ActionTitle`, `HasOwner`. |
+| Display | - | `string` / `bool` | `TemplatesCountText`, `HasTemplates`, `VersionsCountText`, `HasVersions`, `NoVersionsText`, `HasTemplate`, `VersionsTitle`, `ActionTitle`, `HasOwner`. |
 | State | - | - | `Templates`, `Versions`, `Scopes` ("Any" + modalities), `SelectedTemplate`, `NewName`, `NewScope`, and typed views `SelectedVersion`, `CompareWith`, `Diff` over the base class properties. |
 | `Reload` | - | void | Re-reads templates and versions keeping selected template, version and compare target; during the reload change notices are suppressed and one SelectedVersion notice is raised at the end if the selected version changed. |
 | `OnSelectedTemplateChanged` | `value` | void | Loads that template's versions and selects the first (unless reloading). |
