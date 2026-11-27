@@ -413,7 +413,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
 
     private void Recalculate()
     {
-        Calculation = DoseWorksheet.Calculate(ExamType, Method, CurrentInputs());
+        Calculation = DoseWorksheet.Calculate(ExamType, Method, CurrentInputs(), typed: true);
         Steps = Calculation.Steps;
         ResultLines = Calculation.Results.Where(r => r.Value is not null).Select(r => $"{r.Key}: {DoseWorksheet.F(r.Value!.Value)}").ToList();
         Problem = Calculation.Problem;

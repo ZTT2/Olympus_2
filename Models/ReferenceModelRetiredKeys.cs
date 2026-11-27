@@ -88,7 +88,9 @@ public static partial class ReferenceModelSchema
         if (model["kapMeter"]?.Trim().ToLowerInvariant() is "yes" or "no" && fields.TryGetValue("kapMeter", out var kap) && kap.Kind == ReferenceFieldKind.Choice)
             values["kapMeter"] = IsYes(model["kapMeter"]) ? "Built-in chamber" : "None";
         if (model["inherentFiltration"] is { } inherent) Set("totalFiltration", inherent, "inherentFiltration");
-        if (NumbersOf(model["focalSpots"]?.Replace('/', ';')) is { Count: >= 1 } spots && fields.ContainsKey("focalSpotSmall"))
+        // "0,6 / 1,2" would read as small 0 and large 6: text with a decimal comma is left as it is (WP-07).
+        if (!NumberText.IsAmbiguousFocalSpots(model["focalSpots"]) &&
+            NumbersOf(model["focalSpots"]?.Replace('/', ';')) is { Count: >= 1 } spots && fields.ContainsKey("focalSpotSmall"))
         {
             Set("focalSpotSmall", Format(spots.Min()));
             Set("focalSpotLarge", Format(spots.Max()), "focalSpots");
@@ -114,11 +116,13 @@ public static partial class ReferenceModelSchema
             fields["scintillator"].Options.Contains(crystal.Trim()))
             Set("scintillator", crystal, "crystal");
 
-        // Lists typed before the list kind ("70 / 80 / 100", "W/Rh, W/Ag") become ";"-separated.
+        // Lists typed before the list kind ("70 / 80 / 100", "W/Rh, W/Ag") become ";"-separated. A number list that may
+        // hold a decimal comma ("7,5", "70 / 7,5", "0,6 / 1,2") is left as it is: it may be one number (WP-07).
         foreach (var field in fields.Values.Where(f => f.Kind == ReferenceFieldKind.List))
         {
             var text = model[field.Key];
             if (text is null || text.Contains(';')) continue;
+            if (field.NumericItems && NumberText.IsAmbiguousStoredList(text)) continue;
             var items = field.NumericItems ? text.Split(new[] { '/', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 : text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (items.Length > 1) values[field.Key] = JoinList(items)!;

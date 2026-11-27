@@ -83,9 +83,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QualityControlGridView.axaml.cs](#qualitycontrolgridviewaxamlcs) | 12 |
 | [QualityControlView.axaml](#qualitycontrolviewaxaml) | 155 |
 | [QualityControlView.axaml.cs](#qualitycontrolviewaxamlcs) | 103 |
-| [ReferenceComponentEditorView.axaml](#referencecomponenteditorviewaxaml) | 166 |
+| [ReferenceComponentEditorView.axaml](#referencecomponenteditorviewaxaml) | 170 |
 | [ReferenceComponentEditorView.axaml.cs](#referencecomponenteditorviewaxamlcs) | 11 |
-| [ReferenceModelEditorView.axaml](#referencemodeleditorviewaxaml) | 190 |
+| [ReferenceModelEditorView.axaml](#referencemodeleditorviewaxaml) | 194 |
 | [ReferenceModelEditorView.axaml.cs](#referencemodeleditorviewaxamlcs) | 11 |
 | [ReleaseNotesView.axaml](#releasenotesviewaxaml) | 44 |
 | [ReleaseNotesView.axaml.cs](#releasenotesviewaxamlcs) | 13 |
@@ -1092,9 +1092,9 @@ Code-behind for the QC page: switches the layout with the unit picker, and takes
 
 ### ReferenceComponentEditorView.axaml
 
-`Views/ReferenceComponentEditorView.axaml` · 166 lines
+`Views/ReferenceComponentEditorView.axaml` · 170 lines
 
-Dialog to add or edit a reference component (x:DataType `ReferenceComponentEditorViewModel`). Resources define `FieldTemplate` (renders one `ReferenceFieldEditor` as text, choice, link-one, choice-list chips, or free-list/multi-link chips, using `RemoveItemCommand`, `AddItemCommand` and `LinkOptions`) and `FieldSectionTemplate` (a section heading over its fields). The card has a `DialogHeader`, a scrolling body (Make and Model with error text, the `Sections`, a "More details" expander over `MoreSections`, and Notes) and a `DialogFooter` with Save.
+Dialog to add or edit a reference component (x:DataType `ReferenceComponentEditorViewModel`). Resources define `FieldTemplate` (renders one `ReferenceFieldEditor` as text, choice, link-one, choice-list chips, or free-list/multi-link chips (a chip to check, `ListItemChip.IsCheck`, shows a warning triangle and its `CheckText` in place of the text; WP-07), using `RemoveItemCommand`, `AddItemCommand` and `LinkOptions`) and `FieldSectionTemplate` (a section heading over its fields). The card has a `DialogHeader`, a scrolling body (Make and Model with error text, the `Sections`, a "More details" expander over `MoreSections`, and Notes) and a `DialogFooter` with Save.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -1120,7 +1120,7 @@ Code-behind; only `InitializeComponent`.
 
 ### ReferenceModelEditorView.axaml
 
-`Views/ReferenceModelEditorView.axaml` · 190 lines
+`Views/ReferenceModelEditorView.axaml` · 194 lines
 
 Dialog to add or edit a reference model (x:DataType `ReferenceModelEditorViewModel`). It has the same `FieldTemplate` and `FieldSectionTemplate` resources as the component editor. The body is a `TabControl` bound to `SelectedTabIndex` with three tabs; the footer has Save.
 

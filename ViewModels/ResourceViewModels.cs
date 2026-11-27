@@ -391,10 +391,23 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         return sections;
     }
 
-    /// <summary>A stored value as shown: link Uids become the linked record's name.</summary>
+    /// <summary>
+    /// A stored value as shown: link Uids become the linked record's name; numbers get this computer's decimal mark
+    /// (on a computer that writes 7,5, a number list is shown "7,5; 8"); a number list "7,5" that may be one number is
+    /// marked to check (WP-07).
+    /// </summary>
     private static string? DisplayValue(ReferenceField field, string? value)
     {
-        if (field.Kind != ReferenceFieldKind.Link || string.IsNullOrWhiteSpace(value)) return value;
+        if (string.IsNullOrWhiteSpace(value)) return value;
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        if (field.Kind == ReferenceFieldKind.Number) return NumberText.ForDisplay(value.Trim(), culture);
+        if (field.Kind == ReferenceFieldKind.List && field.NumericItems)
+        {
+            if (NumberText.IsAmbiguousList(value)) return $"{value.Trim()} (check: may be one number)";
+            return culture.NumberFormat.NumberDecimalSeparator == "." ? value
+                : ReferenceModelSchema.JoinList(ReferenceModelSchema.SplitList(value, numeric: true).Select(i => NumberText.ForDisplay(i, culture)));
+        }
+        if (field.Kind != ReferenceFieldKind.Link) return value;
         var names = ReferenceModelSchema.SplitList(value).Select(uid => field.LinkTarget == ReferenceLinkTarget.Hybrid
             ? ReferenceDataManager.GetReferenceModelByUid(uid)?.DisplayName ?? uid
             : ReferenceComponentLinks.NameOf(field.LinkTarget, uid) ?? uid);

@@ -68,45 +68,14 @@ public static class PageClipboard
     }
 
     public static ParsedPageNumber ParseNumber(string text, CultureInfo culture) => ParseNumber(text,culture,null);
+    /// <summary>A pasted cell as a number: the unit and a "%" are dropped, then <see cref="NumberText.ParseTyped"/> reads it.</summary>
     public static ParsedPageNumber ParseNumber(string text, CultureInfo culture, string? unit)
     {
         var s = text.Trim();
         if (!string.IsNullOrEmpty(unit) && s.EndsWith(unit,StringComparison.OrdinalIgnoreCase)) s = s[..^unit.Length].TrimEnd();
         if (s.EndsWith('%')) s = s[..^1].TrimEnd();
-        var match = Regex.Match(s,@"^(?<sign>[+-]?)(?<mantissa>(?:[0-9]+(?:[.,][0-9]+)*|[.,][0-9]+))(?<exp>[eE][+-]?[0-9]+)?$");
-        if (!match.Success) return new(null,false);
-        var m = match.Groups["mantissa"].Value; var ambiguous = false;
-        var commas = m.Count(c => c == ','); var points = m.Count(c => c == '.');
-        if (commas > 0 && points > 0)
-        {
-            var last = Math.Max(m.LastIndexOf(','),m.LastIndexOf('.')); var dec = m[last]; var group = dec == ',' ? '.' : ',';
-            var whole = m[..last]; var fraction = m[(last+1)..];
-            if (whole.Contains(dec) || fraction.Any(c => !char.IsAsciiDigit(c)) || !Grouped(whole,group)) return new(null,false);
-            m = whole.Replace(group.ToString(),"") + "." + fraction;
-        }
-        else if (commas+points > 0)
-        {
-            var sep = commas > 0 ? ',' : '.'; var pieces = m.Split(sep);
-            if (pieces.Length > 2)
-            {
-                if (!Grouped(m,sep)) return new(null,false);
-                m = string.Concat(pieces);
-            }
-            else
-            {
-                var zeros = pieces[0].Length == 0 || pieces[0].All(c => c == '0');
-                ambiguous = pieces[1].Length == 3 && !zeros;
-                var decimalSeparator = !ambiguous || culture.NumberFormat.NumberDecimalSeparator == sep.ToString();
-                m = decimalSeparator ? (pieces[0].Length == 0 ? "0" : pieces[0]) + "." + pieces[1] : string.Concat(pieces);
-            }
-        }
-        var number = match.Groups["sign"].Value + m + match.Groups["exp"].Value;
-        return double.TryParse(number,NumberStyles.Float,CultureInfo.InvariantCulture,out var value) && double.IsFinite(value) ? new(value,ambiguous) : new(null,false);
-    }
-    private static bool Grouped(string text, char separator)
-    {
-        var groups = text.Split(separator);
-        return groups[0].Length > 0 && groups.All(g => g.All(char.IsAsciiDigit)) && groups.Skip(1).All(g => g.Length == 3);
+        var typed = NumberText.ParseTyped(s,culture);
+        return typed.Value is { } value ? new(value,typed.Ambiguous) : new(null,false);
     }
     private static PageEntries Copy(PageEntries? source)
     {

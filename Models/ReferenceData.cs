@@ -186,13 +186,19 @@ public static partial class ReferenceModelSchema
         if (string.IsNullOrWhiteSpace(value)) return null;
         switch (field.Kind)
         {
-            case ReferenceFieldKind.Number when !TryParseNumber(value, out _):
+            // Validation keeps the reader before WP-07 (NumberText.TryParseToday): a stored "7,5" on an English computer is
+            // still refused rather than accepted while formulas give it no value; a typed value is stored with a point.
+            case ReferenceFieldKind.Number when !NumberText.TryParseToday(value, out _):
                 return $"{field.Label} must be a number.";
             case ReferenceFieldKind.Choice or ReferenceFieldKind.YesNo when !field.Options.Contains(value.Trim()):
                 return $"{field.Label} must be one of: {string.Join(", ", field.Options)}.";
+            // A stored number list that may hold a decimal comma is kept byte-identical and shown to check (WP-07): it
+            // does not stop the rest of the model being saved.
+            case ReferenceFieldKind.List when field.NumericItems && NumberText.IsAmbiguousStoredList(value):
+                return null;
             case ReferenceFieldKind.List:
                 var items = SplitList(value, field.NumericItems);
-                if (field.NumericItems && items.FirstOrDefault(i => !TryParseNumber(i, out _)) is { } bad)
+                if (field.NumericItems && items.FirstOrDefault(i => !NumberText.TryParseToday(i, out _)) is { } bad)
                     return $"{field.Label}: \"{bad}\" is not a number.";
                 if (field.Choices is { Count: > 0 } && items.FirstOrDefault(i => !field.Choices.Contains(i)) is { } unknown)
                     return $"{field.Label}: \"{unknown}\" is not one of: {string.Join(", ", field.Choices)}.";
@@ -221,9 +227,12 @@ public static partial class ReferenceModelSchema
     public static IReadOnlyList<double> NumbersOf(string? value) =>
         SplitList(value, numeric: true).Select(i => TryParseNumber(i, out var n) ? n : double.NaN).Where(double.IsFinite).ToArray();
 
-    public static bool TryParseNumber(string? text, out double value) =>
-        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
-        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    /// <summary>
+    /// A stored reference value as a number (<see cref="NumberText.TryParseStored"/>): today's reader, and a decimal
+    /// comma ("7,5") that reads as nothing on an English computer. Values typed in the editors are stored with a point.
+    /// Used by <see cref="NumbersOf"/> and <c>CtProtocols.Evaluate</c>; <see cref="Validate"/> keeps today's reader.
+    /// </summary>
+    public static bool TryParseNumber(string? text, out double value) => NumberText.TryParseStored(text, out value);
 
     /// <summary>The list a model of the group and unit type uses (before the applies-to filter).</summary>
     private static IReadOnlyList<ReferenceField> ListFor(string? group, string? unitType)
