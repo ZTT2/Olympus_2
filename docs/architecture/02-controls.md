@@ -35,7 +35,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DispatcherDraftTimer.cs](#dispatcherdrafttimercs) | 31 |
 | [DragThreshold.cs](#dragthresholdcs) | 20 |
 | [FloorplanCanvas.cs](#floorplancanvascs) | 568 |
-| [FloorplanCanvas.Input.cs](#floorplancanvasinputcs) | 590 |
+| [FloorplanCanvas.Input.cs](#floorplancanvasinputcs) | 599 |
 | [FloorplanItemRenderer.cs](#floorplanitemrenderercs) | 459 |
 | [FloorplanMarkers.cs](#floorplanmarkerscs) | 132 |
 | [FloorplanPalette.cs](#floorplanpalettecs) | 127 |
@@ -497,7 +497,7 @@ The core of `FloorplanCanvas : Control` (partial): declares `FloorplanTool` (enu
 
 ### FloorplanCanvas.Input.cs
 
-`Controls/FloorplanCanvas.Input.cs` · 590 lines
+`Controls/FloorplanCanvas.Input.cs` · 599 lines
 
 Partial class `FloorplanCanvas`: all pointer and keyboard handling of the 2D CAD surface for shielding floorplans. Left button acts by `Tool` (draw wall/door/window, zone, source, set-scale, insert symbol, select/move/resize/rotate); middle/right button and the Pan tool pan; a read-only canvas picks markers/walls instead of editing. It edits the `FloorplanModel` directly (adds/removes walls, zones, sources, items) and tracks the active drag in `_drag` plus the original coordinates `_o1.._o4`. Pointer capture is taken for every drag via `BeginDrag`.
 
@@ -508,8 +508,9 @@ Partial class `FloorplanCanvas`: all pointer and keyboard handling of the 2D CAD
 | `FloorplanCanvas.BeginSelectDrag` | `screen` (Point); `e` | void | In priority: rotate/resize handles of the selected item; the selected wall's label-rotate handle, wall end handles; the selected zone's corners; dragging any wall's label (topmost first); else hit-tests (source, item, wall, zone) and starts the matching move; empty space pans. |
 | `FloorplanCanvas.BeginDrag` | `mode` (DragMode); `e` | void | Sets the mode, remembers the pan offset, captures the pointer and marks the event handled. |
 | `FloorplanCanvas.OnPointerMoved` | `e` | void | Updates hover (snapped world point), cursor text (metres and px/m, 3 decimals when zoomed in) and applies the active drag: pan; new wall / wall ends (Shift locks orthogonal); wall/zone/item move by snapped delta; zone corner resize keeping the visual corner; item resize in the item's rotated frame (min 0.05 m, aspect rules) and rotate (15 degree steps, 1 with Shift); label move/rotate; source move (moves a linked symbol too). Then refreshes cursor and redraws. |
-| `FloorplanCanvas.OnPointerReleased` | `e` | void | A NewWall shorter than 0.05 m or a NewZone smaller than 0.05 m is removed (a click is not a drawing); ends the drag. |
-| `FloorplanCanvas.OnPointerCaptureLost` | `e` | void | Resets the drag mode and dragged wall/zone/item (does not remove a just-created stub). |
+| `FloorplanCanvas.OnPointerReleased` | `e` | void | Discards a click-sized new shape (`DiscardStubShape`), then ends the drag. |
+| `FloorplanCanvas.OnPointerCaptureLost` | `e` | void | Discards a click-sized new shape (`DiscardStubShape`), then resets the drag mode and dragged wall/zone/item. A move keeps its partial result. |
+| `FloorplanCanvas.DiscardStubShape` | - | void | A NewWall shorter than 0.05 m or a NewZone with a side under 0.05 m is removed from the model and the selection cleared (a click is not a drawing). Shared by release and capture-lost. |
 | `FloorplanCanvas.EndDrag` | `pointer` (IPointer) | void | Resets drag state, releases capture, redraws. |
 | `FloorplanCanvas.OnPointerExited` | `e` | void | Clears the hover crosshair. |
 | `_lastWheel` | - | PointerWheelEventArgs? | Dedupes tunnel/bubble delivery of one wheel event. |

@@ -450,6 +450,26 @@ public partial class FloorplanCanvas
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        DiscardStubShape();
+        EndDrag(e.Pointer);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        // Capture can be lost before the release (window deactivated, Alt+Tab, a popup opening):
+        // a click-sized wall or zone must not stay in the design. Moves keep the partial result,
+        // which is a whole shape.
+        DiscardStubShape();
+        _drag = DragMode.None;
+        _dragWall = null;
+        _dragZone = null;
+        _dragItem = null;
+    }
+
+    /// <summary>Removes the wall or zone a new-shape drag added on press when it is still click-sized.</summary>
+    private void DiscardStubShape()
+    {
         if (_drag == DragMode.NewWall && _dragWall is { } w && w.Length < 0.05)
         {
             Model?.Walls.Remove(w); // a click without a drag does not create a wall
@@ -461,17 +481,6 @@ public partial class FloorplanCanvas
             Model?.Zones.Remove(z);
             SelectedItem = null;
         }
-
-        EndDrag(e.Pointer);
-    }
-
-    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
-    {
-        base.OnPointerCaptureLost(e);
-        _drag = DragMode.None;
-        _dragWall = null;
-        _dragZone = null;
-        _dragItem = null;
     }
 
     private void EndDrag(IPointer pointer)

@@ -1505,6 +1505,7 @@ Lifecycle of walkthrough pictures and previews (`WalkthroughEditorViewModel`, `T
 | File | Lines |
 |---|---|
 | [BarrierJoinAndGridTests.cs](#barrierjoinandgridtestscs) | 426 |
+| [FloorplanCaptureLostTests.cs](#floorplancapturelosttestscs) | 86 |
 | [FloorplanModelTests.cs](#floorplanmodeltestscs) | 315 |
 | [FloorplanSourcesTests.cs](#floorplansourcestestscs) | 152 |
 | [PdfImportAndScaleTests.cs](#pdfimportandscaletestscs) | 215 |
@@ -1545,6 +1546,21 @@ Four classes on floorplan walls: `WallKindTests` (kind normalisation/names/seria
 | `Fit_after_zooming_restores_a_sensible_scale` | fit on 14x10 and 42x2 plans | scale = min(width/14,height/10) and min(width/42,height/2) |
 | `Grid_size_presets_set_the_snap_size_and_turn_snapping_on` | preset | Floorplan.GridSize 0.05; SnapToGrid |
 | `Door_and_window_tools` | choose door tool | IsDoorTool; hint contains "door"; window similarly |
+
+### FloorplanCaptureLostTests.cs
+
+`Tests/Olympus_2.Tests/Floorplan/FloorplanCaptureLostTests.cs` · 86 lines
+
+`FloorplanCaptureLostTests`: headless pointer presses on a `FloorplanCanvas` with a raised `PointerCaptureLost` event (A02-17).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Show`, `LoseCapture` | canvas in a window with a tool; raises capture-lost | n/a |
+| `Capture_lost_right_after_pressing_a_barrier_tool_leaves_no_barrier` (Theory) | press with Wall, Door, Window tool, no move | model has no walls; selection null |
+| `Capture_lost_after_a_tiny_wall_drag_leaves_no_barrier` | press and 1 px move | no walls |
+| `Capture_lost_right_after_pressing_the_zone_tool_leaves_no_zone` | press with Zone tool | no zones; selection null |
+| `Capture_lost_after_a_real_wall_drag_keeps_the_wall` | press and 200 px move | one wall of length >= 0.05 |
+| `Capture_lost_during_a_move_keeps_the_barrier_where_it_was_dragged` | draw wall, Select tool, drag it, lose capture | one wall, same length, moved |
 
 ### FloorplanModelTests.cs
 
