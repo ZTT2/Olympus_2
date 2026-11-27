@@ -147,7 +147,8 @@ Vertical slices across the layers. Each module's manager owns its tables.
 
 * **Dependency injection is used only for page view models** (`App.axaml.cs`): `MainViewModel`,
   `HomeViewModel`, `ResourceViewModel` and `DialogManager` are singletons; every other page view model
-  is transient (rebuilt on each navigation). A `Func<ApplicationPageNames, PageViewModel>` wrapped by
+  is transient (rebuilt on each navigation). The six `IDisposable` pages are created with `new` in the page
+  factory, not resolved, so the container does not keep them; the shell disposes each when it leaves it. A `Func<ApplicationPageNames, PageViewModel>` wrapped by
   `PageFactory` creates pages.
 * **Everything else is static or created with `new`.** Managers and services are static, stateless
   classes (`EquipmentManager`, `UserManager`, `TestManager`, `InstrumentManager`, `AuditTrail`,

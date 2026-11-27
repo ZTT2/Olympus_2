@@ -60,7 +60,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [FollowUpViewModels.Images.cs](#followupviewmodelsimagescs) | 101 |
 | [GridColumns.cs](#gridcolumnscs) | 84 |
 | [GroupedRows.cs](#groupedrowscs) | 130 |
-| [HomeViewModel.cs](#homeviewmodelcs) | 356 |
+| [HomeViewModel.cs](#homeviewmodelcs) | 377 |
 | [ImageSeriesDetailsViewModel.cs](#imageseriesdetailsviewmodelcs) | 72 |
 | [ImageSeriesPicker.cs](#imageseriespickercs) | 104 |
 | [InputPageViewModel.cs](#inputpageviewmodelcs) | 266 |
@@ -1061,28 +1061,30 @@ Data structure and helpers behind every grouped list: `GroupRow<T>` is either a 
 
 ### HomeViewModel.cs
 
-`ViewModels/HomeViewModel.cs` · 356 lines
+`ViewModels/HomeViewModel.cs` · 377 lines
 
-The shell's page host. Holds `CurrentView` (a transient page view model made by `PageFactory`), the title, the sidebar route, the simulation jobs indicator, the test-suite seed banner and the global Ctrl+K search state. Every `GoTo*` command checks access (`CanOpenPhysicistApplications` for physicist pages, `CanOpenAdmin` for admin pages) and then calls `Open`, which first asks the current page whether it may be left (`IPageLeaveGuard`). Disposes the old page when it is an `IDisposable`.
+The shell's page host. Holds `CurrentView` (a transient page view model made by `PageFactory`), the title, the sidebar route, the simulation jobs indicator, the test-suite seed banner and the global Ctrl+K search state. Every `GoTo*` command checks access (`CanOpenPhysicistApplications` for physicist pages, `CanOpenAdmin` for admin pages) and then calls `Open`, which first asks the current page whether it may be left (`IPageLeaveGuard`) and, after the page is shown, runs the shell's wiring for it (an `opened` callback). A change the guard defers re-runs the same `Open`, wiring included (A18-01). Disposes the old page, once, when it is an `IDisposable`; every visit gets a new page.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `HomeViewModel(PageFactory)` | `pageFactory` | - | Creates the `JobsIndicatorViewModel` (excludes the study currently on screen), registers `SimulationNavigator.OpenHandler`, shows the start page. |
 | State properties | - | - | `CurrentView`, `ViewTitleName`, `CurrentPageName` (-> CurrentRoute), `SearchText`, `SelectedHit`, `IsSearchOpen`; `SeedBanner`, `Jobs`, `SearchResults`, `HasNoSearchResults` read-only. |
-| `HomeViewModel.OpenSimulationStudy` | `studyUid` (string) | void | Needs physicist access; looks the study up (`SimulationManager.GetByUid`), warns "not found" via `UserNotices` if missing; switches to the Simulation page if not already there and calls `page.Open(study.Id)`. |
+| `HomeViewModel.OpenSimulationStudy` | `studyUid` (string) | void | Needs physicist access; looks the study up (`SimulationManager.GetByUid`), warns "not found" via `UserNotices` if missing; on the Simulation page calls `page.Open(study.Id)`; on another page opens the Simulation page through `OpenSimulation` with `page.Open(study.Id)` as its wiring, so the study also opens when the leave guard defers the change. |
 | `HomeViewModel.CurrentRoute` | - | string | Page name as string for the sidebar highlight. |
 | `HomeViewModel.MayLeaveCurrentPage` | `retry` (Action) | bool | True when no guard or `_leaveConfirmed`; otherwise `guard.TryLeave` with a wrapper that sets `_leaveConfirmed` while running `retry`. |
-| `HomeViewModel.Open` (private) | `page` (ApplicationPageNames), `title` | void | Leave-guard check (retry = `Open(page,title)`), sets the title, creates the page via `PageFactory` timed by `LogService.Time`, sets `CurrentPageName`. |
+| `HomeViewModel.Open` (private) | `page` (ApplicationPageNames), `title`, `opened` (Action<PageViewModel>?, default null) - the shell's wiring for the new page | void | Leave-guard check (retry = `Open(page, title, opened)`, so a deferred change runs the same wiring), sets the title, creates the page via `PageFactory` timed by `LogService.Time`, sets `CurrentPageName`, then runs `opened` on `CurrentView`. |
+| `HomeViewModel.Open<TPage>` (private) | `page`, `title`, `opened` (Action<TPage>) | void | `Open` with wiring for the page's own type; a page of another type (a test factory's plain page) is shown without it. |
 | `HomeViewModel.CanOpenPhysicistApplications` | - | static bool | `GlobalConfig.currentUser?.CanUsePhysicistApplications`. |
 | `HomeViewModel.ShowStartPage` | - | void | With `_leaveConfirmed` set: Dashboard for physicists/admins, Client Report Viewer for clients, Settings when nobody is signed in. |
 | `GoToClientReportViewer` (command) | - | void | Requires a signed-in user; opens the Client Report Viewer. |
-| `GoToDashboard` (command) | - | void | Physicist access; opens Dashboard and wires `dashboard.OpenBoards = GoToBoards`. |
-| `GoToBoards` (command) | - | void | Physicist access; opens Boards and wires `boards.OpenUnit` to open the unit on the Equipment Manager (`Reveal(siteId, unitId)`). |
+| `GoToDashboard` (command) | - | void | Physicist access; opens Dashboard with `dashboard.OpenBoards = GoToBoards` as its wiring. |
+| `GoToBoards` (command) | - | void | Physicist access; opens Boards with `boards.OpenUnit` as its wiring: `OpenEquipmentManager` with `Reveal(siteId, unitId)`. |
+| `HomeViewModel.OpenEquipmentManager`, `OpenSimulation` (private) | `opened` (Action<EquipmentManagerViewModel> / Action<SimulationViewModel>) | void | Physicist access, then `Open` with `opened` as the wiring; `GoToEquipmentManager` and `GoToSimulation` call them with no wiring. |
 | `GoToEquipmentManager`, `GoToShielding`, `GoToTestEquipment`, `GoToQualityControl`, `GoToDosimetry`, `GoToDicomViewer`, `GoToSimulation`, `GoToFollowUps`, `GoToResources` (commands) | - | void | Each requires physicist access, then `Open(page, title)`. |
 | `GoToAdmin`, `GoToTestSuites`, `GoToReportTemplates` (commands) | - | void | Each requires `CanOpenAdmin` (access level 0), then opens the page. |
 | `GoToSettings` (command) | - | void | Opens Settings with no access check. |
 | `CanOpenAdmin` | - | static bool | `currentUser.IsAdministrator`. |
-| `HomeViewModel.OnCurrentViewChanged` | `oldValue`, `newValue` (PageViewModel) | void | Unsubscribes from the old Simulation page's PropertyChanged, disposes the old page if `IDisposable` and different, subscribes to the new Simulation page, refreshes the jobs indicator. |
+| `HomeViewModel.OnCurrentViewChanged` | `oldValue`, `newValue` (PageViewModel) | void | Unsubscribes from the old Simulation page's PropertyChanged, disposes the old page if `IDisposable` and different (the only owner: the app creates disposable pages outside the container; a page kept by the leave guard's Stay is never left, so never disposed), subscribes to the new Simulation page, refreshes the jobs indicator. |
 | `HomeViewModel.OnSimulationPageChanged` | `sender`, `e` | void | Refreshes the jobs indicator when the page's `OpenStudy` changes. |
 | `HomeViewModel.RefreshSearchIndex` | - | void | `Loading.Run("the search index", GlobalSearch.BuildIndex, ...)`; drops the result if `ResetSearch` ran meanwhile, otherwise stores it and re-runs the search for the current text. |
 | `HomeViewModel.ResetSearch` | - | void | Bumps the generation, drops the index, closes the search, clears results and selection (on sign-in / sign-out). |

@@ -143,7 +143,7 @@ flowchart TB
 
 `Program.Main` → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
 
-1. Builds the DI container. `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation).
+1. Builds the DI container (`App.BuildServices`). `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation); the six `IDisposable` pages (Admin, Test Suites, Report Templates, Settings, DICOM Viewer, Simulation) are created with `new` so the container does not keep them, and `HomeViewModel` disposes each when it leaves it.
 2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.
 3. `GlobalConfig.EnsureFolders()` creates the data and asset folders.
 4. The suite seed check (`SuiteSeeder.PrepareStartup`): a pending seed takes a before-upgrade backup first (desktop only). Then `DatabaseSchema.EnsureCreated()` creates and upgrades every table, seeds the default administrator, seeds the test suites (`SuiteSeeder.Run`) and, last, adds the built-in reference models (`ReferenceModelSeeder.Run`, D118).
@@ -1518,7 +1518,7 @@ Test kinds:
 | Add a unit modality | Add it to `Modalities`, a `ModalityGroup`, `TestProtocolService.FileNames` and a protocol file. |
 | Add a reference model field | Add it to the group's array in `Models/ReferenceModelFields.cs` with its `Tier`, `Why` and (when it applies to some unit types only) `AppliesTo` (no database change). Renaming or removing a key: add a `RetiredReferenceKey` in `ReferenceModelRetiredKeys.cs` so formulas that name it still read it, and a case in `Upgrade` when the new field can be filled from it. |
 | Add a table or column | Create it in the owning manager's `CreateTables` (or `DatabaseSchema` for core tables) with `CREATE … IF NOT EXISTS` / `Db.HasColumn` + `ALTER TABLE`, and add a migration test. |
-| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.axaml.cs`, add a `GoTo…` command to `HomeViewModel`, and add its guide to `docs/user-guide/` (and the index). |
+| Add a page | Add an `ApplicationPageNames` value, a `PageViewModel` and matching view, register it in `App.BuildServices` (an `IDisposable` page is created with `new` there, and joins the list in `ShellPageLifetimeTests`), add a `GoTo…` command to `HomeViewModel`, and add its guide to `docs/user-guide/` (and the index). |
 | Add a dialog | Create `XxxViewModel` / `XxxView`, register with `Dialog.Register<XxxView, XxxViewModel>()` on the page that opens it. |
 | Add a formula function | Add it to `FormulaFunctions` (name, signature, arity), implement it in `FormulaEvaluator`, add a row to `docs/formula-language.md` §3 or §3.1 (`FormulaGuideTests` fail if either side is missing), and add tests. |
 | Add a report token | Add the name to `ReportTokenNames.All` (`Models/Reporting/ReportTokenNames.cs`) and its value to `ReportContext`, filled by `ReportContextBuilder` only when a block needs it. A test that the name expands (`ReportTokensTests`). An unknown name is reported with its closest known one. |

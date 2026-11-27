@@ -26,7 +26,13 @@ public partial class App : Application
         Services.UiStyleService.Install(this);
     }
 
-    public override void OnFrameworkInitializationCompleted()
+    /// <summary>
+    /// The app's services and its page factory. Pages that are <see cref="IDisposable"/> (Administration, Test Suites, Report
+    /// Templates, Settings, DICOM Viewer, Simulation) are created with <c>new</c>, not resolved: the container keeps every
+    /// disposable transient it creates until the container itself is disposed (process exit), so a page resolved from it would
+    /// outlive its visit. The shell disposes them when it leaves them (<see cref="HomeViewModel"/>).
+    /// </summary>
+    internal static ServiceProvider BuildServices()
     {
         var collection = new ServiceCollection();
         collection.AddSingleton<MainViewModel>();
@@ -37,18 +43,12 @@ public partial class App : Application
         collection.AddSingleton<DialogManager>();
         collection.AddSingleton<ResourceViewModel>();
         collection.AddTransient<ShieldingViewModel>();
-        collection.AddTransient<AdminViewModel>();
-        collection.AddTransient<TestSuitesViewModel>();
-        collection.AddTransient<ReportTemplatesViewModel>();
-        collection.AddTransient<SettingsViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
         collection.AddTransient<QualityControlViewModel>();
         collection.AddTransient<DosimetryViewModel>();
         collection.AddTransient<FollowUpsViewModel>();
-        collection.AddTransient<DicomViewerViewModel>();
         collection.AddTransient<Olympus_2.ViewModels.Boards.BoardsViewModel>();
-        collection.AddTransient<Olympus_2.ViewModels.Simulation.SimulationViewModel>();
 
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
@@ -58,26 +58,27 @@ public partial class App : Application
             ApplicationPageNames.EquipmentManager => x.GetRequiredService<EquipmentManagerViewModel>(),
             ApplicationPageNames.Resource => x.GetRequiredService<ResourceViewModel>(),
             ApplicationPageNames.Shielding => x.GetRequiredService<ShieldingViewModel>(),
-            ApplicationPageNames.Admin => x.GetRequiredService<AdminViewModel>(),
-            ApplicationPageNames.TestSuites => x.GetRequiredService<TestSuitesViewModel>(),
-            ApplicationPageNames.Settings => x.GetRequiredService<SettingsViewModel>(),
+            ApplicationPageNames.Admin => new AdminViewModel(),
+            ApplicationPageNames.TestSuites => new TestSuitesViewModel(),
+            ApplicationPageNames.Settings => new SettingsViewModel(),
             ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
             ApplicationPageNames.TestEquipment => x.GetRequiredService<TestEquipmentViewModel>(),
             ApplicationPageNames.QualityControl => x.GetRequiredService<QualityControlViewModel>(),
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
-            ApplicationPageNames.DicomViewer => x.GetRequiredService<DicomViewerViewModel>(),
-            ApplicationPageNames.ReportTemplates => x.GetRequiredService<ReportTemplatesViewModel>(),
+            ApplicationPageNames.DicomViewer => new DicomViewerViewModel(),
+            ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
             ApplicationPageNames.Boards => x.GetRequiredService<Olympus_2.ViewModels.Boards.BoardsViewModel>(),
-            ApplicationPageNames.Simulation => x.GetRequiredService<Olympus_2.ViewModels.Simulation.SimulationViewModel>(),
-           
+            ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
             _ => throw new InvalidOperationException()
-            
         });
         collection.AddSingleton<PageFactory>();
+        return collection.BuildServiceProvider();
+    }
 
-        
-        var serviceProvider = collection.BuildServiceProvider();
+    public override void OnFrameworkInitializationCompleted()
+    {
+        var serviceProvider = BuildServices();
 
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).

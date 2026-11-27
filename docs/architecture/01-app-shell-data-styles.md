@@ -18,7 +18,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [App.axaml](#appaxaml) | 34 |
-| [App.axaml.cs](#appaxamlcs) | 205 |
+| [App.axaml.cs](#appaxamlcs) | 206 |
 | [AppFonts.cs](#appfontscs) | 33 |
 | [Program.cs](#programcs) | 39 |
 | [ViewLocator.cs](#viewlocatorcs) | 37 |
@@ -37,16 +37,17 @@ The Avalonia application root (`Olympus_2.App`). It forces the dark theme varian
 
 ### App.axaml.cs
 
-`App.axaml.cs` · 205 lines
+`App.axaml.cs` · 206 lines
 
-Code-behind of the application: `Initialize` loads the XAML, `OnFrameworkInitializationCompleted` builds the DI container, prepares local storage and shows the main window. Registers every page view model (singletons: Main, Home, Resource, DialogManager; the rest transient) and a `Func<ApplicationPageNames, PageViewModel>` used by `PageFactory`. Desktop-only work (logging, crash handler, draft autosave timers, background image sweep, simulation recovery, exit backup) is skipped under the headless test runner. Owns no tables itself; calls into `DatabaseSchema`, `SuiteSeeder`, `SimulationJobs`, `StartupTasks`.
+Code-behind of the application: `Initialize` loads the XAML, `OnFrameworkInitializationCompleted` builds the DI container, prepares local storage and shows the main window. Registers the page view models (singletons: Main, Home, Resource, DialogManager; the rest transient, except the six `IDisposable` pages, which the page factory creates with `new`) and a `Func<ApplicationPageNames, PageViewModel>` used by `PageFactory`. Desktop-only work (logging, crash handler, draft autosave timers, background image sweep, simulation recovery, exit backup) is skipped under the headless test runner. Owns no tables itself; calls into `DatabaseSchema`, `SuiteSeeder`, `SimulationJobs`, `StartupTasks`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `App` (class) | - | - | Avalonia `Application` subclass |
 | `App.Initialize` | - | void | Registers accessible-name rules (`AccessibleNames.Register`) before any XAML loads, then `AvaloniaXamlLoader.Load(this)` |
-| `App.OnFrameworkInitializationCompleted` | - | void | (1) Builds the `ServiceCollection` (page view models, `DialogManager`, `PageFactory`, the page-name switch that throws `InvalidOperationException` for an unknown name). (2) Sets `Loader.RunHeavyInline` = headless. (3) Desktop: starts `LogService`, `CrashHandler`, sets `SuiteDraftViewModel`/`TemplateDraftViewModel.TimerFactory` and `SuiteDraftViewModel.ValidationTimerFactory` (the designer's validation pause, D129) to `DispatcherDraftTimer`. (4) Logs OS, data folder, DB path. (5) Timed "schema" block in a try/catch: `GlobalConfig.EnsureFolders`, `SuiteSeeder.PrepareStartup` (backup before suite upgrade), `DatabaseSchema.EnsureCreated(includeSuites)`, desktop only: pool task `SuiteImageSweep.SweepImages`, `SimulationJobs.RecoverAtStartup`, `SimulationStore.Default.SweepStaging`; then `SimulationStorageSettings.LoadAndApply`. Failure is logged ("Could not initialise local storage") and start-up continues. (6) Desktop: `Exit` handler cancels simulation jobs (`CancelAllAndWait`), flushes open Test Suite and Report Template drafts, runs `StartupTasks.RunOnExit`. (7) `TestProtocolService.EnsureFiles` (logged on failure). (8) `ThemeService.Apply` with the saved theme and colours. (9) Desktop: creates `MainWindow` with `MainViewModel`, posts `StartupTasks.RunDeferred` on the thread pool at Background priority. (10) `base.OnFrameworkInitializationCompleted`. |
-| local lambda `names => names switch {...}` | `names` (`ApplicationPageNames`) - page to create | `PageViewModel` from the container | One arm per enum member; unmapped values throw |
+| `App.BuildServices` (internal static) | - | `ServiceProvider` | Builds the `ServiceCollection`: page view models, `DialogManager`, `PageFactory`, and the page-name switch that throws `InvalidOperationException` for an unknown name. Administration, Test Suites, Report Templates, Settings, DICOM Viewer and Simulation are `IDisposable` and are created with `new` in the switch, not resolved: the container would keep each disposable transient it creates until it is itself disposed (process exit, A17-01). `HomeViewModel` disposes them when it leaves them. Tests call it (`ShellPageLifetimeTests`). |
+| `App.OnFrameworkInitializationCompleted` | - | void | (1) `BuildServices()`. (2) Sets `Loader.RunHeavyInline` = headless. (3) Desktop: starts `LogService`, `CrashHandler`, sets `SuiteDraftViewModel`/`TemplateDraftViewModel.TimerFactory` and `SuiteDraftViewModel.ValidationTimerFactory` (the designer's validation pause, D129) to `DispatcherDraftTimer`. (4) Logs OS, data folder, DB path. (5) Timed "schema" block in a try/catch: `GlobalConfig.EnsureFolders`, `SuiteSeeder.PrepareStartup` (backup before suite upgrade), `DatabaseSchema.EnsureCreated(includeSuites)`, desktop only: pool task `SuiteImageSweep.SweepImages`, `SimulationJobs.RecoverAtStartup`, `SimulationStore.Default.SweepStaging`; then `SimulationStorageSettings.LoadAndApply`. Failure is logged ("Could not initialise local storage") and start-up continues. (6) Desktop: `Exit` handler cancels simulation jobs (`CancelAllAndWait`), flushes open Test Suite and Report Template drafts, runs `StartupTasks.RunOnExit`. (7) `TestProtocolService.EnsureFiles` (logged on failure). (8) `ThemeService.Apply` with the saved theme and colours. (9) Desktop: creates `MainWindow` with `MainViewModel`, posts `StartupTasks.RunDeferred` on the thread pool at Background priority. (10) `base.OnFrameworkInitializationCompleted`. |
+| local lambda `names => names switch {...}` (in `BuildServices`) | `names` (`ApplicationPageNames`) - page to create | `PageViewModel` from the container, or a new one for the six disposable pages | One arm per enum member; unmapped values throw |
 | local lambda `Task.Run(() => SweepImages...)` | - | - | Orphan sweep of test suite pictures (`TestSuites/images`); logs an error on failure |
 
 ### AppFonts.cs
