@@ -36,8 +36,6 @@ public partial class PageTableEditorViewModel : ViewModelBase
     public string Id => Model.Id;
     public bool IsOpen => Model.Rows.Mode == PageRows.Open;
     public bool IsReadOnly => _owner.IsReadOnly;
-    /// <summary>True when a published version has this table, so its id cannot change.</summary>
-    public bool IsIdLocked => _owner.IsLocked(Model.Id, null);
 
     /// <summary>The label shown to people; it can change at any time.</summary>
     public string Label

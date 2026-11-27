@@ -35,11 +35,10 @@ as ticks on reading columns; page cells likewise; the meter-file mapping (header
 row header, skip rows, decimal) in a "Meter file" section of the table.
 
 * **Rename rule** (P-Q7): the **label** of a page, table, column or page cell can change
-  at any time. A choice item has no label: it is edited as text and is its own identity (stored values are the item text, S§6.2), so editing or removing one after publish is allowed but gives W512 and old stored values show as "not in list". The **id** of a page, table, column or page cell is locked once any published version
-  has it, as a test id is. Unlike a test (Stage B §6) there is no `previousIds` for pages: stored
-  readings and Fill From Previous key on the id, so a rename would detach them. Before the first
-  publish a rename also rewrites the formulas of the same draft that read it; after it the designer
-  offers Add New And Remove Old (removing the old page asks first, §4.1).
+  at any time. A choice item has no label: it is edited as text and is its own identity (stored values are the item text, S§6.2), so editing or removing one after publish is allowed but gives W512 and old stored values show as "not in list". The **id** of a page, table, column or page cell is
+  fixed once created: the editor shows it as read-only text and has no way to change it, so stored
+  readings and Fill From Previous, which key on the id, never detach. To get a different id the
+  designer adds a new item and removes the old one (removing the old page asks first, §4.1).
 * **Live preview**: the real entry view (§5) fed by `demo` values, else defaults, else the rule of
   §6.3, through `PageEvaluator`, so what the designer sees is what the physicist gets; calculated
   cells and errors show as they will, a choice column as its picker.

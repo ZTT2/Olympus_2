@@ -21,7 +21,7 @@ public partial class PageEditorView : UserControl
     private void OnPageNameLostFocus(object? sender, RoutedEventArgs e)
     {
         if (sender is not TextBox box || Editor is not { } editor || box.Text is not { Length: > 0 } text || text == editor.Page.Name) return;
-        if (editor.Rename(null, null, null, text) is not null) box.Text = editor.Page.Name;
+        if (editor.Rename(null, null, text) is not null) box.Text = editor.Page.Name;
     }
 
     private void OnAddTable(object? sender, RoutedEventArgs e) => Editor?.AddTable();
@@ -36,7 +36,7 @@ public partial class PageEditorView : UserControl
     {
         if (sender is not TextBox { DataContext: PageCellEditorViewModel cell } box || Editor is not { } editor) return;
         if (string.IsNullOrWhiteSpace(box.Text) || box.Text == cell.Label) { box.Text = cell.Label; return; }
-        if (editor.Rename(null, cell.Id, null, box.Text) is not null) box.Text = cell.Label;
+        if (editor.Rename(null, cell.Id, box.Text) is not null) box.Text = cell.Label;
     }
 
     // ----- columns -----

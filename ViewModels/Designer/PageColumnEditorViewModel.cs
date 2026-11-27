@@ -60,8 +60,6 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     public bool CanEditFormula => IsCalculated;
     public bool CanStatTick => IsReading;
 
-    /// <summary>True when a published version has this column: the id then never changes. Before the first publish the id is free.</summary>
-    public bool IsIdLocked => _published is not null;
 
     public string Label
     {

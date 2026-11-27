@@ -2726,10 +2726,10 @@ Code-behind of the page editor. Buttons and text boxes whose edit needs an index
 | `PageEditorView` (class) | - | - | the editor's `UserControl` |
 | `PageEditorView()` | - | - | constructor (expression body) |
 | `Editor` (property) | - | PageEditorViewModel? | the DataContext as the page editor view model |
-| `OnPageNameLostFocus` | `sender` (TextBox), `e` | void | ignores empty or unchanged text; otherwise `Rename(null, null, null, text)` and restores the displayed name when it returns a refusal |
+| `OnPageNameLostFocus` | `sender` (TextBox), `e` | void | ignores empty or unchanged text; otherwise `Rename(null, null, text)` and restores the displayed name when it returns a refusal |
 | `OnAddTable` / `OnAddOpenTable` | sender, `e` | void | `AddTable()` / `AddTable(true)` |
 | `OnAddCell` | sender (Control with `Tag` string), `e` | void | `AddCell(kind)` with the tag (`reading` or `calculated`) |
-| `OnCellLabelLostFocus` | sender (TextBox with cell DataContext), `e` | void | blank or unchanged text is reset to the cell's label; otherwise `Rename(null, cell.Id, null, text)`, restoring the label on refusal |
+| `OnCellLabelLostFocus` | sender (TextBox with cell DataContext), `e` | void | blank or unchanged text is reset to the cell's label; otherwise `Rename(null, cell.Id, text)`, restoring the label on refusal |
 | `OnRemoveColumn` | sender (Control with column DataContext), `e` | void | `table.RemoveColumn(column.Id)` on the owning table |
 | `OnAddRowLabel` | sender (button), `e` | void | takes the first `TextBox` of the button's parent panel, `table.AddRowLabel(text)`, clears the box when accepted |
 | `OnRemoveRowLabel` | sender, `e` | void | `table.RemoveRowLabel(index)` with the item's index in its list |

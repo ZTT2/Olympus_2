@@ -38,7 +38,6 @@
                 <TextBlock Classes="FieldLabel" Text="Page name" />
                 <TextBox x:Name="PageNameBox" Text="{Binding Page.Name, Mode=OneWay}" LostFocus="OnPageNameLostFocus" />
                 <TextBlock Classes="Hint" Text="{Binding Page.Id, StringFormat='Id: {0}'}" />
-                <TextBlock Classes="Hint" Text="This id is in a published version, so it cannot change." IsVisible="{Binding IsIdLocked}" />
                 <StackPanel x:Name="PageLayerRow" Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsLayer}">
                     <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PageOriginTag}" />
@@ -173,8 +172,7 @@
                                                             <LucideIcon Kind="Trash" />
                                                         </Button>
                                                     </Grid>
-                                                    <TextBlock Classes="Hint" Text="This id is in a published version, so it cannot change." IsVisible="{Binding IsIdLocked}" />
-                                                    <!-- The validator's messages about this column, beside its fields. -->
+                                                                                        <!-- The validator's messages about this column, beside its fields. -->
                                                     <ItemsControl ItemsSource="{Binding ValidationProblems}" IsVisible="{Binding HasValidationProblems}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="x:String">

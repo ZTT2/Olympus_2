@@ -4,7 +4,7 @@ using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
-/// <summary>The page editor view model: columns, the id rules around publishing, the delayed Problems strip and the preview. No window.</summary>
+/// <summary>The page editor view model: columns, labels and fixed ids, the delayed Problems strip and the preview. No window.</summary>
 public sealed class PageEditorViewModelTests
 {
     private static SuitePage MakePage(string? owner = null) => new()
@@ -53,43 +53,63 @@ public sealed class PageEditorViewModelTests
         Assert.Equal(3, page.Tables[0].Columns.Count);
         Assert.Equal(3, table.Columns.Count);
 
-        Assert.Null(form.Rename("t", "x", "reading", "Reading"));
-        Assert.Equal("reading", page.Tables[0].Columns[0].Id);
+        table.Columns[0].Label = "Reading";
+        Assert.Equal("x", page.Tables[0].Columns[0].Id);
+        Assert.Equal("Reading", page.Tables[0].Columns[0].Label);
         Assert.Equal("Reading", table.Columns[0].Label);
-        Assert.Contains("{reading}", page.Tables[0].Columns[1].Formula);
+        Assert.Contains("{x}", page.Tables[0].Columns[1].Formula);
     }
 
     [Fact]
-    public void A_label_can_change_after_publish_but_an_id_cannot()
+    public void A_label_can_change_after_publish_and_ids_stay_fixed()
     {
         var page = MakePage();
         var published = new SuiteDefinition { Pages = { MakePage() } };
         var form = new PageEditorViewModel(page, null, new PageEditorContext { Definition = new SuiteDefinition { Pages = { page } }, Published = new[] { published } });
 
-        Assert.Null(form.Rename("t", "x", null, "Kerma"));
+        form.Tables[0].Columns[0].Label = "Kerma";
         Assert.Equal("Kerma", page.Tables[0].Columns[0].Label);
-        Assert.NotNull(form.Rename("t", "x", "kerma"));
         Assert.Equal("x", page.Tables[0].Columns[0].Id);
-        Assert.NotNull(form.Rename(null, null, "q"));
+        form.Tables[0].Label = "Grid";
+        Assert.Equal("Grid", page.Tables[0].Label);
+        Assert.Equal("t", page.Tables[0].Id);
         Assert.Equal("p", page.Id);
-        Assert.True(form.Tables[0].Columns[0].IsIdLocked);
-        Assert.False(form.Tables[0].AddColumn()!.IsIdLocked);
     }
 
     [Fact]
-    public void Before_the_first_publish_a_rename_rewrites_the_formulas_of_the_draft()
+    public void Rename_changes_the_label_of_the_page_a_table_a_column_or_a_cell_and_never_an_id()
     {
         var page = MakePage();
-        var reader = ReaderOf("t1");
-        var definition = new SuiteDefinition { Pages = { page }, Tests = { reader } };
+        page.Cells.Add(new PageCell { Id = "c", Kind = PageColumn.Reading });
+        var edits = 0;
+        var form = new PageEditorViewModel(page, () => edits++);
+
+        Assert.Null(form.Rename(null, null, "New name"));
+        Assert.Equal("New name", page.Name);
+        Assert.Null(form.Rename("t", null, "Grid"));
+        Assert.Equal("Grid", page.Tables[0].Label);
+        Assert.Null(form.Rename("t", "x", "Kerma"));
+        Assert.Equal("Kerma", page.Tables[0].Columns[0].Label);
+        Assert.Null(form.Rename(null, "c", "Cell"));
+        Assert.Equal("Cell", page.Cells[0].Label);
+        Assert.Equal(4, edits);
+        Assert.Equal(("p", "t", "x", "c"), (page.Id, page.Tables[0].Id, page.Tables[0].Columns[0].Id, page.Cells[0].Id));
+
+        Assert.NotNull(form.Rename("nope", null, "X"));
+        Assert.NotNull(form.Rename("t", "nope", "X"));
+        Assert.NotNull(form.Rename(null, "nope", "X"));
+        form.IsReadOnly = true;
+        Assert.NotNull(form.Rename(null, null, "Blocked"));
+        Assert.Equal("New name", page.Name);
+    }
+
+    [Fact]
+    public void UsedBy_lists_the_tests_that_read_the_page()
+    {
+        var page = MakePage();
+        var definition = new SuiteDefinition { Pages = { page }, Tests = { ReaderOf("t1") } };
         var form = new PageEditorViewModel(page, null, new PageEditorContext { Definition = definition });
 
-        Assert.Null(form.Rename("t", "x", "dose"));
-        Assert.Equal("mean({data.p.t.dose})", reader.Formula);
-        Assert.Null(form.Rename("t", null, "grid"));
-        Assert.Equal("mean({data.p.grid.dose})", reader.Formula);
-        Assert.Null(form.Rename(null, null, "q"));
-        Assert.Equal("mean({data.q.grid.dose})", reader.Formula);
         Assert.Equal(new[] { "t1" }, form.UsedBy);
     }
 

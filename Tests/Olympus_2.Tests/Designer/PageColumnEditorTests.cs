@@ -42,7 +42,6 @@ public class PageColumnEditorTests
         Assert.True(editor.RemoveItem(1));
         Assert.Single(editor.Problems);
         Assert.Equal("Al", column.Defaults![0]!.GetValue<string>());
-        Assert.True(editor.IsIdLocked);
         editor.AddItem("Al");
         Assert.Empty(editor.Problems);
     }

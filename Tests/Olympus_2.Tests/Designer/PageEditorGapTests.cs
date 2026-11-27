@@ -59,7 +59,6 @@ public sealed class PageEditorGapTests
 
         Assert.Equal("r", reading.Id);
         Assert.Equal(PageColumn.Reading, reading.Kind);
-        Assert.False(reading.IsIdLocked);
     }
 
     [Fact]
@@ -88,8 +87,8 @@ public sealed class PageEditorGapTests
     {
         var page = MakePage();
         var form = new PageEditorViewModel(page);
-        Assert.Null(form.Rename(null, "r", "reading_a", "Renamed"));
-        Assert.Equal("reading_a", form.Cells[0].Id);
+        form.Cells[0].Label = "Renamed";
+        Assert.Equal("r", form.Cells[0].Id);
         Assert.Equal("Renamed", form.Cells[0].Label);
 
         form.IsReadOnly = true;
