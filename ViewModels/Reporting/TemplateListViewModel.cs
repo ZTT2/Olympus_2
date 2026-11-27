@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -141,6 +142,9 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>Every test report template, by name (Standard included).</summary>
     public ObservableCollection<ReportTemplate> Templates { get; } = new();
 
+    /// <summary>Report templates keep showing the messages their own code throws (for example "The layout of Version 2 could not be read."); only the suite designer is strict.</summary>
+    protected override bool ShowOnlyOwnMessages => false;
+
     /// <summary>The selected template's template versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
     public ObservableCollection<TemplateVersionRow> Versions { get; } = new();
 
@@ -238,13 +242,6 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     /// <summary>Tells the view that <see cref="Diff"/> changed.</summary>
     protected override void OnDiffContentReplaced(object? value) => OnPropertyChanged(nameof(Diff));
-
-    /// <summary>Also shows a failure in <see cref="VersionListViewModel.Message"/>, so a refusal is visible where no toast host exists.</summary>
-    protected override void NotifyUser(string title, string message, bool success = true)
-    {
-        if (!success) Message = message;
-        base.NotifyUser(title, message, success);
-    }
 
     private void LoadVersions()
     {
@@ -379,7 +376,8 @@ public partial class TemplateListViewModel : VersionListViewModel
         }
         catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
         {
-            Message = "The file could not be opened: " + e.Message;
+            LogService.Error("TemplateListViewModel: the import file could not be opened.", e);
+            Message = "The file could not be opened. Check that you can read it, then try again.";
             return;
         }
         var read = TemplateExchange.Read(fileBytes);

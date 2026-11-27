@@ -157,7 +157,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [UnitTestingViewModel.Reports.cs](#unittestingviewmodelreportscs) | 97 |
 | [UnitTestingViewModel.Suites.cs](#unittestingviewmodelsuitescs) | 170 |
 | [UserEditorViewModel.cs](#usereditorviewmodelcs) | 240 |
-| [UserMessages.cs](#usermessagescs) | 22 |
+| [UserMessages.cs](#usermessagescs) | 43 |
 | [ViewerContextMenu.cs](#viewercontextmenucs) | 71 |
 | [ViewerPaneViewModel.Annotations.cs](#viewerpaneviewmodelannotationscs) | 302 |
 | [ViewerPaneViewModel.cs](#viewerpaneviewmodelcs) | 389 |
@@ -3103,7 +3103,7 @@ Dialog view model to create or edit a user account: username, names, title, role
 
 ### UserMessages.cs
 
-`ViewModels/UserMessages.cs` · 22 lines
+`ViewModels/UserMessages.cs` · 43 lines
 
 Static helper that turns an exception into the sentence shown to the user (used by `ViewModelBase.Attempt`/`AttemptAsync`).
 
@@ -3111,6 +3111,7 @@ Static helper that turns an exception into the sentence shown to the user (used 
 |---|---|---|---|
 | `UserMessages` (static class) | - | - | Exception-to-message mapping; constant `DatabaseBusy` ("The database is busy. Try again in a moment.") |
 | `For` | `e` (Exception), `fallback` (string) | `string` | Returns `e.Message` for UnauthorizedAccess, InvalidOperation and Argument exceptions (the app's own user-facing errors), `DatabaseBusy` when `DbErrors.IsBusy(e)`, else `fallback` |
+| `ForOwn` | `e` (Exception), `fallback` (string) | `string` | Strict form for the test designer: `e.Message` for UnauthorizedAccess, `SuiteLifecycleException`, `TemplateLifecycleException` and any InvalidOperation/Argument exception whose throwing method (`TargetSite`) is in an `Olympus*` namespace; `DatabaseBusy` when busy; everything else (framework-thrown text such as "Sequence contains no elements", or no throw site) gets `fallback` |
 
 ### ViewerContextMenu.cs
 
@@ -3265,6 +3266,7 @@ Abstract base of every page, dialog and child view model. Gives one error path: 
 | `Toasts` (protected virtual) | - | `ToastManager?` | Where toasts show; null by default so none are shown |
 | `NotifyUser` (protected virtual) | `title`, `message`, `success` (bool, default true) | void | Shows a success toast (or plain toast when `success` is false) if `Toasts` exists; children override to hand the toast to their page |
 | `NotifyUser` (protected, overload) | `title`, `message`, `actionLabel`, `action` (Action) | void | A failure toast with one button (for example "Show in folder") that runs `action`; nothing without `Toasts` |
+| `ShowOnlyOwnMessages` (protected virtual) | - | bool | False by default; true on the test designer view models so `Attempt`/`AttemptAsync` use `UserMessages.ForOwn` instead of `For` |
 | `Attempt` | `action` (Action), `fallback` (string) | `string?` | Runs the action; null on success, else logs and returns the user message |
 | `Try` | `title`, `action`, `success` (string?), `failure` (string?) | `bool` | `Attempt` plus a failure toast always and a success toast when `success` is given; true when it worked |
 | `AttemptAsync` | `action` (Func<Task>), `fallback` | `Task<string?>` | Awaitable `Attempt`; cancellation is caught as an error unless the action handles it |
@@ -3478,7 +3480,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [IPageScope.cs](#ipagescopecs) | 12 |
 | [LeaveChoice.cs](#leavechoicecs) | 9 |
 | [LeaveScreenViewModel.cs](#leavescreenviewmodelcs) | 50 |
-| [LibraryViewModel.cs](#libraryviewmodelcs) | 476 |
+| [LibraryViewModel.cs](#libraryviewmodelcs) | 481 |
 | [LivePreviewViewModel.cs](#livepreviewviewmodelcs) | 540 |
 | [LivePreviewViewModel.ForEach.cs](#livepreviewviewmodelforeachcs) | 93 |
 | [MakeModelChoices.cs](#makemodelchoicescs) | 60 |
@@ -3491,15 +3493,15 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [PageEditorViewModel.FormulaScope.cs](#pageeditorviewmodelformulascopecs) | 98 |
 | [PageOrigin.cs](#pageorigincs) | 2 |
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
-| [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 348 |
-| [ReleasesViewModel.cs](#releasesviewmodelcs) | 565 |
+| [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 334 |
+| [ReleasesViewModel.cs](#releasesviewmodelcs) | 551 |
 | [ScopeViewModel.cs](#scopeviewmodelcs) | 681 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
 | [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
 | [SuiteEditSource.cs](#suiteeditsourcecs) | 9 |
 | [SuiteHomeCardViewModel.cs](#suitehomecardviewmodelcs) | 76 |
 | [SuiteHomeViewModel.cs](#suitehomeviewmodelcs) | 125 |
-| [SuiteListViewModel.cs](#suitelistviewmodelcs) | 444 |
+| [SuiteListViewModel.cs](#suitelistviewmodelcs) | 451 |
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
@@ -3513,7 +3515,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 213 |
 | [TestSuitesViewModel.Problems.cs](#testsuitesviewmodelproblemscs) | 88 |
 | [TryDraftViewModel.cs](#trydraftviewmodelcs) | 145 |
-| [VersionListViewModel.cs](#versionlistviewmodelcs) | 269 |
+| [VersionListViewModel.cs](#versionlistviewmodelcs) | 282 |
 | [WalkthroughEditorViewModel.cs](#walkthrougheditorviewmodelcs) | 523 |
 | [WalkthroughStepViewModel.cs](#walkthroughstepviewmodelcs) | 209 |
 
@@ -3663,7 +3665,7 @@ View model of the "Save changes?" leave prompt. Records the first choice only an
 
 ### LibraryViewModel.cs
 
-`ViewModels/Designer/LibraryViewModel.cs` · 476 lines
+`ViewModels/Designer/LibraryViewModel.cs` · 481 lines
 
 View model of the Test Library tab of the Test Suites page (spec stage B 8.4). It lists `TestLibrary` entries (table TestLibrary, via `TestLibrary.List/Save/Update/Rename/Delete/CopyIntoWithPages`, administrator-only writes) with name/test-id and modality filters, edits the selected entry's test in a `TestEditorViewModel` on a JSON-cloned copy, and saves it back after 1 second of inactivity (via an `IDraftTimer`), on selection change, on refresh and on dispose. It also copies a suite test into the library (`SaveToLibrary`) and a library test into the open draft (`AddToSuite`). Holds a leave-check baseline (JSON) for the Edit Test screen. UI-thread only; DB access is synchronous.
 
@@ -3694,8 +3696,8 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `DiscardEditor` | - | bool | Writes the baseline test back with `TestLibrary.Update` (pages kept), resets dirty and editing entry, reloads the entry into the editor via `SelectionChanged` and re-baselines. False (with `Notice`) when the restore failed; true when nothing to do. |
 | `WarnUnsaved` (private) | - | void | Raises a persistent `UserNotices.Warn("Test Library", ...)`. |
 | `Dispose` | - | void | Flushes (warning if refused), unsubscribes the timer tick. Does not dispose `Editor`. |
-| `SaveToLibrary` | `test` (SuiteTest), `modality` (string?), `definition` (SuiteDefinition?) - for the pages the test owns/reads | LibraryEntry? - the new selected entry or null on failure | Flushes, names the entry after the test, copies owned pages plus independent copies of shared pages via `PageGuard.OwnedBy`/`TestPageCopier.Copy`, calls `TestLibrary.Save`, clears the filters, reloads the list, selects the new entry and sets a success `Notice`. |
-| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | Flushes; `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
+| `SaveToLibrary` | `test` (SuiteTest), `modality` (string?), `definition` (SuiteDefinition?) - for the pages the test owns/reads | LibraryEntry? - the new selected entry or null on failure | Flushes (a failed flush stops here: warns, keeps the unsaved edit, returns null), names the entry after the test, copies owned pages plus independent copies of shared pages via `PageGuard.OwnedBy`/`TestPageCopier.Copy`, calls `TestLibrary.Save`, clears the filters, reloads the list, selects the new entry and sets a success `Notice`. |
+| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | Flushes (a failed flush warns; the edit stays); `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
 | `AddSelectedToSuite` (private) | - | void | Command body: adds the selected entry to the current draft if both exist. |
 | `CanRename` / `HasSelected` (private) | - | bool | CanExecute guards. |
 | `RenameSelected` ([RelayCommand]) | - | void | Flushes, calls `TestLibrary.Rename(id, trimmed name)`, notices and `Refresh`. |
@@ -4048,7 +4050,7 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 
 ### PublishSuiteViewModel.cs
 
-`ViewModels/Designer/PublishSuiteViewModel.cs` · 348 lines
+`ViewModels/Designer/PublishSuiteViewModel.cs` · 334 lines
 
 View model of the Publish screen/dialog for a draft suite version (spec section 5). On construction it reads the draft, its based-on version, the published history and the latest published version from `SuiteManager`, validates the draft with `SuiteValidator.Validate(..., forPublish: true)`, and builds the error list (blocks publishing), the warning rows (each must be acknowledged), the diff against the latest published version (`SuiteDiffViewModel`) and the next version number. Publish calls `SuiteManager.Publish`; afterwards the dialog stays open and offers Add To Release (draft releases from `ReleaseManager`, or a new "Release N" draft copied from the default release). Declares `PublishWarningRow`, `ReleaseChoice`, `PublishErrorRow`. It can be hosted as a ShadUI dialog (`DialogManager`) or as a screen (close callback).
 
@@ -4063,18 +4065,18 @@ View model of the Publish screen/dialog for a draft suite version (spec section 
 | `BlockedHint` | - | string | Sentence listing what still blocks Publish ("Fix 2 errors, acknowledge the warning and write a change note to publish."); empty when published or nothing blocks. |
 | State properties | - | - | `ChangeNote` (notifies CanPublish, hints, PublishCommand), `ErrorMessage`, `HasPublished`, `SelectedRelease`, `ReleaseNotice`, `IsAddedToRelease`. |
 | `Refresh` (private) | - | void | Raises CanPublish/BlockedHint/HasBlockedHint and re-evaluates PublishCommand (on warning acknowledgement). |
-| `Publish` ([RelayCommand], CanExecute CanPublish) | - | void | Calls `SuiteManager.Publish(draftId, ChangeNote, distinct warning codes)`. Not published: sets `ErrorMessage` with the error codes. Published: stores the version number, loads release choices and sets `HasPublished`. Catches only `SuiteLifecycleException` and `UnauthorizedAccessException` (messages shown in `ErrorMessage`). |
+| `Publish` ([RelayCommand], CanExecute CanPublish) | - | void | Calls `SuiteManager.Publish(draftId, ChangeNote, distinct warning codes)`. Not published: sets `ErrorMessage` with the error codes. Published: stores the version number, loads release choices and sets `HasPublished`. Runs inside `Attempt`: any failure (a busy database, an IO error) is logged and its plain message shown in `ErrorMessage`; the publish is one transaction, so the draft is left exactly as it was. |
 | `Cancel` ([RelayCommand]) | - | void | Calls the close callback with `HasPublished` or closes the dialog with Success = HasPublished. |
 | `CreateNextRelease` | `value` (bool) | bool | Getter: the create-next entry is selected. Setter true selects it; false selects the first real draft release if create-next was selected. |
 | `LoadReleaseChoices` (private) | - | void | Lists draft releases (SqliteException gives none), appends "Create next release (Release N)", reselects the previous choice or the first. |
 | `NextReleaseName` (private) | - | string | "Release n" with n = release count + 1, incremented until unused (ignore case). |
 | `CanAddToRelease` (private) | - | bool | Published, not yet added and a choice selected. |
-| `AddToRelease` ([RelayCommand]) | - | void | Needs the suite modality; for create-next calls `ReleaseManager.CreateDraftRelease(name, null, default release id)`; replaces the target release's item of the suite's modality with one for the draft/published version id (keeping the template version), saves with `SaveDraftRelease`, sets notice and flags, reloads choices. Catches lifecycle, authorization and argument exceptions into `ReleaseNotice` and discards a release it created. |
-| `DiscardCreated` (private) | `created` (Release?) | void | Deletes a release this click created after a failure (errors swallowed). |
+| `AddToRelease` ([RelayCommand]) | - | void | Needs the suite modality; for create-next calls `ReleaseManager.CreateDraftRelease(name, null, default release id)`; replaces the target release's item of the suite's modality with one for the draft/published version id (keeping the template version), saves with `SaveDraftRelease`, sets notice and flags, reloads choices. Runs the database work inside `Attempt`; a failure goes to `ReleaseNotice` and a release this click created is discarded. |
+| `DiscardCreated` (private) | `created` (Release?) | void | Deletes a release this click created after a failure (through `Attempt`, so a failed discard is logged, not thrown). |
 
 ### ReleasesViewModel.cs
 
-`ViewModels/Designer/ReleasesViewModel.cs` · 565 lines
+`ViewModels/Designer/ReleasesViewModel.cs` · 551 lines
 
 View model of the Releases tab of the Test Suites page. It lists releases (`ReleaseManager`, tables Releases/ReleaseItems), shows for the selected release one row per modality with a suite-version picker and a report-template-version picker (editable only for drafts), and offers New Draft, Save Draft, Delete Draft, Publish, Retire (with a pinned-users confirmation), Set Practice Default (with a coverage-gap confirmation), and release bundle Export/Import/Check/Create (`ReleaseBundle`). Declares `ReleaseVersionOption`, `ReleaseTemplateOption`, `ReleaseItemRow`, `ReleaseListRow`. It derives from `ObservableObject` (not `ViewModelBase`) and handles failures with its own `Run`. File pickers are supplied by the view (`PickSavePath`, `PickOpenPath`).
 
@@ -4093,7 +4095,7 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 | `Refresh` | - | void | Reads default release id and all releases (DB), rebuilds the list (keeping selection or the first), `LoadItems`, raises flags and refreshes an open bundle. |
 | `LoadItems` (private) | - | void | Fills `Name`, `Notes` and one `ReleaseItemRow` per modality in `Modalities.All`: suite options "None" plus published versions (and the stored one) of the modality's suite, template options (Standard plus published template versions whose scope is Any or the modality, plus the stored one via `KeptTemplateOption`). Rows are added for drafts, or for modalities that have a chosen suite version. |
 | `KeptTemplateOption` (private) | `versionId` (int) | ReleaseTemplateOption | Keeps a stored template version visible, labelled "(retired)", "(not available for this modality)" or "(missing)". |
-| `Run` (private) | `action` (Action) | bool | Runs an action; `SuiteLifecycleException`, `TemplateLifecycleException`, `UnauthorizedAccessException`, `ArgumentException` go to `StatusMessage` and return false; other exceptions propagate. |
+| `Run` (private) | `action` (Action), `failed` (string) | bool | Runs an action through `Attempt` (the class derives `ViewModelBase`); `ShowOnlyOwnMessages` is true, so only our own messages are shown (`UserMessages.ForOwn`); any failure is logged and its plain message goes to `StatusMessage` (our own messages as written, a busy database as "try again", anything else `failed` plus what to do); returns false. |
 | `ClearConfirmation` / `Reselect` (private) | - / `id` (int) | void | Clears the pending question; refreshes and reselects the release by id. |
 | `NewDraft` ([RelayCommand]) | - | void | Creates "New release"/"New release n" as a copy of the selected release (`ReleaseManager.CreateDraftRelease`), selects it. |
 | `SaveDraft` ([RelayCommand]) | - | void | Draft only: saves name, notes and the rows with a chosen suite version (with template version) via `ReleaseManager.SaveDraftRelease`; status "Saved the draft." |
@@ -4279,7 +4281,7 @@ The suite home: five fixed cards (Tests and Outline, Input Pages, Scope, Preview
 
 ### SuiteListViewModel.cs
 
-`ViewModels/Designer/SuiteListViewModel.cs` · 444 lines
+`ViewModels/Designer/SuiteListViewModel.cs` · 451 lines
 
 The suite list and suite version list of the Test Suites page's Suites tab. It declares the row types (`SuiteListRow`, `SuiteVersionRow`), the modality filter button (`ModalityFilterOption`) and `SuiteListViewModel`, which derives from the shared `VersionListViewModel` and supplies the suite behaviour: loading suites and versions from `SuiteManager`, a text and modality filter, New Suite, and the suite-specific draft, retire, export, diff and import operations. File and confirmation dialogs come from delegates set by the view. Reads tables TestSuites and TestSuiteVersions through `SuiteManager`; writes only through `SuiteManager` calls.
 
@@ -4326,7 +4328,7 @@ The suite list and suite version list of the Test Suites page's Suites tab. It d
 | `RetireVersion` | `row` | void | `SuiteManager.Retire(row version id)` |
 | `BuildExport` | `row` | VersionExport | Runs on a pool thread: `SuiteManager.ExportVersionFile` (JSON or ZIP with step pictures); file name "{modality} {suite} {label}.olympus-suite.json/zip" with spaces replaced by dashes; notice when pictures are missing |
 | `BuildDiff` | `older`, `newer` (IVersionRow) | object | Builds a `SuiteDiffViewModel` from the two versions' definitions (`SuiteDefinition.FromJson`) |
-| `ImportAsync` | - | Task ([RelayCommand]) | Asks for a file via `PickOpenPath`, reads bytes (IOException gives a message), parses with `SuiteJson.ReadFile` (errors listed, nothing imported), asks before replacing an existing draft, stores step pictures first (`SuiteManager.StoreImportedImages`), then `SuiteManager.ImportDraft(read, "Imported from <file>", replace)`; on success sets `Message` and reloads |
+| `ImportAsync` | - | Task ([RelayCommand]) | Asks for a file via `PickOpenPath`, reads bytes (IOException or UnauthorizedAccessException gives a message), parses with `SuiteJson.ReadFile` (errors listed, nothing imported), looks up the suite and its draft inside `Attempt`, asks before replacing an existing draft, stores step pictures first (`SuiteManager.StoreImportedImages`), then `SuiteManager.ImportDraft(read, "Imported from <file>", replace)`; on success sets `Message` and reloads |
 
 ### SuitePageScope.cs
 
@@ -4627,7 +4629,7 @@ The Try This Draft On Unit dialog: lists units of the suite's modality (searchab
 
 ### VersionListViewModel.cs
 
-`ViewModels/Designer/VersionListViewModel.cs` · 269 lines
+`ViewModels/Designer/VersionListViewModel.cs` · 282 lines
 
 Abstract base of the version pane shared by the Test Suites page and the Report Templates page: selected, compare-with and diff state, the Can... flags, and the commands New Draft From, Delete Draft, Retire, Export and Compare. Derived classes supply storage and texts through abstract/virtual members. Confirmation and file dialogs are delegates set by the view.
 
@@ -4646,7 +4648,9 @@ Abstract base of the version pane shared by the Test Suites page and the Report 
 | `NewDraftFromAsync` | - | Task ([RelayCommand]) | For a published or retired selection: if a draft exists asks first; then creates a draft from the row with `replaceExisting` when one existed (`Try`; the manager deletes the old draft in the same transaction, so a failure keeps it), sets the message and reloads |
 | `DeleteDraftAsync` | - | Task ([RelayCommand]) | After confirmation deletes the selected draft, sets the message and reloads |
 | `RetireAsync` | - | Task ([RelayCommand]) | After confirmation retires the selected published version, sets the message and reloads |
-| `ExportAsync` | - | Task ([RelayCommand]) | Builds the export on the thread pool (`AttemptAsync`), asks for a path, writes the bytes, sets "Exported to <file>" plus the notice; failures go to a toast |
+| `ExportAsync` | - | Task ([RelayCommand]) | Builds the export on the thread pool (`AttemptAsync`), asks for a path, writes the bytes, sets "Exported to <file>" plus the notice; failures (build or write) go to `Message` |
+| `ShowOnlyOwnMessages` (override) | - | bool | True: `Attempt`/`Try` failures show only our own messages (`UserMessages.ForOwn`: access refusals, suite/template lifecycle rules, busy database) and otherwise the fallback sentence; also true on `PublishSuiteViewModel` and `ReleasesViewModel` |
+| `NotifyUser` (override) | `title`, `message`, `success` | void | Failures are also written to `Message` (the designer screens have no toast host), then the base toast; so every `Try`/`AttemptAsync` failure of the pane and its derived lists is visible |
 | `Compare` | - | void ([RelayCommand]) | When two different versions are picked builds the diff (`BuildDiff(compareWith, selected)`) inside `Try` and shows it |
 | `CloseDiff` | - | void ([RelayCommand]) | Clears the diff |
 
@@ -4730,7 +4734,7 @@ One step card of the walkthrough editor: edits a `WalkthroughStep` in place (tex
 | [ReportTemplatesViewModel.cs](#reporttemplatesviewmodelcs) | 316 |
 | [SheetZoom.cs](#sheetzoomcs) | 31 |
 | [TemplateDraftViewModel.cs](#templatedraftviewmodelcs) | 264 |
-| [TemplateListViewModel.cs](#templatelistviewmodelcs) | 443 |
+| [TemplateListViewModel.cs](#templatelistviewmodelcs) | 429 |
 
 ### BlockPaletteViewModel.cs
 
@@ -4983,7 +4987,7 @@ The open version of a test report template for the designer; implements `ILayout
 
 ### TemplateListViewModel.cs
 
-`ViewModels/Reporting/TemplateListViewModel.cs` · 443 lines
+`ViewModels/Reporting/TemplateListViewModel.cs` · 429 lines
 
 The Templates pane of the Report Templates page: the test report templates (New, Delete Template, New Draft, Import) and the version list of the selected template (New Draft From, Delete Draft, Retire, Compare, Export), built on the shared `VersionListViewModel`. Declares the row and diff view models. All writes go through `ReportTemplateManager` (which refuses non-administrators); a refusal appears in `Message`. File and confirmation dialogs are delegates supplied by the view/page. Reload keeps selections and suppresses transient change notices so the open designer is not rebuilt.
 
@@ -4998,7 +5002,6 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | `Reload` | - | void | Re-reads templates and versions keeping selected template, version and compare target; during the reload change notices are suppressed and one SelectedVersion notice is raised at the end if the selected version changed. |
 | `OnSelectedTemplateChanged` | `value` | void | Loads that template's versions and selects the first (unless reloading). |
 | `OnSelectedRowReplaced` / `OnCompareWithRowReplaced` / `OnDiffContentReplaced` | `value` | void | Raise the typed property change (SelectedVersion not while reloading). |
-| `NotifyUser` (override) | title, message, success | void | Failures are also written to `Message`, then base toast. |
 | `LoadVersions` | - | void | Clears `Versions`/`Rows` and refills them from `ReportTemplateManager.GetVersions`, with release counts when a non-draft exists. |
 | `CountReleaseUse` | - | `Dictionary<int,int>` | For each release reads its items and counts releases per template version id (items without a template version count for Standard version 1); a DB error yields no counts. |
 | `ReplaceDraftQuestion`, `RetireQuestion` | `row` | `string` | Confirmation sentences. |

@@ -324,7 +324,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Save To Library: copies a suite test into the library as a new entry named after the test, selects the entry and says so in
     /// <see cref="Notice"/>. The copy shares nothing with <paramref name="test"/>. Returns null when the save was refused (an
-    /// administrator is required; <see cref="Notice"/> says why).
+    /// administrator is required, or a pending edit of the open entry could not be saved first and stays unsaved; <see cref="Notice"/> says why).
     /// </summary>
     /// <param name="test">The suite test to copy in.</param>
     /// <param name="modality">The modality the entry fits, or null for any.</param>
@@ -332,7 +332,12 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     {
         ArgumentNullException.ThrowIfNull(test);
         Notice = string.Empty;
-        Flush();
+        // A pending edit that cannot be saved stays where it is: saving a new entry would replace the editor and lose it.
+        if (!Flush())
+        {
+            WarnUnsaved();
+            return null;
+        }
         var name = string.IsNullOrWhiteSpace(test.Name) ? test.Id : test.Name;
         var id = 0;
         // The entry carries the test's owned pages and an independent owned copy of each shared page the test reads (E§4.3).
@@ -374,7 +379,12 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(draft);
-        Flush();
+        // Same as SaveToLibrary: a pending edit that cannot be saved stops here, so the edit is kept and nothing older is added in its place.
+        if (!Flush())
+        {
+            WarnUnsaved();
+            return null;
+        }
         LibraryCopy? made = null;
         if (Attempt(() => made = TestLibrary.CopyIntoWithPages(entry.Id, draft.Definition), "The test could not be copied from the library.") is { } error)
         {

@@ -11,6 +11,7 @@ using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -215,7 +216,8 @@ public partial class SuiteListViewModel : VersionListViewModel
         if (NewSuiteModality is not { } modality) return;
         var name = string.IsNullOrWhiteSpace(NewSuiteName) ? $"{modality} annual survey" : NewSuiteName.Trim();
         TestSuite? created = null;
-        if (!Try("Test Suites", () => created = SuiteManager.CreateSuite(modality, name, null))) return;
+        if (!Try("Test Suites", () => created = SuiteManager.CreateSuite(modality, name, null),
+                failure: "The suite could not be created. Try again in a moment.")) return;
         NewSuiteName = string.Empty;
         SelectedSuite = null;
         Reload();
@@ -397,9 +399,10 @@ public partial class SuiteListViewModel : VersionListViewModel
         {
             fileBytes = await File.ReadAllBytesAsync(path);
         }
-        catch (IOException e)
+        catch (SystemException e) when (e is IOException or UnauthorizedAccessException)
         {
-            Message = "The file could not be opened: " + e.Message;
+            LogService.Error("SuiteListViewModel: the import file could not be opened.", e);
+            Message = "The file could not be opened. Check that you can read it, then try again.";
             return;
         }
         var file = SuiteJson.ReadFile(fileBytes);
@@ -409,9 +412,19 @@ public partial class SuiteListViewModel : VersionListViewModel
             Message = "Nothing was imported. " + string.Join(" ", read.Errors.Take(3).Select(e => $"{e.Path}: {e.Message}"));
             return;
         }
-        var suite = SuiteManager.GetSuiteByModality(read.Modality);
+        TestSuite? suite = null;
+        var hasDraft = false;
+        if (Attempt(() =>
+            {
+                suite = SuiteManager.GetSuiteByModality(read.Modality);
+                hasDraft = suite is not null && SuiteManager.GetDraft(suite.Id) is not null;
+            }, "The test suite could not be read, so nothing was imported. Try again in a moment.") is { } lookupError)
+        {
+            Message = lookupError;
+            return;
+        }
         var replace = false;
-        if (suite is not null && SuiteManager.GetDraft(suite.Id) is not null)
+        if (hasDraft)
         {
             if (!await AskAsync("This test suite already has a draft. Replace it with the imported file?", "Replace Draft")) return;
             replace = true;
@@ -421,7 +434,8 @@ public partial class SuiteListViewModel : VersionListViewModel
         if (SuiteJson.ImagesOf(read.Definition!).Count > 0)
         {
             var stored = new ImageImportResult(Array.Empty<string>(), Array.Empty<string>());
-            if (!Try("Test Suites", () => stored = SuiteManager.StoreImportedImages(read.Definition!, file.Images))) return;
+            if (!Try("Test Suites", () => stored = SuiteManager.StoreImportedImages(read.Definition!, file.Images),
+                    failure: "The step pictures could not be stored, so nothing was imported. Try again in a moment.")) return;
             if (!stored.Ok)
             {
                 Message = "Nothing was imported. " + string.Join(" ", stored.Errors.Take(3));
@@ -429,7 +443,8 @@ public partial class SuiteListViewModel : VersionListViewModel
             }
             pictureWarnings.AddRange(stored.Warnings);
         }
-        if (Try("Test Suites", () => SuiteManager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace)))
+        if (Try("Test Suites", () => SuiteManager.ImportDraft(read, "Imported from " + Path.GetFileName(path), replace),
+                failure: "The file could not be imported, and nothing was changed. Try again in a moment."))
         {
             Message = "Imported as a draft." + (pictureWarnings.Count > 0 ? " " + string.Join(" ", pictureWarnings.Take(3)) : string.Empty);
             Reload();
