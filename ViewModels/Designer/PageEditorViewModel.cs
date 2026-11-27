@@ -26,6 +26,12 @@ public sealed class PageEditorContext
 
     /// <summary>The timer that delays the Problems strip and the preview by 300 ms after the last change; null refreshes at once.</summary>
     public IDraftTimer? ProblemsTimer { get; init; }
+
+    /// <summary>
+    /// The draft's own problems (<see cref="SuiteDraftViewModel.CurrentProblems"/>): a page of <see cref="Definition"/> filters them instead of
+    /// validating the suite again (D129). A layer's page, checked in a working definition of its own, still validates itself. Null: validate.
+    /// </summary>
+    public Func<IReadOnlyList<SuiteProblem>>? DraftProblems { get; init; }
 }
 
 /// <summary>
@@ -302,11 +308,12 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         return false;
     }
 
+    // An edit: written at once (the owner's callback), checked after the pause. "Used by", the Problems strip and the preview wait for the
+    // Problems timer (300 ms after the last edit), or refresh at once without one (D129).
     internal void Edited()
     {
         RefreshFormulaContexts();
         _changed?.Invoke();
-        UsedBy = ComputeUsedBy();
         OnPropertyChanged(string.Empty);
         RefreshTags();
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
@@ -316,10 +323,12 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     /// <summary>Validates the draft again and lists the problems that concern this page, errors first.</summary>
     public void RefreshProblems()
     {
-        Problems.Clear();
         var definition = WorkingDefinition();
         var last = _context?.Published?.LastOrDefault();
-        var all = SuiteValidator.Validate(definition, null, null, _context?.Modality, last, null);
+        var all = _context?.DraftProblems is { } draft && ReferenceEquals(definition, _context.Definition)
+            ? draft().ToList()
+            : SuiteValidator.Validate(definition, null, null, _context?.Modality, last, null);
+        Problems.Clear();
         foreach (var problem in all.Where(Concerns).OrderBy(p => p.Severity == ProblemSeverity.Error ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2))
             Problems.Add(problem);
         OnPropertyChanged(nameof(HasProblems));

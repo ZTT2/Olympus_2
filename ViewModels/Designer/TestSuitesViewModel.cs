@@ -118,10 +118,12 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <summary>Builds the Input Pages card on the draft's current definition (its writes mark the draft changed, which gives Undo, Save and the leave check).</summary>
     private void RebuildInputPages(SuiteDraftViewModel? draft)
     {
+        InputPages?.Stop();
         if (draft is null) { InputPages = null; return; }
         var baseScope = new SuitePageScope(draft.Definition, () => draft.MarkEdited(null));
-        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope, ModalityOf(draft))
+        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope, ModalityOf(draft), SuiteDraftViewModel.ValidationTimerFactory)
         {
+            DraftProblems = draft.CurrentProblems,
             BackToSuiteCommand = BackToSuiteCommand,
             OpenProblemsCommand = new RelayCommand(() => ShowScreenCommand.Execute(SuiteScreen.Problems))
         };
@@ -294,6 +296,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
         Library.Dispose();
         Draft?.Stop();
+        InputPages?.Stop();
         if (_openPage is { } open && open.TryGetTarget(out var page) && ReferenceEquals(page, this)) _openPage = null;
         GC.SuppressFinalize(this);
     }
@@ -439,7 +442,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         var modality = ModalityOf(draft);
         return new(draft.Definition, () => draft.MarkEdited(null), GlobalConfig.currentUser is not { } user || user.IsAdministrator,
-            () => MakeModelChoices.ForModality(modality), onSaved => OpenReferenceModelEditor(modality, onSaved), modality);
+            () => MakeModelChoices.ForModality(modality), onSaved => OpenReferenceModelEditor(modality, onSaved), modality, () => draft.EditCount);
     }
 
     /// <summary>Opens the Resources reference model editor as a dialog on this page; <paramref name="saved"/> runs after it saves.</summary>

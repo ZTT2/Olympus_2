@@ -2738,7 +2738,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteProblem.cs](#suiteproblemcs) | 33 |
 | [SuiteResolver.cs](#suiteresolvercs) | 488 |
 | [SuiteSeeder.cs](#suiteseedercs) | 484 |
-| [SuiteValidator.cs](#suitevalidatorcs) | 611 |
+| [SuiteValidator.cs](#suitevalidatorcs) | 617 |
 | [TestLibrary.cs](#testlibrarycs) | 237 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
 | [TestPatterns.cs](#testpatternscs) | 237 |
@@ -3372,13 +3372,14 @@ First start-up after the suite upgrade (spec 2.3). Backs the database up, create
 
 ### SuiteValidator.cs
 
-`Models/Testing/Suites/SuiteValidator.cs` · 611 lines
+`Models/Testing/Suites/SuiteValidator.cs` · 617 lines
 
 The publish-time checks of a suite definition: the base and every make and make + model layer, each resolved and checked as a whole suite. Produces `SuiteProblem`s: S4xx errors (ids, layers, op targets, walkthrough steps and pictures, readings rule, input pages, for-each), W5xx warnings (no limits, unused inputs, returning ids, stale overrides, unread pages), I506 info, and formula codes from `FormulaValidator` prefixed by the layer scope. A warning a parent layer already gave is not repeated in its child layer. Pure; the image check is injected. Used by `SuiteManager.Publish` and the designer.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteValidator.Validate` | `definition`, `basedOn`, `history`, `modality`, `lastPublished`, `imageExists`, `forPublish` | `IReadOnlyList<SuiteProblem>` | Runs previous-id checks, W503, the test-id rule (S408), duplicate ids (S403), the base checks, then each layer (S405 no make, S404 duplicate layer; resolve; compare against the previous published layers; checks; base-change warnings when copied from a version). `forPublish` is not used. |
+| `SuiteValidator.ValidateCount` (internal) | - | int | How many times `Validate` ran in this process (Interlocked); the designer tests count one validation per pause with it. |
 | `SuiteValidator.Norm` / `SameId` / `IsModelLayer` / `ScopeOf` / `Key` / `SeverityOf` (private) | - | - | Normaliser, id match, layer helpers, dedupe key, severity from the code's first letter. |
 | `SuiteValidator.AddIdProblem` (private) | `problems`, `scope`, `id` | void | S408 unless the id is non-empty, <= 40 chars and matches the id pattern. |
 | `SuiteValidator.AddConditionReadWarnings` (private) | `problems`, `resolved`, `scope`, `prefix`, `checkAll`, `ownKeys`, `parentKeys` | void | W507: a test whose formula or limits read a test that has a condition. |

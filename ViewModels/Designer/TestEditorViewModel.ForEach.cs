@@ -21,17 +21,24 @@ public sealed record ForEachOption(string? Kind, string Label)
 // The For each picker of the test editor: repeat the test once per fitted component.
 public sealed partial class TestEditorViewModel
 {
+    private IReadOnlyList<ForEachOption>? _forEachOptions;
+    private (string? Modality, string? ForEach) _forEachKey;
+
     /// <summary>None plus the for-each kinds the suite's modality offers (and the test's current kind if it is not offered, so it is not lost silently).</summary>
     public IReadOnlyList<ForEachOption> ForEachOptions
     {
         get
         {
+            // Cached by what the list is made from, so the three reads of one edit (options, shown, choice) build it once (A23-06).
+            var key = (_context?.Modality, Test.ForEach);
+            if (_forEachOptions is { } cached && _forEachKey == key) return cached;
+            _forEachKey = key;
             var list = new List<ForEachOption> { ForEachOption.None };
             var offered = ForEachExpander.KindsFor(_context?.Modality);
             list.AddRange(offered.Select(k => new ForEachOption(k, ForEachKinds.EachLabel(k))));
             if (!string.IsNullOrEmpty(Test.ForEach) && !offered.Contains(Test.ForEach, StringComparer.Ordinal))
                 list.Add(new ForEachOption(Test.ForEach, ForEachKinds.EachLabel(Test.ForEach) + " (not for this modality)"));
-            return list;
+            return _forEachOptions = list;
         }
     }
 

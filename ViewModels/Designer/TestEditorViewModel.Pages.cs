@@ -17,14 +17,7 @@ public sealed partial class TestEditorViewModel
     public string AppliesWhen { get => Test.Applies ?? string.Empty; set => Set(AppliesWhen, value, v => Test.Applies = Blank(v)); }
 
     /// <summary>The first problem of <see cref="AppliesWhen"/> ("F225 …" for a reading, calculated or text cell), or empty.</summary>
-    public string AppliesProblem
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(Test.Applies)) return string.Empty;
-            return FormulaValidator.Validate(Test.Applies, AppliesContext).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
-        }
-    }
+    public string AppliesProblem => FirstProblem(Test.Applies, AppliesContext, ref _appliesProblem);
 
     /// <summary>The input page this test owns (its <c>test</c> is this test's id), or null. The editor is created once per page.</summary>
     public PageEditorViewModel? OwnedPage
@@ -47,7 +40,12 @@ public sealed partial class TestEditorViewModel
 
     // The one place that builds the page editor view model of the owned page.
     private PageEditorViewModel CreatePageEditor(SuitePage page) =>
-        new(page, Edited, new PageEditorContext { Definition = _context?.Definition, Modality = _context?.Modality });
+        new(page, Edited, new PageEditorContext
+        {
+            Definition = _context?.Definition, Modality = _context?.Modality, DraftProblems = _context?.DraftProblems,
+            // The owned page's Problems strip waits for the validation pause too (D129); the form disposes the editor.
+            ProblemsTimer = SuiteDraftViewModel.ValidationTimerFactory?.Invoke()
+        });
 
     /// <summary>The shared pages (no owner) this test reads in a formula, limit, condition or Applies when, in definition order.</summary>
     public IReadOnlyList<SuitePage> SharedPagesRead

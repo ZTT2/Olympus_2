@@ -383,6 +383,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [SuiteDiffViewModelTests.cs](#suitediffviewmodeltestscs) | 48 |
 | [SuiteDraftSaveTests.cs](#suitedraftsavetestscs) | 359 |
 | [SuiteDraftTests.cs](#suitedrafttestscs) | 136 |
+| [SuiteDraftValidationTests.cs](#suitedraftvalidationtestscs) | 178 |
 | [SuiteListScreensTests.cs](#suitelistscreenstestscs) | 121 |
 | [SuiteListTests.cs](#suitelisttestscs) | 186 |
 | [SuiteNavigationTests.cs](#suitenavigationtestscs) | 361 |
@@ -390,11 +391,13 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [SuiteScreensRedesignTests.cs](#suitescreensredesigntestscs) | 300 |
 | [SuiteSeedBannerTests.cs](#suiteseedbannertestscs) | 69 |
 | [TestEditorCalculationTests.cs](#testeditorcalculationtestscs) | 261 |
+| [TestEditorContextCacheTests.cs](#testeditorcontextcachetestscs) | 116 |
 | [TestEditorInputTests.cs](#testeditorinputtestscs) | 117 |
 | [TestEditorPageContextTests.cs](#testeditorpagecontexttestscs) | 14 |
 | [TestEditorPageTests.cs](#testeditorpagetestscs) | 74 |
 | [TestEditorSchemaTwoTests.cs](#testeditorschematwotestscs) | 275 |
 | [TestSuitesAssemblyTests.cs](#testsuitesassemblytestscs) | 238 |
+| [TestSuitesValidationPauseTests.cs](#testsuitesvalidationpausetestscs) | 161 |
 | [TestSuitesViewRenderTests.cs](#testsuitesviewrendertestscs) | 92 |
 | [TestSuitesWalkthroughTests.cs](#testsuiteswalkthroughtestscs) | 131 |
 | [TryDraftTests.cs](#trydrafttestscs) | 295 |
@@ -1139,6 +1142,25 @@ Saving behaviour of `SuiteDraftViewModel`/`TestSuitesViewModel` (leave, switch, 
 | `Save_is_refused_for_a_user_who_is_not_an_administrator` | non-admin | SaveError not empty; dirty |
 | `The_form_shows_base_values_and_marks_changed_fields` | form in layer | ShowBase true; IsChanged false until edit |
 
+### SuiteDraftValidationTests.cs
+
+`Tests/Olympus_2.Tests/Designer/SuiteDraftValidationTests.cs` · 178 lines
+
+WP-22a (D129): the draft validates after the validation pause, `EnsureValidated`, the edit count and the edits-since-baseline flag. `AdminDatabaseTests`; a CT draft with one valid test `v1`, given a `FakeTimer` (or none).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `NewDraft`, `Break`, `HasBrokenFormula` | draft with `v1`; break its formula | fixtures |
+| `An_edit_leaves_the_problems_as_they_were_until_the_pause_ends` | timer; break | no F2 problem; timer running at `ValidationDelay`; after Fire the problem shows, timer stopped |
+| `EnsureValidated_after_an_edit_gives_the_fresh_problems_at_once` | timer; break; `EnsureValidated` | problem shows; HasErrors; timer stopped |
+| `Without_a_timer_an_edit_validates_at_once` | no timer; break | problem shows |
+| `Stop_stops_the_validation_timer_and_a_late_tick_does_nothing` | break; `Stop`; Fire | timer stopped; problems unchanged |
+| `Undo_replaces_the_definition_validates_at_once_and_stops_the_timer` | break, rename, Undo | timer stopped; broken formula problem shows |
+| `The_edit_count_grows_on_every_edit_and_on_undo` | edit, Undo | +1, +2 |
+| `The_edits_since_baseline_flag_is_cheap_and_the_leave_check_compares_the_definition` | baseline, edit, Undo, baseline | flag and `HasPendingEdits` follow; after Undo flag true but `HasPendingEdits` false |
+| `A_test_form_edit_runs_one_validation_per_pause_and_the_form_lists_the_drafts_problems` | form and draft timers; break; fire form then draft | no validation until the draft's tick, then exactly one; the form lists the F2 error |
+| `Stop_closes_the_test_form_so_its_timers_stop` | form open; `Stop` | Editor null; form disposed |
+
 ### SuiteListScreensTests.cs
 
 `Tests/Olympus_2.Tests/Designer/SuiteListScreensTests.cs` · 121 lines
@@ -1266,6 +1288,20 @@ Suite seed-status banner view-model. Per-test seeded DB; `SetSetting(key, value)
 | `The_live_preview_is_drawn_by_the_preview_screen` | seeded DB, page on Preview screen | ActiveEditor.Preview non-null; live preview visible with height > 0 |
 | `The_pane_does_not_crash_without_a_view_model` | no VM | pane width > 0 |
 
+### TestEditorContextCacheTests.cs
+
+`Tests/Olympus_2.Tests/Designer/TestEditorContextCacheTests.cs` · 116 lines
+
+WP-22a (A23-06, A22-08): the test form and the page editor hand their formula editors the same context while nothing structural changes.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Definition`, `Form` | two tests, a constant; CT form | fixtures |
+| `A_name_edit_keeps_the_contexts_symbols_and_for_each_options` | read every context, symbols, options; edit Name | all the same instances |
+| `An_added_input_or_constant_gives_a_new_context` | add an input; add a constant to the definition | a new context each time, with the new ids |
+| `A_symbol_edit_gives_new_symbols_and_the_condition_problem_follows_the_text` | input symbol; broken then fixed condition | new symbols with the symbol; ConditionProblem F2 then empty |
+| `A_page_unit_edit_keeps_the_page_editor_formula_context_and_a_label_edit_renews_it` | page editor; column unit, then table label | same instance after the unit; a new one with the new label after the label |
+
 ### TestEditorInputTests.cs
 
 `Tests/Olympus_2.Tests/Designer/TestEditorInputTests.cs` · 117 lines
@@ -1345,6 +1381,21 @@ Headless assembly of the Test Suites page (tabs, draft toolbar, Library, Suggest
 | `A_scope_layer_tints_its_own_list_and_leaves_the_draft_outline_alone` | scope view | CanEdit; SelectedLayer null; tint only in scope list |
 | `The_draft_keeps_a_usable_height_with_the_extra_toolbar_buttons` | window layout | draft pane height >= 400; editor >= 300 |
 | `Flushing_the_open_page_saves_a_pending_library_edit_too` | pending library edit, `FlushOpenDraft` | returns true; library edit stored |
+
+### TestSuitesValidationPauseTests.cs
+
+`Tests/Olympus_2.Tests/Designer/TestSuitesValidationPauseTests.cs` · 161 lines
+
+WP-22a on the Test Suites page with `ValidationTimerFactory` set to fake timers: what reads problems right after an edit sees fresh ones; the Input Pages card and its page editor wait for the pause. A CT draft with test `v1` reading shared page `p`, and one make layer.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `OpenAsync`, `BreakAsync`, `FireRunningTimers` | draft on the suite home; break `v1` on Edit Test | fixtures |
+| `Edit_then_open_Problems_shows_the_fresh_problems` | break; Problems screen | stale before; error row for `v1` |
+| `Edit_then_Publish_at_once_is_blocked_by_the_fresh_problems` | break; Publish | draft HasErrors; `Publishing.Errors` names `v1` |
+| `Edit_then_back_to_the_suite_home_counts_the_fresh_errors` | break; Back To Suite | home HasProblems |
+| `A_page_editor_edit_waits_for_the_pause_and_the_pause_runs_one_validation` | open `p`; remove column `x` that `v1` reads | written and dirty at once, no validation and no `v1` error in the editor or card; after the timers exactly one `SuiteValidator.Validate` and the error in editor, card and draft |
+| `Edit_a_base_page_through_the_base_scope_and_the_layer_pages_show_it` | layer selected; base scope write | layer `Pages` cached between reads; shows the base edit after it |
 
 ### TestSuitesViewRenderTests.cs
 

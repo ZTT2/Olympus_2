@@ -3469,7 +3469,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [BreadcrumbItem.cs](#breadcrumbitemcs) | 10 |
 | [DraftEditorViewModel.cs](#drafteditorviewmodelcs) | 231 |
 | [FormulaDialogViewModel.cs](#formuladialogviewmodelcs) | 71 |
-| [InputPagesCardViewModel.cs](#inputpagescardviewmodelcs) | 339 |
+| [InputPagesCardViewModel.cs](#inputpagescardviewmodelcs) | 404 |
 | [InputRowViewModel.cs](#inputrowviewmodelcs) | 107 |
 | [IPageScope.cs](#ipagescopecs) | 12 |
 | [LeaveChoice.cs](#leavechoicecs) | 9 |
@@ -3483,15 +3483,15 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [OutlineViewModel.cs](#outlineviewmodelcs) | 625 |
 | [PageCellEditorViewModel.cs](#pagecelleditorviewmodelcs) | 174 |
 | [PageColumnEditorViewModel.cs](#pagecolumneditorviewmodelcs) | 334 |
-| [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 495 |
-| [PageEditorViewModel.FormulaScope.cs](#pageeditorviewmodelformulascopecs) | 84 |
+| [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 504 |
+| [PageEditorViewModel.FormulaScope.cs](#pageeditorviewmodelformulascopecs) | 98 |
 | [PageOrigin.cs](#pageorigincs) | 2 |
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 348 |
 | [ReleasesViewModel.cs](#releasesviewmodelcs) | 565 |
-| [ScopeViewModel.cs](#scopeviewmodelcs) | 647 |
+| [ScopeViewModel.cs](#scopeviewmodelcs) | 681 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
-| [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 669 |
+| [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
 | [SuiteEditSource.cs](#suiteeditsourcecs) | 9 |
 | [SuiteHomeCardViewModel.cs](#suitehomecardviewmodelcs) | 76 |
 | [SuiteHomeViewModel.cs](#suitehomeviewmodelcs) | 125 |
@@ -3499,13 +3499,14 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
-| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 671 |
-| [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 58 |
+| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 694 |
+| [TestEditorViewModel.Contexts.cs](#testeditorviewmodelcontextscs) | 82 |
+| [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 65 |
 | [TestEditorViewModel.Id.cs](#testeditorviewmodelidcs) | 151 |
-| [TestEditorViewModel.Pages.cs](#testeditorviewmodelpagescs) | 102 |
-| [TestSuitesViewModel.cs](#testsuitesviewmodelcs) | 547 |
-| [TestSuitesViewModel.Navigation.cs](#testsuitesviewmodelnavigationcs) | 428 |
-| [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 212 |
+| [TestEditorViewModel.Pages.cs](#testeditorviewmodelpagescs) | 100 |
+| [TestSuitesViewModel.cs](#testsuitesviewmodelcs) | 550 |
+| [TestSuitesViewModel.Navigation.cs](#testsuitesviewmodelnavigationcs) | 444 |
+| [TestSuitesViewModel.Preview.cs](#testsuitesviewmodelpreviewcs) | 213 |
 | [TestSuitesViewModel.Problems.cs](#testsuitesviewmodelproblemscs) | 88 |
 | [TryDraftViewModel.cs](#trydraftviewmodelcs) | 145 |
 | [VersionListViewModel.cs](#versionlistviewmodelcs) | 269 |
@@ -3561,9 +3562,9 @@ Dialog view model for the Edit Formula dialog. Holds a working copy of the formu
 
 ### InputPagesCardViewModel.cs
 
-`ViewModels/Designer/InputPagesCardViewModel.cs` · 339 lines
+`ViewModels/Designer/InputPagesCardViewModel.cs` · 404 lines
 
-The "Input Pages" card of the suite designer for one scope (base suite or a make/model override layer). Declares the row record `PageCardRow`, the picker record `ScopeChoice`, and `InputPagesCardViewModel`, which lists the scope's pages with owner/reader/count data, validation problems of the selected page, and commands to add, open, duplicate, remove, make shared, make owned by a test and revert to base. Writes go through `IPageScope.Write`; reads of stored result counts go to `TestManager.CountStoredResults` (or an injected `CountPageResults`). Reads validation via `SuiteValidator.Validate` on every detail refresh.
+The "Input Pages" card of the suite designer for one scope (base suite or a make/model override layer). Declares the row record `PageCardRow`, the picker record `ScopeChoice`, and `InputPagesCardViewModel`, which lists the scope's pages with owner/reader/count data, validation problems of the selected page, and commands to add, open, duplicate, remove, make shared, make owned by a test and revert to base. Writes go through `IPageScope.Write`; reads of stored result counts go to `TestManager.CountStoredResults` (or an injected `CountPageResults`). Reads validation via `SuiteValidator.Validate` on every detail refresh. An edit in the open page editor is written at once; the list, the detail's Problems strip and the editor's own strip refresh after the validation pause when the card was given timers (D129).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -3572,10 +3573,15 @@ The "Input Pages" card of the suite designer for one scope (base suite or a make
 | `PageCardRow.IsShared` / `OwnerText` / `HasNoCells` / `ReaderCount` | - | bool/string/int | Shared when Owner == "Shared"; "Shared" or "Owned by X"; CellCount == 0; Readers.Count. |
 | `ScopeChoice` (record) | `Name` (string), `Layer` (OverrideLayer?) - null means base suite | - | One scope-picker entry. |
 | `InputPagesCardViewModel()` | - | - | Empty card without scope (design time). |
-| `InputPagesCardViewModel(scope, definition, layers, modality)` | `scope` (IPageScope) - base scope; `definition` (SuiteDefinition) - gives tests; `layers` (ScopeViewModel?) - override layers; `modality` (string?) - the suite's, passed to the page editor for unit attribute keys | - | Stores them, adds "Base suite" plus one choice per layer ("Make" or "Make / Model"), selects the first and calls `Refresh`. |
+| `InputPagesCardViewModel(scope, definition, layers, modality, timers)` | `scope` (IPageScope) - base scope; `definition` (SuiteDefinition) - gives tests; `layers` (ScopeViewModel?) - override layers; `modality` (string?) - the suite's, passed to the page editor for unit attribute keys; `timers` (Func<IDraftTimer?>?) - the validation-pause timers (null: refresh after every edit) | - | Stores them, takes the card's refresh timer, adds "Base suite" plus one choice per layer ("Make" or "Make / Model"), selects the first and calls `Refresh`. |
 | State properties | - | - | `Scope`, `ScopeChoices`, `SelectedScopeChoice`, `BackToSuiteCommand`, `OpenProblemsCommand`, `PageProblems`, `Pages`, `Rows`, `SelectedPage`, `Editor`, `IsConfirmingRemove`, `RemoveConfirmText`, `Notice`, `CountPageResults`, `OpenTestRequested` event. |
 | Derived properties | - | - | `SelectedRow` (row whose Item is the SelectedPage), `HasPageProblems`, `PageProblemText` (messages joined with codes), `ShowDetail`, `ShowNoCells`, `ShowNoSelection`, `HasNoPages`, `PageCountText`, `OwnerChoices` (Scope.TestIds). |
-| `OnEditorChanged` | `value` (PageEditorViewModel?) | void | Calls `NotifyDetail`. |
+| `OnEditorChanging` | `oldValue`, `newValue` (PageEditorViewModel?) | void | Disposes the replaced page editor (its Problems timer stops). |
+| `OnEditorChanged` | `value` (PageEditorViewModel?) | void | A refresh waiting for the pause runs now (`Refresh`); else `NotifyDetail`. |
+| `DraftProblems` | - | Func<IReadOnlyList<SuiteProblem>>? | The draft's `CurrentProblems`: `NotifyDetail` filters them instead of validating (null: validates `definition`). |
+| `Stop` | - | void | Stops and unhooks the refresh timer and disposes the open editor; the page calls it when it replaces or drops the card. |
+| `OnRefreshTick` (private) | - | void | Stops the timer; when a refresh waits (and the card is not stopped) runs `Refresh`. |
+| `WriteFromEditor` (private) | `id` (string), `edited` (SuitePage) | void | The page editor's write: `Scope.Write` (refusal to `Notice`), then `Refresh` at once without a timer, else marks a refresh pending and starts the pause. A refused write also drops the layer scope's cache (`ForgetResolved`). |
 | `NotifyDetail` (private) | - | void | Clears `PageProblems`; for the selected page runs `SuiteValidator.Validate(_definition)`, keeps page problems whose message mentions the page id (regex word match) or whose TestId equals the page's owner, errors first; swallows InvalidOperationException/ArgumentException. Raises PropertyChanged for the detail-state properties. |
 | `OnSelectedScopeChoiceChanged` | `value` (ScopeChoice?) | void | Switches `Scope` to the layer view model (setting `_layers.SelectedLayer`) or the base scope; closes editor and remove confirmation, clears notice and selection, refreshes. |
 | `SelectPage` | `pageId` (string) | void | Switches to the base scope when the id is not in the current scope, then selects that page. |
@@ -3587,7 +3593,7 @@ The "Input Pages" card of the suite designer for one scope (base suite or a make
 | `HasSelection` / `CanChangeOwner` / `CanRevert` (private) | - | bool | CanExecute guards: page and scope present; additionally scope is not a layer; additionally scope is a layer. |
 | `OnSelectedPageChanged` | `value` (ScopedPage?) | void | Calls `NotifyDetail` and re-evaluates CanExecute of Remove, Duplicate, Open, MakeShared, MakeOwnedBy, RevertToBase. |
 | `AddInputPage` ([RelayCommand]) | - | void | Creates a shared page "New input page" with a unique id ("page..." via `TestPageCopier.Unique`), writes it and selects it. |
-| `Open` ([RelayCommand]) | - | void | Owned page: raises `OpenTestRequested(owner)`. Shared page: creates a `PageEditorViewModel` (context: the definition and the suite's modality) whose save callback writes the page back through `Write`; in a layer passes removed-flag, base page and layer flag. |
+| `Open` ([RelayCommand]) | - | void | Owned page: raises `OpenTestRequested(owner)`. Shared page: creates a `PageEditorViewModel` (context: the definition, the suite's modality, a Problems timer from `timers` and `DraftProblems`) whose save callback writes the page back through `WriteFromEditor`; in a layer passes removed-flag, base page and layer flag. |
 | `Duplicate` ([RelayCommand]) | - | void | Clones the page under a unique id, names it "<name> copy", rewrites `data.<oldId>` references to the new id via `TestPageCopier.Rewrite`, writes and selects it. |
 | `Remove` ([RelayCommand]) | - | void | Collects the tests that read or own the page and their id sets, counts stored results/units; when results exist, sets the confirmation text and `IsConfirmingRemove`; otherwise removes directly via `Write(id, null)`. |
 | `ConfirmRemove` / `CancelRemove` ([RelayCommand]) | - | void | Yes: clears the prompt and removes the remembered page id. No: clears the prompt. |
@@ -3930,7 +3936,7 @@ Editor for one column of an input-page table (E section 4.3). It edits the wrapp
 
 ### PageEditorViewModel.cs
 
-`ViewModels/Designer/PageEditorViewModel.cs` · 495 lines
+`ViewModels/Designer/PageEditorViewModel.cs` · 504 lines
 
 The input-page editor (E section 4.3): edits one `SuitePage` object in place (tables and standalone cells), serving both the base suite and a layer. It owns child editors (`PageTableEditorViewModel`, `PageCellEditorViewModel`), the Problems list (validated with `SuiteValidator.Validate` 300 ms after the last change when a timer is supplied, else immediately), "Used by" (tests that read the page via `PageReadAnalysis`), a live `InputPageViewModel` preview computed through `PageEvaluator`, origin tags and removed items in layer mode, card expand state, and id-lock checks against published versions. Declares `RemovedItem` and `PageEditorContext`. The owner supplies a `changed` callback that writes the page (InputPagesCard passes one that calls `Write` on the scope). Implements IDisposable (stops/unsubscribes the problems timer). No Avalonia types.
 
@@ -3953,8 +3959,8 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `RemoveCell` | `cellId` (string) | bool | Removes the cell and its editor. |
 | `Rename` | `tableId`, `itemId`, `newId` (string?), `newLabel` (string?) | string? - null when done, else reason | Renames the page/table/cell/column. An id change is refused when published (locked), invalid (letters, digits, underscore), or a duplicate; otherwise rewrites draft formulas (`RewriteDraft`, `RewriteColumnLocals`) and applies it. Label changes always apply. Syncs mirrors and calls `Edited`. |
 | `IsLocked` (internal) | `tableId`, `itemId` (string?) | bool | True when any published version has this page/table/cell/column. |
-| `Edited` (internal) | - | void | Drops the cached formula scope and refreshes every column and cell formula (`RefreshFormulaContexts`), calls `changed`, recomputes `UsedBy`, raises all properties, refreshes tags and starts the 300 ms problems timer (or refreshes at once without a timer). |
-| `RefreshProblems` | - | void | Validates the working definition against the last published version and lists page-related problems (errors, warnings, notes), then `DistributeProblems`. |
+| `Edited` (internal) | - | void | Refreshes every column and cell formula (`RefreshFormulaContexts`; the cached scope stays while the signature holds), calls `changed`, raises all properties, refreshes tags and starts the 300 ms problems timer (or refreshes at once without a timer). |
+| `RefreshProblems` | - | void | Filters `DraftProblems` when given and the page is in the draft definition (a base page), else validates the working definition (a layer's page) against the last published version; lists page-related problems (errors, warnings, notes), then `DistributeProblems`. |
 | `TableCardKey` / `CellCardKey` / `IsCardExpanded` / `SetCardExpanded` (internal) | key/id, `fallback`, `open` | string / bool / void | View-state dictionary of expanded cards. |
 | `MentionsTable` / `MentionsColumn` / `MentionsCell` (internal static) | `message`, ids | bool | Detects validator messages naming "table 'id'", "table 't', column 'c'", "page cell 'id'". |
 | `DistributeProblems` (private) | - | void | Gives each table all problems, each cell its own messages, and fills `PageProblems` with those no card shows. |
@@ -3971,18 +3977,18 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 
 ### PageEditorViewModel.FormulaScope.cs
 
-`ViewModels/Designer/PageEditorViewModel.FormulaScope.cs` · 84 lines
+`ViewModels/Designer/PageEditorViewModel.FormulaScope.cs` · 98 lines
 
 Partial of the page editor: the one factory for page column and page cell formula contexts (A22-10). It resolves the working definition with `SuiteResolver.ResolveLayers(definition, null, null)` and uses the same pages, constants, tests and `UnitAttributeReader.KeysFor(modality)` as `FormulaValidator.ValidatePages`, so the editor and the suite validator agree.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `FormulaScope` (private record) | `Signature`, `Pages`, `ConstantIds`, `Tests`, `UnitAttributes` | - | The resolved scope plus the contexts built from it (`Contexts`, by part and table id). |
-| `FormulaContextFor` (internal) | `part` (FormulaPart), `tableId` (string?) | ValidationContext | The cached context for a column of `tableId` or a cell; rebuilds the scope when `Signature` differs (a constant, test or page changed elsewhere). |
+| `FormulaContextFor` (internal) | `part` (FormulaPart), `tableId` (string?) | ValidationContext | The cached context for a column of `tableId` or a cell; rebuilds the scope only when `Signature` differs (a structural change here or elsewhere), so a label or unit edit hands the formula editors the same instance. |
 | `CellFormulaContext` (internal) | - | ValidationContext | `FormulaContextFor(FormulaPart.PageCell)`. |
-| `RefreshFormulaContexts` (private) | - | void | Drops the cache and raises the context and error text of every column and cell editor; called first in `Edited`. |
-| `BuildScope` (private) | `definition`, `signature` | FormulaScope | Resolves the base suite; adds this page when missing. |
-| `Signature` (private static) | `definition` | string | Constant ids, test ids and checklist flags, page/table/column/cell ids, kinds and row counts. |
+| `RefreshFormulaContexts` (private) | - | void | Raises the context and error text of every column and cell editor; called first in `Edited`. |
+| `BuildScope` (private) | `definition`, `signature` | FormulaScope | The base suite's own pages, tests and constants (read, not cloned); adds this page when missing. |
+| `Signature` (internal static) | `definition` | string | Constant ids, test ids and checklist flags, page/table/column/cell ids, labels, kinds, row counts, stat columns, choice items and calculated formulas (not units). The test form keys its contexts by it too. |
 
 ### PageOrigin.cs
 
@@ -4102,13 +4108,13 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 
 ### ScopeViewModel.cs
 
-`ViewModels/Designer/ScopeViewModel.cs` · 647 lines
+`ViewModels/Designer/ScopeViewModel.cs` · 681 lines
 
 Override-layer editor of the draft designer plus the test comparison model. `ScopeViewModel` (implements `IPageScope`) lists the draft's override layers (make, or make and model), lets the user add a layer (Applies to Make/Model, make and model drop-downs from `MakeModelChoices`), shows the resolved tests of the selected layer (via `SuiteResolver.ResolveLayers`), and edits a test in a `TestEditorViewModel` over the resolved copy with the base test shown; each edit derives an override op (`OverrideOpBuilder.Derive`) written into the layer's `Ops` of the definition, then calls `changed`. As an `IPageScope` it also lists and writes the layer's input pages (`DerivePage`). `TestComparisonViewModel` (plus two records) compares a layer test field by field with the base test. In-memory only; the draft persists the definition.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ScopeViewModel` ctor | `definition` (SuiteDefinition), `changed` (Action), `canEdit` (bool, true), `choices` (Func<MakeModelChoices>?), `openReferenceModelEditor` (Action<Action>?), `modality` (string?) | - | Loads layers from `definition.Overrides`, hooks layer-collection change notifications, loads make/model choices, selects the first layer. |
+| `ScopeViewModel` ctor | `definition` (SuiteDefinition), `changed` (Action), `canEdit` (bool, true), `choices` (Func<MakeModelChoices>?), `openReferenceModelEditor` (Action<Action>?), `modality` (string?), `editCount` (Func<int>?; the draft's `EditCount`, null: no cache) | - | Loads layers from `definition.Overrides`, hooks layer-collection change notifications, loads make/model choices, selects the first layer. |
 | Collections/state | - | - | `Layers`, `Tests`, `Makes`, `Models`, `SelectedLayer`, `NewMake`, `NewModel`, `AppliesTo`, `AppliesToChoices`, `IsAddingLayer`, `SelectedTest`, `Editor`, `ProblemText`, `Comparison`, `OverrideHint`, `Modality`, `CanEdit`, constants `AppliesToMake`/`AppliesToModel`. |
 | Derived properties | - | - | `LeadText`, `CanAddToResources`, `HasLayers`, `HasNoLayers`, `LayerCountText`, `ShowForm` (adding or no layer), `ShowDetail`, `ModelEnabled`, `HasLayer`, `HasComparison`, `IsLayer`, `TestIds` (ids of the layer's tests, or of the definition when no layer). |
 | `OnEditorChanging` | `oldValue`, `newValue` (TestEditorViewModel?) | void | Disposes the replaced editor. |
@@ -4123,15 +4129,18 @@ Override-layer editor of the draft designer plus the test comparison model. `Sco
 | `Same` / `IsModelLayer` / `MakeLayerOf` (private static/instance) | strings / layer | bool / OverrideLayer? | Trimmed ignore-case compare; layer has a model; the make layer of a model layer (same make, no model). |
 | `OnSelectedLayerChanged` | `value` (OverrideLayer?) | void | Closes the add form, raises flags and commands, `Refresh(null)`. |
 | `OnSelectedTestChanged` | `value` (ResolvedTest?) | void | Updates commands/comparison; unless `_keepEditor` clears the hint and builds a `TestEditorViewModel` over the resolved test with the base test and `OnTestEdited` (null editor for no test/layer). |
-| `Refresh` (private) | `keepId` (string?) | void | Clears tests/selection/editor; resolves the suite below the layer (`_below`) and the layer's resolved suite; fills `Tests`, problem text, reselects `keepId`. |
+| `Refresh` (private) | `keepId` (string?) | void | Clears tests/selection/editor and the caches; resolves the suite below the layer (`_below`) and the layer's resolved suite; fills `Tests`, problem text, reselects `keepId`. |
 | `KeyOf` / `IsPageOp` (private static) | `op` | string? / bool | Id an op targets (test id, page id, or op id) / whether it is a page op. |
 | `WriteOp` (private) | `id` (string), `op` (OverrideOp?), `page` (bool) | void | Replaces, adds or removes the layer's op for that test/page and calls `changed`. |
 | `Copy` (private static) | `t` (SuiteTest) | SuiteTest | JSON deep copy. |
-| `Pages` | - | IReadOnlyList<ScopedPage> | Resolves the layer's suite on every read; pages tagged Base, MakeLayer, ModelLayer or AddedInLayer, followed by base pages the layer removed (RemovedInLayer). Empty without a layer. |
+| `Resolved` (private) | `layer` (OverrideLayer) | ResolvedSuite | The layer's resolved suite (make layer below a model layer), cached by the draft's edit count and the layer. |
+| `ForgetResolved` (internal) | - | void | Drops the cached resolved layer and pages. |
+| `TouchesTest` (private) | `layer` (OverrideLayer?), `id` (string) | bool | The layer has a test op for the id. |
+| `Pages` | - | IReadOnlyList<ScopedPage> | Cached by edit count and layer (resolved on every read without `editCount`); pages tagged Base, MakeLayer, ModelLayer or AddedInLayer, followed by base pages the layer removed (RemovedInLayer). Empty without a layer. |
 | `BasePage` | `id` (string) | SuitePage? | Page of the suite below the layer (cached `_below`). |
 | `Write` | `pageId` (string), `edited` (SuitePage?) | void | Derives the page op against the base page (null removes) and writes it; raises `Pages`. No-op without a layer. |
 | `OnTestEdited` (private) | - | void | Derives the op from a copy of the edited test vs the base test (placed after `_afterId`), writes it, refreshes the origin and comparison. |
-| `RefreshOrigin` (private) | `id` (string) | void | Re-resolves the layer and, when the edited row's origin changed, swaps the row and reselects it without rebuilding the editor. |
+| `RefreshOrigin` (private) | `id` (string) | void | Works out the origin from the layers' test ops; only when it differs from the row's re-resolves the layer and, when the edited row's origin changed, swaps the row and reselects it without rebuilding the editor. |
 | `CanAddLayer` (private) | - | bool | A make is chosen. |
 | `AddLayer` ([RelayCommand]) | - | void | Adds a layer for NewMake and NewModel ("All models"/blank = make layer) unless one exists, resets the form, selects the layer. |
 | `HasTest` / `CanAddHere` / `IdTaken` (private) | - / - / `id` | bool | Guards; id used by a definition test, a layer test or any op. |
@@ -4167,27 +4176,34 @@ View model for the suite version diff (spec section 7). It runs `SuiteDiff.Compa
 
 ### SuiteDraftViewModel.cs
 
-`ViewModels/Designer/SuiteDraftViewModel.cs` · 669 lines
+`ViewModels/Designer/SuiteDraftViewModel.cs` · 754 lines
 
-The draft suite version editor view model, plus `ConstantRowViewModel` (editable row of the suite constants grid). `SuiteDraftViewModel` wraps a `DraftEditorViewModel<SuiteDefinition>` (`Core`: working copy, dirty flag, Undo/Redo, 2-minute autosave through `SuiteManager.SaveDraft`, which requires an administrator), an `OutlineViewModel`, the flat `Tests` list, `Problems` from `SuiteValidator`, the suite header (equipment, general notes, constants) and the test form (`TestEditorViewModel`) for the selected test. It keeps the list, outline and selection in sync, reads published ids/modality/last published definition from `SuiteManager` for validation and id locking, and can open the Try This Draft On Unit flow (a Trial-mode `TestSessionEditorViewModel` built from an in-memory copy; nothing is stored). Static `TimerFactory` supplies dispatcher timers (null in tests).
+The draft suite version editor view model, plus `ConstantRowViewModel` (editable row of the suite constants grid). `SuiteDraftViewModel` wraps a `DraftEditorViewModel<SuiteDefinition>` (`Core`: working copy, dirty flag, Undo/Redo, 2-minute autosave through `SuiteManager.SaveDraft`, which requires an administrator), an `OutlineViewModel`, the flat `Tests` list, `Problems` from `SuiteValidator`, the suite header (equipment, general notes, constants) and the test form (`TestEditorViewModel`) for the selected test. It keeps the list, outline and selection in sync, reads published ids/modality/last published definition from `SuiteManager` for validation and id locking, and can open the Try This Draft On Unit flow (a Trial-mode `TestSessionEditorViewModel` built from an in-memory copy; nothing is stored). Static `TimerFactory` supplies dispatcher timers (null in tests); static `ValidationTimerFactory` supplies the validation-pause timer: an edit re-validates `ValidationDelay` (300 ms) after the last one, and `EnsureValidated` validates at once for whatever reads `Problems` right after an edit (D129).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ConstantRowViewModel` ctor | `constant` (SuiteConstant), `changed` (Action) | - | Editable row wrapper. |
 | `ConstantRowViewModel.Id` / `Unit` / `Label` / `Symbol` | `value` (string) | string | Write-through; Unit/Label/Symbol trimmed with blank = null; each calls `changed`. |
 | `ConstantRowViewModel.Value` | `value` (string) | string | Getter formats with invariant culture; setter parses invariant and ignores unparsable text. |
-| `SuiteDraftViewModel` ctor | `versionId` (int), `definition` (SuiteDefinition), `basedOn` (SuiteDefinition?), `history` (IReadOnlyCollection<SuiteDefinition>?) | - | Creates `Core` (snapshots via `ToJson`/`FromJson`, save through `Attempt(SuiteManager.SaveDraft)`), fills Tests/Constants, creates the outline and hooks (selection sync, remove request), loads published ids, validates and selects the first test. |
+| `SuiteDraftViewModel` ctor | `versionId` (int), `definition` (SuiteDefinition), `basedOn` (SuiteDefinition?), `history` (IReadOnlyCollection<SuiteDefinition>?), `validationTimer` (IDraftTimer?; null takes one from `ValidationTimerFactory`) | - | Hooks the validation timer, creates `Core` (snapshots via `ToJson`/`FromJson`, save through `Attempt(SuiteManager.SaveDraft)`), fills Tests/Constants, creates the outline and hooks (selection sync, remove request), loads published ids, validates and selects the first test. |
 | `TimerFactory` (static) | - | Func<IDraftTimer?>? | Set by the app at start-up. |
+| `ValidationTimerFactory` / `ValidationDelay` (static) | - | Func<IDraftTimer?>? / TimeSpan | The validation-pause timer (set by the app at start-up; null in tests: validate at once) and its 300 ms. |
+| `EditCount` | - | int | Grows by one on every `MarkEdited` and every Undo or Redo; the scope view model keys its resolved-layer cache by it. |
+| `CurrentProblems` | - | IReadOnlyList<SuiteProblem> | `EnsureValidated()` then `Problems`: what the Input Pages card and its page editor filter instead of validating themselves. |
+| `EnsureValidated` | - | void | `Revalidate()` when an edit is waiting for the pause; else nothing. Called on a screen change, in the leave check, before Publish, by the preview pane and Try This Draft On Unit. |
+| `IsValidationStale` (internal) | - | bool | An edit is waiting for the pause (for tests). |
+| `OnValidationTick` (private) | - | void | Stops the timer; after `Stop` does nothing, else `EnsureValidated`. |
 | State properties | - | - | `CountResults`, `Constants`, `SelectedConstant`, `IsConfirmingRemove`, `RemoveConfirmText`, `VersionId`, `Core`, `Outline`, `Tests`, `Problems`, `SelectedTest`, `Editor`, `DialogProvider`, `DefinitionReplaced` event; delegating `IsDirty`, `SaveError`, `CanUndo`, `CanRedo`, `Definition` (= `Core.Working`). |
 | Derived properties | - | - | `ErrorCount`, `WarningCount`, `HasErrors`, `HasWarnings`, `ErrorsText`, `WarningsText`, `HasNoProblems`, `SelectedTestKindText`, `SelectedTestSummary` (reference, criteria, input count, formula, result unit, step count), `SelectedTestPosition` ("Test n of m" in outline order), `EquipmentText`, `GeneralNotesText` (one entry per line; setters replace the list and mark edited), `HasPendingEdits`. |
 | `Count` (private) | `ids` (IReadOnlyCollection<string>) | (int Results, int Units) | `CountResults` or `TestManager.CountStoredResults(ids, modality)` (DB). |
 | `OnEditorChanging` | `oldValue`, `newValue` | void | Disposes the replaced editor. |
-| `MarkEditBaseline` / `HasPendingEdits` | - | void / bool | Stores / compares the definition JSON for the leave check. |
+| `MarkEditBaseline` / `HasPendingEdits` | - | void / bool | Stores the definition JSON and clears the edited flag / compares the definition JSON with it (only when there was an edit since): the leave check only. |
+| `HasEditsSinceBaseline` | - | bool | Cheap: an edit, Undo or Redo happened since the baseline (the page's pending-edits flag after every edit). |
 | `DiscardToBaseline` | - | bool | Undoes edits until the definition JSON equals the baseline (false if unreachable), then `Core.Flush()` so the stored draft returns to the baseline. |
 | `OutlineOrder` | - | IReadOnlyList<SuiteTest> | Tests grouped by section in order of first appearance (blank = "General"). |
-| `Flush` / `Stop` | - | bool / void | `Core.Flush()` / `Core.Stop()`. |
+| `Flush` / `Stop` | - | bool / void | `Core.Flush()` / `Core.Stop()`, stops and unhooks the validation timer (a later tick does nothing), sets `Editor` to null (disposes the form). |
 | `OnCoreChanged` (private) | `sender`, `e` | void | Mirrors Core's IsDirty/SaveError/CanUndo/CanRedo/Working changes and updates Save/Undo/Redo commands. |
-| `OnCoreRestored` (private) | `sender`, `e` | void | After Undo/Redo rebuilds constants, tests, outline (`Reload`), re-selects the test by id, revalidates, raises Definition/EquipmentText/GeneralNotesText and `DefinitionReplaced`. |
+| `OnCoreRestored` (private) | `sender`, `e` | void | After Undo/Redo rebuilds constants, tests, outline (`Reload`), re-selects the test by id, counts the edit, revalidates at once (stopping a waiting pause), raises Definition/EquipmentText/GeneralNotesText and `DefinitionReplaced`. |
 | `OnOutlinePropertyChanged` (private) | `sender`, `e` | void | Mirrors the outline's `SelectedTest` into this selection (guarded by `_syncingSelection`). |
 | `OnOutlineChanged` (private) | - | void | After outline structure edits: syncs `Tests`, chooses a valid selection, `MarkEdited(null)`. |
 | `SyncTests` / `Select` (private) | - / `test` (SuiteTest?) | void | Make `Tests` equal the definition's tests; select in list and outline without feedback loops. |
@@ -4195,10 +4211,10 @@ The draft suite version editor view model, plus `ConstantRowViewModel` (editable
 | `Lines` (private static) | `text` (string?) | List<string> | Split on newline, trim, drop empty lines. |
 | `LoadPublishedIds` (private) | - | void | Reads modality, last published definition and the ids of every test in published/retired versions; JSON/SQLite errors are logged and leave ids empty. |
 | `IsPublished` (private) | `test` (SuiteTest) | bool | Test id or a previous id was published (passed to the test form for id locking). |
-| `OnSelectedTestChanged` | `value` (SuiteTest?) | void | Resets the remove question, raises position/kind/summary, syncs the outline, creates a `TestEditorViewModel` (context: definition, modality, published check, count, new problems timer, dialog provider) and re-evaluates commands. |
+| `OnSelectedTestChanged` | `value` (SuiteTest?) | void | Resets the remove question, raises position/kind/summary, syncs the outline, creates a `TestEditorViewModel` (context: definition, modality, published check, count, new problems timer, the draft's `Problems` as `DraftProblems`, dialog provider) and re-evaluates commands. |
 | `MarkChanged` | - | void | Test form/layer callback: `MarkEdited(Editor.LastEditedField)` then `Outline.RebuildIfChanged()`. |
-| `MarkEdited` | `field` (string?) | void | `Core.Edited(field)` (new Undo step, dirty, timer) then `Revalidate()`. |
-| `Revalidate` | - | void | `SuiteValidator.Validate` over the in-memory definition (with based-on, history, modality, last published, image-exists check), refills `Problems` (errors, warnings, notes), raises counts, feeds `Outline.SetProblems`. |
+| `MarkEdited` | `field` (string?) | void | Counts the edit and sets the edited-since-baseline flag, `Core.Edited(field)` (new Undo step, dirty, autosave timer; D59 unchanged), then starts the validation pause, or `Revalidate()` at once without a timer. |
+| `Revalidate` | - | void | Clears the waiting pause and stops its timer; `SuiteValidator.Validate` over the in-memory definition (with based-on, history, modality, last published, image-exists check), refills `Problems` (errors, warnings, notes), raises counts, feeds `Outline.SetProblems`, then `Editor.RefreshProblems()` (the form filters these). |
 | `AddTest` ([RelayCommand]) | - | void | Adds "testN"/"New test N" after the selected test (or at the end) in the selected test's section, rebuilds the outline, selects it, `MarkEdited(null)`. |
 | `ShowSuiteHeader` ([RelayCommand]) | - | void | Deselects the test so the header editor shows. |
 | `DuplicateTest` ([RelayCommand]) | - | void | `Outline.DuplicateSelected()`. |
@@ -4209,7 +4225,7 @@ The draft suite version editor view model, plus `ConstantRowViewModel` (editable
 | `RemoveNow` (private) | `test` (SuiteTest) | void | Removes the test and its owned pages, rebuilds the outline, selects the neighbour at the same index, `MarkEdited(null)`. |
 | `MoveTestUp` / `MoveTestDown` / `Move` ([RelayCommand]/private) | `delta` (int) | void | Moves the selected test one place in the flat test list, rebuilds the outline, selects it, marks edited. |
 | `BuildTrialDialog` | `dialog` (DialogManager), `unit` (Units) | TestSessionEditorViewModel | Copies the working definition, resolves it for the unit's make/model/attributes with layers, expands for-each components, builds an in-memory trial session (`TestSessionFactory.NewFromSuite`) and a Trial-mode testing dialog; no DB writes. |
-| `TryOnUnit` ([RelayCommand]) | - | void | Opens the `TryDraftViewModel` unit picker; on success opens the trial dialog for the chosen unit. No-op without a dialog provider. |
+| `TryOnUnit` ([RelayCommand]) | - | void | `EnsureValidated`, then opens the `TryDraftViewModel` unit picker; on success opens the trial dialog for the chosen unit. No-op without a dialog provider. |
 | `RegisterDialogs` (private static) | `dialog` (DialogManager) | void | Registers the picker and testing dialog views, ignoring "already registered". |
 | `CanSave` / `Save` ([RelayCommand]) | - | bool / void | Enabled while dirty; `Core.Flush()` (a refusal shows in `SaveError`). |
 
@@ -4352,7 +4368,7 @@ The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder`
 
 ### TestEditorViewModel.cs
 
-`ViewModels/Designer/TestEditorViewModel.cs` · 671 lines
+`ViewModels/Designer/TestEditorViewModel.cs` · 694 lines
 
 The test form of the designer: edits one `SuiteTest` in place (identity, kind, inputs grid, formula, limits, condition, applies, for-each, reference text, walkthrough) and shows a live preview, a Problems strip and a walkthrough preview. Used for a draft's test, an override-layer test (with a base test to compare) and a library test. It is `IDisposable`: the owner disposes it when replacing it so timers and picture reads stop. Every edit calls the owner's `changed` action, then debounces the Problems refresh and preview rebuild (300 ms) through an `IDraftTimer` from the context, or a separate preview timer, or immediately when none is given. Reads Units through `UnitSource` or the live preview; counts stored results via `TestManager.CountStoredResults`.
 
@@ -4363,7 +4379,7 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `TestEditorViewModel` (class) | - | - | The form (see overview) |
 | `TestEditorViewModel.ctor` | `test` (SuiteTest), `changed` (Action), `baseTest` (SuiteTest?), `context` (TestEditorContext?), `previewTimer` (IDraftTimer?) | - | Builds input rows, `QuickFillInput`, the `LivePreviewViewModel`, ensures `test.Walkthrough` exists, builds `WalkthroughEditorViewModel` (lazy make/model suggestions), the lazy preview-unit list, the first walkthrough preview, subscribes the Problems tick or the preview tick, and runs `RefreshProblems()` |
 | `IsDisposed` | - | bool (internal) | Disposed flag for tests |
-| `Dispose` | - | void | Once: stops and unsubscribes the timers, releases preview and step pictures |
+| `Dispose` | - | void | Once: stops and unsubscribes the timers, releases preview and step pictures, disposes the owned page's editor |
 | `PoolReads` | - | Task (internal) | All picture reads started by the preview and steps |
 | Walkthrough state | - | - | `Walkthrough`, `WalkthroughPreview`, `PreviewUnits`, observable `SelectedPreviewUnit`, `FitToTabletWidth` (notifies `PreviewWidth`), `PreviewWidth` (768 or NaN), const `TabletWidth` |
 | `OnSelectedPreviewUnitChanged` | `value` | void | Rebuilds the walkthrough preview |
@@ -4377,12 +4393,12 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `LazyList<T>` (private class) | `load` (Func<IReadOnlyList<T>>) | - | Read-only list whose items are computed on first read |
 | `LastEditedField` | - | string? | Property name of the last edit (undo coalescing key) |
 | `Preview`, `Problems`, `HasProblems` | - | - | Live preview view model; the test's problems; non-empty flag |
-| `RefreshProblems` | - | void | Clears `Problems`; with a definition, runs `SuiteValidator.Validate` over the whole draft and adds this test's problems (errors, warnings, then others); raises `HasProblems` |
-| `OnProblemsTick` | - | void | Stops the timer; unless disposed, refreshes problems and rebuilds the walkthrough preview |
-| `OnPreviewTick` | - | void | Stops own timer; rebuilds the preview |
+| `RefreshProblems` / `FillProblems` (private) | - | void | Re-entry guarded; takes `DraftProblems` (the draft's list) or, with only a definition, `SuiteValidator.Validate` over it; refills `Problems` with this test's (errors, warnings, then others); raises `HasProblems` |
+| `OnProblemsTick` | - | void | Stops the timer; unless disposed, refreshes problems, the walkthrough preview and the live preview |
+| `OnPreviewTick` | - | void | Stops own timer; unless disposed, rebuilds the walkthrough preview and refreshes the live preview |
 | `InputEdited` | - | void | Clears the remove message, `LastEditedField = "Inputs"`, `Edited()` |
 | `ShowBase` | - | bool | A base test exists |
-| `Edited` | - | void (private) | Raises all properties, refreshes the command states, calls `changed`, starts the Problems timer (or refreshes problems and the preview now or via the preview timer), refreshes the live preview |
+| `Edited` | - | void (private) | Raises all properties, refreshes the command states, calls `changed`, starts the Problems timer (or refreshes problems now and both previews now or via the preview timer; the live preview waits for the pause too, D129), refreshes the live preview |
 | `Set<T>` | `current`, `value`, `apply`, `field` | void (private) | If changed: applies, records `LastEditedField`, `Edited()` |
 | `Limits` | - | SuiteLimits | The test's limits, created on demand |
 | `Blank` | `v` (string?) | string? | Null for blank text |
@@ -4391,10 +4407,10 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `KindChoices` | - | IReadOnlyList<string> | "Numeric", "Informational", "Checklist" |
 | `Kind` (get/set) | string | string | Displays the stored lower-case kind capitalised; the setter accepts only the three kinds, ignores unchanged, clears limits for Informational, sets `LastEditedField`, `Edited()` |
 | `IsNumeric`, `IsInformational`, `HasLimits` | - | bool | Kind flags for the layout (limits only for a numeric test) |
-| `ConditionProblem` | - | string | First validation error of the Condition formula, or empty |
-| `ConditionContext`, `AppliesContext`, `FormulaContext`, `LimitContext`, `LimitPassContext` | - | ValidationContext | Contexts per formula part from `ContextFor`, rebuilt on every read |
-| `ContextFor` | `part` (FormulaPart) | ValidationContext | Collects test ids with checklist flags, input reading rules, input ids, constants, unit attributes of the modality, page context, for-each kind and component/hybrid attributes |
-| `FormulaSymbols` | - | IFormulaSymbols | New `SymbolSource` over inputs, constants and pages |
+| `ConditionProblem` | - | string | First validation error of the Condition formula, or empty; checked again only when the text or context changed (`FirstProblem`) |
+| `ConditionContext`, `AppliesContext`, `FormulaContext`, `LimitContext`, `LimitPassContext` | - | ValidationContext | Contexts per formula part from `ContextFor` (TestEditorViewModel.Contexts.cs), the same instance while the structural key holds |
+| `BuildContext` (private) | `part` (FormulaPart) | ValidationContext | Collects test ids with checklist flags, input reading rules, input ids, constants, unit attributes of the modality, page context, for-each kind and component/hybrid attributes |
+| `FormulaSymbols` / `BuildSymbols` (private) | - | IFormulaSymbols | `CachedSymbols()` / a new `SymbolSource` over inputs, constants and pages |
 | `FormulaReferenceText` | - | string | `FormulaGuide.Markdown` |
 | `SymbolSource` (private class) | inputs, constants, pages | - | `IFormulaSymbols`: `SymbolFor` returns the Symbol of an input, constant or page cell/table column; `ValueTextFor` returns nominal/constant values formatted with "R" and invariant culture; `PageSymbol` resolves `page.cell` or `page.table.column` |
 | Quick fill state | - | - | Observable `QuickFillPercent` (text, default "5"), `QuickFillInput` |
@@ -4409,9 +4425,22 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `RemoveInputBlocker` | `row`, `formulaInputIds` | string? | Message when the formula reads the input, else null |
 | `RemoveInput` | `row` (InputRowViewModel?) | void ([RelayCommand]) | Removes the row (or the selected input) unless blocked; updates selection and quick-fill input; `InputEdited()` |
 
+### TestEditorViewModel.Contexts.cs
+
+`ViewModels/Designer/TestEditorViewModel.Contexts.cs` · 82 lines
+
+The test form's formula contexts and symbols, cached behind a structural key (WP-22a, A23-06). Every edit still raises every property; a formula editor handed the same context instance does not check its formula again.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `ContextFor` (private) | `part` (FormulaPart) | ValidationContext | The cached context of the part; the cache is dropped when `ContextKey` changes, then `BuildContext` builds it. |
+| `ContextKey` (private) | - | string | Test id, checklist flag, for-each kind, modality, input ids and readings rules, and `PageEditorViewModel.Signature` of the draft (constants, tests, pages). |
+| `CachedSymbols` (private) | - | IFormulaSymbols | The cached `SymbolSource` while input ids/symbols/targets, constant ids/symbols/values and page item symbols are unchanged; else `BuildSymbols`. |
+| `FirstProblem` (private static) | `text` (string?), `context` (ValidationContext), `memo` (ref) | string | First error of a yes or no formula ("code message"), validated again only when the text or context instance changed. |
+
 ### TestEditorViewModel.ForEach.cs
 
-`ViewModels/Designer/TestEditorViewModel.ForEach.cs` · 58 lines
+`ViewModels/Designer/TestEditorViewModel.ForEach.cs` · 65 lines
 
 Partial of the test form holding the "For each" picker (repeat a test once per fitted component: detector, transducer, collimator). Declares the `ForEachOption` record.
 
@@ -4420,7 +4449,7 @@ Partial of the test form holding the "For each" picker (repeat a test once per f
 | `ForEachOption` (record) | `Kind` (string?), `Label` (string) | - | One picker choice; Kind null is None |
 | `ForEachOption.None` | - | ForEachOption | The shared "None" choice |
 | `ForEachOption.ToString` | - | string | The label |
-| `TestEditorViewModel.ForEachOptions` | - | IReadOnlyList<ForEachOption> | New list each read: None, the kinds `ForEachExpander.KindsFor(modality)` offers (labelled by `ForEachKinds.EachLabel`), and the test's current kind marked "(not for this modality)" if not offered |
+| `TestEditorViewModel.ForEachOptions` | - | IReadOnlyList<ForEachOption> | Cached by modality and for-each kind: None, the kinds `ForEachExpander.KindsFor(modality)` offers (labelled by `ForEachKinds.EachLabel`), and the test's current kind marked "(not for this modality)" if not offered |
 | `HasForEachOptions` | - | bool | True when more than None exists |
 | `SelectedForEach` (get) | - | ForEachOption | The option matching `Test.ForEach`, else None |
 | `SelectedForEach` (set) | `value` (ForEachOption) | void | If different from the current kind: writes `Test.ForEach`, sets `LastEditedField = "ForEach"` and calls `Edited()` |
@@ -4446,17 +4475,17 @@ Partial of the test form holding the test id: the id box of a never-published te
 
 ### TestEditorViewModel.Pages.cs
 
-`ViewModels/Designer/TestEditorViewModel.Pages.cs` · 102 lines
+`ViewModels/Designer/TestEditorViewModel.Pages.cs` · 100 lines
 
 Partial of the test form holding the Applies when formula and the input-page panel of the test (owned page, shared pages it reads).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `AppliesWhen` | get/set string | string | The `Test.Applies` formula (blank stored as null) via `Set` |
-| `AppliesProblem` | - | string | First validation error of Applies when ("code message") using `AppliesContext`, or empty |
+| `AppliesProblem` | - | string | First validation error of Applies when ("code message") using `AppliesContext`, or empty; checked again only when the text or context changed |
 | `OwnedPage` | - | PageEditorViewModel? | Finds the page whose `Test` equals this test's id (`PageGuard.OwnedBy`); creates its editor once per page id and caches it; clears the cache when there is none |
 | `HasAnyPages` | - | bool | Owned page exists or shared pages are read |
-| `CreatePageEditor` | `page` (SuitePage) | PageEditorViewModel | Builds the page editor with `Edited` as the change callback and the definition and modality of the test editor's context |
+| `CreatePageEditor` | `page` (SuitePage) | PageEditorViewModel | Builds the page editor with `Edited` as the change callback, the definition and modality of the test editor's context and a Problems timer from `SuiteDraftViewModel.ValidationTimerFactory` |
 | `SharedPagesRead` | - | IReadOnlyList<SuitePage> | Ownerless pages whose `{data.<id>.` appears in Formula, When, Applies or the limit texts |
 | `EditSharedPageRequested` | event Action<string> | - | Raised with a shared page id |
 | `AddInputPage` | - | void ([RelayCommand], CanExecute `CanAddInputPage`) | Adds a page `pageN` (first free id, case-insensitive) named "<test name> page" owned by this test; clears the id box's owned-page set; sets `LastEditedField`; `Edited()` |
@@ -4467,7 +4496,7 @@ Partial of the test form holding the Applies when formula and the input-page pan
 
 ### TestSuitesViewModel.cs
 
-`ViewModels/Designer/TestSuitesViewModel.cs` · 547 lines
+`ViewModels/Designer/TestSuitesViewModel.cs` · 550 lines
 
 The Test Suites page view model (administrators only): hosts the suite list, releases tab, test library, the open draft editor (`SuiteDraftViewModel`), the override-layer editor (`ScopeViewModel`), the input pages card, suite home and the publish screen. It owns the draft's lifetime: saves it when leaving the page, on selecting another version and on exit (`FlushOpenDraft`, which uses a static weak reference to the open page), and keeps a recovery copy in the app folder's Recovery directory when a save is refused. Reacts to list, draft, scope and library property changes to keep the active editor, home, preview and breadcrumbs current.
 
@@ -4478,14 +4507,14 @@ The Test Suites page view model (administrators only): hosts the suite list, rel
 | State properties | - | - | Observable `Dialog`, `List`, `Releases`, `Draft`, `Scope`, `Screen`, `PreviousScreen`, `PageTab`, `EditSource`, `Home`, `Breadcrumbs`, `EditingLayerName`, `Publishing`, `PendingEdits`; read-only `IsSuitesTab`, `IsLibraryEdit`, `ShowSuiteLinks`, `Is<Screen>Screen` flags, `HasDraft`, `ActiveEditor`, `Library`, `PatternDialog`, `LeaveDialog`, `LeaveNotice`, settable `LeaveChooser` |
 | `InputPages` (get/set) | `value` (InputPagesCardViewModel?) | InputPagesCardViewModel? | Private setter swaps the `OpenTestRequested` subscription |
 | `FocusInputPagePanelRequested` | event Action | - | Asks the view to focus the input page panel |
-| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Builds the card over a `SuitePageScope` whose writes mark the draft edited (with the draft's modality from `ModalityOf`), wires Back and Problems commands, refreshes home; null clears it |
+| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Stops the old card; builds the card (with `ValidationTimerFactory` timers and the draft's `CurrentProblems`) over a `SuitePageScope` whose writes mark the draft edited (with the draft's modality from `ModalityOf`), wires Back and Problems commands, refreshes home; null clears it |
 | `RehookEditors` / `Swap` | - / `hooked`, `next` | void | Moves the `EditSharedPageRequested` subscription to the current draft and scope editors |
 | `OnEditSharedPageRequested` | `pageId` (string) | async void | Opens Input Pages through the leave check and selects the page |
 | `OnOwnedPageOpened` | `testId` (string) | async void | Opens the owning test and asks the view to focus the page panel |
 | `OnEditingLayerNameChanged`, `OnEditSourceChanged`, `OnScreenChanged` | `value` | void | Refresh breadcrumbs (and `ActiveEditor`, or the preview when back on the list) |
 | `OnScopeChanging`, `OnScopeChanged`, `OnDraftChanging` | old/new | void | Move PropertyChanged subscriptions; raise `ActiveEditor` |
-| `OnEditorSourceChanged`, `OnDraftPropertyChanged`, `OnLibraryPropertyChanged` | `sender`, `e` | void | On "Editor" change raise `ActiveEditor` and rehook; on CanUndo/HasUnsavedChanges refresh pending |
-| `Dispose` | - | void | Unhooks, flushes the draft (a refused save keeps a recovery copy and notifies), disposes the library, stops the draft, clears the static reference |
+| `OnEditorSourceChanged`, `OnDraftPropertyChanged`, `OnLibraryPropertyChanged` | `sender`, `e` | void | On "Editor" change raise `ActiveEditor` and rehook; on CanUndo/HasUnsavedChanges refresh pending (cheap: `HasEditsSinceBaseline`) |
+| `Dispose` | - | void | Unhooks, flushes the draft (a refused save keeps a recovery copy and notifies), disposes the library, stops the draft and the Input Pages card, clears the static reference |
 | `FlushOpenDraft` | - | bool (public static) | Flushes the open page's draft and library; never throws; true when nothing was left unsaved |
 | `ReportUnsavedEdits` | `draft`, `notify` (bool) | void | Writes the recovery copy, builds `LeaveNotice`, logs it and optionally raises a user notice |
 | `WriteRecoveryCopy` | `draft` | string | Writes `Recovery/suite-draft-<id>-<timestamp>.json` with the draft's JSON under `GlobalConfig.appFolder`; returns the path |
@@ -4493,7 +4522,7 @@ The Test Suites page view model (administrators only): hosts the suite list, rel
 | `OnListChanged` | `sender`, `e` | void | Selected version change calls `LoadDraft`; selected suite updates the subject name; refreshes breadcrumbs and preview |
 | `LoadDraft` | - | void | Closes a draft that was deleted; flushes the open draft before switching (a refused save restores the selection); for a draft row builds `SuiteDraftViewModel` from the version, its based-on version and the history, wires `DefinitionReplaced` to rebuild scope and input pages |
 | `IsOpenDraft` | `versionId` | bool | Version still exists and is a draft; a SqliteException counts as open |
-| `NewScope` | `draft` | ScopeViewModel | Layer editor on the draft definition; editable when no user or an administrator; supplies make/model choices and the reference model editor |
+| `NewScope` | `draft` | ScopeViewModel | Layer editor on the draft definition, its caches keyed by `draft.EditCount`; editable when no user or an administrator; supplies make/model choices and the reference model editor |
 | `OpenReferenceModelEditor` | `modality`, `saved` (Action) | void | Shows the Resources reference model editor dialog; calls `saved` after it saves |
 | `CloseDraft` | - | void | Stops the draft, clears draft, scope and input pages |
 | `ConfirmAsync` | `text`, `confirmLabel` | Task<bool> | Confirmation dialog with a primary and a cancel button |
@@ -4504,7 +4533,7 @@ The Test Suites page view model (administrators only): hosts the suite list, rel
 
 ### TestSuitesViewModel.Navigation.cs
 
-`ViewModels/Designer/TestSuitesViewModel.Navigation.cs` · 428 lines
+`ViewModels/Designer/TestSuitesViewModel.Navigation.cs` · 444 lines
 
 Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / Discard / Stay), publishing, and all navigation commands.
 
@@ -4513,15 +4542,15 @@ Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / D
 | `IsEditingScreen` | `screen` | bool | Outline, EditTest, Scope or InputPages |
 | `NeedsDraft` | `screen` | bool | Screens that need an open draft |
 | `ScreenTitle` | `screen` | string | Screen's display title ("Test Suites" for the list) |
-| `ComputePending` | - | bool | True on an editing screen with unsaved explicit edits (library or draft) |
+| `ComputePending` | `exact` (bool, false) | bool | True on an editing screen with unsaved explicit edits: library `HasPendingEdits`; draft `HasPendingEdits` (JSON compare) when `exact` (the leave check), else `HasEditsSinceBaseline` |
 | `RefreshPending` | - | void | Sets `PendingEdits` |
 | `RefreshHome` | - | void | Updates the home cards (test, group, layer, error, warning, page counts) and draft info (based-on version number, modified date) from the open draft and `SuiteManager.GetVersion` |
 | `RefreshBreadcrumbs` | - | void | Rebuilds the trail by screen, edit source and layer name; the last crumb has no target |
 | `AskLeaveAsync` | - | Task<LeaveChoice> | Uses `LeaveChooser` if set, else shows a `LeaveScreenViewModel` dialog; dismiss gives Stay |
 | `SaveActive` | - | bool | Library save, or draft flush plus new edit baseline |
 | `DiscardActive` | - | bool | Library discard or `Draft.DiscardToBaseline()` |
-| `RequestScreenAsync` | `target`, `enter` (Func<bool>?), `pageTab` (int?), `library` (bool) | Task<bool> | Leave check when pending; finishes a published Publish screen; refuses screens that need a draft when none is open (unless library, or an `enter` step is given: it runs first, may open the draft, and the draft is checked again after it, with a `List.Message` when none is open); runs `enter`; applies the screen and optional tab |
-| `ApplyScreen` | `target` | void | Resets edit source and layer name unless EditTest/Preview; sets `Screen`; refreshes home/problems; takes the edit baseline on editing screens; refreshes breadcrumbs and pending |
+| `RequestScreenAsync` | `target`, `enter` (Func<bool>?), `pageTab` (int?), `library` (bool) | Task<bool> | `Draft.EnsureValidated()`; leave check when pending (exact compare); finishes a published Publish screen; refuses screens that need a draft when none is open (unless library, or an `enter` step is given: it runs first, may open the draft, and the draft is checked again after it, with a `List.Message` when none is open); runs `enter`; applies the screen and optional tab |
+| `ApplyScreen` | `target` | void | `Draft.EnsureValidated()` (the next screen reads fresh problems); resets edit source and layer name unless EditTest/Preview; sets `Screen`; refreshes home/problems; takes the edit baseline on editing screens; refreshes breadcrumbs and pending |
 | `ActiveSave` | - | void ([RelayCommand]) | `SaveActive()` |
 | `ShowScreenAsync` | `screen` | Task ([RelayCommand]) | Publish goes to `PublishAsync`; Versions needs a selected suite; InputPages needs `Home.InputPagesAvailable`; Preview records the previous screen; EditTest opens the selected test; others go through the leave check |
 | `OpenSuiteAsync` | - | Task ([RelayCommand]) | Goes to Home (selecting the draft version) when the suite has a draft, else Versions |
@@ -4536,13 +4565,13 @@ Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / D
 | `PreviewThisTestAsync` | - | Task ([RelayCommand]) | Opens Preview from Edit Test with previous screen EditTest |
 | `EditLayerTestAsync` | - | Task ([RelayCommand]) | Selects the layer and test in the scope editor, sets edit source Layer, layer name and previous screen Scope, and opens Edit Test |
 | `EditLibraryTestAsync` | `entry` (LibraryEntry) | Task ([RelayCommand]) | Selects the library entry and opens Edit Test on tab 2 with edit source Library |
-| `PublishAsync` | - | Task ([RelayCommand]) | Through the leave check: flushes the draft and creates a `PublishSuiteViewModel` (a `SuiteLifecycleException` message goes to `List.Message`) |
+| `PublishAsync` | - | Task ([RelayCommand]) | Through the leave check: flushes the draft, `EnsureValidated` (never publishes on stale problems) and creates a `PublishSuiteViewModel` (a `SuiteLifecycleException` message goes to `List.Message`) |
 | `OnPublishClosed` | `published` (bool) | void | Published: `FinishPublish`; else clears `Publishing` and returns to Home or the list |
 | `FinishPublish` | - | void | Sets the "Published as version n" message, closes the draft, reloads the list and releases, shows the list |
 
 ### TestSuitesViewModel.Preview.cs
 
-`ViewModels/Designer/TestSuitesViewModel.Preview.cs` · 212 lines
+`ViewModels/Designer/TestSuitesViewModel.Preview.cs` · 213 lines
 
 Partial of the Test Suites page: the preview pane beside the suite list (title, subtitle, test and group counts, pages, scope, releases using it, problems and outline) and the Edit Draft command.
 
@@ -4553,7 +4582,7 @@ Partial of the Test Suites page: the preview pane beside the suite list (title, 
 | Preview state | - | - | Observable `HasPreview` (notifies `HasNoPreview`), `PreviewTitle`, `PreviewSubtitle`, `PreviewIsDraft` (notifies `PreviewIsNotDraft`), `PreviewTestCount`, `PreviewGroupCount`, `PreviewTestsText`, `PreviewPageCount`, `PreviewShowsPages`, `PreviewScopeText`, `PreviewUsedByText` (notifies `PreviewHasUsedBy`), `PreviewHasProblems`, `PreviewProblemsTitle`, `PreviewProblemsSummary`, `PreviewFirstProblem`; collection `PreviewOutline` |
 | `OutlineGroups` | `tests` (IEnumerable<SuiteTest>) | List<(Name, Tests)> (internal static) | Groups tests by section in order of first appearance; blank section is "General" |
 | `Plural` | `n`, `one`, `many` | string | "n noun" |
-| `RefreshPreview` | `usedBy` (bool) | void | Rebuilds the pane for the selected suite: live draft definition when open, else the stored draft or latest published (JSON parse errors logged); fills text, counts, outline and problems (from the live draft); re-reads the releases count when `usedBy` |
+| `RefreshPreview` | `usedBy` (bool) | void | `EnsureValidated` on the live draft, then rebuilds the pane for the selected suite: live draft definition when open, else the stored draft or latest published (JSON parse errors logged); fills text, counts, outline and problems (from the live draft); re-reads the releases count when `usedBy` |
 | `ReadUsedBy` | - | string | Counts non-retired releases whose items include any version of the suite (`ReleaseManager.GetReleases`, `GetItems` per release); empty on SqliteException (logged) |
 | `EditDraftAsync` | - | Task ([RelayCommand]) | Selects the suite's draft version and opens the Outline screen through the leave check; no-op without a draft row |
 | `PreviewUnreadable` | `e` (Exception) | void (static) | Logs a warning |

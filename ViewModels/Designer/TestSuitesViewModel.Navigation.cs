@@ -35,11 +35,16 @@ public partial class TestSuitesViewModel
         _ => "Test Suites"
     };
 
-    /// <summary>True when the screen shown is an editing screen with edits that were not saved explicitly (autosave does not count).</summary>
-    private bool ComputePending()
+    /// <summary>
+    /// True when the screen shown is an editing screen with edits that were not saved explicitly (autosave does not count). The leave check
+    /// (<paramref name="exact"/>) compares the draft with its baseline; the pending-edits flag, refreshed after every edit, only asks whether
+    /// there was an edit since the baseline, so a keystroke does not serialise the whole suite again (D129).
+    /// </summary>
+    private bool ComputePending(bool exact = false)
     {
         if (!IsEditingScreen(Screen)) return false;
-        return EditSource == SuiteEditSource.Library ? Library.HasPendingEdits : Draft?.HasPendingEdits ?? false;
+        if (EditSource == SuiteEditSource.Library) return Library.HasPendingEdits;
+        return exact ? Draft?.HasPendingEdits ?? false : Draft?.HasEditsSinceBaseline ?? false;
     }
 
     private void RefreshPending() => PendingEdits = ComputePending();
@@ -166,7 +171,8 @@ public partial class TestSuitesViewModel
     /// </summary>
     private async Task<bool> RequestScreenAsync(SuiteScreen target, Func<bool>? enter = null, int? pageTab = null, bool library = false)
     {
-        if (ComputePending())
+        Draft?.EnsureValidated();
+        if (ComputePending(exact: true))
         {
             var choice = await AskLeaveAsync();
             if (choice == LeaveChoice.Stay) return false;
@@ -195,6 +201,8 @@ public partial class TestSuitesViewModel
     /// <summary>Shows a screen with no leave check, resets what only an edit screen uses and takes the baseline of an editing screen.</summary>
     private void ApplyScreen(SuiteScreen target)
     {
+        // An edit may still wait for the validation pause: the screen shown next reads fresh problems (D129).
+        Draft?.EnsureValidated();
         if (target is not (SuiteScreen.EditTest or SuiteScreen.Preview))
         {
             EditSource = SuiteEditSource.Suite;
@@ -398,6 +406,7 @@ public partial class TestSuitesViewModel
         await RequestScreenAsync(SuiteScreen.Publish, () =>
         {
             if (Draft is not { } draft || !draft.Flush()) return false;
+            draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
             try
             {
                 Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);

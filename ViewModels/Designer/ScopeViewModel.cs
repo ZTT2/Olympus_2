@@ -26,6 +26,30 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 
     private readonly SuiteDefinition _definition;
     private readonly Action _changed;
+    private readonly Func<int>? _editCount;
+    private (int Count, OverrideLayer Layer, ResolvedSuite Suite)? _resolvedCache;
+    private (int Count, OverrideLayer Layer, System.Collections.Generic.IReadOnlyList<ScopedPage> Pages)? _pagesCache;
+
+    // The selected layer's resolved suite (the make layer below a model layer included), cached by the draft's edit count.
+    private ResolvedSuite Resolved(OverrideLayer layer)
+    {
+        if (_editCount is { } count && _resolvedCache is { } c && c.Count == count() && ReferenceEquals(c.Layer, layer)) return c.Suite;
+        var makeLayer = MakeLayerOf(layer);
+        var resolved = IsModelLayer(layer)
+            ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer)
+            : SuiteResolver.ResolveLayers(_definition, layer, null);
+        if (_editCount is { } now) _resolvedCache = (now(), layer, resolved);
+        return resolved;
+    }
+
+    /// <summary>Drops the cached resolved layer and pages, so the next read resolves again (after a write that was refused part-way).</summary>
+    internal void ForgetResolved()
+    {
+        _resolvedCache = null;
+        _pagesCache = null;
+    }
+
+    private bool TouchesTest(OverrideLayer? layer, string id) => layer != null && layer.Ops.Any(o => !IsPageOp(o) && Same(KeyOf(o), id));
     private ResolvedSuite _below = SuiteResolver.ResolveLayers(new SuiteDefinition(), null, null);
     private string? _editedKey;
     private string? _afterId;
@@ -93,12 +117,15 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 
     /// <summary>
     /// Creates the scope editor over <paramref name="definition"/>; <paramref name="changed"/> runs after each layer edit.
-    /// <paramref name="canEdit"/> is false for a user who may not edit suites: the toolbar is then hidden.
+    /// <paramref name="canEdit"/> is false for a user who may not edit suites: the toolbar is then hidden. <paramref name="editCount"/> reads
+    /// the draft's <see cref="SuiteDraftViewModel.EditCount"/>: the selected layer's resolved suite and <see cref="Pages"/> are cached until it
+    /// changes (A22-20); null resolves on every read.
     /// </summary>
     public ScopeViewModel(SuiteDefinition definition, Action changed, bool canEdit = true,
-        Func<MakeModelChoices>? choices = null, Action<Action>? openReferenceModelEditor = null, string? modality = null)
+        Func<MakeModelChoices>? choices = null, Action<Action>? openReferenceModelEditor = null, string? modality = null, Func<int>? editCount = null)
     {
         _definition = definition;
+        _editCount = editCount;
         _changed = changed;
         CanEdit = canEdit;
         _loadChoices = choices ?? (() => new MakeModelChoices(Array.Empty<(string, string)>()));
@@ -283,6 +310,8 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         SelectedTest = null;
         Editor = null;
         ProblemText = string.Empty;
+        _resolvedCache = null;
+        _pagesCache = null;
         if (SelectedLayer is not { } layer)
         {
             _below = SuiteResolver.ResolveLayers(_definition, null, null);
@@ -292,9 +321,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         _below = IsModelLayer(layer)
             ? SuiteResolver.ResolveLayers(_definition, makeLayer, null)
             : SuiteResolver.ResolveLayers(_definition, null, null);
-        var resolved = IsModelLayer(layer)
-            ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer)
-            : SuiteResolver.ResolveLayers(_definition, layer, null);
+        var resolved = Resolved(layer);
         foreach (var t in resolved.Tests) Tests.Add(t);
         ProblemText = string.Join(" ", resolved.Problems.Select(p => p.Message));
         if (keepId != null) SelectedTest = Tests.FirstOrDefault(t => Same(t.Test.Id, keepId));
@@ -330,9 +357,10 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         get
         {
             if (SelectedLayer is not { } layer) return Array.Empty<ScopedPage>();
+            if (_editCount is { } count && _pagesCache is { } c && c.Count == count() && ReferenceEquals(c.Layer, layer)) return c.Pages;
             var makeLayer = MakeLayerOf(layer);
             var model = IsModelLayer(layer);
-            var resolved = model ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer) : SuiteResolver.ResolveLayers(_definition, layer, null);
+            var resolved = Resolved(layer);
             bool Touched(OverrideLayer? l, string id) => l != null && l.Ops.Any(o => IsPageOp(o) && Same(KeyOf(o), id));
             var list = new System.Collections.Generic.List<ScopedPage>();
             foreach (var page in resolved.Pages)
@@ -345,6 +373,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
             }
             foreach (var gone in _below.Pages.Where(b => resolved.Pages.All(p => !Same(p.Id, b.Id))))
                 list.Add(new ScopedPage(gone, PageOrigin.RemovedInLayer));
+            if (_editCount is { } now) _pagesCache = (now(), layer, list);
             return list;
         }
     }
@@ -378,14 +407,19 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         UpdateComparison();
     }
 
-    /// <summary>Re-resolves the layer and updates the edited row's origin label (base / layer) without rebuilding the form being typed in.</summary>
+    /// <summary>
+    /// Updates the edited row's origin label (base / layer) without rebuilding the form being typed in. The label can only change when the
+    /// edit wrote or dropped the layer's op for the test, so the layer is re-resolved only then, not on every keystroke (A22-20).
+    /// </summary>
     private void RefreshOrigin(string id)
     {
         if (SelectedLayer is not { } layer || SelectedTest is not { } selected) return;
-        var makeLayer = MakeLayerOf(layer);
-        var resolved = IsModelLayer(layer)
-            ? SuiteResolver.ResolveLayers(_definition, makeLayer, layer)
-            : SuiteResolver.ResolveLayers(_definition, layer, null);
+        var model = IsModelLayer(layer);
+        var expected = TouchesTest(layer, id) ? (model ? ResolvedOrigin.Model : ResolvedOrigin.Make)
+            : model && TouchesTest(MakeLayerOf(layer), id) ? ResolvedOrigin.Make
+            : ResolvedOrigin.Base;
+        if (expected == selected.Origin) return;
+        var resolved = Resolved(layer);
         var fresh = resolved.Tests.FirstOrDefault(t => Same(t.Test.Id, id));
         var index = Tests.IndexOf(selected);
         if (fresh == null || index < 0 || fresh.Origin == selected.Origin) return;

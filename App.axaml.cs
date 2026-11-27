@@ -89,6 +89,8 @@ public partial class App : Application
             Services.CrashHandler.Install();
             // Drafts in the test designer autosave on the UI thread's dispatcher (tests leave this null: no autosave).
             SuiteDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
+            // The test designer validates the suite 300 ms after the last edit, not on every keystroke (D129).
+            SuiteDraftViewModel.ValidationTimerFactory = () => new Controls.DispatcherDraftTimer();
             TemplateDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 

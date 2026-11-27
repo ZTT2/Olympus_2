@@ -32,6 +32,8 @@ public sealed class BaselineDesignerTests : IDisposable
 
     public void Dispose()
     {
+        SuiteDraftViewModel.TimerFactory = null;
+        SuiteDraftViewModel.ValidationTimerFactory = null;
         GlobalConfig.currentUser = null;
         _db.Dispose();
     }
@@ -71,6 +73,10 @@ public sealed class BaselineDesignerTests : IDisposable
     [AvaloniaFact(Explicit = true)]
     public void Designer_edits()
     {
+        // As in the app (WP-22a): the autosave, Problems strip and validation pause run on timers; these never tick, so a run times
+        // one keystroke, and the validation the pause runs is timed on its own below.
+        SuiteDraftViewModel.TimerFactory = () => new FakeTimer();
+        SuiteDraftViewModel.ValidationTimerFactory = () => new FakeTimer();
         var page = OpenDraft();
         var draft = page.Draft!;
 
@@ -78,6 +84,8 @@ public sealed class BaselineDesignerTests : IDisposable
         draft.SelectedTest = draft.Tests[3];
         var n = 0;
         Baseline.Measure("WP-22a", "designer edit: test form (Name)", () => draft.Editor!.Name = "Edited " + n++);
+        Baseline.Measure("WP-22a", "designer edit: validation after the pause (draft)", () => draft.EnsureValidated(),
+            before: () => draft.Editor!.Name = "Edited " + n++);
 
         // Page editor: one keystroke in a table label of a shared page.
         var card = page.InputPages!;

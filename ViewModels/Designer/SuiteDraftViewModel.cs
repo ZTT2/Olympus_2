@@ -94,6 +94,19 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     public static Func<IDraftTimer?>? TimerFactory { get; set; }
 
     /// <summary>
+    /// Makes the timer a draft re-validates on after an edit (<see cref="ValidationDelay"/> after the last one, D129). The desktop app sets
+    /// it at start-up to a dispatcher-backed timer; null (the default) validates at once after every edit, so tests see fresh problems.
+    /// </summary>
+    public static Func<IDraftTimer?>? ValidationTimerFactory { get; set; }
+
+    /// <summary>How long after the last edit the draft re-validates: 300 ms, the pause the test form's and page editor's Problems strips wait.</summary>
+    public static TimeSpan ValidationDelay { get; } = TimeSpan.FromMilliseconds(300);
+
+    private readonly IDraftTimer? _validationTimer;
+    private bool _validationStale;
+    private bool _stopped;
+
+    /// <summary>
     /// Counts the stored results and units that carry any id of an id set. Null counts through <see cref="TestManager.CountStoredResults"/> for the suite's modality;
     /// used by Remove and by Rename… in the test form.
     /// </summary>
@@ -157,10 +170,13 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     public bool CanRedo => Core.CanRedo;
 
     /// <summary>Creates the editor for a draft; <paramref name="basedOn"/> and <paramref name="history"/> feed the validator's warnings.</summary>
+    /// <param name="validationTimer">The timer of the validation pause; null takes one from <see cref="ValidationTimerFactory"/> (none: validate at once).</param>
     public SuiteDraftViewModel(int versionId, SuiteDefinition definition,
-        SuiteDefinition? basedOn = null, IReadOnlyCollection<SuiteDefinition>? history = null)
+        SuiteDefinition? basedOn = null, IReadOnlyCollection<SuiteDefinition>? history = null, IDraftTimer? validationTimer = null)
     {
         VersionId = versionId;
+        _validationTimer = validationTimer ?? ValidationTimerFactory?.Invoke();
+        if (_validationTimer != null) _validationTimer.Tick += OnValidationTick;
         _basedOn = basedOn;
         _history = history;
         Core = new DraftEditorViewModel<SuiteDefinition>(definition, d => d.ToJson(), SuiteDefinition.FromJson,
@@ -178,12 +194,29 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     }
 
     private string? _editBaseline;
+    private bool _editedSinceBaseline;
 
-    /// <summary>True when the definition differs from the baseline taken by <see cref="MarkEditBaseline"/> (edits not saved explicitly; autosave does not clear it).</summary>
-    public bool HasPendingEdits => _editBaseline is not null && Definition.ToJson() != _editBaseline;
+    /// <summary>
+    /// True when the definition differs from the baseline taken by <see cref="MarkEditBaseline"/> (edits not saved explicitly; autosave does not
+    /// clear it). Serialises the whole definition, so only the leave check reads it; the pending-edits flag reads <see cref="HasEditsSinceBaseline"/>.
+    /// </summary>
+    public bool HasPendingEdits => _editBaseline is not null && _editedSinceBaseline && Definition.ToJson() != _editBaseline;
+
+    /// <summary>True when there was an edit (or an Undo or Redo) since <see cref="MarkEditBaseline"/>, even one that put the definition back as it was. Cheap.</summary>
+    public bool HasEditsSinceBaseline => _editBaseline is not null && _editedSinceBaseline;
 
     /// <summary>Takes the leave check baseline: a snapshot of the whole definition, the same kind Undo keeps.</summary>
-    public void MarkEditBaseline() => _editBaseline = Definition.ToJson();
+    public void MarkEditBaseline()
+    {
+        _editBaseline = Definition.ToJson();
+        _editedSinceBaseline = false;
+    }
+
+    /// <summary>
+    /// Counts the changes to the definition: every edit and every Undo or Redo adds one. A view model that caches something worked out from
+    /// the definition (the scope's resolved layer) keys the cache by it.
+    /// </summary>
+    public int EditCount { get; private set; }
 
     /// <summary>
     /// Discard: takes the definition back to the baseline by undoing the edits since it, then saves so the draft row also returns to the
@@ -227,8 +260,18 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>Saves the draft when it has unsaved edits; true when it is saved afterwards, false when the save was refused (<see cref="SaveError"/> says why).</summary>
     public bool Flush() => Core.Flush();
 
-    /// <summary>Stops the autosave timer; the page calls it when it closes the draft.</summary>
-    public void Stop() => Core.Stop();
+    /// <summary>Stops the autosave and validation timers; the page calls it when it closes the draft. A tick that comes later does nothing.</summary>
+    public void Stop()
+    {
+        Core.Stop();
+        _stopped = true;
+        Editor = null;   // disposes the form, so its timers stop and no late tick reads a closed draft
+        if (_validationTimer is { } timer)
+        {
+            timer.Stop();
+            timer.Tick -= OnValidationTick;
+        }
+    }
 
     private void OnCoreChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -267,6 +310,8 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         foreach (var t in Definition.Tests) Tests.Add(t);
         Outline.Reload(Definition);
         Select(selectedId == null ? null : Definition.Find(selectedId));
+        EditCount++;
+        _editedSinceBaseline = true;
         Revalidate();
         OnPropertyChanged(nameof(Definition));
         OnPropertyChanged(nameof(EquipmentText));
@@ -422,6 +467,9 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             IsPublished = IsPublished,
             CountResults = Count,
             ProblemsTimer = TimerFactory?.Invoke(),
+            // The form filters the draft's problems as they stand: the draft pushes them again after every validation (Revalidate),
+            // so the form never makes the draft validate early.
+            DraftProblems = () => Problems,
             DialogProvider = () => DialogProvider?.Invoke()
         });
         RemoveTestCommand.NotifyCanExecuteChanged();
@@ -432,7 +480,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
 
     /// <summary>
     /// Records that the definition changed (the test form or a layer edit calls it): adds an Undo step (edits to the same field of
-    /// the test form within a second are one step) and re-validates.
+    /// the test form within a second are one step) and re-validates after the pause (<see cref="ValidationDelay"/>).
     /// </summary>
     public void MarkChanged()
     {
@@ -445,13 +493,48 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <param name="field">The name of the field that changed, or null for a structure edit.</param>
     public void MarkEdited(string? field)
     {
+        EditCount++;
+        _editedSinceBaseline = true;
         Core.Edited(field);
-        Revalidate();
+        if (_validationTimer is null) { Revalidate(); return; }
+        _validationStale = true;
+        _validationTimer.Start(ValidationDelay);
     }
 
-    /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>.</summary>
+    /// <summary>
+    /// Validates now when an edit is waiting for the pause, so <see cref="Problems"/> is fresh. Called on a screen change, before Publish, in the
+    /// leave check and by anything that reads the problems right after an edit; does nothing when they are already fresh.
+    /// </summary>
+    public void EnsureValidated()
+    {
+        if (_validationStale) Revalidate();
+    }
+
+    /// <summary>
+    /// <see cref="Problems"/> after <see cref="EnsureValidated"/>: what the test form, the Input Pages card and the page editor filter instead of
+    /// validating the suite themselves, so one pause runs one validation (D129).
+    /// </summary>
+    public IReadOnlyList<SuiteProblem> CurrentProblems()
+    {
+        EnsureValidated();
+        return Problems;
+    }
+
+    /// <summary>True when an edit is waiting for the pause and <see cref="Problems"/> does not show it yet (for tests).</summary>
+    internal bool IsValidationStale => _validationStale;
+
+    private void OnValidationTick()
+    {
+        _validationTimer?.Stop();
+        if (_stopped) return;
+        EnsureValidated();
+    }
+
+    /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>; stops a waiting validation pause.</summary>
     public void Revalidate()
     {
+        _validationStale = false;
+        _validationTimer?.Stop();
         var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished, SuiteManager.StepImageExists)
             .OrderBy(p => p.IsError ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2).ToList();
         Problems.Clear();
@@ -464,6 +547,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         OnPropertyChanged(nameof(WarningsText));
         OnPropertyChanged(nameof(HasNoProblems));
         Outline.SetProblems(found);
+        Editor?.RefreshProblems();   // the form filters these problems; it never validates the suite itself
     }
 
     /// <summary>Adds a new numeric test after the selected one (or at the end) and selects it.</summary>
@@ -640,6 +724,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private void TryOnUnit()
     {
         if (DialogProvider?.Invoke() is not { } dialog) return;
+        EnsureValidated();
         var picker = new TryDraftViewModel(dialog, Definition, _modality ?? string.Empty, Problems);
         RegisterDialogs(dialog);
         dialog.CreateDialog(picker)

@@ -34,6 +34,11 @@ public static class SuiteValidator
     private static string ScopeOf(OverrideLayer layer) =>
         IsModelLayer(layer) ? layer.Make + " / " + layer.Model : layer.Make;
 
+    private static int _validateCount;
+
+    /// <summary>How many times <see cref="Validate"/> has run in this process (a seam for the designer's one-validation-per-pause tests).</summary>
+    internal static int ValidateCount => System.Threading.Volatile.Read(ref _validateCount);
+
     /// <summary>
     /// All problems in the definition and its override layers: the base, each make layer, and each make + model layer
     /// on top of its make layer (or the base when there is none), each resolved and checked as a whole suite.
@@ -49,6 +54,7 @@ public static class SuiteValidator
         IReadOnlyCollection<SuiteDefinition>? history = null, string? modality = null, SuiteDefinition? lastPublished = null,
         Func<string, bool>? imageExists = null, bool forPublish = false)
     {
+        System.Threading.Interlocked.Increment(ref _validateCount);
         var problems = new List<SuiteProblem>();
         var unitKeys = UnitAttributeReader.KeysFor(modality);
         var forEachKeys = ForEachExpander.KeysFor(modality);

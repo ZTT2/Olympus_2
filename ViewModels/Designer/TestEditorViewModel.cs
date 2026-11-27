@@ -69,6 +69,12 @@ public sealed class TestEditorContext
     /// <summary>The existing units of the suite's modality (their makes and models feed the walkthrough editor's suggestions and its preview's unit picker); null lists them from the database.</summary>
     public Func<IReadOnlyList<Units>>? UnitSource { get; init; }
 
+    /// <summary>
+    /// The draft's own problems as they stand (the draft calls <see cref="TestEditorViewModel.RefreshProblems"/> after each validation); the form
+    /// filters them instead of validating the suite itself (one validation per pause, D129). Null: the form validates <see cref="Definition"/> itself.
+    /// </summary>
+    public Func<IReadOnlyList<SuiteProblem>>? DraftProblems { get; init; }
+
     /// <summary>the page's dialog manager; null disables the expand command.</summary>
     public Func<ShadUI.DialogManager?>? DialogProvider { get; init; }
 }
@@ -158,6 +164,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         }
         _walkthroughPreview?.ReleaseImages();
         Walkthrough.ReleaseImages();
+        _ownedPageEditor?.Dispose();
     }
 
     /// <summary>Every picture file read the form has started on the thread pool, as one task (finished when none is running); pure pool work, so tests may wait on it.</summary>
@@ -289,16 +296,28 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>True when <see cref="Problems"/> is not empty.</summary>
     public bool HasProblems => Problems.Count > 0;
 
+    private bool _refreshingProblems;
+
     /// <summary>
-    /// Validates the draft and lists the problems that concern this test, errors first. Only clears the list when the
-    /// form has no draft definition (a test edited in an override layer).
+    /// Lists the problems of the draft that concern this test, errors first: the draft's own (<see cref="TestEditorContext.DraftProblems"/>),
+    /// else a validation of the definition. Only clears the list when the form has no draft definition (a test edited in an override layer).
     /// </summary>
     public void RefreshProblems()
     {
+        if (_refreshingProblems) return;   // the draft validating for us pushes its problems here again; the outer call fills the list
+        _refreshingProblems = true;
+        try { FillProblems(); }
+        finally { _refreshingProblems = false; }
+    }
+
+    private void FillProblems()
+    {
+        IReadOnlyList<SuiteProblem>? all = _context?.DraftProblems is { } draft ? draft().ToList()
+            : _context?.Definition is { } definition ? SuiteValidator.Validate(definition, null, null, _context.Modality, null, SuiteManager.StepImageExists)
+            : null;
         Problems.Clear();
-        if (_context?.Definition is { } definition)
+        if (all is not null)
         {
-            var all = SuiteValidator.Validate(definition, null, null, _context.Modality, null, SuiteManager.StepImageExists);
             foreach (var p in all
                          .Where(p => p.TestId != null && string.Equals(p.TestId, Test.Id, StringComparison.OrdinalIgnoreCase))
                          .OrderBy(p => p.Severity == ProblemSeverity.Error ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2))
@@ -313,12 +332,15 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         if (_disposed) return;
         RefreshProblems();
         RebuildWalkthroughPreview();
+        Preview?.Refresh();
     }
 
     private void OnPreviewTick()
     {
         _previewTimer?.Stop();
+        if (_disposed) return;
         RebuildWalkthroughPreview();
+        Preview?.Refresh();
     }
 
     private void InputEdited()
@@ -338,14 +360,19 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         AddInputPageCommand.NotifyCanExecuteChanged();
         RemoveOwnedPageCommand.NotifyCanExecuteChanged();
         _changed();
+        // The Problems strip, the walkthrough preview and the live preview wait for the 300 ms pause; with no timer they refresh at once.
+        // The live preview keeps the sample values typed into it (LivePreviewViewModel.CaptureReadings), so a late tick loses none.
         if (_context?.ProblemsTimer is { } timer) timer.Start(ProblemsDelay);
         else
         {
             RefreshProblems();
             if (_previewTimer is { } own) own.Start(ProblemsDelay);   // debounced like the Problems strip
-            else RebuildWalkthroughPreview();
+            else
+            {
+                RebuildWalkthroughPreview();
+                Preview?.Refresh();
+            }
         }
-        Preview?.Refresh();
     }
 
     private void Set<T>(T current, T value, Action<T> apply, [CallerMemberName] string? field = null)
@@ -408,16 +435,10 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     public string Condition { get => Test.When ?? string.Empty; set => Set(Condition, value, v => Test.When = Blank(v)); }
 
 
-    public string ConditionProblem
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(Test.When)) return string.Empty;
-            return FormulaValidator.Validate(Test.When, ConditionContext).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
-        }
-    }
+    /// <summary>The first problem of <see cref="Condition"/> ("F201 …"), or empty; checked again only when the text or its context changed.</summary>
+    public string ConditionProblem => FirstProblem(Test.When, ConditionContext, ref _conditionProblem);
 
-    /// <summary>What the condition editor checks against: unit attributes and suite constants (rebuilt on every read, so it follows the inputs).</summary>
+    /// <summary>What the condition editor checks against: unit attributes and suite constants (cached until what it is built from changes).</summary>
     public ValidationContext ConditionContext => ContextFor(FormulaPart.When);
     public ValidationContext AppliesContext => ContextFor(FormulaPart.Applies);
 
@@ -430,7 +451,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>What the pass condition editor checks against.</summary>
     public ValidationContext LimitPassContext => ContextFor(FormulaPart.Pass);
 
-    private ValidationContext ContextFor(FormulaPart part)
+    private ValidationContext BuildContext(FormulaPart part)
     {
         var tests = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var t in _context?.Definition?.Tests ?? new List<SuiteTest>()) tests[t.Id] = t.IsChecklist;
@@ -449,8 +470,10 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         };
     }
 
-    /// <summary>The symbols the typeset preview shows: each input's and suite constant's Symbol field (rebuilt on every read, so it follows edits).</summary>
-    public IFormulaSymbols FormulaSymbols => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(),_context?.Definition?.Pages ?? new List<SuitePage>());
+    /// <summary>The symbols the typeset preview shows: each input's and suite constant's Symbol field (cached until a symbol, value or id changes).</summary>
+    public IFormulaSymbols FormulaSymbols => CachedSymbols();
+
+    private IFormulaSymbols BuildSymbols() => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(),_context?.Definition?.Pages ?? new List<SuitePage>());
 
     /// <summary>The Formula Reference text (the formula guide).</summary>
     public string FormulaReferenceText => FormulaGuide.Markdown;

@@ -47,10 +47,19 @@ public partial class InputPagesCardViewModel : ViewModelBase
     /// <summary>Creates an empty card (no scope).</summary>
     public InputPagesCardViewModel() { }
 
-    /// <summary>Creates the card for a scope; <paramref name="definition"/> gives the tests that read the pages; <paramref name="modality"/> is the suite's, for the unit attributes a page formula may use.</summary>
-    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition, ScopeViewModel? layers = null, string? modality = null)
+    /// <summary>
+    /// Creates the card for a scope; <paramref name="definition"/> gives the tests that read the pages; <paramref name="modality"/> is the suite's,
+    /// for the unit attributes a page formula may use. <paramref name="timers"/> makes the timers of the validation pause (D129): the card's
+    /// list and Problems strip, and the open page editor's, refresh <see cref="SuiteDraftViewModel.ValidationDelay"/> after the last edit in
+    /// the page editor; null refreshes them after every edit.
+    /// </summary>
+    public InputPagesCardViewModel(IPageScope scope, SuiteDefinition definition, ScopeViewModel? layers = null, string? modality = null,
+        Func<IDraftTimer?>? timers = null)
     {
         _definition = definition;
+        _timers = timers;
+        _refreshTimer = timers?.Invoke();
+        if (_refreshTimer is not null) _refreshTimer.Tick += OnRefreshTick;
         _modality = modality;
         _baseScope = scope;
         _layers = layers;
@@ -65,6 +74,36 @@ public partial class InputPagesCardViewModel : ViewModelBase
 
     private readonly IPageScope? _baseScope;
     private readonly ScopeViewModel? _layers;
+    private readonly Func<IDraftTimer?>? _timers;
+    private readonly IDraftTimer? _refreshTimer;
+    private bool _refreshPending;
+    private bool _stopped;
+
+    /// <summary>
+    /// The draft's own problems (<see cref="SuiteDraftViewModel.CurrentProblems"/>): the detail and the page editor filter them instead of
+    /// validating the suite again (D129). Null: the card validates its definition itself.
+    /// </summary>
+    public Func<IReadOnlyList<SuiteProblem>>? DraftProblems { get; init; }
+
+    /// <summary>Stops the refresh timer and the open page editor's; the page calls it when it replaces or drops the card.</summary>
+    public void Stop()
+    {
+        _stopped = true;
+        _refreshPending = false;
+        if (_refreshTimer is { } timer) { timer.Stop(); timer.Tick -= OnRefreshTick; }
+        Editor?.Dispose();
+    }
+
+    private void OnRefreshTick()
+    {
+        _refreshTimer?.Stop();
+        if (_stopped || !_refreshPending) return;
+        _refreshPending = false;
+        Refresh();
+    }
+
+    /// <summary>The page being replaced is disposed, so its Problems timer stops.</summary>
+    partial void OnEditorChanging(PageEditorViewModel? oldValue, PageEditorViewModel? newValue) => oldValue?.Dispose();
 
     /// <summary>The scope the card lists and writes through.</summary>
     public IPageScope? Scope { get; set; }
@@ -108,7 +147,12 @@ public partial class InputPagesCardViewModel : ViewModelBase
     /// <summary>"0 pages", "1 page", "2 pages".</summary>
     public string PageCountText => Rows.Count == 1 ? "1 page" : Rows.Count + " pages";
 
-    partial void OnEditorChanged(PageEditorViewModel? value) => NotifyDetail();
+    partial void OnEditorChanged(PageEditorViewModel? value)
+    {
+        // Closing the editor while a refresh waits for the pause: the list shows the edits at once.
+        if (_refreshPending) { _refreshPending = false; _refreshTimer?.Stop(); Refresh(); }
+        else NotifyDetail();
+    }
 
     private void NotifyDetail()
     {
@@ -119,7 +163,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
             var rx = new System.Text.RegularExpressions.Regex("(?<![A-Za-z0-9_])" + System.Text.RegularExpressions.Regex.Escape(id) + "(?![A-Za-z0-9_])");
             try
             {
-                foreach (var p in SuiteValidator.Validate(_definition).Where(p => p.IsPageProblem && (rx.IsMatch(p.Message) || item.Page.Test is { } t && p.TestId == t))
+                var all = DraftProblems?.Invoke().ToList() ?? SuiteValidator.Validate(_definition);
+                foreach (var p in all.Where(p => p.IsPageProblem && (rx.IsMatch(p.Message) || item.Page.Test is { } t && p.TestId == t))
                              .OrderBy(p => p.IsError ? 0 : 1))
                     PageProblems.Add(p);
             }
@@ -228,6 +273,25 @@ public partial class InputPagesCardViewModel : ViewModelBase
         return true;
     }
 
+    /// <summary>
+    /// The page editor's write: the edit goes into the scope (and the draft's Undo and dirty flag) at once; the list and the Problems strip,
+    /// which validate the whole suite, wait for the pause when the card has a timer.
+    /// </summary>
+    private void WriteFromEditor(string id, SuitePage edited)
+    {
+        try { Scope!.Write(id, edited); }
+        catch (UnauthorizedAccessException ex)
+        {
+            Notice = ex.Message;
+            _layers?.ForgetResolved();   // a refused write must not keep showing through the layer's cached pages
+            return;
+        }
+        Notice = string.Empty;
+        if (_refreshTimer is null) { Refresh(); return; }
+        _refreshPending = true;
+        _refreshTimer.Start(SuiteDraftViewModel.ValidationDelay);
+    }
+
     private bool HasSelection() => SelectedPage is not null && Scope is not null;
 
     private bool CanChangeOwner() => HasSelection() && Scope is { IsLayer: false };
@@ -257,7 +321,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
         if (SelectedPage is not { } item) return;
         if (item.Page.Test is { } owner) { OpenTestRequested?.Invoke(owner); return; }
         var id = item.Page.Id;
-        Editor = new PageEditorViewModel(item.Page, () => Write(id, item.Page), new PageEditorContext { Definition = _definition, Modality = _modality },
+        Editor = new PageEditorViewModel(item.Page, () => WriteFromEditor(id, item.Page),
+            new PageEditorContext { Definition = _definition, Modality = _modality, ProblemsTimer = _timers?.Invoke(), DraftProblems = DraftProblems },
             Scope?.IsLayer == true && item.Origin == PageOrigin.RemovedInLayer,
             Scope?.IsLayer == true ? Scope.BasePage(id) : null, Scope?.IsLayer == true);
     }

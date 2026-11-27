@@ -126,6 +126,7 @@ public partial class TestSuitesViewModel
         var draftRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Draft);
         var publishedRow = List.Versions.FirstOrDefault(v => v.State == SuiteStates.Published);
         var live = draftRow is not null && Draft is { } open && open.VersionId == draftRow.Version.Id ? open : null;
+        live?.EnsureValidated();
         SuiteDefinition? definition = live?.Definition;
         if (definition is null && (draftRow ?? publishedRow) is { } stored)
         {
