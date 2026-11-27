@@ -31,16 +31,16 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-08 | Failures that vanish: data files, key images, imports, underlay, Open | yes | merged `5c22708` | - |
 | WP-08b | Phantom material overrides take effect (only if you choose it) | - | not started | - |
 | WP-09a | Start from last follows the retest chain | yes | merged `5c22708` | - |
-| WP-09b | One rule for a free test id | - | not started | - |
+| WP-09b | One rule for a free test id | - | merged `cb3a09f` (batch 1) | - |
 | WP-09c | Open Suite and Edit Draft reach the draft; notes boxes keep what is typed | - | merged `1f8f650` | - |
 | WP-09d | Editing a test id keeps its own input page and nobody else's | - | merged `3314a06` | - |
 | WP-09e | Column formula editor validates with the real context | - | merged `2ad3b5a` | - |
 | WP-09f | Test Suites commands report their failures | - | not started | - |
 | WP-09g | One owner for the suite and template file pickers | - | not started | - |
-| WP-10a | Shell: deferred navigation keeps its wiring; pages are released | - | not started | - |
+| WP-10a | Shell: deferred navigation keeps its wiring; pages are released | - | merged `5a27f18` (batch 1) | - |
 | WP-10b | DICOM viewer: events from hosted dialogs, capture loss, save errors | - | not started | - |
-| WP-10c | Simulation dialogs: newer-schema rows, delete order | - | not started | - |
-| WP-10d | List shortcuts leave keys to focused buttons and combo boxes | - | not started | - |
+| WP-10c | Simulation dialogs: newer-schema rows, delete order | - | merged `802c741` (batch 1) | - |
+| WP-10d | List shortcuts leave keys to focused buttons and combo boxes | - | merged `653d331` (batch 1) | - |
 | WP-10e | Guarded paste in input page entry | - | not started | - |
 | WP-10f | Floorplan: capture loss mid-draw | - | not started | - |
 | WP-11a | Simulation pipeline: iterative cache key, slice thickness, ADMIRE-style on empty slices | - | not started | - |
@@ -100,7 +100,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A02-11 | P2 | WP-10b | open |
 | A02-17 | P2 | WP-10f | open |
 | A02-26 | P2 | WP-25 | open |
-| A02-32 | P2 | WP-10d | open |
+| A02-32 | P2 | WP-10d | fixed |
 | A04-11 | P2 | WP-23 | fixed |
 | A04-12 | P2 | WP-34b | open |
 | A04-17 | P2 | WP-03b | fixed in `3cc2ee9` |
@@ -112,7 +112,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A06-03 | P2 | WP-34a | open |
 | A07-01 | P2 | WP-21a | open |
 | A07-02 | P2 | WP-21a | open |
-| A08-01 | P2 | WP-09b | open |
+| A08-01 | P2 | WP-09b | fixed |
 | A08-10 | P2 | WP-21e | open |
 | A09-01 | P2 | WP-09a | fixed in `5c22708` |
 | A09-02 | P2 | WP-12 | open |
@@ -131,10 +131,10 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A15-20 | P2 | WP-08 | fixed in `5c22708` |
 | A16-09 | P2 | WP-08b | open |
 | A16-10 | P2 | WP-11b | open |
-| A17-01 | P2 | WP-10a | open |
+| A17-01 | P2 | WP-10a | fixed |
 | A17-19 | P2 | WP-31 | open |
 | A17-23 | P2 | WP-23 | fixed |
-| A18-01 | P2 | WP-10a | open |
+| A18-01 | P2 | WP-10a | fixed |
 | A18-08 | P2 | WP-21d | closed: measured, not worth it (7.8 ms per cell edit, rule 16) |
 | A18-14 | P2 | WP-23 | fixed |
 | A18-18 | P2 | WP-32 | open |
@@ -176,9 +176,9 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A23-06 | P2 | WP-22a | fixed |
 | A23-08 | P2 | WP-22b | open |
 | A23-09 | P2 | WP-22b | open |
-| A24-10 | P2 | WP-10c | open |
+| A24-10 | P2 | WP-10c | fixed |
 | A24-15 | P2 | WP-23 | fixed |
-| A24-16 | P2 | WP-10c | open |
+| A24-16 | P2 | WP-10c | fixed |
 | A24-19 | P2 | WP-26 | open |
 | A24-20 | P2 | WP-26 | open |
 | A24-24 | P2 | WP-23 | closed: measured, not worth it (179-190 ms; 153 ms after WP-23) |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- Batch 1 (WP-09b, WP-10a, WP-10d, WP-10c) merged 27 November 2026 at `c684b73`, version 2.12.13: one full check on the merged tree, 0 warnings, 8,123 passed, 0 failed. Outline copies are now "a22" (was "a2Copy"), library copies "cc2" (was "cc_2").
 - WP-22a merged 27 November 2026 as `c7581a2`, version 2.12.9: decision D129 (the designer validates once, 300 ms after the last edit; §13 edited). Full check: 0 warnings, 8,085 passed, 0 failed. Re-measure of all baselines on `c7581a2` (Release): every Phase 2 line is under its rule; open: WP-22b's behaviour fixes (after WP-09f, WP-09g) and WP-22c (not measured, after WP-34a).
 - WP-09e merged 27 November 2026 as `2ad3b5a`, version 2.12.8. Full check: 0 warnings, 8,066 passed, 1 failed (UiStyleServiceTests, the known Dashboard clock-text flake; 51/51 alone). In a make/model layer the page editor still checks formulas against the base suite's scope (Later).
 - WP-09d merged 27 November 2026 as `3314a06`, version 2.12.7. An id another test has or had is refused with a message under the id box. Full check: 0 warnings, 8,060 passed, 0 failed.
