@@ -40,8 +40,9 @@ public sealed record AcrMetric(string Test, TruthTest Group, string Label, strin
 /// <param name="NominalSliceMm">The reconstructed slice thickness, mm (the true slice width).</param>
 /// <param name="Preset">The ROI sizes.</param>
 /// <param name="SliceProfileModelled">False when the recipe images each slice from its central row (no slice profile).</param>
+/// <param name="QuantumNoise">The recipe's quantum-noise flag: false means the image was made without noise, whatever a reference shows (see <see cref="AcrCtMetrics.NoiseIsOff"/>).</param>
 public sealed record AcrMetricInputs(PhantomDefinition Phantom, PhantomPlacement Placement, CtImageVolume Measured, CtImageVolume? Reference,
-    double NominalSliceMm, RoiPreset Preset = RoiPreset.Acr2017, bool SliceProfileModelled = true);
+    double NominalSliceMm, RoiPreset Preset = RoiPreset.Acr2017, bool SliceProfileModelled = true, bool QuantumNoise = true);
 
 /// <summary>
 /// The ACR-style metrics of a reconstruction of the ACR CT phantom (step 6.7c), each with its true value from the noise-free reference:
@@ -60,11 +61,32 @@ public static class AcrCtMetrics
     /// <summary>The label of the module-3 centre's water CT number (the module-1 insert is "CT number: Water").</summary>
     public const string WaterCentreLabel = "CT number: Water (module 3 centre)";
 
-    /// <summary>Why the CNR has no value on a noise-free image (its background SD is 0).</summary>
+    /// <summary>Why the CNR and the d′ rows have no value on a noise-free image (<see cref="NoiseIsOff"/>).</summary>
     public const string NotMeasurableNoNoise = "Not measurable — noise is off";
 
-    /// <summary>A background SD at or below this (HU) counts as no noise: the CNR would divide by (almost) zero.</summary>
+    /// <summary>A measured-minus-reference RMS at or below this (HU) counts as no noise (<see cref="NoiseIsOff"/>).</summary>
     public const double NoNoiseSdHu = 1e-6;
+
+    /// <summary>
+    /// The one "noise is off" rule of the CNR and the d' rows: the recipe adds no quantum noise, or the RMS of measured minus reference
+    /// over the plane (<paramref name="differenceRmsHu"/>; null when there is no reference) is at or below <see cref="NoNoiseSdHu"/>. The
+    /// image's own ROI SD is never used: a noise-free reconstruction still has structure (BHC residual, rod-edge ripple).
+    /// </summary>
+    public static bool NoiseIsOff(bool quantumNoise, double? differenceRmsHu) =>
+        !quantumNoise || (differenceRmsHu is { } rms && !(rms > NoNoiseSdHu));
+
+    /// <summary>RMS of slice <paramref name="s"/> of <paramref name="measured"/> minus slice <paramref name="t"/> of <paramref name="reference"/> over the plane, HU.</summary>
+    internal static double DifferenceRmsHu(CtImageVolume measured, int s, CtImageVolume reference, int t)
+    {
+        int plane = measured.Rows * measured.Columns;
+        double sum2 = 0;
+        for (int k = 0; k < plane; k++)
+        {
+            double d = measured.Hu[(long)s * plane + k] - reference.Hu[(long)t * plane + k];
+            sum2 += d * d;
+        }
+        return Math.Sqrt(sum2 / plane);
+    }
 
     /// <summary>
     /// Two grids are the same when their pixel spacing agrees within this (mm): a volume read back from DICOM carries the spacing
@@ -87,6 +109,9 @@ public static class AcrCtMetrics
         double? TrueMean(TruthRoi roi) => hasReference && Slice(reference, roi) is not null ? Read(reference, roi).MeanHu : null;
         double? TrueNoise(TruthRoi roi) => hasReference && Slice(m, roi) is { } s && Slice(reference, roi) is { } t
             ? CtImageMeasure.DifferenceSd(m, s, reference, t, roi.XMm, roi.YMm, roi.RadiusMm) : null;
+        // "Noise is off" is decided as the d' rows decide it (NoiseIsOff): the recipe's flag, or no difference to the reference.
+        bool NoiseOffAt(TruthRoi roi) => NoiseIsOff(inputs.QuantumNoise,
+            hasReference && Slice(m, roi) is { } sm && Slice(reference, roi) is { } sr ? DifferenceRmsHu(m, sm, reference, sr) : null);
         string Needs(TruthRoi roi) => string.Create(CultureInfo.CurrentCulture,
             $"Needs a reconstructed slice within {GroundTruth.ModuleSliceToleranceMm:0} mm of z {roi.ZMm:0.#} mm");
 
@@ -133,8 +158,9 @@ public static class AcrCtMetrics
         // CNR: (rod − background) / SD of the background
         TruthRoi rod = R(TruthRois.Rod), background = R(TruthRois.RodBackground);
         if (Slice(m, rod) is null) metrics.Add(Missing("cnr", TruthTest.LowContrast, "CNR (25 mm rod)", None, Needs(rod), rod.Id, AcrWindows.LowContrast));
-        else if (!(Read(m, background).SdHu > NoNoiseSdHu))
-            // A noise-free image has no CNR to judge (SD 0): no number and no verdict.
+        else if (NoiseOffAt(rod) || !(Read(m, background).SdHu > 0))
+            // A noise-free image has no CNR to judge: no number and no verdict. (The image's own background SD is not the test: a
+            // noise-free reconstruction still has structure there; it only guards the division.)
             metrics.Add(Missing("cnr", TruthTest.LowContrast, "CNR (25 mm rod)", None, NotMeasurableNoNoise, rod.Id, AcrWindows.LowContrast));
         else
         {

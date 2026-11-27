@@ -83,18 +83,14 @@ public static partial class SimulationJobs
             var result = job.Runner.Run(job.Request, job.PipelineProgress(PipelineShare), token);
             token.ThrowIfCancellationRequested();
 
+            var dose = ReadDoseOrNone(job, token);
+            token.ThrowIfCancellationRequested();
+
             ReportProgress(job, ImagesStage, RawDataProgressEnd);
             var reconstruction = new SimulationReconstruction { Uid = SyncUid.New(), StudyId = job.StudyId, Name = spec.Name, IsDefault = false };
             var folder = store.StagingReconstructionFolder(job.StudyUid, reconstruction.Uid);
-            var fingerprint = result.Fingerprint.ToJson();
-            var slices = result.Volume.SliceCount;
-            var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
-                PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder);
-            var written = await DicomSimulationWriter.WriteAsync(request,
-                new CallbackProgress<int>(done => ReportProgress(job, ImagesStage, RawDataProgressEnd + (1 - RawDataProgressEnd) * done / slices)),
-                token).ConfigureAwait(false);
-            reconstruction.FileCount = written.Files.Count;
-            reconstruction.SizeBytes = written.Files.Sum(f => new FileInfo(f).Length);
+            var fingerprint = await WriteSeriesAsync(job, result, reconstruction, folder, dose,
+                SimulationManager.Reconstructions(job.StudyId).Count + 1, token).ConfigureAwait(false);
             reconstruction.ParametersJson = spec.Settings.ParametersJson(fingerprint, clock.Elapsed.TotalSeconds);
 
             // The last point at which Cancel stores nothing: after this the row commits and the files move into place.

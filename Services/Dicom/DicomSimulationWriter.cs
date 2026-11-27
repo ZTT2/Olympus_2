@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FellowOakDicom;
@@ -39,6 +40,16 @@ public sealed record SimulationDicomRequest(
 
     /// <summary>The iterative reconstruction (method, profile, strength) for the Olympus private block (plan step 5.9g); null for FBP and OS-SART.</summary>
     public SimulationReconstructionInfo? Reconstruction { get; init; }
+
+    /// <summary>
+    /// The study's stored Uid. When set, the study-level identifiers (Study Instance UID, Frame of Reference UID, Patient ID, Device
+    /// Serial Number) are derived from it, so every series of one simulated study (its acquisition and each Reconstruct…) shares them;
+    /// null mints fresh random ones. The Series Instance UID is new for every series either way.
+    /// </summary>
+    public string? StudyKey { get; init; }
+
+    /// <summary>Series Number (0020,0011): the series' ordinal within the study (1 for the acquisition's).</summary>
+    public int SeriesNumber { get; init; } = 1;
 }
 
 /// <summary>
@@ -160,14 +171,14 @@ public static class DicomSimulationWriter
     public static async Task<SimulationDicomResult> WriteAsync(SimulationDicomRequest r, IProgress<int>? slicesDone, CancellationToken ct)
     {
         Validate(r);
+        r = WithDicomNames(r);
         DicomSetup.EnsureInitialised();
         var v = r.Volume;
         Directory.CreateDirectory(r.OutputFolder);
         if (Directory.EnumerateFileSystemEntries(r.OutputFolder).Any())
             throw new IOException("The output folder is not empty; simulated images are never mixed with other files: " + r.OutputFolder);
 
-        var shortId = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
-        var ids = new Identifiers(Uid(), Uid(), Uid(), SimulationMarkers.PatientIdPrefix + shortId, SimulationMarkers.SerialPrefix + shortId);
+        var ids = IdentifiersFor(r.StudyKey);
         var when = r.StudyDateTimeUtc ?? DateTime.UtcNow;
         var files = new List<string>();
         for (var i = 0; i < v.SliceCount; i++)
@@ -183,6 +194,23 @@ public static class DicomSimulationWriter
     }
 
     private sealed record Identifiers(string Study, string Series, string FrameOfReference, string PatientId, string Serial);
+
+    /// <summary>
+    /// The identifiers of one series: new random ones, or (with <paramref name="studyKey"/>) the study-level ones derived from it by
+    /// SHA-256 with a fixed label each, the same on every write; the Series Instance UID is always new.
+    /// </summary>
+    private static Identifiers IdentifiersFor(string? studyKey)
+    {
+        if (string.IsNullOrEmpty(studyKey))
+        {
+            var random = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+            return new Identifiers(Uid(), Uid(), Uid(), SimulationMarkers.PatientIdPrefix + random, SimulationMarkers.SerialPrefix + random);
+        }
+        byte[] Hash(string label) => System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(studyKey + "|" + label));
+        string Derived(string label) => "2.25." + new System.Numerics.BigInteger(Hash(label).AsSpan(0, 16), isUnsigned: true, isBigEndian: true).ToString(CultureInfo.InvariantCulture);
+        var shortId = Convert.ToHexString(Hash("id"), 0, 4);   // 8 upper-case hex characters, like the random one
+        return new Identifiers(Derived("study"), Uid(), Derived("frame-of-reference"), SimulationMarkers.PatientIdPrefix + shortId, SimulationMarkers.SerialPrefix + shortId);
+    }
 
     private static string Uid() => DicomUIDGenerator.GenerateDerivedFromUUID().UID;   // 2.25.<uuid as a decimal integer>
 
@@ -213,6 +241,59 @@ public static class DicomSimulationWriter
 
     private static bool IsAscii(string? s) => s is null || s.All(c => c is >= ' ' and <= '~');
 
+    /// <summary>The text before the unit's name in Manufacturer's Model Name.</summary>
+    private const string ModelNamePrefix = "Simulated ";
+
+    /// <summary>
+    /// The request with its study and series description and unit name made fit for LO (A15-14), before any slice is built: ASCII
+    /// (the writer sets no Specific Character Set) and, with <see cref="ModelNamePrefix"/> in front of the unit's name, at most 64 characters.
+    /// </summary>
+    private static SimulationDicomRequest WithDicomNames(SimulationDicomRequest r) => r with
+    {
+        StudyDescription = ToAsciiLongString(r.StudyDescription),
+        SeriesDescription = ToAsciiLongString(r.SeriesDescription),
+        UnitModelName = ToAsciiLongString(r.UnitModelName, MaxLongStringLength - ModelNamePrefix.Length),
+    };
+
+    /// <summary>A malformed name (a lone surrogate) makes <c>Normalize</c> throw: each one becomes U+FFFD, which then reads as "?".</summary>
+    private static string WithoutLoneSurrogates(string value)
+    {
+        var text = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1])) text.Append(value[i]).Append(value[++i]);
+            else text.Append(char.IsSurrogate(value[i]) ? '\uFFFD' : value[i]);
+        }
+        return text.ToString();
+    }
+
+    /// <summary>Letters that do not decompose into a base letter and a mark, with their usual ASCII spelling.</summary>
+    private static readonly Dictionary<int, string> Transliterations = new()
+    {
+        ['ß'] = "ss", ['æ'] = "ae", ['Æ'] = "AE", ['œ'] = "oe", ['Œ'] = "OE", ['ø'] = "o", ['Ø'] = "O", ['đ'] = "d", ['Đ'] = "D",
+        ['ð'] = "d", ['Ð'] = "D", ['ł'] = "l", ['Ł'] = "L", ['þ'] = "th", ['Þ'] = "Th", ['µ'] = "u",
+    };
+
+    /// <summary>
+    /// <paramref name="value"/> as a Long String (LO) the writer can store: accents transliterated (é to e, Å to A, ß to ss; others
+    /// to "?"), control characters and tabs to a space, the backslash (LO's value separator) to "/", trimmed and cut to
+    /// <paramref name="maxLength"/> characters (no trailing space). Deterministic and culture-independent.
+    /// </summary>
+    public static string ToAsciiLongString(string? value, int maxLength = MaxLongStringLength)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        var text = new StringBuilder(value.Length);
+        foreach (var rune in WithoutLoneSurrogates(value).Normalize(NormalizationForm.FormD).EnumerateRunes())
+        {
+            if (rune.Value is >= ' ' and <= '~') text.Append(rune.Value == '\\' ? '/' : (char)rune.Value);
+            else if (rune.Value is < ' ' or 0x7F) text.Append(' ');
+            else if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.NonSpacingMark) continue;
+            else text.Append(Transliterations.TryGetValue(rune.Value, out var ascii) ? ascii : "?");
+        }
+        var trimmed = text.ToString().Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength].TrimEnd();
+    }
+
     private static DicomDataset BuildSlice(SimulationDicomRequest r, Identifiers ids, DateTime whenUtc, int slice)
     {
         var v = r.Volume;
@@ -238,7 +319,7 @@ public static class DicomSimulationWriter
         ds.AddOrUpdate(DicomTag.ReferringPhysicianName, string.Empty);
         ds.AddOrUpdate(DicomTag.StudyDescription, r.StudyDescription);
         ds.AddOrUpdate(DicomTag.SeriesDescription, r.SeriesDescription);
-        ds.AddOrUpdate(DicomTag.ManufacturerModelName, "Simulated " + r.UnitModelName);
+        ds.AddOrUpdate(DicomTag.ManufacturerModelName, ModelNamePrefix + r.UnitModelName);
         ds.AddOrUpdate(DicomTag.DeviceSerialNumber, ids.Serial);
         ds.AddOrUpdate(DicomTag.SoftwareVersions, ProgramVersion());
         ds.AddOrUpdate(DicomTag.PatientName, SimulationMarkers.PatientName);
@@ -248,7 +329,7 @@ public static class DicomSimulationWriter
         ds.AddOrUpdate(DicomTag.StudyInstanceUID, ids.Study);
         ds.AddOrUpdate(DicomTag.SeriesInstanceUID, ids.Series);
         ds.AddOrUpdate(DicomTag.StudyID, "1");
-        ds.AddOrUpdate(DicomTag.SeriesNumber, "1");
+        ds.AddOrUpdate(DicomTag.SeriesNumber, r.SeriesNumber.ToString(CultureInfo.InvariantCulture));
         ds.AddOrUpdate(DicomTag.InstanceNumber, (slice + 1).ToString(CultureInfo.InvariantCulture));
         ds.AddOrUpdate(DicomTag.FrameOfReferenceUID, ids.FrameOfReference);
         ds.AddOrUpdate(DicomTag.PositionReferenceIndicator, string.Empty);

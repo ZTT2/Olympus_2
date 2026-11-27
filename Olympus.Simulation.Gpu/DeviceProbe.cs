@@ -24,8 +24,11 @@ public enum GpuProbeOutcome
     CrashedBefore,
 }
 
-/// <summary>The result of <see cref="DeviceProbe.Run"/>: the outcome, the device when available, and a sentence for Settings and the log.</summary>
-public sealed record GpuProbeResult(GpuProbeOutcome Outcome, IGpuDevice? Device, string Explanation);
+/// <summary>
+/// The result of <see cref="DeviceProbe.Run"/>: the outcome, the device when available, a sentence for Settings and the log, and a
+/// <paramref name="Warning"/> for the log only (null when there is none), e.g. that the sentinel could not be deleted.
+/// </summary>
+public sealed record GpuProbeResult(GpuProbeOutcome Outcome, IGpuDevice? Device, string Explanation, string? Warning = null);
 
 /// <summary>
 /// Opens a GPU device safely (plan §2.4, GPU safety): a crash sentinel file is written before the first native call and deleted once
@@ -42,9 +45,12 @@ public static class DeviceProbe
     /// Opens a device with <paramref name="create"/> (null = no adapter) unless a crash sentinel stands, waiting at most
     /// <paramref name="timeout"/>. A device that arrives after the timeout is disposed. The sentinels are the probe's own
     /// (<paramref name="sentinelPath"/>) and the operators' first-run sentinel beside it (<see cref="RunSentinelPath"/>); a first-run
-    /// sentinel written by this process is a run still going on, not a crash, and is ignored.
+    /// sentinel written by this process is a run still going on, not a crash, and is ignored. A probe's sentinel that cannot be deleted
+    /// once the device is open does not cost the device: <paramref name="deleteSentinel"/> (default <see cref="DeleteSentinel"/>; a seam for
+    /// tests) returning false, or throwing an IO or access error, leaves the result as it is, adds a <see cref="GpuProbeResult.Warning"/>
+    /// and marks the sentinel finished (<see cref="ProbeFinishedActivity"/>); any other exception disposes the device and propagates.
     /// </summary>
-    public static GpuProbeResult Run(Func<IGpuDevice?> create, string sentinelPath, TimeSpan timeout)
+    public static GpuProbeResult Run(Func<IGpuDevice?> create, string sentinelPath, TimeSpan timeout, Func<string, bool>? deleteSentinel = null)
     {
         ArgumentNullException.ThrowIfNull(create);
         ArgumentException.ThrowIfNullOrEmpty(sentinelPath);
@@ -52,6 +58,11 @@ public static class DeviceProbe
         {
             if (!File.Exists(path)) continue;
             (string when, string what, int? process) = ReadSentinel(path);
+            if (what == ProbeFinishedActivity)
+            {
+                DeleteSentinel(path); // a finished probe's sentinel that could not be deleted then: not a crash (A10-01)
+                continue;
+            }
             if (path != sentinelPath && process == Environment.ProcessId) continue;
             return new GpuProbeResult(GpuProbeOutcome.CrashedBefore, null,
                 $"The last {what} did not finish ({when}): it may have crashed Olympus, so the simulation runs on the CPU.");
@@ -95,16 +106,61 @@ public static class DeviceProbe
             }
         }
 
-        File.Delete(sentinelPath);
-        if (error is not null)
-            return new GpuProbeResult(GpuProbeOutcome.Failed, null, $"The GPU could not be opened ({error.Message}), so the simulation runs on the CPU.");
-        return device is null
-            ? new GpuProbeResult(GpuProbeOutcome.NoAdapter, null, "No GPU that supports WebGPU was found, so the simulation runs on the CPU.")
-            : new GpuProbeResult(GpuProbeOutcome.Available, device, $"{device.Adapter.DisplayName}");
+        try
+        {
+            string? warning = null;
+            if (!TryDelete(deleteSentinel ?? DeleteSentinel, sentinelPath))
+            {
+                // The device is open and works: keep it. The sentinel stays, so say in it that this probe finished (the next start must
+                // not call it a crash) and let the caller log the warning.
+                MarkProbeFinished(sentinelPath);
+                warning = $"The GPU check finished, but its crash sentinel ({SentinelFileName}) could not be deleted (another program may hold it); "
+                          + "it is marked as finished and removed at the next start.";
+            }
+            if (error is not null)
+                return new GpuProbeResult(GpuProbeOutcome.Failed, null, $"The GPU could not be opened ({error.Message}), so the simulation runs on the CPU.", warning);
+            return device is null
+                ? new GpuProbeResult(GpuProbeOutcome.NoAdapter, null, "No GPU that supports WebGPU was found, so the simulation runs on the CPU.", warning)
+                : new GpuProbeResult(GpuProbeOutcome.Available, device, $"{device.Adapter.DisplayName}", warning);
+        }
+        catch
+        {
+            device?.Dispose(); // nothing returns it: never leak the native device
+            throw;
+        }
+    }
+
+    /// <summary>Runs <paramref name="delete"/> on <paramref name="path"/>; false when it says so or throws an IO or access error.</summary>
+    private static bool TryDelete(Func<string, bool> delete, string path)
+    {
+        try
+        {
+            return delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Overwrites the probe's sentinel that could not be deleted with <see cref="ProbeFinishedActivity"/>; best effort.</summary>
+    private static void MarkProbeFinished(string sentinelPath)
+    {
+        try
+        {
+            WriteSentinel(sentinelPath, ProbeFinishedActivity);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Locked for writing as well: the next start reports it as a crash, which Try the GPU Again clears.
+        }
     }
 
     /// <summary>What the probe's sentinel names: "The last GPU check did not finish".</summary>
     public const string ProbeActivity = "GPU check";
+
+    /// <summary>What a probe's sentinel that could not be deleted says after the probe returned: the check finished, so it is not a crash.</summary>
+    public const string ProbeFinishedActivity = "GPU check (finished)";
 
     /// <summary>The operators' first-run sentinel's file name (beside the probe's): its own file, so a run and a probe never delete each other's.</summary>
     public const string RunSentinelFileName = "gpu-first-run.sentinel";

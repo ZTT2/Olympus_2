@@ -17,6 +17,21 @@ public class AcrCt464AnalyzerTests
         GroundTruth.SpectrumEstimateHu(AcrPainter.Phantom, PhantomMaterialLibrary.BuiltIn, TruthRois.InsertRegion(insert), 120);
 
     [Fact]
+    public void A_simulated_series_made_without_quantum_noise_has_no_CNR_and_a_real_one_still_does()
+    {
+        var series = AcrPainter.Series(AcrPainter.Paint(AcrPainter.Pose(12, -8, 3, 6), AcrPainter.Range(-20, 140, 5), noiseSd: 5));
+        QaMetric Cnr(QaSeries s) => Analyse(s).Metrics.Single(m => m.Test == "cnr");
+        QaSeries WithNoiseFlag(string value) => series with
+        {
+            Attributes = new Dictionary<string, string>(series.Attributes) { [QaAttributes.QuantumNoise] = value },
+        };
+
+        Assert.Equal(AcrCtMetrics.NotMeasurableNoNoise, Cnr(WithNoiseFlag("false")).Missing);   // a noise-free simulated series: "noise is off"
+        Assert.Null(Cnr(WithNoiseFlag("true")).Missing);
+        Assert.Null(Cnr(series).Missing);                                                       // a real scan has no flag and keeps its CNR
+    }
+
+    [Fact]
     public void A_noisy_series_gives_the_painted_CT_numbers_and_noise()
     {
         var series = AcrPainter.Series(AcrPainter.Paint(AcrPainter.Pose(12, -8, 3, 6), AcrPainter.Range(-20, 140, 5), noiseSd: 5));

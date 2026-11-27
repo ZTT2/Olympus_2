@@ -31,6 +31,9 @@ public static class QaAttributes
     public const string GantryTiltDeg = "GantryDetectorTilt";
     public const string EchoTimeMs = "EchoTime";
     public const string MagneticFieldStrengthT = "MagneticFieldStrength";
+
+    /// <summary>"true" or "false": whether the recipe of a simulated series added quantum noise (from its fingerprint); absent for a real scan.</summary>
+    public const string QuantumNoise = "SimulatedQuantumNoise";
 }
 
 /// <summary>

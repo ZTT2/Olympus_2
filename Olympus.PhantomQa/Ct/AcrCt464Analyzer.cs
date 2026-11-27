@@ -80,6 +80,8 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
         var fit = new PhantomFit(stations, location.RotationDeg, location.Reversed, location.Notes);
         if (location.Module1ZMm is not { } z1) return new PhantomAnalysisResult(fit, [], []);
 
+        // A simulated series made without quantum noise says so in its fingerprint: its CNR is then "noise is off", not a huge number.
+        bool quantumNoise = !string.Equals(series.Attributes.GetValueOrDefault(QaAttributes.QuantumNoise), "false", StringComparison.OrdinalIgnoreCase);
         var preset = settings.RoiPresetId == SeventyPercentPreset ? RoiPreset.SeventyPercentOfDiameter : RoiPreset.Acr2017;
         var phantom = AcrCt464.Build(AcrCt464Options.Default with { BarRingRadiusMm = location.BarRingRadiusMm });
         Circle? anyCentre = location.Modules.Select(m => m.Centre).FirstOrDefault(c => c is not null);
@@ -97,7 +99,7 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
                 new PhantomPlacement(centre.XMm, centre.YMm, zOffset, location.RotationDeg, PatientOrientation.HeadFirst);
             foreach (var roi in TruthRois.For(phantom, placement, preset).Where(r => ModuleOf(r.Test) == module.Module))
                 rois.Add(new QaRoi(roi.Id, roi.Label, StationId(module.Module), Z(roi.ZMm), X(roi.XMm), roi.YMm, roi.RadiusMm));
-            var inputsK = new AcrMetricInputs(phantom, placement, volume, null, volume.SliceThicknessMm, preset);
+            var inputsK = new AcrMetricInputs(phantom, placement, volume, null, volume.SliceThicknessMm, preset, QuantumNoise: quantumNoise);
             metrics.AddRange(AcrCtMetrics.Compute(inputsK).Where(m => ModuleOf(m) == module.Module && !NeedsReference(m)).Select(ToMetric));
         }
         RealScanRows(metrics, location, volume, phantom, placements);

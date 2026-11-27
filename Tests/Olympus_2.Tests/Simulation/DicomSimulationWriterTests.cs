@@ -155,6 +155,86 @@ public class DicomSimulationWriterTests
             DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(t.File("x"), patientPosition: "SIDEWAYS"), null, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A15-14: a 120-character accented study name, a 100-character series name and an 80-character accented unit name.</summary>
+    [Fact]
+    public async Task Long_accented_names_are_written_as_ASCII_cut_to_64_characters_in_every_slice()
+    {
+        using var t = new TempFolder();
+        var study = string.Concat(Enumerable.Repeat("Étude à l'œil ", 9))[..120];
+        var series = string.Concat(Enumerable.Repeat("Série Ångström µ ", 7))[..100];
+        var unit = string.Concat(Enumerable.Repeat("Scanner Çé ß/ø ", 6))[..80];
+        var request = SimulationDicomFixture.Request(Path.Combine(t.Path, "out")) with { StudyDescription = study, SeriesDescription = series, UnitModelName = unit };
+
+        var result = await DicomSimulationWriter.WriteAsync(request, null, TestContext.Current.CancellationToken);
+
+        var expectedStudy = string.Concat(Enumerable.Repeat("Etude a l'oeil ", 9))[..64].TrimEnd();
+        var expectedSeries = string.Concat(Enumerable.Repeat("Serie Angstrom u ", 7))[..64].TrimEnd();
+        var expectedModel = ("Simulated " + string.Concat(Enumerable.Repeat("Scanner Ce ss/o ", 6)))[..64].TrimEnd();
+        Assert.Equal(3, result.Files.Count);
+        foreach (var file in result.Files)
+        {
+            var ds = DicomFile.Open(file).Dataset;
+            Assert.Equal(expectedStudy, ds.GetString(DicomTag.StudyDescription));
+            Assert.Equal(expectedSeries, ds.GetString(DicomTag.SeriesDescription));
+            Assert.Equal(expectedModel, ds.GetString(DicomTag.ManufacturerModelName));
+            Assert.All(new[] { DicomTag.StudyDescription, DicomTag.SeriesDescription, DicomTag.ManufacturerModelName },
+                tag => Assert.True(ds.GetString(tag).Length <= 64 && ds.GetString(tag).All(c => c is >= ' ' and <= '~')));
+        }
+    }
+
+    [Fact]
+    public void ToAsciiLongString_survives_a_malformed_name_with_lone_surrogates()
+    {
+        var lone = "a" + (char)0xD800 + "b" + (char)0xDC00 + "c" + char.ConvertFromUtf32(0x1F600);   // lone high, lone low, then a valid pair
+        Assert.Equal("a?b?c?", DicomSimulationWriter.ToAsciiLongString(lone));
+    }
+
+    [Fact]
+    public async Task A_study_key_gives_every_series_of_the_study_the_same_study_identifiers_and_each_its_own_series()
+    {
+        using var t = new TempFolder();
+        var request = SimulationDicomFixture.Request(Path.Combine(t.Path, "a")) with { StudyKey = "study-uid-1" };
+        var first = await DicomSimulationWriter.WriteAsync(request, null, TestContext.Current.CancellationToken);
+        var second = await DicomSimulationWriter.WriteAsync(request with { OutputFolder = Path.Combine(t.Path, "b"), SeriesNumber = 2 }, null, TestContext.Current.CancellationToken);
+        var other = await DicomSimulationWriter.WriteAsync(request with { OutputFolder = Path.Combine(t.Path, "c"), StudyKey = "study-uid-2" }, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal((first.StudyUid, first.PatientId, first.DeviceSerial), (second.StudyUid, second.PatientId, second.DeviceSerial));
+        Assert.NotEqual(first.SeriesUid, second.SeriesUid);
+        Assert.NotEqual(first.StudyUid, other.StudyUid);
+        Assert.NotEqual(first.PatientId, other.PatientId);
+        Assert.Matches(@"^2\.25\.\d{1,39}$", first.StudyUid);
+        var (a, b) = (DicomFile.Open(first.Files[0]).Dataset, DicomFile.Open(second.Files[0]).Dataset);
+        Assert.Equal(a.GetString(DicomTag.FrameOfReferenceUID), b.GetString(DicomTag.FrameOfReferenceUID));
+        Assert.NotEqual(a.GetString(DicomTag.FrameOfReferenceUID), a.GetString(DicomTag.StudyInstanceUID));
+        Assert.Equal(["1", "2"], [a.GetString(DicomTag.SeriesNumber), b.GetString(DicomTag.SeriesNumber)]);
+    }
+
+    [Theory]
+    [InlineData("{\"recipeSettings\":{\"quantumNoise\":false}}", "false")]
+    [InlineData("{\"recipeSettings\":{\"quantumNoise\":true}}", "true")]
+    [InlineData("{\"phantom\":\"golden\"}", null)]
+    public async Task The_phantom_analysis_input_of_a_simulated_series_carries_its_quantum_noise_flag(string fingerprint, string? expected)
+    {
+        using var t = new TempFolder();
+        await DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(t.Path) with { FingerprintJson = fingerprint }, null, TestContext.Current.CancellationToken);
+        var scan = await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, TestContext.Current.CancellationToken);
+
+        var qa = Olympus_2.Services.Imaging.PhantomQaSeries.From(Assert.Single(scan.Series), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, qa.Attributes.GetValueOrDefault(Olympus.PhantomQa.QaAttributes.QuantumNoise));
+    }
+
+    [Theory]
+    [InlineData("Crâne é", 64, "Crane e")]
+    [InlineData("Œuvre Ærø Straße", 64, "OEuvre AEro Strasse")]
+    [InlineData("a\\b\tc", 64, "a/b c")]
+    [InlineData("  padded  ", 64, "padded")]
+    [InlineData("abcdefghij", 4, "abcd")]
+    [InlineData("ab  cdefg", 4, "ab")]
+    [InlineData("日本", 64, "??")]
+    public void ToAsciiLongString_transliterates_replaces_and_cuts(string value, int max, string expected) =>
+        Assert.Equal(expected, DicomSimulationWriter.ToAsciiLongString(value, max));
+
     private static double Mean(Olympus_2.Models.Imaging.ImageFrame f, int x0, int y0, int w, int h)
     {
         double sum = 0;
