@@ -19,7 +19,6 @@ public static class GlobalConfig
 {
     public static string appDataFolder = ResolveBaseDataFolder();
     public static string appFolder = ResolveAppFolder();
-    public static string appState = "Design";
 
     /// <summary>The signed-in account; null while nobody is signed in.</summary>
     public static User? currentUser;
@@ -52,10 +51,14 @@ public static class GlobalConfig
     /// <summary>The stage cache's size cap. Settings › Simulation will store it beside the quota; until then the default.</summary>
     public static long simulationStageCacheCapBytes = DefaultSimulationStageCacheCapBytes;
 
-    public static string dbLocation_prod = Path.Combine(appFolder, "Olympus2.db");
+    /// <summary>
+    /// The one database file every installation uses. The name <c>Olympus2_Test.db</c> is historical and kept on purpose:
+    /// renaming it would make an installation's data look lost. A real production file belongs with the sync client.
+    /// Tests point this at a temporary file (the field name is kept for the same reason).
+    /// </summary>
     public static string dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
 
-    public static string currentDBPath => appState == "Prod" ? dbLocation_prod : dbLocation_test;
+    public static string currentDBPath => dbLocation_test;
 
     /// <summary>
     /// Connection string that works identically on every OS. The builder quotes the path, so

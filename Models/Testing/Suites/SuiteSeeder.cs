@@ -127,7 +127,7 @@ public static class SuiteSeeder
 
     /// <summary>
     /// The name prefix of this database's before-upgrade copies: the shared prefix plus the database file name,
-    /// so <c>Olympus2.db</c> and <c>Olympus2_Test.db</c> never take each other's copy.
+    /// so a copy of another database file is never taken for this one.
     /// </summary>
     internal static string UpgradePrefix() =>
         BackupService.BeforeUpgradePrefix + Path.GetFileNameWithoutExtension(GlobalConfig.currentDBPath) + " ";

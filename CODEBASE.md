@@ -180,7 +180,7 @@ Each page owns a ShadUI `DialogManager` and `ToastManager` (exposed as `Dialog` 
 | macOS | `~/Library/Application Support/Olympus/Olympus2` |
 | Linux | `$XDG_DATA_HOME/Olympus/Olympus2` |
 
-Contents: `Olympus2_Test.db` (development, `appState = "Design"`) or `Olympus2.db` (`appState = "Prod"`); `Assets/` (Sites, Units, Personnel, Shielding — with verification photos in `Shielding/Verifications/<id>/` —, Resources, Reports, Practice, Images, `TestSuites/images/` for walkthrough step pictures and `ReportTemplates/images/` for test report template pictures, both content-named PNGs written by `ContentImageStore`, §10); `TestProtocols/*.json`; `shielding-constants.json`; `radionuclide-data.json`; `display-settings.json`.
+Contents: `Olympus2_Test.db` (the one database file; the name is historical and kept so existing data is found); `Assets/` (Sites, Units, Personnel, Shielding — with verification photos in `Shielding/Verifications/<id>/` —, Resources, Reports, Practice, Images, `TestSuites/images/` for walkthrough step pictures and `ReportTemplates/images/` for test report template pictures, both content-named PNGs written by `ContentImageStore`, §10); `TestProtocols/*.json`; `shielding-constants.json`; `radionuclide-data.json`; `display-settings.json`.
 
 Stored file paths are **portable**: a path inside `Assets` is saved relative to it ("Units/2_SN123_1a2b3c4d.png"; unit photos get a new unique name each time, so a failed save or a shared serial number never replaces another unit's photo) by `GlobalConfig.ToStoredAssetPath` and turned back into a real path by `GlobalConfig.ResolveAssetPath`, which also understands legacy absolute paths written on another OS.
 
@@ -290,7 +290,6 @@ Relationships are enforced in code, not by SQLite foreign keys: `EquipmentManage
 | Member | Meaning |
 |---|---|
 | `appDataFolder`, `appFolder` | Platform data folder and the Olympus folder inside it. |
-| `appState` | "Design" (uses `dbLocation_test`) or "Prod" (uses `dbLocation_prod`). |
 | `currentUser` | The signed-in `User`, or null. Drives access control everywhere. |
 | `assetsRoot`, `assetPath_Sites/Units/Personnel/Shielding/Resources/Reports` | Asset folders. |
 | `currentDBPath`, `ConnectionString` | The active database and its quoted connection string. |

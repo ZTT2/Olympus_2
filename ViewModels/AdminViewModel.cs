@@ -128,8 +128,7 @@ public partial class AdminViewModel : PageViewModel
 
     public string DataFolder => GlobalConfig.appFolder;
     public string DatabasePath => GlobalConfig.currentDBPath;
-    public string AppState => GlobalConfig.appState == "Prod" ? "Production database" : "Test database";
-    public string AppStateLabel => AppState.ToUpperInvariant();
+    public string DatabaseLabel => "DATABASE FILE";
 
     [ObservableProperty] private string _databaseSize = "—";
     [ObservableProperty] private IReadOnlyList<SystemCount> _counts = Array.Empty<SystemCount>();

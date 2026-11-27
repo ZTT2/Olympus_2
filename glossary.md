@@ -545,6 +545,7 @@ use the **canonical term**.
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
 | Data folder | The per-user folder holding the database, assets, protocols, logs and backups. | Open Data Folder | `GlobalConfig.appFolder`; `%APPDATA%\Olympus\Olympus2` |
+| Database file | The one SQLite file every installation uses, `Olympus2_Test.db` in the data folder. The name is historical and stays so existing data is found; there is no separate production file or test/production switch. The Administration Data tab shows it as "Database file". | Administration › Data | `GlobalConfig.currentDBPath` (`dbLocation_test`) |
 | Asset folder | `Assets/` inside the data folder: photos, attached reports, resources, shielding images. | | `GlobalConfig.assetsRoot` |
 | Portable path | A path stored relative to the asset folder. | | `ToStoredAssetPath`, `ResolveAssetPath` |
 | Backup | A copy of the database in `Backups/`: automatic (start-up, exit) or manual, with its assets file beside it when there are files to include; the rest of the asset folder is copied by the asset backup. | Admin › Backups | `BackupService` |
