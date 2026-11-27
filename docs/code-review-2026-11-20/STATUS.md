@@ -38,15 +38,15 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-09f | Test Suites commands report their failures | - | not started | - |
 | WP-09g | One owner for the suite and template file pickers | - | not started | - |
 | WP-10a | Shell: deferred navigation keeps its wiring; pages are released | - | merged `5a27f18` (batch 1) | - |
-| WP-10b | DICOM viewer: events from hosted dialogs, capture loss, save errors | - | not started | - |
+| WP-10b | DICOM viewer: events from hosted dialogs, capture loss, save errors | - | merged `d67f1ca` (batch 2) | - |
 | WP-10c | Simulation dialogs: newer-schema rows, delete order | - | merged `802c741` (batch 1) | - |
 | WP-10d | List shortcuts leave keys to focused buttons and combo boxes | - | merged `653d331` (batch 1) | - |
-| WP-10e | Guarded paste in input page entry | - | not started | - |
-| WP-10f | Floorplan: capture loss mid-draw | - | not started | - |
+| WP-10e | Guarded paste in input page entry | - | merged `b5843bb` (batch 2) | - |
+| WP-10f | Floorplan: capture loss mid-draw | - | merged `e5405c2` (batch 2) | - |
 | WP-11a | Simulation pipeline: iterative cache key, slice thickness, ADMIRE-style on empty slices | - | not started | - |
 | WP-11b | Simulated series tags, long names, GPU probe, noise-free CNR | - | not started | - |
 | WP-11c | Simulation: cancel of Acquire Again, slice cap in Reconstruct, version check | - | not started | - |
-| WP-12 | Sync service: sign-in back-off; the backup job survives a file error | - | not started | - |
+| WP-12 | Sync service: sign-in back-off; the backup job survives a file error | - | merged `765ca77` (batch 2) | - |
 | WP-13 | Database selector says what it does | - | not started | - |
 | WP-15 | Client accounts see only Approved shielding designs | - | not started | - |
 | WP-16 | QC checks have working days | - | merged `1da8fdd` | - |
@@ -97,8 +97,8 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A01-01 | P2 | WP-13 | open |
 | A02-02 | P2 | - | closed: refuted by the review's verification |
 | A02-04 | P2 | WP-30 | open |
-| A02-11 | P2 | WP-10b | open |
-| A02-17 | P2 | WP-10f | open |
+| A02-11 | P2 | WP-10b | fixed |
+| A02-17 | P2 | WP-10f | fixed |
 | A02-26 | P2 | WP-25 | open |
 | A02-32 | P2 | WP-10d | fixed |
 | A04-11 | P2 | WP-23 | fixed |
@@ -115,8 +115,8 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A08-01 | P2 | WP-09b | fixed |
 | A08-10 | P2 | WP-21e | open |
 | A09-01 | P2 | WP-09a | fixed in `5c22708` |
-| A09-02 | P2 | WP-12 | open |
-| A09-03 | P2 | WP-12 | open |
+| A09-02 | P2 | WP-12 | fixed |
+| A09-03 | P2 | WP-12 | fixed |
 | A14-01 | P2 | WP-02 | fixed in `a160ce2` |
 | A14-12 | P2 | WP-08 | fixed in `5c22708` |
 | A14-15 | P2 | WP-07m | fixed in `5c22708` |
@@ -140,7 +140,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A18-18 | P2 | WP-32 | open |
 | A18-19 | P2 | WP-07 | open |
 | A18-21 | P2 | WP-32 | open |
-| A18-22 | P2 | WP-10b | open |
+| A18-22 | P2 | WP-10b | closed: not reproduced (test pins it) |
 | A18-28 | P2 | WP-08 | fixed in `5c22708` |
 | A18-29 | P2 | WP-34c | open |
 | A18-31 | P2 | WP-25 | open |
@@ -183,8 +183,8 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A24-20 | P2 | WP-26 | open |
 | A24-24 | P2 | WP-23 | closed: measured, not worth it (179-190 ms; 153 ms after WP-23) |
 | A24-25 | P2 | WP-26 | open |
-| A25-01 | P2 | WP-10b | open |
-| A25-02 | P2 | WP-10e | open |
+| A25-01 | P2 | WP-10b | fixed |
+| A25-02 | P2 | WP-10e | fixed |
 | A25-03 | P2 | WP-31 | open |
 | A25-04 | P2 | WP-32 | open |
 | A25-05 | P2 | WP-33a | open |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- Batch 2 (WP-10e, WP-10f, WP-10b, WP-12) merged 27 November 2026 at `b6d4f30`, version 2.12.16. Full check: 0 warnings, 8,175 passed, 2 failed (SiemensStyleIrJobTests cancel timing and the UiStyleServiceTests Dashboard clock text, both known flakes that pass alone). WP-12 adds the sync service settings `Sync:SetupSecret` (32+ characters) and `Sync:TrustedProxies`, and a `refresh.key` file in its data folder (see Olympus.SyncService/README.md).
 - Batch 1 (WP-09b, WP-10a, WP-10d, WP-10c) merged 27 November 2026 at `c684b73`, version 2.12.13: one full check on the merged tree, 0 warnings, 8,123 passed, 0 failed. Outline copies are now "a22" (was "a2Copy"), library copies "cc2" (was "cc_2").
 - WP-22a merged 27 November 2026 as `c7581a2`, version 2.12.9: decision D129 (the designer validates once, 300 ms after the last edit; §13 edited). Full check: 0 warnings, 8,085 passed, 0 failed. Re-measure of all baselines on `c7581a2` (Release): every Phase 2 line is under its rule; open: WP-22b's behaviour fixes (after WP-09f, WP-09g) and WP-22c (not measured, after WP-34a).
 - WP-09e merged 27 November 2026 as `2ad3b5a`, version 2.12.8. Full check: 0 warnings, 8,066 passed, 1 failed (UiStyleServiceTests, the known Dashboard clock-text flake; 51/51 alone). In a make/model layer the page editor still checks formulas against the base suite's scope (Later).
@@ -300,5 +301,8 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - WP-23: `QualityControl.RecordsForSite` and `OutOfLimit` are used only by tests now; `ChecksFor`'s comment says daily first but its SQL sorts Weekly first (test pins the actual order).
 - WP-22a: a shared input page's formula problem carries no item path in SuiteProblem, so the page editor's and the Input Pages card's lists miss it (the inline error shows; Publish is blocked by the suite check). Pre-existing. In a make/model layer the page editor checks formulas against the base scope.
 - Full test runs: use `--blame-hang-timeout` of at least 15 minutes; `UiStyleServiceTests.No_style_moves_a_control_on_any_page` takes about 3 minutes. `EditGuardViewModelTests` showed one "thread cannot access this object" cleanup failure (as ComputeSetupTests did); WP-41 candidate.
+- WP-10b: a truncated DICOM file without black-out was saved as a series without error (the saver does not check the file is whole); a save failure of type ArgumentException shows raw .NET text; A02-12 (no capture for middle/right-button and Pan drags) is open.
+- WP-12: `/auth/password` does not check `PasswordChangeRequired` (pre-existing). On Windows `refresh.key` gets no ACL of its own: keep the sync data folder private.
+- SiemensStyleIrJobTests.Cancelling_inside_an_image_loop_starts_no_other_loop is flaky under load (passes alone); WP-41 candidate.
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
