@@ -167,8 +167,9 @@ Static helpers over Microsoft.Data.Sqlite so data classes share connection, para
 | `Db` (static class) | - | - | SQL helper |
 | `Db.BusyTimeoutMs` | - | `const int` = 5000 | Wait for a lock before failing |
 | `Db.TestConnectionPragma` | - | `string?` (internal static) | Test-only extra statement run on each new connection |
+| `Db.TestStatementCount` | - | `AsyncLocal<StrongBox<int>?>` (internal static) | Test-only: while set on the current flow, `Command` adds one per statement (query-count tests, WP-23); null in the app |
 | `Db.Open` | - | `SqliteConnection` (open) | New connection from `GlobalConfig.ConnectionString`; sets busy timeout and the test pragma; caller disposes |
-| `Db.Command` | `connection`, `sql`, `parameters` | `SqliteCommand` | Creates the command and adds every parameter through `Value()` |
+| `Db.Command` | `connection`, `sql`, `parameters` | `SqliteCommand` | Counts the statement when `TestStatementCount` is set, creates the command and adds every parameter through `Value()` |
 | `Db.Execute(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `int` - rows affected | `ExecuteNonQuery` |
 | `Db.Execute(SqliteTransaction, ...)` | `transaction`, `sql`, `parameters` | `int` | Same, command bound to the transaction |
 | `Db.Execute(string, ...)` | `sql`, `parameters` | `int` | Opens its own connection |

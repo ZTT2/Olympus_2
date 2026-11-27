@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 
 namespace Olympus_2.Data;
@@ -19,6 +21,12 @@ public static class Db
     /// after each commit, which a throw-away database does not need). Always null in the app.
     /// </summary>
     internal static string? TestConnectionPragma { get; set; }
+
+    /// <summary>
+    /// Test suite only: while set on the current flow, every statement built by <see cref="Command"/> adds one (the
+    /// query-count tests; a flow of its own, so tests running alongside don't add to it). Always null in the app.
+    /// </summary>
+    internal static readonly AsyncLocal<StrongBox<int>?> TestStatementCount = new();
 
     public static SqliteConnection Open()
     {
@@ -39,6 +47,7 @@ public static class Db
     /// <summary>A command with parameters given as ("$name", value) pairs; nulls become DBNull.</summary>
     public static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
     {
+        if (TestStatementCount.Value is { } count) count.Value++;
         var command = connection.CreateCommand();
         command.CommandText = sql;
         foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, Value(value));

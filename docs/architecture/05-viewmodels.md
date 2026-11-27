@@ -1017,7 +1017,7 @@ Partial of `FollowUpsViewModel`: artifact image series linked to a selected foll
 |---|---|---|---|
 | `LinkedArtifacts` / `ArtifactCandidates` / `SelectedArtifactCandidate` | - | collections / ImageSeries? | Records linked to the follow-up and the unit's unlinked artifact records. |
 | `HasLinkedArtifacts` / `HasArtifactCandidates` / `CanLinkArtifact` | - | bool | Derived state. |
-| `ArtifactCounts` (private static) | `unitIds` (IEnumerable<int>) | Dictionary<int,int> | For each distinct unit reads all its image series and counts those with a TestIssueId, per issue. |
+| `ArtifactCounts` (private static) | `unitIds` (IEnumerable<int>) | Dictionary<int,int> | One read of every given unit's visible series (`ImageSeriesManager.ForUnitsWithoutFileCheck`, no missing-files probe; WP-23, A17-23) and counts those with a TestIssueId, per issue. |
 | `LoadArtifacts` | - | void | Clears lists when another follow-up is selected; `Loading.Run("the artifact records")` for linked and candidate records. |
 | `RaiseArtifactStates` | - | void | Raise the three derived flags. |
 | `LinkArtifact` / `UnlinkArtifact` (commands) | `series` (ImageSeries?) | void | `Try(ImageSeriesManager.LinkIssue(...))` (audited) then `Refresh()`. |
@@ -1415,9 +1415,11 @@ Main QC page (physicist applications): site picker, the site's units with due / 
 | State properties | - | - | `Dialog`, `Toast`, `Sites`, `Units`, `Checks`, `History`, `SelectedSite` (-> HasNoSite, SiteHasNoUnits), `SelectedUnit` (-> HasUnit, CanAddStandard), `SelectedCheck` (-> HasCheck, HasNoHistory), `SiteSummary`, `UnitSummary`, `CanEdit`, `HasNoChecks`, `CanAddStandard` (needs a loaded empty checklist and standard checks for the modality). |
 | `OnSelectedSiteChanged`, `OnSelectedUnitChanged`, `OnSelectedCheckChanged` | `value` | void | Cascade the loads: units, checks, history (the check change also runs `OnGridCheckChanged`). |
 | `LoadUnits` (command, public) | - | void | When the site changed clears units, summary, grid and selection; `Loading.Run("the units")` of `ReadUnits`; apply replaces units, builds the site summary, applies the grid data and re-selects the previous unit (else the first needing attention, else the first), keeping the selected check across the reload. |
-| `ReadUnits` (private static) | `siteId` (int), `today` (DateTime) | QcSiteData | For each unit of the site (ordered by modality, room): `QualityControl.DueFor`, out-of-limit records since the start of the week; then all site records in the grid's four-week range. |
-| `LoadChecks` | - | void | Clears rows when the unit changed; `Loading.Run("the checklist")` of `QualityControl.DueFor`; builds `QcCheckRow`s (with out-of-limit from the cached site records), updates the summary and selects the pending / previous / first check. |
-| `LoadHistory` | - | void | Clears history when the check changed; reads the check's last 60 records and the unit's image series attached to QC records; builds `QcHistoryRow`s highlighting the selected day. |
+
+| `ReadUnits` (internal static) | `siteId` (int), `today` (DateTime) | QcSiteData | The site's units (ordered by modality, room), then `QualityControl.StandingFor` for all of them in three queries whatever the number of units (WP-23, A04-11): each unit's checklist with its standing, out of limit = the unit's Fail records from this Monday on (retired checks and later days included), and the grid's records (the site's units' records in its four weeks). |
+| `LoadChecks` | - | void | Clears rows when the unit changed; `Loading.Run("the checklist")` of `SiteReadItems` (the unit's items from the site read while the units load applies it, copies of the checks; A18-14), else `QualityControl.DueFor` (a unit the user selects is read fresh); builds `QcCheckRow`s (with out-of-limit from the cached site records), updates the summary and selects the pending / previous / first check. |
+| `SiteReadItems` (private) | `unitId` | List<QcDueItem>? | While `_applyingSiteRead` (the units load applying the read it just made): the unit's checklist from it, with each check copied (`QcCheck.Copy`) so the editor's changes stay on the checklist row; null otherwise. |
+| `LoadHistory` | - | void | Clears history when the check changed; reads the check's last 60 records and the unit's series linked to a record of the check (`ImageSeriesManager.ForQcCheck`, WP-23); builds `QcHistoryRow`s highlighting the selected day. |
 | `RecordCheck` (internal) | `row` (QcCheckRow) | void | Needs edit rights and a saved check. Parses the value with `DoseWorksheet.TryNumber` (message if not a number); a blank value is refused for a check with limits; `Try` of `QualityControl.Record(id, today, value, current user)`; toasts recorded / out of limit; reloads the units. |
 | `AddStandardChecks` (command) | - | void | When allowed, adds each standard check of the unit's modality via `QualityControl.AddCheck` inside one `Try` (one transaction per check); reloads on success. |
 | `AddCheck`, `EditCheck` (commands) | - | void | Open the editor for a new check on the selected unit / the selected check. |
@@ -1446,7 +1448,8 @@ Partial of `QualityControlViewModel` holding the QC day grid ("two weeks at a gl
 | `OnGridCheckChanged` | `value` (QcCheckRow?) | void | A selection change not from the grid forgets the picked day; raises trend flags and re-marks the grid. |
 | `OnHistoryChanged` | - | void | Recomputes `TrendRecords` through `QcTrend.Points`. |
 | `ClearGrid` | - | void | Drops the cached site, zeroes the band totals, clears the drop-down choices (selection changes ignored) and rebuilds an empty grid. |
-| `ApplyGridData` | `loaded` (QcSiteData) | void | Stores the read, sets totals from `Units`, replaces the drop-down (keeping the single unit when it still exists) and rebuilds the grid. |
+| `TakeSiteRead` | `loaded` (QcSiteData) | void | Stores the read (site, records by check, items by unit) before `Units` is replaced, so a selection the reset triggers never sees the previous read (WP-23). |
+| `ApplyGridData` | `loaded` (QcSiteData) | void | Sets totals from `Units`, replaces the drop-down (keeping the single unit when it still exists) and rebuilds the grid. |
 | `RebuildGrid` | - | void | Sets `GridDays` (14 or 28), builds `GridUnits` for all units or the chosen one, sets `ShownUnit`, marks the selection. |
 | `BuildGridUnit` | `unit` (QcUnitRow), `today`, `days` (int), `showsBar` (bool) | QcGridUnit | Builds a row per check: the check's records from the cached lookup, out-of-limit flag and day cells from `QcDayGrid`; computes whether standard checks may be offered. |
 | `IsOutOfLimitNow` | `item` (QcDueItem) | bool | Done and latest value of the current period out of limit, from the cached site records. |
@@ -5441,7 +5444,7 @@ Main part of the partial `StudiesTabViewModel` (ViewModelBase, IDisposable): the
 | `StudiesTabViewModel` state | - | - | Studies (BulkObservableCollection), SelectedStudy (+HasSelectedStudy), FilterText (+IsFiltering), StorageText, QuotaWarning (+HasQuotaWarning), HeroImage (+HasHeroImage), ThumbnailsTask, SizesTask; derived HasNoStudies, NoMatches, StudySummary; constants HeroPhantomKey, FirstRunText. |
 | `ReadResult` (private record) | Rows, ReconstructionBytes, RawBytes | - | What a read returns: the rows and the database's byte totals. |
 | `Reload` ([RelayCommand], public) | - | void | Reads again through `Loading.Run`. |
-| `ReadStudies` | - | ReadResult | For every study: loads its reconstructions, sums reconstruction and raw bytes, picks the default (else first) reconstruction folder if it exists on disk and whether the raw data is on this computer, and builds a `StudyRow`. |
+| `ReadStudies` | - | ReadResult | Reads every study's reconstructions once (`SimulationManager.ReconstructionsByStudy`, WP-23, A24-15); for every study: takes its reconstructions, sums reconstruction and raw bytes, picks the default (else first) reconstruction folder if it exists on disk and whether the raw data is on this computer, and builds a `StudyRow`. |
 | `StorageLine` (internal static) | `studies` (int), `cacheBytes`, `reconstructionBytes`, `rawBytes` (long) | string | "14 studies · 3.2 GB · raw data 1.1 GB (not backed up)". |
 | `RefreshSizesAsync` | `studies` (int), `reconstructionBytes`, `rawBytes` (long) | Task | Walks the cache on the thread pool, then (unless disposed or superseded) sets the footer text and quota warning. |
 | `CacheSizes` | `store` (SimulationStore), `quota` (long) | (long Cache, string? Warning) | Cache size and quota warning; IO and access errors are logged and give (0, null). |
@@ -5831,7 +5834,7 @@ Static look-up for the simulated study states. Declares the enum `StudyPrimary` 
 | `StudyStates.RecipeOf` | `study` (SimulatedStudy) | IReadOnlyList<RecipePart> | Phantom and unit names from the snapshots (else keys), kV and mAs from the study's settings when readable, quality, the iterative method and strength when iterative, and a limited-kernel sentence when applicable. |
 | `StudyStates.LimitedKernelOf` | `study` | string? | The acquisition fingerprint's limited sentence, else the analytic one for the set-up; null when not limited or unreadable. |
 | `StudyStates.TechniqueOf` | `study` | StudySettings? | `SimulationRequestMapper.Settings(study)`; null on InvalidOperationException. |
-| `StudyStates.DetailOf` | `study` | string | "phantom · simulated unit". |
+| `StudyStates.DetailOf` | `study` | string | "phantom · simulated unit" (the first two `RecipeOf` parts), from the two names only (`PhantomNameOf`, `UnitNameOf`): no set-up read, which parsed the whole phantom per row (WP-23). |
 | `StudyStates.CreatedText` | `study` | string | Local creation day "d MMM yyyy". |
 | `StudyStates.NameIn` (internal) | `json` (string?) | string? | The top-level `name` property of a snapshot JSON; null when absent, empty, not a string or invalid. |
 

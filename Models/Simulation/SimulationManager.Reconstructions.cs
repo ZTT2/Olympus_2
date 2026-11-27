@@ -22,6 +22,11 @@ public static partial class SimulationManager
     public static List<SimulationReconstruction> Reconstructions(int studyId) =>
         Db.Query($"SELECT {ReconstructionColumns} FROM SimulationReconstructions WHERE StudyID = $s ORDER BY ID", ReadReconstruction, ("$s", studyId));
 
+    /// <summary>Every study's reconstructions in one read, keyed by study id, oldest first within a study (the Studies list, WP-23).</summary>
+    public static ILookup<int, SimulationReconstruction> ReconstructionsByStudy() =>
+        Db.Query($"SELECT {ReconstructionColumns} FROM SimulationReconstructions ORDER BY StudyID, ID", ReadReconstruction)
+            .ToLookup(r => r.StudyId);
+
     public static SimulationReconstruction? GetReconstruction(int id) =>
         Db.Query($"SELECT {ReconstructionColumns} FROM SimulationReconstructions WHERE ID = $id", ReadReconstruction, ("$id", id)).FirstOrDefault();
 

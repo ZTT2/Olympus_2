@@ -6,6 +6,7 @@ using Olympus.Simulation.Phantoms;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views.Simulation;
@@ -101,6 +102,33 @@ public class StudiesTabTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(tab.Loading.HasError);
         Assert.True(tab.HasNoStudies);
+    }
+
+    [AvaloniaFact]
+    public void Each_row_carries_its_own_reconstructions_oldest_first_and_the_folder_of_the_shown_one_when_it_is_here()
+    {
+        // WP-23 (A24-15): the list reads every study's reconstructions in one query; each row still gets only its own.
+        using var db = TestDatabase.Create();
+        var both = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "Two reconstructions");
+        var none = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "No reconstruction");
+        var one = SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "One reconstruction");
+        var (standard, bone, only) = As(() => (
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Standard", SizeBytes = 100 }),
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = both, Name = "Bone", SizeBytes = 50, IsDefault = true }),
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = one, Name = "Soft", SizeBytes = 7 })));
+        var folder = SimulationStore.Default.ReconstructionFolder(SimulationManager.GetReconstruction(only)!.Uid);
+        Directory.CreateDirectory(folder);
+
+        using var tab = Tab();
+
+        StudyRow Row(int id) => tab.Studies.Single(r => r.Study.Id == id);
+        Assert.Equal([standard, bone], Row(both).Reconstructions.Select(r => r.Id));
+        Assert.Equal(["Standard", "Bone (default)"], Row(both).ReconstructionNames);
+        Assert.Null(Row(both).ReconstructionFolder);   // the default's folder is not on this computer
+        Assert.Empty(Row(none).Reconstructions);
+        Assert.Null(Row(none).ReconstructionFolder);
+        Assert.Equal([only], Row(one).Reconstructions.Select(r => r.Id));
+        Assert.Equal(folder, Row(one).ReconstructionFolder);
     }
 
     [AvaloniaFact]

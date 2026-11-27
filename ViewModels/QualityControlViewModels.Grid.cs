@@ -146,12 +146,17 @@ public partial class QualityControlViewModel
         RebuildGrid();
     }
 
-    /// <summary>Takes in a site just read (after <see cref="QualityControlViewModel.Units"/> is replaced) and rebuilds the grid.</summary>
-    private void ApplyGridData(QcSiteData loaded)
+    /// <summary>Keeps a site just read (before <see cref="QualityControlViewModel.Units"/> is replaced, so nothing sees the previous read).</summary>
+    private void TakeSiteRead(QcSiteData loaded)
     {
         _site = loaded;
         _siteRecords = loaded.Records.ToLookup(r => r.CheckId);
         _unitItems = loaded.Units.Where(u => u.Unit.id is not null).ToDictionary(u => u.Unit.id!.Value, u => u.Items);
+    }
+
+    /// <summary>Shows the site taken in by <see cref="TakeSiteRead"/> (after <see cref="QualityControlViewModel.Units"/> is replaced) and rebuilds the grid.</summary>
+    private void ApplyGridData(QcSiteData loaded)
+    {
         GridToday = loaded.Today;
         SiteDue = Units.Sum(u => u.Due);
         SiteMissed = Units.Sum(u => u.Missed);

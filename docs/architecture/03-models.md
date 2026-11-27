@@ -1260,9 +1260,12 @@ Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`
 | `CreateTables` | - | void | Creates the four tables with unique Uid columns, indexes (unit, unit+setting, session, files by series, annotations by series+slice) and adds `ImageSeriesFiles.FrameCount` and `ImageAnnotations.Lut` when missing. |
 | `Columns`, `From`, `Row`, `ReadRow` (private) | `r` | Row (series, site id, session status) | SELECT list (joins Units for site and TestSessions for status) and mapper; bad technique JSON becomes an empty dictionary. |
 | `Visible` / `IsVisible` (private) | - / `Row`, visible sites | IReadOnlySet? / bool | Visible site ids for the signed-in user (null = all); a row is visible when no restriction, or its site is visible and it is an artifact, unlinked, or linked to a Complete session. |
-| `Read` (two private overloads) | `where`, `order`, parameters (optionally a connection) | List of ImageSeries | Runs the select, filters by visibility and sets `FilesMissing` from `Directory.Exists(FullFolder)`. |
+| `Read` (two private overloads) | `where`, `order`, parameters (optionally a connection) | List of ImageSeries | `ReadVisible`, then sets `FilesMissing` from `Directory.Exists(FullFolder)`. |
+| `ReadVisible` (private) | connection, `where`, `order`, parameters | List of ImageSeries | Runs the select and filters by visibility; no folder probe (`FilesMissing` false). |
 | `FullFolder`, `FullPath` | `s` (ImageSeries) / `f` (ImageSeriesFile) | string | Absolute path under `GlobalConfig.assetsRoot` from the '/'-separated stored path. |
 | `Get`, `ForUnit`, `ForSession`, `ForIssue`, `ForQcRecord` | id | ImageSeries? / List | Visible series by id, or newest first (acquisition date, else created, then id) by unit/session/issue/QC record. |
+| `ForQcCheck` | `unitId`, `checkId` | List of ImageSeries | The unit's visible series linked to a record of the QC check, newest first (the QC history, WP-23). |
+| `ForUnitsWithoutFileCheck` | `unitIds` | List of ImageSeries | The units' visible series in one read (`UnitID IN (…)`), newest first, without the folder probe (counts; WP-23). Empty, with no query, for no units. |
 | `FindBySourceHash` | `unitId`, `hash` | ImageSeries? | Series of the unit saved from the same original UID. |
 | `BaselineFor`, `BaselineHistory` | `unitId`, `scanSetting` | ImageSeries? / List | Current baseline; all that have been baselines, latest first. |
 | `Files`, `LinkedTests`, `Annotations` | `seriesId` | List | Empty when the series is not visible; otherwise the series' files (by index), linked protocol test ids, or saved annotations (by slice, id). |
@@ -1449,8 +1452,9 @@ Owner of the `WindowLevelPresets` table (UserID, Modality, Name, Centre, Width, 
 |---|---|
 | [QcDayGrid.cs](#qcdaygridcs) | 181 |
 | [QcTrend.cs](#qctrendcs) | 106 |
+| [QcStanding.cs](#qcstandingcs) | 47 |
 | [QcWorkingDays.cs](#qcworkingdayscs) | 58 |
-| [QualityControl.cs](#qualitycontrolcs) | 368 |
+| [QualityControl.cs](#qualitycontrolcs) | 446 |
 
 ### QcDayGrid.cs
 
@@ -1507,9 +1511,20 @@ The working days of a daily QC check as a seven-day bit mask (D128): Monday 1, T
 | `Text` | `mask` | string | "Monday to Friday", "Every day", "None" or the short names ("Mon, Wed, Sat"); the audit form. |
 | `PreviousWorkingDay` | `mask`, `day` | DateTime? | The last day in the mask before `day`, at most 7 days back; null for an empty mask. |
 
+### QcStanding.cs
+
+`Models/Qc/QcStanding.cs` · 47 lines
+
+The due and missed rules of QC checks in one pure function (WP-23, A04-11), used by `QualityControl.DueFor`, `QualityControl.Summary` and the QC page's site read (`QualityControl.StandingFor`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `QcStanding.WindowStart` | `today` | DateTime | Last week's Monday: the first day the rules look at. |
+| `QcStanding.Evaluate` | `check`, `recordedDays` (days of the check's records), `today` | QcDueState | Weekly: Done if a record falls this week; Missed if last week (from the check's first week) has none. Daily: Done if today has one; Missed if the previous working day (`QualityControl.PreviousDay`) has none. Missed wins over Done; otherwise Due on a working day and NotDue on any other day. |
+
 ### QualityControl.cs
 
-`Models/Qc/QualityControl.cs` · 368 lines
+`Models/Qc/QualityControl.cs` · 446 lines
 
 Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueState`, `QcDueItem` and static `QualityControl`, which owns tables `QcChecks` (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays) and `QcRecords` (CheckID, UnitID, PerformedDate yyyy-MM-dd, PerformedBy, ResultValue, Status, Notes) with indexes. Writes need edit rights and are audited ("QcCheck", "QcRecord"). Weeks run Monday to Sunday.
 
@@ -1518,6 +1533,8 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | `QcCheck` (class) | - | - | State properties: Id, UnitId, Frequency (Daily/Weekly), Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays (`QcWorkingDays` mask, Monday to Friday by default). `HasLimits` and `LimitText` ("a to b units", "at least", "at most", "not judged") are derived; `StoredWorkingDays` (the mask for a daily check, 127 for a weekly one) and `IsWorkingDay(day)`. |
 | `QcRecord` (record) | `Id`, `CheckId`, `UnitId`, `Performed`, `PerformedBy`, `Value`, `Status`, `Notes` | - | One performed check. |
 | `QcDueState` (enum), `QcDueItem` (record) | `Due`, `Done`, `Missed`, `NotDue`; `Check`, `State`, `LastPerformed` | - | A check's standing; `NotDue`: today is not one of a daily check's working days and nothing was missed (D128). |
+| `QcCheck.Copy` | - | QcCheck | A copy with the same values (the QC page's checklist rows get copies of the site read's checks). |
+| `QcUnitsStanding` (record) | `Items` (unit id to its List of QcDueItem), `Records` | - | What `StandingFor` read. |
 | `QualityControl.Pass/Fail/Recorded` | - | const string | Status values. |
 | `CreateTables` | - | void | Creates both tables and indexes on UnitID and (CheckID, PerformedDate). Upgrade: adds `WorkingDays INTEGER NOT NULL DEFAULT 127` when missing and, in the same transaction, sets daily checks to 31 (D128). |
 | `ReadCheck`, `ReadRecord` (private) | `r` | QcCheck / QcRecord | Row mappers with defaults. A daily check whose stored mask has no day reads as Monday to Friday, a weekly one as every day (`ReadWorkingDays`). |
@@ -1532,14 +1549,14 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | `Evaluate` | `check`, `value` (double?) | string | Recorded when no limits or no value; Pass when within inclusive limits; else Fail. |
 | `Record` | `checkId`, `performed`, `value`, `performedBy`, `notes` | QcRecord | Edit check; loads the check (throws if missing); status from `Evaluate`; performer defaults to the current user; inserts the date as yyyy-MM-dd; audits Created/Value; returns the new record. |
 | `StartOfWeek` | `day` | DateTime | Monday of the week containing the date. |
-| `DueFor` | `unitId`, `today` | List of QcDueItem | For each active check: Done if a record exists today/this week; Missed if the previous working day (daily, `PreviousDay`) or last week (weekly), from the check's creation, has none; Missed wins over Done; otherwise Due on a working day and NotDue on any other day. Uses `LastPerformed` and `RecordCount` per check. |
+| `DueFor` | `unitId`, `today` | List of QcDueItem | The unit's entry of `StandingFor` without the unit's own records (three queries): each active check's state from `QcStanding.Evaluate` and its last performed day. |
+| `StandingFor` | `unitIds`, `today`, `recordsFrom`, `withUnitRecords` (default true; false reads only the checks' records, through the check index) | QcUnitsStanding | Three queries whatever the number of units (WP-23): the units' active checks (by unit, then `ChecksFor`'s order), every record of those units or their checks from `recordsFrom` (or `QcStanding.WindowStart` when earlier) with no upper bound, and `MAX(PerformedDate)` per active check; states from `QcStanding.Evaluate`. No query for no units. |
 | `PreviousDay` | `check`, `day` | DateTime? | The daily check's last working day before `day`, or null when that is before the check was added. |
-| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last Monday), with `DueFor`'s rules (NotDue counts as neither). OutOfLimit counts every Fail record from this Monday. |
+| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last week's Monday), with `QcStanding.Evaluate` (NotDue counts as neither). OutOfLimit counts every Fail record from this Monday. |
 | `History` | `checkId` | List of QcRecord | All records of a check, oldest first. |
 | `RecordsForSite` | `siteId`, `fromInclusive`, `toExclusive` | List of QcRecord | All records of the site's units in the date range, oldest first, in one read. |
 | `OutOfLimit` | `unitId`, `since` | List of QcRecord | Fail records for the unit since the day, newest first. |
-| `LastPerformed` (private) | `checkId` | DateTime? | `MAX(PerformedDate)` for the check. |
-| `RecordCount` (private) | `checkId`, `fromInclusive`, `toExclusive` | long | Count of records in the range; opens its own connection. |
+
 
 ## Models/Reporting
 
@@ -2237,6 +2254,7 @@ Partial of `SimulationManager`: reconstructions (rows of `SimulationReconstructi
 |---|---|---|---|
 | `SimulationManager.MaxReconstructionNameLength` and messages | - | consts | 80 characters etc. |
 | `SimulationManager.Reconstructions` | `studyId` | List<SimulationReconstruction> | A study's reconstructions oldest first. |
+| `SimulationManager.ReconstructionsByStudy` | - | ILookup<int, SimulationReconstruction> | Every reconstruction in one read, keyed by study, oldest first within a study (the Studies list, WP-23). |
 | `SimulationManager.GetReconstruction` | `id` | SimulationReconstruction? | One row. |
 | `SimulationManager.AddReconstruction` (2 overloads) | `reconstruction`, optional `by` (User?) | int | Edit access (for the signed-in or given account); inserts via `InsertReconstruction`; returns the id. |
 | `SimulationManager.InsertReconstruction` | `tx`, `reconstruction` | Func<int> | Checks name and study exists, creates Uid and portable path, applies the default rule (first or marked), inserts; returns a delegate that fills the object after commit. |

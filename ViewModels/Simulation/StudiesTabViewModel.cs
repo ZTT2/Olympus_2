@@ -115,9 +115,11 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         var store = SimulationStore.Default;
         var rows = new List<StudyRow>();
         long reconstructionBytes = 0, rawBytes = 0;
-        foreach (var study in SimulationManager.All())
+        var studies = SimulationManager.All();
+        var byStudy = SimulationManager.ReconstructionsByStudy();   // one read for the list (WP-23, A24-15)
+        foreach (var study in studies)
         {
-            var reconstructions = SimulationManager.Reconstructions(study.Id);
+            var reconstructions = byStudy[study.Id].ToList();
             reconstructionBytes += reconstructions.Sum(r => r.SizeBytes);
             rawBytes += study.RawBytes;
             var shown = reconstructions.FirstOrDefault(r => r.IsDefault) ?? reconstructions.FirstOrDefault();

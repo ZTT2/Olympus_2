@@ -24,15 +24,15 @@ public partial class FollowUpsViewModel
     public bool HasArtifactCandidates => ArtifactCandidates.Count > 0;
     public bool CanLinkArtifact => CanEdit && HasArtifactCandidates;
 
-    /// <summary>Linked artifact records per follow-up id, for the units given.</summary>
-    private static Dictionary<int, int> ArtifactCounts(IEnumerable<int> unitIds)
-    {
-        var counts = new Dictionary<int, int>();
-        foreach (var unitId in unitIds.Distinct())
-        foreach (var s in ImageSeriesManager.ForUnit(unitId))
-            if (s.TestIssueId is { } issueId) counts[issueId] = counts.GetValueOrDefault(issueId) + 1;
-        return counts;
-    }
+    /// <summary>
+    /// Linked series per follow-up id, for the units given: one read for every unit, through the units' visibility filter
+    /// and without the missing-files probe (WP-23, A17-23).
+    /// </summary>
+    private static Dictionary<int, int> ArtifactCounts(IEnumerable<int> unitIds) =>
+        ImageSeriesManager.ForUnitsWithoutFileCheck(unitIds)
+            .Where(s => s.TestIssueId is not null)
+            .GroupBy(s => s.TestIssueId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
 
     // The follow-up the two lists above were last loaded for. A load for another follow-up clears them first, so a
     // failed load never leaves one follow-up's artifact records under another; a reload for the same one keeps its rows.

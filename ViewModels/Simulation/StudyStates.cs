@@ -97,8 +97,8 @@ public static class StudyStates
     /// </summary>
     public static IReadOnlyList<RecipePart> RecipeOf(SimulatedStudy study)
     {
-        var phantom = NameIn(study.PhantomSnapshotJson) ?? study.BuiltInPhantomKey ?? "Synthetic phantom";
-        var unit = NameIn(study.UnitSnapshotJson) ?? study.BuiltInUnitKey ?? "Simulated unit";
+        var phantom = PhantomNameOf(study);
+        var unit = UnitNameOf(study);
         var quality = study.Quality.ToString();
         var parts = new List<RecipePart>
         {
@@ -143,12 +143,15 @@ public static class StudyStates
         }
     }
 
-    /// <summary>The detail line of a study row: "phantom · simulated unit".</summary>
-    public static string DetailOf(SimulatedStudy study)
-    {
-        var recipe = RecipeOf(study);
-        return $"{recipe[0].Text} · {recipe[1].Text}";
-    }
+    /// <summary>
+    /// The detail line of a study row: "phantom · simulated unit", the first two parts of <see cref="RecipeOf"/>. Built from the two
+    /// names only (WP-23): the recipe's set-up parts read the whole phantom, which the list does not need.
+    /// </summary>
+    public static string DetailOf(SimulatedStudy study) => $"{PhantomNameOf(study)} · {UnitNameOf(study)}";
+
+    private static string PhantomNameOf(SimulatedStudy study) => NameIn(study.PhantomSnapshotJson) ?? study.BuiltInPhantomKey ?? "Synthetic phantom";
+
+    private static string UnitNameOf(SimulatedStudy study) => NameIn(study.UnitSnapshotJson) ?? study.BuiltInUnitKey ?? "Simulated unit";
 
     /// <summary>The created day as the lists show it.</summary>
     public static string CreatedText(SimulatedStudy study) =>

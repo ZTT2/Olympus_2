@@ -220,8 +220,10 @@ public partial class QualityControlViewModel : PageViewModel
         {
             var keep = SelectedUnit?.Unit.id;   // read here, not captured: Retry runs this again later
             _keepCheckId = SelectedCheck?.Check.Id;
+            _applyingSiteRead = true;
             try
             {
+                TakeSiteRead(loaded);   // first: a selection the row reset triggers must not see the previous read
                 Units.ReplaceAll(loaded.Units.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
                 SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit this week";
                 ApplyGridData(loaded);
@@ -230,28 +232,48 @@ public partial class QualityControlViewModel : PageViewModel
             finally
             {
                 _keepCheckId = null;
+                _applyingSiteRead = false;
             }
         });
     }
 
     /// <summary>
-    /// The site's units with their checks' standing and how many are due, missed and out of limit, plus every record of
-    /// the site in the day grid's widest range, read in one query (plain data: no view model state).
+    /// True while the units load applies the site read it just made: a checklist loaded meanwhile (the unit re-selected after a
+    /// reload or Record) takes its items from that read; a unit the user selects later is read fresh.
     /// </summary>
-    private static QcSiteData ReadUnits(int siteId, DateTime today)
-    {
-        var rows = new List<QcUnitData>();
-        foreach (var unit in EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
-                     .OrderBy(u => u.Modality).ThenBy(u => u.Room))
-        {
-            var items = QualityControl.DueFor(unit.id!.Value, today);
-            var failed = QualityControl.OutOfLimit(unit.id!.Value, QualityControl.StartOfWeek(today)).Count;
-            rows.Add(new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed), failed));
-        }
+    private bool _applyingSiteRead;
 
-        var from = QcDayGrid.FirstDay(today, QcDayGrid.FourWeeks);
-        var records = QualityControl.RecordsForSite(siteId, from, from.AddDays(QcDayGrid.FourWeeks));
-        return new QcSiteData(today.Date, rows, records);
+    /// <summary>
+    /// The site's units with their checks' standing and how many are due, missed and out of limit this week, plus every
+    /// record of the site in the day grid's widest range (plain data: no view model state). The units, then three queries
+    /// for the whole site (<see cref="QualityControl.StandingFor"/>), whatever the number of units (WP-23, A04-11).
+    /// </summary>
+    internal static QcSiteData ReadUnits(int siteId, DateTime today)
+    {
+        var day = today.Date;
+        var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
+            .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList();
+        var ids = units.Select(u => u.id!.Value).ToList();
+        var from = QcDayGrid.FirstDay(day, QcDayGrid.FourWeeks);
+        var to = from.AddDays(QcDayGrid.FourWeeks);
+        var standing = QualityControl.StandingFor(ids, day, from);
+
+        // Out of limit: the unit's Fail records from this week's Monday on (retired checks and later days included).
+        var weekStart = QualityControl.StartOfWeek(day);
+        var failed = standing.Records.Where(r => r.Status == QualityControl.Fail && r.Performed.Date >= weekStart)
+            .GroupBy(r => r.UnitId).ToDictionary(g => g.Key, g => g.Count());
+        var rows = units.Select(unit =>
+        {
+            var id = unit.id!.Value;
+            var items = standing.Items[id];
+            return new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed),
+                failed.GetValueOrDefault(id));
+        }).ToList();
+
+        // The grid's records: the site's units' records in its four weeks.
+        var site = ids.ToHashSet();
+        var records = standing.Records.Where(r => site.Contains(r.UnitId) && r.Performed.Date >= from && r.Performed.Date < to).ToList();
+        return new QcSiteData(day, rows, records);
     }
 
     private void LoadChecks()
@@ -274,7 +296,7 @@ public partial class QualityControlViewModel : PageViewModel
             return;
         }
 
-        _ = Loading.Run("the checklist", () => QualityControl.DueFor(unitId, DateTime.Today), items =>
+        _ = Loading.Run("the checklist", () => SiteReadItems(unitId) ?? QualityControl.DueFor(unitId, DateTime.Today), items =>
         {
             // Read here, not captured: Retry runs this again later. A check picked in the day grid comes first.
             var keep = _pendingCheckId ?? SelectedCheck?.Check.Id ?? _keepCheckId;
@@ -287,6 +309,16 @@ public partial class QualityControlViewModel : PageViewModel
             SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();
         });
     }
+
+    /// <summary>
+    /// The unit's checklist from the site read being applied (A18-14: it was read a moment ago, so no second read); null at
+    /// any other time, and the checklist is read on its own. The checks are copies, as a read of their own would give: the
+    /// check editor changes the selected row's check, and the grid's rows keep theirs.
+    /// </summary>
+    private List<QcDueItem>? SiteReadItems(int unitId) =>
+        _applyingSiteRead && _unitItems.TryGetValue(unitId, out var items)
+            ? items.Select(i => i with { Check = i.Check.Copy() }).ToList()
+            : null;
 
     private void LoadHistory()
     {
@@ -307,7 +339,7 @@ public partial class QualityControlViewModel : PageViewModel
         _ = Loading.Run("the QC history", () =>
         {
             var images = unitId is { } u
-                ? ImageSeriesManager.ForUnit(u).Where(s => s.QcRecordId is not null).ToLookup(s => s.QcRecordId!.Value)
+                ? ImageSeriesManager.ForQcCheck(u, id).ToLookup(s => s.QcRecordId!.Value)
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
             return (Records: QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList(), Images: images);
         }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this)

@@ -161,12 +161,18 @@ public static partial class ImageSeriesManager
         || (r.SiteId is { } site && visible.Contains(site)
             && (r.Series.Kind == SeriesKinds.Artifact || r.Series.TestSessionId is null || r.SessionStatus == TestSession.Complete));
 
-    private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters)
+    private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters) =>
+        ReadVisible(c, where, order, parameters)
+            .Select(s => s with { FilesMissing = !Directory.Exists(FullFolder(s)) })
+            .ToList();
+
+    /// <summary>The series the signed-in account may see, without the missing-files probe (<see cref="ImageSeries.FilesMissing"/> stays false).</summary>
+    private static List<ImageSeries> ReadVisible(SqliteConnection c, string where, string order, params (string, object?)[] parameters)
     {
         var visible = Visible();
         return Db.Query(c, $"SELECT {Columns} {From} WHERE {where} ORDER BY {order}", ReadRow, parameters)
             .Where(r => IsVisible(r, visible))
-            .Select(r => r.Series with { FilesMissing = !Directory.Exists(FullFolder(r.Series)) })
+            .Select(r => r.Series)
             .ToList();
     }
 
@@ -197,6 +203,22 @@ public static partial class ImageSeriesManager
     public static List<ImageSeries> ForIssue(int issueId) => Read("s.TestIssueID = $id", Newest, ("$id", issueId));
 
     public static List<ImageSeries> ForQcRecord(int recordId) => Read("s.QcRecordID = $id", Newest, ("$id", recordId));
+
+    /// <summary>The unit's series linked to a record of the QC check, newest first (the QC history's images, WP-23).</summary>
+    public static List<ImageSeries> ForQcCheck(int unitId, int checkId) =>
+        Read("s.UnitID = $u AND s.QcRecordID IN (SELECT ID FROM QcRecords WHERE CheckID = $c)", Newest, ("$u", unitId), ("$c", checkId));
+
+    /// <summary>
+    /// The series of the units in one read, newest first, through the same visibility filter as <see cref="ForUnit"/>, for
+    /// counting: the folders are not probed, so <see cref="ImageSeries.FilesMissing"/> is false on every series (WP-23).
+    /// </summary>
+    public static List<ImageSeries> ForUnitsWithoutFileCheck(IEnumerable<int> unitIds)
+    {
+        var ids = unitIds.Distinct().ToList();
+        if (ids.Count == 0) return new List<ImageSeries>();
+        using var c = Db.Open();
+        return ReadVisible(c, $"s.UnitID IN ({string.Join(",", ids.Select(IdText))})", Newest);
+    }
 
     /// <summary>A series of this unit saved from the same original series (found by the hash of its UID).</summary>
     public static ImageSeries? FindBySourceHash(int unitId, string hash) =>

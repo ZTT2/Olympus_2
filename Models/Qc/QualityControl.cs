@@ -40,6 +40,9 @@ public sealed class QcCheck
     /// <summary>True when the day is one of the check's working days (always true for a weekly check).</summary>
     public bool IsWorkingDay(DateTime day) => QcWorkingDays.Includes(StoredWorkingDays, day.DayOfWeek);
 
+    /// <summary>A copy with the same values (every property is a value).</summary>
+    public QcCheck Copy() => (QcCheck)MemberwiseClone();
+
     public bool HasLimits => LowLimit is not null || HighLimit is not null;
     public string LimitText => (LowLimit, HighLimit) switch
     {
@@ -65,6 +68,12 @@ public enum QcDueState
 
 /// <summary>A check's standing today: due, done, missed (its last period passed without a record), or not due (not a working day).</summary>
 public sealed record QcDueItem(QcCheck Check, QcDueState State, DateTime? LastPerformed);
+
+/// <summary>
+/// What <see cref="QualityControl.StandingFor"/> read for a set of units: each unit's checklist with its standing (keyed by
+/// unit id) and the records the read took in, oldest first.
+/// </summary>
+public sealed record QcUnitsStanding(IReadOnlyDictionary<int, List<QcDueItem>> Items, List<QcRecord> Records);
 
 /// <summary>
 /// Daily and weekly QC checklists for each unit. Daily checks are due on each of their working days (Monday to Friday by
@@ -316,38 +325,64 @@ public static class QualityControl
     public static DateTime StartOfWeek(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     /// <summary>
-    /// Each active check's standing on the given day. A daily check is missed when its previous working day had no record
-    /// (from the day the check was added), and not due on a day that is not a working day. A weekly check is missed when
-    /// last week had no record.
+    /// Each active check's standing on the given day (<see cref="QcStanding.Evaluate"/>), daily and weekly in the order of
+    /// <see cref="ChecksFor"/>. A daily check is missed when its previous working day had no record (from the day the check
+    /// was added), and not due on a day that is not a working day. A weekly check is missed when last week had no record.
     /// </summary>
-    public static List<QcDueItem> DueFor(int unitId, DateTime today)
+    public static List<QcDueItem> DueFor(int unitId, DateTime today) =>
+        StandingFor(new[] { unitId }, today, today, withUnitRecords: false).Items[unitId];
+
+    private const string RecordColumns = "ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes";
+
+    /// <summary>
+    /// Each unit's active checks with their standing on <paramref name="today"/> (as <see cref="DueFor"/>, one list per unit,
+    /// empty for a unit without checks), plus every record of those units and checks performed on or after
+    /// <paramref name="recordsFrom"/> (or the rules' own first day, <see cref="QcStanding.WindowStart"/>, when earlier), oldest
+    /// first, with no upper bound and retired checks' records included. Three queries whatever the number of units: the
+    /// checks, the records, and each check's last performed day (WP-23, A04-11). No query for no units. Without
+    /// <paramref name="withUnitRecords"/> only the records of the units' checks are read (all the due rules need; the
+    /// check index serves it, where the units' records need a scan).
+    /// </summary>
+    public static QcUnitsStanding StandingFor(IReadOnlyCollection<int> unitIds, DateTime today, DateTime recordsFrom, bool withUnitRecords = true)
     {
         var day = today.Date;
-        var result = new List<QcDueItem>();
-        foreach (var check in ChecksFor(unitId))
+        var items = unitIds.Distinct().ToDictionary(id => id, _ => new List<QcDueItem>());
+        if (items.Count == 0) return new QcUnitsStanding(items, new List<QcRecord>());
+
+        var windowStart = QcStanding.WindowStart(day);
+        var from = recordsFrom.Date < windowStart ? recordsFrom.Date : windowStart;
+        var units = string.Join(",", items.Keys.Select(id => id.ToString(CultureInfo.InvariantCulture)));
+        using var connection = Db.Open();
+        var checks = Db.Query(connection,
+            $"SELECT {CheckColumns} FROM QcChecks WHERE UnitID IN ({units}) AND Active = 1 ORDER BY UnitID, Frequency DESC, Name COLLATE NOCASE",
+            ReadCheck);
+        // A record counts for its check (the due rules) and for its unit (the grid, out of limit): both are read when asked.
+        var unitArm = withUnitRecords ? $"UnitID IN ({units}) OR " : "";
+        var records = Db.Query(connection, $"""
+                                            SELECT {RecordColumns} FROM QcRecords
+                                            WHERE PerformedDate >= $from
+                                              AND ({unitArm}CheckID IN (SELECT ID FROM QcChecks WHERE UnitID IN ({units})))
+                                            ORDER BY PerformedDate, ID
+                                            """,
+            ReadRecord, ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        var last = Db.Query(connection, $"""
+                                         SELECT CheckID, MAX(PerformedDate) FROM QcRecords
+                                         WHERE CheckID IN (SELECT ID FROM QcChecks WHERE UnitID IN ({units}) AND Active = 1)
+                                         GROUP BY CheckID
+                                         """,
+                r => (CheckId: r.Int(0) ?? 0, Day: r.Str(1)))
+            .ToDictionary(x => x.CheckId,
+                x => DateTime.TryParse(x.Day, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : (DateTime?)null);
+
+        var days = records.Where(r => r.Performed.Date >= windowStart).ToLookup(r => r.CheckId, r => r.Performed.Date);
+        foreach (var check in checks)
         {
             var id = check.Id ?? 0;
-            DateTime? last = LastPerformed(id);
-            bool done, missed;
-            if (check.Frequency == QcCheck.Weekly)
-            {
-                var weekStart = StartOfWeek(day);
-                done = RecordCount(id, weekStart, weekStart.AddDays(7)) > 0;
-                var previousStart = weekStart.AddDays(-7);
-                missed = previousStart >= StartOfWeek(check.CreatedDate)
-                         && RecordCount(id, previousStart, weekStart) == 0;
-            }
-            else
-            {
-                done = RecordCount(id, day, day.AddDays(1)) > 0;
-                missed = PreviousDay(check, day) is { } previous && RecordCount(id, previous, previous.AddDays(1)) == 0;
-            }
-
-            var state = StateOf(check, day, done, missed);
-            result.Add(new QcDueItem(check, state, last));
+            var state = QcStanding.Evaluate(check, days[id].ToHashSet(), day);
+            items[check.UnitId].Add(new QcDueItem(check, state, last.GetValueOrDefault(id)));
         }
 
-        return result;
+        return new QcUnitsStanding(items, records);
     }
 
     /// <summary>
@@ -358,30 +393,17 @@ public static class QualityControl
     {
         var day = today.Date;
         var weekStart = StartOfWeek(day);
-        var since = weekStart.AddDays(-7);
+        var since = QcStanding.WindowStart(day);
         using var connection = Db.Open();
         var checks = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE Active = 1", ReadCheck);
         var records = Db.Query(connection, "SELECT CheckID, PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $s",
             r => (CheckId: r.Int(0) ?? 0, Date: r.Date(1) ?? DateTime.MinValue, Status: r.Str(2)),
             ("$s", since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-        var byCheck = records.ToLookup(r => r.CheckId);
+        var byCheck = records.ToLookup(r => r.CheckId, r => r.Date.Date);
         int due = 0, missed = 0;
         foreach (var check in checks)
         {
-            var mine = byCheck[check.Id ?? 0].Select(r => r.Date.Date).ToList();
-            bool done, wasMissed;
-            if (check.Frequency == QcCheck.Weekly)
-            {
-                done = mine.Any(d => d >= weekStart && d < weekStart.AddDays(7));
-                wasMissed = since >= StartOfWeek(check.CreatedDate) && !mine.Any(d => d >= since && d < weekStart);
-            }
-            else
-            {
-                done = mine.Contains(day);
-                wasMissed = PreviousDay(check, day) is { } previous && !mine.Contains(previous);
-            }
-
-            var state = StateOf(check, day, done, wasMissed);
+            var state = QcStanding.Evaluate(check, byCheck[check.Id ?? 0].ToHashSet(), day);
             if (state == QcDueState.Missed) missed++;
             else if (state == QcDueState.Due) due++;
         }
@@ -396,10 +418,6 @@ public static class QualityControl
     /// </summary>
     public static DateTime? PreviousDay(QcCheck check, DateTime day) =>
         QcWorkingDays.PreviousWorkingDay(check.StoredWorkingDays, day) is { } previous && previous >= check.CreatedDate.Date ? previous : null;
-
-    /// <summary>Missed wins, then done; otherwise due on a working day and not due on any other day.</summary>
-    private static QcDueState StateOf(QcCheck check, DateTime day, bool done, bool missed) =>
-        missed ? QcDueState.Missed : done ? QcDueState.Done : check.IsWorkingDay(day) ? QcDueState.Due : QcDueState.NotDue;
 
     /// <summary>Every record of a check, oldest first (used for trends).</summary>
     public static List<QcRecord> History(int checkId) =>
@@ -425,21 +443,4 @@ public static class QualityControl
     public static List<QcRecord> OutOfLimit(int unitId, DateTime since) =>
         Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE UnitID = $u AND Status = 'Fail' AND PerformedDate >= $s ORDER BY PerformedDate DESC, ID DESC",
             ReadRecord, ("$u", unitId), ("$s", since.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-
-    private static DateTime? LastPerformed(int checkId)
-    {
-        var text = Db.Query("SELECT MAX(PerformedDate) FROM QcRecords WHERE CheckID = $c", r => r.Str(0), ("$c", checkId)).FirstOrDefault();
-        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
-    }
-
-    private static long RecordCount(int checkId, DateTime fromInclusive, DateTime toExclusive)
-    {
-        using var connection = Db.Open();
-        return Db.ScalarLong(connection, """
-                                         SELECT COUNT(*) FROM QcRecords
-                                         WHERE CheckID = $c AND PerformedDate >= $from AND PerformedDate < $to
-                                         """,
-            ("$c", checkId), ("$from", fromInclusive.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$to", toExclusive.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-    }
 }
