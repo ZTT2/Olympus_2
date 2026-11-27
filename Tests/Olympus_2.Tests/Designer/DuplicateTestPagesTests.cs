@@ -38,6 +38,6 @@ public class DuplicateTestPagesTests
     {
         var d = D(); var vm = new OutlineViewModel(d, () => { }) { SelectedTest = d.Tests[1] };
         var copy = vm.DuplicateSelected();
-        Assert.NotNull(copy); Assert.Equal("bCopy", copy!.Id); Assert.Equal("B (copy)", copy.Name); Assert.Single(d.Pages);
+        Assert.NotNull(copy); Assert.Equal("b2", copy!.Id); Assert.Equal("B (copy)", copy.Name); Assert.Single(d.Pages);
     }
 }

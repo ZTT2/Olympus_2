@@ -112,11 +112,11 @@ public sealed class TestLibraryTests : AdminDatabaseTests
         draft.Tests.Add(first);
 
         var second = TestLibrary.CopyInto(id, draft);
-        Assert.Equal("cc_2", second.Id);
+        Assert.Equal("cc2", second.Id);
         draft.Tests.Add(second);
 
         var third = TestLibrary.CopyInto(id, draft);
-        Assert.Equal("cc_3", third.Id);
+        Assert.Equal("cc3", third.Id);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class TestLibraryTests : AdminDatabaseTests
         var id = TestLibrary.Save("CC", null, CoefficientTest("cc"));
         var draft = new SuiteDefinition { Tests = { CoefficientTest("CC") } };
 
-        Assert.Equal("cc_2", TestLibrary.CopyInto(id, draft).Id);
+        Assert.Equal("cc2", TestLibrary.CopyInto(id, draft).Id);
     }
 
     [Fact]

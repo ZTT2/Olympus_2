@@ -2730,6 +2730,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteDefinition.cs](#suitedefinitioncs) | 215 |
 | [SuiteDiff.cs](#suitediffcs) | 506 |
 | [SuiteEntities.cs](#suiteentitiescs) | 107 |
+| [SuiteIds.cs](#suiteidscs) | 48 |
 | [SuiteJson.cs](#suitejsoncs) | 794 |
 | [SuiteJson.Images.cs](#suitejsonimagescs) | 154 |
 | [SuiteJson.Pages.cs](#suitejsonpagescs) | 122 |
@@ -3174,6 +3175,18 @@ Plain data classes of the suite tables.
 | `ReleaseItem` | - | - | `ReleaseId`, `Modality`, `SuiteVersionId`, `TemplateVersionID?` (null = Standard version 1). |
 | `UserReleasePin` / `UserReleaseNotice` | - | - | A user's pinned release with date/by; the release a user last saw notes for with date. |
 
+### SuiteIds.cs
+
+`Models/Testing/Suites/SuiteIds.cs` · 48 lines
+
+The one rule for a free test id (A08-01). Used by `TestPageCopier.Copy` (library copy), `OutlineViewModel.DuplicateSelected` and `NewTestPatternViewModel`. Page ids keep their own rule (`TestPageCopier.Unique`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SuiteIds.MaxTestIdLength` | - | const int | 40. |
+| `SuiteIds.FreeTestId` | `baseId`, `definition` (SuiteDefinition) | string | The base id cleaned (ASCII letters and digits, lower-case first letter, "test" when empty, cut to 40), kept when free, else with 2, 3 ... appended (stem cut so the result stays within 40) until it is not the id or a previous id of any test in the definition (ignoring case). |
+| `SuiteIds.FreeTestId` | `baseId`, `taken` (ids) | string | The same rule against a plain list of taken ids. |
+
 ### SuiteJson.cs
 
 `Models/Testing/Suites/SuiteJson.cs` · 794 lines
@@ -3429,8 +3442,8 @@ Copies a suite test with the input pages it owns (or reads) into a draft: new un
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TestPageCopier.Clone<T>` | `value` | T | JSON round-trip deep copy. |
-| `TestPageCopier.Unique` | `id`, `existing` (ids) | string | The id, or `id_2`, `id_3` ... the first not in `existing` (case-insensitive). |
-| `TestPageCopier.Copy` | `test`, `owned` (pages), `target` (SuiteDefinition), `sharedRead` (pages, optional) | `LibraryCopy` (test, pages) | Clones the test with a unique id and no previous ids; includes shared pages the test reads (found by `PageReadAnalysis`) as owned copies; gives each page an id unique among the target's pages and add-page ops; sets `page.Test`; rewrites references with `Rewrite`. Originals are untouched. |
+| `TestPageCopier.Unique` | `id`, `existing` (ids) | string | For page, cell, table and column ids (not tests, see `SuiteIds`): the id, or `id_2`, `id_3` ... the first not in `existing` (case-insensitive). |
+| `TestPageCopier.Copy` | `test`, `owned` (pages), `target` (SuiteDefinition), `sharedRead` (pages, optional) | `LibraryCopy` (test, pages) | Clones the test with a free id (`SuiteIds.FreeTestId`: digits appended, not a current or previous id of any target test) and no previous ids; includes shared pages the test reads (found by `PageReadAnalysis`) as owned copies; gives each page an id unique among the target's pages and add-page ops; sets `page.Test`; rewrites references with `Rewrite`. Originals are untouched. |
 | `TestPageCopier.Rewrite` | `test`, `pages`, `mapping` (old to new `data.` path) | void | Rewrites formula, applies and limits of the test, and cell and column formulas of the pages. |
 | `TestPageCopier.RewriteFormula` | `text`, `mapping`, `rowVariables` | string? | Parses the formula and replaces each variable whose path equals or starts with a mapped key (longest key first) with the mapped path, editing from the end so positions stay valid; unparseable text is returned unchanged. |
 

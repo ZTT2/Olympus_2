@@ -3479,8 +3479,8 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [LivePreviewViewModel.ForEach.cs](#livepreviewviewmodelforeachcs) | 93 |
 | [MakeModelChoices.cs](#makemodelchoicescs) | 60 |
 | [ManufacturerNoteRowViewModel.cs](#manufacturernoterowviewmodelcs) | 124 |
-| [NewTestPatternViewModel.cs](#newtestpatternviewmodelcs) | 351 |
-| [OutlineViewModel.cs](#outlineviewmodelcs) | 625 |
+| [NewTestPatternViewModel.cs](#newtestpatternviewmodelcs) | 343 |
+| [OutlineViewModel.cs](#outlineviewmodelcs) | 607 |
 | [PageCellEditorViewModel.cs](#pagecelleditorviewmodelcs) | 174 |
 | [PageColumnEditorViewModel.cs](#pagecolumneditorviewmodelcs) | 334 |
 | [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 504 |
@@ -3790,7 +3790,7 @@ Editable row of the manufacturer notes list in the walkthrough editor: wraps a `
 
 ### NewTestPatternViewModel.cs
 
-`ViewModels/Designer/NewTestPatternViewModel.cs` · 351 lines
+`ViewModels/Designer/NewTestPatternViewModel.cs` · 343 lines
 
 Dialog view model for "Suggest From Pattern" (spec 8.3): the administrator chooses one of eight `TestPattern`s, fills the fields that pattern uses, sees the resulting formula and limits, and creates a ready `SuiteTest` via `TestPatterns.Create`. Declares `PatternChoice`. The test id follows the name until edited by hand and is made unique among the draft's existing ids. No persistence; the created test is handed to a callback.
 
@@ -3810,7 +3810,7 @@ Dialog view model for "Suggest From Pattern" (spec 8.3): the administrator choos
 | `OnTestIdChanged` | `value` (string) | void | Unless updating automatically, marks the id manual when non-blank (blank returns to automatic). |
 | `UpdateAutoId` (private) | - | void | Sets `TestId` to a unique id derived from the name (empty for blank name) under the `_updatingId` guard. |
 | `DerivedId` (private) | `name` (string) | string | Id `TestPatterns.Create` derives for the name (lower camel case). |
-| `MakeUnique` (private) | `id` (string) | string | Appends 2, 3... until not in the existing ids. |
+| `MakeUnique` (private) | `id` (string) | string | `SuiteIds.FreeTestId` against the existing ids (and previous ids). |
 | `TryBuildOptions` (private) | `problem` (out string?) | PatternOptions? | Validates name, input/second ids (letter then letters/digits; second must differ from first), target, percent (>= 0), limit (>= 0) via `TestFormat.TryParse` and finiteness, decimals (0-10 digits); returns null with a message, else the options (Section defaults to "General"). |
 | `Shown` (private static) | `limit` (string?) | string | "none" when empty. |
 | `Create` ([RelayCommand], CanExecute CanCreate) | - | void | Rebuilds options, takes the typed id (or derived), makes it unique, creates the test, invokes `created` and closes the dialog with success. |
@@ -3818,7 +3818,7 @@ Dialog view model for "Suggest From Pattern" (spec 8.3): the administrator choos
 
 ### OutlineViewModel.cs
 
-`ViewModels/Designer/OutlineViewModel.cs` · 625 lines
+`ViewModels/Designer/OutlineViewModel.cs` · 607 lines
 
 The outline pane of the test designer. Declares `OutlineSectionViewModel` (one group with its filtered tests and expand/rename state), `FindTestRow` (a row of the Find Tests table) and `OutlineViewModel`, which groups the tests of a `SuiteDefinition` by section (null/blank = "General"), filters them, and performs structure edits (add, duplicate, remove, move test, move group, rename group) directly on the definition, then calls the owner's `changed` action. Expanded/collapsed state is view state kept per group name, never saved. Not persisted by itself; the owner saves the draft.
 
@@ -3854,7 +3854,7 @@ The outline pane of the test designer. Declares `OutlineSectionViewModel` (one g
 | `MoveTest` | `id` (string), `section` (string), `index` (int) | bool | Moves a test into a section at an index (clamped, counted after removal); a new section name becomes the last group; rewrites `_definition.Tests` group by group; false when unknown id or nothing changes; else rebuild and `changed`. |
 | `MoveGroup` | `name` (string), `index` (int) | bool | Moves a whole group to a position among the groups; false when unknown or no change. |
 | `AddTest` | `section` (string?) | SuiteTest? | Adds numeric test "testN"/"New test N" at the end of the section (default: selected test's section or "General"), clears a filter that would hide it, selects it, calls `changed`. |
-| `DuplicateSelected` | - | SuiteTest? | Copies the selected test with `TestPageCopier.Copy` (owned pages plus copies of other pages it reads), gives it a free id (`FreeCopyId`), name + " (copy)", no previous ids, owned pages retargeted to the copy; inserts after the original, adds pages, selects, `changed`. Null with no selection. |
+| `DuplicateSelected` | - | SuiteTest? | Copies the selected test with `TestPageCopier.Copy` (owned pages plus copies of other pages it reads), gives it a free id (`SuiteIds.FreeTestId`: the id with 2, 3 ... appended), name + " (copy)", no previous ids, owned pages retargeted to the copy; inserts after the original, adds pages, selects, `changed`. Null with no selection. |
 | `RemoveSelected` | - | bool | Removes the selected test and its owned pages, rebuilds, selects the next shown (else previous) test, `changed`. |
 | `MoveSelected` | `delta` (int) - only the sign is used | bool | Moves the selected test one place up/down within its group; at an edge it crosses into the previous/next expanded group; false at the suite's ends. |
 | `HasSelection` (private) | - | bool | Selection guard. |
@@ -3863,7 +3863,6 @@ The outline pane of the test designer. Declares `OutlineSectionViewModel` (one g
 | `NormalizeSection` (private static) | `section` (string?) | string | "General" for blank. |
 | `Groups` (private) | - | List<Group> | Tests grouped by section in order of first appearance. |
 | `Matches` (private) | `test` | bool | Filter match on name or id (ignore case). |
-| `FreeCopyId` (private) | `id` (string) | string | ASCII letters/digits, lower-case first letter, plus "Copy", "Copy2"... within 40 characters, not already used. |
 
 ### PageCellEditorViewModel.cs
 

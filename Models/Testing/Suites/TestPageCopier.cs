@@ -19,7 +19,7 @@ public static class TestPageCopier
     /// <summary>Copies a test with its owned pages. A shared page the test reads (directly or through page formulas) becomes an independent owned copy of the new test; the originals are never changed.</summary>
     public static LibraryCopy Copy(SuiteTest test, IReadOnlyList<SuitePage> owned, SuiteDefinition target, IReadOnlyList<SuitePage>? sharedRead = null)
     {
-        var copy = Clone(test); copy.Id = Unique(string.IsNullOrWhiteSpace(test.Id) ? "test" : test.Id, target.Tests.Select(t => t.Id));
+        var copy = Clone(test); copy.Id = SuiteIds.FreeTestId(test.Id, target);
         copy.PreviousIds = null;
         var source = owned.ToList();
         if (sharedRead is { Count: > 0 })

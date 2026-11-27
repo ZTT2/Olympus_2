@@ -74,7 +74,7 @@ public sealed class LibraryTabTests : AdminDatabaseTests
         var added = vm.AddToSuite(entry, draft);
 
         Assert.NotNull(added);
-        Assert.Equal("libcc_2", added.Id);
+        Assert.Equal("libcc2", added.Id);
         Assert.Contains(added, draft.Definition.Tests);
         Assert.Equal(existing + 2, draft.Definition.Tests.Count);
         Assert.Equal(draft.Definition.Tests.Select(t => t.Id), draft.Tests.Select(t => t.Id));
@@ -82,7 +82,7 @@ public sealed class LibraryTabTests : AdminDatabaseTests
         Assert.Same(added, draft.SelectedTest);
         Assert.Same(added, draft.Outline.SelectedTest);
         Assert.Contains(draft.Outline.Sections.SelectMany(s => s.Tests), t => ReferenceEquals(t, added));
-        Assert.Contains("libcc_2", vm.Notice);
+        Assert.Contains("libcc2", vm.Notice);
 
         // The copy in the suite and the entry share nothing.
         added.Formula = "{x.average}";

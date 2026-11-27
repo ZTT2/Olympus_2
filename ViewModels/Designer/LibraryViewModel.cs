@@ -364,8 +364,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Add To Suite…: copies a library test into the draft's suite definition with an id that is unique there (a repeated id gets
-    /// "_2", "_3", ...), places it after the last test of its section, selects it in the outline, and marks the draft changed.
+    /// Add To Suite…: copies a library test into the draft's suite definition with an id that is free there (<see cref="SuiteIds.FreeTestId(string?, SuiteDefinition)"/>: a repeated id gets
+    /// 2, 3, ... appended), places it after the last test of its section, selects it in the outline, and marks the draft changed.
     /// The copy is independent of the library entry. Returns the added suite test, or null when the entry no longer exists.
     /// </summary>
     /// <param name="entry">The library entry to copy.</param>

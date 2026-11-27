@@ -237,12 +237,12 @@ public sealed class OutlineTests
         var copy = vm.DuplicateSelected();
 
         Assert.NotNull(copy);
-        Assert.Equal("a2Copy", copy!.Id);
+        Assert.Equal("a22", copy!.Id);
         Assert.Matches(new Regex("^[a-z][A-Za-z0-9]*$"), copy.Id);
         Assert.Equal("Test A2 (copy)", copy.Name);
         Assert.Null(copy.PreviousIds);
         Assert.Equal("A", copy.Section);
-        Assert.Equal("a1,a2,a2Copy,a3,b1,b2,c1,c2", Order(d));
+        Assert.Equal("a1,a2,a22,a3,b1,b2,c1,c2", Order(d));
         Assert.Same(copy, vm.SelectedTest);
         Assert.Equal(1, calls[0]);
 
@@ -253,7 +253,7 @@ public sealed class OutlineTests
         Assert.Equal(new[] { "old" }, original.PreviousIds);
 
         vm.SelectedTest = original;
-        Assert.Equal("a2Copy2", vm.DuplicateSelected()!.Id);
+        Assert.Equal("a23", vm.DuplicateSelected()!.Id);
     }
 
     [Fact]
@@ -268,7 +268,8 @@ public sealed class OutlineTests
 
         Assert.True(copy.Id.Length <= 40);
         Assert.Matches(new Regex("^[a-z][A-Za-z0-9]*$"), copy.Id);
-        Assert.EndsWith("Copy", copy.Id);
+        Assert.Equal(40, copy.Id.Length);
+        Assert.EndsWith("2", copy.Id);
     }
 
     [Fact]

@@ -492,7 +492,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         if (Draft is not { } draft) return;
         var sections = draft.Definition.Tests.Select(t => t.Section).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.Ordinal).ToList();
-        var ids = draft.Definition.Tests.Select(t => t.Id).ToList();
+        var ids = draft.Definition.Tests.SelectMany(t => (t.PreviousIds ?? new List<string>()).Prepend(t.Id)).ToList();
         var dialog = new NewTestPatternViewModel(Dialog, sections, ids, test => AddSuggestedTest(draft, test));
         PatternDialog = dialog;
         Dialog.CreateDialog(dialog).Dismissible().Show();

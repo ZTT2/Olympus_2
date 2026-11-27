@@ -107,7 +107,6 @@ public sealed class FindTestRow
 public sealed partial class OutlineViewModel : ObservableObject
 {
     private const string DefaultSection = "General";
-    private const int MaxIdLength = 40;
 
     private SuiteDefinition _definition;
     private readonly Action _changed;
@@ -486,7 +485,7 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     /// <summary>
     /// Inserts an independent copy of the selected suite test right after it and selects the copy. The copy gets a free id
-    /// ("&lt;id&gt;Copy", "&lt;id&gt;Copy2", ...), the name plus " (copy)" and no previous ids. Returns null when nothing is selected.
+    /// (<see cref="SuiteIds.FreeTestId(string?, SuiteDefinition)"/>: the id with 2, 3, ... appended), the name plus " (copy)" and no previous ids. Returns null when nothing is selected.
     /// </summary>
     public SuiteTest? DuplicateSelected()
     {
@@ -495,7 +494,7 @@ public sealed partial class OutlineViewModel : ObservableObject
         var shared = _definition.Pages.Where(p => !owned.Contains(p)).ToList();
         var copied = TestPageCopier.Copy(original, owned, _definition, shared);
         var copy = copied.Test;
-        copy.Id = FreeCopyId(original.Id);
+        copy.Id = SuiteIds.FreeTestId(original.Id, _definition);
         copy.Name = original.Name + " (copy)";
         copy.PreviousIds = null;
         foreach (var page in copied.Pages) page.Test = copy.Id;
@@ -604,22 +603,5 @@ public sealed partial class OutlineViewModel : ObservableObject
         if (text.Length == 0) return true;
         return test.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
             || test.Id.Contains(text, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>A free id for a copy of <paramref name="id"/>: letters and digits only, starting with a lower-case letter, at most 40 characters.</summary>
-    private string FreeCopyId(string id)
-    {
-        var clean = new string((id ?? string.Empty).Where(c => c < 128 && char.IsLetterOrDigit(c)).ToArray());
-        if (clean.Length == 0) clean = "test";
-        else if (!char.IsAsciiLetterLower(clean[0]))
-            clean = char.IsAsciiLetterUpper(clean[0]) ? char.ToLowerInvariant(clean[0]) + clean[1..] : "test" + clean;
-
-        for (var n = 1; ; n++)
-        {
-            var suffix = n == 1 ? "Copy" : "Copy" + n;
-            var stem = clean.Length + suffix.Length > MaxIdLength ? clean[..(MaxIdLength - suffix.Length)] : clean;
-            var candidate = stem + suffix;
-            if (_definition.Find(candidate) == null) return candidate;
-        }
     }
 }

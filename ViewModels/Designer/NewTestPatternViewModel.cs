@@ -40,7 +40,7 @@ public sealed partial class NewTestPatternViewModel : ViewModelBase
     /// <summary>Opens the dialog.</summary>
     /// <param name="dialog">The dialog manager that shows and closes this dialog.</param>
     /// <param name="sections">The sections the draft already has; the Section box offers them (and accepts a new name).</param>
-    /// <param name="existingTestIds">The ids of the tests the draft already has; the new test's id never equals one of them.</param>
+    /// <param name="existingTestIds">The ids (and previous ids) of the tests the draft already has; the new test's id never equals one of them.</param>
     /// <param name="created">Called with the new suite test when the administrator chooses Create Test.</param>
     public NewTestPatternViewModel(DialogManager dialog, IEnumerable<string> sections, IEnumerable<string> existingTestIds, Action<SuiteTest> created)
     {
@@ -243,16 +243,8 @@ public sealed partial class NewTestPatternViewModel : ViewModelBase
     /// <summary>The id the model derives from a name (lower camel case).</summary>
     private string DerivedId(string name) => TestPatterns.Create(SelectedPattern, new PatternOptions { Name = name }).Id;
 
-    /// <summary>The id with 2, 3 and so on appended until no existing test has it.</summary>
-    private string MakeUnique(string id)
-    {
-        if (!_existingIds.Contains(id)) return id;
-        for (var n = 2; ; n++)
-        {
-            var candidate = id + n.ToString(CultureInfo.InvariantCulture);
-            if (!_existingIds.Contains(candidate)) return candidate;
-        }
-    }
+    /// <summary>The id made free by <see cref="SuiteIds.FreeTestId(string?, IEnumerable{string?})"/> (digits appended until no test has it or used it).</summary>
+    private string MakeUnique(string id) => SuiteIds.FreeTestId(id, _existingIds);
 
     /// <summary>Reads the fields into the options of the pattern, or returns null and says what is wrong.</summary>
     private PatternOptions? TryBuildOptions(out string? problem)
