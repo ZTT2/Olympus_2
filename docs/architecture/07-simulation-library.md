@@ -2437,7 +2437,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering, normali
 | [CtAcquisitionPipeline.Run.cs](#ctacquisitionpipelineruncs) | 220 |
 | [CtAcquisitionPipeline.Scatter.cs](#ctacquisitionpipelinescattercs) | 364 |
 | [PhysicsDataVersion.cs](#physicsdataversioncs) | 51 |
-| [SimulationFingerprint.cs](#simulationfingerprintcs) | 266 |
+| [SimulationFingerprint.cs](#simulationfingerprintcs) | 272 |
 | [SimulationRecipe.cs](#simulationrecipecs) | 179 |
 | [StageCache.cs](#stagecachecs) | 165 |
 
@@ -2646,7 +2646,7 @@ The library's physics data version, part of every `StageKey`: a hand-bumped vers
 
 ### SimulationFingerprint.cs
 
-`Olympus.Simulation/Pipeline/SimulationFingerprint.cs` · 266 lines
+`Olympus.Simulation/Pipeline/SimulationFingerprint.cs` · 272 lines
 
 Records describing what ran in an acquisition, serialised as JSON: per-stage fingerprints, scatter (per rotation Monte Carlo statistics), reconstruction-kernel calibration, the iterative plan and the run's inputs plus platform details (SIMD width, OS, architecture, runtime, library version).
 
@@ -2662,6 +2662,7 @@ Records describing what ran in an acquisition, serialised as JSON: per-stage fin
 | `ReconKernelFingerprint.Finite` (private) | `v` (double?) | double? | Null when not finite |
 | `IterativeFingerprint` (sealed record) State properties | - | - | `Method`, `Profile`, `Strength`, `IKernelKey`, `RawLoops`, `ImageLoops`, `PriorWeight`, `Kappa`, `PixelMm`, `StrengthTable`, `TableCalibratedForUnit`, `NoiseRatioBasis`, `SeriesDescription` (required); `KappaScale` (1), `SubSlicesPerSlice` (1), `LimitedNote`, `Preview2D`, `StrengthNote` |
 | `SimulationFingerprint` (sealed record) State properties | - | - | Required `Recipe`, `RecipeSettings`, `Seed`, `Phantom`, `Placement`, `Unit`, `Bowtie`, `Kv`, `MAs`, `Kernel`, `SlicesZMm`, `Stages`; optional `Scatter`, `ReconKernel`, `Iterative`; platform values `VectorFloatCount`, `Os`, `Architecture`, `Runtime`, `LibraryVersion` filled from the runtime |
+| `SimulationFingerprint.PhysicsVersion` | - | string | `PhysicsDataVersion.PhysicsVersion` the stages ran under (M08-1); absent from fingerprints written before it was recorded |
 | `SimulationFingerprint.LibraryVersionString` | - | string | Informational or assembly version of the library, else "unknown" |
 | `SimulationFingerprint.ToJson` | - | string | Indented camel-case JSON with string enums |
 

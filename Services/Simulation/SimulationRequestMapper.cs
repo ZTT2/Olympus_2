@@ -85,6 +85,8 @@ public static class SimulationRequestMapper
         ArgumentNullException.ThrowIfNull(study);
         ArgumentNullException.ThrowIfNull(settings);
         if (IterativeMethods.Problem(settings.Method, settings.Kernel, settings.SliceThicknessMm) is { } problem) throw new InvalidOperationException(problem);
+        // the slice cap of Set-up, checked again here for Acquire and Reconstruct… alike (M08-3)
+        if (StudySettings.SliceCountProblem(settings.SliceCount) is { } tooMany) throw new InvalidOperationException(tooMany);
         var unit = WithSetup(Unit(study), settings);
         var physics = settings.Physics;
         var quality = preview ? SimulationQuality.Preview : settings.Quality;
@@ -104,14 +106,16 @@ public static class SimulationRequestMapper
     /// at the new increment. Everything upstream of the reconstruction is unchanged, so the stage cache serves it when it still holds the
     /// study's projections (a new thickness or increment changes the projected rows, which are then computed again).
     /// </summary>
-    /// <exception cref="InvalidOperationException">A snapshot can't be read, or the set-up is not physical (the message says why).</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A snapshot can't be read, the set-up is not physical, or the new increment makes more than <see cref="StudySettings.MaxSlices"/>
+    /// slices (the message says why).
+    /// </exception>
     public static CtAcquisitionRequest WithReconstruction(SimulatedStudy study, StudySettings settings, ReconstructionSettings reconstruction)
     {
         ArgumentNullException.ThrowIfNull(study);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(reconstruction);
-        var extent = (Math.Max(1, settings.SliceCount) - 1) * settings.SliceSpacingMm;
-        var count = reconstruction.SliceIncrementMm > 0 ? (int)Math.Floor(extent / reconstruction.SliceIncrementMm + SliceCountTolerance) + 1 : 1;
+        var count = ReconstructionSettings.SliceCountOver(settings.SliceRangeMm(), reconstruction.SliceIncrementMm);
         var adjusted = settings with
         {
             Kernel = reconstruction.Kernel, FieldOfViewMm = reconstruction.FieldOfViewMm, SliceThicknessMm = reconstruction.SliceThicknessMm,
@@ -122,9 +126,6 @@ public static class SimulationRequestMapper
         var request = Request(study, adjusted);
         return request with { Recipe = request.Recipe with { Matrix = reconstruction.Matrix, Method = reconstruction.Method, OsSart = reconstruction.OsSart } };
     }
-
-    /// <summary>Rounding allowance when the slice range is divided by the increment (a range of exactly n increments keeps n + 1 slices).</summary>
-    private const double SliceCountTolerance = 1e-9;
 
     /// <summary>
     /// The set-up a request was made from (the inverse of <see cref="Request"/> for a non-preview request): technique, collimation,

@@ -246,6 +246,12 @@ public sealed record SimulationFingerprint
     /// <summary>.NET runtime version.</summary>
     public string Runtime { get; init; } = RuntimeInformation.FrameworkDescription;
 
+    /// <summary>
+    /// The hand-bumped physics version the stages ran under (<see cref="PhysicsDataVersion.PhysicsVersion"/>), so a later copy can tell that
+    /// its stage cache no longer holds this acquisition's results. Fingerprints written before it was recorded have none.
+    /// </summary>
+    public string PhysicsVersion { get; init; } = PhysicsDataVersion.PhysicsVersion;
+
     /// <summary>Olympus.Simulation library version.</summary>
     public string LibraryVersion { get; init; } = LibraryVersionString;
 

@@ -94,6 +94,16 @@ public sealed record ReconstructionSettings
         return string.Join(" · ", parts);
     }
 
+    /// <summary>
+    /// How many slices a reconstruction makes over the study's slice range (<see cref="StudySettings.SliceRangeMm"/>) at
+    /// <paramref name="incrementMm"/>: the same range, so a range of exactly n increments keeps n + 1 slices. One without an increment.
+    /// </summary>
+    public static int SliceCountOver(double rangeMm, double incrementMm) =>
+        incrementMm > 0 ? (int)Math.Floor(Math.Max(0, rangeMm) / incrementMm + SliceCountTolerance) + 1 : 1;
+
+    /// <summary>Rounding allowance when the slice range is divided by the increment.</summary>
+    private const double SliceCountTolerance = 1e-9;
+
     /// <summary>True when the slices differ from <paramref name="original"/>'s (the projections are then computed again).</summary>
     public bool ChangesSlices(ReconstructionSettings original)
     {

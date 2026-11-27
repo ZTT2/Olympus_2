@@ -20,7 +20,7 @@ namespace Olympus_2.Services.Simulation;
 /// default reconstruction (DICOM by <see cref="DicomSimulationWriter"/>) in the study's staging folder, commits the rows (the
 /// study Complete with fingerprint, duration and raw bytes, and the reconstruction row) and then moves the files into place.
 /// A failure leaves the study Failed with the error text; a cancel stores nothing and returns the study to Draft; the staging
-/// folder is cleaned either way.
+/// folder is cleaned either way. An Acquire Again that is cancelled or fails leaves its Complete study exactly as it was (M08-2).
 /// </summary>
 public static partial class SimulationJobs
 {
@@ -94,20 +94,23 @@ public static partial class SimulationJobs
             // The last point at which Cancel stores nothing: after this the rows commit and the files move into place.
             token.ThrowIfCancellationRequested();
             var reconstructionId = SimulationManager.CompleteAcquisition(job.StudyId, rawBytes, fingerprint, clock.Elapsed.TotalSeconds, reconstruction, job.By);
+            // the stage previews only once the files are in place, so an Acquire Again that fails here leaves the earlier ones
+            if (Publish(job, reconstructionId, reconstruction.Uid) is { } failed) return failed;
             WritePreviews(job, result);
-            return Publish(job, reconstructionId, reconstruction.Uid) ?? Outcome.Done(result);
+            return Outcome.Done(result);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             store.DiscardStaged(job.StudyUid);
-            ReturnToDraft(job);
+            EndStoringNothing(job);
             return Outcome.Cancel;
         }
         catch (Exception e)
         {
             LogService.Error($"Simulation of study {job.StudyUid} failed", e);
             store.DiscardStaged(job.StudyUid);
-            TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, e.Message, job.By));
+            if (job.Before is not null) EndStoringNothing(job);
+            else TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, e.Message, job.By));
             return Outcome.Fail(e);
         }
     }
@@ -126,14 +129,23 @@ public static partial class SimulationJobs
             job.Store.DiscardStaged(job.StudyUid);
             job.Store.DeleteReconstructionFolder(reconstructionUid);
             var text = "The simulated images could not be moved into place: " + e.Message;
-            TryWrite(job, "undo the completed study", () => SimulationManager.UndoCompletion(job.StudyId, reconstructionId, text, job.By));
+            if (job.Before is { } before)
+                TryWrite(job, "put the study back as it was", () => SimulationManager.UndoAcquireAgain(job.StudyId, before, reconstructionId, job.By));
+            else TryWrite(job, "undo the completed study", () => SimulationManager.UndoCompletion(job.StudyId, reconstructionId, text, job.By));
             return Outcome.Fail(text);
         }
     }
 
-    /// <summary>A cancelled acquisition stores nothing: its study goes back to Draft (for the account that started it).</summary>
-    private static void ReturnToDraft(Job job) =>
-        TryWrite(job, "return the study to Draft", () => SimulationManager.ReturnToDraft(job.StudyId, job.By));
+    /// <summary>
+    /// A cancelled acquisition stores nothing: its study goes back to Draft, and an Acquire Again's (cancelled or failed) back to Complete
+    /// exactly as it was, with its reconstructions, fingerprint and files (for the account that started it).
+    /// </summary>
+    private static void EndStoringNothing(Job job)
+    {
+        if (job.Before is { } before)
+            TryWrite(job, "put the study back as it was", () => SimulationManager.UndoAcquireAgain(job.StudyId, before, null, job.By));
+        else TryWrite(job, "return the study to Draft", () => SimulationManager.ReturnToDraft(job.StudyId, job.By));
+    }
 
     /// <summary>A write after the run; the study may be gone (deleted, or a restored database), so a failure is logged.</summary>
     private static void TryWrite(Job job, string what, Action write)

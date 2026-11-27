@@ -2129,13 +2129,14 @@ The summary table (one row per result, configurable columns) and the readings bl
 | [SimulationJobRecords.cs](#simulationjobrecordscs) | 109 |
 | [SimulationJobs.Acquisition.cs](#simulationjobsacquisitioncs) | 201 |
 | [SimulationJobs.Background.cs](#simulationjobsbackgroundcs) | 102 |
-| [SimulationJobs.cs](#simulationjobscs) | 575 |
+| [SimulationJobs.cs](#simulationjobscs) | 582 |
 | [SimulationJobs.Lifecycle.cs](#simulationjobslifecyclecs) | 98 |
-| [SimulationJobs.Reconstruction.cs](#simulationjobsreconstructioncs) | 129 |
+| [SimulationJobs.Reconstruction.cs](#simulationjobsreconstructioncs) | 132 |
 | [SimulationNavigator.cs](#simulationnavigatorcs) | 27 |
-| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 269 |
+| [SimulationPhysicsVersion.cs](#simulationphysicsversioncs) | 55 |
+| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 270 |
 | [SimulationStorageSettings.cs](#simulationstoragesettingscs) | 88 |
-| [SimulationStore.cs](#simulationstorecs) | 363 |
+| [SimulationStore.cs](#simulationstorecs) | 408 |
 | [SimulationThumbnails.cs](#simulationthumbnailscs) | 318 |
 | [SimulationThumbnails.Slices.cs](#simulationthumbnailsslicescs) | 83 |
 | [SimulationVolumeReader.cs](#simulationvolumereadercs) | 65 |
@@ -2354,16 +2355,16 @@ Types of the job system: job kind and state enums, the immutable snapshot for th
 
 `Services/Simulation/SimulationJobs.Acquisition.cs` · 201 lines
 
-Partial of `SimulationJobs`: one acquisition job. It runs the pipeline, computes the dose fields, writes the raw data (`projections.osim`) and the default reconstruction's DICOM into the study's staging folder, commits the rows, then moves the files into place; a failure marks the study Failed, a cancel returns it to Draft; staging is cleaned either way.
+Partial of `SimulationJobs`: one acquisition job. It runs the pipeline, computes the dose fields, writes the raw data (`projections.osim`) and the default reconstruction's DICOM into the study's staging folder, commits the rows, then moves the files into place; a failure marks the study Failed, a cancel returns it to Draft; staging is cleaned either way. An Acquire Again that is cancelled or fails (files not moved into place included) leaves its Complete study exactly as it was (M08-2).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SimulationJobs.RawDataFileName`, `DoseStage`, `RawDataStage`, `ImagesStage` | - | const strings | File and stage names; progress split constants PipelineShare 0.88, DoseProgressEnd 0.9, RawDataProgressEnd 0.92. |
 | `SimulationJobs.EstimatedBytes` | `request` | long (internal) | 5 sinogram copies (views x slices x channels x 4) plus the volume (matrix^2 x slices x 6 bytes), for the free-space check. |
 | `SimulationJobs.WritePreviews` (private) | job, result | void | Writes Primary/Scatter/Noise stage previews; IO/access/argument errors logged. |
-| `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, previews, `Publish`. Cancel -> discard staging + ReturnToDraft + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed, Fail outcome. |
-| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on IO/access/storage errors discards staging, deletes the reconstruction folder, tries `UndoCompletion`, returns a Fail outcome; null when fine. |
-| `SimulationJobs.ReturnToDraft` (private) | job | void | `SimulationManager.ReturnToDraft` via `TryWrite`. |
+| `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, `Publish`, then the stage previews (only after the files are in place). Cancel -> discard staging + `EndStoringNothing` + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed (an Acquire Again: `EndStoringNothing`), Fail outcome. |
+| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on IO/access/storage errors discards staging, deletes the reconstruction folder, tries `UndoCompletion` (an Acquire Again: `UndoAcquireAgain` with the new row), returns a Fail outcome; null when fine. |
+| `SimulationJobs.EndStoringNothing` (private) | job | void | Via `TryWrite`: an Acquire Again's study back to Complete as it was (`SimulationManager.UndoAcquireAgain` with the job's `Before`), any other acquisition's to Draft (`SimulationManager.ReturnToDraft`). |
 | `SimulationJobs.TryWrite` (private) | job, what, write | void | Runs a DB write; invalid-operation/unauthorised/Sqlite errors logged. |
 | `SimulationJobs.DefaultReconstruction` (private) | request, volume, iterative fingerprint | SimulationReconstruction | New default reconstruction row: new Uid, name from the iterative series description or "method kernel", `IsDefault`, parameters JSON (method, kernel, matrix, FOV, plus profile/strength when iterative). |
 | `SimulationJobs.ReconstructionInfo` | iterative (IterativeFingerprint?) | SimulationReconstructionInfo? | Private-block info for an iterative series; null for FBP/OS-SART. |
@@ -2398,7 +2399,7 @@ Core of the app-scoped simulation job system (static partial class). One lock `G
 | `SimulationJobs.ActiveAcquisitions` | - | int | Heavy jobs not yet asked to cancel. |
 | `SimulationJobs.EnqueueAcquisition` (public) | `study`, `request`, `open` | long - job id | Acquire. |
 | `SimulationJobs.EnqueueAcquireAgain` | study, request, open | long | Acquire Again from Complete. |
-| `SimulationJobs.EnqueueAcquisition` (private) | study, request, open, `again` (bool) | long | Checks free space, creates the runner, marks the study Running for the user (`SimulationManager.Acquire` or `AcquireAgain`; disposes the runner if that throws), adds the job, pumps, raises Changed. |
+| `SimulationJobs.EnqueueAcquisition` (private) | study, request, open, `again` (bool) | long | Checks free space, creates the runner, marks the study Running for the user (`SimulationManager.Acquire` or `AcquireAgain`, whose `StudyCompletion` the job keeps as `Before`; disposes the runner if that throws), adds the job, pumps, raises Changed. |
 | `SimulationJobs.RequestPreview` | study, request | Task<CtAcquisitionResult?> | Creates a Preview job (CPU runner with its own memory cache); cancels older Previews of the same study (latest wins); the task gives the image, or null when replaced/cancelled; a failure faults the task. |
 | `SimulationJobs.Cancel` | `jobId` (long) | bool | Marks cancelled; a waiting job ends now (`EndWaiting`), a running one at its next check; false if not active or already cancelling. |
 | `SimulationJobs.CancelAll` | - | void | Cancels every job not yet cancelling. |
@@ -2407,7 +2408,7 @@ Core of the app-scoped simulation job system (static partial class). One lock `G
 | `SimulationJobs.PumpLaneLocked` (private) | `inLane` (predicate), `cpuBusy` | void | While CPU busy: asks a running lane job to pause (cancel its token) and marks waiting ones Paused; otherwise starts the first waiting job. |
 | `SimulationJobs.StartLocked` (private) | job | void | Marks Running, sets `StartedUtc`, runs `RunAsync` on the pool and tracks the task. |
 | `SimulationJobs.CancelLocked` (private) | job | bool | Sets CancelRequested and cancels the token; a non-running job becomes Cancelled and leaves the list (true). |
-| `SimulationJobs.EndWaiting` (private) | job | void | A job cancelled before running: acquisition back to Draft, release runner, complete result tasks with null. |
+| `SimulationJobs.EndWaiting` (private) | job | void | A job cancelled before running: acquisition back to Draft (an Acquire Again back to Complete as it was, `EndStoringNothing`), release runner, complete result tasks with null. |
 | `SimulationJobs.InfoLocked` (private) | job | SimulationJobInfo | Snapshot including the queue position within its lane. |
 | `SimulationJobs.RunAsync` (private) | job, token | Task | Dispatches by kind, last-guard catch converts exceptions to a Fail outcome, then `Finish`. |
 | `SimulationJobs.RunPreview` (private) | job, token | Outcome | Runs the pipeline with progress; cancel -> Cancel; other -> logged Fail. |
@@ -2449,13 +2450,13 @@ Partial of `SimulationJobs`: how jobs end with the session or the app (sign-out,
 
 ### SimulationJobs.Reconstruction.cs
 
-`Services/Simulation/SimulationJobs.Reconstruction.cs` · 129 lines
+`Services/Simulation/SimulationJobs.Reconstruction.cs` · 132 lines
 
 Partial of `SimulationJobs`: the Reconstruct... job. A new immutable, never-default reconstruction of a Complete study, run with the study's request and new settings against the disk stage cache, staged, row added and files published; the study stays Complete.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReconstructionJobSpec` (record) | `Name` (string), `Settings` (ReconstructionSettings) | - | What the job makes. |
+| `ReconstructionJobSpec` (record) | `Name` (string), `Settings` (ReconstructionSettings); `PhysicsNotice` (string?, init) | - | What the job makes; `PhysicsNotice` (set by `EnqueueReconstruction` from the study's fingerprint, `SimulationPhysicsVersion.Notice`) goes into the series' Image Comments. |
 | `SimulationJobs.EnqueueReconstruction` | `study`, `request`, `spec`, `open` (Action?) | long - job id | Requires an editing account (`ClientAccess.EnsureCanEdit`), a Complete study with raw data on this computer, enough free space; queues the job with the acquisition runner. Throws `InvalidOperationException` / `SimulationStorageException` / `UnauthorizedAccessException`. |
 | `SimulationJobs.IsHeavy` (private) | kind | bool | Acquisition or Reconstruction (the one-at-a-time queue). |
 | `SimulationJobs.RunReconstructionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, DICOM write with progress, parameters JSON, last cancel check, `AddReconstruction`, `PublishStaged` (failure: discard staging, delete folder, `UndoReconstruction`, Fail). Cancel -> discard staging; other errors -> log, discard, Fail. |
@@ -2473,9 +2474,21 @@ Lets a job notice or the jobs flyout open a simulated study from anywhere; the s
 | `SimulationNavigator.Open` | `studyUid` | void | Ignores blank; invokes the handler directly on the UI thread, else posts it. |
 | `SimulationNavigator.OpenAction` | `studyUid` | Action | A callback that calls `Open`. |
 
+### SimulationPhysicsVersion.cs
+
+`Services/Simulation/SimulationPhysicsVersion.cs` · 55 lines
+
+The physics version a study was acquired with (its fingerprint's `physicsVersion`) against this copy's `PhysicsDataVersion.PhysicsVersion` (M08-1). Reconstruct... runs the pipeline against the stage cache, whose keys contain the physics version, so after a change it is a new acquisition with the study's seed.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SimulationPhysicsVersion.EarlierMessage`, `UnrecordedMessage` | - | consts | The notice when the versions differ, and when the fingerprint has none. |
+| `SimulationPhysicsVersion.Recorded` | `fingerprintJson` | string? | The recorded physics version; null when none or unreadable. |
+| `SimulationPhysicsVersion.Notice` | `fingerprintJson` | string? | `EarlierMessage` when it differs, `UnrecordedMessage` when none is recorded, null when equal or no fingerprint. |
+
 ### SimulationRequestMapper.cs
 
-`Services/Simulation/SimulationRequestMapper.cs` · 269 lines
+`Services/Simulation/SimulationRequestMapper.cs` · 270 lines
 
 The one translation between a simulated study's stored set-up (snapshots, ParametersJson, PhysicsJson, PlacementJson, Quality) and the library's `CtAcquisitionRequest`. Pure apart from the built-in registry.
 
@@ -2486,8 +2499,8 @@ The one translation between a simulated study's stored set-up (snapshots, Parame
 | `SimulationRequestMapper.Phantom` | `study` | PhantomDefinition | Same for the phantom. |
 | `SimulationRequestMapper.Settings` | `study`, `unitPhysics` | StudySettings | Stored set-up over defaults for the unit/physics/phantom (phantom read failure means no phantom-based slice default). |
 | `SimulationRequestMapper.Apply` | `settings`, `study` | void | Writes the four set-up columns into the study object (caller saves). |
-| `SimulationRequestMapper.Request` | `study`, `settings`, `preview` (bool) | CtAcquisitionRequest | Refuses iterative-method problems; builds unit with set-up, recipe by quality/physics with method and IR strength, kernel, FOV, seed (min 1), slice thickness, noise detector. Throws `InvalidOperationException` with a plain message. |
-| `SimulationRequestMapper.WithReconstruction` | study, settings, `reconstruction` (ReconstructionSettings) | CtAcquisitionRequest | Study request with the new kernel, FOV, thickness, increment (slice count recomputed over the same extent), matrix, method (OS-SART via the recipe) and OS-SART settings. |
+| `SimulationRequestMapper.Request` | `study`, `settings`, `preview` (bool) | CtAcquisitionRequest | Refuses iterative-method problems and more than `StudySettings.MaxSlices` slices (`SliceCountProblem`, M08-3); builds unit with set-up, recipe by quality/physics with method and IR strength, kernel, FOV, seed (min 1), slice thickness, noise detector. Throws `InvalidOperationException` with a plain message. |
+| `SimulationRequestMapper.WithReconstruction` | study, settings, `reconstruction` (ReconstructionSettings) | CtAcquisitionRequest | Study request with the new kernel, FOV, thickness, increment (slice count recomputed over the same extent with `ReconstructionSettings.SliceCountOver`, refused over the slice cap), matrix, method (OS-SART via the recipe) and OS-SART settings. |
 | `SimulationRequestMapper.FromRequest` | request, quality | StudySettings | Inverse of `Request` for a non-preview request (used by round-trip tests). |
 | `SimulationRequestMapper.WithSetup` | unit, settings | SimulatedUnitDefinition | Applies rotation time, rows, row width and anti-scatter grid and validates; invalid data becomes `InvalidOperationException`. |
 | `SimulationRequestMapper.RecipeFor` | quality, physics, preview | SimulationRecipe | Preview recipe (noise + bone correction only) or Realistic with scatter model, scatter correction, bone correction, noise. |
@@ -2516,7 +2529,7 @@ This computer's simulation cache limits (quota for the Studies tab warning, stag
 
 ### SimulationStore.cs
 
-`Services/Simulation/SimulationStore.cs` · 363 lines
+`Services/Simulation/SimulationStore.cs` · 408 lines
 
 Where simulation files live and how they move. Raw data and stage results: `<appFolder>/SimulationCache/<study Uid>/`; reconstructions (immutable DICOM): `Assets/Simulation/Studies/<reconstruction Uid>/`; work in progress: `SimulationCache/.staging/<study Uid>/` (raw/ and reconstructions/<Uid>/), moved into place after the rows commit and swept at start-up. Also free-space check, quota warning, cache clearing. File clean-up after DB changes is logged, never thrown. Also declares `SimulationStorageException`.
 
@@ -2530,7 +2543,9 @@ Where simulation files live and how they move. Raw data and stage results: `<app
 | `SimulationStore.ReconstructionFolder` / `RawDataFolder` / `PreviewsFolder` | Uid | string | Full folders (Uid checked as one path segment of letters, digits, '-'; else `ArgumentException`). |
 | `SimulationStore.RawDataNotOnThisComputer` | `studyUid` | bool | True when the cache folder has no `projections.osim`. |
 | `SimulationStore.StagingFolder` / `StagingRawFolder` / `StagingReconstructionFolder` | study (+ reconstruction) Uid | string | Creates and returns the staging folders. |
-| `SimulationStore.PublishStaged` | `studyUid` | IReadOnlyList<string> - Uids moved | Moves each staged reconstruction under Assets (never over an existing folder: `SimulationStorageException`), replaces the raw data folder with the staged one, then deletes staging. |
+| `SimulationStore.PublishStaged` | `studyUid` | IReadOnlyList<string> - Uids moved | Moves each staged reconstruction under Assets (never over an existing folder: `SimulationStorageException`), replaces the raw data folder with the staged one (`ReplaceFolder`: the earlier folder is never lost), then deletes staging. |
+| `SimulationStore.ReplaceFolder` (private) | source, target, what | void | Renames the earlier folder aside ("<name>.previous-<UTC time>"), moves the new one in, deletes the aside folder only then; on a failed move puts it back and rethrows; if that fails too, keeps both, logs, and throws `SimulationStorageException` naming the aside folder. |
+| `SimulationStore.BeforeMoveForTests` (internal) | - | Action<string, string>? | Test hook called before every folder move (throwing stands for a refused move). |
 | `SimulationStore.DiscardStaged` | studyUid | void | Deletes the study's staging folder (logged on failure). |
 | `SimulationStore.ScatterKernelsSizeBytes` | - | long | Folder size. |
 | `SimulationStore.SweepStaging` | - | int | Start-up: deletes everything in staging and `*.tmp` files in the stage, kernel and CTDI folders; returns the count. |

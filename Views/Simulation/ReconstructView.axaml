@@ -21,6 +21,9 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Border x:Name="PhysicsNotice" Classes="Callout Warning" IsVisible="{Binding HasPhysicsNotice}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding PhysicsNotice}" />
+                </Border>
                 <panels:MethodPicker x:Name="MethodPicker" DataContext="{Binding MethodPicker}" />
                 <StackPanel x:Name="KernelSection" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFbp}">
                     <TextBlock Classes="FieldLabel" Text="Kernel" />
@@ -55,6 +58,7 @@
                     <TextBlock Classes="Body" TextWrapping="Wrap"
                                Text="A new slice thickness or increment changes the projected detector rows, so the projections are computed again: this takes about as long as the acquisition." />
                 </Border>
+                <TextBlock x:Name="SliceCountHint" Classes="Hint" TextWrapping="Wrap" Text="{Binding SliceCountText}" IsVisible="{Binding SliceCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NamePreview, StringFormat='Name: {0}'}" />
             </StackPanel>
         </ScrollViewer>

@@ -107,11 +107,15 @@ viewer.
 
 ## Reconstruct
 
-**Reconstruct…** (Ctrl+R) makes another reconstruction of a Complete study from its raw data: choose the **Method** (FBP;
+**Reconstruct…** (Ctrl+R) makes another reconstruction of a Complete study: choose the **Method** (FBP;
 the iterative OS-SART with **Iterations**, **Subsets** and optional **Total-variation smoothing**; or SAFIRE-style or
 ADMIRE-style with a **Strength**, see "Iterative reconstruction" below), the **Kernel**, the
 **Matrix**, the **Field of view (mm)**, the **Slice thickness (mm)** and the **Increment (mm)**. A new slice thickness or
-increment computes the projections again and takes about as long as the acquisition. A reconstruction never changes once
+increment computes the projections again and takes about as long as the acquisition. Reconstruct… runs the study's
+acquisition again from Olympus's stage cache (not from the raw data file), so it is quick while the cache still holds that
+acquisition; otherwise the projections are computed again with the study's seed. When the study was acquired with an earlier
+physics version, the dialog says so before you start, and the new series says it in its image comments. A series can have at
+most 64 slices, the same limit as **Slices** in Set-up; the dialog shows how many slices the increment makes. A reconstruction never changes once
 made. On the Reconstructions tab, **Open in Viewer** shows one, **Set as Default** stars the one that opens first and that
 Export DICOM… exports, and **Delete** removes one (a study keeps at least one). A reconstruction that fails leaves a row
 under the list with the reason, **Copy Details** (for a support note) and **Retry** (the same settings again).
@@ -134,7 +138,8 @@ if it fails).
   Alignment and wires 1000 / 0). **Export CSV…** saves the rows.
 
 The **Details** tab shows the recipe and the fingerprint (what ran, how, and what came from the cache). **Copy** puts them
-on the clipboard. Acquire Again gives a statistically equivalent result: the same set-up and seed.
+on the clipboard. Acquire Again gives a statistically equivalent result: the same set-up and seed. If you cancel Acquire
+Again, or it fails, the study stays exactly as it was: Complete, with its reconstructions and files.
 
 ## Storage
 

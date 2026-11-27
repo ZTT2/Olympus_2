@@ -5053,7 +5053,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [PhantomsTabViewModel.cs](#phantomstabviewmodelcs) | 214 |
 | [ReconstructionMethodViewModel.cs](#reconstructionmethodviewmodelcs) | 169 |
 | [ReconstructionRow.cs](#reconstructionrowcs) | 36 |
-| [ReconstructViewModel.cs](#reconstructviewmodelcs) | 176 |
+| [ReconstructViewModel.cs](#reconstructviewmodelcs) | 201 |
 | [SavedDefinitions.cs](#saveddefinitionscs) | 53 |
 | [SimulatedUnitRow.cs](#simulatedunitrowcs) | 88 |
 | [SimulatedUnitsTabViewModel.cs](#simulatedunitstabviewmodelcs) | 165 |
@@ -5062,7 +5062,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [StudiesTabViewModel.Actions.cs](#studiestabviewmodelactionscs) | 93 |
 | [StudiesTabViewModel.cs](#studiestabviewmodelcs) | 352 |
 | [StudiesTabViewModel.Preview.cs](#studiestabviewmodelpreviewcs) | 78 |
-| [StudyDetails.cs](#studydetailscs) | 113 |
+| [StudyDetails.cs](#studydetailscs) | 117 |
 | [StudyRow.cs](#studyrowcs) | 141 |
 | [StudyScreenViewModel.Actions.cs](#studyscreenviewmodelactionscs) | 266 |
 | [StudyScreenViewModel.Browser.cs](#studyscreenviewmodelbrowsercs) | 51 |
@@ -5073,7 +5073,7 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [StudyScreenViewModel.Kernel.cs](#studyscreenviewmodelkernelcs) | 32 |
 | [StudyScreenViewModel.Pipeline.cs](#studyscreenviewmodelpipelinecs) | 19 |
 | [StudyScreenViewModel.Preview.cs](#studyscreenviewmodelpreviewcs) | 260 |
-| [StudyScreenViewModel.Recon.cs](#studyscreenviewmodelreconcs) | 445 |
+| [StudyScreenViewModel.Recon.cs](#studyscreenviewmodelreconcs) | 446 |
 | [StudyScreenViewModel.ReconFailure.cs](#studyscreenviewmodelreconfailurecs) | 81 |
 | [StudyScreenViewModel.Setup.cs](#studyscreenviewmodelsetupcs) | 157 |
 | [StudyScreenViewModel.Workspace.cs](#studyscreenviewmodelworkspacecs) | 109 |
@@ -5406,18 +5406,19 @@ Record for a row of the study screen's Reconstructions list (a simulated reconst
 
 ### ReconstructViewModel.cs
 
-`ViewModels/Simulation/ReconstructViewModel.cs` · 176 lines
+`ViewModels/Simulation/ReconstructViewModel.cs` · 201 lines
 
 The Reconstruct dialog: edits a `ReconstructionSettings` (method with IR strength through `ReconstructionMethodViewModel`, kernel through the shared `KernelPickerViewModel`, OS-SART iterations, subsets and total-variation weight, image matrix, field of view, slice thickness and increment). It validates continuously into `Current` (null while invalid) and `ValidationMessage`, previews the name the new reconstruction will get (`NameAgainst(original)`) and whether the slices change. Reconstruct stores `Result` and closes; the caller starts the job. Numbers are typed and parsed with the current culture. No persistence.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReconstructViewModel..ctor` | `start` (ReconstructionSettings) - values shown, `original` (ReconstructionSettings) - the reconstruction on screen to compare against and take unused values from, `dialog` (DialogManager?), `kernelPicker` (KernelPickerViewModel?) | - | Throws on null settings. Creates the method picker (OS-SART offered), subscribes to picker changes (kernel picker sets `Kernel`, method picker revalidates), fills the text fields from `start` using the current culture and validates. |
+| `ReconstructViewModel..ctor` | `start` (ReconstructionSettings) - values shown, `original` (ReconstructionSettings) - the reconstruction on screen to compare against and take unused values from, `dialog` (DialogManager?), `kernelPicker` (KernelPickerViewModel?), `sliceRangeMm` (double, the study's slice range; the increment's slice count is checked over it), `physicsNotice` (string?, `SimulationPhysicsVersion.Notice`) | - | Throws on null settings. Creates the method picker (OS-SART offered), subscribes to picker changes (kernel picker sets `Kernel`, method picker revalidates), fills the text fields from `start` using the current culture and validates. |
 | `ReconstructViewModel` constants | - | - | MinFieldOfViewMm 50, MaxFieldOfViewMm 500, MinSliceMm 0.5, MaxSliceMm 20, MaxIncrementMm (the Set-up's widest spacing). |
-| `ReconstructViewModel` state | - | - | Kernel, Iterations, Subsets, IsTotalVariation, TvWeight, Matrix, FieldOfView, SliceThickness, SliceIncrement, ValidationMessage (+HasValidationMessage, notifies Reconstruct), NamePreview, ChangesSlices; read-only DialogTitle, Subtitle, MethodPicker, KernelPicker, HasKernelPicker, Matrices, IsOsSart, IsFbp, Result, Current. |
+| `ReconstructViewModel` state | - | - | Kernel, Iterations, Subsets, IsTotalVariation, TvWeight, Matrix, FieldOfView, SliceThickness, SliceIncrement, ValidationMessage (+HasValidationMessage, notifies Reconstruct), NamePreview, SliceCountText ("Makes 12 slices of 512² (about 6 MB of images)."), ChangesSlices; read-only PhysicsNotice (+HasPhysicsNotice), DialogTitle, Subtitle, MethodPicker, KernelPicker, HasKernelPicker, Matrices, IsOsSart, IsFbp, Result, Current. |
 | `OnMethodChanged` | - | void | Raises IsOsSart and IsFbp and validates. |
 | `OnKernelChanged` ... `OnSliceIncrementChanged` (9 partial methods) | new value | void | Each revalidates. |
-| `Validate` | - | void | Checks, in order, iterations, subsets, TV weight (OS-SART only), field of view, slice thickness, increment; asks the method picker to check the kernel and thickness; builds `Current` from the typed values (non-OS-SART keeps the original iterations, subsets and TV weight) or null; sets the validation message, name preview and `ChangesSlices`. |
+| `Validate` | - | void | Checks, in order, iterations, subsets, TV weight (OS-SART only), field of view, slice thickness, increment, then the slice cap over the study's range (`StudySettings.SliceCountProblem`, M08-3); asks the method picker to check the kernel and thickness; builds `Current` from the typed values (non-OS-SART keeps the original iterations, subsets and TV weight) or null; sets the validation message, name preview, `SliceCountText` and `ChangesSlices`. |
+| `SliceText` (private) | `slices`, `matrix` | string | The slice count and the series' size on disk at 16 bits per pixel. |
 | `TryInt` | `text` (string), `min`, `max` (int), `value` (out int) | bool | Parses with the current culture and range-checks. |
 | `TryDouble` | `text` (string), `min`, `max` (double), `value` (out double) | bool | Parses with the current culture and range-checks. |
 | `CanReconstruct` | - | bool | `Current` is not null. |
@@ -5582,7 +5583,7 @@ Partial of `StudiesTabViewModel`: the preview pane's live image viewer. The sele
 
 ### StudyDetails.cs
 
-`ViewModels/Simulation/StudyDetails.cs` · 113 lines
+`ViewModels/Simulation/StudyDetails.cs` · 117 lines
 
 Static builder of the Details tab's lines. Declares the record `DetailRow` and the static `StudyDetails`: the recipe lines of the study and shown reconstruction, and the readable fingerprint (recipe, seed, kernel and iterative rows, stages with backend and cache hits, scatter, library, physics data version, platform). Pure: input is stored JSON and the study; unreadable JSON yields no rows.
 
@@ -5590,7 +5591,7 @@ Static builder of the Details tab's lines. Declares the record `DetailRow` and t
 |---|---|---|---|
 | `DetailRow` (record) | `Label`, `Value` (string) | - | One line of the Details tab. |
 | `StudyDetails.Recipe` | `study` (SimulatedStudy), `settings` (StudySettings?), `shown` (ReconstructionRow?) | IReadOnlyList<DetailRow> | Phantom and unit names, technique and collimation (when settings exist), quality, the shown reconstruction (name, method, image, files or "Not on this computer") and acquisition and reconstruction durations. Throws on null study. |
-| `StudyDetails.Fingerprint` | `json` (string?) | IReadOnlyList<DetailRow> | Parses the fingerprint: recipe, seed, `KernelDetails.Rows`, `IterativeDetails.Rows`, one row per stage ("Skipped" or backend, operator and version, cache hit, placeholder), the scatter model and the range of histories per view and smoothing sigma, library version, physics data version and platform. Empty for blank, non-object or invalid JSON. |
+| `StudyDetails.Fingerprint` | `json` (string?) | IReadOnlyList<DetailRow> | Parses the fingerprint: recipe, seed, `KernelDetails.Rows`, `IterativeDetails.Rows`, one row per stage ("Skipped" or backend, operator and version, cache hit, placeholder), the scatter model and the range of histories per view and smoothing sigma, library version, physics data version (the study's recorded one beside this copy's when they differ, or "Not recorded") and platform. Empty for blank, non-object or invalid JSON. |
 | `StudyDetails.Text` | `rows` (IEnumerable<DetailRow>) | string | "Label: value" lines joined by newlines, for Copy. |
 | `StudyDetails.Backend` | `backend` (string?) | string | "CPU", "GPU", "?" or the text. |
 | `StudyDetails.Str` | `e` (JsonElement), `name` (string) | string? | String (or raw text of a non-string) property, null when absent. |
@@ -5815,7 +5816,7 @@ Partial of `StudyScreenViewModel`: the Reconstructions, Ground truth and Details
 | `RefreshDetails` | - | void | Recomputes the Details recipe and fingerprint rows for the shown reconstruction. |
 | `OpenInHostedViewer` | `folder` (string) | Task | Opens a folder in the screen's hosted viewer. |
 | `CanReconstruct` | - | bool | Complete, raw data present, no reconstruction job, study read. |
-| `Reconstruct` ([RelayCommand]) | - | void | Builds `ReconstructViewModel` starting from the shown reconstruction (or the original) with the kernel picker; shows it in a dialog and queues the chosen settings, or uses `AnswerReconstructDialog` without a dialog manager. |
+| `Reconstruct` ([RelayCommand]) | - | void | Builds `ReconstructViewModel` starting from the shown reconstruction (or the original) with the kernel picker, the study's slice range and its physics-version notice; shows it in a dialog and queues the chosen settings, or uses `AnswerReconstructDialog` without a dialog manager. |
 | `QueueReconstruction` | `reconstruction` (ReconstructionSettings) | bool | Names it uniquely, `Try`s mapping and `EnqueueReconstruction` with a job spec, remembers the queued name and settings, refreshes the job; false when it could not be queued. |
 | `UniqueName` | `name` (string) | string | Adds " (2)", " (3)" ... when taken by a reconstruction or a pending job. |
 | `PendingReconstructionNames` | - | IEnumerable<string> | Names this screen queued plus names of the study's queued or running reconstruction jobs. |

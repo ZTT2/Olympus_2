@@ -2067,17 +2067,17 @@ The floor plan a verification was surveyed on (D127), stored as JSON in `Shieldi
 | [DraftAutosave.cs](#draftautosavecs) | 64 |
 | [IterativeMethods.cs](#iterativemethodscs) | 88 |
 | [PhantomManager.cs](#phantommanagercs) | 121 |
-| [ReconstructionSettings.cs](#reconstructionsettingscs) | 188 |
+| [ReconstructionSettings.cs](#reconstructionsettingscs) | 198 |
 | [SimulatedUnitManager.cs](#simulatedunitmanagercs) | 135 |
 | [SimulatedUnitPhysics.cs](#simulatedunitphysicscs) | 51 |
 | [SimulationLayout.cs](#simulationlayoutcs) | 45 |
 | [SimulationManager.Actions.cs](#simulationmanageractionscs) | 127 |
 | [SimulationManager.cs](#simulationmanagercs) | 365 |
-| [SimulationManager.Jobs.cs](#simulationmanagerjobscs) | 119 |
+| [SimulationManager.Jobs.cs](#simulationmanagerjobscs) | 169 |
 | [SimulationManager.Reconstructions.cs](#simulationmanagerreconstructionscs) | 155 |
 | [SimulationRecords.cs](#simulationrecordscs) | 146 |
 | [SimulationSchema.cs](#simulationschemacs) | 104 |
-| [StudySettings.cs](#studysettingscs) | 334 |
+| [StudySettings.cs](#studysettingscs) | 347 |
 | [UserSimulationSettingsManager.cs](#usersimulationsettingsmanagercs) | 84 |
 
 ### DraftAutosave.cs
@@ -2136,7 +2136,7 @@ Owner of the `Phantoms` table (user-saved synthetic phantoms; built-ins are code
 
 ### ReconstructionSettings.cs
 
-`Models/Simulation/ReconstructionSettings.cs` · 188 lines
+`Models/Simulation/ReconstructionSettings.cs` · 198 lines
 
 Immutable record describing how one reconstruction is made (method, kernel, IR strength, OS-SART iterations/subsets/TV, matrix, field of view, slice thickness and increment in mm); stored in `SimulationReconstructions.ParametersJson` with the run's fingerprint and duration. Provides factory from a study's set-up, naming, a "changes slices" test and tolerant JSON read/write.
 
@@ -2148,6 +2148,7 @@ Immutable record describing how one reconstruction is made (method, kernel, IR s
 | `ReconstructionSettings.MethodText` | - | string | "OS-SART 12 × 20 TV", "SAFIRE-style 3 Br40f" or "FBP <kernel>". |
 | `ReconstructionSettings.ImageText` | - | string | "512² · 250 mm field · 5 mm every 5 mm". |
 | `ReconstructionSettings.NameAgainst` | `original` | string | Method text plus the parts (matrix, thickness, field) that differ. |
+| `ReconstructionSettings.SliceCountOver` | `rangeMm`, `incrementMm` | int | Slices over the study's range at the increment (a range of exactly n increments keeps n + 1; 1 without an increment). |
 | `ReconstructionSettings.ChangesSlices` | `original` | bool | True when thickness or increment differ by more than 1e-6. |
 | `ReconstructionSettings.ParametersJson` | `fingerprintJson` (string?), `durationSeconds` (double?) | string | JSON with method label, kernel, iterations, subsets, TV, matrix, field, slice values, `strength` for iterative methods, optional duration and fingerprint. |
 | `ReconstructionSettings.Read` | `json`, `fallback` | ReconstructionSettings | Parses stored JSON; each missing/invalid member comes from `fallback`; unreadable JSON gives `fallback`. |
@@ -2251,7 +2252,7 @@ Core of the static partial `SimulationManager`, owner of `SimulatedStudies` (and
 
 ### SimulationManager.Jobs.cs
 
-`Models/Simulation/SimulationManager.Jobs.cs` · 119 lines
+`Models/Simulation/SimulationManager.Jobs.cs` · 169 lines
 
 Partial of `SimulationManager`: the database writes of simulation jobs, each for the account the job captured.
 
@@ -2259,7 +2260,10 @@ Partial of `SimulationManager`: the database writes of simulation jobs, each for
 |---|---|---|---|
 | `SimulationManager.InterruptedMessage`, `CannotAcquireAgainMessage` | - | consts | Message texts. |
 | `SimulationManager.CompleteAcquisition` | `id`, `rawBytes`, `fingerprintJson`, `durationSeconds`, `reconstruction`, `by` | int | One transaction: Running becomes Complete and the first reconstruction row is inserted; returns its id. |
-| `SimulationManager.AcquireAgain` | `id`, `by` | void | Complete becomes Running again (error cleared), audited under the account. |
+| `SimulationManager.AcquireAgain` | `id`, `by` | StudyCompletion | Complete becomes Running again (error cleared), audited under the account; returns what the study stored as Complete (M08-2). |
+| `SimulationManager.UndoAcquireAgain` | `id`, `completion` (StudyCompletion), `reconstructionId` (int?), `by` | void | A cancelled or failed Acquire Again (or one whose files could not be moved into place): Running or Complete goes back to Complete with the stored error, raw size, fingerprint, completion time, duration and default reconstruction exactly as they were; deletes the run's own reconstruction row when given. Audited (Running to Complete) only from Running. |
+| `SimulationManager.Raw` (private) | reader, column | object? | A column's stored value as it is (null for NULL). |
+| `StudyCompletion` (record) | `Error`, `RawBytes`, `FingerprintJson`, `CompletedAt`, `DurationSeconds` (stored values), `DefaultReconstructionId` (int?) | - | What a Complete study stores of its acquisition, written back unchanged by `UndoAcquireAgain`. |
 | `SimulationManager.UndoReconstruction` | `reconstructionId`, `by` | void | Deletes a non-default reconstruction row (job file move failed). |
 | `SimulationManager.UndoCompletion` | `id`, `reconstructionId`, `error`, `by` | void | Study must be Complete: deletes the reconstruction row and sets Failed with the error, resetting raw size, fingerprint, completion and duration. |
 | `SimulationManager.ReturnToDraft` | `id`, `by` | void | Running becomes Draft (cancelled acquisition), audited. |
@@ -2315,7 +2319,7 @@ Creates the simulation tables (additive, idempotent) before the sync schema step
 
 ### StudySettings.cs
 
-`Models/Simulation/StudySettings.cs` · 334 lines
+`Models/Simulation/StudySettings.cs` · 347 lines
 
 The set-up of one simulated study (technique, geometry, detector, kernel, reconstruction method and strength, physics, quality, phantom placement) with JSON persistence into `ParametersJson`, `PhysicsJson` and `PlacementJson` (camelCase, nulls omitted; FBP method is not stored). Also `StudyPhysics` and `ScanPreset`, the editable scan presets (seven Siemens-style protocol examples).
 
@@ -2323,6 +2327,9 @@ The set-up of one simulated study (technique, geometry, detector, kernel, recons
 |---|---|---|---|
 | `StudyPhysics` (record) | `Scatter`, `ScatterCorrection`, `BoneCorrection`, `Noise`, `AntiScatterGrid` | - | Physics toggles. |
 | `StudySettings` (record) | - | - | State properties: `Kv`, `MAs`, `RotationTimeS`, `Bowtie`, `Rows`, `RowWidthMm`, `SliceThicknessMm`, `SliceCount`, `SliceSpacingMm`, `SliceCentreZMm`, `FieldOfViewMm`, `Kernel`, `Method`, `IrStrength`, `ElectronicNoiseCounts`, `Physics`, `Quality`, `Placement`; consts `MaxModuleSpacingMm` 40, `DefaultSliceThicknessMm` 5, `DefaultFieldOfViewMm`, `DefaultKernel` "Br40f". |
+| `StudySettings.MaxSlices`, `TooManySlicesMessage` | - | consts | 64, the most slices one series may have (Set-up's Slices field, Reconstruct... and the request mapper), and its message ({0} the count). |
+| `StudySettings.SliceCountProblem` | `count` | string? | `TooManySlicesMessage` for a count over `MaxSlices`, else null. |
+| `StudySettings.SliceRangeMm` | - | double | First slice centre to last, mm (0 for one slice). |
 | `StudySettings.SliceCentresMm` | - | IReadOnlyList<double> | Slice centres: `SliceCount` (min 1) slices `SliceSpacingMm` apart around `SliceCentreZMm`. |
 | `StudySettings.Defaults` | `unit` (SimulatedUnitDefinition), `unitPhysics`, `phantom` | StudySettings | New-study set-up from a CT unit (throws if not CT); with a phantom, one slice per module centre. |
 | `StudySettings.WithModuleSlices` | `phantom` | StudySettings | Sets count, spacing and centre from the module centres; unchanged if none or spacing is above 40 mm or not positive. |

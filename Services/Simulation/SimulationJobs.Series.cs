@@ -48,17 +48,18 @@ public static partial class SimulationJobs
     /// file count and size. Dose, Image Comments and the iterative block come from <paramref name="dose"/> and the result's fingerprint,
     /// the same for an acquisition's default reconstruction and for Reconstruct…. The study-level identifiers derive from the study's Uid, so
     /// all its series share them (series written by earlier versions keep their random ones); <paramref name="seriesNumber"/> is the
-    /// series' ordinal in the study. Returns the fingerprint JSON written into every file.
+    /// series' ordinal in the study; <paramref name="notice"/> (Reconstruct…'s physics-version notice) is added to the Image Comments.
+    /// Returns the fingerprint JSON written into every file.
     /// </summary>
     private static async Task<string> WriteSeriesAsync(Job job, CtAcquisitionResult result, SimulationReconstruction reconstruction, string folder,
-        SimulationDoseInfo? dose, int seriesNumber, CancellationToken token)
+        SimulationDoseInfo? dose, int seriesNumber, CancellationToken token, string? notice = null)
     {
         var fingerprint = result.Fingerprint.ToJson();
         var slices = result.Volume.SliceCount;
         var request = new SimulationDicomRequest(result.Volume, job.Request.Unit.Name, job.Request.Kv, job.Request.MAs, result.Volume.Kernel,
             PatientPosition(job.Request.Placement), job.StudyName, reconstruction.Name, fingerprint, folder)
         {
-            Dose = dose, ImageComments = ImageComments(result.Fingerprint), Reconstruction = ReconstructionInfo(result.Fingerprint.Iterative),
+            Dose = dose, ImageComments = WithNotice(ImageComments(result.Fingerprint), notice), Reconstruction = ReconstructionInfo(result.Fingerprint.Iterative),
             StudyKey = job.StudyUid, SeriesNumber = seriesNumber,
         };
         var written = await DicomSimulationWriter.WriteAsync(request,
@@ -68,4 +69,8 @@ public static partial class SimulationJobs
         reconstruction.SizeBytes = written.Files.Sum(f => new FileInfo(f).Length);
         return fingerprint;
     }
+
+    /// <summary>The Image Comments with <paramref name="notice"/> after them ("; "-joined); either alone when the other is empty.</summary>
+    private static string? WithNotice(string? comments, string? notice) =>
+        string.IsNullOrWhiteSpace(notice) ? comments : string.IsNullOrWhiteSpace(comments) ? notice : comments + "; " + notice;
 }

@@ -72,6 +72,8 @@ public class ClientWriteRefusalSimulationTests
         ["SimulationManager.CompleteAcquisition"] = () => SimulationManager.CompleteAcquisition(s.StudyId, 1, null, 1, NewReconstruction(s.StudyId), Client),
         ["SimulationManager.UndoCompletion"] = () => SimulationManager.UndoCompletion(s.StudyId, s.ReconstructionId, "x", Client),
         ["SimulationManager.ReturnToDraft"] = () => SimulationManager.ReturnToDraft(s.StudyId, Client),
+        ["SimulationManager.AcquireAgain"] = () => SimulationManager.AcquireAgain(s.StudyId, Client),
+        ["SimulationManager.UndoAcquireAgain"] = () => SimulationManager.UndoAcquireAgain(s.StudyId, new StudyCompletion(null, 1L, null, null, null, null), null, Client),
     };
 
     public static TheoryData<string> JobWriteNames()

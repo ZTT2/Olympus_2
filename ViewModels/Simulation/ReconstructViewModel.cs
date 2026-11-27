@@ -30,14 +30,19 @@ public sealed partial class ReconstructViewModel : ViewModelBase
 
     private readonly DialogManager? _dialog;
     private readonly ReconstructionSettings _original;
+    private readonly double _sliceRangeMm;
 
     /// <param name="kernelPicker">The kernel section (step 6.7 amended: the shared KernelPicker); null keeps <see cref="Kernel"/> as started.</param>
+    /// <param name="sliceRangeMm">The study's slice range, first centre to last (<see cref="StudySettings.SliceRangeMm"/>): the increment's slice count is checked over it.</param>
+    /// <param name="physicsNotice">What the study's physics version means for this run (<see cref="SimulationPhysicsVersion.Notice"/>); null for none.</param>
     public ReconstructViewModel(ReconstructionSettings start, ReconstructionSettings original, DialogManager? dialog = null,
-        KernelPickerViewModel? kernelPicker = null)
+        KernelPickerViewModel? kernelPicker = null, double sliceRangeMm = 0, string? physicsNotice = null)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(original);
         _dialog = dialog;
+        _sliceRangeMm = sliceRangeMm;
+        PhysicsNotice = physicsNotice;
         KernelPicker = kernelPicker;
         if (kernelPicker is not null) kernelPicker.KernelChanged += (_, _) => Kernel = kernelPicker.KernelName;
         _original = original;
@@ -57,7 +62,12 @@ public sealed partial class ReconstructViewModel : ViewModelBase
 
     public string DialogTitle => "Reconstruct";
 
-    public string Subtitle => "Makes a new reconstruction from the study's raw data. The reconstructions it has stay as they are.";
+    public string Subtitle => "Makes a new reconstruction of the study's acquisition. The reconstructions it has stay as they are.";
+
+    /// <summary>The study was acquired with another physics version (M08-1): told before Reconstruct starts; null when the versions agree.</summary>
+    public string? PhysicsNotice { get; }
+
+    public bool HasPhysicsNotice => !string.IsNullOrWhiteSpace(PhysicsNotice);
 
     /// <summary>The method and IR strength (the same picker as Set-up's Default reconstruction, with OS-SART added).</summary>
     public ReconstructionMethodViewModel MethodPicker { get; }
@@ -86,6 +96,9 @@ public sealed partial class ReconstructViewModel : ViewModelBase
 
     /// <summary>The name the new reconstruction gets ("FBP Bone · 1 mm").</summary>
     [ObservableProperty] private string _namePreview = string.Empty;
+
+    /// <summary>"Makes 12 slices of 512² (about 6 MB of images)." for valid settings; empty otherwise.</summary>
+    [ObservableProperty] private string _sliceCountText = string.Empty;
 
     /// <summary>Shown when the slices change: the projections are then computed again, as long as the acquisition took.</summary>
     [ObservableProperty] private bool _changesSlices;
@@ -135,6 +148,9 @@ public sealed partial class ReconstructViewModel : ViewModelBase
             problem = string.Create(CultureInfo.CurrentCulture, $"The slice thickness must be from {MinSliceMm} to {MaxSliceMm:0} mm.");
         else if (!TryDouble(SliceIncrement, MinSliceMm, MaxIncrementMm, out increment))
             problem = string.Create(CultureInfo.CurrentCulture, $"The increment must be from {MinSliceMm} to {MaxIncrementMm:0} mm.");
+        // M08-3: the slice cap of acquisition, over the study's range at this increment (the request mapper checks it again)
+        var slices = ReconstructionSettings.SliceCountOver(_sliceRangeMm, increment);
+        if (problem is null) problem = StudySettings.SliceCountProblem(slices);
         // step 8.7: an iterative method needs a Siemens-style kernel, ADMIRE-style whole 1.25 mm sub-slices (shown under the method too)
         MethodPicker.Check(Kernel, problem is null ? thickness : _original.SliceThicknessMm);
         problem ??= MethodPicker.Problem;
@@ -147,7 +163,16 @@ public sealed partial class ReconstructViewModel : ViewModelBase
         };
         ValidationMessage = problem;
         NamePreview = Current?.NameAgainst(_original) ?? string.Empty;
+        SliceCountText = Current is null ? string.Empty : SliceText(slices, Matrix);
         ChangesSlices = Current?.ChangesSlices(_original) ?? false;
+    }
+
+    /// <summary>The slice count and the series' size on disk (16-bit pixels), e.g. "Makes 12 slices of 512² (about 6 MB of images)."</summary>
+    private static string SliceText(int slices, int matrix)
+    {
+        var megabytes = (double)matrix * matrix * slices * sizeof(ushort) / (1024 * 1024);
+        return string.Create(CultureInfo.CurrentCulture,
+            $"Makes {slices} {(slices == 1 ? "slice" : "slices")} of {matrix}² (about {Math.Max(1, Math.Round(megabytes)):0} MB of images).");
     }
 
     private static bool TryInt(string text, int min, int max, out int value) =>

@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 
@@ -37,21 +39,62 @@ public static partial class SimulationManager
     /// <summary>
     /// Acquire Again of a Complete study whose raw data or reconstruction files are not on this computer: Complete becomes Running for
     /// <paramref name="by"/> with the same set-up and seed (a statistically equivalent result). Its reconstructions stay; the new one
-    /// becomes the default. Audited under that account's name.
+    /// becomes the default. Audited under that account's name. Returns what the study stored as Complete, so a cancelled or failed run
+    /// puts it back exactly (<see cref="UndoAcquireAgain"/>).
     /// </summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     /// <exception cref="InvalidOperationException">The study is gone or not Complete.</exception>
-    public static void AcquireAgain(int id, User? by)
+    public static StudyCompletion AcquireAgain(int id, User? by)
     {
         ClientAccess.EnsureCanEdit(by);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
         RequireState(tx, id, CannotAcquireAgainMessage, SimulatedStudyState.Complete);
+        var defaultId = Db.Query(tx, "SELECT ID FROM SimulationReconstructions WHERE StudyID = $id AND IsDefault = 1", r => r.Int(0), ("$id", id))
+            .FirstOrDefault();
+        var completion = Db.Query(tx, "SELECT Error, RawBytes, FingerprintJson, CompletedAt, DurationSeconds FROM SimulatedStudies WHERE ID = $id",
+            r => new StudyCompletion(Raw(r, 0), Raw(r, 1), Raw(r, 2), Raw(r, 3), Raw(r, 4), defaultId), ("$id", id)).First();
         Db.Execute(tx, "UPDATE SimulatedStudies SET State = $s, Error = NULL WHERE ID = $id", ("$s", nameof(SimulatedStudyState.Running)), ("$id", id));
         AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", nameof(SimulatedStudyState.Complete), nameof(SimulatedStudyState.Running),
             user: AuditTrail.NameOf(by));
         tx.Commit();
+        return completion;
     }
+
+    /// <summary>
+    /// An Acquire Again that stored nothing (cancelled, failed, or its files could not be moved into place): the study goes back to Complete
+    /// exactly as <paramref name="completion"/> recorded it (error, raw data size, fingerprint, completion time, duration and default
+    /// reconstruction); <paramref name="reconstructionId"/>, the run's own reconstruction when its row was already added, goes. From Running
+    /// this is audited under <paramref name="by"/>'s name, as the Acquire Again it undoes; after the rows committed it is not (the completion
+    /// was not audited either).
+    /// </summary>
+    /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
+    /// <exception cref="InvalidOperationException">The study is gone or neither Running nor Complete.</exception>
+    public static void UndoAcquireAgain(int id, StudyCompletion completion, int? reconstructionId, User? by)
+    {
+        ArgumentNullException.ThrowIfNull(completion);
+        ClientAccess.EnsureCanEdit(by);
+        using var c = Db.Open();
+        using var tx = c.BeginTransaction();
+        var state = RequireState(tx, id, NotRunningMessage, SimulatedStudyState.Running, SimulatedStudyState.Complete);
+        if (reconstructionId is { } added)
+            Db.Execute(tx, "DELETE FROM SimulationReconstructions WHERE ID = $r AND StudyID = $id", ("$r", added), ("$id", id));
+        Db.Execute(tx, """
+                       UPDATE SimulatedStudies SET State = $s, Error = $e, RawBytes = $raw, FingerprintJson = $fp, CompletedAt = $at, DurationSeconds = $d
+                       WHERE ID = $id
+                       """, ("$s", nameof(SimulatedStudyState.Complete)), ("$e", completion.Error), ("$raw", completion.RawBytes),
+            ("$fp", completion.FingerprintJson), ("$at", completion.CompletedAt), ("$d", completion.DurationSeconds), ("$id", id));
+        if (completion.DefaultReconstructionId is { } kept)
+            Db.Execute(tx, "UPDATE SimulationReconstructions SET IsDefault = CASE WHEN ID = $r THEN 1 ELSE 0 END WHERE StudyID = $id",
+                ("$r", kept), ("$id", id));
+        if (state == SimulatedStudyState.Running)
+            AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Changed, "State", nameof(SimulatedStudyState.Running), nameof(SimulatedStudyState.Complete),
+                user: AuditTrail.NameOf(by));
+        tx.Commit();
+    }
+
+    /// <summary>A column's stored value as it is (null for NULL), so writing it back keeps its text and type.</summary>
+    private static object? Raw(SqliteDataReader r, int column) => r.IsDBNull(column) ? null : r.GetValue(column);
 
     /// <summary>A reconstruction job's files could not be moved into place: its row goes (no delete rule: the job made it). Not audited.</summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
@@ -117,3 +160,10 @@ public static partial class SimulationManager
         return changed;
     }
 }
+
+/// <summary>
+/// What a Complete study stores of its acquisition, as read by <see cref="SimulationManager.AcquireAgain"/>: the columns' stored values
+/// (written back unchanged by <see cref="SimulationManager.UndoAcquireAgain"/>) and the id of its default reconstruction.
+/// </summary>
+public sealed record StudyCompletion(object? Error, object? RawBytes, object? FingerprintJson, object? CompletedAt, object? DurationSeconds,
+    int? DefaultReconstructionId);

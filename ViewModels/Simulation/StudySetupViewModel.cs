@@ -469,6 +469,6 @@ public sealed partial class StudySetupViewModel : ObservableObject
     // Ranges of the fields. Ours: wide enough for any CT technique a physicist sets up, narrow enough to catch a typing slip.
     public const double MinMAs = 1, MaxMAs = 2000, MinRotationS = 0.25, MaxRotationS = 2.0;
     public const double MinRowWidthMm = 0.25, MaxRowWidthMm = 10, MinSliceMm = 0.5, MaxSliceMm = 10, MaxSpacingMm = 40;
-    public const int MaxSlices = 64;
+    public const int MaxSlices = StudySettings.MaxSlices;
     public const double MaxZMm = 500, MinFovMm = 50, MaxElectronicNoise = 50, MaxOffsetMm = 200, MaxRotationDeg = 180;
 }

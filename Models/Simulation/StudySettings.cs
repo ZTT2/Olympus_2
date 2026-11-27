@@ -72,6 +72,19 @@ public sealed record StudySettings
 
     public required PhantomPlacement Placement { get; init; }
 
+    /// <summary>The most slices one series may have: what Set-up's Slices field allows, and what Reconstruct… and the request mapper check (M08-3).</summary>
+    public const int MaxSlices = 64;
+
+    /// <summary>Why a series can't have that many slices ({0} the number the settings make).</summary>
+    public const string TooManySlicesMessage = "At most 64 slices; these settings make {0}.";
+
+    /// <summary><see cref="TooManySlicesMessage"/> for <paramref name="count"/> slices over <see cref="MaxSlices"/>; null within the cap.</summary>
+    public static string? SliceCountProblem(int count) =>
+        count > MaxSlices ? string.Format(System.Globalization.CultureInfo.CurrentCulture, TooManySlicesMessage, count) : null;
+
+    /// <summary>The distance from the first slice centre to the last, mm (0 for one slice).</summary>
+    public double SliceRangeMm() => (Math.Max(1, SliceCount) - 1) * SliceSpacingMm;
+
     /// <summary>The slice centres, mm: <see cref="SliceCount"/> slices <see cref="SliceSpacingMm"/> apart around <see cref="SliceCentreZMm"/>.</summary>
     public IReadOnlyList<double> SliceCentresMm() =>
         Enumerable.Range(0, Math.Max(1, SliceCount)).Select(i => SliceCentreZMm + (i - (Math.Max(1, SliceCount) - 1) / 2.0) * SliceSpacingMm).ToList();

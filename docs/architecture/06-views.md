@@ -3615,7 +3615,7 @@ Code-behind declaring the three styled properties.
 | [NewStudyView.axaml.cs](#newstudyviewaxamlcs) | 12 |
 | [PhantomsTabView.axaml](#phantomstabviewaxaml) | 169 |
 | [PhantomsTabView.axaml.cs](#phantomstabviewaxamlcs) | 12 |
-| [ReconstructView.axaml](#reconstructviewaxaml) | 67 |
+| [ReconstructView.axaml](#reconstructviewaxaml) | 71 |
 | [ReconstructView.axaml.cs](#reconstructviewaxamlcs) | 9 |
 | [SimulatedUnitsTabView.axaml](#simulatedunitstabviewaxaml) | 152 |
 | [SimulatedUnitsTabView.axaml.cs](#simulatedunitstabviewaxamlcs) | 12 |
@@ -3770,12 +3770,13 @@ The Simulation page's Phantoms tab (data context `PhantomsTabViewModel`). A load
 
 ### ReconstructView.axaml
 
-`Views/Simulation/ReconstructView.axaml` · 67 lines
+`Views/Simulation/ReconstructView.axaml` · 71 lines
 
-The Reconstruct... dialog (data context `ReconstructViewModel`) that makes a new immutable reconstruction as a simulation job. A card of `DialogWidthLg` with the shared `MethodPicker`; a kernel section (shared `KernelPicker` or plain kernel text) shown for FBP; for OS-SART: iterations, subsets, a total-variation checkbox and TV weight; then Matrix combo, field of view, slice thickness and increment text boxes, a callout when a slice change forces the projections to be recomputed, and the name preview. Footer: Cancel and Reconstruct; Enter and Escape are wired through `DialogKeys`.
+The Reconstruct... dialog (data context `ReconstructViewModel`) that makes a new immutable reconstruction as a simulation job. A card of `DialogWidthLg` with a warning callout when the study was acquired with another physics version, then the shared `MethodPicker`; a kernel section (shared `KernelPicker` or plain kernel text) shown for FBP; for OS-SART: iterations, subsets, a total-variation checkbox and TV weight; then Matrix combo, field of view, slice thickness and increment text boxes, a callout when a slice change forces the projections to be recomputed, the slice-count hint and the name preview. Footer: Cancel and Reconstruct; Enter and Escape are wired through `DialogKeys`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
+| `PhysicsNotice` (Callout Warning) | `PhysicsNotice`, `HasPhysicsNotice` | Says before starting that the series will come from a new acquisition (M08-1) |
 | `MethodPicker` | `MethodPicker` | Method and IR strength |
 | `KernelSection`, `KernelPicker` | `IsFbp`, `HasKernelPicker`, `KernelPicker`, `Kernel` | Kernel choice for FBP |
 | `IterationsBox`, `SubsetsBox` | `Iterations`, `Subsets` (visible when `IsOsSart`) | OS-SART parameters |
@@ -3783,6 +3784,7 @@ The Reconstruct... dialog (data context `ReconstructViewModel`) that makes a new
 | `MatrixBox` | `Matrices`, `Matrix` | Image matrix |
 | `FieldOfViewBox`, `SliceThicknessBox`, `SliceIncrementBox` | `FieldOfView`, `SliceThickness`, `SliceIncrement` | Geometry of the new reconstruction |
 | Callout | `ChangesSlices` | Warns that new slices recompute projections |
+| `SliceCountHint` | `SliceCountText` | Slices and series size the settings make |
 | Name hint | `NamePreview` | Name the reconstruction will get |
 | `DialogFooter` | `ValidationMessage`, `ReconstructCommand`, `CancelCommand` | Actions |
 

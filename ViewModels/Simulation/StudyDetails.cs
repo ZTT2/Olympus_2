@@ -80,7 +80,11 @@ public static class StudyDetails
                 }
             }
             rows.Add(new("Library version", Str(root, "libraryVersion") ?? "?"));
-            rows.Add(new("Physics data version", PhysicsDataVersion.PhysicsVersion + " (this copy of Olympus)"));
+            // M08-1: the version the study recorded, beside this copy's when they differ
+            var recorded = Str(root, "physicsVersion");
+            rows.Add(new("Physics data version", recorded is null ? $"Not recorded (this copy of Olympus: {PhysicsDataVersion.PhysicsVersion})"
+                : recorded == PhysicsDataVersion.PhysicsVersion ? recorded + " (as this copy of Olympus)"
+                : $"{recorded} (this copy of Olympus: {PhysicsDataVersion.PhysicsVersion})"));
             rows.Add(new("Platform", $"{Str(root, "os")} · {Str(root, "architecture")} · {Str(root, "runtime")}"));
             return rows;
         }

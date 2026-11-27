@@ -216,7 +216,8 @@ public sealed partial class StudyScreenViewModel
     {
         if (_stored is not { } stored || SafeSettings(stored) is not { } settings || OriginalReconstruction(stored, settings) is not { } original) return;
         var start = ShownReconstruction?.Settings ?? original;
-        var dialog = new ReconstructViewModel(start, original, _dialog, ReconstructKernelPicker(stored, settings, start.Kernel));
+        var dialog = new ReconstructViewModel(start, original, _dialog, ReconstructKernelPicker(stored, settings, start.Kernel), settings.SliceRangeMm(),
+            SimulationPhysicsVersion.Notice(stored.FingerprintJson));
         if (_dialog is null)
         {
             if (AnswerReconstructDialog?.Invoke(dialog) is { } answer) QueueReconstruction(answer);

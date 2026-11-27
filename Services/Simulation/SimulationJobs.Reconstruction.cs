@@ -14,7 +14,14 @@ using Olympus_2.Services.Dicom;
 namespace Olympus_2.Services.Simulation;
 
 /// <summary>What a reconstruction job makes: the new reconstruction's name and how it is reconstructed.</summary>
-public sealed record ReconstructionJobSpec(string Name, ReconstructionSettings Settings);
+public sealed record ReconstructionJobSpec(string Name, ReconstructionSettings Settings)
+{
+    /// <summary>
+    /// The physics-version notice (<see cref="SimulationPhysicsVersion.Notice"/>) written into the series' Image Comments; set by
+    /// <see cref="SimulationJobs.EnqueueReconstruction"/> from the study's fingerprint.
+    /// </summary>
+    public string? PhysicsNotice { get; init; }
+}
 
 /// <summary>
 /// One reconstruction job (step 6.7, Reconstruct…): a new, immutable reconstruction of a Complete study. It runs the pipeline with the
@@ -52,12 +59,12 @@ public static partial class SimulationJobs
         var by = GlobalConfig.currentUser;
         ClientAccess.EnsureCanEdit(by);
         var store = SimulationStore.Default;
-        if (SimulationManager.Get(study.Id) is not { State: SimulatedStudyState.Complete }) throw new InvalidOperationException(NotCompleteMessage);
+        if (SimulationManager.Get(study.Id) is not { State: SimulatedStudyState.Complete } current) throw new InvalidOperationException(NotCompleteMessage);
         if (store.RawDataNotOnThisComputer(study.Uid)) throw new InvalidOperationException(NoRawDataMessage);
         store.EnsureFreeSpace(EstimatedBytes(request));
         var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Reconstruction, study, request, by, store, _acquisitionRunner(store), open)
         {
-            Reconstruction = spec,
+            Reconstruction = spec with { PhysicsNotice = SimulationPhysicsVersion.Notice(current.FingerprintJson) },
         };
         lock (Gate)
         {
@@ -90,7 +97,7 @@ public static partial class SimulationJobs
             var reconstruction = new SimulationReconstruction { Uid = SyncUid.New(), StudyId = job.StudyId, Name = spec.Name, IsDefault = false };
             var folder = store.StagingReconstructionFolder(job.StudyUid, reconstruction.Uid);
             var fingerprint = await WriteSeriesAsync(job, result, reconstruction, folder, dose,
-                SimulationManager.Reconstructions(job.StudyId).Count + 1, token).ConfigureAwait(false);
+                SimulationManager.Reconstructions(job.StudyId).Count + 1, token, spec.PhysicsNotice).ConfigureAwait(false);
             reconstruction.ParametersJson = spec.Settings.ParametersJson(fingerprint, clock.Elapsed.TotalSeconds);
 
             // The last point at which Cancel stores nothing: after this the row commits and the files move into place.

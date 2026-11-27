@@ -114,9 +114,10 @@ public static partial class SimulationJobs
         var store = SimulationStore.Default;
         store.EnsureFreeSpace(EstimatedBytes(request));
         var runner = _acquisitionRunner(store);
+        StudyCompletion? before = null;
         try
         {
-            if (again) SimulationManager.AcquireAgain(study.Id, by);
+            if (again) before = SimulationManager.AcquireAgain(study.Id, by);
             else SimulationManager.Acquire(study.Id, by);
         }
         catch
@@ -125,7 +126,7 @@ public static partial class SimulationJobs
             throw;
         }
 
-        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open);
+        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open) { Before = before };
         lock (Gate)
         {
             Active.Add(job);
@@ -281,10 +282,13 @@ public static partial class SimulationJobs
         return true;
     }
 
-    /// <summary>A job cancelled before it ran: a queued acquisition's study goes back to Draft, a preview delivers nothing.</summary>
+    /// <summary>
+    /// A job cancelled before it ran: a queued acquisition's study goes back to Draft (an Acquire Again's to Complete, as it was), a preview
+    /// delivers nothing.
+    /// </summary>
     private static void EndWaiting(Job job)
     {
-        if (job.Kind == SimulationJobKind.Acquisition) ReturnToDraft(job);
+        if (job.Kind == SimulationJobKind.Acquisition) EndStoringNothing(job);
         job.ReleaseRunner();
         job.PreviewResult.TrySetResult(null);
         job.WorkResult.TrySetResult(null);
@@ -538,6 +542,9 @@ public static partial class SimulationJobs
         public long? LastReportMs { get; set; }
         public bool CancelRequested { get; set; }
         public bool PauseRequested { get; set; }
+
+        /// <summary>An Acquire Again's study as it was Complete (null for the other kinds and a first acquisition): what a cancel or failure puts back.</summary>
+        public StudyCompletion? Before { get; init; }
 
         /// <summary>What a reconstruction job makes (null for the other kinds).</summary>
         public ReconstructionJobSpec? Reconstruction { get; init; }

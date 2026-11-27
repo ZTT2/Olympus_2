@@ -5099,6 +5099,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [PipelineToDicomTests.cs](#pipelinetodicomtestscs) | 132 |
 | [PipelineWorkspaceTests.cs](#pipelineworkspacetestscs) | 318 |
 | [ReadoutStepperTests.cs](#readoutsteppertestscs) | 204 |
+| [ReconstructChecksTests.cs](#reconstructcheckstestscs) | 126 |
 | [ReconstructionsTests.cs](#reconstructionstestscs) | 278 |
 | [SentenceEditorTests.cs](#sentenceeditortestscs) | 202 |
 | [SiemensStyleDicomTests.cs](#siemensstyledicomtestscs) | 103 |
@@ -5108,6 +5109,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [SimulationDefinitionManagerTests.cs](#simulationdefinitionmanagertestscs) | 129 |
 | [SimulationDicomFixture.cs](#simulationdicomfixturecs) | 96 |
 | [SimulationDoseTests.cs](#simulationdosetestscs) | 178 |
+| [SimulationJobsAcquireAgainTests.cs](#simulationjobsacquireagaintestscs) | 209 |
 | [SimulationJobsEndToEndTests.cs](#simulationjobsendtoendtestscs) | 101 |
 | [SimulationJobsFakes.cs](#simulationjobsfakescs) | 97 |
 | [SimulationJobsIndicatorTests.cs](#simulationjobsindicatortestscs) | 220 |
@@ -5553,6 +5555,23 @@ Headless Avalonia tests for the `ReadoutStepper` control (kV example, range 70-1
 | `Enter_opens_the_readout_flyout_and_the_readout_becomes_a_button` | Stepper with flyout | Button visible, plain readout hidden, flyout opens |
 | `Bound_to_a_set_up_field_it_writes_the_fields_own_text_with_no_copy` | Bound field | Value 120, step writes "130", text "80.5" gives 80.5, empty gives NaN and no-value text |
 
+### ReconstructChecksTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/ReconstructChecksTests.cs` · 126 lines
+
+Reconstruct... checks before it starts (WP-11c): the acquisition's 64-slice cap in the dialog and the request mapper (M08-3), and the study's physics version against this copy's (M08-1).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Fbp` (helper) | increment | FBP Standard settings, 512², 250 mm, 5 mm |
+| `The_request_mapper_refuses_a_reconstruction_with_more_slices_than_an_acquisition_may_have` | 64 slices 40 mm apart, increment 0.5 mm | Throws with "At most 64 slices" and 5041; the original increment keeps 64 slices |
+| `An_acquisition_request_over_the_slice_cap_is_refused_with_the_same_message` | 65 slices | `Request` throws `StudySettings.SliceCountProblem(65)`; Set-up's `MaxSlices` is the same constant |
+| `The_Reconstruct_dialog_refuses_more_slices_than_the_cap_and_says_how_many_it_makes` | Dialog over a 2520 mm range | 40 mm: "64 slices" and enabled; 0.5 mm: the cap message, Reconstruct disabled |
+| `The_study_s_physics_version_is_compared_with_this_copy_of_Olympus` (theory) | No fingerprint, current, older, unrecorded | null, null, `EarlierMessage`, `UnrecordedMessage` |
+| `A_new_fingerprint_records_the_physics_version` | A fake run's fingerprint | `Recorded` is `PhysicsDataVersion.PhysicsVersion` |
+| `The_Reconstruct_dialog_tells_before_it_starts_when_the_physics_version_changed` | Dialog with and without a notice | `HasPhysicsNotice` follows; Reconstruct stays enabled |
+| `A_reconstruction_of_a_study_acquired_with_an_earlier_physics_version_says_so_in_its_series_comment` | Complete study with an older fingerprint, reconstruction job | The new series' Image Comments is `EarlierMessage` |
+
 ### ReconstructionsTests.cs
 
 `Tests/Olympus_2.Tests/Simulation/ReconstructionsTests.cs` · 278 lines
@@ -5708,6 +5727,22 @@ Covers dose-table caching (`SimulationDoseTables`), DICOM dose fields from the C
 | `One_dose_table_job_per_unit_kV_and_bowtie_feeds_the_instant_CTDIvol_and_the_DICOM_dose_and_is_not_run_again` | Ensure at 110 and 120 kV | Two runs total, instant CTDIvol 11.0 mGy body 32, DICOM dose equals it, no second runs, no legacy folder, cache cleared afterwards |
 | `A_new_rotation_time_or_grid_keeps_the_dose_entry_and_a_new_collimation_makes_another` | Unit variants | Entry key same for rotation time/grid change, different for rows and bowtie; grid kVs [100,120] and [120] |
 | `A_waiting_dose_job_is_dropped_and_a_running_one_goes_on` | Two Ensure calls with a gated maker | Waiting job returns false and made nothing; running returns true; made [100] then [100,140] |
+
+### SimulationJobsAcquireAgainTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SimulationJobsAcquireAgainTests.cs` · 209 lines
+
+An Acquire Again that stores nothing (M08-2) leaves its Complete study exactly as it was: a picture of the row (state, error, raw size, fingerprint, timestamps, notes), the reconstruction rows and the study's files (size, time and SHA-256) is taken before and compared after.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Picture`, `CompleteStudy`, `AssertUnchanged`, `Idle` (helpers) | A study acquired through `GatedRunner`, with notes | Before/after comparison; no staging left |
+| `A_cancel_while_Acquire_Again_waits_in_the_queue_leaves_the_study_as_it_was` | Another acquisition runs; Acquire Again queued, then cancelled | Unchanged; audited Running to Complete |
+| `A_cancel_while_a_stage_of_Acquire_Again_runs_leaves_the_study_as_it_was` | Cancel while the runner runs | Unchanged |
+| `A_failed_Acquire_Again_leaves_the_study_as_it_was_and_says_why` | The runner throws | Unchanged; the Failed notice names the error |
+| `Files_that_cannot_be_moved_into_place_after_Acquire_Again_put_the_rows_back_as_they_were` | `AcquireAgain`, `CompleteAcquisition` with a new default, `UndoAcquireAgain` | Unchanged |
+| `Raw_data_that_cannot_be_moved_into_place_after_Acquire_Again_leaves_the_earlier_files_byte_for_byte` | `BeforeMoveForTests` refuses the staged raw data's move | Unchanged byte for byte; no aside folder left |
+| `When_the_earlier_raw_data_cannot_be_put_back_both_folders_stay_and_the_message_says_where` | A store in a temp folder; both moves into the raw folder refused | `SimulationStorageException` naming the aside folder, which holds the earlier bytes |
 
 ### SimulationJobsEndToEndTests.cs
 

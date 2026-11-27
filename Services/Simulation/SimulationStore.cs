@@ -105,7 +105,10 @@ public sealed class SimulationStore
     /// study's cache folder, and each staged reconstruction becomes its folder under Assets (never over an existing one,
     /// because a reconstruction never changes). The staging folder is then deleted. Returns the reconstruction Uids moved.
     /// </summary>
-    /// <exception cref="SimulationStorageException">A reconstruction folder already exists.</exception>
+    /// <exception cref="SimulationStorageException">
+    /// A reconstruction folder already exists, or the new raw data could not be moved in and the earlier raw data could not be put back
+    /// (the message names the folder that keeps it).
+    /// </exception>
     public IReadOnlyList<string> PublishStaged(string studyUid)
     {
         var staging = Path.Combine(StagingRoot, CheckUid(studyUid));
@@ -129,10 +132,8 @@ public sealed class SimulationStore
         var stagedRaw = Path.Combine(staging, RawFolderName);
         if (Directory.Exists(stagedRaw))
         {
-            var target = RawDataFolder(studyUid);
-            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
             Directory.CreateDirectory(CacheRoot);
-            MoveDirectory(stagedRaw, target);
+            ReplaceFolder(stagedRaw, RawDataFolder(studyUid), "raw data");
         }
 
         TryDelete(staging, "staging folder");
@@ -295,8 +296,52 @@ public sealed class SimulationStore
     }
 
     /// <summary>Moves a folder; across disks (a data folder on another drive) it copies and then deletes.</summary>
+    /// <summary>
+    /// Replaces <paramref name="target"/> with <paramref name="source"/> without ever losing the earlier folder: it is renamed aside
+    /// ("&lt;name&gt;.previous-&lt;UTC time&gt;"), the new one is moved in, and the aside folder is deleted only then. When the move fails
+    /// the earlier folder is moved back and the error is rethrown; when that fails too, both folders stay, it is logged, and a
+    /// <see cref="SimulationStorageException"/> says where the earlier data is (it is never deleted).
+    /// </summary>
+    private static void ReplaceFolder(string source, string target, string what)
+    {
+        string? aside = null;
+        if (Directory.Exists(target))
+        {
+            aside = target + ".previous-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
+            MoveDirectory(target, aside);
+        }
+
+        try
+        {
+            MoveDirectory(source, target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException && aside is not null)
+        {
+            try
+            {
+                // a partial copy (another drive) is the new data, still whole in the source
+                if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+                MoveDirectory(aside!, target);
+            }
+            catch (Exception back) when (back is IOException or UnauthorizedAccessException)
+            {
+                LogService.Error($"The earlier {what} could not be put back; it is kept in {aside}", back);
+                throw new SimulationStorageException(
+                    $"The new {what} could not be moved into place ({e.Message}), and the earlier {what} could not be put back. It is kept in {aside}.");
+            }
+
+            throw;
+        }
+
+        if (aside is not null) TryDelete(aside, "earlier " + what);
+    }
+
+    /// <summary>Tests: called before every folder move with the source and target; throwing stands for a move the disk refuses.</summary>
+    internal static Action<string, string>? BeforeMoveForTests { get; set; }
+
     private static void MoveDirectory(string source, string target)
     {
+        BeforeMoveForTests?.Invoke(source, target);
         try
         {
             Directory.Move(source, target);
