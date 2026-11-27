@@ -192,12 +192,13 @@ public sealed partial class StudyScreenViewModel
 
     private void DeleteNow()
     {
-        // Nothing waiting to be saved may write to a study that is gone.
+        var id = StudyId;
+        if (!Try("Delete", () => SimulationManager.Delete(id), "Study deleted", "Could not delete the study.")) return;   // refused: typed text stays waiting to be saved
+        // The study is gone: nothing waiting to be saved may write to it.
         _notesAutosave?.Cancel();
         _setupAutosave?.Cancel();
         _setupTimer?.Stop();
-        var id = StudyId;
-        if (Try("Delete", () => SimulationManager.Delete(id), "Study deleted", "Could not delete the study.")) Back();
+        Back();
     }
 
     // ------------------------------------------------------------------ export and open (6.10a)

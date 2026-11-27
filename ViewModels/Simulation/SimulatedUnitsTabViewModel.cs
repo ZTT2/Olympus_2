@@ -1,14 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Phantoms;
 using Olympus_2.Models.Simulation;
-using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels.Simulation;
@@ -80,31 +77,8 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
 
     private static string Heading(string group, int count) => string.Create(CultureInfo.CurrentCulture, $"{group} ({count})");
 
-    private static SimulatedUnitDefinition? Readable(SimulatedUnit saved)
-    {
-        try
-        {
-            return SimulatedUnitJson.Read(saved.ParametersJson);
-        }
-        catch (InvalidDataException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-        catch (JsonException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-        catch (SchemaVersionException e)
-        {
-            return NotListed(saved.Name, e);
-        }
-    }
-
-    private static SimulatedUnitDefinition? NotListed(string name, Exception e)
-    {
-        LogService.Warn($"The saved simulated unit '{name}' is not a whole simulated unit definition and is not listed", e);
-        return null;
-    }
+    private static SimulatedUnitDefinition? Readable(SimulatedUnit saved) =>
+        SavedDefinitions.TryRead(saved.ParametersJson, SimulatedUnitJson.Read, "simulated unit", saved.Name, out _);
 
     private void ApplyUnits(List<SimulatedUnitRow> rows)
     {

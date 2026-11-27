@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -83,8 +81,9 @@ public sealed partial class NewStudyViewModel : ViewModelBase
     public NewStudyViewModel(DialogManager? dialog)
     {
         _dialog = dialog;
-        Phantoms = ReadPhantoms();
-        Units = ReadUnits();
+        Phantoms = ReadPhantoms(out var newerPhantoms);
+        Units = ReadUnits(out var newerUnits);
+        NewerVersionNote = SavedDefinitions.NewerNote(newerPhantoms, newerUnits);
         Modalities = Units.Select(u => u.Modality).Distinct(StringComparer.Ordinal)
             .Select(m => new ModalityOption(m, selected => SelectedModality = selected)).ToList();
         _selectedModality = Modalities.FirstOrDefault()?.Name;
@@ -102,6 +101,11 @@ public sealed partial class NewStudyViewModel : ViewModelBase
 
     /// <summary>Built-in phantoms first (by key), then your own (by name).</summary>
     public IReadOnlyList<PhantomChoice> Phantoms { get; }
+
+    /// <summary>Says how many saved phantoms and units a newer Olympus wrote and are left out; null when none were.</summary>
+    public string? NewerVersionNote { get; }
+
+    public bool HasNewerVersionNote => NewerVersionNote is not null;
 
     /// <summary>Every simulated unit, built-ins first.</summary>
     public IReadOnlyList<UnitChoice> Units { get; }
@@ -202,28 +206,38 @@ public sealed partial class NewStudyViewModel : ViewModelBase
 
     private IReadOnlyList<UnitChoice> UnitsOf(string? modality) => Units.Where(u => u.Modality == modality).ToList();
 
-    private static List<PhantomChoice> ReadPhantoms()
+    private static List<PhantomChoice> ReadPhantoms(out int newer)
     {
         var registry = BuiltInDefinitions.Phantoms;
-        var builtIn = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal)
+        var choices = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal)
             .Select(registry.Latest)
-            .Select(p => new PhantomChoice(p.Name, PhantomJson.Write(p), p.KeyAtVersion, null));
-        var saved = PhantomManager.All().Where(p => Readable(p.DefinitionJson, PhantomJson.Read))
-            .Select(p => new PhantomChoice(p.Name, p.DefinitionJson, null, p.Id));
-        return builtIn.Concat(saved).ToList();
+            .Select(p => new PhantomChoice(p.Name, PhantomJson.Write(p), p.KeyAtVersion, null)).ToList();
+        newer = 0;
+        foreach (var saved in PhantomManager.All())
+        {
+            if (SavedDefinitions.TryRead(saved.DefinitionJson, PhantomJson.Read, "phantom", saved.Name, out var isNewer) is not null)
+                choices.Add(new PhantomChoice(saved.Name, saved.DefinitionJson, null, saved.Id));
+            else if (isNewer) newer++;
+        }
+        return choices;
     }
 
-    private static List<UnitChoice> ReadUnits()
+    private static List<UnitChoice> ReadUnits(out int newer)
     {
         var registry = BuiltInDefinitions.Units;
-        var builtIn = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal)
+        var choices = registry.KeysAtVersion.Select(k => k.Split('@')[0]).Distinct(StringComparer.Ordinal)
             .Select(registry.Latest)
-            .Select(u => new UnitChoice(u.Name, ModalityName(u.Modality), SimulatedUnitJson.Write(u), u.KeyAtVersion, null));
+            .Select(u => new UnitChoice(u.Name, ModalityName(u.Modality), SimulatedUnitJson.Write(u), u.KeyAtVersion, null)).ToList();
+        newer = 0;
         // A saved simulated unit is offered when its parameters are a whole simulated unit definition (the Edit Simulated
         // Unit dialog, step 6.9, saves them so); that definition is the study's snapshot.
-        var saved = SimulatedUnitManager.All().Where(u => Readable(u.ParametersJson, SimulatedUnitJson.Read))
-            .Select(u => new UnitChoice(u.Name, ModalityName(SimulatedUnitJson.Read(u.ParametersJson).Modality), u.ParametersJson, null, u.Id));
-        return builtIn.Concat(saved).ToList();
+        foreach (var saved in SimulatedUnitManager.All())
+        {
+            if (SavedDefinitions.TryRead(saved.ParametersJson, SimulatedUnitJson.Read, "simulated unit", saved.Name, out var isNewer) is { } definition)
+                choices.Add(new UnitChoice(saved.Name, ModalityName(definition.Modality), saved.ParametersJson, null, saved.Id));
+            else if (isNewer) newer++;
+        }
+        return choices;
     }
 
     /// <summary>The modality as the dialog names it.</summary>
@@ -232,24 +246,6 @@ public sealed partial class NewStudyViewModel : ViewModelBase
         SimulatedUnitModality.Ct => "CT",
         _ => modality.ToString(),
     };
-
-    /// <summary>True when <paramref name="read"/> accepts the JSON (a saved definition that this version can't read is not offered).</summary>
-    private static bool Readable<T>(string json, Func<string, T> read)
-    {
-        try
-        {
-            read(json);
-            return true;
-        }
-        catch (InvalidDataException)
-        {
-            return false;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
 
     private async Task DrawThumbnailsAsync()
     {
