@@ -1,4 +1,4 @@
-# Status: plan to address the code review of 20 November 2026
+﻿# Status: plan to address the code review of 20 November 2026
 
 The running record for [plan.md](plan.md). Written **only by the lead, after a merge** (plan rule 7); branches never edit it, except the WP-00 branch that creates it.
 
@@ -34,7 +34,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-09b | One rule for a free test id | - | not started | - |
 | WP-09c | Open Suite and Edit Draft reach the draft; notes boxes keep what is typed | - | merged `1f8f650` | - |
 | WP-09d | Editing a test id keeps its own input page and nobody else's | - | merged `3314a06` | - |
-| WP-09e | Column formula editor validates with the real context | - | not started | - |
+| WP-09e | Column formula editor validates with the real context | - | merged `2ad3b5a` | - |
 | WP-09f | Test Suites commands report their failures | - | not started | - |
 | WP-09g | One owner for the suite and template file pickers | - | not started | - |
 | WP-10a | Shell: deferred navigation keeps its wiring; pages are released | - | not started | - |
@@ -160,8 +160,8 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A21-03 | P2 | WP-04 | closed: refuted as an access bug; hardening in WP-04 |
 | A22-01 | P2 | WP-09f | open |
 | A22-08 | P2 | WP-22a | open |
-| A22-10 | P2 | WP-09e | open |
-| A22-11 | P2 | WP-09e | open |
+| A22-10 | P2 | WP-09e | fixed |
+| A22-11 | P2 | WP-09e | fixed |
 | A22-15 | P2 | WP-09f | open |
 | A22-17 | P2 | WP-22b | open |
 | A22-18 | P2 | WP-09f | open |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-09e merged 27 November 2026 as `2ad3b5a`, version 2.12.8. Full check: 0 warnings, 8,066 passed, 1 failed (UiStyleServiceTests, the known Dashboard clock-text flake; 51/51 alone). In a make/model layer the page editor still checks formulas against the base suite's scope (Later).
 - WP-09d merged 27 November 2026 as `3314a06`, version 2.12.7. An id another test has or had is refused with a message under the id box. Full check: 0 warnings, 8,060 passed, 0 failed.
 - WP-09c merged 27 November 2026 as `1f8f650`, version 2.12.6. Full check: 0 warnings, 8,054 passed, 0 failed.
 - WP-23 merged 27 November 2026 as `160bcf8`, version 2.12.5. QC rules in one pure function (`QcStanding.Evaluate`); site read is 3 queries; unit selection reads fresh. Studies' cost was the row detail line parsing the phantom snapshot twice per study. Full check: 0 warnings, 8,048 passed, 0 failed.
