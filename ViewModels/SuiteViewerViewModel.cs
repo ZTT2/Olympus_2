@@ -62,8 +62,10 @@ public sealed class SuiteViewerTest
     /// <param name="make">The make that selects the manufacturer notes shown, or null.</param>
     /// <param name="model">The model that selects the manufacturer notes shown, or null.</param>
     /// <param name="store">Where the step images are read from when they are opened full size; null for the walkthrough step image folder.</param>
+    /// <param name="suite">The resolved suite; when given without <paramref name="pageSet"/>, its pages are built for this test alone.</param>
+    /// <param name="pageSet">The pages already built for the dialog, shared by all its tests; null to build them from <paramref name="suite"/>.</param>
     public SuiteViewerTest(int number, ResolvedTest resolved, IReadOnlyList<SuiteConstant> constants, string? make, string? model,
-        Func<ContentImageStore>? store = null, ResolvedSuite? suite = null)
+        Func<ContentImageStore>? store = null, ResolvedSuite? suite = null, SuiteViewerPageSet? pageSet = null)
     {
         var test = resolved.Test;
         Test = test;
@@ -80,15 +82,7 @@ public sealed class SuiteViewerTest
         };
         Reference = test.Reference ?? string.Empty;
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
-        if (suite is not null)
-        {
-            var readers = PageReadAnalysis.Analyze(suite.Pages, suite.TestList);
-            var pages = suite.Pages.Select(p => new InputPageViewModel(p, PageDemoData.Fill(p), true)).ToList();
-            var slots = pages.ToDictionary(p => p.Definition.Id, p => PageSlots.From(p.Definition, p.Entries()));
-            PageEvaluator.Evaluate(slots, suite.TestList, suite.Constants);
-            foreach (var page in pages) page.Show(slots[page.Definition.Id]);
-            Pages = pages.Where(p => p.Definition.Test == test.Id || p.IsShared && readers.Readers[p.Definition.Id].Contains(test.Id)).ToList();
-        }
+        if (pageSet is not null || suite is not null) Pages = (pageSet ?? new SuiteViewerPageSet(suite!)).PagesFor(test.Id);
         Formula = test.Formula ?? string.Empty;
         FormulaSymbols = new ViewerSymbols(test.Inputs.ToList(), constants.ToList());
         ResultUnit = test.ResultUnit ?? string.Empty;
@@ -112,6 +106,8 @@ public sealed class SuiteViewerTest
 
     /// <summary>The suite test.</summary>
     public SuiteTest Test { get; }
+
+    /// <summary>The read-only demo pages this test shows; a shared page is the same view model under every test that reads it.</summary>
     public IReadOnlyList<InputPageViewModel> Pages { get; } = Array.Empty<InputPageViewModel>();
 
     /// <summary>The test's number in the resolved suite, as text.</summary>
@@ -349,9 +345,10 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
         {
             // Tests sit under their section; they are numbered in the order shown, so a layer that adds a test to an earlier section still reads 1, 2, 3.
             var number = 0;
+            var pageSet = new SuiteViewerPageSet(resolved);
             foreach (var group in resolved.Tests.GroupBy(t => t.Test.Section,StringComparer.OrdinalIgnoreCase))
                 sections.Add(new SuiteViewerSection(group.Key,
-                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore, resolved)).ToList()));
+                    group.Select(t => new SuiteViewerTest(++number, t, resolved.Constants, resolved.Make, resolved.Model, () => _stepImageStore, pageSet: pageSet)).ToList()));
         }
 
         Sections = sections;

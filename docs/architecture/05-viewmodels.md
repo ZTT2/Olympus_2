@@ -130,7 +130,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
 | [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
-| [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 567 |
+| [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 564 |
 | [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 544 |
 | [TestEntryViewModel.cs](#testentryviewmodelcs) | 266 |
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
@@ -2465,20 +2465,21 @@ Symbols of a resolved suite test for the typeset formula. Moved out of `TestSess
 
 ### SuiteViewerViewModel.cs
 
-`ViewModels/SuiteViewerViewModel.cs` · 567 lines
+`ViewModels/SuiteViewerViewModel.cs` · 564 lines
 
 The read-only "View Suite" dialog: shows the resolved test suite (suite version plus make/model override layers) for a unit's `SuiteAssignment` - sections, tests with inputs, typeset formula symbols, limits, criteria, walkthrough steps (with images loaded lazily off the UI thread) and manufacturer notes. Holds no readings and writes nothing. Declares three display classes (`SuiteViewerInput`, `SuiteViewerTest`, `SuiteViewerSection`) and the dialog view model (`IDisposable`; releases step images on close).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteViewerInput` (class) | ctor: `input` (SuiteInput) | - | One input line: label (id fallback), unit, target (nominal, "G" current culture), readings text ("1" -> none, "n"/"N" -> "as many readings as are taken", else "<n> readings") and combined `Text` "Label (unit) · target x · readings". Properties `Label`, `Unit`, `TargetText`, `ReadingsText`, `Text`. |
-| `SuiteViewerTest` (class) | ctor: `number` (int), `resolved` (ResolvedTest), `constants` (IReadOnlyList<SuiteConstant>), `make`, `model` (string?), `store` (Func<ContentImageStore>?), `suite` (ResolvedSuite?) | - | Builds a test entry: number, name, id, kind (Checklist / Informational), override-layer text, reference, inputs, formula and symbols, result unit, limits (`LimitsOf`), criteria (hidden when equal to the limit text), walkthrough (purpose, equipment, steps with images attached to the store, notes) and the manufacturer notes that apply to make/model. When `suite` is given, builds every input page of the suite with demo data, evaluates them (`PageEvaluator.Evaluate`), and keeps the pages whose test is this one or that are shared and read by it. |
+| `SuiteViewerTest` (class) | ctor: `number` (int), `resolved` (ResolvedTest), `constants` (IReadOnlyList<SuiteConstant>), `make`, `model` (string?), `store` (Func<ContentImageStore>?), `suite` (ResolvedSuite?), `pageSet` (SuiteViewerPageSet?) | - | Builds a test entry: number, name, id, kind (Checklist / Informational), override-layer text, reference, inputs, formula and symbols, result unit, limits (`LimitsOf`), criteria (hidden when equal to the limit text), walkthrough (purpose, equipment, steps with images attached to the store, notes) and the manufacturer notes that apply to make/model. `Pages` come from `pageSet.PagesFor(Id)`; when only `suite` is given (no `pageSet`), a page set is built for this one test. |
 | `SuiteViewerTest` display properties | get | string/bool/list | `Test`, `Pages`, `Number`, `Name`, `Id`, `IdText`, `IsInformational`, `KindText`/`HasKindText`, `LayerText`/`HasLayerText`, `Reference`/`HasReference`, `Inputs`/`HasInputs`, `Formula`/`HasFormula`, `FormulaSymbols`, `ResultUnit`/`ResultUnitText`/`HasResultUnit`, `LimitText`/`LimitsLine`/`HasLimits`, `CriteriaText`/`HasCriteria`, `Purpose`/`HasPurpose`, `EquipmentText`/`EquipmentLine`/`HasEquipment`, `Steps`/`HasSteps`, `Notes`/`HasNotes`, `UnitNotes`/`HasUnitNotes`. |
 | `SuiteViewerTest.LimitsOf` (internal static) | `test` (SuiteTest) | string | Checklist -> "All items pass"; informational -> empty; no limits -> `TestFormat.Limits(null, null, ...)`; a pass formula -> the criteria text or "Pass when: ..."; plain numeric min/max -> formatted limits; otherwise "minimum <expr> · maximum <expr>" (formulas). |
 | `SuiteViewerTest.TryLiteral` (private static) | `text` (string?), `value` (out double?) | bool | True for empty (value null) or an invariant-culture number. |
 | `ViewerSymbols` (private class, `IFormulaSymbols`) | ctor: `inputs`, `constants` | - | Supplies the typeset formula with the symbol and nominal/constant value text (invariant "R") for an input or constant reference path. `SymbolFor`, `ValueTextFor`, `Blank`. |
 | `SuiteViewerSection` (class) | ctor: `name` (string), `tests` | - | A heading (`Heading` upper-case) and its tests. |
-| `SuiteViewerViewModel` (ctor) | `dialog` (DialogManager), `assignment` (SuiteAssignment), `assignmentText`, `noticeText` (string), `stepImageStore` (ContentImageStore?) | - | Sets title, version, release, equipment, general notes and constants lines; groups the resolved tests by section (case-insensitive, first-appearance order) and numbers them in display order; wires the image opener to every step. |
+| `SuiteViewerViewModel` (ctor) | `dialog` (DialogManager), `assignment` (SuiteAssignment), `assignmentText`, `noticeText` (string), `stepImageStore` (ContentImageStore?) | - | Sets title, version, release, equipment, general notes and constants lines; groups the resolved tests by section (case-insensitive, first-appearance order) and numbers them in display order; wires the image opener to every step. Builds one `SuiteViewerPageSet` for the whole dialog and gives every test its pages from it. |
+| `SuiteViewerPageSet` (class, `ViewModels/SuiteViewerPageSet.cs`) | ctor: `suite` (ResolvedSuite) | - | Once per dialog: `PageReadAnalysis.Analyze`, builds every page read-only with `PageDemoData`, `PageEvaluator.Evaluate`, shows the results. `PagesFor(testId)` (IReadOnlyList<InputPageViewModel>) returns, in suite order, the pages the test owns plus the shared pages it reads; a shared page is the same view model under every test that reads it. |
 | Header properties | get | string/bool/list | `Assignment`, `Title`, `VersionText`, `ReleaseName`, `HasRelease`, `SubtitleText`, `AssignmentText`, `NoticeText`, `HasNotice`, `Equipment`/`EquipmentLine`/`HasEquipment`, `GeneralNotes`/`HasGeneralNotes`, `Constants`/`ConstantsLine`/`HasConstants`, `Sections`, `TestCount`, `CountText`. |
 | `Close` (command) | - | void | `ReleaseImages()` then closes the dialog. |
 | `StepImageStore` (internal) | get/set ContentImageStore | - | Where step images are read from (tests point it at a temp folder). |

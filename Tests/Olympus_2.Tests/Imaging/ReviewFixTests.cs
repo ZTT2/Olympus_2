@@ -79,10 +79,13 @@ public class ReviewFixTests
         }, prefetch: 0);
         // Two loader slots: frames 0 and 1 start at once (each is current when it asks) and block on the gate.
         // Frames 2..50 then queue for a slot; by the time one frees up the viewer is on 100, so each is skipped.
-        for (var i = 0; i <= 50; i++) _ = cache.GetAsync(i, CancellationToken.None);
+        var requests = new List<Task<ImageFrame?>>();
+        for (var i = 0; i <= 50; i++) requests.Add(cache.GetAsync(i, CancellationToken.None));
         var last = cache.GetAsync(100, CancellationToken.None);
         gate.Set();
         Assert.NotNull(await last.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        // Every request settles (a slot's load may start on the pool after 100 has finished when the machine is busy).
+        await Task.WhenAll(requests).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         lock (loads)
             Assert.Equal(new[] { 0, 1, 100 }, loads.OrderBy(x => x).ToArray());
     }
