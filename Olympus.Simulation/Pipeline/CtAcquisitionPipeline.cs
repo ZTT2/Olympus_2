@@ -130,7 +130,7 @@ public sealed partial class CtAcquisitionPipeline
             _operators.DetectorResponse.Apply(scattered, new DetectorRequest(run.Beam, run.Geometry, request.Detector, run.Grid), cancellationToken));
 
         // noise (mAs, slice thickness, seed and electronic noise only matter when noise is on: with it off an mAs-only change reuses
-        // the reconstruction)
+        // an FBP or OS-SART reconstruction; the iterative methods' noise map keys them in the reconstruct key)
         var noiseKeyParts = new StageKey("noise").Add("upstream", detectorKey).Add("enabled", request.Recipe.QuantumNoise ? "yes" : "no");
         var noiseSettings = new NoiseSettings(request.MAs, run.SliceThicknessMm, request.Seed, request.Detector.ElectronicNoiseSigmaCounts);
         if (request.Recipe.QuantumNoise)
@@ -150,15 +150,22 @@ public sealed partial class CtAcquisitionPipeline
         run.NoiseSettings = noiseSettings;
         if (IsIterative(request.Recipe)) run.Iterative = PlanIterative(run);
         string calibrationKey = CalibrationKey(run);
-        string reconKey = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(run))
+        var reconKeyParts = new StageKey("reconstruct").Add("upstream", noiseKey).Add("calibration", calibrationKey).Add("kernel", ReconKernelKey(run)).Add("method", MethodText(run))
             .Add("matrix", request.Recipe.Matrix).Add("fovMm", request.FieldOfViewMm).Add("bhc", BhcText(request.Recipe)).Add("scatterCorrection", ScatterCorrectionText(run))
-            .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(ReconstructionOperator(request.Recipe))).Hash();
+            .Add("unit", UnitHash(request.Unit)).Add("operator", OperatorText(ReconstructionOperator(request.Recipe)));
+        // A11-01: the iterative methods' noise map uses mAs, the (sub-)slice thickness and the electronic noise (not the seed) even with
+        // noise off, when the noise key holds none of them; only then are they keyed here, so every other reconstruct key is unchanged
+        if (IsIterative(request.Recipe) && !request.Recipe.QuantumNoise) reconKeyParts.Add("irNoiseMap", IrNoiseMapText(noiseSettings));
+        string reconKey = reconKeyParts.Hash();
         HuCalibration? calibration = null;
         CtImageVolume volume = run.Stage(6, ReconstructionOperator(request.Recipe), reconKey, p =>
         {
             calibration = Calibration(run, calibrationKey, new ScaledProgress(p, 0.0, 0.5));
             return Reconstruct(run, noisy, calibration, new ScaledProgress(p, 0.5, 0.5));
         }, cpuEngine: IsIterative(request.Recipe)); // SAFIRE-style/ADMIRE-style images are made on the CPU (JosephIrOperators)
+        // A11-02: a centre-row profile with scatter and noise off keys nothing on the thickness, so a cached volume can carry another run's;
+        // a copy only when it differs, so a plain cache hit still returns the cached volume itself
+        if (volume.SliceThicknessMm != run.OutputSliceThicknessMm) volume = volume with { SliceThicknessMm = run.OutputSliceThicknessMm };
         calibration ??= Calibration(run, calibrationKey, null);
         var stageProjections = new Dictionary<string, Sinogram>(StringComparer.Ordinal) { ["primary"] = primary };
         if (scatter is not null) stageProjections["scatter"] = scattered;
@@ -286,6 +293,10 @@ public sealed partial class CtAcquisitionPipeline
     private static bool UsesBoneBhc(SimulationRecipe r) => r.WaterBeamHardeningCorrection && r.BoneBeamHardeningCorrection;
 
     private static string BhcText(SimulationRecipe r) => !r.WaterBeamHardeningCorrection ? "none" : UsesBoneBhc(r) ? "water+bone" : "water";
+
+    /// <summary>The reconstruct key's part for an iterative run with noise off: the noise map's mAs, sub-slice thickness and electronic noise.</summary>
+    private static string IrNoiseMapText(NoiseSettings s) =>
+        FormattableString.Invariant($"mAs={s.MAs:R}:sliceMm={s.SliceThicknessMm:R}:electronicCounts={s.ElectronicNoiseSigmaCounts:R}");
 
     private static string OperatorText(IComputeOperator op) => $"{op.Name}@{op.Version}/{op.Backend}";
 

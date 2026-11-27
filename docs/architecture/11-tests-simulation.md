@@ -15,7 +15,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [AcrCt464Tests.cs](#acrct464testscs) | 169 |
-| [AdmireStyleIrTests.cs](#admirestyleirtestscs) | 130 |
+| [AdmireStyleIrTests.cs](#admirestyleirtestscs) | 144 |
 | [AdmireStylePhysicsTests.cs](#admirestylephysicstestscs) | 137 |
 | [AdmireStylePhysicsTests.Strength.cs](#admirestylephysicstestsstrengthcs) | 112 |
 | [AnalyticProjectorGpuTests.cs](#analyticprojectorgputestscs) | 132 |
@@ -100,10 +100,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PipelineCorrectionTests.cs](#pipelinecorrectiontestscs) | 123 |
 | [PipelineIterativePhysicsTests.cs](#pipelineiterativephysicstestscs) | 101 |
 | [PipelineIterativePhysicsTests.Review.cs](#pipelineiterativephysicstestsreviewcs) | 146 |
-| [PipelineIterativeTests.cs](#pipelineiterativetestscs) | 155 |
+| [PipelineIterativeTests.cs](#pipelineiterativetestscs) | 168 |
+| [PipelineReconstructKeyTests.cs](#pipelinereconstructkeytestscs) | 77 |
 | [PipelinePreviewTests.cs](#pipelinepreviewtestscs) | 107 |
 | [PipelineScatterTests.cs](#pipelinescattertestscs) | 247 |
-| [PipelineTests.cs](#pipelinetestscs) | 348 |
+| [PipelineTests.cs](#pipelinetestscs) | 369 |
 | [RasterTests.cs](#rastertestscs) | 138 |
 | [RayCastSceneTests.cs](#raycastscenetestscs) | 53 |
 | [ReconKernelTests.cs](#reconkerneltestscs) | 124 |
@@ -152,7 +153,7 @@ Covers the synthetic ACR-style CT 464 phantom (`AcrCt464.Build`, the committed `
 
 ### AdmireStyleIrTests.cs
 
-`Tests/Olympus.Simulation.Tests/AdmireStyleIrTests.cs` · 130 lines
+`Tests/Olympus.Simulation.Tests/AdmireStyleIrTests.cs` · 144 lines
 
 Fast-tier tests of the ADMIRE-style iterative-reconstruction helpers in `SiemensStyleIr`: the pixel-limited kernel window, refusal of unsupported kernels, count weights, the low-pass, settings keys and the `SupportGrid`. Pure arithmetic on `SiemensStyleKernel`, `KernelCalibrator.Analytic` and small arrays.
 
@@ -163,6 +164,7 @@ Fast-tier tests of the ADMIRE-style iterative-reconstruction helpers in `Siemens
 | `The_prior_knee_is_on_the_gradient_1_5_noise_sds_per_0_45_mm` | `HuberDeltaFor` at 0.45/0.9/0.8 mm | Delta equals default at 0.45, doubles at 0.9; Volume26 neighbourhood at 0.8 |
 | `A_kernel_the_loop_cannot_take_is_refused_with_its_name_and_pixel_size` | Bl69 at 0.6 mm | Exception carries kernel and pixel size, message start/end text, is an `InvalidOperationException` |
 | `Count_weights_are_the_square_root_of_counts_over_the_object_median_clipped_to_0_1_and_1` | Rays with variances 0.25, 1, 4, 400 and a background ray | Weights 1, 1, 1, 0.1, 1; all in [0.1, 1] |
+| `A_slice_with_no_object_ray_passes_through_with_weight_1_and_the_other_slices_keep_their_own_median` | Two one-row slices, slice 1 all air (A13-01) | Weights 1, 1, 0.5 then 1, 1, 1; slice 0 equals its own weights; no throw |
 | `The_low_pass_halves_at_1_5_rho10_and_passes_rho10` | `AdmireLowPassGain` at 0.9, 0.6, 1.35 with rho10 6 | 0.5, >0.99, <0.01 |
 | `Admire_settings_take_the_lower_kappa_bound_and_their_own_key` | Settings with `IrProfile.AdmireStyle` and default | Max kappa 1.6; kappa 1.7 throws `ArgumentOutOfRangeException`; key text starts `admire-style:` vs `safire-style:` |
 | `The_support_grid_grows_the_field_symmetrically_to_cover_the_object_and_crops_back` | Sinogram data with 80 mm support radius, 64-ish field | Radius 80; support matrix 168 and centred; unchanged when field already big; crop keeps values (5 at index, sum 5); odd matrix throws `ArgumentException` |
@@ -1348,7 +1350,7 @@ Partial of the explicit class: the 5B review checks through the pipeline. Define
 
 ### PipelineIterativeTests.cs
 
-`Tests/Olympus.Simulation.Tests/PipelineIterativeTests.cs` · 155 lines
+`Tests/Olympus.Simulation.Tests/PipelineIterativeTests.cs` · 168 lines
 
 Fast tests of the iterative methods in the pipeline on real CPU operators with a small recipe (200 mm water cylinder).
 
@@ -1357,10 +1359,23 @@ Fast tests of the iterative methods in the pipeline on real CPU operators with a
 | `Request`, `Pipeline`, `Ct`, `Centre` helpers | Request per method; CPU-only pipeline with in-memory cache; central 60 mm mean/SD | Values |
 | `Safire_style_names_its_method_kernel_and_plan_keeps_water_hu_and_lowers_the_noise` | SAFIRE-style vs FBP | Method "SAFIRE-style", kernel "Br40-style"; fingerprint plan fields (family, profile, strength 3, series description, table key, calibrated, kappa scale 1, loops, 64-char I-kernel key, pixel, noise basis); FBP has no iterative plan; mean within 1 HU; SD ratio 0.4..0.95 |
 | `Admire_style_projects_sub_slices_and_returns_the_requested_slices` | ADMIRE-style | Method, 1 slice of 5 mm; 4 sub-slices, not preview 2D; 4 noise-free rows; one requested slice; mean within +-5 HU |
+| `Admire_style_reconstructs_a_slice_beyond_the_phantom_as_air_instead_of_failing_the_run` | ADMIRE-style, every slice, slices at z 0 and 150 mm (the cylinder ends at 100 mm; A13-01) | 2 slices; water within +-5 HU; the air slice's mean -1010..-990 HU |
 | `A_2d_recipe_runs_admire_style_on_the_safire_style_path_and_says_so` | 2D recipe with ADMIRE | Profile ADMIRE-style with 1 sub-slice and Preview2D true; one row |
 | `A_generic_kernel_or_a_slice_that_is_not_whole_sub_slices_is_refused_with_the_reason` | Generic kernel; 1.3 mm slice | Messages "Siemens-style kernel" and "1.25 mm sub-slices" |
 | `Progress_runs_per_loop_through_the_reconstruct_stage_and_cancel_stops_the_loops` | Progress fractions; cancel at 90% | Cancel throws; >= base image loops reports in (0.5, 1); no 1.0 report |
 | `The_reconstruct_stage_says_which_loop_of_n_runs` (Theory: SafireStyle, AdmireStyle) | Loop reports | Non-empty; all loops report N; loop in 1..N, ends at N, all values seen, non-decreasing; FBP reports none |
+
+### PipelineReconstructKeyTests.cs
+
+`Tests/Olympus.Simulation.Tests/PipelineReconstructKeyTests.cs` · 77 lines
+
+WP-11a (A11-01) on real CPU operators (200 mm water cylinder, small recipe, Br40, 5 mm): the reconstruct key of an iterative run with noise off holds the noise map's inputs, and every other reconstruct key is pinned to its pre-fix hash (re-pin only on a deliberate simulation-version bump).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Request`, `Pipeline`, `Ct`, `Reconstruct` helpers | Request per method, noise, mAs, seed and electronic noise; CPU-only pipeline with in-memory cache; stage 6 fingerprint | Values |
+| `Every_reconstruct_key_outside_iterative_with_noise_off_is_unchanged` (Theory: FBP noise on/off, SAFIRE-style and ADMIRE-style noise on) | One run each | Stage 6 is "reconstruct"; its cache key equals the pinned hash |
+| `An_iterative_run_with_noise_off_keys_its_reconstruction_on_mAs_and_electronic_noise_but_not_the_seed` (Theory: SafireStyle, AdmireStyle) | Noise off at 200 then 400 mAs, doubled electronic noise, another seed | mAs and electronic noise change the reconstruct key (no cache hit, different pixels; the noise key unchanged); the seed keeps it (hit, same volume) |
 
 ### PipelinePreviewTests.cs
 
@@ -1394,7 +1409,7 @@ Fast tests of the scatter stage wiring with fake operators: model switching, sta
 
 ### PipelineTests.cs
 
-`Tests/Olympus.Simulation.Tests/PipelineTests.cs` · 348 lines
+`Tests/Olympus.Simulation.Tests/PipelineTests.cs` · 369 lines
 
 Fast tests of the acquisition pipeline with fake operators: stage order, cache reuse, keys, fingerprint, progress and cancellation.
 
@@ -1410,6 +1425,7 @@ Fast tests of the acquisition pipeline with fake operators: stage order, cache r
 | `Calibration_and_bhc_keys_follow_the_resolved_materials` | Material library variants | Equal for fresh library; calibration key changes with water, bhc not; both change with world material |
 | `Every_stage_key_carries_the_physics_data_version` | `PhysicsDataVersion` | Starts with physics version + ";xcom="; 64-hex xcom hash; contains "w-th12.csv="; computed once; stage key text includes it |
 | `Changing_only_mAs_with_noise_off_reuses_the_reconstruction` | Noise off, kernel scatter | No calls; same reconstruct key; cache hit; same volume |
+| `A_cached_reconstruction_reused_at_another_slice_thickness_carries_the_run_s_thickness` | Centre-row profile, scatter and noise off, 5 mm then 3 mm then 5 mm (A11-02) | Second run is a reconstruct cache hit with the same pixels and thickness 3; first and third say 5 |
 | `Fingerprint_records_every_input_and_the_platform` | Fingerprint JSON | Stage 0 skipped; operator and placeholder flags; vector width; JSON fields seed, recipe, phantom, unit, bowtie, kv, mAs, orientation, matrix, os, architecture, library version; stage fields |
 | `Progress_reports_each_stage_from_0_to_1_in_order` | Progress reports | Stage order, fraction 0..1 ending 1.0, primary at 0.5, non-decreasing |
 | `Parallel_chunk_progress_never_steps_back` | Parallel chunk progress | 2000 reports, strictly increasing, last 1.0 |

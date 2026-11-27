@@ -86,7 +86,8 @@ public static partial class SiemensStyleIr
 
     /// <summary>
     /// As <see cref="AdmireRayWeights(ParallelSinogram, ParallelSinogram)"/> with the median N_med taken per output slice (every
-    /// <paramref name="subSlicesPerSlice"/> rows), so one slice's weights never depend on another slice (5B review finding 1).
+    /// <paramref name="subSlicesPerSlice"/> rows), so one slice's weights never depend on another slice (5B review finding 1). A slice with no object ray (all air)
+    /// gets weight 1 throughout (no count weighting, as rays above the median get) instead of failing (A13-01).
     /// </summary>
     public static float[] AdmireRayWeights(ParallelSinogram data, ParallelSinogram parallelVariance, int subSlicesPerSlice)
     {
@@ -103,7 +104,12 @@ public static partial class SiemensStyleIr
             var objectVariance = new List<float>();
             for (long i = start; i < start + group; i++)
                 if (data.Values[i] > ObjectLineIntegral && parallelVariance.Values[i] > 0f) objectVariance.Add(parallelVariance.Values[i]);
-            if (objectVariance.Count == 0) throw new ArgumentException("A slice of the sinogram has no object ray.", nameof(data));
+            if (objectVariance.Count == 0)
+            {
+                // A13-01: a slice with no object ray (beyond the phantom's end, an air-only module) gets no count weighting: weight 1
+                Array.Fill(w, 1f, (int)start, (int)group);
+                continue;
+            }
             objectVariance.Sort();
             double medianVariance = objectVariance[objectVariance.Count / 2];
             for (long i = start; i < start + group; i++)

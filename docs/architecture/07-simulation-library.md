@@ -826,7 +826,7 @@ Test-pattern generator for the ACR module-1 wire ramp: a row of thin wires along
 | [ProjectorSpectrum.cs](#projectorspectrumcs) | 179 |
 | [RebinWeights.cs](#rebinweightscs) | 92 |
 | [ScatterCorrection.cs](#scattercorrectioncs) | 103 |
-| [SiemensStyleIr.Admire.cs](#siemensstyleiradmirecs) | 244 |
+| [SiemensStyleIr.Admire.cs](#siemensstyleiradmirecs) | 250 |
 | [SiemensStyleIr.cs](#siemensstyleircs) | 293 |
 | [SiemensStyleIr.Kernel.cs](#siemensstyleirkernelcs) | 96 |
 | [SiemensStyleIr.Noise.cs](#siemensstyleirnoisecs) | 118 |
@@ -1598,7 +1598,7 @@ Kernel-based scatter correction applied to a measured line-integral sinogram bef
 
 ### SiemensStyleIr.Admire.cs
 
-`Olympus.Simulation/Physics/Ct/SiemensStyleIr.Admire.cs` · 244 lines
+`Olympus.Simulation/Physics/Ct/SiemensStyleIr.Admire.cs` · 250 lines
 
 The ADMIRE-style half of the Siemens-style iterative reconstruction engine (partial static class `SiemensStyleIr`). Reconstructs each output slice from its own stack of thin sub-slices: seed and raw-data loops (in `AdmireStart`, another file) with count-weighted high-pass residuals, then image loops with fidelity to the master volume and an N26 edge-preserving prior, finally averaging the stack into the slice. Holds the ADMIRE constants, the low-pass L gain, the ray-weight computation, loop planning and the FFT low-pass helper. In-memory only.
 
@@ -1609,7 +1609,7 @@ The ADMIRE-style half of the Siemens-style iterative reconstruction engine (part
 | `SiemensStyleIr.AdmireLowPassGain` | `cyclesPerMm` (double); `rho10LpPerCm` (double) | double - gain 0..1 | Butterworth of order 8: 1/(1+u^16) with u = f(lp/cm) / (1.5 rho10). |
 | `SiemensStyleIr.AdmireLowPassRho10LpPerCm` | `kernel` (KernelCalibration); `pixelMm` (double) | double - lp/cm | Reached rho10 of the kernel, capped at the pixel Nyquist frequency when the engine's window is a `PixelLimitedKernel`. |
 | `SiemensStyleIr.AdmireRayWeights` (2 args) | `data` (ParallelSinogram); `parallelVariance` (ParallelSinogram) | float[] - weight per ray | Treats the whole stack as one slice (subSlicesPerSlice = row count); ArgumentNullException for null data. |
-| `SiemensStyleIr.AdmireRayWeights` (3 args) | `data`; `parallelVariance`; `subSlicesPerSlice` (int) | float[] - W = clip(sqrt(Vmed/V), 0.1, 1) per ray (1 where variance is 0) | Per group of subSlicesPerSlice rows takes the median variance over object rays (line integral above 0.02 and positive variance); throws ArgumentException on layout mismatch or a group with no object ray, ArgumentOutOfRangeException when rows do not split into whole slices. |
+| `SiemensStyleIr.AdmireRayWeights` (3 args) | `data`; `parallelVariance`; `subSlicesPerSlice` (int) | float[] - W = clip(sqrt(Vmed/V), 0.1, 1) per ray (1 where variance is 0) | Per group of subSlicesPerSlice rows takes the median variance over object rays (line integral above 0.02 and positive variance); a group with no object ray (an all-air slice) gets weight 1 throughout, no count weighting (A13-01); throws ArgumentException on layout mismatch, ArgumentOutOfRangeException when rows do not split into whole slices. |
 | `SiemensStyleIr.PlanAdmire` (internal) | `kernel`; `grid` (ReconstructionGrid); `rawLoops` (int); `imageLoops` (int?); `kappa` (double) | IrLoopPlan | Ni from the setting or `ImageLoopsFor` at the engine's rho50; beta = kappa/(tau0 * 4 * weight sum of the N26 prior); carries the limited note and noise-ratio basis. |
 | `SiemensStyleIr.ReconstructAdmireMu` | `subSlices` (ParallelSinogram) - sub-slices as rows; `variance` (float[]) - sub-slices x pixels, positive; `rayWeights` (float[]); `grid`; `kernel`; `settings` (SiemensStyleIrSettings, profile must be AdmireStyle); `subSlicesPerSlice` (int); `table` (IrStrengthTable?); `maxThreads`; `progress`; `cancellationToken` | float[] - mu image (1/mm), slices x pixels | Validates arguments (ArgumentException / ArgumentOutOfRangeException), picks kappa (settings or table via `AdmireTableKappa`), plans, then per output slice copies that slice's variance and weights, runs `AdmireStart.Run`, `FinishAdmire`, and averages with `Combine`. Reports progress after each loop. |
 | `SiemensStyleIr.AdmireTableKappa` (internal) | `kernel`; `pixelMm`; `settings`; `subSlicesPerSlice`; `table` | double - kappa | Requires the table's ADMIRE entry to be calibrated for the same sub-slice count (ArgumentException otherwise) and returns `settings.EffectiveKappa`. |
@@ -2429,7 +2429,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering, normali
 
 | File | Lines |
 |---|---|
-| [CtAcquisitionPipeline.cs](#ctacquisitionpipelinecs) | 318 |
+| [CtAcquisitionPipeline.cs](#ctacquisitionpipelinecs) | 329 |
 | [CtAcquisitionPipeline.Iterative.cs](#ctacquisitionpipelineiterativecs) | 179 |
 | [CtAcquisitionPipeline.IterativeLoops.cs](#ctacquisitionpipelineiterativeloopscs) | 60 |
 | [CtAcquisitionPipeline.ReconKernel.cs](#ctacquisitionpipelinereconkernelcs) | 123 |
@@ -2443,7 +2443,7 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering, normali
 
 ### CtAcquisitionPipeline.cs
 
-`Olympus.Simulation/Pipeline/CtAcquisitionPipeline.cs` · 318 lines
+`Olympus.Simulation/Pipeline/CtAcquisitionPipeline.cs` · 329 lines
 
 The CT acquisition pipeline: rasterise (skipped; analytic phantoms only), primary projection, scatter-kernel calibration, scatter, detector response, noise, reconstruct. Each stage result sits in an `IStageCache` under the SHA-256 of exactly its inputs with the upstream key chained in, so an mAs-only or kernel-only change reuses earlier stages. `Run` builds every key, runs or skips the stages through `RunContext.Stage`, fingerprints the run and returns the HU volume with its calibration, noise-free projections and per-stage projections. Reconstruct applies scatter correction, water BHC, optional two-pass bone BHC, FBP/OS-SART/iterative and the cached HU calibration (a noise-free water cylinder run).
 
@@ -2454,7 +2454,7 @@ The CT acquisition pipeline: rasterise (skipped; analytic phantoms only), primar
 | `CtAcquisitionResult` State properties | - | - | `NoiseFreeProjections` (`Sinogram?`, shared with the cache), `StageProjections` (name -> sinogram for primary, scatter, noise) |
 | Constants and statics | - | - | `StageNames` (7 names), `ScatterCalibrationStage` ("calibrate scatter correction"), `BoneSegmentationMatrix` 256, `CalibrationPhantomKeyAtVersion` "water-200@1", `ScatterVoxelMm` 2.0, private `BoneSegmentationMarginMm` 10 |
 | `CtAcquisitionPipeline` (ctor) | `operators` (`OperatorSet`), `cache` (nullable, default in-memory), `maxThreads` (0) | - | Stores operators, cache and thread limit; `ArgumentNullException` for null operators |
-| `Run` | `request`, `progress` (optional), `cancellationToken` | `CtAcquisitionResult` | Builds the stage keys and runs the stages in order; `NotSupportedException` for a non-analytic phantom; calibrates the Siemens-style kernel up front, plans iterative runs, runs reconstruct inside the stage wrapper (HU calibration then reconstruction; iterative marked CPU) and collects the fingerprint |
+| `Run` | `request`, `progress` (optional), `cancellationToken` | `CtAcquisitionResult` | Builds the stage keys and runs the stages in order; `NotSupportedException` for a non-analytic phantom; calibrates the Siemens-style kernel up front, plans iterative runs, runs reconstruct inside the stage wrapper (HU calibration then reconstruction; iterative marked CPU) and collects the fingerprint. The reconstruct key gets an `irNoiseMap` part (`IrNoiseMapText`) only for SAFIRE-style/ADMIRE-style with quantum noise off, so every other key is unchanged (A11-01); a cached volume whose slice thickness differs from the run's output thickness is returned as a `with` copy carrying the run's (A11-02) |
 | (lambdas in `Run`) | stage progress | stage result | Delegates for primary (`ProjectPrimary`), calibrate scatter (`CalibrateScatter`), scatter (`ComputeScatter`), detector (`DetectorResponse.Apply`), noise (`Noise.Apply`) and reconstruct (`Calibration` + `Reconstruct`) |
 | `IsAllAnalytic` | `phantom` | bool | True when every region's solid is a box, cylinder, ellipsoid, sphere or a CSG of them |
 | `Analytic` (static local in `IsAllAnalytic`) | `s` (`SolidSpec`) | bool | Recursive check of the solid tree |
@@ -2466,6 +2466,7 @@ The CT acquisition pipeline: rasterise (skipped; analytic phantoms only), primar
 | `Calibration` | `run`, `key`, `progress` | `HuCalibration` | Cached, or a noise-free run of the water cylinder (primary projection of row z = 0, water BHC if on, reconstruct, `HuCalibration.Measure`) cached |
 | `UsesBoneBhc` | `r` | bool | Water and bone correction both on |
 | `BhcText` | `r` | string | "none", "water" or "water+bone" |
+| `IrNoiseMapText` | `s` (`NoiseSettings`) | string | Invariant "mAs=..:sliceMm=..:electronicCounts=.." of the iterative noise map's inputs (no seed) |
 | `OperatorText` | `op` | string | "name@version/backend" |
 | `PlacementText` | `p` | string | Invariant text of offsets, rotation and orientation |
 | `PhantomHash` | `p` | string | Key at version plus SHA-256 of the phantom's JSON |
