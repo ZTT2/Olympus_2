@@ -138,18 +138,15 @@ public partial class ShieldingDesignEditorViewModel
             Status = design.Status;
             Designer = design.Designer;
             WorkloadDistribution = design.WorkloadDistribution;
-            PatientsPerWeekText = Format(design.PatientsPerWeek);
-            WorkloadPerPatientText = Format(design.WorkloadPerPatient);
+            // Shown rounded; the stored numbers stay as they are until their text changes (A17-07).
+            Numbers.Show(nameof(PatientsPerWeekText), design.PatientsPerWeek, Format(design.PatientsPerWeek), t => PatientsPerWeekText = t);
+            Numbers.Show(nameof(WorkloadPerPatientText), design.WorkloadPerPatient, Format(design.WorkloadPerPatient), t => WorkloadPerPatientText = t);
             Notes = design.Notes;
             BeamKvpChoice = design.BeamKvp is { } kvp && NcrpTableA1.KvpValues.Contains(kvp)
                 ? KvpLabel(kvp)
                 : UseDistributionFits;
-            TubeOutputText = design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture);
-            MethodInputs.HeadProceduresText = Format(design.HeadProceduresPerWeek);
-            MethodInputs.BodyProceduresText = Format(design.BodyProceduresPerWeek);
-            MethodInputs.HeadDlpText = Format(design.HeadDlp);
-            MethodInputs.BodyDlpText = Format(design.BodyDlp);
-            MethodInputs.CtContrastPercentText = Format(design.CtContrastRepeatPercent);
+            Numbers.Show(nameof(TubeOutputText), design.TubeOutput, design.TubeOutput?.ToString("0.######", CultureInfo.CurrentCulture), t => TubeOutputText = t);
+            MethodInputs.ShowStored(design);
             MethodInputs.CtKvpChoice = KvpLabel(design.CtKvp is { } ck && NcrpCtData.KvpValues.Contains(ck) ? ck : NcrpCtData.DefaultKvp);
             MethodInputs.NmHourlyCheck = design.NmHourlyCheck ?? true;
             MethodInputs.OutsideDesigner = design.OutsideDesigner;
@@ -309,8 +306,8 @@ public partial class ShieldingDesignEditorViewModel
     {
         get
         {
-            var n = ParseNumber(PatientsPerWeekText);
-            var w = ParseNumber(WorkloadPerPatientText);
+            var n = PatientsPerWeek;
+            var w = WorkloadPerPatient;
             return n is { } a && w is { } b
                 ? (a * b).ToString("0.##", CultureInfo.CurrentCulture) + " mA·min/wk"
                 : "—";

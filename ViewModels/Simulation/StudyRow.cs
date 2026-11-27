@@ -111,10 +111,14 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
     public string SubtitleText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text)
         .Where(text => !Name.Contains(text, System.StringComparison.OrdinalIgnoreCase)));
 
-    private static string DurationText(double seconds) =>
-        seconds < 60
-            ? string.Create(CultureInfo.CurrentCulture, $"{seconds:0} s")
-            : string.Create(CultureInfo.CurrentCulture, $"{Math.Floor(seconds / 60):0} min {seconds % 60:0} s");
+    /// <summary>"12 s" or "1 min 5 s": rounded to whole seconds first, so the seconds never read 60 (A24-17).</summary>
+    private static string DurationText(double seconds)
+    {
+        var total = (long)Math.Round(seconds, MidpointRounding.AwayFromZero);
+        return total < 60
+            ? string.Create(CultureInfo.CurrentCulture, $"{total} s")
+            : string.Create(CultureInfo.CurrentCulture, $"{total / 60} min {total % 60} s");
+    }
 
     /// <summary>Lets the thumbnail's bitmap go (the list was replaced or the page left).</summary>
     public void Dispose()

@@ -115,7 +115,10 @@ public partial class EquipmentManagerViewModel
 
     // ------------------------------------------------------------- site visits
 
-    /// <summary>The site whose visit plan comes back after each test (null when no visit is under way).</summary>
+    /// <summary>
+    /// The site whose visit plan comes back after the test started from it (null otherwise). Set only when the plan starts a
+    /// test and cleared when the plan is shown again, so a plan closed without a test stays closed (A17-20).
+    /// </summary>
     private int? _visitSiteId;
 
     /// <summary>Opens today's visit plan for the selected site.</summary>
@@ -123,27 +126,37 @@ public partial class EquipmentManagerViewModel
     private void PlanSiteVisit()
     {
         if (IsReadOnly || SelectedSite is not { } site) return;
-        _visitSiteId = site.SiteID;
         ShowVisit(site);
     }
 
+    private bool _watchingCancelledTests;
+
     private void ShowVisit(Sites site)
     {
+        _visitSiteId = null;
+        if (!_watchingCancelledTests)
+        {
+            // A test started from the plan and then cancelled ends the visit too: a later change elsewhere must not bring the plan back.
+            Testing.EditorCancelled += () => _visitSiteId = null;
+            _watchingCancelledTests = true;
+        }
         var visit = new SiteVisitViewModel(Dialog, site, unit =>
         {
+            _visitSiteId = site.SiteID;
             Reveal(unit.SiteID, unit.id, 1);
             if (Testing.NewTestCommand.CanExecute(null)) Testing.NewTestCommand.Execute(null);
         });
         Dialog.CreateDialog(visit).WithCancelCallback(() => { }).Dismissible().Show();
     }
 
-    /// <summary>After a test during a visit, the plan comes back with what is left (or ends when nothing is).</summary>
+    /// <summary>After a test started from the plan, the plan comes back with what is left (or ends when nothing is).</summary>
     private void ContinueVisit()
     {
-        if (_visitSiteId is not { } siteId || SiteList.FirstOrDefault(s => s.SiteID == siteId) is not { } site) return;
+        if (_visitSiteId is not { } siteId || SelectedSite?.SiteID != siteId ||
+            SiteList.FirstOrDefault(s => s.SiteID == siteId) is not { } site) return;
+        _visitSiteId = null;   // once per test: the plan shown next arms it again when it starts the next test
         if (SiteVisit.Plan(siteId, DateTime.Today).Count == 0)
         {
-            _visitSiteId = null;
             NotifyUser("Site visit", $"Every unit due at {site.Name} has been tested. Export the visit report from Plan Visit.");
             return;
         }

@@ -29,6 +29,11 @@ public partial class ShieldingVerificationEditorViewModel
         if (setup) UpdatePlanner();
     }
 
+    private UntouchedNumbers? _untouched;
+
+    /// <summary>The Setup number boxes whose text is untouched since Load: their stored numbers are kept (A19-09).</summary>
+    private UntouchedNumbers Numbers => _untouched ??= new UntouchedNumbers();
+
     /// <summary>Copies the Setup fields onto the verification (blank or unreadable numbers count as missing).</summary>
     private void ApplySetup()
     {
@@ -37,12 +42,17 @@ public partial class ShieldingVerificationEditorViewModel
         _v.Method = Method;
         _v.ReadingUnit = ReadingUnit;
         _v.DetectionMode = DetectionMode;
-        _v.Background = VerificationText.Parse(BackgroundText);
-        if (VerificationText.Parse(TolerancePercentText) is { } tol and >= 0) _v.ReferenceTolerancePercent = tol;
+        // A number box whose text is untouched since Load keeps the stored number, bit for bit (A19-09); an edited one is parsed as typed.
+        // A number box that reads the text Load showed keeps the stored number, bit for bit (also after an edit undone); any other
+        // text is parsed as typed (A19-09).
+        _v.Background = Numbers.Value(nameof(BackgroundText), BackgroundText, VerificationText.Parse);
+        if (Numbers.IsUntouched(nameof(TolerancePercentText), TolerancePercentText, out var storedTolerance)) _v.ReferenceTolerancePercent = storedTolerance ?? 0;
+        else if (VerificationText.Parse(TolerancePercentText) is { } tol and >= 0) _v.ReferenceTolerancePercent = tol;
         else if (string.IsNullOrWhiteSpace(TolerancePercentText)) _v.ReferenceTolerancePercent = 0;
-        if (VerificationText.Parse(PassPercentText) is { } pass and > 0 and <= 100) _v.PassFraction = pass / 100;
+        if (Numbers.IsUntouched(nameof(PassPercentText), PassPercentText, out var storedPass) && storedPass is { } fraction) _v.PassFraction = fraction;
+        else if (VerificationText.Parse(PassPercentText) is { } pass and > 0 and <= 100) _v.PassFraction = pass / 100;
         _v.XrayKvp = VerificationText.Parse(XrayKvpText) is { } kvp ? (int)Math.Round(kvp) : null;
-        _v.XrayMas = VerificationText.Parse(XrayMasText);
+        _v.XrayMas = Numbers.Value(nameof(XrayMasText), XrayMasText, VerificationText.Parse);
         _v.XrayFiltration = string.IsNullOrWhiteSpace(XrayFiltration) ? null : XrayFiltration.Trim();
         _v.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
 

@@ -261,8 +261,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     private string? Validate(out int? revision, out double? patients, out double? workload)
     {
         revision = null;
-        patients = ParseNumber(PatientsPerWeekText);
-        workload = ParseNumber(WorkloadPerPatientText);
+        patients = PatientsPerWeek;
+        workload = WorkloadPerPatient;
 
         if (string.IsNullOrWhiteSpace(Name))
             return "Required: Design Name";
@@ -278,16 +278,18 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
             return "Patients per week must be a non-negative number.";
         if (!string.IsNullOrWhiteSpace(WorkloadPerPatientText) && workload is null or < 0)
             return "Workload per patient must be a non-negative number.";
-        if (!string.IsNullOrWhiteSpace(TubeOutputText) && ParseNumber(TubeOutputText) is null or < 0)
+        if (!string.IsNullOrWhiteSpace(TubeOutputText) && TubeOutput is null or < 0)
             return "Tube output must be a non-negative number.";
-        foreach (var (text, label) in new[]
+        // The ranges are checked on the numbers that are saved (untouched = stored), not on the rounded text (A17-07).
+        foreach (var (text, value, label) in new[]
                  {
-                     (MethodInputs.HeadProceduresText, "Head procedures per week"), (MethodInputs.BodyProceduresText, "Body procedures per week"),
-                     (MethodInputs.HeadDlpText, "Head DLP"), (MethodInputs.BodyDlpText, "Body DLP")
+                     (MethodInputs.HeadProceduresText, MethodInputs.HeadProcedures, "Head procedures per week"),
+                     (MethodInputs.BodyProceduresText, MethodInputs.BodyProcedures, "Body procedures per week"),
+                     (MethodInputs.HeadDlpText, MethodInputs.HeadDlp, "Head DLP"), (MethodInputs.BodyDlpText, MethodInputs.BodyDlp, "Body DLP")
                  })
-            if (!string.IsNullOrWhiteSpace(text) && ParseNumber(text) is null or < 0)
+            if (!string.IsNullOrWhiteSpace(text) && value is null or < 0)
                 return $"{label} must be a non-negative number.";
-        if (!string.IsNullOrWhiteSpace(MethodInputs.CtContrastPercentText) && ParseNumber(MethodInputs.CtContrastPercentText) is null or < 0 or > 100)
+        if (!string.IsNullOrWhiteSpace(MethodInputs.CtContrastPercentText) && MethodInputs.CtContrastPercent is null or < 0 or > 100)
             return "Contrast repeat must be a percentage from 0 to 100.";
 
         for (var i = 0; i < Barriers.Count; i++)
@@ -322,19 +324,29 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     /// <summary>One barrier of a CT design (NCRP 147 DLP method), from the CT workload and the drawing.</summary>
     private BarrierResult CalculateCt(BarrierRowViewModel row, FloorplanWall? wall) =>
         CtShieldingCalculator.Calculate(new CtBarrierInputs(
-            ParseNumber(MethodInputs.HeadProceduresText), ParseNumber(MethodInputs.BodyProceduresText), ParseNumber(MethodInputs.HeadDlpText),
-            ParseNumber(MethodInputs.BodyDlpText), ParseNumber(MethodInputs.CtContrastPercentText), MethodInputs.CtKvp, row.Material, ParseNumber(row.DistanceText),
-            ParseNumber(row.OccupancyText), ParseNumber(row.DesignGoalText), row.IsPrimary, Floorplan.CtSharesFor(wall)));
+            MethodInputs.HeadProcedures, MethodInputs.BodyProcedures, MethodInputs.HeadDlp,
+            MethodInputs.BodyDlp, MethodInputs.CtContrastPercent, MethodInputs.CtKvp, row.Material, row.Distance,
+            row.Occupancy, row.DesignGoal, row.IsPrimary, Floorplan.CtSharesFor(wall)));
 
     /// <summary>One barrier of a nuclear medicine design (TG-108 method): drawn walls use each source's distance;
     /// hand-entered rows put every source at the row's distance.</summary>
     private BarrierResult CalculateNm(BarrierRowViewModel row, FloorplanWall? wall)
     {
         var sources = Floorplan.NmSourcesFor(wall)
-                      ?? (ParseNumber(row.DistanceText) is double d and > 0 ? Floorplan.NmSourcesAt(d) : new List<NmSourceInput>());
-        return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, ParseNumber(row.OccupancyText),
-            ParseNumber(row.DesignGoalText), MethodInputs.NmHourlyCheck));
+                      ?? (row.Distance is double d and > 0 ? Floorplan.NmSourcesAt(d) : new List<NmSourceInput>());
+        return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, row.Occupancy,
+            row.DesignGoal, MethodInputs.NmHourlyCheck));
     }
+
+    private UntouchedNumbers? _untouched;
+
+    /// <summary>The stored numbers behind the design's own number boxes while their text is untouched (A17-07).</summary>
+    private UntouchedNumbers Numbers => _untouched ??= new UntouchedNumbers();
+
+    /// <summary>The numbers the workload boxes stand for: stored bit for bit while untouched, else the text as typed.</summary>
+    internal double? PatientsPerWeek => Numbers.Value(nameof(PatientsPerWeekText), PatientsPerWeekText, ParseNumber);
+    internal double? WorkloadPerPatient => Numbers.Value(nameof(WorkloadPerPatientText), WorkloadPerPatientText, ParseNumber);
+    internal double? TubeOutput => Numbers.Value(nameof(TubeOutputText), TubeOutputText, ParseNumber);
 
     internal static double? ParseNumber(string? text)
     {

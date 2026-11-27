@@ -345,7 +345,8 @@ public partial class BarrierInspectionViewModel : ObservableObject
         _loading = true;
         StageChoice = SectionChoices.ToChoice(barrier.InspectionStage);
         FullHeight = barrier.InspectionFullHeight;
-        HeightText = VerificationText.Format(barrier.InspectionHeight ?? ShieldingVerificationBarrier.DefaultInspectionHeight);
+        var height = barrier.InspectionHeight ?? ShieldingVerificationBarrier.DefaultInspectionHeight;   // a missing height takes the default shown
+        _height.Show(nameof(HeightText), height, VerificationText.Format(height), t => HeightText = t);
         _loading = false;
     }
 
@@ -376,9 +377,12 @@ public partial class BarrierInspectionViewModel : ObservableObject
         Edited();
     }
 
+    /// <summary>The stored height while the box reads the text it was shown with (A19-09).</summary>
+    private readonly UntouchedNumbers _height = new();
+
     partial void OnHeightTextChanged(string? value)
     {
-        Barrier.InspectionHeight = VerificationText.Parse(value) is { } h and > 0 ? h : null;
+        Barrier.InspectionHeight = _height.Value(nameof(HeightText), value, VerificationText.Parse) is { } h and > 0 ? h : null;
         Edited();
     }
 
@@ -433,9 +437,9 @@ public partial class VoidViewModel : ObservableObject
         Photos = new PhotoListViewModel(context, PhotoOwnerKinds.Void, gap.BarrierKey, gap.VoidKey);
         _loading = true;
         Label = gap.Label;
-        HeightText = VerificationText.Format(gap.HeightAboveFloor);
+        _numbers.Show(nameof(HeightText), gap.HeightAboveFloor, VerificationText.Format(gap.HeightAboveFloor), t => HeightText = t);
         Description = gap.Description;
-        ReadingText = VerificationText.Format(gap.Reading);
+        _numbers.Show(nameof(ReadingText), gap.Reading, VerificationText.Format(gap.Reading), t => ReadingText = t);
         ApproximateSize = gap.ApproximateSize;
         Notes = gap.Notes;
         _loading = false;
@@ -461,12 +465,16 @@ public partial class VoidViewModel : ObservableObject
     public bool IsReadOnly => _context.IsReadOnly;
 
     partial void OnNumberChanged(int value) => OnPropertyChanged(nameof(DisplayName));
-    partial void OnLabelChanged(string? value) { Void.Label = Clean(value); OnPropertyChanged(nameof(DisplayName)); Edited(); }
-    partial void OnHeightTextChanged(string? value) { Void.HeightAboveFloor = VerificationText.Parse(value); Edited(); }
-    partial void OnDescriptionChanged(string? value) { Void.Description = Clean(value); Edited(); }
-    partial void OnReadingTextChanged(string? value) { Void.Reading = VerificationText.Parse(value); Edited(); }
-    partial void OnApproximateSizeChanged(string? value) { Void.ApproximateSize = Clean(value); Edited(); }
-    partial void OnNotesChanged(string? value) { Void.Notes = Clean(value); Edited(); }
+    // A number box that reads the text it was shown with stands for the stored value, bit for bit (also after an edit undone); other
+    // text is parsed as typed. Loading writes no text back (A19-09).
+    private readonly UntouchedNumbers _numbers = new();
+
+    partial void OnLabelChanged(string? value) { if (!_loading) Void.Label = Clean(value); OnPropertyChanged(nameof(DisplayName)); Edited(); }
+    partial void OnHeightTextChanged(string? value) { Void.HeightAboveFloor = _numbers.Value(nameof(HeightText), value, VerificationText.Parse); Edited(); }
+    partial void OnDescriptionChanged(string? value) { if (!_loading) Void.Description = Clean(value); Edited(); }
+    partial void OnReadingTextChanged(string? value) { Void.Reading = _numbers.Value(nameof(ReadingText), value, VerificationText.Parse); Edited(); }
+    partial void OnApproximateSizeChanged(string? value) { if (!_loading) Void.ApproximateSize = Clean(value); Edited(); }
+    partial void OnNotesChanged(string? value) { if (!_loading) Void.Notes = Clean(value); Edited(); }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
@@ -516,8 +524,8 @@ public partial class BarrierVoidTestViewModel : ObservableObject
         ResultChoice = b.VoidTestResult ?? VoidTestResults.NotTested;
         MethodChoice = SectionChoices.ToChoice(b.VoidTestMethod);
         CoverageChoice = SectionChoices.ToChoice(b.VoidTestCoverage);
-        BaselineText = VerificationText.Format(b.VoidBaseline);
-        ThresholdFactorText = VerificationText.Format(b.VoidThresholdFactor);
+        _numbers.Show(nameof(BaselineText), b.VoidBaseline, VerificationText.Format(b.VoidBaseline), t => BaselineText = t);
+        _numbers.Show(nameof(ThresholdFactorText), b.VoidThresholdFactor, VerificationText.Format(b.VoidThresholdFactor), t => ThresholdFactorText = t);
         _loading = false;
     }
 
@@ -554,11 +562,18 @@ public partial class BarrierVoidTestViewModel : ObservableObject
     partial void OnResultChoiceChanged(string value) { Barrier.VoidTestResult = value == VoidTestResults.NotTested ? null : value; Edited(); }
     partial void OnMethodChoiceChanged(string value) { Barrier.VoidTestMethod = SectionChoices.FromChoice(value); Edited(); }
     partial void OnCoverageChoiceChanged(string value) { Barrier.VoidTestCoverage = SectionChoices.FromChoice(value); Edited(); }
-    partial void OnBaselineTextChanged(string? value) { Barrier.VoidBaseline = VerificationText.Parse(value) is { } b and > 0 ? b : null; Edited(); }
+    // A box that reads the text it was shown with stands for the stored value, bit for bit; other text is parsed as typed (A19-09).
+    private readonly UntouchedNumbers _numbers = new();
+
+    partial void OnBaselineTextChanged(string? value)
+    {
+        Barrier.VoidBaseline = _numbers.Value(nameof(BaselineText), value, VerificationText.Parse) is { } b and > 0 ? b : null;
+        Edited();
+    }
 
     partial void OnThresholdFactorTextChanged(string? value)
     {
-        Barrier.VoidThresholdFactor = VerificationText.Parse(value) is { } f and > 1 ? f : null;
+        Barrier.VoidThresholdFactor = _numbers.Value(nameof(ThresholdFactorText), value, VerificationText.Parse) is { } f and > 1 ? f : null;
         Edited();
     }
 

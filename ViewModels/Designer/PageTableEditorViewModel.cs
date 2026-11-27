@@ -306,20 +306,32 @@ public partial class PageTableEditorViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>Ticks or unticks a reading column for statistics. Only reading columns can be ticked (false otherwise).</summary>
+    /// <summary>Ticks or unticks a reading column for statistics. Only reading columns can be ticked (false otherwise).
+    /// The page editor's checkbox (<see cref="PageColumnEditorViewModel.StatTick"/>) comes here.</summary>
     public bool SetStatTick(string columnId, bool ticked)
     {
-        if (IsReadOnly || Find(columnId) is not { Kind: PageColumn.Reading } column) return false;
-        var reading = Model.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList();
-        var stats = (Model.StatColumns ?? reading).ToList();
-        if (ticked && !stats.Contains(column.Id)) stats.Add(column.Id);
-        if (!ticked) stats.Remove(column.Id);
-        if (stats.Count == 0) return false;   // at least one column stays ticked (S415)
-        stats = reading.Where(stats.Contains).ToList();
-        Model.StatColumns = stats.Count == reading.Count ? null : stats;   // null means every reading column
-        foreach (var editor in Columns.Zip(Model.Columns)) editor.First.StatTick = editor.Second.Kind == PageColumn.Reading && IsTicked(editor.Second.Id);
+        if (IsReadOnly || Find(columnId) is not { Kind: PageColumn.Reading } || !TryStatTick(Model, columnId, ticked, out var stats)) return false;
+        Model.StatColumns = stats;
+        foreach (var editor in Columns) editor.RefreshStatTick();
         OnPropertyChanged(nameof(StatColumns));
         _owner.Edited();
+        return true;
+    }
+
+    /// <summary>
+    /// The stat columns of <paramref name="table"/> after ticking or unticking a reading column, in column order; null means every
+    /// reading column. False when it would untick the last one: at least one column stays ticked (S415).
+    /// </summary>
+    internal static bool TryStatTick(PageTable table, string columnId, bool ticked, out List<string>? stats)
+    {
+        var reading = table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList();
+        var list = (table.StatColumns ?? reading).ToList();
+        if (ticked && !list.Contains(columnId)) list.Add(columnId);
+        if (!ticked) list.Remove(columnId);
+        stats = null;
+        if (list.Count == 0) return false;
+        list = reading.Where(list.Contains).ToList();
+        stats = list.Count == reading.Count ? null : list;
         return true;
     }
 
@@ -472,5 +484,5 @@ public partial class PageTableEditorViewModel : ViewModelBase
     // The column editor writes straight into the model column; a locked id (a published version has it) is given as its published column.
     private PageColumnEditorViewModel MakeColumn(PageColumn column) =>
         new(column, Model, _owner.Page, () => _owner.FormulaContextFor(FormulaPart.PageColumn, Model.Id),
-            publishedColumn: _owner.IsLocked(Model.Id, column.Id) ? column : null, changed: _owner.Edited);
+            publishedColumn: _owner.IsLocked(Model.Id, column.Id) ? column : null, changed: _owner.Edited) { SetStatTick = SetStatTick };
 }

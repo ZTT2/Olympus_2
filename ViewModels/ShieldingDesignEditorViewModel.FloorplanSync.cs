@@ -74,19 +74,20 @@ public partial class ShieldingDesignEditorViewModel
             row.BarrierType = wall.BarrierType;
             row.Material = wall.Material;
             row.Thickness = wall.Thickness;
-            row.UseFactorText = wall.BarrierType == "Primary" ? Format(wall.UseFactor) : null;
+            // The numbers are shown rounded; the row keeps the drawing's own (SyncNumber, A17-07).
+            row.SyncNumber(nameof(BarrierRowViewModel.UseFactorText), wall.BarrierType == "Primary" ? wall.UseFactor : null);
             row.Preshielding = string.IsNullOrWhiteSpace(wall.Preshielding) ? ShieldingConstantsService.PreshieldNone : wall.Preshielding;
-            row.PreshieldingCustomText = wall.PreshieldingCustom > 0 ? Format(wall.PreshieldingCustom) : null;
+            row.SyncNumber(nameof(BarrierRowViewModel.PreshieldingCustomText), wall.PreshieldingCustom > 0 ? wall.PreshieldingCustom : null);
             row.SecondaryKerma = NcrpTable47.Normalize(wall.SecondaryKerma);
             row.Notes = wall.Notes;
-            row.DistanceText = Format(Floorplan.DistanceFor(wall));
+            row.SyncNumber(nameof(BarrierRowViewModel.DistanceText), Floorplan.DistanceFor(wall));
 
             var zone = Floorplan.AdjacentZoneFor(wall);
             if (zone is not null)
             {
                 row.AdjacentArea = zone.Name;
-                row.OccupancyText = Format(zone.Occupancy);
-                row.DesignGoalText = Format(zone.DesignGoal);
+                row.SyncNumber(nameof(BarrierRowViewModel.OccupancyText), zone.Occupancy);
+                row.SyncNumber(nameof(BarrierRowViewModel.DesignGoalText), zone.DesignGoal);
             }
             else
             {
@@ -101,8 +102,10 @@ public partial class ShieldingDesignEditorViewModel
         // One source: its workload is the design's (as before the source list). Several: each keeps its own.
         if (Floorplan.Sources.Count == 1 && Floorplan.Sources[0] is { } src)
         {
-            if (src.PatientsPerWeek > 0) PatientsPerWeekText = Format(src.PatientsPerWeek);
-            if (src.WorkloadPerPatient > 0) WorkloadPerPatientText = Format(src.WorkloadPerPatient);
+            if (src.PatientsPerWeek > 0)
+                Numbers.Sync(nameof(PatientsPerWeekText), src.PatientsPerWeek, Format(src.PatientsPerWeek), PatientsPerWeekText, t => PatientsPerWeekText = t);
+            if (src.WorkloadPerPatient > 0)
+                Numbers.Sync(nameof(WorkloadPerPatientText), src.WorkloadPerPatient, Format(src.WorkloadPerPatient), WorkloadPerPatientText, t => WorkloadPerPatientText = t);
         }
 
         UpdateRowLocks();

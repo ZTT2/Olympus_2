@@ -63,6 +63,9 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Raised after a session is saved or deleted (the unit's last-tested date and status change).</summary>
     public event Action? Changed;
 
+    /// <summary>Raised when the testing dialog closes without saving (Cancel, Esc, discarded changes).</summary>
+    public event Action? EditorCancelled;
+
     public bool IsReadOnly { get; }
     public bool CanEdit => !IsReadOnly;
 
@@ -329,6 +332,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                     _ => "Test saved as a draft"
                 }, true);
             })
+            .WithCancelCallback(() => EditorCancelled?.Invoke())
             .Show();
     }
 

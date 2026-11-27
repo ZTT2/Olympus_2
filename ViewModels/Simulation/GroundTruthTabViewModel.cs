@@ -146,6 +146,9 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
     public bool HasError => ErrorText is not null;
 
     private CancellationTokenSource? _referenceCancel;
+
+    /// <summary>The ROI preset of the results shown and whether they used the reference image; null before the first.</summary>
+    private (RoiPreset Preset, bool WithReference)? _shown;
     private int _measureVersion, _lastPercent = -1;
 
     /// <summary>Tests: runs before a measurement's results are shown (to hold an older one back).</summary>
@@ -197,6 +200,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         _work = new CancellationTokenSource();
         _source = source;
         _measured = _reference = null;
+        _shown = null;
         _rows = [];
         _metrics = [];
         _rois = [];
@@ -253,6 +257,8 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
                 await MeasureAsync(source, measured, null, token);
             }
             if (_reference is null && !await MakeReferenceAsync(source, measured, token)) return;
+            // Both volumes known but the shown results are not of them (a measurement failed): Retry measures again (A24-04).
+            if (_shown != (SelectedPreset.Preset, _reference is not null)) await MeasureAsync(source, measured, _reference, token);
             StatusText = string.Empty;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -353,6 +359,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         // Only the latest measurement lands: an older one (another ROI preset chosen meanwhile) is dropped.
         if (token.IsCancellationRequested || version != _measureVersion) return;
         (_rois, _rows, _metrics) = (rois, rows, metrics);
+        _shown = (preset, reference is not null);
         Rejudge();
         HasResults = true;
         ShowRois?.Invoke(_rois, SelectedLine?.RoiId);

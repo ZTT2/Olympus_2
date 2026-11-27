@@ -118,6 +118,11 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     // ---- Stat tick ----
 
     /// <summary>Whether the column is in the table's stat columns (mean, SD, min, max). Only a reading column can be ticked; no list means every reading column.</summary>
+    /// <remarks>
+    /// One rule for every tick (A22-14): through the table editor's <see cref="PageTableEditorViewModel.SetStatTick"/> when the
+    /// column belongs to one, else <see cref="PageTableEditorViewModel.TryStatTick"/> on the table. Unticking the last ticked column
+    /// is refused with a notice and the box stays ticked (S415).
+    /// </remarks>
     public bool StatTick
     {
         get => _table is null ? _statTickLocal && IsReading : IsReading && (_table.StatColumns?.Contains(_column.Id, StringComparer.Ordinal) ?? true);
@@ -126,16 +131,29 @@ public partial class PageColumnEditorViewModel : ViewModelBase
             if (!IsReading) { if (value) Notice = "Only a reading column can be ticked for statistics."; return; }
             if (value == StatTick) return;
             if (_table is null) _statTickLocal = value;
-            else
+            else if (!PageTableEditorViewModel.TryStatTick(_table, _column.Id, value, out var stats))
             {
-                var list = _table.StatColumns ?? _table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList();
-                if (value) { if (!list.Contains(_column.Id, StringComparer.Ordinal)) list.Add(_column.Id); }
-                else list.RemoveAll(i => string.Equals(i, _column.Id, StringComparison.Ordinal));
-                _table.StatColumns = list;
+                Notice = "At least one reading column keeps its statistics.";   // S415: the last ticked column
+                OnPropertyChanged(nameof(StatTick));                              // the box goes back to what is stored
+                return;
             }
+            else if (SetStatTick is { } set)
+            {
+                // A read-only table refuses without a notice (nothing can be edited there); the box goes back.
+                if (set(_column.Id, value)) Notice = string.Empty;
+                else OnPropertyChanged(nameof(StatTick));
+                return;   // the table editor raised the change and ran the edit
+            }
+            else _table.StatColumns = stats;
             Raise(nameof(StatTick));
         }
     }
+
+    /// <summary>The table editor's tick rule (<see cref="PageTableEditorViewModel.SetStatTick"/>), set by the table editor that made this column editor.</summary>
+    internal Func<string, bool, bool>? SetStatTick { get; init; }
+
+    /// <summary>The tick changed elsewhere (another column of the table): the box reads it again.</summary>
+    internal void RefreshStatTick() => OnPropertyChanged(nameof(StatTick));
 
     // ---- Choice items ----
 

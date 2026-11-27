@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -48,12 +49,37 @@ public sealed partial class ShieldingMethodInputsViewModel : ViewModelBase
     public int? CtKvp => NcrpCtData.KvpValues.FirstOrDefault(k => ShieldingDesignEditorViewModel.KvpLabel(k) == CtKvpChoice) is var k && k > 0 ? k : null;
 
     /// <summary>Weekly secondary air kerma at 1 m from the isocentre, e.g. "0.98 mGy/wk at 1 m".</summary>
-    public string CtWeeklyKermaDisplay => CtShieldingCalculator.WeeklyKermaAt1m(
-            ShieldingDesignEditorViewModel.ParseNumber(HeadProceduresText), ShieldingDesignEditorViewModel.ParseNumber(BodyProceduresText),
-            ShieldingDesignEditorViewModel.ParseNumber(HeadDlpText), ShieldingDesignEditorViewModel.ParseNumber(BodyDlpText),
-            ShieldingDesignEditorViewModel.ParseNumber(CtContrastPercentText)) is { } k
+    public string CtWeeklyKermaDisplay => CtShieldingCalculator.WeeklyKermaAt1m(HeadProcedures, BodyProcedures, HeadDlp, BodyDlp, CtContrastPercent) is { } k
         ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} mGy/wk at 1 m", k)
         : "—";
+
+    private UntouchedNumbers? _untouched;
+
+    /// <summary>The stored numbers behind the CT workload boxes while their text is untouched (A17-07).</summary>
+    private UntouchedNumbers Numbers => _untouched ??= new UntouchedNumbers();
+
+    // The numbers the CT workload boxes stand for: stored bit for bit while untouched, else the text as typed.
+    public double? HeadProcedures => Number(nameof(HeadProceduresText), HeadProceduresText);
+    public double? BodyProcedures => Number(nameof(BodyProceduresText), BodyProceduresText);
+    public double? HeadDlp => Number(nameof(HeadDlpText), HeadDlpText);
+    public double? BodyDlp => Number(nameof(BodyDlpText), BodyDlpText);
+    public double? CtContrastPercent => Number(nameof(CtContrastPercentText), CtContrastPercentText);
+
+    private double? Number(string property, string? text) => Numbers.Value(property, text, ShieldingDesignEditorViewModel.ParseNumber);
+
+    /// <summary>Shows a saved design's CT workload, rounded for display; the stored numbers are kept until their text changes.</summary>
+    public void ShowStored(ShieldingDesign design)
+    {
+        ArgumentNullException.ThrowIfNull(design);
+        Show(nameof(HeadProceduresText), design.HeadProceduresPerWeek, t => HeadProceduresText = t);
+        Show(nameof(BodyProceduresText), design.BodyProceduresPerWeek, t => BodyProceduresText = t);
+        Show(nameof(HeadDlpText), design.HeadDlp, t => HeadDlpText = t);
+        Show(nameof(BodyDlpText), design.BodyDlp, t => BodyDlpText = t);
+        Show(nameof(CtContrastPercentText), design.CtContrastRepeatPercent, t => CtContrastPercentText = t);
+    }
+
+    private void Show(string property, double? value, Action<string?> setText) =>
+        Numbers.Show(property, value, ShieldingDesignEditorViewModel.Format(value), setText);
 
     partial void OnHeadProceduresTextChanged(string? value) => OnChanged();
     partial void OnBodyProceduresTextChanged(string? value) => OnChanged();

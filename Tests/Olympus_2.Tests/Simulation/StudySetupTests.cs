@@ -89,6 +89,31 @@ public class StudySetupTests
         Assert.Equal(300, study.CurrentSettings!.MAs);
     }
 
+    [AvaloniaFact]
+    public void A_scan_preset_picked_while_a_field_is_invalid_is_applied_and_the_invalid_field_gets_its_saved_value()
+    {
+        // A24-28: the pick used to do nothing while the picker kept showing it
+        using var db = TestDatabase.Create();
+        using var study = new StudyScreenViewModel(SimulationPageTests.StudyIn(SimulatedStudyState.Draft));
+        var rotation = study.Setup.RotationTime.Text;
+        var mAs = study.Setup.MAs.Text;
+        study.Setup.MAs.Text = "3x0";
+        study.Setup.RotationTime.Text = "abc";   // a field the preset does not set
+        Assert.True(study.Setup.HasErrors);
+
+        study.Setup.SelectedPreset = study.Setup.PresetChoices.Single(c => c.Label == "Adult Head 120 kV");
+
+        Assert.False(study.Setup.HasErrors);
+        Assert.Equal("300", study.Setup.MAs.Text);
+        Assert.Equal(rotation, study.Setup.RotationTime.Text);
+        Assert.Equal("Adult Head 120 kV", study.Setup.SelectedPreset?.Label);
+        Assert.Equal(300, study.CurrentSettings!.MAs);
+        Assert.Equal($"Tube current-time reset to {mAs} mAs; Rotation time reset to {rotation} s (was out of range).", study.Setup.PresetNotice);
+
+        study.Setup.Kv.Text = "110";   // the next edit: the notice goes
+        Assert.False(study.Setup.HasPresetNotice);
+    }
+
     [AvaloniaTheory]
     [InlineData(SimulatedStudyState.Running, StudyScreenViewModel.RunningLockText, false)]
     [InlineData(SimulatedStudyState.Complete, StudyScreenViewModel.AcquiredLockText, true)]

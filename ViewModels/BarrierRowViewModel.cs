@@ -21,6 +21,9 @@ namespace Olympus_2.ViewModels;
 /// <summary>One barrier row in the design editor (entered by hand, or generated from a floorplan wall).</summary>
 public partial class BarrierRowViewModel : ObservableObject
 {
+    /// <summary>The stored numbers behind the number boxes while their text is untouched (A17-07).</summary>
+    private readonly UntouchedNumbers _numbers = new();
+
     [ObservableProperty] private string? _name;
 
     [ObservableProperty]
@@ -263,25 +266,66 @@ public partial class BarrierRowViewModel : ObservableObject
     public bool CanRemove => !IsReadOnly && !IsLinked;
     public bool UseFactorEditable => IsPrimary && !HidesRadiographicInputs && !IsReadOnly;
 
-    public static BarrierRowViewModel From(ShieldingBarrier b) => new()
+    public static BarrierRowViewModel From(ShieldingBarrier b)
     {
-        Name = b.Name,
-        BarrierType = b.BarrierType,
-        AdjacentArea = b.AdjacentArea,
-        Material = b.Material,
-        DistanceText = ShieldingDesignEditorViewModel.Format(b.Distance),
-        OccupancyText = ShieldingDesignEditorViewModel.Format(b.OccupancyFactor),
-        UseFactorText = ShieldingDesignEditorViewModel.Format(b.UseFactor),
-        DesignGoalText = ShieldingDesignEditorViewModel.Format(b.DesignGoal),
-        Thickness = b.Thickness,
-        SpecifiedThickness = b.SpecifiedThickness,
-        RequiredByDesigner = b.RequiredByDesigner,
-        Notes = b.Notes,
-        WallId = b.WallId,
-        Preshielding = string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding,
-        PreshieldingCustomText = ShieldingDesignEditorViewModel.Format(b.PreshieldingCustom),
-        SecondaryKerma = NcrpTable47.Normalize(b.SecondaryKerma)
-    };
+        var row = new BarrierRowViewModel
+        {
+            Name = b.Name,
+            BarrierType = b.BarrierType,
+            AdjacentArea = b.AdjacentArea,
+            Material = b.Material,
+            Thickness = b.Thickness,
+            SpecifiedThickness = b.SpecifiedThickness,
+            RequiredByDesigner = b.RequiredByDesigner,
+            Notes = b.Notes,
+            WallId = b.WallId,
+            Preshielding = string.IsNullOrWhiteSpace(b.Preshielding) ? ShieldingConstantsService.PreshieldNone : b.Preshielding,
+            SecondaryKerma = NcrpTable47.Normalize(b.SecondaryKerma)
+        };
+        row.ShowDistance(b.Distance);
+        row.ShowOccupancy(b.OccupancyFactor);
+        row.ShowUseFactor(b.UseFactor);
+        row.ShowDesignGoal(b.DesignGoal);
+        row.ShowPreshieldingCustom(b.PreshieldingCustom);
+        return row;
+    }
+
+    // ---- the numbers the boxes stand for: stored bit for bit while untouched, else the text as typed (A17-07)
+
+    public double? Distance => Number(nameof(DistanceText), DistanceText);
+    public double? Occupancy => Number(nameof(OccupancyText), OccupancyText);
+    public double? UseFactor => Number(nameof(UseFactorText), UseFactorText);
+    public double? DesignGoal => Number(nameof(DesignGoalText), DesignGoalText);
+    public double? PreshieldingCustom => Number(nameof(PreshieldingCustomText), PreshieldingCustomText);
+
+    private double? Number(string property, string? text) => _numbers.Value(property, text, ShieldingDesignEditorViewModel.ParseNumber);
+
+    /// <summary>Shows a stored or drawn number in its box (rounded for display); the row keeps the number itself.</summary>
+    internal void ShowDistance(double? value) => _numbers.Show(nameof(DistanceText), value, ShieldingDesignEditorViewModel.Format(value), t => DistanceText = t);
+    internal void ShowOccupancy(double? value) => _numbers.Show(nameof(OccupancyText), value, ShieldingDesignEditorViewModel.Format(value), t => OccupancyText = t);
+    internal void ShowUseFactor(double? value) => _numbers.Show(nameof(UseFactorText), value, ShieldingDesignEditorViewModel.Format(value), t => UseFactorText = t);
+    internal void ShowDesignGoal(double? value) => _numbers.Show(nameof(DesignGoalText), value, ShieldingDesignEditorViewModel.Format(value), t => DesignGoalText = t);
+    internal void ShowPreshieldingCustom(double? value) =>
+        _numbers.Show(nameof(PreshieldingCustomText), value, ShieldingDesignEditorViewModel.Format(value), t => PreshieldingCustomText = t);
+
+    /// <summary>
+    /// A floorplan sync's number for a box (<see cref="UntouchedNumbers.Sync"/>): the first after loading keeps the stored number unless
+    /// the box reads differently (opening and saving an unchanged design rewrites nothing); later the drawing's number replaces it
+    /// whenever it changes, also below the display precision.
+    /// </summary>
+    internal void SyncNumber(string property, double? value)
+    {
+        var text = ShieldingDesignEditorViewModel.Format(value);
+        switch (property)
+        {
+            case nameof(DistanceText): _numbers.Sync(property, value, text, DistanceText, t => DistanceText = t); break;
+            case nameof(OccupancyText): _numbers.Sync(property, value, text, OccupancyText, t => OccupancyText = t); break;
+            case nameof(UseFactorText): _numbers.Sync(property, value, text, UseFactorText, t => UseFactorText = t); break;
+            case nameof(DesignGoalText): _numbers.Sync(property, value, text, DesignGoalText, t => DesignGoalText = t); break;
+            case nameof(PreshieldingCustomText): _numbers.Sync(property, value, text, PreshieldingCustomText, t => PreshieldingCustomText = t); break;
+            default: throw new ArgumentException($"Not a number box: {property}.", nameof(property));
+        }
+    }
 
     public ShieldingBarrier ToModel() => new()
     {
@@ -289,17 +333,17 @@ public partial class BarrierRowViewModel : ObservableObject
         BarrierType = BarrierType,
         AdjacentArea = AdjacentArea?.Trim(),
         Material = Material,
-        Distance = ShieldingDesignEditorViewModel.ParseNumber(DistanceText),
-        OccupancyFactor = ShieldingDesignEditorViewModel.ParseNumber(OccupancyText),
-        UseFactor = IsPrimary ? ShieldingDesignEditorViewModel.ParseNumber(UseFactorText) : null,
-        DesignGoal = ShieldingDesignEditorViewModel.ParseNumber(DesignGoalText),
+        Distance = Distance,
+        OccupancyFactor = Occupancy,
+        UseFactor = IsPrimary ? UseFactor : null,
+        DesignGoal = DesignGoal,
         Thickness = Thickness?.Trim(),
         SpecifiedThickness = string.IsNullOrWhiteSpace(SpecifiedThickness) ? null : SpecifiedThickness.Trim(),
         RequiredByDesigner = string.IsNullOrWhiteSpace(RequiredByDesigner) ? null : RequiredByDesigner.Trim(),
         Notes = Notes,
         WallId = WallId,
         Preshielding = IsPrimary ? Preshielding : ShieldingConstantsService.PreshieldNone,
-        PreshieldingCustom = IsPrimary && IsCustomPreshielding ? ShieldingDesignEditorViewModel.ParseNumber(PreshieldingCustomText) : null,
+        PreshieldingCustom = IsPrimary && IsCustomPreshielding ? PreshieldingCustom : null,
         SecondaryKerma = IsSecondary ? NcrpTable47.Normalize(SecondaryKerma) : null,
         RequiredThickness = _result is { Ok: true } r ? r.RequiredThickness : null,
         RequiredLeadEquivalent = _result is { Ok: true } r2 ? r2.RequiredLeadEquivalent : null
@@ -309,20 +353,24 @@ public partial class BarrierRowViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(Name)) return "a name is required.";
 
-        if (!CheckNumber(DistanceText, 0, double.MaxValue, out var bad)) return $"distance '{bad}' is not a positive number.";
-        if (ShieldingDesignEditorViewModel.ParseNumber(DistanceText) is 0) return "distance must be greater than 0 m.";
-        if (!CheckNumber(OccupancyText, 0, 1, out bad)) return $"occupancy factor '{bad}' must be between 0 and 1.";
-        if (IsPrimary && !CheckNumber(UseFactorText, 0, 1, out bad)) return $"use factor '{bad}' must be between 0 and 1.";
-        if (!CheckNumber(DesignGoalText, 0, double.MaxValue, out bad)) return $"design goal '{bad}' is not a positive number.";
-        if (IsPrimary && IsCustomPreshielding && !CheckNumber(PreshieldingCustomText, 0, double.MaxValue, out bad))
+        if (!CheckNumber(DistanceText, Distance, 0, double.MaxValue, out var bad)) return $"distance '{bad}' is not a positive number.";
+        if (Distance is 0) return "distance must be greater than 0 m.";
+        if (!CheckNumber(OccupancyText, Occupancy, 0, 1, out bad)) return $"occupancy factor '{bad}' must be between 0 and 1.";
+        if (IsPrimary && !CheckNumber(UseFactorText, UseFactor, 0, 1, out bad)) return $"use factor '{bad}' must be between 0 and 1.";
+        if (!CheckNumber(DesignGoalText, DesignGoal, 0, double.MaxValue, out bad)) return $"design goal '{bad}' is not a positive number.";
+        if (IsPrimary && IsCustomPreshielding && !CheckNumber(PreshieldingCustomText, PreshieldingCustom, 0, double.MaxValue, out bad))
             return $"preshielding '{bad}' is not a positive number of mm.";
         return null;
     }
 
-    private static bool CheckNumber(string? text, double min, double max, out string? bad)
+    /// <summary>
+    /// True for a blank box or one whose number is in range. The range is checked on <paramref name="value"/>, the number that is
+    /// saved (a stored 1.0004 shows as "1" but is out of 0 to 1); the text only says whether there is a number at all.
+    /// </summary>
+    private static bool CheckNumber(string? text, double? value, double min, double max, out string? bad)
     {
-        bad = text;
+        bad = value?.ToString("R", CultureInfo.CurrentCulture) ?? text;   // the full number: "1.0004", not the "1" shown
         if (string.IsNullOrWhiteSpace(text)) return true;
-        return ShieldingDesignEditorViewModel.ParseNumber(text) is { } v && v >= min && v <= max;
+        return value is { } v && v >= min && v <= max;
     }
 }
