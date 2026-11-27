@@ -92,6 +92,19 @@ public class PipelineIterativeTests
     }
 
     [Fact]
+    public void Admire_style_reconstructs_a_slice_beyond_the_phantom_as_air_instead_of_failing_the_run()
+    {
+        // A13-01: the 200 mm water cylinder ends at z = 100 mm; the slice at 150 mm has no object ray and is passed through (weights 1)
+        CtAcquisitionRequest request = Request(ReconstructionMethod.AdmireStyle, recipe: Fast with { CentralSliceOnly = false }) with { SliceZMm = [0.0, 150.0] };
+        CtAcquisitionResult ir = Pipeline().Run(request, null, Ct);
+        Assert.Equal(2, ir.Volume.SliceCount);
+        Assert.InRange(Centre(ir.Volume).Mean, -5.0, 5.0);
+        int pixels = ir.Volume.Rows * ir.Volume.Columns;
+        double air = ir.Volume.Hu.Skip(pixels).Take(pixels).Average(h => (double)h);
+        Assert.InRange(air, -1010.0, -990.0);
+    }
+
+    [Fact]
     public void A_2d_recipe_runs_admire_style_on_the_safire_style_path_and_says_so()
     {
         CtAcquisitionResult ir = Pipeline().Run(Request(ReconstructionMethod.AdmireStyle, recipe: Fast with { IterativeIn2D = true }), null, Ct);

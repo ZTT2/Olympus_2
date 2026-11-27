@@ -90,6 +90,20 @@ public class AdmireStyleIrTests
     }
 
     [Fact]
+    public void A_slice_with_no_object_ray_passes_through_with_weight_1_and_the_other_slices_keep_their_own_median()
+    {
+        // A13-01: slice 1 is all air (a slice beyond the phantom's end); it used to throw and abort the whole run
+        var data = new ParallelSinogram([0.0, 5.0], 1, 3, 1.0, 0.0);
+        var variance = new ParallelSinogram([0.0, 5.0], 1, 3, 1.0, 0.0);
+        float[] p = [1f, 1f, 1f, 0f, 0.01f, 0f], v = [1f, 1f, 4f, 0.001f, 0.002f, 0.001f];
+        p.CopyTo(data.Values, 0);
+        v.CopyTo(variance.Values, 0);
+        float[] w = SiemensStyleIr.AdmireRayWeights(data, variance, 1);
+        Assert.Equal([1f, 1f, 0.5f, 1f, 1f, 1f], w);
+        Assert.Equal(SiemensStyleIr.AdmireRayWeights(data.Rows(0, 1), variance.Rows(0, 1)), w[..3]);
+    }
+
+    [Fact]
     public void The_low_pass_halves_at_1_5_rho10_and_passes_rho10()
     {
         Assert.Equal(0.5, SiemensStyleIr.AdmireLowPassGain(0.9, 6.0), 12);

@@ -5092,6 +5092,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [SimulationJobsIndicatorTests.cs](#simulationjobsindicatortestscs) | 220 |
 | [SimulationJobsLifecycleTests.cs](#simulationjobslifecycletestscs) | 303 |
 | [SimulationJobsTests.cs](#simulationjobstestscs) | 345 |
+| [SimulationKeyScanTests.cs](#simulationkeyscantestscs) | 197 |
 | [SimulationManagerTests.cs](#simulationmanagertestscs) | 206 |
 | [SimulationMigrationTests.cs](#simulationmigrationtestscs) | 74 |
 | [SimulationPageTests.cs](#simulationpagetestscs) | 259 |
@@ -5885,6 +5886,18 @@ Storage UX and settings: Delete Raw Data, footer storage text, Clear Cache, Sett
 | `Clear_Cache_deletes_stage_results_thumbnails_and_previews_but_never_raw_data_or_reconstructions` | 3 cache files of 2 KB, raw data, reconstruction | freed >= 6 KB, cache files gone, raw and reconstruction files remain |
 | `Settings_Simulation_shows_the_cache_and_saves_the_quota_and_cap` (async) | Settings VM | Cache folder, size text, quota 20, saved quota 40 GiB in config and file, not clearing |
 | `The_cache_settings_are_saved_for_this_computer_read_back_and_kept_within_their_limits` | Save (30 GiB, 1 byte cap) then bad JSON | Quota set, cap clamped to minimum, Load equals Current; bad JSON loads Default; finally block deletes file and restores config |
+
+### SimulationKeyScanTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SimulationKeyScanTests.cs` · 197 lines
+
+WP-11a before-merge scan (Q17, rule 14). Copies the file `OLYMPUS_SCAN_DB` names (a backup copy) to a temp folder, opens the copy read-only and lists by study and reconstruction id only: iterative reconstructions with quantum noise off (A11-01), and reconstructions whose DICOM Slice Thickness under `OLYMPUS_SCAN_ASSETS` (a copy of Assets) differs from the asked thickness, or without that folder those at risk (centre-row profile, scatter and noise off; A11-02). `OLYMPUS_SCAN_OUT` writes the report to a file.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `List_the_iterative_noise_off_and_slice_thickness_reconstructions_of_a_backup_copy` | Skipped unless `OLYMPUS_SCAN_DB` names a file | Writes the report (no assertion) |
+| `The_scan_finds_the_iterative_noise_off_and_the_stale_thickness_reconstructions_of_a_fixture` | Temp database with two studies and three reconstructions, temp DICOM slices of 5 mm | The iterative quiet one (study 1 reconstruction 10); two at risk without Assets; with Assets only reconstruction 11 (asked 3 mm, stored 5 mm) |
+| `ScanCopy`, `StoredThickness`, JSON and fixture helpers | Database path, optional Assets root | Report lines |
 
 ### SimulationStoreTests.cs
 

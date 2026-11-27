@@ -261,6 +261,27 @@ public class PipelineTests
     }
 
     [Fact]
+    public void A_cached_reconstruction_reused_at_another_slice_thickness_carries_the_run_s_thickness()
+    {
+        // A11-02: a centre-row slice profile with scatter and noise off keys nothing on the thickness, so 5 mm then 3 mm reuse one
+        // reconstruction; the returned volume (written to DICOM as Slice Thickness) must say 3 mm
+        var fakes = new Fakes();
+        var pipeline = new CtAcquisitionPipeline(fakes.Set, new InMemoryStageCache());
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        CtAcquisitionRequest Quiet(double sliceMm) => Request() with
+        {
+            Recipe = Small with { SliceProfileSamples = 1, Scatter = ScatterModel.Off, QuantumNoise = false }, SliceThicknessMm = sliceMm,
+        };
+        CtAcquisitionResult thick = pipeline.Run(Quiet(5.0), cancellationToken: ct);
+        CtAcquisitionResult thin = pipeline.Run(Quiet(3.0), cancellationToken: ct);
+        Assert.True(thin.Fingerprint.Stages[6].CacheHit);
+        Assert.Equal(5.0, thick.Volume.SliceThicknessMm);
+        Assert.Equal(3.0, thin.Volume.SliceThicknessMm);
+        Assert.Same(thick.Volume.Hu, thin.Volume.Hu); // the pixels are the cached ones
+        Assert.Equal(5.0, pipeline.Run(Quiet(5.0), cancellationToken: ct).Volume.SliceThicknessMm);
+    }
+
+    [Fact]
     public void Fingerprint_records_every_input_and_the_platform()
     {
         CtAcquisitionResult r = new CtAcquisitionPipeline(new Fakes().Set).Run(Request(), cancellationToken: TestContext.Current.CancellationToken);
