@@ -56,7 +56,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-21a | Formulas parsed once | - | closed: measured, not worth it (single edit 0.0 ms, page-cell edit 7-8 ms per keystroke) | - |
 | WP-21b | Test entry reuses its graph and reads only what evaluation needs | - | closed: measured, not worth it (dialog open 6.6 ms; live preview refresh 24 ms, a one-shot command) | - |
 | WP-21c | Bulk fills evaluate once | - | not started | - |
-| WP-21d | View Suite builds its pages once; page-cell edits refresh one row | - | not started | - |
+| WP-21d | View Suite builds its pages once; page-cell edits refresh one row | - | merged `518e677` | - |
 | WP-21e | Resolving a unit's suite: one connection, each read once | - | closed: measured, not worth it (1.9 ms) | - |
 | WP-22a | Test designer: one validation per edit, no repeated suite work | - | not started | - |
 | WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started | - |
@@ -148,7 +148,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A19-02 | P2 | WP-06 | fixed in `5c22708` |
 | A19-03 | P2 | WP-06 | fixed in `5c22708` |
 | A19-04 | P2 | WP-31 | open |
-| A19-05 | P2 | WP-21d | open |
+| A19-05 | P2 | WP-21d | fixed |
 | A20-01 | P2 | WP-06 | fixed in `5c22708` |
 | A20-02 | P2 | WP-04 | fixed in `5c22708` |
 | A20-03 | P2 | WP-05 | fixed in `5c22708` |
@@ -245,7 +245,7 @@ Run on 26 November 2026, `8fa96ea`, Release: `dotnet build Tests\Olympus_2.Tests
 | WP-21a/b | test entry single edit; page-cell edit | 0.0; 7.8 | 16 / keystroke | not worth it |
 | WP-21b | open testing dialog (X-ray room); live preview refresh | 6.6; 24.6 | 50 / 200 | not worth it |
 | WP-21c | Copy Previous, X-ray room (332 page readings); meter import | 204 (185-211); 0.0 | 200 one-shot | borderline: re-measure after WP-21d |
-| WP-21d | View Suite, build the dialog | 379-423 | 200 one-shot | worth doing |
+| WP-21d | View Suite, build the dialog | 379-423; after WP-21d: 5.5 | 200 one-shot | done |
 | WP-21e | resolve a unit's suite | 1.9 | 50 | not worth it |
 | WP-22a | designer edit: test form; page editor; scope | 159; 126; 37 (varies up to 2x) | 16 / keystroke | worth doing |
 | WP-22b | Test Suites load; select suite + open draft; Releases refresh | 3.1; 211; 2.3 | 50 / 200 | load and Releases not worth it; draft open borderline, with WP-22a |
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- WP-21d merged 26 November 2026 as `518e677` (merge `c1934af`), version 2.12.3: A19-05 only (A18-08 closed as measured). Full check: 0 warnings, 8,008 passed, 1 failed: WP-42's `Abandoned_loads_are_skipped` asserted before every request had settled (under load a slot's pool task started after frame 100); fixed in the same commit, 5/5 green alone.
 - WP-42 merged 26 November 2026 as `9036a36` (test-only, no bump): T03-02, T07-01 and the P3s T02-06, T03-03, T06-01, T06-02, T06-05, T07-02, T07-03, T08-03, T08-04, T08-05, T08-10. No test went red on current code. Full check: 7,362 + 639 passed, 6 failed (ComputeSetupTests, flaky, pass alone).
 - WP-24 merged 26 November 2026 as `6ee1806`, version 2.12.2. Full check: 0 warnings, 8,008 passed, 0 failed (Olympus_2.Tests 7,369 + 12 skipped). PhotoLoader cache is 128 entries and 160 MB; site and Shielding cards share `CardPhotoLoads`.
 
