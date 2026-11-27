@@ -82,7 +82,7 @@ public partial class PageCellEditorViewModel : ObservableObject
         {
             var next = Blank(value);
             if (ReadOnly || !CanEditFormula || next == Model.Formula) return;
-            Model.Formula = next; Changed(nameof(Formula)); OnPropertyChanged(nameof(FormulaContext));
+            Model.Formula = next; Changed(nameof(Formula));
         }
     }
 
@@ -115,6 +115,9 @@ public partial class PageCellEditorViewModel : ObservableObject
     /// <summary>The first formula error as "code message", or empty.</summary>
     public string FormulaProblemText =>
         IsCalculated && FormulaContext is { } ctx && FormulaValidator.Validate(Model.Formula, ctx).Errors.FirstOrDefault() is { } e ? $"{e.Code} {e.Message}" : string.Empty;
+
+    /// <summary>Raises the context and the error text again: the page editor dropped its cached context after an edit.</summary>
+    internal void RefreshFormulaContext() { OnPropertyChanged(nameof(FormulaContext)); OnPropertyChanged(nameof(FormulaProblemText)); }
 
     /// <summary>Raises every property again after the page editor changed the model (a rename or a revert).</summary>
     internal void Refresh() => OnPropertyChanged(string.Empty);

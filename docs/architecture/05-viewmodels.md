@@ -3469,7 +3469,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [BreadcrumbItem.cs](#breadcrumbitemcs) | 10 |
 | [DraftEditorViewModel.cs](#drafteditorviewmodelcs) | 231 |
 | [FormulaDialogViewModel.cs](#formuladialogviewmodelcs) | 71 |
-| [InputPagesCardViewModel.cs](#inputpagescardviewmodelcs) | 337 |
+| [InputPagesCardViewModel.cs](#inputpagescardviewmodelcs) | 339 |
 | [InputRowViewModel.cs](#inputrowviewmodelcs) | 107 |
 | [IPageScope.cs](#ipagescopecs) | 12 |
 | [LeaveChoice.cs](#leavechoicecs) | 9 |
@@ -3481,11 +3481,12 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [ManufacturerNoteRowViewModel.cs](#manufacturernoterowviewmodelcs) | 124 |
 | [NewTestPatternViewModel.cs](#newtestpatternviewmodelcs) | 351 |
 | [OutlineViewModel.cs](#outlineviewmodelcs) | 625 |
-| [PageCellEditorViewModel.cs](#pagecelleditorviewmodelcs) | 171 |
-| [PageColumnEditorViewModel.cs](#pagecolumneditorviewmodelcs) | 341 |
-| [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 506 |
+| [PageCellEditorViewModel.cs](#pagecelleditorviewmodelcs) | 174 |
+| [PageColumnEditorViewModel.cs](#pagecolumneditorviewmodelcs) | 334 |
+| [PageEditorViewModel.cs](#pageeditorviewmodelcs) | 495 |
+| [PageEditorViewModel.FormulaScope.cs](#pageeditorviewmodelformulascopecs) | 84 |
 | [PageOrigin.cs](#pageorigincs) | 2 |
-| [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 476 |
+| [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 348 |
 | [ReleasesViewModel.cs](#releasesviewmodelcs) | 565 |
 | [ScopeViewModel.cs](#scopeviewmodelcs) | 647 |
@@ -3560,7 +3561,7 @@ Dialog view model for the Edit Formula dialog. Holds a working copy of the formu
 
 ### InputPagesCardViewModel.cs
 
-`ViewModels/Designer/InputPagesCardViewModel.cs` · 337 lines
+`ViewModels/Designer/InputPagesCardViewModel.cs` · 339 lines
 
 The "Input Pages" card of the suite designer for one scope (base suite or a make/model override layer). Declares the row record `PageCardRow`, the picker record `ScopeChoice`, and `InputPagesCardViewModel`, which lists the scope's pages with owner/reader/count data, validation problems of the selected page, and commands to add, open, duplicate, remove, make shared, make owned by a test and revert to base. Writes go through `IPageScope.Write`; reads of stored result counts go to `TestManager.CountStoredResults` (or an injected `CountPageResults`). Reads validation via `SuiteValidator.Validate` on every detail refresh.
 
@@ -3571,7 +3572,7 @@ The "Input Pages" card of the suite designer for one scope (base suite or a make
 | `PageCardRow.IsShared` / `OwnerText` / `HasNoCells` / `ReaderCount` | - | bool/string/int | Shared when Owner == "Shared"; "Shared" or "Owned by X"; CellCount == 0; Readers.Count. |
 | `ScopeChoice` (record) | `Name` (string), `Layer` (OverrideLayer?) - null means base suite | - | One scope-picker entry. |
 | `InputPagesCardViewModel()` | - | - | Empty card without scope (design time). |
-| `InputPagesCardViewModel(scope, definition, layers)` | `scope` (IPageScope) - base scope; `definition` (SuiteDefinition) - gives tests; `layers` (ScopeViewModel?) - override layers | - | Stores them, adds "Base suite" plus one choice per layer ("Make" or "Make / Model"), selects the first and calls `Refresh`. |
+| `InputPagesCardViewModel(scope, definition, layers, modality)` | `scope` (IPageScope) - base scope; `definition` (SuiteDefinition) - gives tests; `layers` (ScopeViewModel?) - override layers; `modality` (string?) - the suite's, passed to the page editor for unit attribute keys | - | Stores them, adds "Base suite" plus one choice per layer ("Make" or "Make / Model"), selects the first and calls `Refresh`. |
 | State properties | - | - | `Scope`, `ScopeChoices`, `SelectedScopeChoice`, `BackToSuiteCommand`, `OpenProblemsCommand`, `PageProblems`, `Pages`, `Rows`, `SelectedPage`, `Editor`, `IsConfirmingRemove`, `RemoveConfirmText`, `Notice`, `CountPageResults`, `OpenTestRequested` event. |
 | Derived properties | - | - | `SelectedRow` (row whose Item is the SelectedPage), `HasPageProblems`, `PageProblemText` (messages joined with codes), `ShowDetail`, `ShowNoCells`, `ShowNoSelection`, `HasNoPages`, `PageCountText`, `OwnerChoices` (Scope.TestIds). |
 | `OnEditorChanged` | `value` (PageEditorViewModel?) | void | Calls `NotifyDetail`. |
@@ -3586,7 +3587,7 @@ The "Input Pages" card of the suite designer for one scope (base suite or a make
 | `HasSelection` / `CanChangeOwner` / `CanRevert` (private) | - | bool | CanExecute guards: page and scope present; additionally scope is not a layer; additionally scope is a layer. |
 | `OnSelectedPageChanged` | `value` (ScopedPage?) | void | Calls `NotifyDetail` and re-evaluates CanExecute of Remove, Duplicate, Open, MakeShared, MakeOwnedBy, RevertToBase. |
 | `AddInputPage` ([RelayCommand]) | - | void | Creates a shared page "New input page" with a unique id ("page..." via `TestPageCopier.Unique`), writes it and selects it. |
-| `Open` ([RelayCommand]) | - | void | Owned page: raises `OpenTestRequested(owner)`. Shared page: creates a `PageEditorViewModel` whose save callback writes the page back through `Write`; in a layer passes removed-flag, base page and layer flag. |
+| `Open` ([RelayCommand]) | - | void | Owned page: raises `OpenTestRequested(owner)`. Shared page: creates a `PageEditorViewModel` (context: the definition and the suite's modality) whose save callback writes the page back through `Write`; in a layer passes removed-flag, base page and layer flag. |
 | `Duplicate` ([RelayCommand]) | - | void | Clones the page under a unique id, names it "<name> copy", rewrites `data.<oldId>` references to the new id via `TestPageCopier.Rewrite`, writes and selects it. |
 | `Remove` ([RelayCommand]) | - | void | Collects the tests that read or own the page and their id sets, counts stored results/units; when results exist, sets the confirmation text and `IsConfirmingRemove`; otherwise removes directly via `Write(id, null)`. |
 | `ConfirmRemove` / `CancelRemove` ([RelayCommand]) | - | void | Yes: clears the prompt and removes the remembered page id. No: clears the prompt. |
@@ -3860,7 +3861,7 @@ The outline pane of the test designer. Declares `OutlineSectionViewModel` (one g
 
 ### PageCellEditorViewModel.cs
 
-`ViewModels/Designer/PageCellEditorViewModel.cs` · 171 lines
+`ViewModels/Designer/PageCellEditorViewModel.cs` · 174 lines
 
 Editor view model for one standalone page cell (a reading or calculated cell outside a table) in the input-page editor. It writes straight into the wrapped `PageCell`, applying the same kind rules as the column editor (unit only for reading/calculated, decimals and formula only for calculated, demo value only for reading) and tells the owning `PageEditorViewModel` after each edit. The id is changed only through `PageEditorViewModel.Rename`. Also holds card view state (expanded, problems, origin tag); nothing here is persisted except what is written into the model.
 
@@ -3873,11 +3874,12 @@ Editor view model for one standalone page cell (a reading or calculated cell out
 | `Label` | `value` (string) | string | Getter falls back to the id. Setter trims (blank = null), ignored when read-only or unchanged; calls `Changed`. |
 | `Unit` | `value` (string?) | string? | Setter ignored when read-only, kind cannot have a unit, or unchanged. |
 | `Decimals` | `value` (int?) | int? | Calculated cells only; ignored when read-only/unchanged. |
-| `Formula` | `value` (string?) | string? | Calculated cells only; blank = null; also raises `FormulaContext`. |
+| `Formula` | `value` (string?) | string? | Calculated cells only; blank = null; `Changed`, whose `owner.Edited()` raises `FormulaContext` and `FormulaProblemText` again. |
 | `Demo` | `value` (double?) | double? | Reading cells only; also raises `DemoText`. |
 | `DemoText` | `value` (string) | string | Getter formats the demo with the current culture. Setter: blank clears; a parsable number (current culture) sets `Demo`; otherwise raises PropertyChanged so the box returns to the stored value. |
-| `FormulaContext` | - | ValidationContext? | For calculated cells `owner.CellFormulaContext()`; null otherwise. |
+| `FormulaContext` | - | ValidationContext? | For calculated cells `owner.CellFormulaContext()` (the cached `FormulaContextFor(PageCell)`); null otherwise. |
 | `FormulaProblemText` | - | string | First formula error as "code message" from `FormulaValidator.Validate(Model.Formula, ctx)`, else empty. |
+| `RefreshFormulaContext` (internal) | - | void | Raises `FormulaContext` and `FormulaProblemText` (the owner dropped its cached context). |
 | `Refresh` (internal) | - | void | Raises PropertyChanged for all properties (after a rename or revert). |
 | `IsExpanded` | `value` (bool) | bool | Card open state kept in the owner by cell key; the first cell of the page defaults to expanded; true without owner. |
 | `ToggleExpanded` ([RelayCommand]) | - | void | Flips `IsExpanded`. |
@@ -3889,19 +3891,22 @@ Editor view model for one standalone page cell (a reading or calculated cell out
 
 ### PageColumnEditorViewModel.cs
 
-`ViewModels/Designer/PageColumnEditorViewModel.cs` · 341 lines
+`ViewModels/Designer/PageColumnEditorViewModel.cs` · 334 lines
 
-Editor for one column of an input-page table (E section 4.3). It edits the wrapped `PageColumn` in place: label, unit, decimals, formula (calculated), choice items (max 50, each <= 60 characters, no duplicates ignoring case and spaces), per-row defaults for fixed-row tables, and the table's statistics tick. It builds the formula validation context from page/constant/test callbacks, reports W512 problems for choice items lost since the last published version, and shows base values for layers. Each edit calls the optional `changed` callback.
+Editor for one column of an input-page table (E section 4.3). It edits the wrapped `PageColumn` in place: label, unit, decimals, formula (calculated), choice items (max 50, each <= 60 characters, no duplicates ignoring case and spaces), per-row defaults for fixed-row tables, and the table's statistics tick. It takes the formula validation context from the page editor (`formulaContext` callback; without one, this page alone), reports W512 problems for choice items lost since the last published version, and shows base values for layers. Each edit calls the optional `changed` callback.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `PageColumnEditorViewModel` ctor | `column` (PageColumn), `table` (PageTable?), `page` (SuitePage?), `pages` (Func<IReadOnlyList<SuitePage>>?), `constants` (Func<IReadOnlyList<SuiteConstant>>?), `tests` (IReadOnlyDictionary<string,bool>?), `unitAttributes` (IReadOnlyDictionary<string,UnitAttributeInfo>?), `publishedColumn` (PageColumn?), `baseColumn` (PageColumn?), `changed` (Action?) | - | Stores all; local stat tick starts true for reading columns; copies the column's items into `Items`. |
+| `PageColumnEditorViewModel` ctor | `column` (PageColumn), `table` (PageTable?), `page` (SuitePage?), `formulaContext` (Func<ValidationContext>?), `publishedColumn` (PageColumn?), `baseColumn` (PageColumn?), `changed` (Action?) | - | Stores all; local stat tick starts true for reading columns; copies the column's items into `Items`. |
 | `MaxItems` / `MaxItemLength` | - | const 50 / 60 | Choice item limits. |
 | Identity properties | - | - | `Column`, `Kind`, `Id`, `IsReading`, `IsCalculated`, `IsChoice`, `IsText`, `CanEditUnit`, `CanEditDecimals`, `CanEditFormula`, `CanStatTick`, `CanChangeKind` (always false), `IsIdLocked` (true when a published column exists). |
 | `TrySetKind` | `kind` (string) | bool | True when unchanged; otherwise sets `Notice` ("kind cannot change") and returns false. |
 | `Notice` | - | string | Last refusal text (private set). |
-| `Label` / `Unit` / `Decimals` / `Formula` | value | string / string? / int? / string? | Write-through setters (blank = null, kind rules, unchanged ignored) that call `Raise`; Formula also raises `FormulaContext`. |
-| `FormulaContext` | - | ValidationContext? | Rebuilt on every read for calculated columns: page list plus this page, `PageContext.From`, the table context, constants, tests and unit attributes. Null for other kinds. |
+| `Label` / `Unit` / `Decimals` / `Formula` | value | string / string? / int? / string? | Write-through setters (blank = null, kind rules, unchanged ignored) that call `Raise`; Formula also calls `RefreshFormulaContext`. |
+| `RefreshFormula` (internal) | - | void | Raises `Formula`, `BaseValueText`, `FormulaContext` and `FormulaProblemText` after `PageTableEditorViewModel.SetFormula` wrote the model. |
+| `RefreshFormulaContext` (internal) | - | void | Raises `FormulaContext` and `FormulaProblemText` (after a formula edit or when the owner dropped its cached context). |
+| `FormulaContext` | - | ValidationContext? | Calculated columns: the `formulaContext` callback (the page editor's cached `FormulaContextFor(PageColumn, tableId)`), else `PageOnlyContext`. Null for other kinds. |
+| `PageOnlyContext` (private) | - | ValidationContext | This page and table only; no constants, tests or unit attributes. |
 | `FormulaProblemText` | - | string | First error of `FormulaValidator.Validate` as "code message" or empty. |
 | `StatTick` | `value` (bool) | bool | Reading columns only (other kinds set a notice when ticked). Without table uses a local flag; with a table edits `StatColumns` (null list means all reading columns). |
 | `Items` | - | ObservableCollection<string> | Choice items. |
@@ -3925,7 +3930,7 @@ Editor for one column of an input-page table (E section 4.3). It edits the wrapp
 
 ### PageEditorViewModel.cs
 
-`ViewModels/Designer/PageEditorViewModel.cs` · 506 lines
+`ViewModels/Designer/PageEditorViewModel.cs` · 495 lines
 
 The input-page editor (E section 4.3): edits one `SuitePage` object in place (tables and standalone cells), serving both the base suite and a layer. It owns child editors (`PageTableEditorViewModel`, `PageCellEditorViewModel`), the Problems list (validated with `SuiteValidator.Validate` 300 ms after the last change when a timer is supplied, else immediately), "Used by" (tests that read the page via `PageReadAnalysis`), a live `InputPageViewModel` preview computed through `PageEvaluator`, origin tags and removed items in layer mode, card expand state, and id-lock checks against published versions. Declares `RemovedItem` and `PageEditorContext`. The owner supplies a `changed` callback that writes the page (InputPagesCard passes one that calls `Write` on the scope). Implements IDisposable (stops/unsubscribes the problems timer). No Avalonia types.
 
@@ -3941,14 +3946,14 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `Same<T>` (private static) | `a`, `b` | bool | Compares JSON serialisations. |
 | `RevertToBase` | `tableId` (string?), `itemId` (string?) | bool | Restores the page/table/cell/column from the base page via `PageRevert.Drop`, copies the result into the same page object, rebuilds child editors, redistributes problems and calls `Edited`. False when read-only, not a layer or no base. |
 | `RefreshTags` (internal) | - | void | Recomputes the page tag, the removed-item list and child tags. |
-| `CellFormulaContext` (internal) | - | ValidationContext | Context for calculated page cells: draft pages (plus this page), constants, page contexts. |
+| `CellFormulaContext` (internal) | - | ValidationContext | `FormulaContextFor(FormulaPart.PageCell)` (in PageEditorViewModel.FormulaScope.cs). |
 | `AddTable` | `open` (bool) | PageTableEditorViewModel? | Adds a table with one reading column (open rows 3..50 or one fixed row), unique id "table"/"table_2"..., label "Table n"; null when read-only. |
 | `RemoveTable` | `tableId` (string) | bool | Removes the table and its editor (same index). |
 | `AddCell` | `kind` (string, reading) | PageCellEditorViewModel? | Adds a reading or calculated cell; null when read-only or other kind. |
 | `RemoveCell` | `cellId` (string) | bool | Removes the cell and its editor. |
 | `Rename` | `tableId`, `itemId`, `newId` (string?), `newLabel` (string?) | string? - null when done, else reason | Renames the page/table/cell/column. An id change is refused when published (locked), invalid (letters, digits, underscore), or a duplicate; otherwise rewrites draft formulas (`RewriteDraft`, `RewriteColumnLocals`) and applies it. Label changes always apply. Syncs mirrors and calls `Edited`. |
 | `IsLocked` (internal) | `tableId`, `itemId` (string?) | bool | True when any published version has this page/table/cell/column. |
-| `Edited` (internal) | - | void | Calls `changed`, recomputes `UsedBy`, raises all properties, refreshes tags and starts the 300 ms problems timer (or refreshes at once without a timer). |
+| `Edited` (internal) | - | void | Drops the cached formula scope and refreshes every column and cell formula (`RefreshFormulaContexts`), calls `changed`, recomputes `UsedBy`, raises all properties, refreshes tags and starts the 300 ms problems timer (or refreshes at once without a timer). |
 | `RefreshProblems` | - | void | Validates the working definition against the last published version and lists page-related problems (errors, warnings, notes), then `DistributeProblems`. |
 | `TableCardKey` / `CellCardKey` / `IsCardExpanded` / `SetCardExpanded` (internal) | key/id, `fallback`, `open` | string / bool / void | View-state dictionary of expanded cards. |
 | `MentionsTable` / `MentionsColumn` / `MentionsCell` (internal static) | `message`, ids | bool | Detects validator messages naming "table 'id'", "table 't', column 'c'", "page cell 'id'". |
@@ -3964,6 +3969,21 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `RewriteDraft` (private) | `mapping` (IReadOnlyDictionary<string,string>) | void | Rewrites formulas of all tests, layer tests, layer-added pages and all pages' cells/columns with `TestPageCopier.RewriteFormula`. |
 | `RewriteColumnLocals` (private static) | `table`, `oldId`, `newId` | void | After a column rename rewrites short `{column}` references, stat ticks and import column mapping. |
 
+### PageEditorViewModel.FormulaScope.cs
+
+`ViewModels/Designer/PageEditorViewModel.FormulaScope.cs` · 84 lines
+
+Partial of the page editor: the one factory for page column and page cell formula contexts (A22-10). It resolves the working definition with `SuiteResolver.ResolveLayers(definition, null, null)` and uses the same pages, constants, tests and `UnitAttributeReader.KeysFor(modality)` as `FormulaValidator.ValidatePages`, so the editor and the suite validator agree.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `FormulaScope` (private record) | `Signature`, `Pages`, `ConstantIds`, `Tests`, `UnitAttributes` | - | The resolved scope plus the contexts built from it (`Contexts`, by part and table id). |
+| `FormulaContextFor` (internal) | `part` (FormulaPart), `tableId` (string?) | ValidationContext | The cached context for a column of `tableId` or a cell; rebuilds the scope when `Signature` differs (a constant, test or page changed elsewhere). |
+| `CellFormulaContext` (internal) | - | ValidationContext | `FormulaContextFor(FormulaPart.PageCell)`. |
+| `RefreshFormulaContexts` (private) | - | void | Drops the cache and raises the context and error text of every column and cell editor; called first in `Edited`. |
+| `BuildScope` (private) | `definition`, `signature` | FormulaScope | Resolves the base suite; adds this page when missing. |
+| `Signature` (private static) | `definition` | string | Constant ids, test ids and checklist flags, page/table/column/cell ids, kinds and row counts. |
+
 ### PageOrigin.cs
 
 `ViewModels/Designer/PageOrigin.cs` · 2 lines
@@ -3976,7 +3996,7 @@ Enum describing where a page in a scope comes from.
 
 ### PageTableEditorViewModel.cs
 
-`ViewModels/Designer/PageTableEditorViewModel.cs` · 476 lines
+`ViewModels/Designer/PageTableEditorViewModel.cs` · 478 lines
 
 Editor for one `PageTable` of an input page: columns (add, remove, move), fixed row labels (add, remove, rename, move), open-table start/maximum rows and row header, statistics ticks, and the meter-file import mapping (header aliases per column, row header, skip rows, decimal mark). It edits the table model directly and calls `PageEditorViewModel.Edited()` after every change; it also keeps child `PageColumnEditorViewModel`s, layer origin tags, card expand state and per-table problem lists. Declares records `ImportAlias` and `LayerItemTag`. All mutating methods refuse (false/null) when the owner page is read-only.
 
@@ -3997,7 +4017,7 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 | `SetImportAliases` | `columnId` (string), `names` (string?) - comma list | bool | Sets header names for a non-calculated column; a blank list removes the column from the mapping (and drops the map when empty); false when nothing changed or refused. |
 | `ImportChanged` / `RefreshImportAliases` (private) | - | void | Raises mapping properties; rebuilds the alias rows for non-calculated columns. |
 | `RefreshTags` (internal) | - | void | Updates `OriginTag` and the per-column tag list (layer only) from the owner. |
-| `OffersFormula` (static) / `ColumnOffersFormula` / `SetFormula` | `kind` / `columnId`, `formula` | bool | Calculated-column formula checks; `SetFormula` writes the formula to the model and the column editor and calls `Edited`. |
+| `OffersFormula` (static) / `ColumnOffersFormula` / `SetFormula` | `kind` / `columnId`, `formula` | bool | Calculated-column formula checks; `SetFormula` writes the formula to the model, calls `Edited`, then `RefreshFormula` on the column editor. |
 | `AddColumn` | `kind` (string, reading) | PageColumnEditorViewModel? | Adds a reading/calculated/choice/text column with a unique id ("column", "column_2"...), label "Column n", empty formula or Yes/No items; null when read-only/invalid kind. |
 | `RemoveColumn` | `columnId` (string) | bool | Removes the column and its stat tick and import alias. |
 | `MoveColumn` | `tableId`, `columnId` (string), `index` (int) | bool | Reorders a column (clamped); false when unchanged. |
@@ -4015,7 +4035,7 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 | `RevertTableToBase` / `RevertColumnToBase` ([RelayCommand]) | `column` (LayerItemTag?) | void | Ask the owner to restore the whole table or one column from the base page. |
 | `RemoveTable` ([RelayCommand]) | - | void | `owner.RemoveTable(id)`. |
 | `Find` / `IsTicked` (private) | `columnId` | PageColumn? / bool | Column lookup by id; whether a column is in the stat list (null list = all). |
-| `MakeColumn` (private) | `column` (PageColumn) | PageColumnEditorViewModel | Creates a column editor with table, page, `changed = owner.Edited`, and `publishedColumn` set to the live column itself when the owner says the column id is locked; passes no pages, constants, tests or unit attributes. |
+| `MakeColumn` (private) | `column` (PageColumn) | PageColumnEditorViewModel | Creates a column editor with table, page, `changed = owner.Edited`, and `publishedColumn` set to the live column itself when the owner says the column id is locked, and `formulaContext = owner.FormulaContextFor(PageColumn, table id)`. |
 
 ### PublishSuiteViewModel.cs
 
@@ -4436,7 +4456,7 @@ Partial of the test form holding the Applies when formula and the input-page pan
 | `AppliesProblem` | - | string | First validation error of Applies when ("code message") using `AppliesContext`, or empty |
 | `OwnedPage` | - | PageEditorViewModel? | Finds the page whose `Test` equals this test's id (`PageGuard.OwnedBy`); creates its editor once per page id and caches it; clears the cache when there is none |
 | `HasAnyPages` | - | bool | Owned page exists or shared pages are read |
-| `CreatePageEditor` | `page` (SuitePage) | PageEditorViewModel | Builds the page editor with `Edited` as the change callback |
+| `CreatePageEditor` | `page` (SuitePage) | PageEditorViewModel | Builds the page editor with `Edited` as the change callback and the definition and modality of the test editor's context |
 | `SharedPagesRead` | - | IReadOnlyList<SuitePage> | Ownerless pages whose `{data.<id>.` appears in Formula, When, Applies or the limit texts |
 | `EditSharedPageRequested` | event Action<string> | - | Raised with a shared page id |
 | `AddInputPage` | - | void ([RelayCommand], CanExecute `CanAddInputPage`) | Adds a page `pageN` (first free id, case-insensitive) named "<test name> page" owned by this test; clears the id box's owned-page set; sets `LastEditedField`; `Edited()` |
@@ -4458,7 +4478,7 @@ The Test Suites page view model (administrators only): hosts the suite list, rel
 | State properties | - | - | Observable `Dialog`, `List`, `Releases`, `Draft`, `Scope`, `Screen`, `PreviousScreen`, `PageTab`, `EditSource`, `Home`, `Breadcrumbs`, `EditingLayerName`, `Publishing`, `PendingEdits`; read-only `IsSuitesTab`, `IsLibraryEdit`, `ShowSuiteLinks`, `Is<Screen>Screen` flags, `HasDraft`, `ActiveEditor`, `Library`, `PatternDialog`, `LeaveDialog`, `LeaveNotice`, settable `LeaveChooser` |
 | `InputPages` (get/set) | `value` (InputPagesCardViewModel?) | InputPagesCardViewModel? | Private setter swaps the `OpenTestRequested` subscription |
 | `FocusInputPagePanelRequested` | event Action | - | Asks the view to focus the input page panel |
-| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Builds the card over a `SuitePageScope` whose writes mark the draft edited, wires Back and Problems commands, refreshes home; null clears it |
+| `RebuildInputPages` | `draft` (SuiteDraftViewModel?) | void | Builds the card over a `SuitePageScope` whose writes mark the draft edited (with the draft's modality from `ModalityOf`), wires Back and Problems commands, refreshes home; null clears it |
 | `RehookEditors` / `Swap` | - / `hooked`, `next` | void | Moves the `EditSharedPageRequested` subscription to the current draft and scope editors |
 | `OnEditSharedPageRequested` | `pageId` (string) | async void | Opens Input Pages through the leave check and selects the page |
 | `OnOwnedPageOpened` | `testId` (string) | async void | Opens the owning test and asks the view to focus the page panel |

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.ViewModels;
 
 /// <summary>The meter file header names of one column, as one comma list.</summary>
@@ -258,8 +259,8 @@ public partial class PageTableEditorViewModel : ViewModelBase
     {
         if (IsReadOnly || Find(columnId) is not { } column || !OffersFormula(column.Kind)) return false;
         column.Formula = formula ?? string.Empty;
-        Columns[Model.Columns.IndexOf(column)].Formula = column.Formula;
         _owner.Edited();
+        Columns[Model.Columns.IndexOf(column)].RefreshFormula();
         return true;
     }
 
@@ -472,5 +473,6 @@ public partial class PageTableEditorViewModel : ViewModelBase
 
     // The column editor writes straight into the model column; a locked id (a published version has it) is given as its published column.
     private PageColumnEditorViewModel MakeColumn(PageColumn column) =>
-        new(column, Model, _owner.Page, publishedColumn: _owner.IsLocked(Model.Id, column.Id) ? column : null, changed: _owner.Edited);
+        new(column, Model, _owner.Page, () => _owner.FormulaContextFor(FormulaPart.PageColumn, Model.Id),
+            publishedColumn: _owner.IsLocked(Model.Id, column.Id) ? column : null, changed: _owner.Edited);
 }

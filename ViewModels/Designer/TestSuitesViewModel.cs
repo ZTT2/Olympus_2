@@ -120,7 +120,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     {
         if (draft is null) { InputPages = null; return; }
         var baseScope = new SuitePageScope(draft.Definition, () => draft.MarkEdited(null));
-        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope)
+        InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope, ModalityOf(draft))
         {
             BackToSuiteCommand = BackToSuiteCommand,
             OpenProblemsCommand = new RelayCommand(() => ShowScreenCommand.Execute(SuiteScreen.Problems))
