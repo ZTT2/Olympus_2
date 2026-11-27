@@ -160,7 +160,8 @@ public partial class TestSuitesViewModel
 
     /// <summary>
     /// The leave check, then the move: with edits pending on an editing screen it asks Save, Discard or Stay (no edits, no prompt).
-    /// <paramref name="enter"/> prepares the target (selects the test, sets the edit source) after the check and may refuse by returning false.
+    /// <paramref name="enter"/> prepares the target (selects the test or the draft row, sets the edit source) after the check and may refuse by returning false;
+    /// it runs even while no draft is open (it may be what opens it), and the draft is checked again after it.
     /// Returns true when the screen changed.
     /// </summary>
     private async Task<bool> RequestScreenAsync(SuiteScreen target, Func<bool>? enter = null, int? pageTab = null, bool library = false)
@@ -178,8 +179,14 @@ public partial class TestSuitesViewModel
             if (NeedsDraft(target)) target = SuiteScreen.SuiteList;
             enter = null;
         }
-        else if (NeedsDraft(target) && Draft is null && !library) return false;
+        else if (NeedsDraft(target) && Draft is null && !library && enter is null) return false;
         if (enter is not null && !enter()) return false;
+        if (NeedsDraft(target) && Draft is null && !library)
+        {
+            // The enter step could not open a draft (a published row is selected and it did not select the draft): say so.
+            List.Message = "No draft is open for this suite. Select its draft version first.";
+            return false;
+        }
         ApplyScreen(target);
         if (pageTab is { } tab) PageTab = tab;
         return true;

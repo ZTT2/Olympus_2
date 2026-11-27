@@ -342,6 +342,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 |---|---|
 | [DesignerShortcutTests.cs](#designershortcuttestscs) | 246 |
 | [DraftEditorTests.cs](#drafteditortestscs) | 238 |
+| [DraftEntryTests.cs](#draftentrytestscs) | 78 |
 | [DuplicateTestPagesTests.cs](#duplicatetestpagestestscs) | 43 |
 | [EditorRemoveQuestionTests.cs](#editorremovequestiontestscs) | 166 |
 | [ForEachDesignerTests.cs](#foreachdesignertestscs) | 99 |
@@ -384,6 +385,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [SuiteListScreensTests.cs](#suitelistscreenstestscs) | 121 |
 | [SuiteListTests.cs](#suitelisttestscs) | 186 |
 | [SuiteNavigationTests.cs](#suitenavigationtestscs) | 361 |
+| [SuiteNotesBoxTests.cs](#suitenotesboxtestscs) | 115 |
 | [SuiteScreensRedesignTests.cs](#suitescreensredesigntestscs) | 300 |
 | [SuiteSeedBannerTests.cs](#suiteseedbannertestscs) | 69 |
 | [TestEditorCalculationTests.cs](#testeditorcalculationtestscs) | 261 |
@@ -439,6 +441,19 @@ Unit tests of generic `DraftEditorViewModel<Doc>` (dirty tracking, Undo/Redo, ed
 | `Autosave_saves_on_the_timer_and_stops_it` | edit, fire timer | timer running with 2 min interval; 1 save; stops |
 | `A_failed_save_keeps_the_draft_dirty_and_the_next_tick_retries` | NextError "Disk is full" | still dirty; SaveError set; next tick retries |
 | `An_edit_that_changes_nothing_leaves_the_draft_clean` | Edited with same value | not dirty; no undo; timer not running |
+
+### DraftEntryTests.cs
+
+`Tests/Olympus_2.Tests/Designer/DraftEntryTests.cs` · 78 lines
+
+A23-01: the draft is reached when a published row is selected. Per-test seeded `TestDatabase`; `PageWithPublishedRowSelected()` helper (CT suite with a draft, a published row selected, `Draft` null).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| ctor/`Dispose`, `PageWithPublishedRowSelected()` | helpers | n/a |
+| `Open_Suite_with_a_published_row_selected_lands_on_the_draft_home` | `OpenSuiteCommand` | Screen Home; Draft open |
+| `Edit_Draft_with_a_published_row_selected_lands_on_the_draft_outline` | `EditDraftCommand` | Screen Outline; Draft open |
+| `A_screen_that_needs_a_draft_refuses_with_a_message_when_no_draft_is_open` | `ShowScreenCommand(Preview)` with no draft | Screen stays SuiteList; `List.Message` is set |
 
 ### DuplicateTestPagesTests.cs
 
@@ -1162,6 +1177,19 @@ Screen navigation, breadcrumbs, and Home cards of `TestSuitesViewModel`. Per-tes
 | `The_Input_Pages_card_is_disabled_when_input_pages_are_not_available` | flag off | IsAvailable false; text "Coming with input pages" |
 | `The_Input_Pages_card_summary_shows_the_page_count` | 3 pages, then 1 | "3 input pages", "1 input page" |
 | `Home_cards_show_counts_and_open_their_screens` | cards | summaries contain "test","group"; each card opens its screen |
+
+### SuiteNotesBoxTests.cs
+
+`Tests/Olympus_2.Tests/Designer/SuiteNotesBoxTests.cs` · 115 lines
+
+A22-26: the equipment box keeps typed spaces and new lines (headless window, draft open on Tests and Outline with no test selected).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| ctor/`Dispose`, `Type`, `Enter` | helpers (text input and Enter key to the focused box) | n/a |
+| `Typing_a_trailing_space_and_Enter_keeps_them_in_the_equipment_box` | type "Pump ", Enter, "Gauge" | box text keeps the space and line break; definition equipment is ["Pump", "Gauge"] |
+| `Undo_puts_the_normalised_text_back_in_the_box` | type, `UndoCommand` | box and `EquipmentText` equal the text before the edit |
+| `Discard_puts_the_saved_text_back_in_the_box` | baseline, type, `DiscardToBaseline` | box and `EquipmentText` equal the text before the edit |
 
 ### SuiteScreensRedesignTests.cs
 

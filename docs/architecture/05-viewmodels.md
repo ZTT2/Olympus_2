@@ -4486,7 +4486,7 @@ Partial of the Test Suites page: screens, breadcrumbs, the leave check (Save / D
 | `AskLeaveAsync` | - | Task<LeaveChoice> | Uses `LeaveChooser` if set, else shows a `LeaveScreenViewModel` dialog; dismiss gives Stay |
 | `SaveActive` | - | bool | Library save, or draft flush plus new edit baseline |
 | `DiscardActive` | - | bool | Library discard or `Draft.DiscardToBaseline()` |
-| `RequestScreenAsync` | `target`, `enter` (Func<bool>?), `pageTab` (int?), `library` (bool) | Task<bool> | Leave check when pending; finishes a published Publish screen; refuses screens that need a draft when none is open (unless library); runs `enter`; applies the screen and optional tab |
+| `RequestScreenAsync` | `target`, `enter` (Func<bool>?), `pageTab` (int?), `library` (bool) | Task<bool> | Leave check when pending; finishes a published Publish screen; refuses screens that need a draft when none is open (unless library, or an `enter` step is given: it runs first, may open the draft, and the draft is checked again after it, with a `List.Message` when none is open); runs `enter`; applies the screen and optional tab |
 | `ApplyScreen` | `target` | void | Resets edit source and layer name unless EditTest/Preview; sets `Screen`; refreshes home/problems; takes the edit baseline on editing screens; refreshes breadcrumbs and pending |
 | `ActiveSave` | - | void ([RelayCommand]) | `SaveActive()` |
 | `ShowScreenAsync` | `screen` | Task ([RelayCommand]) | Publish goes to `PublishAsync`; Versions needs a selected suite; InputPages needs `Home.InputPagesAvailable`; Preview records the previous screen; EditTest opens the selected test; others go through the leave check |
