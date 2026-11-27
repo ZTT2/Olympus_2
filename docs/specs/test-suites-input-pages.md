@@ -60,7 +60,7 @@ Boundary notes: S§6.2a (what is shown and stored per cause of Not performed) st
 | P-Q4 | Fixed-row defaults | Entered data: editable while testing and stored (D§1). |
 | P-Q5 | Can override layers patch input pages? | **Yes**: a layer (make, or make + model) may patch, **add and remove** input pages, down to rows, columns and set values (D§2.1; P-Q13). *Changed from the draft's recommendation.* |
 | P-Q6 | Column kinds | **Changed:** besides numbers, a table may have **choice** columns (a cell picks from a fixed list) and **text** columns; a choice value can be compared in `applies`, `cases`, limits and calculated columns (P-Q14), a text value is never usable in a formula (D§1, D§3.6). |
-| P-Q7 | Renaming after publish | Labels may change; ids are locked once published (E§4). |
+| P-Q7 | Renaming after publish | Labels may change; ids are fixed once created (E§4.3). |
 | P-Q8 | When does the writer write schema 4? | Always, from the first release of this feature, with the plain consequence for `MinimumAppVersion` in S§8.3; published and retired rows already stored keep their stored text and export it unchanged (S§7.2). |
 | P-Q9 | Diff | By id where ids exist, by position otherwise (S§7.3). |
 | P-Q10 | Meter-file import | **Changed:** a meter file can fill a table; mapping and rules in E§5.6. |

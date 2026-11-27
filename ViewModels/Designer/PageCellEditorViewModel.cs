@@ -12,24 +12,23 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// The editor of one page cell (a reading or calculated cell outside a table). It writes straight into the <see cref="PageCell"/> it wraps with
 /// the same rules as <see cref="PageColumnEditorViewModel"/>: a unit only on a reading or calculated cell, decimals and a formula only on a
-/// calculated cell. Each edit tells the page editor. The id changes only through <see cref="PageEditorViewModel.Rename"/>.
+/// calculated cell. Each edit tells the page editor. The id is fixed once created; <see cref="PageEditorViewModel.Rename"/> changes the label only.
 /// </summary>
 public partial class PageCellEditorViewModel : ObservableObject
 {
     private readonly PageEditorViewModel? _owner;
-    [ObservableProperty] private bool _isIdLocked;
     [ObservableProperty] private string _originTag = string.Empty;
 
-    internal PageCellEditorViewModel(PageCell model, bool idLocked, PageEditorViewModel? owner = null)
+    internal PageCellEditorViewModel(PageCell model, PageEditorViewModel? owner = null)
     {
-        Model = model; _isIdLocked = idLocked; _owner = owner;
+        Model = model; _owner = owner;
     }
 
     /// <summary>True when the page is a layer, so the tag and "Revert To Base" show.</summary>
     public bool IsLayer => OriginTag.Length > 0;
     partial void OnOriginTagChanged(string value) => OnPropertyChanged(nameof(IsLayer));
 
-    internal static PageCellEditorViewModel From(PageCell cell, bool idLocked, PageEditorViewModel? owner = null) => new(cell, idLocked, owner);
+    internal static PageCellEditorViewModel From(PageCell cell, PageEditorViewModel? owner = null) => new(cell, owner);
 
     /// <summary>The page cell being edited (the object inside the page).</summary>
     public PageCell Model { get; }

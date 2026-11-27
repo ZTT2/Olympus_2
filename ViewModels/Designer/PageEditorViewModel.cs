@@ -42,7 +42,6 @@ public sealed class PageEditorContext
 public partial class PageEditorViewModel : ViewModelBase, IDisposable
 {
     private static readonly TimeSpan ProblemsDelay = TimeSpan.FromMilliseconds(300);
-    private static readonly Regex IdPattern = new("^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
     private readonly Action? _changed;
     private readonly PageEditorContext? _context;
     private bool _disposed;
@@ -57,7 +56,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     {
         Page = page; _changed = changed; _context = context; _isReadOnly = isReadOnly; _basePage = basePage; _isLayer = isLayer;
         foreach (var table in page.Tables) Tables.Add(new PageTableEditorViewModel(table, this));
-        foreach (var cell in page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id), this));
+        foreach (var cell in page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, this));
         if (context?.ProblemsTimer is { } timer) timer.Tick += OnTick;
         RefreshAll();
         RefreshTags();
@@ -132,7 +131,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         Page.Cells.Clear(); Page.Cells.AddRange(result.Cells);
         Tables.Clear(); Cells.Clear();
         foreach (var table in Page.Tables) Tables.Add(new PageTableEditorViewModel(table, this));
-        foreach (var cell in Page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, IsLocked(null, cell.Id), this));
+        foreach (var cell in Page.Cells) Cells.Add(PageCellEditorViewModel.From(cell, this));
         DistributeProblems();
         Edited();
         return true;
@@ -177,9 +176,6 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     /// <summary>The ids of the tests that read the page, in suite order. Derived and read-only.</summary>
     public IReadOnlyList<string> UsedBy { get => _usedBy; private set => SetProperty(ref _usedBy, value); }
 
-    /// <summary>True when a published version has the page, so its id cannot change.</summary>
-    public bool IsIdLocked => IsLocked(null, null);
-
     // ----- structure -----
 
     /// <summary>Adds a table with one reading column (a fixed table with one row, or an open one) and returns its editor.</summary>
@@ -219,7 +215,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         SetCardExpanded(CellCardKey(cell.Id), true);
         if (kind == PageColumn.Calculated) cell.Formula = string.Empty;
         Page.Cells.Add(cell);
-        var editor = PageCellEditorViewModel.From(cell, false, this);
+        var editor = PageCellEditorViewModel.From(cell, this);
         Cells.Add(editor);
         Edited();
         return editor;
@@ -237,12 +233,11 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
     // ----- rename -----
 
     /// <summary>
-    /// Renames one item. The item is the page (both ids null), a table (<paramref name="tableId"/> only), a page cell
-    /// (<paramref name="itemId"/> only) or a column (both). The <paramref name="newLabel"/> can change at any time. The <paramref name="newId"/>
-    /// is refused once a published version has the item (stored readings key on it). Before the first publish an id rename also rewrites the
-    /// formulas of the draft that read the item. Returns null when done, else the reason.
+    /// Changes the label of one item. The item is the page (both ids null: its name), a table (<paramref name="tableId"/> only), a page cell
+    /// (<paramref name="itemId"/> only) or a column (both). Ids are fixed once created, so nothing here changes one. Returns null when done,
+    /// else the reason.
     /// </summary>
-    public string? Rename(string? tableId, string? itemId, string? newId = null, string? newLabel = null)
+    public string? Rename(string? tableId, string? itemId, string newLabel)
     {
         if (IsReadOnly) return "This page is read-only.";
         PageTable? table = null; PageColumn? column = null; PageCell? cell = null;
@@ -254,38 +249,10 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         }
         else if (itemId is not null && (cell = Page.Cells.FirstOrDefault(c => c.Id == itemId)) is null) return $"There is no page cell '{itemId}'.";
 
-        var oldId = column?.Id ?? cell?.Id ?? table?.Id ?? Page.Id;
-        if (newId is not null && newId != oldId)
-        {
-            if (IsLocked(tableId, itemId))
-                return $"'{oldId}' is in a published version, so its id cannot change. Change the label, or add a new item and remove the old one.";
-            if (!IdPattern.IsMatch(newId)) return "An id starts with a letter and has only letters, digits and underscores.";
-            var siblings = column is not null ? table!.Columns.Select(c => c.Id)
-                : table is not null || cell is not null ? AllItemIds()
-                : Array.Empty<string>();
-            if (siblings.Any(id => string.Equals(id, newId, StringComparison.OrdinalIgnoreCase))) return $"'{newId}' is already used on this page.";
-            if (column is null && table is null && cell is null && PageIdTaken(newId)) return $"'{newId}' is already the id of another page.";
-
-            var prefix = "data." + Page.Id;
-            var mapping = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (column is not null) mapping[prefix + "." + table!.Id + "." + oldId] = prefix + "." + table.Id + "." + newId;
-            else if (table is not null || cell is not null) mapping[prefix + "." + oldId] = prefix + "." + newId;
-            else mapping[prefix] = "data." + newId;
-            RewriteDraft(mapping);
-            if (column is not null) RewriteColumnLocals(table!, oldId, newId);
-
-            if (column is not null) column.Id = newId;
-            else if (table is not null) table.Id = newId;
-            else if (cell is not null) cell.Id = newId;
-            else Page.Id = newId;
-        }
-        if (newLabel is not null)
-        {
-            if (column is not null) column.Label = newLabel;
-            else if (table is not null) table.Label = newLabel;
-            else if (cell is not null) cell.Label = newLabel;
-            else Page.Name = newLabel;
-        }
+        if (column is not null) column.Label = newLabel;
+        else if (table is not null) table.Label = newLabel;
+        else if (cell is not null) cell.Label = newLabel;
+        else Page.Name = newLabel;
         SyncMirrors();
         Edited();
         return null;
@@ -424,9 +391,6 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
 
     private IEnumerable<string> AllItemIds() => Page.Tables.Select(t => t.Id).Concat(Page.Cells.Select(c => c.Id));
 
-    private bool PageIdTaken(string id) =>
-        _context?.Definition?.Pages.Any(p => !ReferenceEquals(p, Page) && string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) == true;
-
     private IEnumerable<string> CalculatedPaths()
     {
         foreach (var cell in Page.Cells.Where(c => c.Kind == PageColumn.Calculated)) yield return "data." + Page.Id + "." + cell.Id;
@@ -466,39 +430,7 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
         for (var i = 0; i < Tables.Count && i < Page.Tables.Count; i++) Tables[i].Refresh();
         for (var i = 0; i < Cells.Count && i < Page.Cells.Count; i++)
         {
-            Cells[i].IsIdLocked = IsLocked(null, Page.Cells[i].Id);
             Cells[i].Refresh();
         }
-    }
-
-    /// <summary>Rewrites every formula of the draft that reads a renamed item: the tests (and layer tests) and the calculated items of all pages.</summary>
-    private void RewriteDraft(IReadOnlyDictionary<string, string> mapping)
-    {
-        var definition = _context?.Definition;
-        var pages = new List<SuitePage> { Page };
-        if (definition is not null)
-        {
-            foreach (var test in definition.Tests) TestPageCopier.Rewrite(test, Array.Empty<SuitePage>(), mapping);
-            foreach (var op in definition.Overrides.SelectMany(l => l.Ops))
-            {
-                if (op.Test is { } layerTest) TestPageCopier.Rewrite(layerTest, Array.Empty<SuitePage>(), mapping);
-                if (op.Page is { } added && !pages.Any(p => ReferenceEquals(p, added))) pages.Add(added);
-            }
-            pages.AddRange(definition.Pages.Where(p => !pages.Any(q => ReferenceEquals(p, q))));
-        }
-        foreach (var page in pages)
-        {
-            foreach (var cell in page.Cells) cell.Formula = TestPageCopier.RewriteFormula(cell.Formula, mapping);
-            foreach (var column in page.Tables.SelectMany(t => t.Columns)) column.Formula = TestPageCopier.RewriteFormula(column.Formula, mapping, true);
-        }
-    }
-
-    /// <summary>A column rename also changes the short <c>{column}</c> a calculated column of the same table writes, the stat ticks and the meter file mapping.</summary>
-    private static void RewriteColumnLocals(PageTable table, string oldId, string newId)
-    {
-        var local = new Dictionary<string, string>(StringComparer.Ordinal) { [oldId] = newId };
-        foreach (var column in table.Columns) column.Formula = TestPageCopier.RewriteFormula(column.Formula, local, true);
-        if (table.StatColumns is { } stats) for (var i = 0; i < stats.Count; i++) if (stats[i] == oldId) stats[i] = newId;
-        if (table.Import?.Columns is { } map && map.Remove(oldId, out var headers)) map[newId] = headers;
     }
 }

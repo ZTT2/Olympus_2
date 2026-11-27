@@ -3878,7 +3878,7 @@ Editor view model for one standalone page cell (a reading or calculated cell out
 |---|---|---|---|
 | `PageCellEditorViewModel` ctor (internal) | `model` (PageCell), `idLocked` (bool), `owner` (PageEditorViewModel?) | - | Stores model, lock flag and owner. |
 | `From` (internal static) | `cell`, `idLocked`, `owner` | PageCellEditorViewModel | Factory wrapper over the constructor. |
-| State properties | - | - | `IsIdLocked`, `OriginTag` ([ObservableProperty]), `Model`, `Id`, `Kind`, `IsCalculated`, `CanEditUnit`, `CanEditDecimals`, `CanEditFormula`, `IsReadOnly` (owner read-only), `ReadOnly` (private), `CardProblems`, `ProblemCount`, `HasProblems`, `ProblemCountText` ("1 problem"/"n problems"). |
+| State properties | - | - | `OriginTag` ([ObservableProperty]), `Model`, `Id`, `Kind`, `IsCalculated`, `CanEditUnit`, `CanEditDecimals`, `CanEditFormula`, `IsReadOnly` (owner read-only), `ReadOnly` (private), `CardProblems`, `ProblemCount`, `HasProblems`, `ProblemCountText` ("1 problem"/"n problems"). |
 | `IsLayer` / `OnOriginTagChanged` | `value` (string) | bool | True when an origin tag exists; the partial raises `IsLayer`. |
 | `Label` | `value` (string) | string | Getter falls back to the id. Setter trims (blank = null), ignored when read-only or unchanged; calls `Changed`. |
 | `Unit` | `value` (string?) | string? | Setter ignored when read-only, kind cannot have a unit, or unchanged. |
@@ -3908,7 +3908,7 @@ Editor for one column of an input-page table (E section 4.3). It edits the wrapp
 |---|---|---|---|
 | `PageColumnEditorViewModel` ctor | `column` (PageColumn), `table` (PageTable?), `page` (SuitePage?), `formulaContext` (Func<ValidationContext>?), `publishedColumn` (PageColumn?), `baseColumn` (PageColumn?), `changed` (Action?) | - | Stores all; local stat tick starts true for reading columns; copies the column's items into `Items`. |
 | `MaxItems` / `MaxItemLength` | - | const 50 / 60 | Choice item limits. |
-| Identity properties | - | - | `Column`, `Kind`, `Id`, `IsReading`, `IsCalculated`, `IsChoice`, `IsText`, `CanEditUnit`, `CanEditDecimals`, `CanEditFormula`, `CanStatTick`, `CanChangeKind` (always false), `IsIdLocked` (true when a published column exists). |
+| Identity properties | - | - | `Column`, `Kind`, `Id`, `IsReading`, `IsCalculated`, `IsChoice`, `IsText`, `CanEditUnit`, `CanEditDecimals`, `CanEditFormula`, `CanStatTick`, `CanChangeKind` (always false). |
 | `TrySetKind` | `kind` (string) | bool | True when unchanged; otherwise sets `Notice` ("kind cannot change") and returns false. |
 | `Notice` | - | string | Last refusal text (private set). |
 | `Label` / `Unit` / `Decimals` / `Formula` | value | string / string? / int? / string? | Write-through setters (blank = null, kind rules, unchanged ignored) that call `Raise`; Formula also calls `RefreshFormulaContext`. |
@@ -3948,7 +3948,7 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `RemovedItem` (record) | `TableId` (string?), `CellId` (string?), `Label` (string) | - | A base table or cell that the layer page removed. |
 | `PageEditorContext` | - | - | Init-only properties: `Definition` (draft suite), `Published` (published versions, oldest first), `Modality`, `ProblemsTimer` (IDraftTimer?, 300 ms delay). |
 | `PageEditorViewModel` ctor | `page` (SuitePage), `changed` (Action?), `context` (PageEditorContext?), `isReadOnly` (bool), `basePage` (SuitePage?), `isLayer` (bool) | - | Builds table/cell editors, subscribes the problems timer, runs `RefreshAll` and `RefreshTags`. |
-| State properties | - | - | `Page`, `Tables`, `Cells`, `Problems`, `HasProblems`, `PageProblems`, `HasPageProblems`, `RemovedItems`, `HasRemovedItems`, `Preview`, `UsedBy`, `IsIdLocked`, `PageOriginTag`, tag constants `TagBase`/`TagChanged`/`TagAdded`. |
+| State properties | - | - | `Page`, `Tables`, `Cells`, `Problems`, `HasProblems`, `PageProblems`, `HasPageProblems`, `RemovedItems`, `HasRemovedItems`, `Preview`, `UsedBy`, `PageOriginTag`, tag constants `TagBase`/`TagChanged`/`TagAdded`. |
 | `IsLayer` / `BasePage` | `value` | bool / SuitePage? | Setters recompute tags. |
 | `IsReadOnly` | `value` (bool) | bool | Setter refreshes every table and cell editor. |
 | `OriginTag` | `tableId` (string?), `itemId` (string?) | string | Empty outside a layer; for the page, a table, a cell or a column returns Added (no base item), Base (JSON-identical to base) or Changed. |
@@ -3960,7 +3960,7 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `RemoveTable` | `tableId` (string) | bool | Removes the table and its editor (same index). |
 | `AddCell` | `kind` (string, reading) | PageCellEditorViewModel? | Adds a reading or calculated cell; null when read-only or other kind. |
 | `RemoveCell` | `cellId` (string) | bool | Removes the cell and its editor. |
-| `Rename` | `tableId`, `itemId`, `newId` (string?), `newLabel` (string?) | string? - null when done, else reason | Renames the page/table/cell/column. An id change is refused when published (locked), invalid (letters, digits, underscore), or a duplicate; otherwise rewrites draft formulas (`RewriteDraft`, `RewriteColumnLocals`) and applies it. Label changes always apply. Syncs mirrors and calls `Edited`. |
+| `Rename` | `tableId`, `itemId`, `newLabel` (string) | string? - null when done, else reason | Changes the label of the page (name), table, cell or column; ids are fixed once created. Refused when read-only or the item does not exist. Syncs mirrors and calls `Edited`. |
 | `IsLocked` (internal) | `tableId`, `itemId` (string?) | bool | True when any published version has this page/table/cell/column. |
 | `Edited` (internal) | - | void | Refreshes every column and cell formula (`RefreshFormulaContexts`; the cached scope stays while the signature holds), calls `changed`, raises all properties, refreshes tags and starts the 300 ms problems timer (or refreshes at once without a timer). |
 | `RefreshProblems` | - | void | Filters `DraftProblems` when given and the page is in the draft definition (a base page), else validates the working definition (a layer's page) against the last published version; lists page-related problems (errors, warnings, notes), then `DistributeProblems`. |
@@ -3970,13 +3970,11 @@ The input-page editor (E section 4.3): edits one `SuitePage` object in place (ta
 | `RefreshPreview` | - | void | Builds an `InputPageViewModel` from demo values/defaults, evaluates it with one probe test per calculated item plus the tests that read the page, and shows it; ArgumentException sets Preview to null. |
 | `RefreshAll` / `OnTick` (private) | - | void | Used-by, problems and preview; the timer tick stops the timer (unless disposed) and runs RefreshAll. |
 | `Dispose` | - | void | Idempotent; stops the timer and unsubscribes. |
-| `AllItemIds` / `PageIdTaken` / `CalculatedPaths` (private) | - / `id` / - | IEnumerable<string> / bool / IEnumerable<string> | Table plus cell ids; another page already has the id; `data.page.cell` / `data.page.table.column` paths of calculated items. |
+| `AllItemIds` / `CalculatedPaths` (private) | - | IEnumerable<string> | Table plus cell ids; `data.page.cell` / `data.page.table.column` paths of calculated items. |
 | `WorkingDefinition` (private) | - | SuiteDefinition | The context definition (with this page substituted when it is not in it) or a one-page definition. |
 | `ComputeUsedBy` (private) | - | IReadOnlyList<string> | Test ids (suite order) that read this page. |
 | `IsPageCode` / `Concerns` (private) | `code` / `problem` | bool | Page problem codes; problem relevant to this page (S414, owner test, or the page id as a whole word in the message). |
-| `SyncMirrors` (private) | - | void | Refreshes table editors and cell editors (including id locks) by index. |
-| `RewriteDraft` (private) | `mapping` (IReadOnlyDictionary<string,string>) | void | Rewrites formulas of all tests, layer tests, layer-added pages and all pages' cells/columns with `TestPageCopier.RewriteFormula`. |
-| `RewriteColumnLocals` (private static) | `table`, `oldId`, `newId` | void | After a column rename rewrites short `{column}` references, stat ticks and import column mapping. |
+| `SyncMirrors` (private) | - | void | Refreshes table editors and cell editors by index. |
 
 ### PageEditorViewModel.FormulaScope.cs
 
@@ -4014,7 +4012,7 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 | `ImportAlias` (record) | `ColumnId`, `Label`, `Names` (comma list) | - | One mapped column row for the meter-file mapping. |
 | `LayerItemTag` (record) | `Id`, `Label`, `Tag` | - | Layer origin tag (Base/Changed/Added) of one column. |
 | `PageTableEditorViewModel` ctor (internal) | `model` (PageTable), `owner` (PageEditorViewModel) | - | Creates column editors and row-label mirrors and the import alias list. |
-| Basic properties | - | - | `Model`, `Id`, `IsOpen`, `IsReadOnly`, `IsIdLocked`, `Columns`, `RowLabels`, `KindText` ("Open table"/"Fixed table"), `StatColumns`, `HasImport`, `CanEditImportRowHeader` (fixed tables only), `ImportDecimals` ("auto","comma","point"), `ImportAliases`, `LayerColumns`, `CardProblems`, `ProblemCount`, `HasProblems`, `ProblemCountText`, `OriginTag`, `IsLayer`. |
+| Basic properties | - | - | `Model`, `Id`, `IsOpen`, `IsReadOnly`, `Columns`, `RowLabels`, `KindText` ("Open table"/"Fixed table"), `StatColumns`, `HasImport`, `CanEditImportRowHeader` (fixed tables only), `ImportDecimals` ("auto","comma","point"), `ImportAliases`, `LayerColumns`, `CardProblems`, `ProblemCount`, `HasProblems`, `ProblemCountText`, `OriginTag`, `IsLayer`. |
 | `Label` | `value` (string) | string | Getter falls back to the id; setter writes the label and calls `Edited` unless read-only/unchanged. |
 | `Start` / `MaxRows` | `value` (int) | int | Open tables only: initial rows (default 3, clamped 1..min(20, MaxRows)) and maximum rows (default 50, clamped max(1,Start)..100). |
 | `RowHeader` | `value` (string?) | string? | Open tables only; blank = null. |
