@@ -186,8 +186,8 @@ public class SessionBlocksTests
         {
             FollowUps = new List<ReportFollowUp>
             {
-                new("Replace the collimator lamp", "High", true, new DateTime(2026, 4, 1)),
-                new("Closed cable fault", "Low", false, null)
+                new("Replace the collimator lamp", "High", true),
+                new("Closed cable fault", "Low", false)
             }
         };
 
@@ -204,8 +204,8 @@ public class SessionBlocksTests
         {
             FollowUps = new List<ReportFollowUp>
             {
-                new("Replace the collimator lamp", "High", true, new DateTime(2026, 4, 1)),
-                new("Closed cable fault", "Low", false, null)
+                new("Replace the collimator lamp", "High", true),
+                new("Closed cable fault", "Low", false)
             }
         };
 
@@ -220,7 +220,7 @@ public class SessionBlocksTests
     {
         var context = ReportTestContext.Sample() with
         {
-            FollowUps = new List<ReportFollowUp> { new("Closed cable fault", "Low", false, null) }
+            FollowUps = new List<ReportFollowUp> { new("Closed cable fault", "Low", false) }
         };
 
         var text = Render(ReportTestContext.Block("followUps", "{\"title\":\"Actions\"}"), context);
@@ -230,22 +230,21 @@ public class SessionBlocksTests
     }
 
     [Fact]
-    public void FollowUps_PrintTheDueDateOnlyWhenThereIsOne()
+    public void FollowUps_PrintTheSeverityOrNoSeverity()
     {
         var context = ReportTestContext.Sample() with
         {
             FollowUps = new List<ReportFollowUp>
             {
-                new("Replace the collimator lamp", "High", true, new DateTime(2026, 4, 1)),
-                new("Check the cable", null, true, null)
+                new("Replace the collimator lamp", "High", true),
+                new("Check the cable", null, true)
             }
         };
 
         var text = Render(ReportTestContext.Block("followUps"), context);
 
-        Assert.Contains("High · Due", text);
+        Assert.Contains("High", text);
         Assert.Contains("No severity", text);
-        Assert.DoesNotContain("no due date", text);
-        Assert.DoesNotContain("No severity · Due", text);
+        Assert.DoesNotContain("Due", text);
     }
 }

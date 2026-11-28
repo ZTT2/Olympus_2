@@ -151,4 +151,15 @@ public sealed class DiskStageCacheTests : IDisposable
         Assert.False(File.Exists(FileOf("held")));
         Assert.True(File.Exists(FileOf("newer")));
     }
+
+    [Fact]
+    public void An_entry_the_cache_cannot_serialise_is_skipped_not_thrown_and_leaves_no_temporary_file()
+    {
+        var cache = new DiskStageCache(_folder);
+
+        cache.Set(Key("nan"), new HuCalibration(double.NaN, 0.0001));   // JSON cannot hold NaN: the writer throws ArgumentException
+
+        Assert.False(cache.TryGet(Key("nan"), out _));
+        Assert.Empty(Directory.GetFiles(_folder, "*.tmp"));
+    }
 }

@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+﻿using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Olympus.Simulation.Compute;
 using Olympus.Simulation.Gpu;
@@ -168,6 +168,18 @@ public sealed class ComputeSetupTests : IDisposable
         Assert.Equal(GpuState.Unavailable, ComputeSetup.State);
         Assert.Contains("driver says no", ComputeSetup.StatusText);
         Assert.False(File.Exists(Sentinel));
+    }
+
+    [Fact]
+    public void A_probe_that_cannot_write_its_sentinel_for_any_reason_leaves_the_GPU_unavailable_not_checking_forever()
+    {
+        // A NUL in the data folder makes Path.GetFullPath throw ArgumentException inside the probe, which is neither IO nor access.
+        ComputeSetup.UseForTests(_folder + "\0bad", () => new FakeGpuDevice());
+
+        var set = ComputeResolver.Resolve(ComputeSetup.Options());
+
+        Assert.Equal(ComputeBackend.Cpu, set.Backprojector.Backend);
+        Assert.Equal(GpuState.Unavailable, ComputeSetup.State);
     }
 
     [Fact]

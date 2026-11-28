@@ -204,7 +204,7 @@ public sealed class MultiReadingFlowTests : AdminDatabaseTests
     {
         var result = Row("dose", new[] { ("y", "5") }, TestStatus.Recorded, "informational");
 
-        Assert.Equal("Recorded", Olympus_2.Services.Reporting.Blocks.TableBlocks.StatusText(result));
+        Assert.Equal("Recorded", result.Status);
         Assert.Equal("—", Olympus_2.Services.Reporting.Blocks.TableBlocks.LimitText(result));
         Assert.Equal(Row("dose", new[] { ("y", "5") }).LimitDisplay, Olympus_2.Services.Reporting.Blocks.TableBlocks.LimitText(Row("dose", new[] { ("y", "5") })));
     }

@@ -153,6 +153,12 @@ public static class PhantomMaterialOverrides
         var problems = new List<string>();
         var notes = new Dictionary<string, string>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (file.Materials is null)
+        {
+            problems.Add("Materials is null; it must be a list. Olympus uses the built-in phantom materials only.");
+            return new PhantomMaterialOverrideResult(builtIn, overrides, problems, notes);
+        }
+
         for (var i = 0; i < file.Materials.Count; i++)
         {
             var entry = file.Materials[i];
@@ -225,6 +231,12 @@ public static class PhantomMaterialOverrides
         var mr = b.MrRelaxation.ToList();
         foreach (var o in e.MrRelaxation ?? [])
         {
+            if (o is null)
+            {
+                problems.Add("MrRelaxation: an entry is null.");
+                continue;
+            }
+
             var index = mr.FindIndex(r => Math.Abs(r.FieldStrengthTesla - o.FieldStrengthTesla) <= FieldStrengthToleranceTesla);
             if (index < 0)
             {

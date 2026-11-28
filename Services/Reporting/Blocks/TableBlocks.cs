@@ -7,7 +7,6 @@ using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using QuestPDF.Fluent;
-using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using static Olympus_2.Services.Reporting.Blocks.ReportStyle;
 using TestResult = Olympus_2.Models.Testing.TestResult;
@@ -21,9 +20,6 @@ public static class TableBlocks
     public static IReadOnlyList<IBlockRenderer> All { get; } = new IBlockRenderer[] { new SummaryTableBlock(), new ReadingsBlock() };
 
     private static CultureInfo C => CultureInfo.CurrentCulture;
-
-    /// <summary>The status column of a result: its status, so a Recorded result prints "Recorded".</summary>
-    internal static string StatusText(TestResult r) => r.Status;
 
     /// <summary>The limits column of a result: nothing ("—") for a Recorded result, otherwise its limits.</summary>
     internal static string LimitText(TestResult r) => r.Status == TestStatus.Recorded ? "—" : r.LimitDisplay;
@@ -196,7 +192,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         "section" => r.Section ?? "—",
         "result" => r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim(),
         "limits" => TableBlocks.LimitText(r),
-        "status" => TableBlocks.StatusText(r),
+        "status" => r.Status,
         "previous" => Previous(r, context),
         "change" => Change(r, context),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
@@ -309,10 +305,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
     private static double PageContentWidth(ReportContext context)
     {
         var settings = context.Layout.Page;
-        var size = string.Equals(settings.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
-        if (string.Equals(settings.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
-        var margin = double.IsNaN(settings.Margins) ? 36 : Math.Clamp(settings.Margins, 18, 72);
-        return size.Width - 2 * margin;
+        return ReportStyle.PaperSize(settings).Width - 2 * ReportStyle.ClampedMargin(settings);
     }
 
     private static void ComposeTest(ColumnDescriptor test, TestResult r, ReportContext context,
@@ -324,7 +317,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
         test.Item().Text(t =>
         {
             t.Span(r.TestName).SemiBold();
-            t.Span($"   {TableBlocks.StatusText(r)}").FontColor(StatusColor(r.Status)).SemiBold();
+            t.Span($"   {r.Status}").FontColor(StatusColor(r.Status)).SemiBold();
         });
         if (showCriteria && definition?.Criteria is { Length: > 0 } criteria)
             test.Item().Text(criteria).FontSize(8).FontColor(Muted);
