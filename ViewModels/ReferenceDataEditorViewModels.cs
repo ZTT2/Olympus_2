@@ -75,38 +75,11 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
     /// </summary>
     private void BuildSections()
     {
-        foreach (var editor in Sections.Concat(MoreSections).SelectMany(s => s.Fields))
+        foreach (var editor in ReferenceFieldSections.All(Sections, MoreSections))
             _values[editor.Field.Key] = editor.EffectiveValue;
 
-        var links = new Dictionary<ReferenceLinkTarget, IReadOnlyList<LinkOption>>();
-        IReadOnlyList<LinkOption> LinksFor(ReferenceLinkTarget target)
-        {
-            if (!links.TryGetValue(target, out var options))
-                links[target] = options = SafeLinks(target);
-            return options;
-        }
-
-        var fields = ReferenceModelSchema.FieldsFor(Modality, UnitType);
-        List<ReferenceFieldSection> Build(Func<ReferenceField, bool> keep) => fields.Where(keep).GroupBy(f => f.Section)
-            .Select(g => new ReferenceFieldSection(g.Key, g.Select(f => new ReferenceFieldEditor(f, _values.GetValueOrDefault(f.Key),
-                f.Kind == ReferenceFieldKind.Link ? LinksFor(f.LinkTarget) : null)).ToList()))
-            .ToList();
-
-        Sections = Build(f => f.Tier != ReferenceFieldTier.Optional);
-        MoreSections = Build(f => f.Tier == ReferenceFieldTier.Optional);
-    }
-
-    private IReadOnlyList<LinkOption> SafeLinks(ReferenceLinkTarget target)
-    {
-        try
-        {
-            return _linkSource(target, UnitType);
-        }
-        catch (Microsoft.Data.Sqlite.SqliteException e)
-        {
-            Services.LogService.Warn($"Could not list the records for {target} links", e);
-            return Array.Empty<LinkOption>();
-        }
+        (Sections, MoreSections) = ReferenceFieldSections.Build(ReferenceModelSchema.FieldsFor(Modality, UnitType),
+            f => _values.GetValueOrDefault(f.Key), target => ReferenceFieldSections.SafeLinks(_linkSource, target, UnitType));
     }
 
     partial void OnUnitTypeChanged(string? value) => BuildSections();
@@ -204,12 +177,9 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
             return null;
         }
 
-        var errors = Sections.Concat(MoreSections).SelectMany(s => s.Fields)
-            .Select(f => ReferenceModelSchema.Validate(f.Field, f.EffectiveValue))
-            .Where(e => e is not null).ToList();
-        if (errors.Count > 0)
+        if (ReferenceFieldSections.ValidateFields(Sections, MoreSections) is { } fieldErrors)
         {
-            ValidationMessage = string.Join(" ", errors);
+            ValidationMessage = fieldErrors;
             SelectedTabIndex = BasicDetailsTab;
             return null;
         }
@@ -230,7 +200,7 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         model.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
         foreach (var key in _upgrade?.Replaced ?? new HashSet<string>()) model.Values.Remove(key);
         foreach (var (key, value) in _upgrade?.Values ?? new Dictionary<string, string>()) model[key] = value;
-        foreach (var f in Sections.Concat(MoreSections).SelectMany(s => s.Fields))
+        foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
             model[f.Field.Key] = f.EffectiveValue;
         Protocols?.ApplyTo(model);
         return model;

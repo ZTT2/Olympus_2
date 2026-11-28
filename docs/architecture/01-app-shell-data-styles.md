@@ -423,6 +423,7 @@ Thin wrapper over the page-creation delegate registered in `App`.
 |---|---|
 | [Controls.axaml](#controlsaxaml) | 1953 |
 | [Theme.axaml](#themeaxaml) | 693 |
+| [ReferenceFieldTemplates.axaml](#referencefieldtemplatesaxaml) | 94 |
 
 ### Controls.axaml
 
@@ -468,6 +469,12 @@ Application-wide style sheet (1953 lines) of shared Olympus classes, applied aft
 | `Button.JobsIndicator(.Compact)` | `InfoBackgroundColor`, `InfoColor60` | "Simulation 42 %" pill in the shell that opens the jobs flyout |
 | `Border.WorklistRow`, `Border.WorklistThumbnail` | `WorklistRowMinHeight`, `WorklistThumbnailSize` | Simulation worklist rows (text wraps, never trims) |
 | `controls\|ColourBar`, `TextBlock.ColourBarLabel` | `LowLabel`, `MidLabel`, `HighLabel`, `ColourBarHeight` | Diverging colour strip (filled in code) with three captions |
+
+### ReferenceFieldTemplates.axaml
+
+`Styles/ReferenceFieldTemplates.axaml` · 100 lines
+
+Resource dictionary merged into the resources of `ReferenceModelEditorView` and `ReferenceComponentEditorView` (WP-32): `FieldTemplate` (one `ReferenceFieldEditor` by kind: text or number with the check mark, choice, link, choice-list chips, free-list / multi-link chips) and `FieldSectionTemplate` (a section header over its fields in a three-column grid). `CtProtocolsView` keeps its own.
 
 ### Theme.axaml
 
