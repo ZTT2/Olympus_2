@@ -208,7 +208,7 @@ Classifies SQLite errors for view models.
 
 ### GlobalConfig.cs
 
-`Data/GlobalConfig.cs` · 215 lines
+`Data/GlobalConfig.cs` · 255 lines
 
 Application-wide paths and state. Resolves the data folder per OS (Windows `%APPDATA%\Olympus\Olympus2`, macOS `Application Support`, Linux XDG data home; `OLYMPUS_DATA_DIR` overrides), the Assets sub-folders, the database file (`Olympus2.db` or `Olympus2_Test.db`, chosen by `appState`), the signed-in `User`, simulation cache sizes, and asset-path helpers. All fields are mutable statics (tests reassign them). `appState` is `"Design"` by default and nothing in the app sets `"Prod"`.
 
@@ -226,6 +226,8 @@ Application-wide paths and state. Resolves the data folder per OS (Windows `%APP
 | `GlobalConfig.ToStoredAssetPath` | `fullPath` (string) | `string` | Path relative to `assetsRoot` with `/` separators; returns the input unchanged when outside Assets |
 | `GlobalConfig.ResolveAssetPath` | `stored` (string?) - path as stored in the DB | `string?` - existing file or null | Tries rooted existing path; portable relative path under Assets; legacy absolute path after `/Assets/`; finally the bare file name in each asset sub-folder. Exceptions are logged and give null |
 | `GlobalConfig.SafeFileName` | `name` (string?), `fallback` (string, default "image") | `string` | Trims, replaces Windows-invalid and control characters with `_`, trims trailing dots/spaces; fallback when empty |
+| `GlobalConfig.IsUnder` | `path` (string?), `folder` (string) | bool | True when the full path is strictly inside the full folder path, compared with a trailing separator ("Reports_old" is not inside "Reports"; the folder itself is not inside); case-insensitive on Windows only; blank or malformed paths give false. Every delete of a file or folder named by a stored path checks it first (WP-66) |
+| `GlobalConfig.IsDirectlyIn` | `path` (string?), `folder` (string) | bool | `IsUnder` and the file's parent folder is the folder itself (Assets/Shielding/Verifications/… is not directly in Assets/Shielding) |
 | `GlobalConfig.CombineUnderAssets` | `relative` (string, `/`-separated) | `string` (private) | `Path.Combine(assetsRoot, parts...)` |
 
 ### IsoDate.cs

@@ -2120,7 +2120,7 @@ Main partial: the verification editor view model (a dialog opened from the Shiel
 
 ### ShieldingVerificationEditorViewModel.Saving.cs
 
-`ViewModels/ShieldingVerificationEditorViewModel.Saving.cs` · 219 lines
+`ViewModels/ShieldingVerificationEditorViewModel.Saving.cs` · 221 lines
 
 Partial of the verification editor: input validation, the Save / Complete / Sign / Amend lifecycle, closing, and cleanup of unsaved photos. Persistence goes through `ShieldingVerificationManager` (Save, Get, Sign; the manager checks edit access and audits) and `VerificationPhotoStore`. Status flow Draft -> Complete -> Signed; a signed verification is edited only through an amendment with a reason (new version).
 
@@ -2139,7 +2139,7 @@ Partial of the verification editor: input validation, the Save / Complete / Sign
 | `CancelAmendment` (command) | - | void | Leaves amending mode, clears messages and reloads the stored verification (discarding edits). |
 | `Close` (command) | - | void | If dirty and editable asks "Discard unsaved changes?" (Discard closes the dialog then `CloseNow`; Keep Editing returns); else `CloseNow`. |
 | `CloseNow` | - | void | `DiscardUnsavedPhotos()` then closes the page dialog with `Success = HasSaved`. |
-| `DiscardUnsavedPhotos` (public) | - | void | Deletes the files of photos imported since the last save (unless a stored photo of the verification still refers to the path; IO/permission errors logged as warnings), clears `Imported`, and deletes the photo staging folder via `VerificationPhotoStore.DeleteStaging`. |
+| `DiscardUnsavedPhotos` (public) | - | void | Deletes the files of photos imported since the last save (unless a stored photo of the verification still refers to the path; only files inside `VerificationPhotoStore.Root`, others left with a warning; IO/permission errors logged as warnings), clears `Imported`, and deletes the photo staging folder via `VerificationPhotoStore.DeleteStaging`. |
 
 ### ShieldingVerificationEditorViewModel.Setup.cs
 

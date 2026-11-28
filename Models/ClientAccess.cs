@@ -323,8 +323,13 @@ public static class UnitReportManager
             });
     }
 
-    private static bool IsInReportsFolder(string file) =>
-        Path.GetFullPath(file).StartsWith(Path.GetFullPath(GlobalConfig.assetPath_Reports), StringComparison.OrdinalIgnoreCase);
+    /// <summary>True when the file is inside Assets/Reports ("Reports_old" is not); otherwise logs that it was left.</summary>
+    private static bool IsInReportsFolder(string file)
+    {
+        if (GlobalConfig.IsUnder(file, GlobalConfig.assetPath_Reports)) return true;
+        Services.LogService.Warn($"Did not delete report file '{file}': it is not in the reports folder");
+        return false;
+    }
 
     private static void TryDelete(string file)
     {

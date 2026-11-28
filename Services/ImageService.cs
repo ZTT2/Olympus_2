@@ -132,15 +132,19 @@ public static class ImageService
     }
 
     /// <summary>
-    /// Deletes the file of a stored photo path (a photo no record uses any more). Only files inside the asset folder:
-    /// a legacy absolute path may point at the user's own file. Never throws.
+    /// Deletes the file of a stored photo path (a photo no record uses any more). Only a file inside
+    /// <paramref name="ownerFolder"/>, the asset folder the caller's photos are written to (directly in it when
+    /// <paramref name="directlyIn"/>): a stored path is untrusted and a legacy absolute path may point at the user's own
+    /// file or another record's. Anything else is left with a warning. Never throws.
     /// </summary>
-    public static void DeleteStored(string? storedPath)
+    public static void DeleteStored(string? storedPath, string ownerFolder, bool directlyIn = false)
     {
         if (GlobalConfig.ResolveAssetPath(storedPath) is not { } path) return;
-        var root = Path.GetFullPath(GlobalConfig.assetsRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!Path.GetFullPath(path).StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        if (!(directlyIn ? GlobalConfig.IsDirectlyIn(path, ownerFolder) : GlobalConfig.IsUnder(path, ownerFolder)))
+        {
+            LogService.Warn($"Did not delete image '{path}': it is not in {ownerFolder}");
             return;
+        }
         try
         {
             File.Delete(path);

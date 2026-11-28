@@ -197,10 +197,5 @@ public static class VerificationPhotoStore
         if (kept == 0) Cleanup.TryDeleteFolder(folder, "verification photo folder");
     }
 
-    private static bool IsInside(string path, string folder)
-    {
-        var full = Path.GetFullPath(path);
-        var root = folder.EndsWith(Path.DirectorySeparatorChar) ? folder : folder + Path.DirectorySeparatorChar;
-        return full.StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-    }
+    private static bool IsInside(string path, string folder) => GlobalConfig.IsUnder(path, folder);
 }

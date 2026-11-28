@@ -493,7 +493,7 @@ Static helpers for save-dialog exports: the PNG, PDF and CSV file-type filters, 
 
 ### ImageService.cs
 
-`Services/ImageService.cs` · 153 lines
+`Services/ImageService.cs` · 157 lines
 
 Static helpers for photos and PDFs: load a stored asset image, pick an image or PDF with the native file picker, save a bitmap as PNG into an asset folder and return its portable stored path, and delete a stored photo file inside the asset folder. Loaders and pickers log and return null/void on failure; `SavePng` throws. Relies on `GlobalConfig.ResolveAssetPath`, `ToStoredAssetPath`, `SafeFileName` and `assetsRoot`.
 
@@ -503,7 +503,7 @@ Static helpers for photos and PDFs: load a stored asset image, pick an image or 
 | `PickImageAsync` | `anchor` (Control?), `title` (string) | Task<Bitmap?> | Null when there is no anchor/top level; shows the image open-picker (single file) and decodes the chosen file's stream; null on cancel or decode failure (logged). |
 | `PickPdfAsync` | `anchor` (Control?), `title` (string) | Task<byte[]?> | Same flow with a PDF filter; returns the file's bytes copied into memory, or null. |
 | `SavePng` | `bitmap` (Bitmap), `assetFolder` (string) - full folder path, `fileNameWithoutExtension` (string) | string - stored path | Creates the folder, writes `<safe name>.png` to a temporary file in the same folder and moves it over the target (an existing file is replaced atomically; no temp file is left behind on failure), and returns the portable stored path. Throws on failure (logged); callers report it with `Attempt` and keep the path they had. |
-| `DeleteStored` | `storedPath` (string?) | void | Deletes the file only if it resolves inside the asset root (case-insensitive on Windows); IO/Unauthorized failures logged as warnings. |
+| `DeleteStored` | `storedPath` (string?), `ownerFolder` (string), `directlyIn` (bool, default false) | void | Deletes the file only if it resolves inside `ownerFolder` (directly in it when `directlyIn`; `GlobalConfig.IsUnder` / `IsDirectlyIn`); otherwise left with a warning. Callers: site editor (`assetPath_Sites`), unit editor (`assetPath_Units`), new-revision clean-up (`assetPath_Shielding`, directly). IO/Unauthorized failures logged as warnings. |
 
 ### LauncherService.cs
 
@@ -1246,7 +1246,7 @@ The image files of a verification's floorplan snapshot (D127), copied into `Asse
 
 ### VerificationPhotoStore.cs
 
-`Services/VerificationPhotoStore.cs` · 197 lines
+`Services/VerificationPhotoStore.cs` · 201 lines
 
 The files behind shielding verification photos under `Assets/Shielding/Verifications/<id>/`, with per-editor staging folders (`_staging/<session>`) for photos added before the first save. Imports, moves staged files into place after a save, removes unreferenced files, and cleans staging. Stored paths are portable (`GlobalConfig.ToStoredAssetPath`). File errors are logged, except when importing.
 
@@ -1266,7 +1266,7 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 | `VerificationPhotoStore.DeleteStaging` | `session`, `keepFiles` (IReadOnlySet<string>?) | void | Deletes an editor's staging folder except kept files |
 | `VerificationPhotoStore.CleanStaleStaging` | `age` (TimeSpan), `keepFiles` | int | Deletes staging subfolders last written longer ago than `age`; returns the count |
 | `VerificationPhotoStore.DeleteStagingFolder` | `folder`, `keepFiles` | void | Deletes everything, or all but kept files (and the folder only if none kept) |
-| `VerificationPhotoStore.IsInside` | `path`, `folder` | bool | Full-path prefix test (case-insensitive on Windows) |
+| `VerificationPhotoStore.IsInside` | `path`, `folder` | bool | `GlobalConfig.IsUnder(path, folder)` |
 
 ### UiStyleService.cs
 

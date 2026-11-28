@@ -469,7 +469,24 @@ public static partial class ImageSeriesManager
                 $"Unit {AuditTrail.UnitLabel(tx, s.UnitId)}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
             tx.Commit();
         }
-        Cleanup.TryDeleteFolder(FullFolder(s), "the image series folder");
+        if (DeletableFolder(s) is { } folder) Cleanup.TryDeleteFolder(folder, "the image series folder");
+        else LogService.Warn($"Did not delete the folder of image series {id}: its stored folder '{s.Folder}' is not a series folder under Assets/Images");
+    }
+
+    /// <summary>
+    /// The series folder that <see cref="Delete"/> may remove, or null. The stored folder is untrusted (a restored database,
+    /// sync): it must be exactly the folder the writer (<c>SeriesSaver</c>) makes, Images/&lt;UnitId&gt;/&lt;Uid&gt; of this row, with
+    /// no "..", ".", rooted, backslash or colon segment, strictly inside <see cref="GlobalConfig.assetPath_Images"/>. A blank
+    /// folder would otherwise delete all of Assets, and another unit's or series' folder another record's images.
+    /// </summary>
+    internal static string? DeletableFolder(ImageSeries s)
+    {
+        var parts = (s.Folder ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Any(p => p is "." or ".." || Path.IsPathRooted(p) || p.Contains('\\') || p.Contains(':'))) return null;
+        if (parts.Length != 3 || parts[0] != "Images" || parts[1] != s.UnitId.ToString(CultureInfo.InvariantCulture)
+            || string.IsNullOrWhiteSpace(s.Uid) || parts[2] != s.Uid) return null;
+        var folder = FullFolder(s);
+        return GlobalConfig.IsUnder(folder, GlobalConfig.assetPath_Images) ? folder : null;
     }
 
     private static void DeleteRows(SqliteTransaction tx, int id)

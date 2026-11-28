@@ -91,7 +91,7 @@ public static partial class ShieldingManager
         }
         catch
         {
-            foreach (var copy in copies) Services.ImageService.DeleteStored(copy);
+            foreach (var copy in copies) Services.ImageService.DeleteStored(copy, GlobalConfig.assetPath_Shielding, directlyIn: true);
             throw;
         }
 
@@ -190,7 +190,7 @@ public static partial class ShieldingManager
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            foreach (var copy in copies) Services.ImageService.DeleteStored(copy);
+            foreach (var copy in copies) Services.ImageService.DeleteStored(copy, GlobalConfig.assetPath_Shielding, directlyIn: true);
             Services.LogService.Error("Could not copy the floorplan files for a new revision", e);
             throw new InvalidOperationException("Could not copy the floorplan files for the new revision. Nothing was changed.", e);
         }

@@ -2904,6 +2904,7 @@ Infrastructure for the whole test assembly: disables xUnit parallelisation, regi
 | [ClientWriteRefusalTests.cs](#clientwriterefusaltestscs) | 129 |
 | [DatabaseTests.cs](#databasetestscs) | 357 |
 | [DbHelperTests.cs](#dbhelpertestscs) | 57 |
+| [DeletePathGuardTests.cs](#deletepathguardtestscs) | 453 |
 | [DemoDataFeaturesTests.cs](#demodatafeaturestestscs) | 233 |
 | [OrphansAndAuditTests.cs](#orphansandaudittestscs) | 676 |
 | [ReferenceDataTests.cs](#referencedatatestscs) | 340 |
@@ -3067,6 +3068,34 @@ WP-62 characterisation tests, one per manager moved to the `Db` helpers: each wr
 | `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
 | `CalendarTaskStoredBytesTests` | `SaveTask` new and edited with attachments (BLOB), `MarkComplete`, `Approve`, `DeleteTask`; reads by day and counts by day |
 | `TextHelperStoredBytesTests` | WP-63: `ServiceCalls.Add` / `Update`, `SiteContacts.Save`, `InstrumentManager.Save`, `QualityControl.AddCheck` / `Record` with padded, whitespace-only and inner-spaced text: trimmed, blank NULL, inner spacing kept (`TextTools.NullIfBlank`); recorded on the code before the helpers |
+
+### DeletePathGuardTests.cs
+
+`Tests/Olympus_2.Tests/Integration/DeletePathGuardTests.cs` · 453 lines
+
+Stored paths are untrusted (WP-66): each delete that acts on one touches only its own asset folder, leaves anything else with a warning, and still removes the row.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `OutsideFile`, `AssetFile` (helpers) | a file in the test's own temp folder outside Assets (removed by `Dispose`) / in an asset subfolder | - |
+| `A_replaced_photo_is_deleted_only_from_its_owners_folder` | `ImageService.DeleteStored` of a Reports file, an outside file and a site photo with the wrong owner folder, then the site photo with Sites | only the last is deleted |
+| `A_revision_copy_is_deleted_only_directly_in_the_shielding_folder` | a Verifications photo and a Shielding file, `directlyIn` | Verifications photo kept; Shielding file deleted |
+| `IsUnder_is_strictly_inside_the_folder_with_a_separator` (Theory) | paths inside, equal to, beside ("ImagesX") and climbing out of a folder | `GlobalConfig.IsUnder` true only strictly inside |
+| `IsUnder_is_false_for_blank_paths` | null, "", spaces | false |
+| `A_series_with_a_hostile_folder_is_deleted_but_the_folder_it_names_is_kept` (Theory) | series Folder set to "", "/", "..", "Images/..", "Images", "Images/<unit>", "Images/<unit>/../<unit>", "Sites/<unit>/x", an absolute folder outside Assets, relative paths climbing to it (from Assets and from Images/<unit>), backslashes, another unit's or series' folder, a subfolder, or "images" in lower case, with a canary file in the folder it names | row gone; canary kept |
+| `Only_the_writers_Images_unit_uid_folder_may_be_deleted` (Theory) | `DeletableFolder` of Images/7/abc123 (with and without a leading slash), drive-relative, colon, backslash and "." segments | only the writer's folder is returned |
+| `A_series_in_its_own_folder_still_has_the_folder_deleted` | normal series | row and folder gone |
+| `A_design_whose_files_point_outside_the_shielding_folder_is_deleted_but_the_files_are_kept` | floorplan image and underlay outside Assets, inserted image in Assets/Sites | design gone; all three files kept |
+| `A_design_whose_files_are_in_a_shielding_subfolder_such_as_a_verification_folder_keeps_them` | files in Shielding/Verifications/12 and Shielding/sub | design gone; files kept |
+| `A_design_whose_files_are_in_the_shielding_folder_still_has_them_deleted` | three files in Assets/Shielding | design and files gone |
+| `Removing_a_logo_that_points_outside_the_practice_folder_clears_it_but_keeps_the_file` | LogoPath outside Assets, then in Assets/Sites | LogoPath null; files kept |
+| `Removing_a_logo_in_the_practice_folder_still_deletes_the_file` | logo in Assets/Practice | LogoPath null; file gone |
+| `A_library_path_that_resolves_outside_the_resources_folder_is_deleted_but_the_file_is_kept` | "Resources/CT/Missing/<name>" resolving by bare name to Assets/Sites | resource gone; site file kept |
+| `A_library_file_in_the_resources_folder_is_still_deleted` | file in Assets/Resources/CT | resource and file gone |
+| `A_library_file_named_with_other_slashes_by_a_second_resource_is_kept_until_the_last_is_deleted` | two resources, "/" and "\" spellings of one library file | kept after the first delete, gone after the second |
+| `A_report_whose_file_is_in_a_folder_beside_reports_is_deleted_but_the_file_is_kept` | FilePath in Assets/Reports_old (absolute, then portable through unit deletion) | report gone; files kept |
+| `A_report_in_the_reports_folder_still_has_its_file_deleted` | report added normally | report and copied file gone |
+| `Discarding_unsaved_photos_deletes_only_files_in_the_verification_photo_folder` (AvaloniaFact) | editor's imported list (via reflection) with a site photo, an outside file and a staged photo | only the staged photo deleted |
 
 ### DemoDataFeaturesTests.cs
 

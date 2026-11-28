@@ -154,7 +154,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         if (duplicate) ValidationMessage = NameError = $"A site named {site.Name} already exists.";
         if (ValidationMessage is not null)
         {
-            ImageService.DeleteStored(newPhoto);
+            ImageService.DeleteStored(newPhoto, GlobalConfig.assetPath_Sites);
             return;
         }
 
@@ -163,7 +163,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         // The replaced photo's file goes, unless another site still shows it.
         if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto
             && !EquipmentManager.GetSites().Any(s => s.SiteID != site.SiteID && s.PhotoPath == previousPhoto))
-            ImageService.DeleteStored(previousPhoto);
+            ImageService.DeleteStored(previousPhoto, GlobalConfig.assetPath_Sites);
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
