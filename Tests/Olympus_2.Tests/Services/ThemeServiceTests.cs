@@ -368,14 +368,6 @@ public class ThemeServiceTests
         window.Close();
     }
 
-    [Fact]
-    public void Blend_moves_between_two_colours()
-    {
-        Assert.Equal("#FF000000", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0));
-        Assert.Equal("#FFFFFFFF", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 1));
-        Assert.Equal("#FF808080", ChartStyle.Blend("#FF000000", "#FFFFFFFF", 0.5));
-    }
-
     [AvaloniaFact]
     public void Missing_alpha_variants_are_derived_and_missing_colours_fall_back()
     {

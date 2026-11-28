@@ -41,20 +41,9 @@ public static class ChartStyle
     /// <summary>"#AARRGGBB" text; Avalonia's own ToString gives names such as "Black", which SkiaSharp cannot parse.</summary>
     private static string Hex(Avalonia.Media.Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
 
-    /// <summary>A colour <paramref name="amount"/> (0 to 1) of the way from <paramref name="from"/> to <paramref name="to"/>.</summary>
-    public static string Blend(string from, string to, double amount)
-    {
-        var a = Avalonia.Media.Color.Parse(from);
-        var b = Avalonia.Media.Color.Parse(to);
-        byte Mix(byte x, byte y) => (byte)Math.Round(x + (y - x) * amount);
-        return Hex(Avalonia.Media.Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B)));
-    }
-
     public static string Primary => Token("ForegroundColor", "#FFEDEDED");
     public static string Secondary => Token("MutedColor", "#FF7E7E84");
     public static string Limit => Token("ChartLimitColor", "#FFF0787B");
-    public static string Pass => Token("SuccessColor", "#FF3E9B6A");
-    public static string Label => Token("MutedColor", "#FF7E7E84");
     public static string Grid => Token("BorderColor", "#FF333337");
 
     /// <summary>The card colour: hollow chart points and pie gaps use it so they blend into the card.</summary>
@@ -65,20 +54,19 @@ public static class ChartStyle
         "#FF3E63DD", "#FFE54D2E", "#FF30A46C", "#FFF76B15", "#FF8E4EC6", "#FF12A594", "#FFD6409F", "#FF978365"
     };
 
-    /// <summary>Distinct but calm colours for comparing several units (<c>ChartSeries1</c> to <c>ChartSeries8</c> of the theme).</summary>
-    public static IReadOnlyList<string> Palette =>
-        PaletteFallback.Select((fallback, i) => Token($"ChartSeries{i + 1}", fallback)).ToArray();
-
-    public static string PaletteColor(int index) =>
-        Token($"ChartSeries{(((index % PaletteFallback.Length) + PaletteFallback.Length) % PaletteFallback.Length) + 1}",
-            PaletteFallback[((index % PaletteFallback.Length) + PaletteFallback.Length) % PaletteFallback.Length]);
+    /// <summary>Distinct but calm colour for series <paramref name="index"/> (<c>ChartSeries1</c> to <c>ChartSeries8</c> of the theme), wrapping.</summary>
+    public static string PaletteColor(int index)
+    {
+        var wrapped = ((index % PaletteFallback.Length) + PaletteFallback.Length) % PaletteFallback.Length;
+        return Token($"ChartSeries{wrapped + 1}", PaletteFallback[wrapped]);
+    }
 
     public static Axis Axis(string[]? labels = null, Func<double, string>? labeler = null)
     {
         var axis = new Axis
         {
             Labels = labels,
-            LabelsPaint = new SolidColorPaint(SKColor.Parse(Label)),
+            LabelsPaint = new SolidColorPaint(SKColor.Parse(Secondary)),
             SeparatorsPaint = labels is null ? new SolidColorPaint(SKColor.Parse(Grid)) { StrokeThickness = 1 } : null,
             TextSize = 12
         };

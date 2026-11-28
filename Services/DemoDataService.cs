@@ -422,14 +422,14 @@ public static partial class DemoDataService
         }
     }
 
+    /// <summary>The number of sample readings of an input whose reading rule is "n".</summary>
+    internal const int OpenReadingSamples = 3;
+
     /// <summary>
     /// The made-up readings of one suite test, from its <c>sample</c> parameters and <c>sample.style</c>. A single-reading
     /// input gets one reading under its id; a fixed-count input gets that many sample readings and an "n" input gets
     /// <see cref="OpenReadingSamples"/>, under <c>id#1</c>, <c>id#2</c>, ... (<see cref="ReadingKeys"/>).
     /// </summary>
-    /// <summary>The number of sample readings of an input whose reading rule is "n".</summary>
-    internal const int OpenReadingSamples = 3;
-
     internal static Dictionary<string, string?> MakeInputs(SuiteTest test, Random random, double offset)
     {
         var inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);

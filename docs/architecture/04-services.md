@@ -21,13 +21,13 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | File | Lines |
 |---|---|
 | [AccessibleNames.cs](#accessiblenamescs) | 244 |
-| [AssetBackupService.cs](#assetbackupservicecs) | 194 |
+| [AssetBackupService.cs](#assetbackupservicecs) | 199 |
 | [AttachableFileTypes.cs](#attachablefiletypescs) | 39 |
 | [BackupService.cs](#backupservicecs) | 572 |
 | [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
-| [ChartStyle.cs](#chartstylecs) | 162 |
+| [ChartStyle.cs](#chartstylecs) | 150 |
 | [ColorParser.cs](#colorparsercs) | 140 |
-| [ContentImageStore.cs](#contentimagestorecs) | 241 |
+| [ContentImageStore.cs](#contentimagestorecs) | 274 |
 | [CrashHandler.cs](#crashhandlercs) | 256 |
 | [CsvWriter.cs](#csvwritercs) | 60 |
 | [CtShieldingCalculator.cs](#ctshieldingcalculatorcs) | 161 |
@@ -107,7 +107,7 @@ Static helper that gives Avalonia controls an automation (screen-reader) name de
 
 ### AssetBackupService.cs
 
-`Services/AssetBackupService.cs` · 194 lines
+`Services/AssetBackupService.cs` · 199 lines
 
 Incremental copy of the whole Assets folder to `<destination>/Olympus Assets` for the "asset backup" feature (separate from the small verification-photo ZIP that database backups carry). A file is copied when missing at the destination or different in size or mtime (2 s tolerance); copies go to `<name>.partial` then are renamed; nothing at the destination is ever deleted; `Images/.staging/` is skipped. Each run writes one audit entry (`AuditTrail`, entity `AssetBackup`) and a log line, and a completed run stores `BackupSettings.LastAssetBackup`. Used by the Admin page (manual run with progress) and `StartupTasks` (after the automatic backup and on exit, within `ExitBudget`).
 
@@ -122,7 +122,8 @@ Incremental copy of the whole Assets folder to `<destination>/Olympus Assets` fo
 | `InsideAssets` | `destination` (string) | string | Error text for a backup folder that overlaps the asset folder. |
 | `Overlaps` | `backupRoot` (string), `assetsRoot` (string?) | bool | True when either full path (trailing separator normalised, case-insensitive) starts with the other; false for blank assetsRoot. |
 | `IsStaging` | `relative` (string) | bool | True for paths under `Images/.staging/`. |
-| `Copy` | `destination` (string), `progress`, `ct` | AssetBackupResult | Fails (not completed) when the destination is blank/missing, overlaps the asset folder or cannot be created. Enumerates all asset files (minus staging), then per file: stop on cancellation; skip if same length and mtime within 2 s; else copy to `.partial`, set the mtime, move over the target. IO/Unauthorized errors are collected per file; a leftover `.partial` is deleted in `finally`. Reports progress after each file. |
+| `IsInFlightTemp` | `relative` (string) | bool | True for a `.tmp` file (another writer's half-written file, e.g. ContentImageStore); skipped by `Copy` (A14-05). |
+| `Copy` | `destination` (string), `progress`, `ct` | AssetBackupResult | Fails (not completed) when the destination is blank/missing, overlaps the asset folder or cannot be created. Enumerates all asset files (minus staging and in-flight `.tmp` files), then per file: stop on cancellation; skip if same length and mtime within 2 s; else copy to `.partial`, set the mtime, move over the target. IO/Unauthorized errors are collected per file; a leftover `.partial` is deleted in `finally`. Reports progress after each file. |
 | `TryDelete` | `partial` (string) | void | Deletes a file, swallowing IO/Unauthorized errors. |
 | `Unavailable` | `destination` (string) | string | Error text "The backup folder isn't available". |
 
@@ -199,7 +200,7 @@ The part of the static `BackupService` that keeps a backup from damaging a file 
 
 ### ChartStyle.cs
 
-`Services/ChartStyle.cs` · 162 lines
+`Services/ChartStyle.cs` · 150 lines
 
 Shared look for LiveCharts charts: reads theme colour tokens from the running app's resources (falling back to fixed hex when there is no app), builds axes, line/column/row series and dashed tolerance lines. Also declares `ChartKey`, the key entry shown under charts. Used by the unit-testing, dashboard and trend view models.
 
@@ -208,9 +209,7 @@ Shared look for LiveCharts charts: reads theme colour tokens from the running ap
 | `ChartKey` (record) | Name (string), Color (string), Dashed (bool=false) | - | Legend entry; the `Brush` property is parsed once from Color with `Brush.Parse` (throws on unparseable text). |
 | `ChartStyle.Token` | `key` (string), `fallback` (string) | string "#AARRGGBB" | Looks the key up in `Application.Current` resources for the active theme variant; accepts a solid brush or a Color; otherwise returns the fallback. |
 | `ChartStyle.Hex` | `c` (Color) | string | "#AARRGGBB" text (SkiaSharp-parsable). |
-| `ChartStyle.Blend` | `from`, `to` (string colours), `amount` (double 0..1) | string | Per-channel linear mix, rounded to bytes, as hex. |
-| Colour properties | - | string | `Primary` (ForegroundColor), `Secondary` and `Label` (both MutedColor), `Limit` (ChartLimitColor), `Pass` (SuccessColor), `Grid` (BorderColor), `Background` (CardBackgroundColor); each reads the token on every access. |
-| `ChartStyle.Palette` | - | IReadOnlyList<string> | The eight `ChartSeries1..8` tokens (fallback palette), resolved on each access. |
+| Colour properties | - | string | `Primary` (ForegroundColor), `Secondary` (MutedColor), `Limit` (ChartLimitColor), `Grid` (BorderColor), `Background` (CardBackgroundColor); each reads the token on every access. |
 | `ChartStyle.PaletteColor` | `index` (int) | string | Series colour for any index, wrapping modulo 8 (also for negative indices). |
 | `ChartStyle.Axis` | `labels` (string[]?), `labeler` (Func<double,string>?) | Axis | Axis with muted 12 pt labels; separators only when numeric (labels null); categorical axes get MinStep 1 and ForceStepToMin so every label shows. |
 | `ChartStyle.Line` | `name`, `values` (IEnumerable<double?>), `color` (string? default Primary), `showPoints` (bool) | LineSeries<double?> | 3 px unsmoothed line, hollow card-coloured points (size 9, or 0). |
@@ -245,7 +244,7 @@ Parses and formats colours for the floorplan colour picker (`ColorPickerButton`)
 
 ### ContentImageStore.cs
 
-`Services/ContentImageStore.cs` · 241 lines
+`Services/ContentImageStore.cs` · 274 lines
 
 Content-addressed store for step and template images under an Assets subfolder (for example `TestSuites/images`). Images are decoded with SkiaSharp, scaled down so the long side is at most `maxPixels` (default 1600), re-encoded as PNG and named by the first 32 hex characters of the SHA-256 of the PNG bytes, so a picture is stored once. Files are written via a unique `.tmp` then moved, and never overwritten; re-adding an existing picture only touches its mtime. A start-up sweep deletes unreferenced PNGs older than a cut-off. Instance per subfolder; no static state.
 
@@ -260,7 +259,8 @@ Content-addressed store for step and template images under an Assets subfolder (
 | `ReadBytes` | `storedPath` (string?) | byte[]? | File bytes or null when missing/unreadable. |
 | `Sweep` | `referenced` (IReadOnlySet<string>), `olderThan` (DateTime) | int - files deleted | Deletes `*.png` files in the folder that are not in the referenced set (case-insensitive, normalised) and whose UTC mtime is older than the cut-off; undeletable files are left. |
 | `IsDecodablePng` | `bytes` (byte[]) | bool | SKCodec says PNG and a full-size decode succeeds. |
-| `DecodeScaleAndEncode` | `source` (byte[]) | byte[]? | `SKBitmap.Decode`, resize with linear/mipmap sampling when over maxPixels, PNG encode at quality 100; null on failure. |
+| `DecodeUpright` | `codec` (SKCodec) | SKBitmap? | Decodes and turns the bitmap as the EXIF `EncodedOrigin` says (mirror/rotate cases 2-8), so phone photos are stored upright (A14-13). |
+| `DecodeScaleAndEncode` | `source` (byte[]) | byte[]? | `SKCodec` + `DecodeUpright`, resize with linear/mipmap sampling when over maxPixels, PNG encode at quality 100; null on failure. |
 | `Write` | `png` (byte[]) | string? | Computes the name, returns the stored path (touching the mtime) if the file exists, else writes temp + move (tolerating a concurrent writer) and deletes the temp; null on IO failure. |
 
 ### CrashHandler.cs
