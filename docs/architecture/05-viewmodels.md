@@ -2499,7 +2499,7 @@ Two dialog view models for a site: `SiteContactsViewModel` (list/edit/delete the
 | `Delete` (command) | - | void | Editable and saved contact only: `Attempt(SiteContacts.Delete)`, marks `Changed`, reloads, selects the first. No confirmation. |
 | `Close` (command) | - | void | Closes with `Success = Changed`. |
 | `SiteVisitViewModel` (ctor) | `dialog`, `site` (Sites), `startTest` (Action<Units>), `day` (DateTime?) | - | Stores the callback, day (default today) and loads the plan. |
-| Visit properties | get | various | `Site`, `Day`, `Title`, `DayText`, `Items` (VisitItem), `DoneToday`, `HasItems`, `HasNoItems`, `HasDoneToday`, `Summary` ("n units to test · m completed today"; empty text mentions 30 days), `Message`, `HasMessage`. |
+| Visit properties | get | various | `Site`, `Day`, `Title`, `DayText`, `Items` (VisitItem), `DoneToday`, `HasItems`, `HasDoneToday`, `Summary` ("n units to test · m completed today"; empty text mentions 30 days), `Message`, `HasMessage`. |
 | `Reload` (public) | - | void | `Attempt` reading `SiteVisit.Plan(siteId, day)` and `SiteVisitReport.CompletedOn`; on failure shows the message, else replaces `Items` and `DoneToday`; raises summary flags. |
 | `StartTest` (command) | `item` (VisitItem?) | void | Closes the dialog, then posts (background priority) the start-test callback for the item's unit. |
 | `ExportPlan` (async command) | `anchor` (Control?) | Task | Saves the plan as a UTF-8 (with BOM) CSV via `ExportService.SaveAsync`; success or failure goes to `Message`. |

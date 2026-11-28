@@ -20,7 +20,6 @@
             <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                     <TextBlock Classes="Hint" Text="{Binding Summary}" />
-                    <TextBlock Classes="Hint" IsVisible="{Binding HasNoItems}" Text="Nothing is due at this site in the next 30 days." />
                     <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="m:VisitItem">

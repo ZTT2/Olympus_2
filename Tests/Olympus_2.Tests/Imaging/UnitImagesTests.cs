@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Imaging;
@@ -368,5 +369,26 @@ public class UnitImagesTests
         var locked = new SaveSeriesViewModel(new DialogManager(), Array.Empty<ImportedSeries>(), new SaveSeriesContext(unit.id!.Value, null, SeriesKinds.Test));
         Assert.False(locked.CanChooseKind);
         Assert.False(locked.CanChooseSession);
+    }
+
+    /// <summary>A26-12: the Auto columns (date, images, size) take one width across the header and every row, so the headings line up.</summary>
+    [AvaloniaFact]
+    public async Task Series_list_auto_columns_share_one_width_in_header_and_rows()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var u = unit.id!.Value;
+        await SaveCt(u, "Daily water", slices: 3);
+        await SaveCt(u, Acr, slices: 12);
+
+        var vm = Tab();
+        vm.Load(unit, site);
+        var window = TestWindows.Show(new UnitImagesPanel { DataContext = vm }, 1200, 700);
+        Dispatcher.UIThread.RunJobs();
+        var grids = window.GetVisualDescendants().OfType<Avalonia.Controls.Grid>().Where(g => g.ColumnDefinitions.Count == 7).ToList();
+        Assert.True(grids.Count >= 3, "header plus two rows expected");
+        foreach (var col in new[] { 0, 3, 4 })
+            Assert.Single(grids.Select(g => Math.Round(g.ColumnDefinitions[col].ActualWidth, 1)).Distinct());
+        window.Close();
     }
 }

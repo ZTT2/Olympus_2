@@ -13,9 +13,6 @@
              x:DataType="vm:SiteSummaryViewModel"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
 
-    <UserControl.Styles>
-    </UserControl.Styles>
-
     <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />

@@ -1650,7 +1650,7 @@ Empty code-behind.
 
 `Views/SiteVisitView.axaml` · 91 lines
 
-Dialog (DataContext `SiteVisitViewModel`) showing today's site visit plan. Header title with the day text. Scrolling body: a summary hint, a "nothing due" hint, one row per due unit (unit label, detail, state text, "Due ..." date, a Test button that starts that unit's test) and a "COMPLETED TODAY" list. Under the scroller: an optional message and Export Plan (CSV) and Visit Report (PDF) buttons, each passing itself as command parameter. Footer: Close. Esc runs `CloseCommand`.
+Dialog (DataContext `SiteVisitViewModel`) showing today's site visit plan. Header title with the day text. Scrolling body: a summary hint (which also carries the "nothing due" sentence), one row per due unit (unit label, detail, state text, "Due ..." date, a Test button that starts that unit's test) and a "COMPLETED TODAY" list. Under the scroller: an optional message and Export Plan (CSV) and Visit Report (PDF) buttons, each passing itself as command parameter. Footer: Close. Esc runs `CloseCommand`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|

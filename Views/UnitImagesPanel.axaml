@@ -13,7 +13,7 @@
         <MenuFlyout x:Key="AddSeriesMenu" Placement="BottomEdgeAlignedLeft">
             <MenuItem Header="Add image series from DICOM files or a ZIP…" Command="{Binding AddImageSeriesCommand}" CommandParameter="files">
                 <MenuItem.Icon>
-                    <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
+                    <LucideIcon Kind="ImagePlus" Size="{DynamicResource IconSizeSm}" />
                 </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="Add image series from a folder…" Command="{Binding AddImageSeriesCommand}" CommandParameter="folder">
@@ -78,8 +78,17 @@
 
         <!-- Series and baseline history -->
         <Grid Grid.Row="1" ColumnDefinitions="*,0.35*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSeries}">
-            <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}">
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListColumnsInset}">
+            <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}" Grid.IsSharedSizeScope="True">
+            <Grid Grid.Row="0" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListColumnsInset}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesDate" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesImages" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesSize" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="1.5*" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Classes="GroupLabel" Text="DATE" />
                 <TextBlock Grid.Column="1" Classes="GroupLabel" Text="TITLE" />
                 <TextBlock Grid.Column="2" Classes="GroupLabel" Text="KIND" />
@@ -93,7 +102,16 @@
                     <DataTemplate x:DataType="vm:ImageSeriesRow">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="GroupLabel" Text="{Binding GroupTitle}" IsVisible="{Binding IsFirstInGroup}" Margin="{DynamicResource ListGroupLabelMargin}" />
-                            <Grid ColumnDefinitions="Auto,3*,1.2*,Auto,Auto,2*,1.5*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesDate" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesImages" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="SeriesSize" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="1.5*" />
+                                </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Classes="ItemTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />

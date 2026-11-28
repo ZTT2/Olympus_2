@@ -354,8 +354,7 @@
                                         </MultiBinding>
                                     </Border.IsVisible>
                                         <StackPanel Orientation="Horizontal"
-                                                    Spacing="{DynamicResource SpaceXs}"
-                                                    IsVisible="{Binding IsResourcesView}">
+                                                    Spacing="{DynamicResource SpaceXs}">
                                             <Button Classes="Primary" IsEnabled="{Binding CanView}"
                                                     ToolTip.Tip="View the document here (PDF, Word, images and text)"
                                                     Command="{Binding ViewCommand}">
