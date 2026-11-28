@@ -98,36 +98,11 @@
                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Status" />
                             <Panel Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left">
-                                <Border Classes="StatusBadge Pass" IsVisible="{Binding SelectedCheck.IsDoneInLimit, FallbackValue=False}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <LucideIcon Kind="CircleCheck" />
-                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Classes="StatusBadge Fail" IsVisible="{Binding SelectedCheck.IsDoneOutOfLimit, FallbackValue=False}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <LucideIcon Kind="TriangleAlert" />
-                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Classes="StatusBadge Fail" IsVisible="{Binding SelectedCheck.IsMissed, FallbackValue=False}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <LucideIcon Kind="CircleX" />
-                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Classes="StatusBadge Pending" IsVisible="{Binding SelectedCheck.IsDue, FallbackValue=False}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <LucideIcon Kind="Clock" />
-                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Classes="StatusBadge Neutral" IsVisible="{Binding SelectedCheck.IsNotDue, FallbackValue=False}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <LucideIcon Kind="CalendarOff" />
-                                        <TextBlock Text="{Binding SelectedCheck.StateText}" />
-                                    </StackPanel>
-                                </Border>
+                                <controls:StatusBadge Kind="Pass" IsVisible="{Binding SelectedCheck.IsDoneInLimit, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
+                                <controls:StatusBadge Kind="Fail" Icon="TriangleAlert" IsVisible="{Binding SelectedCheck.IsDoneOutOfLimit, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
+                                <controls:StatusBadge Kind="Fail" IsVisible="{Binding SelectedCheck.IsMissed, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
+                                <controls:StatusBadge Kind="Pending" IsVisible="{Binding SelectedCheck.IsDue, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
+                                <controls:StatusBadge Kind="Neutral" Icon="CalendarOff" IsVisible="{Binding SelectedCheck.IsNotDue, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
                             </Panel>
                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Frequency" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedCheck.FrequencyText}" />
@@ -189,24 +164,9 @@
                                                        Text="{Binding Record.Performed, StringFormat='{}{0:yyyy-MM-dd}'}" />
                                             <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" TextAlignment="Right"
                                                        Text="{Binding Record.Value, TargetNullValue='—'}" />
-                                            <Border Grid.Column="2" Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="CircleCheck" />
-                                                    <TextBlock Text="{Binding Record.Status}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Grid.Column="2" Classes="StatusBadge Fail" IsVisible="{Binding IsFail}">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="TriangleAlert" />
-                                                    <TextBlock Text="{Binding Record.Status}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Grid.Column="2" Classes="StatusBadge Neutral" IsVisible="{Binding IsOtherStatus}">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="Circle" />
-                                                    <TextBlock Text="{Binding Record.Status}" />
-                                                </StackPanel>
-                                            </Border>
+                                            <controls:StatusBadge Grid.Column="2" Kind="Pass" IsVisible="{Binding IsPass}" Text="{Binding Record.Status}" />
+                                            <controls:StatusBadge Grid.Column="2" Kind="Fail" Icon="TriangleAlert" IsVisible="{Binding IsFail}" Text="{Binding Record.Status}" />
+                                            <controls:StatusBadge Grid.Column="2" Kind="Neutral" Icon="Circle" IsVisible="{Binding IsOtherStatus}" Text="{Binding Record.Status}" />
                                             <Panel Grid.Column="3">
                                                 <Button Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN" IsVisible="{Binding HasImages}"
                                                         ToolTip.Tip="Open the image series attached to this record"

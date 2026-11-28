@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1050" d:DesignHeight="900"
@@ -52,27 +53,10 @@
                             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                 <!-- CTDIvol check -->
                                 <Panel>
-                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding IsBelowReference}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="Check" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding StatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsAboveReference}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="TriangleAlert" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding StatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding ExceedsPassFail}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="X" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding StatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsNotEntered}">
-                                        <TextBlock Text="{Binding StatusText}" />
-                                    </Border>
+                                    <controls:StatusBadge Kind="Pass" Icon="Check" IsVisible="{Binding IsBelowReference}" Text="{Binding StatusText}" />
+                                    <controls:StatusBadge Kind="Warning" IsVisible="{Binding IsAboveReference}" Text="{Binding StatusText}" />
+                                    <controls:StatusBadge Kind="Fail" Icon="X" IsVisible="{Binding ExceedsPassFail}" Text="{Binding StatusText}" />
+                                    <controls:StatusBadge Kind="Neutral" IsVisible="{Binding IsNotEntered}" Text="{Binding StatusText}" />
                                 </Panel>
 
                                 <!-- Editor: the parameters as fields -->
