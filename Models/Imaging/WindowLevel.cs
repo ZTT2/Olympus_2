@@ -24,9 +24,9 @@ public readonly record struct WindowLevel
     {
         var c = Centre - 0.5;
         var halfRange = (Width - 1) / 2;
+        // A width of 1 has no half range, so these two returns already cover every value and the divide below never sees Width - 1 = 0.
         if (value <= c - halfRange) return 0;
         if (value > c + halfRange) return 255;
-        if (Width <= 1) return 255;
         var y = ((value - c) / (Width - 1) + 0.5) * 255;
         return (byte)Math.Clamp(Math.Round(y), 0, 255);
     }

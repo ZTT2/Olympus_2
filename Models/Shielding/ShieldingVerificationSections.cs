@@ -48,6 +48,14 @@ public static class InspectionItems
     };
 
     public static Item? Find(string? code) => All.FirstOrDefault(i => i.Code == code);
+
+    /// <summary>The item's place in <see cref="All"/>, which is the order its rows are stored and shown in; -1 for an unknown code.</summary>
+    public static int IndexOf(string? code)
+    {
+        for (var i = 0; i < All.Count; i++)
+            if (All[i].Code == code) return i;
+        return -1;
+    }
 }
 
 /// <summary>How a barrier was checked for voids.</summary>

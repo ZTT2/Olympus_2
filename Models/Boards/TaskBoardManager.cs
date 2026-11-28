@@ -196,35 +196,52 @@ public static class TaskBoardManager
         var name = board.Name.Trim();
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        // A closed board's name is free again; opening that board again is refused while another board has taken it.
-        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id AND IsClosed = 0", ("$n", name), ("$id", board.Id)) > 0)
-            throw new ArgumentException($"There is already a board named \"{name}\".");
+        // The ids and sort orders written onto the caller's objects below are put back if the save does not commit, so a
+        // dialog that stays open and saves again starts from the same state as the first attempt.
+        var boardIdBefore = board.Id;
+        var columnsBefore = board.Columns.Select(c => (Column: c, c.Id, c.BoardId, c.SortOrder)).ToList();
+        var committed = false;
+        try
+        {
+            // A closed board's name is free again; opening that board again is refused while another board has taken it.
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id AND IsClosed = 0", ("$n", name), ("$id", board.Id)) > 0)
+                throw new ArgumentException($"There is already a board named \"{name}\".");
 
-        if (board.Id == 0)
-        {
-            var order = Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM TaskBoards");
-            board.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt) VALUES ($n, $o, $d, 0, 0, $by, $at)",
-                ("$n", name), ("$o", order), ("$d", board.ArchiveAfterDays), ("$by", actor.UserId),
-                ("$at", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture)));
-            AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Created, null, null, name);
-        }
-        else
-        {
-            var before = Db.Query(transaction, "SELECT Name, ArchiveAfterDays FROM TaskBoards WHERE ID = $id",
-                r => (Name: r.Str(0), Days: r.Int(1)), ("$id", board.Id));
-            if (before.Count == 0) throw new InvalidOperationException("That board no longer exists.");
-            Db.Execute(transaction, "UPDATE TaskBoards SET Name = $n, ArchiveAfterDays = $d WHERE ID = $id",
-                ("$n", name), ("$d", board.ArchiveAfterDays), ("$id", board.Id));
-            AuditTrail.RecordChanges(transaction, Entity, Key(board.Id), new (string, string?, string?)[]
+            if (board.Id == 0)
             {
-                ("Name", before[0].Name, name),
-                ("ArchiveAfterDays", Text(before[0].Days), Text(board.ArchiveAfterDays)),
-            });
-        }
+                var order = Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM TaskBoards");
+                board.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt) VALUES ($n, $o, $d, 0, 0, $by, $at)",
+                    ("$n", name), ("$o", order), ("$d", board.ArchiveAfterDays), ("$by", actor.UserId),
+                    ("$at", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture)));
+                AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Created, null, null, name);
+            }
+            else
+            {
+                var before = Db.Query(transaction, "SELECT Name, ArchiveAfterDays FROM TaskBoards WHERE ID = $id",
+                    r => (Name: r.Str(0), Days: r.Int(1)), ("$id", board.Id));
+                if (before.Count == 0) throw new InvalidOperationException("That board no longer exists.");
+                Db.Execute(transaction, "UPDATE TaskBoards SET Name = $n, ArchiveAfterDays = $d WHERE ID = $id",
+                    ("$n", name), ("$d", board.ArchiveAfterDays), ("$id", board.Id));
+                AuditTrail.RecordChanges(transaction, Entity, Key(board.Id), new (string, string?, string?)[]
+                {
+                    ("Name", before[0].Name, name),
+                    ("ArchiveAfterDays", Text(before[0].Days), Text(board.ArchiveAfterDays)),
+                });
+            }
 
-        SaveColumns(transaction, board, name);
-        transaction.Commit();
-        return board.Id;
+            SaveColumns(transaction, board, name);
+            transaction.Commit();
+            committed = true;
+            return board.Id;
+        }
+        finally
+        {
+            if (!committed)
+            {
+                board.Id = boardIdBefore;
+                foreach (var (column, id, boardId, sortOrder) in columnsBefore) { column.Id = id; column.BoardId = boardId; column.SortOrder = sortOrder; }
+            }
+        }
     }
 
     private static void SaveColumns(SqliteTransaction transaction, TaskBoard board, string boardName)

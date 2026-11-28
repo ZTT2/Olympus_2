@@ -116,10 +116,11 @@ public static partial class DoseReports
         {
             // Read in the transaction, so the audited old values are the ones this save replaces.
             var before = Db.Query(transaction, $"SELECT {Columns} FROM DoseReports WHERE ID = $id", Read, ("$id", report.Id)).FirstOrDefault();
-            if (before is not null)
-                before.UnitIds = Db.Query(transaction, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r", r => r.Int(0) ?? 0, ("$r", report.Id));
+            // Removed on another installation: nothing to update, and unit links must not be written for a report that is gone.
+            if (before is null) throw new InvalidOperationException("That report no longer exists.");
+            before.UnitIds = Db.Query(transaction, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r", r => r.Int(0) ?? 0, ("$r", report.Id));
             // Every changed field is audited (decision N6); names, MRNs and dates of birth never are.
-            var changes = before is null ? null : Changes(transaction, before, report, resultsJson);
+            var changes = Changes(transaction, before, report, resultsJson);
             Db.Execute(transaction, """
                                     UPDATE DoseReports SET SiteID = $site, PatientMRN = $mrn, PatientName = $name, PatientDOB = $dob, ExamType = $type,
                                         ExamDate = $date, Physicist = $phys, InputsJson = $inputs, ResultsJson = $results,
@@ -127,8 +128,7 @@ public static partial class DoseReports
                                     WHERE ID = $id
                                     """, Values(report, inputsJson, resultsJson).Append(("$id", report.Id)).ToArray());
             Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", report.Id));
-            if (changes is not null)
-                AuditTrail.RecordChanges(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), changes, now);
+            AuditTrail.RecordChanges(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), changes, now);
         }
 
         foreach (var unitId in report.UnitIds.Distinct())

@@ -265,7 +265,6 @@ public sealed class ShieldingVerification
     public bool IsCheckSource => Method == VerificationMethods.CheckSource;
     public bool IsXRay => Method == VerificationMethods.XRayBeam;
     public bool IsSigned => SignedDate is not null;
-    public bool IsLocked => IsSigned;
     public bool IsComplete => Status is VerificationStatuses.Complete or VerificationStatuses.Signed;
 
     /// <summary>Check-source activity in MBq on <see cref="SourceReferenceDate"/>.</summary>

@@ -295,6 +295,7 @@ public static partial class ImageSeriesManager
         ClientAccess.EnsureCanEdit();
         if (!SeriesKinds.IsKnown(s.Kind)) throw new ArgumentException($"Unknown series kind: {s.Kind}", nameof(s));
         if (string.IsNullOrWhiteSpace(s.ScanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(s));
+        if (s.IsBaseline && s.Kind != SeriesKinds.Test) throw new InvalidOperationException(OnlyTestSeriesBaseline);   // the rule SetBaseline applies
         using var c = Db.Open();
         var signed = IsSignedSession(c, s.TestSessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);

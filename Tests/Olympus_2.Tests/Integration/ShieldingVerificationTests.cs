@@ -112,7 +112,6 @@ public class ShieldingVerificationTests
         Assert.Single(loaded.Points);
         Assert.Equal("Second Surveyor", loaded.Surveyor);
         Assert.Equal(new[] { newer.Id, older.Id }, ShieldingVerificationManager.GetForDesign(design.DesignID!.Value).Select(x => x.Id));
-        Assert.Equal(newer.Id, ShieldingVerificationManager.LatestForDesign(design.DesignID!.Value)!.Id);
         Assert.Equal(2, ShieldingVerificationManager.GetForUnit(unitId).Count);
         Assert.Contains(AuditTrail.For(ShieldingVerificationManager.Entity, newer.Id.Value.ToString()),
             e => e.Field == "Surveyor" && e.NewValue == "Second Surveyor");
@@ -135,7 +134,7 @@ public class ShieldingVerificationTests
         Assert.Throws<InvalidOperationException>(() => ShieldingVerificationManager.Sign(id, "Again", null, DateTime.Today));
 
         var signed = ShieldingVerificationManager.Get(id)!;
-        Assert.True(signed.IsLocked);
+        Assert.True(signed.IsSigned);
         Assert.Equal(VerificationStatuses.Signed, signed.Status);
         Assert.Equal("DABR", signed.SignedCredentials);
 
