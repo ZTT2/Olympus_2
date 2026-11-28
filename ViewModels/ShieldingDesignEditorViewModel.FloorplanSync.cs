@@ -149,35 +149,107 @@ public partial class ShieldingDesignEditorViewModel
         }
     }
 
+    /// <summary>A floorplan file a save wrote: where, and what an existing file there held before (null = it did not exist).</summary>
+    private sealed record WrittenFile(string Path, byte[]? Before);
+
     /// <summary>
-    /// Writes the underlay and the floorplan image to Assets/Shielding and records their paths. Null when it worked,
+    /// Writes the underlay and the floorplan image to Assets/Shielding and records their paths and the floorplan JSON on
+    /// <paramref name="target"/> (the copy being saved), noting each file in <paramref name="written"/>. Null when it worked,
     /// otherwise the message to show: a failed underlay save keeps the old path and leaves the "underlay changed"
-    /// flag set, so the next save tries again.
+    /// flag set, so the next save tries again. The caller undoes the files with <see cref="UndoFloorplanFiles"/> if the save fails later.
     /// </summary>
-    private string? SaveFloorplanFiles()
+    private string? SaveFloorplanFiles(ShieldingDesign target, List<WrittenFile> written)
     {
         if (_underlayChanged)
         {
             var failure = Attempt(() => Floorplan.UnderlayPath = UnderlayImage is null
                 ? null
-                : ImageService.SavePng(UnderlayImage, GlobalConfig.assetPath_Shielding, ReuseName(Floorplan.UnderlayPath, "underlay")),
+                : WritePng(UnderlayImage, ReuseName(Floorplan.UnderlayPath, "underlay"), written),
                 "Could not save the floorplan underlay image.");
             if (failure is not null) return failure;
             _underlayChanged = false;
         }
 
         RefreshPreview();
-        if (FloorplanPreview is null) _design.FloorplanImagePath = null;
+        if (FloorplanPreview is null) target.FloorplanImagePath = null;
         else
         {
-            var failure = Attempt(() => _design.FloorplanImagePath = ImageService.SavePng(FloorplanPreview,
-                GlobalConfig.assetPath_Shielding, ReuseName(_design.FloorplanImagePath, "floorplan")),
+            var failure = Attempt(() => target.FloorplanImagePath = WritePng(FloorplanPreview,
+                ReuseName(target.FloorplanImagePath, "floorplan"), written),
                 "Could not save the floorplan image.");
             if (failure is not null) return failure;
         }
 
-        _design.FloorplanData = Floorplan.IsEmpty && Floorplan.UnderlayPath is null ? null : Floorplan.ToJson();
+        target.FloorplanData = Floorplan.IsEmpty && Floorplan.UnderlayPath is null ? null : Floorplan.ToJson();
         return null;
+    }
+
+    /// <summary>Saves a PNG into Assets/Shielding, first keeping what a file of that name holds, so a failed save can put it back.</summary>
+    private static string WritePng(Bitmap bitmap, string name, List<WrittenFile> written)
+    {
+        var fullPath = Path.Combine(GlobalConfig.assetPath_Shielding, GlobalConfig.SafeFileName(name) + ".png");
+        var before = File.Exists(fullPath) ? File.ReadAllBytes(fullPath) : null;
+        var stored = ImageService.SavePng(bitmap, GlobalConfig.assetPath_Shielding, name);
+        written.Add(new WrittenFile(fullPath, before));
+        return stored;
+    }
+
+    /// <summary>Puts a file's old bytes back (tests replace it to make the restore fail).</summary>
+    internal static Action<string, byte[]> RestoreFile = RestoreFileBytes;
+
+    /// <summary>Written next to the file under a temporary name and moved over it, like <see cref="ImageService.SavePng"/>, so a failed restore leaves the file as it is.</summary>
+    private static void RestoreFileBytes(string path, byte[] bytes)
+    {
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllBytes(temp, bytes);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (IOException)
+        {
+            DeleteQuietly(temp);
+            throw;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            DeleteQuietly(temp);
+            throw;
+        }
+    }
+
+    private static void DeleteQuietly(string path)
+    {
+        try { File.Delete(path); }
+        catch (IOException e) { LogService.Warn($"Could not delete '{path}'", e); }
+        catch (UnauthorizedAccessException e) { LogService.Warn($"Could not delete '{path}'", e); }
+    }
+
+    /// <summary>The note added to the message of a failed save when its floorplan files could not all be put back.</summary>
+    private const string NotRestoredMessage = "The floorplan files could not be put back.";
+
+    /// <summary>
+    /// A save failed after it wrote floorplan files: deletes the files it created, puts back the bytes of the ones it overwrote
+    /// (files that existed before are never deleted), and gives the drawing its underlay path and "changed" flag back.
+    /// The message to show: <paramref name="failure"/>, with a note when a file could not be put back.
+    /// </summary>
+    private string UndoFloorplanFiles(List<WrittenFile> written, string? underlayPath, bool underlayChanged, string failure)
+    {
+        var allBack = true;
+        foreach (var file in written)
+        {
+            try
+            {
+                if (file.Before is null) File.Delete(file.Path);
+                else RestoreFile(file.Path, file.Before);
+            }
+            catch (IOException e) { allBack = false; LogService.Warn($"Could not undo '{file.Path}'", e); }
+            catch (UnauthorizedAccessException e) { allBack = false; LogService.Warn($"Could not undo '{file.Path}'", e); }
+        }
+
+        if (!string.Equals(Floorplan.UnderlayPath, underlayPath, StringComparison.Ordinal)) Floorplan.UnderlayPath = underlayPath;
+        _underlayChanged = underlayChanged;
+        return allBack ? failure : $"{failure} {NotRestoredMessage}";
     }
 
     /// <summary>Keeps an existing file name so re-saving overwrites it instead of piling up copies.</summary>

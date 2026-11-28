@@ -85,40 +85,55 @@ public partial class ShieldingDesignEditorViewModel
     private int? CurrentRevision =>
         int.TryParse(RevisionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var r) ? r : _design.Revision;
 
-    /// <summary>The design as currently entered, without changing the stored copy.</summary>
+    /// <summary>
+    /// The design as currently entered, without changing the stored copy. Lenient: a blank name becomes "Untitled design", a revision
+    /// that isn't a number keeps the stored one, and a number that isn't one is null, so an invalid form still has a snapshot (the
+    /// unsaved-changes check and the PDF report). It carries no floorplan files; those belong to a save.
+    /// </summary>
     internal ShieldingDesign CurrentDesignSnapshot()
     {
         if (!IsReadOnly) SyncBarriersFromFloorplan();
-        return new ShieldingDesign
+        var snapshot = new ShieldingDesign
         {
             DesignID = _design.DesignID,
             UnitID = _design.UnitID,
-            Name = string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(),
-            Revision = CurrentRevision,
-            DesignType = DesignType,
-            CalculationMethod = CalculationMethod,
-            Status = Status,
-            Designer = Designer?.Trim(),
-            WorkloadDistribution = WorkloadDistribution,
-            PatientsPerWeek = PatientsPerWeek,
-            WorkloadPerPatient = WorkloadPerPatient,
-            BeamKvp = BeamKvp,
-            TubeOutput = TubeOutput,
-            HeadProceduresPerWeek = MethodInputs.HeadProcedures,
-            BodyProceduresPerWeek = MethodInputs.BodyProcedures,
-            HeadDlp = MethodInputs.HeadDlp,
-            BodyDlp = MethodInputs.BodyDlp,
-            CtKvp = MethodInputs.CtKvp,
-            CtContrastRepeatPercent = MethodInputs.CtContrastPercent,
-            NmHourlyCheck = MethodInputs.NmHourlyCheck,
-            OutsideDesigner = MethodInputs.OutsideDesigner?.Trim(),
-            OutsideCompany = MethodInputs.OutsideCompany?.Trim(),
-            OutsideReportReference = MethodInputs.OutsideReportReference?.Trim(),
-            Notes = Notes,
             CreatedDate = _design.CreatedDate,
-            ModifiedDate = _design.ModifiedDate,
-            Barriers = Barriers.Select(b => b.ToModel()).ToList()
+            ModifiedDate = _design.ModifiedDate
         };
+        ApplyTo(snapshot, string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(), CurrentRevision, PatientsPerWeek, WorkloadPerPatient);
+        return snapshot;
+    }
+
+    /// <summary>
+    /// The one mapping from the form to a design: <see cref="Save"/> passes the validated name, revision and workload numbers, the
+    /// snapshot its lenient ones. Everything else is read from the form here, so a new design field is added once. Leaves the
+    /// floorplan files, the id and the dates as <paramref name="target"/> has them; the barrier rows are those as they are now.
+    /// </summary>
+    private void ApplyTo(ShieldingDesign target, string? name, int? revision, double? patients, double? workload)
+    {
+        target.Name = name;
+        target.Revision = revision;
+        target.DesignType = DesignType;
+        target.CalculationMethod = CalculationMethod;
+        target.Status = Status;
+        target.Designer = Designer?.Trim();
+        target.WorkloadDistribution = WorkloadDistribution;
+        target.PatientsPerWeek = patients;
+        target.WorkloadPerPatient = workload;
+        target.BeamKvp = BeamKvp;
+        target.TubeOutput = TubeOutput;
+        target.HeadProceduresPerWeek = MethodInputs.HeadProcedures;
+        target.BodyProceduresPerWeek = MethodInputs.BodyProcedures;
+        target.HeadDlp = MethodInputs.HeadDlp;
+        target.BodyDlp = MethodInputs.BodyDlp;
+        target.CtKvp = MethodInputs.CtKvp;
+        target.CtContrastRepeatPercent = MethodInputs.CtContrastPercent;
+        target.NmHourlyCheck = MethodInputs.NmHourlyCheck;
+        target.OutsideDesigner = MethodInputs.OutsideDesigner?.Trim();
+        target.OutsideCompany = MethodInputs.OutsideCompany?.Trim();
+        target.OutsideReportReference = MethodInputs.OutsideReportReference?.Trim();
+        target.Notes = Notes;
+        target.Barriers = Barriers.Select(b => b.ToModel()).ToList();
     }
 
     /// <summary>Imports an image (e.g. an architect's drawing). It is shown on the design and traced over in the editor.</summary>
@@ -165,31 +180,10 @@ public partial class ShieldingDesignEditorViewModel
             return;
         }
 
-        _design.Name = Name!.Trim();
-        _design.Revision = revision;
-        _design.DesignType = DesignType;
-        _design.CalculationMethod = CalculationMethod;
-        _design.Status = Status;
-        _design.Designer = Designer?.Trim();
-        _design.WorkloadDistribution = WorkloadDistribution;
-        _design.PatientsPerWeek = patients;
-        _design.WorkloadPerPatient = workload;
-        _design.Notes = Notes;
-        _design.BeamKvp = BeamKvp;
-        _design.TubeOutput = TubeOutput;
-        _design.HeadProceduresPerWeek = MethodInputs.HeadProcedures;
-        _design.BodyProceduresPerWeek = MethodInputs.BodyProcedures;
-        _design.HeadDlp = MethodInputs.HeadDlp;
-        _design.BodyDlp = MethodInputs.BodyDlp;
-        _design.CtKvp = MethodInputs.CtKvp;
-        _design.CtContrastRepeatPercent = MethodInputs.CtContrastPercent;
-        _design.NmHourlyCheck = MethodInputs.NmHourlyCheck;
-        _design.OutsideDesigner = MethodInputs.OutsideDesigner?.Trim();
-        _design.OutsideCompany = MethodInputs.OutsideCompany?.Trim();
-        _design.OutsideReportReference = MethodInputs.OutsideReportReference?.Trim();
-
+        // The form is written onto a copy; the copy replaces the live design only once the manager has saved it.
         SyncBarriersFromFloorplan();
-        _design.Barriers = Barriers.Select(b => b.ToModel()).ToList();
+        var copy = _design.Clone();
+        ApplyTo(copy, Name!.Trim(), revision, patients, workload);
 
         // Approved since it was opened (D127): refused before the floorplan files, which are rewritten in place, are touched.
         if (_design.DesignID is { } storedId)
@@ -203,21 +197,32 @@ public partial class ShieldingDesignEditorViewModel
             }
         }
 
-        if (SaveFloorplanFiles() is { } fileError)
+        var underlayPath = Floorplan.UnderlayPath;
+        var underlayChanged = _underlayChanged;
+        var written = new List<WrittenFile>();
+        if (SaveFloorplanFiles(copy, written) is { } fileError)
         {
-            ValidationMessage = fileError;
+            ValidationMessage = UndoFloorplanFiles(written, underlayPath, underlayChanged, fileError);
             return;
         }
 
-        ValidationMessage = Attempt(() =>
+        var saveFailure = Attempt(() =>
         {
-            if (_design.DesignID is null)
-                ShieldingManager.AddDesign(_design);
+            if (copy.DesignID is null)
+                ShieldingManager.AddDesign(copy);
             else
-                ShieldingManager.UpdateDesign(_design);
+                ShieldingManager.UpdateDesign(copy);
         }, "Could not save the design.");
-        if (ValidationMessage is not null) return;
+        if (saveFailure is not null)
+        {
+            // The live design and the form stay as they were.
+            ValidationMessage = UndoFloorplanFiles(written, underlayPath, underlayChanged, saveFailure);
+            return;
+        }
 
+        ValidationMessage = null;
+
+        _design = copy;
         OnPropertyChanged(nameof(HeaderLine));   // "saved <time>"
         MarkSaved();
         Close(saved: true);
