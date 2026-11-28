@@ -29,16 +29,11 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
     /// <summary>The message when the template version is read-only.</summary>
     public const string ReadOnlyMessage = "This template version can't be edited.";
 
-    private static readonly IReadOnlyList<(PropertyDescription Description, PropertyScope Scope)> PageAndStyle = new[]
-    {
-        (Setting("size", "Paper size", PropertyKind.Choice, choices: new[] { "Letter", "A4" }), PropertyScope.Page),
-        (Setting("orientation", "Orientation", PropertyKind.Choice, choices: new[] { "portrait", "landscape" }), PropertyScope.Page),
-        (Setting("margins", "Margins (pt)", PropertyKind.Number, 18, 72), PropertyScope.Page),
-        (Setting("font", "Font", PropertyKind.Text), PropertyScope.Page),
-        (Setting("baseSize", "Base size (pt)", PropertyKind.Number, 8, 12), PropertyScope.Page),
-        (Setting("accent", "Accent color", PropertyKind.Text), PropertyScope.Style),
-        (Setting("tableStripe", "Stripe table rows", PropertyKind.Boolean), PropertyScope.Style)
-    };
+    // The page and style settings table is the shared one in PropertyRules, so the form, the editor and the validator use the same limits.
+    private static readonly IReadOnlyList<(PropertyDescription Description, PropertyScope Scope)> PageAndStyle =
+        PropertyRules.PageSettings.Select(p => (p, PropertyScope.Page))
+            .Concat(PropertyRules.StyleSettings.Select(p => (p, PropertyScope.Style)))
+            .ToList();
 
     private readonly ILayoutHost _host;
     private readonly ContentImageStore? _suppliedStore;
@@ -262,9 +257,6 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             ["tableStripe"] = JsonValue.Create(layout.Styles.TableStripe)
         }
     };
-
-    private static PropertyDescription Setting(string name, string label, PropertyKind kind, double? min = null, double? max = null, string[]? choices = null) =>
-        new(name, label, kind, null, min, max, choices);
 
     // ------------------------------------------------------------------ editing
 

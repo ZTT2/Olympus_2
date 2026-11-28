@@ -174,7 +174,7 @@ public class TemplateValidatorTests
         var layout = new ReportLayout();
         layout.Header.Add(B("pageBreak", "b1"));
         var p = Single(Validate(layout), "R604");
-        Assert.Equal("A page break can't be placed in the header", p.Message);
+        Assert.Equal("A page break block can't be placed in the header", p.Message);   // WP-34a: the editor's wording, with the right article
     }
 
     [Fact]
@@ -275,14 +275,14 @@ public class TemplateValidatorTests
     public void R607_OrderedChoiceNotAColumn()
     {
         var p = Single(Validate(Layout(B("summaryTable", "b1", "{\"columns\":[\"number\",\"prev\"]}"))), "R607");
-        Assert.Equal("summaryTable.columns: 'prev' is not a column", p.Message);
+        Assert.Equal("summaryTable.columns: 'prev' is not a choice for Columns", p.Message);   // WP-34a: the shared rule's sentence
     }
 
     [Fact]
     public void R607_ChoiceNotInChoices()
     {
         var p = Single(Validate(Layout(B("summaryTable", "b1", "{\"filter\":\"some\"}"))), "R607");
-        Assert.Equal("summaryTable.filter: 'some' is not a choice", p.Message);
+        Assert.Equal("summaryTable.filter: 'some' is not a choice for Filter", p.Message);   // WP-34a: the shared rule's sentence
     }
 
     [Theory]

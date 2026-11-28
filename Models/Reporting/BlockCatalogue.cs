@@ -103,5 +103,35 @@ public static partial class BlockCatalogue
     public static BlockDescription? Find(string type) =>
         All.FirstOrDefault(d => string.Equals(d.Type, type, StringComparison.Ordinal));
 
+    /// <summary>How many levels of columns a template may nest.</summary>
+    public const int MaxColumnLevels = 2;
+
+    /// <summary>The problem for columns nested deeper than <see cref="MaxColumnLevels"/> (no full stop; the editor adds one).</summary>
+    public const string NestedColumnsProblem = "Columns can't be nested more than two levels deep";
+
+    /// <summary>
+    /// The one placement rule of the editor and the validator: null when a block of this type may stand in the region
+    /// ("header", "body" or "footer"; see <see cref="BlockTarget"/>), inside a column when <paramref name="inColumn"/>;
+    /// otherwise the reason, such as "An info panel block can't be placed in the header" (no full stop; the editor adds one).
+    /// </summary>
+    public static string? PlacementProblem(BlockDescription d, string region, bool inColumn)
+    {
+        var name = d.Label.ToLowerInvariant();
+        var article = "aeiou".Contains(name.FirstOrDefault()) ? "An" : "A";
+        var needed = region switch
+        {
+            BlockTarget.Header => BlockPlacement.Header,
+            BlockTarget.Footer => BlockPlacement.Footer,
+            _ => BlockPlacement.Body
+        };
+        if (!d.Placement.HasFlag(needed))
+        {
+            var where = region is BlockTarget.Header or BlockTarget.Footer ? "the " + region : "the body";
+            return $"{article} {name} block can't be placed in {where}";
+        }
+
+        return inColumn && !d.Placement.HasFlag(BlockPlacement.Column) ? $"{article} {name} block can't be placed in a column" : null;
+    }
+
     static partial void AddEntries(List<BlockDescription> entries);
 }

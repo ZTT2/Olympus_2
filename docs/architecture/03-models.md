@@ -1583,24 +1583,25 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 
 | File | Lines |
 |---|---|
-| [BlockCatalogue.cs](#blockcataloguecs) | 107 |
+| [BlockCatalogue.cs](#blockcataloguecs) | 137 |
 | [BlockCatalogue.Entries.cs](#blockcatalogueentriescs) | 160 |
 | [BlockPresets.cs](#blockpresetscs) | 118 |
 | [BlockSummaries.cs](#blocksummariescs) | 207 |
 | [BlockTargets.cs](#blocktargetscs) | 79 |
 | [BodySheets.cs](#bodysheetscs) | 44 |
-| [LayoutEditor.cs](#layouteditorcs) | 544 |
+| [LayoutEditor.cs](#layouteditorcs) | 441 |
 | [LayoutJson.cs](#layoutjsoncs) | 442 |
+| [PropertyRules.cs](#propertyrulescs) | 160 |
 | [ReportLayout.cs](#reportlayoutcs) | 139 |
 | [ReportTemplateManager.cs](#reporttemplatemanagercs) | 600 |
 | [ReportTokenNames.cs](#reporttokennamescs) | 75 |
 | [TemplateDiff.cs](#templatediffcs) | 269 |
 | [TemplateExchange.cs](#templateexchangecs) | 353 |
-| [TemplateValidator.cs](#templatevalidatorcs) | 315 |
+| [TemplateValidator.cs](#templatevalidatorcs) | 263 |
 
 ### BlockCatalogue.cs
 
-`Models/Reporting/BlockCatalogue.cs` · 107 lines
+`Models/Reporting/BlockCatalogue.cs` · 137 lines
 
 Declares the catalogue vocabulary and the lookup. `BlockPlacement` is a flags enum of where a block type may go; `PropertyKind` names the editor a property needs; `PropertyDescription` and `BlockDescription` are the records the entries are made of. `BlockCatalogue` holds a lazily built, immutable list (thread-safe `Lazy`) filled by `AddEntries` in `BlockCatalogue.Entries.cs`. Used by the layout editor, JSON reader, validator, summaries, presets and `ReportBlock` defaults.
 
@@ -1613,6 +1614,8 @@ Declares the catalogue vocabulary and the lookup. `BlockPlacement` is a flags en
 | `BlockCatalogue` (static partial class) | - | - | The catalogue. |
 | `BlockCatalogue.All` | - | IReadOnlyList<BlockDescription> | Property: forces the lazy build and returns every description in catalogue order. |
 | `BlockCatalogue.Find` | `type` (string) - block type name | BlockDescription? | Linear ordinal-equal search of `All`; null for an unknown type. |
+| `BlockCatalogue.MaxColumnLevels`, `NestedColumnsProblem` | - | consts | Two levels of columns at most, and the sentence for deeper nesting. |
+| `BlockCatalogue.PlacementProblem` | `d` (BlockDescription), `region` ("header"/"body"/"footer"), `inColumn` (bool) | string? | The one placement rule of the editor and the validator (WP-34a): null when allowed, else "An info panel block can't be placed in the header" or "... in a column" (article by first letter, no full stop; the editor adds one). |
 | `BlockCatalogue.AddEntries` | `entries` (List<BlockDescription>) | void | Partial method declaration, implemented in the Entries file. |
 
 ### BlockCatalogue.Entries.cs
@@ -1710,7 +1713,7 @@ Splits a template body into canvas sheets at Page Break blocks. A break stays th
 
 ### LayoutEditor.cs
 
-`Models/Reporting/LayoutEditor.cs` · 544 lines
+`Models/Reporting/LayoutEditor.cs` · 441 lines
 
 The pure edit functions of the report designer. Every call clones the layout, applies one change and returns a `LayoutEdit` (new layout) or, on refusal, the unchanged input layout and a readable problem. It enforces the block catalogue's placement rules (header/footer/body/column), a two-level column nesting limit, property kind/range/choice checks, id generation (`b` + next number) and page/style setting limits. Declares `BlockTarget` (region + optional parent columns block + column + position) and `LayoutEdit`.
 
@@ -1718,13 +1721,13 @@ The pure edit functions of the report designer. Every call clones the layout, ap
 |---|---|---|---|
 | `BlockTarget` (record) | `Region`, `ParentColumnsId`, `Column`, `Position`; consts `Header`, `Body`, `Footer` | - | Insertion point; position is clamped to the list. |
 | `LayoutEdit` (record) | `Layout`, `Problem` (string?), `BlockId` (string?) | - | Outcome; `Ok` is `Problem is null`. |
-| `LayoutEditor.PageSizes`, `PageOrientations`, `MinMargins`, `MaxMargins`, `MinBaseSize`, `MaxBaseSize` | - | consts | Allowed paper sizes ("Letter","A4"), orientations, margin 18-72 pt and base size 8-12 pt. |
+| `LayoutEditor.PageSizes`, `PageOrientations`, `MinMargins`, `MaxMargins`, `MinBaseSize`, `MaxBaseSize` | - | consts | Allowed paper sizes ("Letter","A4"), orientations, margin 18-72 pt and base size 8-12 pt; aliases of the values in `PropertyRules`. |
 | `LayoutEditor.Insert` | `layout`, `type` (string), `target` | LayoutEdit | Creates a block of a catalogue type with a fresh id and catalogue defaults (columns blocks get empty column lists), places it; refuses unknown types or illegal placement. |
 | `LayoutEditor.AddPage` | `layout` | LayoutEdit | Inserts a `pageBreak` at the end of the body. |
 | `LayoutEditor.Move` | `layout`, `blockId`, `target` | LayoutEdit | Removes the block and re-places it (position counts the list after removal); refuses moving a block into its own subtree or an illegal placement. Keeps the id. |
 | `LayoutEditor.Remove` | `layout`, `blockId` | LayoutEdit | Removes the block and its children. |
 | `LayoutEditor.Duplicate` | `layout`, `blockId` | LayoutEdit | Copies the block right after it, assigning new ids to the copy and all its descendants. |
-| `LayoutEditor.SetProp` | `layout`, `blockId`, `property`, `value` (JsonNode?) | LayoutEdit | Sets or (null) removes a property after `CheckValue`; for a columns `widths` list grows or shrinks the columns (refuses dropping non-empty trailing columns, or clearing widths when the column count differs from the default). |
+| `LayoutEditor.SetProp` | `layout`, `blockId`, `property`, `value` (JsonNode?) | LayoutEdit | Sets or (null) removes a property after `PropertyRules.Check`; for a columns `widths` list grows or shrinks the columns (refuses dropping non-empty trailing columns, or clearing widths when the column count differs from the default). |
 | `LayoutEditor.SetWhen` | `layout`, `blockId`, `when` (string?) | LayoutEdit | Sets or clears the block condition (blank becomes null); no syntax check here. |
 | `LayoutEditor.SetInternal` | `layout`, `blockId`, `on` (bool) | LayoutEdit | Adds/removes the `internal` tag (case-insensitive removal first). |
 | `LayoutEditor.SetPage` | `layout`, `setting` ("size","orientation","margins","font","baseSize"), `value` | LayoutEdit | Validates and applies one page setting; refuses unknown settings/values. |
@@ -1738,12 +1741,9 @@ The pure edit functions of the report designer. Every call clones the layout, ap
 | `LayoutEditor.AllBlocks` | `layout` | IEnumerable<ReportBlock> | Every block in all regions with nested ones. |
 | `LayoutEditor.NextIdNumber` | `layout` | long | One more than the highest `b<number>` id in use. |
 | `LayoutEditor.Place` | `work`, `block`, `target` | string? | Resolves the target list (and parent columns block, region and column checks), runs `CheckSubtree`, the column depth rule, and inserts at the clamped position; returns the problem or null. |
-| `LayoutEditor.CheckSubtree` | `block`, `needed` (BlockPlacement), `region`, `inColumn` | string? | Verifies the block and all nested blocks allow the region and, when nested, `Column` placement. |
+| `LayoutEditor.CheckSubtree` | `block`, `region`, `inColumn` | string? | `BlockCatalogue.PlacementProblem` for the block and all nested blocks (nested ones in a column); `Place` adds the full stop. |
 | `LayoutEditor.ColumnLevels` | `block` | int | 0 for non-columns, else 1 + deepest nested columns levels. |
-| `LayoutEditor.AsString` / `AsBool` / `AsNumber` | `n` (JsonNode?) | string? / bool? / double? | Strict typed reads (number via invariant parse of its JSON text; non-finite rejected). |
-| `LayoutEditor.AllStrings` | `n` | bool | True for an array whose items are all strings. |
-| `LayoutEditor.CheckValue` | `p` (PropertyDescription), `value` | string? | Kind-specific validation (type, choices, integer-ness, min/max, widths 2-3 positive, info rows with only label/value text); returns a sentence or null. |
-| `LayoutEditor.Range` | `p` | string | Phrase for a numeric range. |
+| `LayoutEditor.AsString` / `AsBool` / `AsNumber` | `n` (JsonNode?) | string? / bool? / double? | Forward to `PropertyRules.Text` / `Flag` / `Number`. |
 | `LayoutEditor.Clone` / `CloneList` / `CloneBlock` | layout / blocks / block | copies | Deep copies (props via `DeepClone`, tags, children). |
 
 ### LayoutJson.cs
@@ -1780,6 +1780,21 @@ Reads and writes the stored JSON of a template version. `Read` parses strictly (
 | `Reader.CheckKind` | `v`, `p`, `path` | void | Type check per `PropertyKind` (no choices/range checks). |
 | `Reader.AllStrings` | `v` | bool | Array of strings test. |
 | `Reader.CheckRows` | `v`, `p`, `path` | void | Info rows must be objects with only text `label`/`value`. |
+
+### PropertyRules.cs
+
+`Models/Reporting/PropertyRules.cs` · 160 lines
+
+The one set of value rules for block properties and the page and style settings (A06-03, WP-34a). The layout editor, the properties pane's number fields and the template validator check values here, so they accept the same values and use the same sentence. The layout JSON reader keeps its own looser shape check on purpose (it reads stored versions; a rule it lacks must never make a published version unreadable).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PropertyRules.PageSizes`, `PageOrientations`, `MinMargins`, `MaxMargins`, `MinBaseSize`, `MaxBaseSize` | - | consts | "Letter"/"A4", "portrait"/"landscape", margins 18-72 pt, base size 8-12 pt. |
+| `PropertyRules.PageSettings`, `StyleSettings` | - | IReadOnlyList<PropertyDescription> | The settings table the properties pane shows (size, orientation, margins, font, baseSize; accent, tableStripe), with the limits and choices above. |
+| `PropertyRules.Check` | `p` (PropertyDescription), `value` (JsonNode) | string? | The first problem, or null. |
+| `PropertyRules.Problems` | `p`, `value` | IEnumerable<string> | Every problem as a sentence naming the label: kind (text, number, true/false, list...), whole number, range ("must be between 1 and 3", "at least", "at most"), choice ("'x' is not a choice for Filter"; one per bad item of an ordered list), widths 2-3 positive, info rows with only label/value text. |
+| `PropertyRules.InRange` / `RangeWords` | `p`, `n` | bool / string | Limit test and its words. |
+| `PropertyRules.Text` / `Flag` / `Number` / `AllText` | `n` (JsonNode?) | string? / bool? / double? / bool | Strict typed reads; a number from JSON text or set in memory (double, int, long, decimal, float), non-finite rejected; a numeric string is not a number. |
 
 ### ReportLayout.cs
 
@@ -1907,7 +1922,7 @@ The file form of a template version (`*.olympus-template.json`, ZIP over 20 MB, 
 
 ### TemplateValidator.cs
 
-`Models/Reporting/TemplateValidator.cs` · 315 lines
+`Models/Reporting/TemplateValidator.cs` · 263 lines
 
 Publish-time validation of a layout (spec section 6). Produces `TemplateProblem`s with codes: R601 unknown block type, R602 unknown token or page token outside text/heading, R603 test/section named in a template of scope Any or missing from the suite (warning unless `SuiteReferencesAreErrors`), R604 placement/column structure, R605 bad `when` condition (via `FormulaValidator.ValidateBlockWhen`), R606 missing picture, R607 invalid property/id/tag/page/style value, W651 font not installed. External checks come in through `TemplateChecks`.
 
@@ -1921,13 +1936,13 @@ Publish-time validation of a layout (spec section 6). Produces `TemplateProblem`
 | `Run.CheckStyles` / `CheckPage` | settings | void | Accent colour pattern; size, orientation, margin 18-72, base size 8-12, optional font warning. |
 | `Run.Walk` | `blocks`, `region`, `columnDepth` | void | Checks each block. |
 | `Run.CheckBlock` | `block`, `region`, `columnDepth` | void | Id pattern and uniqueness, tags, unknown type (R601, still descends), placement, children, `when`, props, and recursion into columns. |
-| `Run.CheckPlacement` | `block`, `d`, `region`, `columnDepth` | void | R604 for wrong region, not allowed in a column, or columns nested beyond two levels. |
+| `Run.CheckPlacement` | `block`, `d`, `region`, `columnDepth` | void | R604 with `BlockCatalogue.PlacementProblem` (the editor's sentence) and `NestedColumnsProblem` for columns nested beyond two levels. |
 | `Run.CheckChildren` | `block`, `columnDepth` | void | Only columns blocks may have children; 2 or 3 columns; widths count equals column count. |
-| `Run.CheckProps` / `CheckProp` | block, description, property, value | void | Unknown property (R607) and kind-specific checks: tokens, choices, ordered choices, numeric range/integer, image existence (R606), widths, test id and section references. |
+| `Run.CheckProps` / `CheckProp` | block, description, property, value | void | Unknown property (R607); every `PropertyRules.Problems` sentence as R607 "type.property: sentence" (no full stop); then the publish-only checks: tokens (R602), image existence (R606), test id and section references (R603). |
 | `Run.Tokens` | `id`, `text`, `allowPage` | void | R602 for page tokens where not allowed and for each unknown token with suggestion. |
 | `Run.ScopeIsAny` | - | bool | Template scope is "Any". |
 | `Run.NamedTest` / `NamedSection` / `SuiteReference` | id, name, what | void | R603: error when scope is Any; otherwise error/warning when the resolved suite lacks the test or section. |
-| `Run.Text` / `Texts` / `Number` / `Range` / `Fmt` / `Article` | helpers | - | JSON reads and message formatting. |
+| `Run.Text` / `Texts` / `Fmt` | helpers | - | JSON reads (`Text` is `PropertyRules.Text`) and number formatting. |
 
 ## Models/Shielding
 
