@@ -89,10 +89,10 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private RoiPresetChoice _selectedPreset;
 
     /// <summary>The groups of lines (CT number, Uniformity, Noise, Low contrast, Resolution, Slice width).</summary>
-    public ObservableCollection<GroundTruthGroup> Groups { get; } = new();
+    public BulkObservableCollection<GroundTruthGroup> Groups { get; } = new();
 
     /// <summary>Every line of every group, in order (the list; a group's first line shows the group's name).</summary>
-    public ObservableCollection<GroundTruthLine> Lines { get; } = new();
+    public BulkObservableCollection<GroundTruthLine> Lines { get; } = new();
 
     [ObservableProperty] private GroundTruthLine? _selectedLine;
 
@@ -204,8 +204,8 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         _rows = [];
         _metrics = [];
         _rois = [];
-        Groups.Clear();
-        Lines.Clear();
+        Groups.ReplaceAll([]);
+        Lines.ReplaceAll([]);
         HasResults = false;
         StatusText = string.Empty;
         ErrorText = null;
@@ -370,13 +370,9 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CriteriaText));
         if (_metrics.Count == 0) return;
         var selected = SelectedLine?.Label;
-        Groups.Clear();
-        Lines.Clear();
-        foreach (var group in GroundTruthLines.Build(_metrics, _rows, SelectedTable, SelectedFamily.Family))
-        {
-            Groups.Add(group);
-            foreach (var line in group.Lines) Lines.Add(line);
-        }
+        var built = GroundTruthLines.Build(_metrics, _rows, SelectedTable, SelectedFamily.Family);
+        Groups.ReplaceAll(built);
+        Lines.ReplaceAll(built.SelectMany(g => g.Lines));
         SelectedLine = selected is null ? null : Lines.FirstOrDefault(l => l.Label == selected);
     }
 
@@ -396,7 +392,7 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         NotifyUser("Export CSV", $"Saved to {file}");
     }, failure: "The CSV file could not be written.");
 
-    /// <summary>The CSV text Export CSV… writes (invariant numbers, quoted text).</summary>
+    /// <summary>The CSV text Export CSV… writes: quoted text; the ROI section holds invariant numbers, the Result section the text the table shows (current culture, with units).</summary>
     public string Csv()
     {
         var c = CultureInfo.InvariantCulture;

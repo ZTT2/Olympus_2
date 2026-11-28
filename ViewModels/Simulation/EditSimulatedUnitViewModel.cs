@@ -38,8 +38,8 @@ public sealed partial class UnitNumberField : ObservableObject
     [NotifyPropertyChangedFor(nameof(Error), nameof(HasError))]
     private string _text;
 
-    /// <summary>The value (invariant), or NaN when the text is not a number.</summary>
-    public double Value => double.TryParse(Text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v) ? v : double.NaN;
+    /// <summary>The typed value (a point or this computer's decimal mark, like the Reconstruct dialog), or NaN when the text is not a number.</summary>
+    public double Value => Models.NumberText.ParseTyped(Text, CultureInfo.CurrentCulture).Value ?? double.NaN;
 
     public string? Error
     {
@@ -135,9 +135,6 @@ public sealed partial class EditSimulatedUnitViewModel : ViewModelBase
     }
 
     public bool IsNew { get; }
-
-    /// <summary>Changing a built-in saves a copy: the dialog says so.</summary>
-    public bool IsCopy => _saved is null;
 
     public string DialogTitle => _saved is not null ? "Edit Simulated Unit" : IsNew ? "New Simulated Unit" : "Edit a Copy";
 

@@ -259,10 +259,20 @@ public sealed partial class KernelPickerViewModel : ObservableObject
     /// <summary>Shows <paramref name="kernelName"/> (a stored name) without raising <see cref="KernelChanged"/>; an unusable name keeps the picker on the default.</summary>
     public void Select(string kernelName)
     {
-        var kernel = Resolve(kernelName, out var error) ?? Resolve(DefaultSiemensStyle, out _)!;
+        var kernel = Resolve(kernelName, out var error) ?? Resolve(DefaultSiemensStyle, out _) ?? FirstOffered();
+        if (kernel is null)
+        {
+            ShowError(kernelName, error ?? "This unit offers no reconstruction kernel.");
+            return;
+        }
         Apply(kernel, kernelName);
         if (error is not null) ShowError(kernelName, error);
     }
+
+    /// <summary>The unit's first generic kernel, else the lowest index of its first Siemens-style family: where a unit that does not offer Br40f starts.</summary>
+    private IReconKernel? FirstOffered() =>
+        _catalogue.GenericKernels.FirstOrDefault() as IReconKernel
+        ?? _catalogue.SiemensStyleFamilies.Select(f => Resolve($"{f.Family}{f.MinIndex}f", out _)).FirstOrDefault(k => k is not null);
 
     /// <summary>The decode line of a name that can't be used: its first line when it reads as a kernel, then why (the error with its position).</summary>
     private void ShowError(string? text, string? error)

@@ -150,10 +150,8 @@ public class SimulationPageTests
 
         var queued = 0;
         study.EnqueueAcquisition = (_, _, _) => ++queued;
-        StudyPrimary? asked = null;
-        study.PrimaryRequested += (_, p) => asked = p;
+        StudyPrimary? asked = primary.Length > 0 ? StudyStates.PrimaryFor(state) : null;
         study.RunPrimaryCommand.Execute(null);
-        Assert.Equal(primary.Length > 0 ? StudyStates.PrimaryFor(state) : null, asked);
         // Acquire, Retry and Acquire Again queue the acquisition (step 6.6a); Export DICOM… does not.
         Assert.Equal(asked is StudyPrimary.Acquire or StudyPrimary.Retry or StudyPrimary.AcquireAgain ? 1 : 0, queued);
     }

@@ -56,9 +56,6 @@ public sealed partial class StudyScreenViewModel
     /// <summary>True when the study has a set-up to show (its unit could be read).</summary>
     public bool HasSetup => Setup.IsLoaded;
 
-    /// <summary>The set-up as shown now (null when a field is out of range or there is none).</summary>
-    public StudySettings? CurrentSettings => Setup.Current();
-
     /// <summary>Called by <see cref="Apply"/>: shows the stored set-up, unless a change is waiting to be saved.</summary>
     private void ApplySetup(SimulatedStudy study, SimulatedUnitPhysics? unitPhysics)
     {

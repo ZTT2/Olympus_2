@@ -68,11 +68,7 @@ public sealed partial class StudyScreenViewModel
         lines.Add("Recipe: " + string.Join(" · ", RecipeParts.Select(p => p.Text)));
         lines.Add($"Seed: {_stored?.Seed.ToString(CultureInfo.InvariantCulture)}");
         var text = string.Join(Environment.NewLine, lines);
-        return TryAsync("Copy Details", async () =>
-        {
-            await CopyToClipboard(text);
-            NotifyUser("Copy Details", "The error details are on the clipboard.");
-        }, failure: "The details could not be copied.");
+        return CopyAsync("Copy Details", text, "The error details are on the clipboard.");
     }
 
     /// <summary>Dismiss (the failed row's ×).</summary>

@@ -129,9 +129,6 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     /// <summary>Back to Studies was chosen.</summary>
     public event EventHandler? BackRequested;
 
-    /// <summary>The header's Primary was chosen (Acquire, Export DICOM…, Retry, Acquire Again); the job steps handle it.</summary>
-    public event EventHandler<StudyPrimary>? PrimaryRequested;
-
     /// <summary>Reads the study again (after a state change elsewhere, F5), and the study browser's list with it.</summary>
     public Task Load()
     {
@@ -192,7 +189,6 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     {
         if (!HasPrimary) return;
         var primary = Primary;
-        PrimaryRequested?.Invoke(this, primary);
         // Export DICOM… (step 6.10a); Acquire, Retry and Acquire Again queue the acquisition (step 6.6a); a Complete study whose files
         // are missing offers Reconstruct… or Acquire Again (step 6.7).
         if (primary == StudyPrimary.ExportDicom && ExportDicomCommand.CanExecute(null)) ExportDicomCommand.Execute(null);

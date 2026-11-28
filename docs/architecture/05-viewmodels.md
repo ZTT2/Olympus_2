@@ -5135,7 +5135,6 @@ The Edit Simulated Unit dialog. It declares the number-field helper `UnitNumberF
 | `UnitFieldGroup` (record) | `Name` (string), `Fields` (list of UnitNumberField) | - | A titled group of fields (TECHNIQUE, GEOMETRY, DETECTOR, FILTRATION). |
 | `ScatterChoice` (record) | `Model` (ScatterModel), `Label` (string) | - | A scatter-model entry for the combo box; `ToString` returns the label. |
 | `EditSimulatedUnitViewModel..ctor` | `dialog` (DialogManager?) - closes the dialog, `start` (SimulatedUnitDefinition) - definition to start from, `physics` (SimulatedUnitPhysics) - defaults to start from, `saved` (SimulatedUnit?) - the user's unit being changed or null, `isNew` (bool) | - | Throws if `start` is null or has no CT part. Creates the 15 number fields from the CT definition with fixed clinical-ish ranges, builds the four groups, reads the quarter-detector-offset, bowtie names, default bowtie, grid flag, scatter choices and physics flags, picks the suggested name, and clears `ValidationMessage` whenever any field changes. |
-| `EditSimulatedUnitViewModel.IsCopy` | - | bool | True when `_saved` is null. |
 | `EditSimulatedUnitViewModel.DialogTitle` | - | string | "Edit Simulated Unit", "New Simulated Unit" or "Edit a Copy". |
 | `EditSimulatedUnitViewModel.Subtitle` | - | string | One-sentence explanation depending on whether an own unit is being changed. |
 | `EditSimulatedUnitViewModel.ScatterLabel` | `model` (ScatterModel) | string | "Kernel", "Monte Carlo" or "Off". |
@@ -5651,10 +5650,10 @@ A row of the Studies list and the study browser. Declares `StudyRow` (Observable
 | `Matches` | `filter` (string) | bool | Case-insensitive match against name, detail and state chip label. |
 | `Facts` | - | IReadOnlyList<StudyFact> | Quality, seed, duration, raw data size or "not on this computer", number of reconstructions, created by, created. |
 | `ReconstructionNames` | - | IReadOnlyList<string> | Names with "(default)" marked. |
-| `RecipeText` / `SubtitleText` | - | string | Recipe parts joined by " · "; the subtitle leaves out parts the study's name already contains. Both recompute `StudyStates.RecipeOf` on each get. |
-| `DurationText` | `seconds` (double) | string | Rounded to whole seconds first, then "N s" below a minute, else "M min S s" (never 60 s, A24-17). |
+| `SubtitleText` | - | string | Recipe parts joined by " · "; leaves out parts the study's name already contains. Recomputes `StudyStates.RecipeOf` on each get. |
 | `Dispose` | - | void | Clears and disposes the thumbnail. |
 | `StudyFact` (record) | Label, Value | - | A label and value of the preview facts. |
+| `SimulationSizes.Duration` | `seconds` (double) | string | A measured duration: "12 s" or "1 min 5 s", whole seconds first; shared by the Studies preview and the Details tab. |
 | `SimulationSizes.Size` | `bytes` (long) | string | GiB with one decimal from 1 GiB, else MiB with two decimals below 0.1 MiB (when non-zero) or one decimal; current culture. |
 
 ### StudyScreenViewModel.Actions.cs
@@ -5705,7 +5704,7 @@ Partial of `StudyScreenViewModel`: the study browser (a rail or panel listing ev
 
 `ViewModels/Simulation/StudyScreenViewModel.cs` · 242 lines
 
-Core of the study screen view model (ViewModelBase, IDisposable): one simulated study shown full width. Declares `StudyMenuEntry` (⋯ menu entry: header, command, destructive flag) and the partial class's core: read and apply of the study, state, name, message, primary action, recipe parts, ⋯ entries, the hosted read-only `DicomViewerViewModel` (owned and disposed here), and events `BackRequested`, `PrimaryRequested`, `OpenStudyRequested`. It reads through `Loading.Run("the simulated study", ...)`: all studies (for the browser), the study, its unit's physics, reconstructions and raw-data presence.
+Core of the study screen view model (ViewModelBase, IDisposable): one simulated study shown full width. Declares `StudyMenuEntry` (⋯ menu entry: header, command, destructive flag) and the partial class's core: read and apply of the study, state, name, message, primary action, recipe parts, ⋯ entries, the hosted read-only `DicomViewerViewModel` (owned and disposed here), and events `BackRequested`, `OpenStudyRequested`. It reads through `Loading.Run("the simulated study", ...)`: all studies (for the browser), the study, its unit's physics, reconstructions and raw-data presence.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -5720,7 +5719,7 @@ Core of the study screen view model (ViewModelBase, IDisposable): one simulated 
 | `Read` | `id` (int) | ReadResult | Loads all studies as browser rows, the study, a saved unit's physics, and (for Complete) the reconstruction rows, the default one's folder and whether raw data exists. |
 | `Apply` | `result` (ReadResult) | void | Unless disposed: updates the browser, IsMissing, name, state, message and recipe, then `ApplyActions`, `ApplySetup`, `ApplyReconstructions`, refreshes the job, starts the first preview and opens the default reconstruction in the viewer (observed through `TryAsync`). |
 | `Back` ([RelayCommand]) | - | void | Raises `BackRequested`. |
-| `RunPrimary` ([RelayCommand]) | - | void | Raises `PrimaryRequested` and executes the matching command: Export DICOM, Reconstruct, Acquire Again or Acquire (Retry too) when it can run. |
+| `RunPrimary` ([RelayCommand]) | - | void | Executes the matching command: Export DICOM, Reconstruct, Acquire Again or Acquire (Retry too) when it can run. |
 | `OpenSetupSection` ([RelayCommand]) | `section` (string?) | void | Leaves Focus Image, selects the Set-up tab and asks the panel to scroll to the section (set to null first so the same section asks again). |
 | `SetupSectionControlName` | `section` (string) | string | Control name of a recipe part's section (phantom to Placement, unit/technique to Technique, else section + "Section"). |
 | `NotifyUser` (override) | `title`, `message`, `success` | void | Injected notifier or base toast. |
@@ -5896,7 +5895,7 @@ Partial of `StudyScreenViewModel`: the Set-up. The sections live in `Setup` (`St
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Setup constants` | - | - | RunningLockText, AcquiredLockText, NoSetupText, EstimateHint (the hint under the estimate in every workspace), SetupTick (250 ms). |
-| `Setup` / `HasSetup` / `CurrentSettings` | - | - | The set-up view model; whether its unit could be read; the settings as shown (null when invalid or none). |
+| `Setup` / `HasSetup` | - | - | The set-up view model; whether its unit could be read. |
 | `IsSetupLocked` / `SetupLockText` / `ShowsDuplicateToChange` | - | bool / string | Read-only in any state but Draft; the note to show; Duplicate to Change shown over locked sections unless Running. |
 | `StoredFingerprintJson` (internal) | - | string? | The stored study's acquisition fingerprint JSON. |
 | `ApplySetup` | `study` (SimulatedStudy), `unitPhysics` (SimulatedUnitPhysics?) | void | Remembers the study and raises the lock properties; unless typed changes are pending in a Draft, reads the unit and settings from the snapshots and loads the Set-up (a failure marks it not loaded); refreshes the estimate. |
@@ -5974,7 +5973,7 @@ Static look-up for the simulated study states. Declares the enum `StudyPrimary` 
 | `StudyPrimary` (enum) | - | - | None, Acquire, ExportDicom, Retry, AcquireAgain, Reconstruct. |
 | `StudyStateChip` (record) | `Label`, `Icon` (LucideIconKind), `Tone` (string) | - | A status chip; `IsNeutral`, `IsInfo`, `IsPass`, `IsWarning`, `IsFail` compare the tone. |
 | `RecipePart` (record) | Text, Section, Tip | - | One recipe part and the Set-up section it opens. |
-| `StudyStates` constants / chips | - | - | Tone names, section names (Phantom, Unit, Physics, Technique, Reconstruction); static chips `FilesMissingChip`, `RawDataChip`. |
+| `StudyStates` constants / chips | - | - | Tone names, section names (Phantom, Unit, Physics, Technique, Reconstruction); static chip `FilesMissingChip`. |
 | `StudyStates.ChipFor` | `state` (SimulatedStudyState) | StudyStateChip | Draft, Running, Complete, Failed, Interrupted chip with icon and tone. |
 | `StudyStates.PrimaryFor` | `state` | StudyPrimary | Draft Acquire, Running none, Complete Export DICOM, Failed Retry, otherwise Acquire Again. |
 | `StudyStates.LabelFor` | `primary` (StudyPrimary) | string | Button label ("Export DICOM…", "Reconstruct…" ...), empty for None. |

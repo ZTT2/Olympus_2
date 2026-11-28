@@ -136,12 +136,15 @@ public sealed partial class StudyScreenViewModel
         var text = string.Join(Environment.NewLine,
             $"Study: {Name}", $"State: {State}", $"Error: {Message}", "Recipe: " + string.Join(" · ", RecipeParts.Select(p => p.Text)),
             $"Seed: {_stored?.Seed.ToString(CultureInfo.InvariantCulture)}");
-        return TryAsync("Copy Details", async () =>
-        {
-            await CopyToClipboard(text);
-            NotifyUser("Copy Details", "The error details are on the clipboard.");
-        }, failure: "The details could not be copied.");
+        return CopyAsync("Copy Details", text, "The error details are on the clipboard.");
     }
+
+    /// <summary>Puts <paramref name="text"/> on the clipboard and toasts <paramref name="done"/>; a failure toasts "The details could not be copied."</summary>
+    private Task CopyAsync(string title, string text, string done) => TryAsync(title, async () =>
+    {
+        await CopyToClipboard(text);
+        NotifyUser(title, done);
+    }, failure: "The details could not be copied.");
 
     // ------------------------------------------------------------------ job events (worker threads → Post)
 

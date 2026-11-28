@@ -92,12 +92,12 @@ public static class GroundTruthLines
     {
         var byRoi = rows.ToDictionary(r => r.Roi.Id);
         var groups = new List<GroundTruthGroup>();
+        // One row per measurement: an ROI that a CT number metric reads (the inserts, the module-3 centre's water) is that metric's row.
+        var merged = metrics.Where(m => m.Group == TruthTest.CtNumber).Select(m => m.RoiId).ToHashSet();
         foreach ((TruthTest test, string name) in Order)
         {
             var lines = new List<GroundTruthLine>();
             foreach (AcrMetric metric in metrics.Where(m => m.Group == test)) lines.Add(Line(metric, byRoi, table, family));
-            // One row per measurement: an ROI that a CT number metric reads (the inserts, the module-3 centre's water) is that metric's row.
-            var merged = metrics.Where(m => m.Group == TruthTest.CtNumber).Select(m => m.RoiId).ToHashSet();
             foreach (TruthRow row in rows.Where(r => r.Roi.Test == test && !merged.Contains(r.Roi.Id))) lines.Add(Line(row));
             if (lines.Count > 0) groups.Add(new GroundTruthGroup(name, lines.Select((l, i) => l with { Group = name, StartsGroup = i == 0 }).ToList()));
         }

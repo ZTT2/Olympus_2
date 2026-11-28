@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Avalonia.Headless.XUnit;
 using Olympus.Simulation.Phantoms;
@@ -56,6 +57,41 @@ public class SimulationDialogsTests
         Assert.NotEmpty(dialog.Units);
         Assert.True(dialog.HasNewerVersionNote);
         Assert.Contains("1 saved phantom and 1 saved simulated unit were made by a newer version of Olympus", dialog.NewerVersionNote);
+    }
+
+    [AvaloniaFact]
+    public async Task New_Study_disposes_its_phantom_thumbnails_when_the_dialog_closes()
+    {
+        using var db = TestDatabase.Create();
+        var dialog = As(Pat, () => new NewStudyViewModel(null));
+        await dialog.ThumbnailsTask;
+        Assert.Contains(dialog.Phantoms, p => p.HasThumbnail);
+
+        dialog.Dispose();
+
+        Assert.All(dialog.Phantoms, p => Assert.False(p.HasThumbnail));
+    }
+
+    [Fact]
+    public void A_set_up_number_field_reads_a_decimal_comma_on_a_comma_computer_as_the_Reconstruct_dialog_does()
+    {
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            var field = new UnitNumberField("Rotation time", "s", "hint", 0.1, 5, 1) { Text = "0,5" };
+
+            Assert.Equal(0.5, field.Value);
+            Assert.False(field.HasError);
+            field.Text = "0.5";
+            Assert.Equal(0.5, field.Value);
+            field.Text = "abc";
+            Assert.True(field.HasError);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = saved;
+        }
     }
 
     [AvaloniaFact]

@@ -179,8 +179,11 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     private static bool TryInt(string text, int min, int max, out int value) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out value) && value >= min && value <= max;
 
-    private static bool TryDouble(string text, double min, double max, out double value) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) && value >= min && value <= max;
+    private static bool TryDouble(string text, double min, double max, out double value)
+    {
+        value = NumberText.ParseTyped(text, CultureInfo.CurrentCulture).Value ?? double.NaN;
+        return value >= min && value <= max;
+    }
 
     private bool CanReconstruct() => Current is not null;
 

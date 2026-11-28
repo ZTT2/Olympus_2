@@ -69,7 +69,7 @@ public class StudySetupTests
         study.Setup.Kv.Text = "300";
         Assert.True(study.Setup.Kv.HasError);
         Assert.True(study.Setup.HasErrors);
-        Assert.Null(study.CurrentSettings);
+        Assert.Null(study.Setup.Current());
         Assert.True(study.FlushSetup());
         Assert.Equal("{}", SimulationManager.Get(id)!.ParametersJson);
     }
@@ -86,7 +86,7 @@ public class StudySetupTests
         Assert.Equal("head", study.Setup.Bowtie);
         Assert.Equal("220", study.Setup.FieldOfView.Text);
         Assert.Equal("Adult Head 120 kV", study.Setup.SelectedPreset?.Label);
-        Assert.Equal(300, study.CurrentSettings!.MAs);
+        Assert.Equal(300, study.Setup.Current()!.MAs);
     }
 
     [AvaloniaFact]
@@ -107,7 +107,7 @@ public class StudySetupTests
         Assert.Equal("300", study.Setup.MAs.Text);
         Assert.Equal(rotation, study.Setup.RotationTime.Text);
         Assert.Equal("Adult Head 120 kV", study.Setup.SelectedPreset?.Label);
-        Assert.Equal(300, study.CurrentSettings!.MAs);
+        Assert.Equal(300, study.Setup.Current()!.MAs);
         Assert.Equal($"Tube current-time reset to {mAs} mAs; Rotation time reset to {rotation} s (was out of range).", study.Setup.PresetNotice);
 
         study.Setup.Kv.Text = "110";   // the next edit: the notice goes

@@ -143,6 +143,11 @@ public sealed partial class GeneratorParametersViewModel : ViewModelBase
     private void Save()
     {
         ValidationMessage = null;
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            ValidationMessage = PhantomManager.EmptyNameMessage;
+            return;
+        }
         if (Fields.FirstOrDefault(f => f.HasError) is { } bad)
         {
             ValidationMessage = bad.Error;
