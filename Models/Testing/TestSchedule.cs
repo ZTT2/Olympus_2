@@ -155,13 +155,6 @@ public static class TestSchedule
         return choices;
     }
 
-    /// <summary>The standard interval of one modality.</summary>
-    public static int StandardFor(string? modality)
-    {
-        var key = Modalities.Normalize(modality) ?? string.Empty;
-        return GetIntervals().TryGetValue(key, out var m) ? m : DefaultIntervalMonths;
-    }
-
     /// <summary>The standard interval of every modality (stored, or <see cref="DefaultIntervalMonths"/>).</summary>
     public static Dictionary<string, int> GetIntervals()
     {
@@ -247,6 +240,13 @@ public static class TestSchedule
             .ThenBy(i => i.UnitLabel, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
+
+    /// <summary>
+    /// True when the unit's test is already on the calendar: an open task linked to the unit, or one with the unit's task
+    /// name. The same rule as the work state's "Scheduled" (<see cref="UnitWork.For"/>).
+    /// </summary>
+    public static bool HasOpenTask(DueItem item) =>
+        item.Unit.id is { } id && CalendarTaskRepository.OpenTaskUnitIds().Contains(id) || HasOpenTask(item.TaskName);
 
     /// <summary>True when the calendar already has an open (not completed) task with this name.</summary>
     public static bool HasOpenTask(string taskName)

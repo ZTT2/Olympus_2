@@ -25,4 +25,11 @@ public sealed class HashTests
         Assert.False(PasswordHasher.Verify("correct horse", "plain text"));
         Assert.True(PasswordHasher.Verify("x", PasswordHasher.Hash("x", 1000)));
     }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(0)]
+    [InlineData(10_000_001)]
+    public void Hash_RefusesAnIterationCountThatVerifyWouldRejectAsCorrupt(int iterations) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => PasswordHasher.Hash("x", iterations));
 }

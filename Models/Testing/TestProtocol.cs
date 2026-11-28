@@ -37,16 +37,17 @@ public sealed class TestProtocol
     {
         var problems = new List<string>();
         if (string.IsNullOrWhiteSpace(UnitType)) problems.Add("The protocol has no unitType.");
-        if (Tests.Count == 0) problems.Add("The protocol has no tests.");
-        foreach (var dup in Tests.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        // A file with "tests": null (or "inputs": null) leaves the property null; that is a problem, not a crash.
+        if (Tests is null || Tests.Count == 0) problems.Add("The protocol has no tests.");
+        foreach (var dup in (Tests ?? new()).GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             problems.Add($"Test id \"{dup.Key}\" is used more than once.");
-        foreach (var t in Tests)
+        foreach (var t in Tests ?? new())
         {
             if (string.IsNullOrWhiteSpace(t.Id)) problems.Add($"Test \"{t.Name}\" has no id.");
             if (!TestMethods.All.Contains(t.Method, StringComparer.OrdinalIgnoreCase))
                 problems.Add($"Test \"{t.Id}\" has an unknown method \"{t.Method}\".");
-            if (t.Inputs.Count == 0) problems.Add($"Test \"{t.Id}\" has no inputs.");
-            if (TestMethods.NeedsTarget(t.Method) && t.Inputs.Any(i => i.Nominal is null))
+            if (t.Inputs is null || t.Inputs.Count == 0) problems.Add($"Test \"{t.Id}\" has no inputs.");
+            else if (TestMethods.NeedsTarget(t.Method) && t.Inputs.Any(i => i.Nominal is null))
                 problems.Add($"Test \"{t.Id}\" ({t.Method}) needs a nominal value on every input.");
         }
 
@@ -80,8 +81,6 @@ public static class TestMethods
     public static bool Is(string? method, string name) => string.Equals(method, name, StringComparison.OrdinalIgnoreCase);
 
     public static bool NeedsTarget(string? method) => Is(method, PercentError) || Is(method, Deviation) || Is(method, Linearity);
-
-    public static bool IsNumeric(string? method) => !Is(method, Checklist);
 }
 
 public sealed class TestDefinition

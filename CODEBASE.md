@@ -520,7 +520,7 @@ Legacy model (import source and fallback; §8.1). `TestReportService.ProtocolFor
 | `TestSample` | Demonstration-data parameters: `Spread`, `Bias`, `Absolute`, `Scale`. |
 | `TestWalkthrough` | `Purpose`, `Equipment`, `Steps`, `Notes`, `ManufacturerNotes`. |
 | `ManufacturerNote` | `Make`, `Model` (null = all models), `Note`, `AppliesTo(make, model)`, `Heading`. |
-| `TestMethods` | Method names and helpers: `NeedsTarget`, `IsNumeric`. |
+| `TestMethods` | Method names and helpers: `NeedsTarget`. |
 | `TestFormat` | `Number(value, decimals)` (no "-0.0"), `Limits(min, max, decimals, unit)` ("± 5.0 %", "≥ 2.90 mm Al" …), `WithinLimits`, `TryParse` (current culture or invariant). |
 
 ### 8.3 `TestEvaluator.cs` — how results are worked out (legacy)

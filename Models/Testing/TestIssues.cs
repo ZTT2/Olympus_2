@@ -213,7 +213,7 @@ public static class TestIssues
     }
 
     /// <summary>
-    /// Links the open issues of a failed session to the retest that re-measured them, with one audit row per issue. Refused
+    /// Links the issues of a failed session that have no retest yet (resolved ones too) to the retest that re-measured them, with one audit row per issue. Refused
     /// when the retest is of another unit. Returns how many issues were linked.
     /// </summary>
     public static int LinkRetest(int originalSessionId, int retestSessionId)

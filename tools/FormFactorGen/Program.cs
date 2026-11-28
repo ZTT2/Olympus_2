@@ -34,7 +34,7 @@ namespace Olympus.Tools.FormFactorGen
                 Generator.Run(File.ReadAllText(Path.Combine(dir, "FF.dat")), File.ReadAllText(Path.Combine(dir, "SF.dat")), date, Required("out"), output);
                 return 0;
             }
-            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException)
+            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException or KeyNotFoundException or InvalidOperationException or OverflowException)
             {
                 error.WriteLine("FormFactorGen: " + ex.Message);
                 error.WriteLine("Usage: FormFactorGen --data <dir with FF.dat and SF.dat> --date yyyy-MM-dd --out <file>");

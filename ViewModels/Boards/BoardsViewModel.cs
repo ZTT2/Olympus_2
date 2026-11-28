@@ -429,7 +429,7 @@ public partial class BoardsViewModel : PageViewModel
     {
         if (card?.Tag is not PipelineUnit unit) return;
         var item = unit.Due;
-        if (TestSchedule.HasOpenTask(item.TaskName))
+        if (TestSchedule.HasOpenTask(item))
         {
             NotifyUser("Boards", "This test is already on the schedule", false);
             return;

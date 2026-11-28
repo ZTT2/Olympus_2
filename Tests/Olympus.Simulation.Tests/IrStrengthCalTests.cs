@@ -26,6 +26,15 @@ public class IrStrengthCalTests
     }
 
     [Fact]
+    public void A_thread_count_too_large_for_an_int_prints_the_usage_and_fails()
+    {
+        var error = new StringWriter();
+        Assert.Equal(1, Cli.Run(["--out", "x.json", "--threads", "99999999999"], new StringWriter(), error));
+        Assert.Contains("IrStrengthCal:", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Usage:", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_profile_and_merge_options_select_the_admire_style_calibration()
     {
         (GeneratorOptions admire, _) = Cli.ParseArgs(["--out", "a.json", "--profile", "admire", "--merge", "in.json"]);

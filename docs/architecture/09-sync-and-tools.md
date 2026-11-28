@@ -37,7 +37,7 @@ PBKDF2-HMAC-SHA256 password hashing shared by the app (Users table) and the sync
 | `PasswordHasher.Prefix` / `DefaultIterations` | - | - | Format prefix and OWASP work factor. |
 | `PasswordHasher.Iterations` | - | int | Settable work factor for new hashes (tests lower it). |
 | `PasswordHasher.Hash(password)` | `password` | string | Hash with the current `Iterations`. |
-| `PasswordHasher.Hash(password, iterations)` | `password`, `iterations` | string | New random salt, derived hash, formatted string; null password throws; no range check on iterations. |
+| `PasswordHasher.Hash(password, iterations)` | `password`, `iterations` | string | New random salt, derived hash, formatted string; null password throws; iterations outside 1,000 to 10,000,000 (the range `Verify` accepts) throw ArgumentOutOfRangeException. |
 | `PasswordHasher.IsHash` | `stored` | bool | True when the value parses as a hash of this class. |
 | `PasswordHasher.Verify` | `password`, `stored` | bool | False for null or unparseable (plain-text) values; otherwise derives with the stored iterations and compares in constant time. |
 | `PasswordHasher.NeedsRehash` | `stored` | bool | True when unparseable or the iteration count is below `Iterations`. |
@@ -98,7 +98,7 @@ Hosted `BackgroundService` that backs up the row store on a timer: `VACUUM INTO 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `BackupJob` (ctor) | `store`, `options`, `time`, `paths`, `log`, `deleteFile` (optional) | - | Takes the backup folder from `DataPaths`; `deleteFile` (default `File.Delete`) lets tests make deletes fail. |
-| `BackupJob.RunOnce` | - | string - new file path | Creates the folder, removes leftover `.db.tmp` files, writes the copy to `rows-<time>.db.tmp` and renames it on success (deleting the temp on failure), then deletes older `rows-*.db` beyond the retention count (temps never count); each delete has its own try, so one that fails (logged as a warning) does not stop the rest. |
+| `BackupJob.RunOnce` | - | string - new file path | Creates the folder, removes leftover `.db.tmp` files, writes the copy to `rows-<time>.db.tmp` and renames it on success, replacing a file of the same name (two runs in one millisecond) (deleting the temp on failure), then deletes older `rows-*.db` beyond the retention count (temps never count); each delete has its own try, so one that fails (logged as a warning) does not stop the rest. |
 | `BackupJob.TryRunOnce` | - | string? | `RunOnce` for the timer: logs file, permission (`UnauthorizedAccessException`) and Sqlite errors and returns null, so the service keeps running and tries again at the next interval. |
 | `BackupJob.ExecuteAsync` | `stoppingToken` | Task | Waits on a `PeriodicTimer` and calls `TryRunOnce`; exits on cancellation. First backup is after one interval. |
 
