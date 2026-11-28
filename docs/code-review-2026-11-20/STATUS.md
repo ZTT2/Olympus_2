@@ -36,7 +36,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-09d | Editing a test id keeps its own input page and nobody else's | - | merged `3314a06` | - |
 | WP-09e | Column formula editor validates with the real context | - | merged `2ad3b5a` | - |
 | WP-09f | Test Suites commands report their failures | - | merged `870b15e` (batch 3) | - |
-| WP-09g | One owner for the suite and template file pickers | - | not started | - |
+| WP-09g | One owner for the suite and template file pickers | - | merged `96ffe6a` (batch 4) | - |
 | WP-10a | Shell: deferred navigation keeps its wiring; pages are released | - | merged `5a27f18` (batch 1) | - |
 | WP-10b | DICOM viewer: events from hosted dialogs, capture loss, save errors | - | merged `d67f1ca` (batch 2) | - |
 | WP-10c | Simulation dialogs: newer-schema rows, delete order | - | merged `802c741` (batch 1) | - |
@@ -45,7 +45,7 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-10f | Floorplan: capture loss mid-draw | - | merged `e5405c2` (batch 2) | - |
 | WP-11a | Simulation pipeline: iterative cache key, slice thickness, ADMIRE-style on empty slices | - | merged `cbdaef3` (batch 3) | - |
 | WP-11b | Simulated series tags, long names, GPU probe, noise-free CNR | - | merged `c4ac236` (batch 3) | - |
-| WP-11c | Simulation: cancel of Acquire Again, slice cap in Reconstruct, version check | - | not started | - |
+| WP-11c | Simulation: cancel of Acquire Again, slice cap in Reconstruct, version check | - | merged `e27899b` (batch 4) | - |
 | WP-12 | Sync service: sign-in back-off; the backup job survives a file error | - | merged `765ca77` (batch 2) | - |
 | WP-13 | Database selector says what it does | - | merged `70206b3` (batch 3) | - |
 | WP-15 | Client accounts see only Approved shielding designs | - | merged `5e4c691` (batch 3) | - |
@@ -59,20 +59,20 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-21d | View Suite builds its pages once; page-cell edits refresh one row | - | merged `518e677` | - |
 | WP-21e | Resolving a unit's suite: one connection, each read once | - | closed: measured, not worth it (1.9 ms) | - |
 | WP-22a | Test designer: one validation per edit, no repeated suite work | - | merged `c7581a2` | - |
-| WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | not started (speed part closed; A23-09 and A23-08's error banners remain; needs WP-09f, WP-09g) | - |
+| WP-22b | Test Suites page: selection cascade fires once; loads report errors | - | merged `7d95bf5` (batch 4) | - |
 | WP-22c | Report Templates: properties pane reloads once per edit | - | not started | - |
 | WP-23 | Fewer queries: QC, Follow-ups, Studies | - | merged `160bcf8` | - |
 | WP-24 | Photos decoded off the UI thread | - | merged `6ee1806` | - |
 | WP-25 | Floorplan: redraw and resync only when something changed | - | closed: measured, not worth it (drag step 8.8 ms, property edit 0.4 ms; design open 74 ms is not a finding) | - |
 | WP-26 | Simulation pages: parse snapshots once, quiet progress ticks | - | closed: measured, not worth it (Set-up edit 4.2 ms, progress tick 0.0 ms) | - |
 | WP-27 | Simulation numerics without changing a single bit | - | not started | - |
-| WP-30 | One guarded drag start | - | not started | - |
+| WP-30 | One guarded drag start | - | merged `30d1727` (batch 5) | - |
 | WP-31 | One site-picker helper and one unit-count block | - | not started | - |
 | WP-32 | Shared reference-field sections and templates | - | not started | - |
-| WP-33a | A status badge control | - | not started | - |
+| WP-33a | A status badge control | - | merged `4923f71` (batch 5) | - |
 | WP-33b | One helper for "is a dialog open", Run and the file pickers | - | not started | - |
 | WP-33c | Shared Set-up chrome for the simulation arrangements | - | not started | - |
-| WP-34a | One set of PropertyKind rules for the editor and the validator | - | not started | - |
+| WP-34a | One set of PropertyKind rules for the editor and the validator | - | merged `c47a8c8` (batch 5) | - |
 | WP-34b | One QC status rule | - | not started | - |
 | WP-34c | One mapping from the shielding design form to a design | - | not started | - |
 | WP-34d | "Add test" in one place | - | not started | - |
@@ -96,7 +96,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 |---|---|---|---|
 | A01-01 | P2 | WP-13 | fixed |
 | A02-02 | P2 | - | closed: refuted by the review's verification |
-| A02-04 | P2 | WP-30 | open |
+| A02-04 | P2 | WP-30 | fixed |
 | A02-11 | P2 | WP-10b | fixed |
 | A02-17 | P2 | WP-10f | fixed |
 | A02-26 | P2 | WP-25 | open |
@@ -109,7 +109,7 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A05-01 | P2 | WP-04 | fixed in `5c22708` |
 | A05-02 | P2 | WP-03a | fixed in `46a1c31` |
 | A06-01 | P2 | WP-26 | open |
-| A06-03 | P2 | WP-34a | open |
+| A06-03 | P2 | WP-34a | fixed |
 | A07-01 | P2 | WP-21a | open |
 | A07-02 | P2 | WP-21a | open |
 | A08-01 | P2 | WP-09b | fixed |
@@ -174,8 +174,8 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A23-03 | P2 | WP-09d | fixed |
 | A23-04 | P2 | WP-05 | fixed in `5c22708` |
 | A23-06 | P2 | WP-22a | fixed |
-| A23-08 | P2 | WP-22b | open |
-| A23-09 | P2 | WP-22b | open |
+| A23-08 | P2 | WP-22b | fixed |
+| A23-09 | P2 | WP-22b | fixed |
 | A24-10 | P2 | WP-10c | fixed |
 | A24-15 | P2 | WP-23 | fixed |
 | A24-16 | P2 | WP-10c | fixed |
@@ -187,9 +187,9 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A25-02 | P2 | WP-10e | fixed |
 | A25-03 | P2 | WP-31 | open |
 | A25-04 | P2 | WP-32 | open |
-| A25-05 | P2 | WP-33a | open |
+| A25-05 | P2 | WP-33a | fixed |
 | A26-11 | P2 | WP-33b | open |
-| A27-01 | P2 | WP-09g | open |
+| A27-01 | P2 | WP-09g | fixed |
 | A28-01 | P2 | WP-33c | open |
 | A10-01 | P2 | WP-11b | fixed |
 | A10-02 | P2 | - | closed: refuted by the review's verification |
@@ -271,6 +271,8 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- Batch 5 (WP-30, WP-33a, WP-34a) merged 27 November 2026, version 2.12.30. Full check: 0 warnings, 8,631 passed, 0 failed. WP-33a: before/after renders of 68 views identical. WP-34a scan of the 25 November backup copy: 2 template versions, none fails the shared rules.
+- Batch 4 (WP-09g, WP-11c, WP-22b) merged 27 November 2026 at `c811f43`, version 2.12.27. Full check: 0 warnings, 8,591 passed, 0 failed. WP-22b also fixes a pre-existing data-loss path: reselecting a draft opened the list's cached definition, and the next edit could overwrite newer saved work.
 - Batch 3 (WP-13, WP-37, WP-11a, WP-11b, WP-15, WP-09f, WP-07, WP-17) merged 27 November 2026 at `8ab84f0`, version 2.12.24. Full check: 0 warnings, 8,559 passed, 0 failed. Scans of the 25 November backup copy (rule 14): WP-11a/Q17 1 reconstruction, none affected; WP-07 no stored number, list, focal-spot text or test input holds a comma, so Q5b has nothing to decide. WP-17's A17-21 commit (`082109f`) also carries A24-17. WP-11b: Reconstruct... series now share their acquisition's study, patient and frame of reference (derived from the study id); series written earlier keep random UIDs. Release note: Ground truth and Phantom QA say "Not measurable - noise is off" for CNR and low-contrast d' of a simulated series made without quantum noise.
 - Batch 2 (WP-10e, WP-10f, WP-10b, WP-12) merged 27 November 2026 at `b6d4f30`, version 2.12.16. Full check: 0 warnings, 8,175 passed, 2 failed (SiemensStyleIrJobTests cancel timing and the UiStyleServiceTests Dashboard clock text, both known flakes that pass alone). WP-12 adds the sync service settings `Sync:SetupSecret` (32+ characters) and `Sync:TrustedProxies`, and a `refresh.key` file in its data folder (see Olympus.SyncService/README.md).
 - Batch 1 (WP-09b, WP-10a, WP-10d, WP-10c) merged 27 November 2026 at `c684b73`, version 2.12.13: one full check on the merged tree, 0 warnings, 8,123 passed, 0 failed. Outline copies are now "a22" (was "a2Copy"), library copies "cc2" (was "cc_2").
@@ -311,5 +313,10 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - WP-09f: ReleasesViewModel Refresh and LoadItems still unguarded (the tab constructor can throw); SuiteSeedBannerViewModel.TryAgain catches only IO and access errors.
 - WP-15: DashboardCharts.DesignStatuses counts all statuses (physicist-only page).
 - WP-17: A17-20's dialog-to-EditorCancelled wiring is untested (event raised by reflection).
+- WP-11c: DialogFooter's message column is narrow (messages wrap to 3-4 lines); the Reconstruct name preview reads a bare "Name:" while invalid; an Acquire Again running when Olympus is killed becomes Interrupted at start-up, not Complete.
+- WP-22b: the flush-failure-during-reload test was not written (not reachable while Reload keeps the selection).
+- WP-33a: the QC grid still builds five StatusBadge controls per row with one visible (view-model booleans kept by plan).
+- WP-34a: architecture.md section 12 duplication row still lists the per-PropertyKind rules (the reader copy stays on purpose: reword); ReportDesignerTests:623 and TemplateDraftTests:411 pass the old placement text as strings.
+- WP-33b: the two near-identical tunnel key handlers of Test Suites and Report Templates remain.
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
