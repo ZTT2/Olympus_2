@@ -81,7 +81,6 @@ public partial class DashboardViewModel
     public BulkObservableCollection<WorkGroup> WorklistGroups { get; } = new();
 
     /// <summary>Every row of the shown groups, in order.</summary>
-    public IEnumerable<WorkItem> WorklistItems => WorklistGroups.SelectMany(g => g.Items);
 
     public bool HasWorklistItems => WorklistGroups.Count > 0;
 
@@ -154,7 +153,7 @@ public partial class DashboardViewModel
 
         foreach (var name in new[]
                  {
-                     nameof(ExpiredCalibrationCount), nameof(CalibrationDueCount), nameof(WorklistItems),
+                     nameof(ExpiredCalibrationCount), nameof(CalibrationDueCount),
                      nameof(HasWorklistItems), nameof(WorklistEmptyTitle), nameof(WorklistEmptyHint)
                  })
             OnPropertyChanged(name);

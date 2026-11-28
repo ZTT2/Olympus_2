@@ -147,6 +147,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         OnPropertyChanged(nameof(SelectedLut));
     }
 
+    private const string ImportCancelledText = "Import cancelled.";
+
     /// <summary>Imports files, folders, DICOMDIRs or ZIPs. A running import is cancelled first.</summary>
     public async Task ImportPathsAsync(IReadOnlyList<string> paths)
     {
@@ -167,6 +169,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             {
                 // Nothing from a cancelled scan is shown, so its extracted ZIPs can go now.
                 DeleteFolders(result.TempFolders);
+                if (ReferenceEquals(_importCts, cts)) StatusText = ImportCancelledText;
                 return;
             }
             _tempFolders.AddRange(result.TempFolders);
@@ -203,7 +206,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         }
         catch (OperationCanceledException)
         {
-            // A newer import replaced this one.
+            // Cancelled by the user (say so), or replaced by a newer import (which sets its own status).
+            if (ReferenceEquals(_importCts, cts)) StatusText = ImportCancelledText;
         }
         catch (Exception e)
         {

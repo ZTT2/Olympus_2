@@ -129,15 +129,17 @@ public sealed partial class BlackoutEditorViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void SuggestFromRegions()
     {
-        IReadOnlyList<BlackoutRect> rects;
-        try
+        IReadOnlyList<BlackoutRect> rects = Array.Empty<BlackoutRect>();
+        var failure = Attempt(() =>
         {
             var header = _series.FrameAt(Pane.SliceIndex).Header;
             rects = DicomBlackout.SuggestFromUltrasoundRegions(DicomFile.Open(header.FilePath).Dataset);
-        }
-        catch (Exception e) when (e is IOException or DicomException or UnauthorizedAccessException)
+        }, "Could not read the image file to suggest rectangles from.");
+        if (failure is not null)
         {
-            rects = Array.Empty<BlackoutRect>();
+            // An unreadable file is not the same as a series with no regions: the user must still black out the text by hand.
+            StatusText = failure;
+            return;
         }
         if (rects.Count == 0)
         {

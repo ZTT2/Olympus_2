@@ -345,7 +345,7 @@ Dialog view model for the DICOM black-out editor (rectangles that cover burned-i
 | `OnShapeDrawn` | `sender`, `a` (Annotation) | void | Removes the drawn annotation from the pane; if it is a rectangle, converts to pixels with `ToRect` and adds a region scoped to all images or the current slice. |
 | `ToRect` (internal static) | `a`, `b` (PixelPoint) corners; `width`, `height` (int) | BlackoutRect? | Floors min and ceils max coordinates, clamps to the image; null when less than 1 px wide or tall. |
 | `RefreshPreview` | - | void | Sets `Pane.BlackoutPreview` to rectangles for all images or the current slice, and the fill mode. |
-| `SuggestFromRegions` (command) | - | void | Opens the current frame's DICOM file, asks `DicomBlackout.SuggestFromUltrasoundRegions`; IO/DICOM errors are treated as "none"; adds missing all-image rectangles and sets `StatusText`. |
+| `SuggestFromRegions` (command) | - | void | Opens the current frame's DICOM file, asks `DicomBlackout.SuggestFromUltrasoundRegions`; a file that cannot be read gives "Could not read the image file to suggest rectangles from." (via `Attempt`, logged) and adds nothing; otherwise adds missing all-image rectangles and sets `StatusText`. |
 | `RemoveRegion` (command) | `region` (BlackoutRegionItem?) | void | Removes one region. |
 | `ClearRegions` (command) | - | void | Clears all regions. |
 | `Apply` (command) | - | void | If not confirmed, sets the validation message; else builds `Result` (distinct all-image rects, per-frame dictionary) and closes the dialog with success. |
@@ -413,7 +413,7 @@ The Client Report Viewer: a read-only subclass of `EquipmentManagerViewModel` fo
 | `IsClient` / `ScopeText` | - | bool / string | Client account check; sentence explaining how many sites are shown. |
 | `ShowUnits` / `ShowDosimetry` / `HasSelectedDoseReport` / `HasNoDoseReports` | - | bool | Mode and selection helpers. |
 | `OnSiteSelected` (override) | `site` (Sites?) | void | Clears dose reports when the site changes; forgets the load if no site; else `Loading.Run("the dose reports")` and, when the selection is still that site, fills `DoseReports` (each with the unit rows linked to it) and selects the first. |
-| `ExportDoseReport` (command) | `anchor` (Control?) | Task | Exports the selected dose report through `DosimetryViewModel.ExportDoseReport`, notifying failures. |
+| `ExportDoseReport` (command) | `anchor` (Control?) | Task | Exports the selected dose report through `DosimetryViewModel.ExportDoseReport`; the toast is a success toast when the report was saved. |
 | `Reload` (command) | - | void | `LoadSource()`. |
 | `OnLoaded` (override) | - | void | Raises `ScopeText`. |
 | State properties | - | - | `ViewModes`, `ViewMode`, `DoseReports`, `SelectedDoseReport`, consts `UnitsMode`, `DosimetryMode`. |
@@ -483,11 +483,10 @@ Core of the Dashboard page view model (partial class, PageViewModel; registered 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ChartSlice` (record) | `Name` (string), `Count` (int), `Color` (string hex) | - | One chart slice/legend entry; `Brush` is parsed from the colour once. |
-| `ChartDot` (record) | `Index` (int), `Title` (string), `IsCurrent` (bool), `Show` (ICommand) | - | One position dot for the chart carousel with a `Label` tooltip text. |
 | `DashboardViewModel()` ctor | - | - | Registers the TaskEditor dialog, runs `Refresh()`, `RefreshSchedule()`, `LoadBoardFilters()` and subscribes (weakly) to theme changes to redraw charts. |
 | `SliceColor` (private static) | `index` (int) | string | Theme resource `ChartSeries{index % 8 + 1}` colour string, else a gray fallback ramp entry. |
 | `SliceSeparatorColor` | - | string | `ChartStyle.Background`. |
-| `Charts`, `ChartTitles`, `ChartDots`, `ChartSeries`, `ChartXAxes`, `ChartYAxes`, `ChartLegend`, `ModalityBreakdown` | - | collections | Current chart data (replaced wholesale; changes raised manually). |
+| `Charts`, `ChartTitles`, `ChartSeries`, `ChartXAxes`, `ChartYAxes`, `ChartLegend`, `ModalityBreakdown` | - | collections | Current chart data (replaced wholesale; changes raised manually). |
 | `OnChartIndexChanged` | `value` (int) | void | Calls `ShowChart`. |
 | `CurrentChart` / `ChartTitle` / `ChartPosition` / `CanStepCharts` / `HasChartData` / `ChartEmptyText` / `IsPieChart` / `IsColumnChart` / `ChartNote` | - | various | Derived from the chart at `ChartIndex`. |
 | `ModalityMax` / `HasModalityBreakdown` | - | int / bool | Largest modality count (min 1) and whether the strip has slices. |
@@ -515,7 +514,7 @@ Core of the Dashboard page view model (partial class, PageViewModel; registered 
 | `BuildMonth` | - | void | Clears the grid when the month changed; `Loading.Run("the calendar")` task counts for the 42 cells (Sunday first) under the current user and board filter; fills `CalendarDays` and `MonthTaskCount`. |
 | `RefreshTasks` | - | void | When the day changed clears the list and selection (remembering the selected task id); `Loading.Run("the day's tasks")` and restores the selection by id or selects the first; sets the summary. |
 | `TasksChanged` | - | void | After a change: month, week, tasks and board filters reload. |
-| `LoadSelectedTaskAttachments` | - | void | Synchronously reads `CalendarTaskRepository.GetAttachments` for the selected task into `SelectedTaskAttachments`. |
+| `LoadSelectedTaskAttachments` | - | void | Clears `SelectedTaskAttachments`, then `Loading.Run("the task's images")` reads `CalendarTaskRepository.GetAttachments` for the selected task into it (ignored when another task was selected meanwhile); a failed read shows the page's load error with Retry. |
 | `PreviousMonth` / `NextMonth` / `GoToToday` (commands) | - | void | Move the display month / return to today. |
 | `AddTask` / `EditSelectedTask` (commands) | - | void | Open the task editor for a new task / the selected task (admins only). |
 | `OpenEditor` | `task` (CalendarTask?), `successMessage` (string), `draft` (CalendarTask?), `day` (DateTime?) | void | Shows `TaskEditorViewModel` in a dialog; on success selects the saved start date, reloads, reselects the saved task and toasts. |
@@ -540,7 +539,7 @@ The Dashboard's attention tiles and the single worklist they filter (units overd
 | `OnActiveFilterChanged` | `value` | void | Rebuilds the worklist. |
 | `ToggleFilter` (command) | `tile` (AttentionTile?) | void | Filters to the tile's kind; clicking the active tile clears. |
 | `ClearFilter` (command) | - | void | Clears the filter. |
-| `WorklistGroups` / `WorklistItems` / `HasWorklistItems` | - | collection / IEnumerable / bool | Shown groups and all their rows. |
+| `WorklistGroups` / `HasWorklistItems` | - | collection / bool | Shown groups (each with its rows). |
 | `WorklistTitle` / `WorklistHint` / `WorklistEmptyTitle` / `WorklistEmptyHint` | - | string | Texts depending on filter. |
 | `OpenRequested` | - | event Action<DashboardDestination> | Asks the shell to open a page. |
 | `RunWorkAction` (command) | `item` (WorkItem?) | void | Schedule action opens the task editor for the unit; otherwise raises `OpenRequested` with the row's destination. |
@@ -559,7 +558,7 @@ Types for the Dashboard worklist: kinds, actions, shell destination, tiles, rows
 | `AttentionKind` (enum) | - | - | Overdue, DueSoon, CalibrationExpired, CalibrationDue, FollowUp. |
 | `WorkAction` (enum) | - | - | StartTest, Schedule, Open. |
 | `DashboardDestination` (record) | `Page` (ApplicationPageNames), `SiteId`, `UnitId`, `UnitTab` (int?) | - | Where the shell should navigate; const `TestResultsTab` = 1. |
-| `AttentionTile` (class) | `kind`, `label`, `hint`, `groupTitle` | - | A tile with count, hint, active flag. Derived: `HasItems`, `IsSevere` (overdue / expired calibration), `IsUrgent`, `IsWarning`, `StateWord`, `AccessibleName`. State properties: `Hint`, `Count`, `IsActive`. |
+| `AttentionTile` (class) | `kind`, `label`, `hint`, `groupTitle` | - | A tile with count, hint, active flag. Derived: `HasItems`, `IsSevere` (overdue / expired calibration), `IsUrgent`, `IsWarning`, `AccessibleName`. State properties: `Hint`, `Count`, `IsActive`. |
 | `WorkItem` (record) | `Kind`, `Title`, `Detail`, `StateText`, `IsFail`, `DueText`, optional `Unit`, `Calibration`, `FollowUp` | - | One row; derived `CanSchedule`, `HasScheduleShortcut`, `HasDueText`, `IsWarning`, `Action`, `ActionLabel`, `ActionTip`, `Destination`. |
 | `WorkItem.For(DueItem)` | `item` | WorkItem | Overdue or due-soon unit row with "Due <date>". |
 | `WorkItem.For(CalibrationDueItem)` | `item` | WorkItem | Calibration row; detail includes serial number when present. |
@@ -608,7 +607,7 @@ Main part of the DICOM Viewer page view model (sealed partial, PageViewModel + I
 | `SliceRowsOf` (private static) | `item` | IEnumerable<SliceRow> | Rows "n / N · position mm" from already-loaded headers (position omitted for multi-frame files). |
 | `OpenSlice` (command) | `row` (SliceRow?) | void | Opens the row's series in the active pane if needed and shows the slice. |
 | `OpenSelected` (command) | - | void | Opens the selected series in the active pane. |
-| `CancelImport` (command) | - | void | Cancels the running import. |
+| `CancelImport` (command) | - | void | Cancels the running import; `ImportPathsAsync` then sets `StatusText` to "Import cancelled." (unless a newer import replaced it). |
 | `SaveToUnit` (command) | - | void | Opens the SaveSeries dialog listing all imported series with the active (or selected) one ticked; success updates the status text. |
 | `ImportFiles` / `ImportFolder` (commands) | - | Task | File or folder pickers (multiple) then `ImportPathsAsync`. |
 | `ClearSkipped` (command) | - | void | Clears the skipped list. |
@@ -805,8 +804,8 @@ The Dosimetry page (patient dose estimates for radiography, fluoroscopy, CT and 
 | `New` / `Edit` (commands) | - | void | Open the editor for a new or the selected report (physicist applications only). |
 | `Open` | `existing` (DoseReport?) | void | Shows `DoseReportEditorViewModel` for the site; on success refreshes, selects the saved report and toasts. |
 | `Delete` (command) | - | void | Confirm dialog; `Try(DoseReports.Delete(id))` then refresh. |
-| `ExportPdf` (command) | `anchor` (Control?) | Task | Exports the selected report; toast success/failure decided by whether the message starts with "Could". |
-| `ExportDoseReport` (internal static) | `anchor` (Control?), `d` (DoseReportDisplay), `notify` (Action<string>) | Task | Save-file dialog; PDF built on the pool with the practice letterhead; notifies "Report saved to ..." or "Could not export the report: ..." (also used by `ClientReportViewerViewModel`). |
+| `ExportPdf` (command) | `anchor` (Control?) | Task | Exports the selected report; the toast style follows the success flag `ExportDoseReport` passes. |
+| `ExportDoseReport` (internal static) | `anchor` (Control?), `d` (DoseReportDisplay), `notify` (Action<string, bool> message, success) | Task | Save-file dialog; PDF built on the pool with the practice letterhead; notifies (success true for the saved message, false for the failure) "Report saved to ..." or "Could not export the report: ..." (also used by `ClientReportViewerViewModel`). |
 | State properties | - | - | `Dialog`, `Toast`, `Sites`, `Items`, `Groups`, `Source`, `SelectedSite`, `FilterText`, `Selected`, `ShownText`, `Summary`. |
 | `DoseFieldViewModel` (class) | `field` (DoseField), `value` (string?), `changed` (Action) | - | One worksheet input; label gets " *" when required; `OnValueChanged` calls `changed`. Properties: `Field`, `Label`, `Unit`, `Hint`, `HasHint`, `Value`. |
 | `DoseUnitChoice` (class) | `unit` (Units), `selected` (bool) | - | Tickable unit; `Label` "unit label · modality", `Detail` serial and room, `IsSelected`. |

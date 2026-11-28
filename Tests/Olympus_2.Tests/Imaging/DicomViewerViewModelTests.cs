@@ -114,4 +114,20 @@ public class DicomViewerViewModelTests
         Assert.StartsWith("Mean", ellipse.ValueText);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task Cancelling_an_import_replaces_the_reading_status()
+    {
+        using var t = TwoSeriesAndJunk();
+        using var vm = new DicomViewerViewModel();
+
+        var import = vm.ImportPathsAsync(new[] { t.Path });
+        Assert.Equal("Reading files…", vm.StatusText);
+        vm.CancelImportCommand.Execute(null);
+        await import;
+
+        Assert.False(vm.IsImporting);
+        Assert.Equal("Import cancelled.", vm.StatusText);
+        Assert.Empty(vm.Series);
+    }
 }

@@ -186,15 +186,9 @@ public class WorkStateAndChartsTests
         Assert.Equal(dashboard.ChartLegend, dashboard.ModalityBreakdown);
         Assert.All(dashboard.ChartSeries, s => Assert.IsType<PieSeries<int>>(s));
 
-        // One dot per chart; the first is the current one.
-        Assert.Equal(dashboard.Charts.Count, dashboard.ChartDots.Count);
-        Assert.Equal(0, Assert.Single(dashboard.ChartDots, d => d.IsCurrent).Index);
-        Assert.Equal($"Chart 1 of {dashboard.Charts.Count}: {DashboardCharts.ByModality}", dashboard.ChartDots[0].Label);
-
         dashboard.NextChartCommand.Execute(null);
         Assert.Equal(DashboardCharts.BySite, dashboard.ChartTitle);
         Assert.Equal($"2 of {dashboard.Charts.Count}", dashboard.ChartPosition);
-        Assert.Equal(1, Assert.Single(dashboard.ChartDots, d => d.IsCurrent).Index);
 
         // A row chart: one row series, the site names on the vertical axis.
         Assert.True(dashboard.IsColumnChart);

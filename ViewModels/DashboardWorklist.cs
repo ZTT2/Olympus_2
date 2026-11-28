@@ -84,7 +84,6 @@ public sealed partial class AttentionTile : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasItems))]
     [NotifyPropertyChangedFor(nameof(IsUrgent))]
     [NotifyPropertyChangedFor(nameof(IsWarning))]
-    [NotifyPropertyChangedFor(nameof(StateWord))]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     private int _count;
 
@@ -103,9 +102,6 @@ public sealed partial class AttentionTile : ObservableObject
 
     /// <summary>A "due" or follow-up tile with items: its count in the warning colour.</summary>
     public bool IsWarning => HasItems && !IsSevere;
-
-    /// <summary>The state in a word (tooltip and screen readers), so the state is never shown by colour alone.</summary>
-    public string StateWord => !HasItems ? "All clear" : IsSevere ? "Urgent" : "Due soon";
 
     /// <summary>Tooltip and screen-reader name, e.g. "Overdue units: 3. Click to show only these."</summary>
     public string AccessibleName => $"{Label}: {Count}. " + (IsActive ? "Click to show everything again." : "Click to show only these.");

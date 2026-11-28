@@ -245,10 +245,10 @@ public partial class DosimetryViewModel : PageViewModel
     private async Task ExportPdf(Control? anchor)
     {
         if (Selected is not { } d) return;
-        await ExportDoseReport(anchor, d, m => NotifyUser("Dosimetry", m, !m.StartsWith("Could", StringComparison.Ordinal)));
+        await ExportDoseReport(anchor, d, (m, success) => NotifyUser("Dosimetry", m, success));
     }
 
-    internal static async Task ExportDoseReport(Control? anchor, DoseReportDisplay d, Action<string> notify)
+    internal static async Task ExportDoseReport(Control? anchor, DoseReportDisplay d, Action<string, bool> notify)
     {
         try
         {
@@ -258,12 +258,12 @@ public partial class DosimetryViewModel : PageViewModel
                     d.Letterhead = PracticeBrandManager.LoadLetterhead();
                     return DoseReportService.GeneratePdf(d);
                 }));
-            if (saved is not null) notify($"Report saved to {saved}");
+            if (saved is not null) notify($"Report saved to {saved}", true);
         }
         catch (Exception e)
         {
             LogService.Error("Could not export the dose report", e);
-            notify($"Could not export the report: {e.Message}");
+            notify($"Could not export the report: {e.Message}", false);
         }
     }
 }
