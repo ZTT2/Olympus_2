@@ -143,7 +143,7 @@ internal sealed class FollowUpsBlock : IBlockRenderer
     /// <summary>The block type this renderer draws.</summary>
     public string Type => "followUps";
 
-    /// <summary>Draws one line per follow-up: the title, then the severity and the due date.</summary>
+    /// <summary>Draws one line per follow-up: the title, then the severity.</summary>
     public void Compose(IContainer container, ReportBlock block, ReportContext context)
     {
         var items = Items(block, context);
@@ -153,11 +153,10 @@ internal sealed class FollowUpsBlock : IBlockRenderer
             foreach (var item in items)
             {
                 var severity = string.IsNullOrWhiteSpace(item.Severity) ? "No severity" : item.Severity;
-                var due = item.DueDate is { } date ? " · Due " + date.ToString("d", CultureInfo.CurrentCulture) : string.Empty;
                 col.Item().Column(line =>
                 {
                     line.Item().Text(item.Title).SemiBold();
-                    line.Item().Text(severity + due).FontSize(8).FontColor(ReportStyle.Muted);
+                    line.Item().Text(severity).FontSize(8).FontColor(ReportStyle.Muted);
                 });
             }
         }));

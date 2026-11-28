@@ -327,7 +327,7 @@ public sealed class DiskStageCache : IStageCache
                 write(stream);
             File.Move(temp, file, overwrite: true);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OsimFormatException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             LogService.Warn($"Simulation stage cache: could not store {Path.GetFileName(file)}", e);
             TryDelete(temp);

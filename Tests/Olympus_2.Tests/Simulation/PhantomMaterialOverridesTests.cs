@@ -96,6 +96,17 @@ public sealed class PhantomMaterialOverridesTests : IDisposable
     }
 
     [Theory]
+    [InlineData("""{ "Materials": null }""")]
+    [InlineData("""{ "Materials": [ { "Key": "water", "MrRelaxation": [ null ] } ] }""")]
+    public void A_file_with_JSON_nulls_is_reported_not_thrown(string json)
+    {
+        var result = LoadWith(json);
+        Assert.NotEmpty(result.Problems);
+        Assert.Same(PhantomMaterialLibrary.BuiltIn, result.Library);
+        Assert.Empty(result.Overrides);
+    }
+
+    [Theory]
     [InlineData("{ not json")]
     [InlineData("""{ "Materials": [ { "Key": "water", "Densty": 0.9 } ] }""")]   // a misspelt property
     public void A_file_that_cannot_be_read_is_reported_and_the_built_ins_are_used(string json)

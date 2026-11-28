@@ -6,6 +6,7 @@ using System.Linq;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services.Reporting.Blocks;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -207,14 +208,11 @@ public static class ReportRenderer
 
     private static void ConfigurePage(PageDescriptor page, PageSettings settings, bool clampMargins)
     {
-        var size = string.Equals(settings.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
-        if (string.Equals(settings.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
+        var size = ReportStyle.PaperSize(settings);
         var font = ResolveFont(settings.Font);
         var baseSize = (float)settings.BaseSize;
         page.Size(size);
-        var margin = clampMargins
-            ? (double.IsNaN(settings.Margins) ? 36 : Math.Clamp(settings.Margins, 18, 72))
-            : settings.Margins;
+        var margin = clampMargins ? ReportStyle.ClampedMargin(settings) : settings.Margins;
         page.Margin((float)margin);
         page.PageColor(Colors.White);
         page.DefaultTextStyle(s => s.FontSize(baseSize).FontColor(Ink).FontFamily(font));
@@ -328,15 +326,8 @@ public static class ReportRenderer
         if (!_probing)
         {
             if (renderer is null) throw new InvalidOperationException($"Unknown block type \"{block.Type}\".");
-            try
-            {
-                renderer.Compose(container, block, context);
-            }
-            catch
-            {
-                // Rethrown so the whole render falls back to the probing pass, which draws the failed-block box.
-                throw;
-            }
+            // A failure here is not caught: the whole render falls back to the probing pass, which draws the failed-block box.
+            renderer.Compose(container, block, context);
             return;
         }
 

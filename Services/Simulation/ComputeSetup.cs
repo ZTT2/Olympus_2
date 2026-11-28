@@ -218,7 +218,7 @@ public static class ComputeSetup
         {
             result = DeviceProbe.Run(Probe, SentinelPath, _timeout);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             result = new GpuProbeResult(GpuProbeOutcome.Failed, null, $"The GPU check could not run ({e.Message}), so the simulation runs on the CPU.");
         }

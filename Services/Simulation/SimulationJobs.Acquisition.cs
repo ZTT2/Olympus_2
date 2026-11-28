@@ -48,9 +48,8 @@ public static partial class SimulationJobs
     /// <summary>Roughly what an acquisition writes, bytes: sinogram copies (views × rows × channels × 4) and the volume (cache and DICOM).</summary>
     internal static long EstimatedBytes(CtAcquisitionRequest request)
     {
-        var channels = FanBeamGeometry.FromUnit(request.Unit).Channels;
         long slices = request.ReconstructedSlicesZMm.Count;
-        long sinogram = (long)request.Recipe.Views * slices * channels * sizeof(float);
+        var sinogram = SimulationEstimates.RawBytes(request);   // views × slices × sub-slices × channels × 4: what the job writes
         long volume = (long)request.Recipe.Matrix * request.Recipe.Matrix * slices * VolumeBytesPerPixel;
         return SinogramCopies * sinogram + volume;
     }
@@ -123,7 +122,7 @@ public static partial class SimulationJobs
             job.Store.PublishStaged(job.StudyUid);
             return null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SimulationStorageException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             LogService.Error($"The files of simulated study {job.StudyUid} could not be moved into place", e);
             job.Store.DiscardStaged(job.StudyUid);

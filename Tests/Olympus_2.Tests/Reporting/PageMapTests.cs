@@ -258,4 +258,15 @@ public class PageMapTests
         Assert.Equal(1, none.PageCount);
         Assert.Null(none.FirstPage("a"));
     }
+
+    [Fact]
+    public void A_page_break_still_counts_when_an_unmarked_block_sits_between_it_and_the_next_marked_block()
+    {
+        // a, pageBreak, b (no marker: hidden by its condition), c. The break belongs to a, as PageOverflow reads it.
+        var layout = Layout(B("short", "a"), B("pageBreak", "pb"), B("short", "b"), B("short", "c"));
+        var map = PageMap.From(new[] { "@@a@@", "@@c@@" }, layout);
+
+        Assert.Equal(1, map.LastPage("a"));
+        Assert.False(map.SpansPages("a"));
+    }
 }

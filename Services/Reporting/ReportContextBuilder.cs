@@ -158,7 +158,7 @@ public static class ReportContextBuilder
         if (session.Id is not { } id) return Array.Empty<ReportFollowUp>();
         return TestIssues.Get(unit.id, includeResolved: true)
             .Where(i => i.SessionId == id)
-            .Select(i => new ReportFollowUp(string.IsNullOrWhiteSpace(i.TestName) ? i.TestId : i.TestName, i.Severity, i.IsOpen, null))
+            .Select(i => new ReportFollowUp(string.IsNullOrWhiteSpace(i.TestName) ? i.TestId : i.TestName, i.Severity, i.IsOpen))
             .ToList();
     }
 

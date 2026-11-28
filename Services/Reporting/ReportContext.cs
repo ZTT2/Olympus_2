@@ -9,7 +9,7 @@ using Olympus_2.Services.Imaging;
 namespace Olympus_2.Services.Reporting;
 
 /// <summary>A follow-up listed in a test report.</summary>
-public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen, DateTime? DueDate);
+public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen);
 
 /// <summary>One point of a reading's history for a chart in a test report.</summary>
 public sealed record ReportHistoryPoint(DateTime Date, double? Value, string? Status);

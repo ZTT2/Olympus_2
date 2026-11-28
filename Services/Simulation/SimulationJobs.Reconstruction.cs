@@ -107,7 +107,7 @@ public static partial class SimulationJobs
             {
                 store.PublishStaged(job.StudyUid);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or SimulationStorageException)
+            catch (Exception e) when (e is not OperationCanceledException)
             {
                 LogService.Error($"The files of a reconstruction of simulated study {job.StudyUid} could not be moved into place", e);
                 store.DiscardStaged(job.StudyUid);

@@ -1823,7 +1823,7 @@ Maps each top-level body block of a rendered report to the PDF page(s) it starts
 | `PageMap` (sealed class) | private ctor (pageCount, pages, order, breakBefore) | - | Holds pages per block id, marked block order and the set of blocks that follow a page break block. |
 | `PageMap.PageCount` | - | int | Number of pages. |
 | `PageMap.MarkerFor` | `blockId` (string) | string | "@@" + id + "@@". |
-| `PageMap.From` | `pageTexts` (IReadOnlyList<string>), `layout` (ReportLayout) | PageMap | Removes all white space from every page text, then for each top-level body block with a non-blank, first-seen id records every page whose squeezed text contains the squeezed marker. Page-break blocks mark `breakBefore` for the next marked block. Null inputs are treated as empty. |
+| `PageMap.From` | `pageTexts` (IReadOnlyList<string>), `layout` (ReportLayout) | PageMap | Removes all white space from every page text, then for each top-level body block with a non-blank, first-seen id records every page whose squeezed text contains the squeezed marker. Page-break blocks mark `breakBefore` for the next marked block (unmarked blocks in between keep the mark, as `PageOverflow` reads it). Null inputs are treated as empty. |
 | `PageMap.FirstPage` | `blockId` (string) | int? | First page (from 1) the marker was found on; null if none. |
 | `PageMap.Pages` | `blockId` | IReadOnlyList<int> | All pages where the marker was found; empty if none. |
 | `PageMap.LastPage` | `blockId` | int? | Estimated last page: the final marked block ends on `PageCount`; otherwise from the next marked block's first page (same page -> first; after a page break -> next-1; else next). Null if unmarked. |
@@ -1852,7 +1852,7 @@ The plain-data model a test report is drawn from (no database access) plus small
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReportFollowUp` (record) | Title, Severity, IsOpen, DueDate | - | A follow-up listed in a report. |
+| `ReportFollowUp` (record) | Title, Severity, IsOpen | - | A follow-up listed in a report. |
 | `ReportHistoryPoint` (record) | Date, Value (double?), Status | - | One point of a reading history for a chart. |
 | `ReportPageColumn` (record) | Id, Header, Kind | - | One column of a printed page table. |
 | `ReportPageRow` (record) | Label, Cells | - | One used row of a page table. |
@@ -1876,7 +1876,7 @@ Builds a `ReportContext` for one test session. It reads the database, typesets f
 | `ReportContextBuilder.AllBlocks` (private) | `layout` | List<ReportBlock> | Header, body and footer blocks including those inside columns. |
 | `ReportContextBuilder.NeedsKeyImages` (two internal overloads) | blocks or layout | bool | True when a keyImages block exists or a block's `when` mentions `session.imageCount`. |
 | `ReportContextBuilder.Optional<T>` (private) | `what` (string), `read` (Func<T?>) | T? | Runs the read; non-cancellation exceptions are logged and give default. |
-| `ReportContextBuilder.FollowUpsOf` (private) | `session`, `unit` | IReadOnlyList<ReportFollowUp> | Issues of the unit (including resolved) for this session; title is the test name or id; due date is always null. Reads `TestIssues`. |
+| `ReportContextBuilder.FollowUpsOf` (private) | `session`, `unit` | IReadOnlyList<ReportFollowUp> | Issues of the unit (including resolved) for this session; title is the test name or id (an issue has no due date). Reads `TestIssues`. |
 | `ReportContextBuilder.PrepareCharts` (private) | charts, unit, session, suite, layout, history, bitmaps | void | Loads all stored results of the unit once, then per chart block computes points (pass rate or one test's history, 2..30 sessions), stores them in `history[block.Id]` and a PNG in `bitmaps["chart:"+id]` (height clamped 40..600). Per-block failures are logged. |
 | `ReportContextBuilder.RecentSessions` (private) | `stored` (List<ResultPoint>), `session`, `count` | List<(Id, Date, Results)> | Other sessions dated before this one (or the same date with a lower id) plus this session as it is now, ordered by date then id, the newest `count`. |
 | `ReportContextBuilder.HistoryPoints` (private) | stored, session, suite, `testId`, `count` | List<ReportHistoryPoint> | One point per recent session for the test (matching current and previous ids); for-each tests pool their instance rows into the mean, Fail if any instance failed. Blank test id -> empty. |
@@ -2024,7 +2024,9 @@ Internal static helper with the fixed report colours (Ink, Muted, Rule, Fill, He
 | `ReportStyle.StatusColor` | `status` (string?) | string hex colour | Pass -> green, Fail -> red, anything else muted grey. |
 | `ReportStyle.Section` | `container`, `title` (string), `body` (Action<IContainer>) | void | Column with the title in 8 pt semibold muted upper case above the body. |
 | `ReportStyle.PageCapHeight` | `context` | double | Content height of the page (from `ContentSize`) minus 60, never below 60: the height cap for a picture. |
-| `ReportStyle.ContentSize` (private) | `page` (PageSettings) | (double Width, double Height) | Paper size (A4 else Letter, landscape when set) less twice the margin (NaN margin -> 36; clamped 0..200); each at least 50. |
+| `ReportStyle.PaperSize` | `page` (PageSettings) | PageSize | A4 else Letter, turned for landscape; the one place the renderer, the picture estimate and the readings block read the paper from. |
+| `ReportStyle.ClampedMargin` | `page` | double | The margin clamped to the designer's range (`PropertyRules.MinMargins`..`MaxMargins`, 18..72); NaN -> 36. |
+| `ReportStyle.ContentSize` | `page` (PageSettings) | (double Width, double Height) | `PaperSize` less twice `ClampedMargin`; each at least 50. |
 | `ReportStyle.PictureBox` | `container`, `png` (byte[]), `context`, `percent` (double) share of content width, `maxHeight` (double), `fixedWidth` (double?) | void; throws `InvalidOperationException` when the bytes cannot be decoded | Reads the PNG header with SkiaSharp to get the aspect ratio, estimates the height, and calls `EnsureSpace(estimate)` so the picture moves to the next page instead of shrinking. With a positive `fixedWidth` the picture is that wide (capped at content width) with FitWidth; otherwise it takes `percent` (1..100) of the width in a Row (spacer item fills the rest), capped at `maxHeight`, FitArea. |
 | `ReportStyle.HeaderCell` | `container` | IContainer | Header-fill background with 4/5 pt padding. |
 | `ReportStyle.Cell` | `table` (TableDescriptor), `shade` (bool), `context` | IContainer | Adds a table cell with white or (when `shade` and the layout's TableStripe is on) light grey background, a 0.5 pt bottom rule and padding. |
@@ -2048,7 +2050,7 @@ Session-level blocks: notes, signature, key images and follow-ups, with their hi
 | `KeyImagesBlock.Compose` | block (`perRow` clamped 1..3, default 2; `showCaptions` default true; `title` default "Images") | void | Grid of `context.KeyImages`, each row kept together (`ShowEntire`) with 10 pt spacing; short rows are padded with empty items. A picture with zero bytes prints only its caption in the failure colour. |
 | `KeyImagesBlock.IsEmpty` | block, context | bool | True when there are no key images. |
 | `FollowUpsBlock` (class) | - | - | Type `followUps`. |
-| `FollowUpsBlock.Compose` | block (`title`, `filter`) | void | One entry per follow-up: semibold title, then muted "severity" (or "No severity") plus " · Due <date>" when a due date exists. |
+| `FollowUpsBlock.Compose` | block (`title`, `filter`) | void | One entry per follow-up: semibold title, then muted "severity" (or "No severity") . |
 | `FollowUpsBlock.IsEmpty` | block, context | bool | True when the filter leaves no items. |
 | `FollowUpsBlock.Items` (private) | block, context | IReadOnlyList<ReportFollowUp> | All follow-ups when `filter` is "all", otherwise only the open ones. |
 | `SessionBlocks` (static class) | - | - | Holds `All`. |
@@ -2090,7 +2092,6 @@ The summary table (one row per result, configurable columns) and the readings bl
 |---|---|---|---|
 | `TableBlocks` (static class) | - | - | Registry `All` (SummaryTableBlock, ReadingsBlock) and helpers. |
 | `TableBlocks.C` (private property) | - | CultureInfo | `CultureInfo.CurrentCulture`. |
-| `TableBlocks.StatusText` | `r` (TestResult) | string | The result's status text unchanged. |
 | `TableBlocks.LimitText` | `r` | string | An em dash for a Recorded result, else `r.LimitDisplay`. |
 | `TableBlocks.InCulture` | `storedNumber` (string) | string | Trimmed number with "." replaced by the current culture's decimal separator (digits kept as typed). |
 | `TableBlocks.FixedCount` | `input` (SuiteInput?) | int | Number of readings of a fixed-count input (rule parses as integer > 1), else 0 for null, "1", "n" or unparsable. |
@@ -2110,7 +2111,7 @@ The summary table (one row per result, configurable columns) and the readings bl
 | `ReadingsBlock.IsEmpty` | block, context | bool | True when `Entries` is empty. |
 | `ReadingsBlock.Entries` (private) | block, context | List<TestResult> | Results that have inputs or notes, limited to the `sections` property if set and (with `skipNotPerformed`) excluding Not performed. |
 | `ReadingsBlock.Compose` | block (flags showTargets, showCriteria, showNotes, showFormula, showWork, showStepImages, showPages, groupBySection, title) | void | Column of tests (10 pt spacing, optional section headings). A test is kept whole (`ShowEntire`) unless it has formula/work/step pictures or pages. |
-| `ReadingsBlock.PageContentWidth` (private) | context | double | Paper width less twice the margin (NaN -> 36, else clamped 18..72). |
+| `ReadingsBlock.PageContentWidth` (private) | context | double | `ReportStyle.PaperSize` width less twice `ReportStyle.ClampedMargin`. |
 | `ReadingsBlock.ComposeTest` (private) | `test` (ColumnDescriptor), `r`, context, show flags, `pages`, `contentWidthPt` | void | Test name and coloured status, criteria text, readings table (Reading / Target / Entered), the input pages, notes, then (suite sessions only) formula and work pictures at 60 percent width and step images at 50 percent; a missing step picture prints "Picture missing" in the failure colour. |
 | `PageTablesDrawing` (internal static class) | - | - | Draws input pages; constants LabelWidthPt 80, NumberLabelWidthPt 30, CharWidthPt 4.6, CellPaddingPt 10. |
 | `PageTablesDrawing.Compose` | container, `page` (ReportPageTable), context, `widthPt` | void | Page name, each grid via `ComposeGrid`, then page cells as a two-column striped table. |
@@ -2167,7 +2168,7 @@ Static compute set-up of the app: the user's per-computer choice (Auto or CPU on
 | `ComputeSetup.Folder` / `SentinelPath` (private) | - | string | Data folder (test override or `GlobalConfig.appFolder`) and the sentinel file path. |
 | `ComputeSetup.CloseLocked` (private) | - | void | Under the lock and not during a probe: detaches and disposes the factory, resets state to NotChecked unless Unavailable/TurnedOff (those keep their reason). |
 | `ComputeSetup.WaitForGpu` (private) | - | GpuDeviceFactory? | Starts/awaits the probe (blocking `Wait`), turns the factory off if its device is lost, returns the factory only when available. |
-| `ComputeSetup.RunProbe` (private) | - | void | Runs `DeviceProbe.Run`; IO failures become a Failed result; logs; under the lock clears `_probing`, disposes the device if CPU only was chosen meanwhile, else creates the `GpuDeviceFactory` (Ready) or sets Unavailable; raises Changed. |
+| `ComputeSetup.RunProbe` (private) | - | void | Runs `DeviceProbe.Run`; any failure (not a cancel) becomes a Failed result; logs; under the lock clears `_probing`, disposes the device if CPU only was chosen meanwhile, else creates the `GpuDeviceFactory` (Ready) or sets Unavailable; raises Changed. |
 | `ComputeSetup.OnTurnedOff` (private) | `reason` (string) | void | Sets TurnedOff with explanation, logs, raises a user warning notice and Changed. |
 | `ComputeSetup.Load` (private) | - | ComputeSettings | Reads the file; unreadable or non-CpuOnly values give Auto. |
 | `SessionGpu` (private class, `IGpuDeviceFactory`) | - | - | Adapter handed to the library. |
@@ -2202,7 +2203,7 @@ Content-addressed stage cache on disk under `SimulationCache/.stages/` (implemen
 | `DiskStageCache.PathOf` (private) | key, extension | string | Folder + key + extension. |
 | `DiskStageCache.CheckKey` (private) | key | void | Throws `ArgumentException` unless non-empty lower-case hex. |
 | `DiskStageCache.TryRead` (private) | file, read func, out value | bool | Opens shared read; damaged-file exceptions (Osim/InvalidData/Json/Argument/EndOfStream) delete the file and return false; IO/access errors return false. |
-| `DiskStageCache.Write` (private) | file, write action | void | Creates the folder, writes `file.<guid>.tmp`, renames over `file`; IO/access/Osim exceptions logged and the temp deleted. |
+| `DiskStageCache.Write` (private) | file, write action | void | Creates the folder, writes `file.<guid>.tmp`, renames over `file`; any exception but a cancel is logged and the temp deleted. |
 | `DiskStageCache.TryDelete` (private) | file | bool | Deletes, logging IO failures. |
 | `DiskStageCache.MemoryKeys` | - | IReadOnlyCollection<string> | Keys held in memory only (tests). |
 | `DiskStageCacheHold` (class) | `cache` (internal ctor) | - | `IStageCache` + `IDisposable` job view. |
@@ -2324,10 +2325,11 @@ The set-up estimate (time, raw-data size, where it runs). A one-off CPU micro-be
 | `SimulationEstimates.DurationText` | `seconds` | string | "under 5 s", "about N s", "about N min", "about x h" (current culture). |
 | `SimulationEstimates.SizeText` | `bytes` | string | "x MB" (at least 0.1) or "x.y GB". |
 | `SimulationEstimates.BenchmarkRequest` | - | CtAcquisitionRequest (internal) | Water cylinder on generic-ct-64@1, 120 kV, 100 mAs, Preview recipe with 90 views and 128 matrix. |
-| `SimulationEstimates.LoadOrMeasure` (private) | - | double | Reads the file or measures, publishes `_secondsPerWork`, saves when not read from file. |
+| `SimulationEstimates.LoadOrMeasure` (private) | - | double | Runs the overload below on the app folder's file and publishes `_secondsPerWork`. |
+| `SimulationEstimates.LoadOrMeasure` (internal) | `path`, `measure` (Func<double?>) | double | The stored rate, else `measure()`; a real measurement is saved, a failed one (null) gives the fallback rate for this run only and is not saved. |
 | `SimulationEstimates.Load` (private) | `path` | double? | Value only if > 0 and version and processor count match; IO/JSON errors logged. |
 | `SimulationEstimates.Save` (private) | path, rate | void | Writes `BenchmarkFile`; IO errors logged. |
-| `SimulationEstimates.Measure` (private) | - | double | One warm-up and one timed CPU pipeline run; rate = seconds / `Work`; four exception types give the fallback rate. |
+| `SimulationEstimates.Measure` (private) | - | double? | One warm-up and one timed CPU pipeline run; rate = seconds / `Work`; four exception types give null (a failed benchmark). |
 | `BenchmarkFile` (private record) | Version, Processors, SecondsPerWork, MeasuredUtc | - | File content. |
 
 ### SimulationJobRecords.cs
@@ -2362,10 +2364,10 @@ Partial of `SimulationJobs`: one acquisition job. It runs the pipeline, computes
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SimulationJobs.RawDataFileName`, `DoseStage`, `RawDataStage`, `ImagesStage` | - | const strings | File and stage names; progress split constants PipelineShare 0.88, DoseProgressEnd 0.9, RawDataProgressEnd 0.92. |
-| `SimulationJobs.EstimatedBytes` | `request` | long (internal) | 5 sinogram copies (views x slices x channels x 4) plus the volume (matrix^2 x slices x 6 bytes), for the free-space check. |
+| `SimulationJobs.EstimatedBytes` | `request` | long (internal) | 5 sinogram copies (`SimulationEstimates.RawBytes`: views x slices x sub-slices x channels x 4) plus the volume (matrix^2 x slices x 6 bytes), for the free-space check. |
 | `SimulationJobs.WritePreviews` (private) | job, result | void | Writes Primary/Scatter/Noise stage previews; IO/access/argument errors logged. |
 | `SimulationJobs.RunAcquisitionAsync` (private) | job, token | Task<Outcome> | Free-space check, pipeline run, dose, raw data, DICOM write with progress, reconstruction row data, last cancel check, `SimulationManager.CompleteAcquisition`, `Publish`, then the stage previews (only after the files are in place). Cancel -> discard staging + `EndStoringNothing` + Cancel outcome; other exceptions -> log, discard staging, try to mark the study Failed (an Acquire Again: `EndStoringNothing`), Fail outcome. |
-| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on IO/access/storage errors discards staging, deletes the reconstruction folder, tries `UndoCompletion` (an Acquire Again: `UndoAcquireAgain` with the new row), returns a Fail outcome; null when fine. |
+| `SimulationJobs.Publish` (private) | job, reconstructionId, reconstructionUid | Outcome? | `store.PublishStaged`; on any error but a cancel discards staging, deletes the reconstruction folder, tries `UndoCompletion` (an Acquire Again: `UndoAcquireAgain` with the new row), returns a Fail outcome; null when fine. |
 | `SimulationJobs.EndStoringNothing` (private) | job | void | Via `TryWrite`: an Acquire Again's study back to Complete as it was (`SimulationManager.UndoAcquireAgain` with the job's `Before`), any other acquisition's to Draft (`SimulationManager.ReturnToDraft`). |
 | `SimulationJobs.TryWrite` (private) | job, what, write | void | Runs a DB write; invalid-operation/unauthorised/Sqlite errors logged. |
 | `SimulationJobs.DefaultReconstruction` (private) | request, volume, iterative fingerprint | SimulationReconstruction | New default reconstruction row: new Uid, name from the iterative series description or "method kernel", `IsDefault`, parameters JSON (method, kernel, matrix, FOV, plus profile/strength when iterative). |

@@ -71,9 +71,8 @@ public sealed class PageMap
                 pages[id] = found;
                 order.Add(id);
                 if (breakSeen) breakBefore.Add(id);
+                breakSeen = false;
             }
-
-            breakSeen = false;
         }
 
         return new PageMap(texts.Count, pages, order, breakBefore);

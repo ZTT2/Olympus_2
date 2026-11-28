@@ -217,12 +217,21 @@ public static class SimulationEstimates
 
     private static double LoadOrMeasure()
     {
-        var path = Path.Combine(GlobalConfig.appFolder, FileName);
-        var stored = Load(path);
-        var result = stored ?? Measure();
+        var result = LoadOrMeasure(Path.Combine(GlobalConfig.appFolder, FileName), Measure);
         lock (Gate) _secondsPerWork = result;
-        if (stored is null) Save(path, result);
         return result;
+    }
+
+    /// <summary>
+    /// The rate saved in <paramref name="path"/>, or what <paramref name="measure"/> gives, which is saved. A failed measurement (null) uses
+    /// <see cref="FallbackSecondsPerWork"/> for this run only and is not saved, so the next start measures again.
+    /// </summary>
+    internal static double LoadOrMeasure(string path, Func<double?> measure)
+    {
+        var stored = Load(path);
+        var measured = stored is null ? measure() : null;
+        if (measured is { } real) Save(path, real);
+        return stored ?? measured ?? FallbackSecondsPerWork;
     }
 
     private static double? Load(string path)
@@ -254,8 +263,8 @@ public static class SimulationEstimates
         }
     }
 
-    /// <summary>Times one small CPU pipeline run (after a warm-up) and divides by its work.</summary>
-    private static double Measure()
+    /// <summary>Times one small CPU pipeline run (after a warm-up) and divides by its work; null when the run failed.</summary>
+    private static double? Measure()
     {
         try
         {
@@ -271,7 +280,7 @@ public static class SimulationEstimates
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or InvalidDataException or IOException)
         {
             LogService.Warn("The simulation benchmark failed; estimates use a default rate", e);
-            return FallbackSecondsPerWork;
+            return null;
         }
     }
 

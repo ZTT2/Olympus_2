@@ -41,11 +41,22 @@ internal static class ReportStyle
     /// <summary>The height a picture of this shape is capped at on the page: the page's content height less 60 points.</summary>
     public static double PageCapHeight(ReportContext context) => Math.Max(ContentSize(context.Layout.Page).Height - 60, 60);
 
-    private static (double Width, double Height) ContentSize(PageSettings page)
+    /// <summary>The paper of a template's page settings: A4 or Letter, turned for landscape.</summary>
+    public static PageSize PaperSize(PageSettings page)
     {
         var size = string.Equals(page.Size, "A4", StringComparison.OrdinalIgnoreCase) ? PageSizes.A4 : PageSizes.Letter;
-        if (string.Equals(page.Orientation, "landscape", StringComparison.OrdinalIgnoreCase)) size = size.Landscape();
-        var margin = double.IsNaN(page.Margins) ? 36 : Math.Clamp(page.Margins, 0, 200);
+        return string.Equals(page.Orientation, "landscape", StringComparison.OrdinalIgnoreCase) ? size.Landscape() : size;
+    }
+
+    /// <summary>The margin the designer allows (<see cref="PropertyRules.MinMargins"/> to <see cref="PropertyRules.MaxMargins"/>); 36 points when the setting is not a number.</summary>
+    public static double ClampedMargin(PageSettings page) =>
+        double.IsNaN(page.Margins) ? 36 : Math.Clamp(page.Margins, PropertyRules.MinMargins, PropertyRules.MaxMargins);
+
+    /// <summary>The width and height of the page body in points: the paper less the clamped margins (at least 50 points each).</summary>
+    public static (double Width, double Height) ContentSize(PageSettings page)
+    {
+        var size = PaperSize(page);
+        var margin = ClampedMargin(page);
         return (Math.Max(size.Width - 2 * margin, 50), Math.Max(size.Height - 2 * margin, 50));
     }
 
