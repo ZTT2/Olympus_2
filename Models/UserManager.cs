@@ -23,27 +23,11 @@ public static class UserManager
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
         "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn";
 
-    public static List<User> GetUsers()
-    {
-        using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE";
-        using var reader = command.ExecuteReader();
-        var users = new List<User>();
-        while (reader.Read()) users.Add(Read(reader));
-        return users;
-    }
+    public static List<User> GetUsers() =>
+        Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
 
-    public static User? GetUser(int? id)
-    {
-        if (id is null) return null;
-        using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT {Columns} FROM Users WHERE ID = $id";
-        command.Parameters.AddWithValue("$id", id);
-        using var reader = command.ExecuteReader();
-        return reader.Read() ? Read(reader) : null;
-    }
+    public static User? GetUser(int? id) =>
+        id is null ? null : Olympus_2.Data.Db.QueryFirst($"SELECT {Columns} FROM Users WHERE ID = $id", Read, ("$id", id));
 
     /// <summary>
     /// Checks a username and password and returns the account, or null. Usernames are matched exactly, as before.
@@ -59,27 +43,20 @@ public static class UserManager
         using var connection = Olympus_2.Data.Db.Open();
         int? id = null;
         string? stored = null;
-        var found = false;
-        using (var command = connection.CreateCommand())
+        var accounts = Olympus_2.Data.Db.Query(connection, "SELECT ID, Password FROM Users WHERE Username = $username",
+            r => (Id: r.GetInt32(0), Password: r.Str(1)), ("$username", username));
+        foreach (var account in accounts)
         {
-            command.CommandText = "SELECT ID, Password FROM Users WHERE Username = $username";
-            command.Parameters.AddWithValue("$username", username);
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+            if (PasswordHasher.Verify(password, account.Password))
             {
-                found = true;
-                var candidate = reader.IsDBNull(1) ? null : reader.GetString(1);
-                if (PasswordHasher.Verify(password, candidate))
-                {
-                    id = reader.GetInt32(0);
-                    stored = candidate;
-                    break;
-                }
+                id = account.Id;
+                stored = account.Password;
+                break;
             }
         }
 
         // Take as long for an unknown username as for a wrong password, so timing doesn't reveal which accounts exist.
-        if (!found) PasswordHasher.Verify(password, UnknownUserHash.Value);
+        if (accounts.Count == 0) PasswordHasher.Verify(password, UnknownUserHash.Value);
         if (id is null) return null;
 
         // Hashes made with an older, lower work factor are brought up to date while the password is at hand.
@@ -94,15 +71,8 @@ public static class UserManager
     public static User? RecordSignIn(int? userId)
     {
         if (userId is null) return null;
-        using (var connection = Olympus_2.Data.Db.Open())
-        using (var update = connection.CreateCommand())
-        {
-            update.CommandText = "UPDATE Users SET LastLoggedIn = $now WHERE ID = $id";
-            update.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-            update.Parameters.AddWithValue("$id", userId);
-            update.ExecuteNonQuery();
-        }
-
+        Olympus_2.Data.Db.Execute("UPDATE Users SET LastLoggedIn = $now WHERE ID = $id",
+            ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", userId));
         return GetUser(userId);
     }
 
@@ -113,17 +83,8 @@ public static class UserManager
     public static int UpgradeStoredPasswords()
     {
         using var connection = Olympus_2.Data.Db.Open();
-        var plain = new List<(int Id, string Password)>();
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT ID, Password FROM Users";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                var stored = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
-                if (!PasswordHasher.IsHash(stored)) plain.Add((reader.GetInt32(0), stored));
-            }
-        }
+        var plain = Olympus_2.Data.Db.Query(connection, "SELECT ID, Password FROM Users", r => (Id: r.GetInt32(0), Password: r.Str(1) ?? string.Empty))
+            .Where(row => !PasswordHasher.IsHash(row.Password)).ToList();
 
         if (plain.Count == 0) return 0;
         using var transaction = connection.BeginTransaction();
@@ -221,18 +182,12 @@ public static class UserManager
     /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>
     private static int InsertUser(SqliteTransaction transaction, User user, string password)
     {
-        using var command = transaction.Connection!.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                 OfficeNumber, Email, Phone)
-                              VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone);
-                              SELECT last_insert_rowid();
-                              """;
-        Bind(command, user);
-        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(password));
-        command.Parameters.AddWithValue("$reset", user.PasswordResetRequired ? 1 : 0);
-        var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        var id = (int)Olympus_2.Data.Db.Insert(transaction, """
+                                                            INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
+                                                                               OfficeNumber, Email, Phone)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone)
+                                                            """,
+            [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
         Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", id.ToString(CultureInfo.InvariantCulture),
             Olympus_2.Models.Audit.AuditTrail.Created, null, null, $"{user.Username!.Trim()}, {user.AccessLevelName}");
@@ -242,16 +197,11 @@ public static class UserManager
     /// <summary>Updates the profile and access level and records the changes against <paramref name="before"/>; returns the rows updated.</summary>
     private static int UpdateProfile(SqliteTransaction transaction, User user, User? before)
     {
-        using var command = transaction.Connection!.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
-                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone
-                              WHERE ID = $id
-                              """;
-        Bind(command, user);
-        command.Parameters.AddWithValue("$id", user.UserId);
-        var updated = command.ExecuteNonQuery();
+        var updated = Olympus_2.Data.Db.Execute(transaction, """
+                                                             UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
+                                                                 Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone
+                                                             WHERE ID = $id
+                                                             """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
             Olympus_2.Models.Audit.AuditTrail.RecordChanges(transaction, "User", user.UserId!.Value.ToString(CultureInfo.InvariantCulture),
                 new (string, string?, string?)[]
@@ -292,15 +242,8 @@ public static class UserManager
         using var transaction = connection.BeginTransaction();
         var username = Olympus_2.Data.Db.Query(transaction, "SELECT Username FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId))
             .FirstOrDefault() ?? throw new InvalidOperationException("The account no longer exists.");
-        using (var command = connection.CreateCommand())
-        {
-            command.Transaction = transaction;
-            command.CommandText = "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id";
-            command.Parameters.AddWithValue("$password", PasswordHasher.Hash(newPassword));
-            command.Parameters.AddWithValue("$reset", requireChange ? 1 : 0);
-            command.Parameters.AddWithValue("$id", userId);
-            command.ExecuteNonQuery();
-        }
+        Olympus_2.Data.Db.Execute(transaction, "UPDATE Users SET Password = $password, PasswordResetFlag = $reset WHERE ID = $id",
+            ("$password", PasswordHasher.Hash(newPassword)), ("$reset", requireChange ? 1 : 0), ("$id", userId));
 
         var what = ownChange
             ? $"Changed for {username} with the current password"
@@ -318,11 +261,8 @@ public static class UserManager
         if (GlobalConfig.currentUser is { IsAdministrator: false } signedIn && signedIn.UserId != userId)
             throw new UnauthorizedAccessException("You can only change your own password.");
         using (var connection = Olympus_2.Data.Db.Open())
-        using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Password FROM Users WHERE ID = $id";
-            command.Parameters.AddWithValue("$id", userId);
-            if (!PasswordHasher.Verify(currentPassword, command.ExecuteScalar() as string))
+            if (!PasswordHasher.Verify(currentPassword, Olympus_2.Data.Db.Scalar<string>(connection, "SELECT Password FROM Users WHERE ID = $id", ("$id", userId))))
                 throw new InvalidOperationException("The current password is incorrect.");
         }
 
@@ -396,10 +336,7 @@ public static class UserManager
     public static int CountAdministrators()
     {
         using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin";
-        command.Parameters.AddWithValue("$admin", AccessLevels.Administrator);
-        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        return (int)Olympus_2.Data.Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin", ("$admin", AccessLevels.Administrator));
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
@@ -407,11 +344,10 @@ public static class UserManager
 
     private static void StorePassword(SqliteConnection connection, int id, string password, SqliteTransaction? transaction)
     {
-        using var command = connection.CreateCommand();
+        // Db.Command does not name a transaction: this one runs with or without the caller's.
+        using var command = Olympus_2.Data.Db.Command(connection, "UPDATE Users SET Password = $password WHERE ID = $id",
+            ("$password", PasswordHasher.Hash(password)), ("$id", id));
         command.Transaction = transaction;
-        command.CommandText = "UPDATE Users SET Password = $password WHERE ID = $id";
-        command.Parameters.AddWithValue("$password", PasswordHasher.Hash(password));
-        command.Parameters.AddWithValue("$id", id);
         command.ExecuteNonQuery();
     }
 
@@ -443,67 +379,54 @@ public static class UserManager
 
     private static void EnsureUniqueUsername(SqliteConnection connection, SqliteTransaction? transaction, string username, int? exceptId)
     {
-        using var command = connection.CreateCommand();
+        using var command = Olympus_2.Data.Db.Command(connection,
+            "SELECT COUNT(*) FROM Users WHERE Username = $username COLLATE NOCASE AND ($id IS NULL OR ID <> $id)",
+            ("$username", username.Trim()), ("$id", exceptId));
         command.Transaction = transaction;
-        command.CommandText = "SELECT COUNT(*) FROM Users WHERE Username = $username COLLATE NOCASE AND ($id IS NULL OR ID <> $id)";
-        command.Parameters.AddWithValue("$username", username.Trim());
-        command.Parameters.AddWithValue("$id", (object?)exceptId ?? DBNull.Value);
         if (Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
             throw new InvalidOperationException($"The username \"{username.Trim()}\" is already taken.");
     }
 
     private static bool IsLastAdministrator(SqliteConnection connection, int? userId, SqliteTransaction? transaction = null)
     {
-        using var command = connection.CreateCommand();
+        using var command = Olympus_2.Data.Db.Command(connection, """
+                                                                  SELECT (SELECT AccessLevel FROM Users WHERE ID = $id) = $admin
+                                                                     AND (SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin) <= 1
+                                                                  """, ("$id", userId), ("$admin", AccessLevels.Administrator));
         command.Transaction = transaction;
-        command.CommandText = """
-                              SELECT (SELECT AccessLevel FROM Users WHERE ID = $id) = $admin
-                                 AND (SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin) <= 1
-                              """;
-        command.Parameters.AddWithValue("$id", userId);
-        command.Parameters.AddWithValue("$admin", AccessLevels.Administrator);
         return Convert.ToInt64(command.ExecuteScalar() ?? 0L, CultureInfo.InvariantCulture) == 1;
     }
 
-    private static void Bind(SqliteCommand command, User user)
-    {
-        command.Parameters.AddWithValue("$username", user.Username!.Trim());
-        command.Parameters.AddWithValue("$level", user.AccessLevel ?? AccessLevels.Default);
-        command.Parameters.AddWithValue("$first", Db(user.FirstName));
-        command.Parameters.AddWithValue("$last", Db(user.LastName));
-        command.Parameters.AddWithValue("$title", Db(user.Title));
-        command.Parameters.AddWithValue("$role", Db(user.Role));
-        command.Parameters.AddWithValue("$office", Db(user.OfficeNumber));
-        command.Parameters.AddWithValue("$email", Db(user.EMail));
-        command.Parameters.AddWithValue("$phone", Db(user.PhoneNumber));
-    }
+    /// <summary>The profile columns the insert and the update share; text through the private <c>Db(string?)</c> (blank is NULL, the rest trimmed).</summary>
+    private static (string Name, object? Value)[] ProfileParameters(User user) =>
+    [
+        ("$username", user.Username!.Trim()), ("$level", user.AccessLevel ?? AccessLevels.Default),
+        ("$first", Db(user.FirstName)), ("$last", Db(user.LastName)), ("$title", Db(user.Title)), ("$role", Db(user.Role)),
+        ("$office", Db(user.OfficeNumber)), ("$email", Db(user.EMail)), ("$phone", Db(user.PhoneNumber))
+    ];
 
     private static User Read(SqliteDataReader r) => new()
     {
         UserId = r.GetInt32(0),
-        Username = Str(r, 1),
-        FirstName = Str(r, 2),
-        LastName = Str(r, 3),
-        Title = Str(r, 4),
-        Role = Str(r, 5),
+        Username = r.Str(1),
+        FirstName = r.Str(2),
+        LastName = r.Str(3),
+        Title = r.Str(4),
+        Role = r.Str(5),
         AccessLevel = r.IsDBNull(6) ? null : r.GetInt32(6),
         PasswordResetRequired = !r.IsDBNull(7) && r.GetInt32(7) != 0,
-        AvatarPath = Str(r, 8),
-        AddressLine1 = Str(r, 9),
-        AddressLine2 = Str(r, 10),
-        City = Str(r, 11),
-        State = Str(r, 12),
-        ZIP = Str(r, 13),
-        OfficeNumber = Str(r, 14),
-        EMail = Str(r, 15),
-        PhoneNumber = Str(r, 16),
-        LastLogin = Str(r, 17) is { } d && DateTime.TryParse(d, CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind, out var parsed)
-            ? parsed
-            : null
+        AvatarPath = r.Str(8),
+        AddressLine1 = r.Str(9),
+        AddressLine2 = r.Str(10),
+        City = r.Str(11),
+        State = r.Str(12),
+        ZIP = r.Str(13),
+        OfficeNumber = r.Str(14),
+        EMail = r.Str(15),
+        PhoneNumber = r.Str(16),
+        LastLogin = r.Date(17)
     };
 
-    private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture);
     private static object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
     private static string? Trimmed(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
