@@ -29,6 +29,8 @@ public static class WindowPresetManager
     public const string EmptyNameMessage = "Enter a name.";
     public const string LongNameMessage = "The name can be at most 40 characters.";
     public const string DuplicateMessage = "A preset with this name already exists.";
+    public const string InvalidWindowMessage = "The window centre and width must be numbers.";
+    public const string NotSavedMessage = "The preset could not be saved.";
 
     private static readonly object Gate = new();
     private static Dictionary<string, List<WindowPreset>> _cache = new(StringComparer.Ordinal);
@@ -83,6 +85,7 @@ public static class WindowPresetManager
         if (trimmed.Length > MaxNameLength) return LongNameMessage;
         var key = Key(modality);
         if (All(key).Any(p => string.Equals(p.Name, trimmed, StringComparison.OrdinalIgnoreCase))) return DuplicateMessage;
+        if (!double.IsFinite(value.Centre) || !double.IsFinite(value.Width)) return InvalidWindowMessage;   // stored as NULL, which the table refuses
         try
         {
             using var c = Db.Open();
@@ -95,10 +98,10 @@ public static class WindowPresetManager
                 ("$now", DateTime.UtcNow));
             transaction.Commit();
         }
-        catch (SqliteException e) when (e.SqliteErrorCode == 19)   // SQLITE_CONSTRAINT: saved meanwhile elsewhere
+        catch (SqliteException e) when (e.SqliteErrorCode == 19)   // SQLITE_CONSTRAINT: saved meanwhile elsewhere, or another constraint
         {
             Reload();
-            return DuplicateMessage;
+            return All(key).Any(p => string.Equals(p.Name, trimmed, StringComparison.OrdinalIgnoreCase)) ? DuplicateMessage : NotSavedMessage;
         }
         Reload();
         Changed?.Invoke(null, EventArgs.Empty);

@@ -225,7 +225,7 @@ public static class DoseWorksheet
         }
         catch (ArgumentOutOfRangeException e)
         {
-            var field = fields.FirstOrDefault(f => e.ParamName is { } p && p.Contains(f.Key, StringComparison.OrdinalIgnoreCase));
+            var field = fields.FirstOrDefault(f => e.ParamName is { } p && (ParamKeys.TryGetValue(p, out var key) ? key == f.Key : p.Contains(f.Key, StringComparison.OrdinalIgnoreCase)));
             return new DoseCalculation(new Dictionary<string, double?>(), steps, field is null ? FirstLine(e.Message) : $"{field.Label}: {FirstLine(e.Message)}");
         }
 
@@ -238,6 +238,13 @@ public static class DoseWorksheet
     public static string FetalContext(double fetalDoseMgy) => fetalDoseMgy < 50
         ? "For context: below 50 mGy, no increase in malformations or growth effects has been seen (ACR–SPR practice parameter; ICRP Publication 84)."
         : "For context: at or above 50 mGy, effects depend on gestational age and dose; the physicist should provide a risk assessment (ICRP Publication 84).";
+
+    /// <summary>The calculator parameters whose names do not contain the worksheet key of their field, so an error can name the field.</summary>
+    private static readonly Dictionary<string, string> ParamKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["referenceDistanceCm"] = "refDistance", ["focusToSkinCm"] = "fsd", ["backscatterFactor"] = "bsf", ["referenceAirKermaMgy"] = "kar",
+        ["focusToReferencePointCm"] = "firp", ["entranceDoseMgy"] = "esd",
+    };
 
     private static string FirstLine(string message) => message.Split('\n')[0].Split(" (Parameter")[0];
 

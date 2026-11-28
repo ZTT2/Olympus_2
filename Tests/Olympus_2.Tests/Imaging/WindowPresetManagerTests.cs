@@ -224,4 +224,13 @@ public sealed class WindowPresetManagerTests : IDisposable
         Assert.Equal("W 400 · L 40", new WindowPreset("Soft tissue", new WindowLevel(40, 400)).ValueText);
         Assert.Equal("W 150.5 · L -60.25", new WindowPreset("x", new WindowLevel(-60.25, 150.5)).ValueText);
     }
+
+    [Fact]
+    public void A_window_that_is_not_a_number_is_refused_as_that_and_not_as_a_duplicate()
+    {
+        var message = WindowPresetManager.Save("CT", "Odd", new WindowLevel(double.NaN, 100));
+
+        Assert.Equal(WindowPresetManager.InvalidWindowMessage, message);
+        Assert.Empty(WindowPresetManager.Custom("CT"));
+    }
 }

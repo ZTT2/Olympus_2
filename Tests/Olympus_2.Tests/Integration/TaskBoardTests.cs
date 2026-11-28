@@ -515,4 +515,25 @@ public class TaskBoardTests
         Assert.Equal(CalendarTaskRepository.ApproveRefusal,
             Assert.Throws<UnauthorizedAccessException>(() => CalendarTaskRepository.Approve(id, null!)).Message);
     }
+
+    [Fact]
+    public void A_board_save_that_fails_leaves_the_callers_board_and_columns_as_they_were()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("b-admin", AccessLevels.Administrator);
+        var foreign = TaskBoardManager.GetDefaultBoard()!.Columns[0];   // a column of another board
+        var project = new TaskBoard { Name = "Failing project", Columns = BoardRules.StarterColumns() };
+        project.Columns.Add(new TaskBoardColumn { Id = foreign.Id, Name = "Foreign", Type = BoardColumnType.Review });
+
+        Assert.Throws<InvalidOperationException>(() => TaskBoardManager.SaveBoard(project, admin));
+
+        Assert.Equal(0, project.Id);
+        Assert.All(project.Columns.Take(3), c => { Assert.Equal(0, c.Id); Assert.Equal(0, c.BoardId); });
+        Assert.Single(TaskBoardManager.GetBoards(includeClosed: true));
+
+        project.Columns.RemoveAt(3);
+        var id = TaskBoardManager.SaveBoard(project, admin);   // the dialog's second attempt adds the board, not "no longer exists"
+        Assert.Equal(id, project.Id);
+        Assert.Equal(2, TaskBoardManager.GetBoards().Count);
+    }
 }

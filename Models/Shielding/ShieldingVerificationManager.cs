@@ -275,9 +275,6 @@ public static partial class ShieldingVerificationManager
         return result;
     }
 
-    /// <summary>The newest verification of a design, or null.</summary>
-    public static ShieldingVerification? LatestForDesign(int designId) => GetForDesign(designId).FirstOrDefault();
-
     /// <summary>One verification with its barriers and points, or null.</summary>
     public static ShieldingVerification? Get(int id)
     {
@@ -462,7 +459,7 @@ public static partial class ShieldingVerificationManager
         {
             item.VerificationId = id;
             item.ItemName ??= InspectionItems.Find(item.ItemCode)?.Name;
-            item.SortOrder = InspectionItems.All.Select(i => i.Code).ToList().IndexOf(item.ItemCode) is var index and >= 0 ? index : 99;
+            item.SortOrder = InspectionItems.IndexOf(item.ItemCode);   // Validate has refused any code not in the list
             item.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingInspectionItems (VerificationID, BarrierKey, ItemCode, ItemName, Result, Notes, SortOrder)
                                     VALUES ($v, $key, $code, $name, $result, $notes, $order)

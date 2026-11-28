@@ -312,4 +312,22 @@ public class ImageSeriesManagerTests
         Assert.True(s.FilesMissing);
         Assert.True(ImageSeriesManager.ForUnit(unit.id!.Value).Single().FilesMissing);
     }
+
+
+    [Fact]
+    public void An_artifact_series_cannot_be_registered_as_a_baseline_and_closes_nothing()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var unitId = unit.id!.Value;
+        var baseline = Register(unitId);
+        ImageSeriesManager.SetBaseline(baseline, DateTime.UtcNow);
+        var (artifact, files) = NewSeries(unitId, kind: SeriesKinds.Artifact);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => ImageSeriesManager.Register(artifact with { IsBaseline = true }, files, Array.Empty<string>()));
+
+        Assert.Equal(ImageSeriesManager.OnlyTestSeriesBaseline, refused.Message);
+        Assert.True(ImageSeriesManager.Get(baseline)!.IsBaseline);
+        Assert.Equal(1, Count(db, "ImageSeries"));
+    }
 }

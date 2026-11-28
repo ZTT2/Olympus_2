@@ -300,7 +300,8 @@ public static class QualityControl
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, "UPDATE QcChecks SET Active = 0 WHERE ID = $id", ("$id", checkId));
+        // A missing or already retired check changes nothing, so nothing is audited either.
+        if (Db.Execute(transaction, "UPDATE QcChecks SET Active = 0 WHERE ID = $id AND Active = 1", ("$id", checkId)) == 0) return;
         AuditTrail.Record(transaction, "QcCheck", checkId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
             "Active", "Yes", "No");
         transaction.Commit();
@@ -329,6 +330,8 @@ public static class QualityControl
         using var connection = Db.Open();
         var check = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", checkId)).FirstOrDefault()
                     ?? throw new InvalidOperationException("That check no longer exists.");
+        if (!check.Active) throw new InvalidOperationException("That check has been retired, so a value can't be recorded for it.");
+        if (performed.Date > DateTime.Today) throw new ArgumentException("A check can't be recorded for a future date.", nameof(performed));
         var status = Evaluate(check, value);
         var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
         using var transaction = connection.BeginTransaction();

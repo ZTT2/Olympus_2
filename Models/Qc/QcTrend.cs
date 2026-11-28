@@ -74,7 +74,8 @@ public static class QcTrend
         if (high is { } h) { lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
         if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
         var pad = (hi - lo) * Padding;
-        var decimals = hi - lo < 3 ? 1 : 0;
+        // Three ticks half a range apart: enough decimals that they never read the same (0.40, 0.43, 0.45, not 0.4, 0.4, 0.5).
+        var decimals = hi - lo < 3 ? Math.Clamp((int)Math.Ceiling(-Math.Log10((hi - lo) / 2)), 1, 8) : 0;
         return new QcTrendScale(lo - pad, hi + pad, new[] { lo, (lo + hi) / 2, hi }, decimals);
     }
 
