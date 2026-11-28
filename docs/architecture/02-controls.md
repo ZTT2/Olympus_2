@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Controls](#controls) (57 files)
+- [Controls](#controls) (58 files)
 
 ## Controls
 
@@ -33,7 +33,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DicomImageCanvas.Menu.cs](#dicomimagecanvasmenucs) | 72 |
 | [DicomImageCanvas.Tools.cs](#dicomimagecanvastoolscs) | 163 |
 | [DispatcherDraftTimer.cs](#dispatcherdrafttimercs) | 31 |
-| [DragThreshold.cs](#dragthresholdcs) | 20 |
+| [DragStart.cs](#dragstartcs) | 31 |
+| [DragThreshold.cs](#dragthresholdcs) | 21 |
 | [FloorplanCanvas.cs](#floorplancanvascs) | 568 |
 | [FloorplanCanvas.Input.cs](#floorplancanvasinputcs) | 599 |
 | [FloorplanItemRenderer.cs](#floorplanitemrenderercs) | 459 |
@@ -450,11 +451,21 @@ Partial class `DicomImageCanvas`: left-button measurement tools and annotation d
 | `DispatcherDraftTimer.Start` | `interval` (TimeSpan) | void | Stops, sets the interval and starts (restart semantics). |
 | `DispatcherDraftTimer.Stop` | - | void | Stops the timer. |
 
+### DragStart.cs
+
+`Controls/DragStart.cs` · 31 lines
+
+Static helper every view that starts a drag calls once its press has passed `DragThreshold`: the block canvas, the block palette, the board, the outline pane, the walkthrough steps panel and the viewer's series tab. Each view keeps its own press tracking. It has no catch: an exception from the drag reaches the crash handler (the callers are async void pointer handlers). Tested in `DragStartTests`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `DragStart.RunAsync` | `press` (PointerPressedEventArgs), `data` (IDataTransfer), `effects` (DragDropEffects), `onEnded` (Action?, default null) | Task | Awaits `DragDrop.DoDragDropAsync(press, data, effects)`; in a `finally` runs `onEnded` (the view's drag-ended cleanup: drop line hidden, ghost disposed), also when the drag threw. |
+
 ### DragThreshold.cs
 
-`Controls/DragThreshold.cs` · 20 lines
+`Controls/DragThreshold.cs` · 21 lines
 
-Static helper deciding when a press becomes a drag.
+Static helper deciding when a press becomes a drag (used by all six drag-starting views).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

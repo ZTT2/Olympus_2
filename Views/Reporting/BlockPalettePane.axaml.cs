@@ -53,7 +53,7 @@ public partial class BlockPalettePane : UserControl
         if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
         Clear();
         if (Vm is { CanEdit: false }) return;
-        await DragDrop.DoDragDropAsync(press, BlockDrag.Create(new BlockDragItem(entry.Id, null)), DragDropEffects.Copy);
+        await DragStart.RunAsync(press, BlockDrag.Create(new BlockDragItem(entry.Id, null)), DragDropEffects.Copy);
     }
 
     private void OnPointerEnded(object? sender, RoutedEventArgs e) => Clear();

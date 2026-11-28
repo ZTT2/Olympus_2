@@ -418,14 +418,7 @@ public partial class OutlinePane : UserControl
         var data = new DataTransfer();
         data.Add(_pressTest is { } test ? DataTransferItem.Create(TestFormat, test.Id) : DataTransferItem.Create(GroupFormat, _pressGroup!));
         ClearPress();
-        try
-        {
-            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
-        }
-        finally
-        {
-            DropLine.IsVisible = false;
-        }
+        await DragStart.RunAsync(press, data, DragDropEffects.Move, () => DropLine.IsVisible = false);
     }
 
     private void OnPointerEnded(object? sender, RoutedEventArgs e) => ClearPress();

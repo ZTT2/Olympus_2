@@ -222,14 +222,7 @@ public partial class WalkthroughStepsPanel : UserControl
         if (index < 0) return;
         var data = new DataTransfer();
         data.Add(DataTransferItem.Create(StepFormat, index.ToString(CultureInfo.InvariantCulture)));
-        try
-        {
-            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
-        }
-        finally
-        {
-            HideDropLine();
-        }
+        await DragStart.RunAsync(press, data, DragDropEffects.Move, HideDropLine);
     }
 
     private void OnPointerEnded(object? sender, RoutedEventArgs e) => ClearPress();
