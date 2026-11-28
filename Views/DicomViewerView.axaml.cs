@@ -193,21 +193,9 @@ public partial class DicomViewerView : UserControl
     /// </summary>
     private void OnAnyPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Vm is not { } vm || IsInsideHostedDialog(e.Source)) return;
+        if (Vm is not { } vm || PageViewHelpers.IsInsideHostedDialog(e.Source, this)) return;
         if ((e.Source as Visual)?.FindAncestorOfType<DicomImageCanvas>(includeSelf: true) is { Pane: { } pane } && vm.Panes.Contains(pane))
             vm.ActivePane = pane;
-    }
-
-    /// <summary>
-    /// True when <paramref name="source"/> is in a dialog shown inside this view (its dialog host, or one nested in a
-    /// dialog): the dialog's own keys and clicks are its business, not the viewer's. A dialog host around the whole
-    /// viewer does not count.
-    /// </summary>
-    private bool IsInsideHostedDialog(object? source)
-    {
-        for (var v = source as Visual; v is not null && !ReferenceEquals(v, this); v = v.GetVisualParent())
-            if (v is ShadUI.DialogHost) return true;
-        return false;
     }
 
     /// <summary>
@@ -215,7 +203,7 @@ public partial class DicomViewerView : UserControl
     /// label, a ribbon button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box).
     /// </summary>
     private bool LeavesKeyAlone(object? source) =>
-        IsInsideHostedDialog(source) || source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown;
+        PageViewHelpers.IsInsideHostedDialog(source, this) || source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown;
 
     /// <summary>
     /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Every

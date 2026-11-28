@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Views](#views-1) (138 files)
+- [Views](#views-1) (139 files)
 - [Views/Boards](#viewsboards) (4 files)
 - [Views/Designer](#viewsdesigner) (66 files)
 - [Views/Reporting](#viewsreporting) (10 files)
@@ -37,7 +37,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DesignReturnToDraftView.axaml](#designreturntodraftviewaxaml) | 46 |
 | [DesignReturnToDraftView.axaml.cs](#designreturntodraftviewaxamlcs) | 11 |
 | [DicomViewerView.axaml](#dicomviewerviewaxaml) | 74 |
-| [DicomViewerView.axaml.cs](#dicomviewerviewaxamlcs) | 249 |
+| [DicomViewerView.axaml.cs](#dicomviewerviewaxamlcs) | 237 |
 | [DicomViewerWindow.axaml](#dicomviewerwindowaxaml) | 21 |
 | [DicomViewerWindow.axaml.cs](#dicomviewerwindowaxamlcs) | 156 |
 | [DocumentViewerView.axaml](#documentviewerviewaxaml) | 144 |
@@ -73,6 +73,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PageCellTemplateSelector.cs](#pagecelltemplateselectorcs) | 32 |
 | [PageConflictView.axaml](#pageconflictviewaxaml) | 26 |
 | [PageConflictView.axaml.cs](#pageconflictviewaxamlcs) | 8 |
+| [PageViewHelpers.cs](#pageviewhelperscs) | 76 |
 | [PerformanceAveragesView.axaml](#performanceaveragesviewaxaml) | 126 |
 | [PerformanceAveragesView.axaml.cs](#performanceaveragesviewaxamlcs) | 11 |
 | [QcCheckEditorView.axaml](#qccheckeditorviewaxaml) | 52 |
@@ -82,7 +83,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [QualityControlGridView.axaml](#qualitycontrolgridviewaxaml) | 284 |
 | [QualityControlGridView.axaml.cs](#qualitycontrolgridviewaxamlcs) | 12 |
 | [QualityControlView.axaml](#qualitycontrolviewaxaml) | 155 |
-| [QualityControlView.axaml.cs](#qualitycontrolviewaxamlcs) | 103 |
+| [QualityControlView.axaml.cs](#qualitycontrolviewaxamlcs) | 95 |
 | [ReferenceComponentEditorView.axaml](#referencecomponenteditorviewaxaml) | 170 |
 | [ReferenceComponentEditorView.axaml.cs](#referencecomponenteditorviewaxamlcs) | 11 |
 | [ReferenceModelEditorView.axaml](#referencemodeleditorviewaxaml) | 194 |
@@ -90,7 +91,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReleaseNotesView.axaml](#releasenotesviewaxaml) | 44 |
 | [ReleaseNotesView.axaml.cs](#releasenotesviewaxamlcs) | 13 |
 | [ReportTemplatesView.axaml](#reporttemplatesviewaxaml) | 288 |
-| [ReportTemplatesView.axaml.cs](#reporttemplatesviewaxamlcs) | 121 |
+| [ReportTemplatesView.axaml.cs](#reporttemplatesviewaxamlcs) | 81 |
 | [ResourceEditorView.axaml](#resourceeditorviewaxaml) | 90 |
 | [ResourceEditorView.axaml.cs](#resourceeditorviewaxamlcs) | 11 |
 | [ResourceView.axaml](#resourceviewaxaml) | 401 |
@@ -134,7 +135,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestSessionEditorView.axaml](#testsessioneditorviewaxaml) | 616 |
 | [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 288 |
 | [TestSuitesView.axaml](#testsuitesviewaxaml) | 97 |
-| [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 159 |
+| [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 101 |
 | [UnitComparisonPanel.axaml](#unitcomparisonpanelaxaml) | 150 |
 | [UnitComparisonPanel.axaml.cs](#unitcomparisonpanelaxamlcs) | 11 |
 | [UnitComponentEditorView.axaml](#unitcomponenteditorviewaxaml) | 59 |
@@ -391,7 +392,7 @@ The DICOM Viewer page and the reusable viewer surface (x:DataType `DicomViewerVi
 
 ### DicomViewerView.axaml.cs
 
-`Views/DicomViewerView.axaml.cs` · 249 lines
+`Views/DicomViewerView.axaml.cs` · 237 lines
 
 Code-behind for the viewer surface. It wires the shared ribbon, creates the side panel in code, manages the side panel pop-out window (docked / popped out / expanded), sizes the status line against the ribbon tabs, makes a clicked pane the active pane, and implements the viewer keyboard shortcuts with a tunnelling KeyDown handler. Subscribes to the view model's `PropertyChanged`, `SidePanelWindowRequested` and `SidePanelWindowCloseRequested` for the lifetime of the DataContext.
 
@@ -413,8 +414,7 @@ Code-behind for the viewer surface. It wires the shared ribbon, creates the side
 | `OnViewModelPropertyChanged` | `sender`, `e` (PropertyChangedEventArgs) | void | On `SidePanelMode`/`IsSidePanelExpanded` updates width; on `ShowsSidePanel` (when not popped out) updates the host's visibility |
 | `UpdateSidePanelWidth` | - | void (private) | Sets `SidePanelHost.Width` to `SidePanelLayout.Docked` or `SidePanelLayout.ExpandedWidth(panes + side width)` when expanded; not animated |
 | `OnAnyPointerPressed` | `sender`, `e` (PointerPressedEventArgs) | void | Tunnelling: unless the source is in a hosted dialog, if it sits inside a `DicomImageCanvas` whose `Pane` is one of `vm.Panes`, sets `vm.ActivePane` to it |
-| `IsInsideHostedDialog` | `source` (object?) | bool | True when a `ShadUI.DialogHost` lies between the source and this view (the viewer's own dialog host, or one nested in its dialog, such as the black-out editor in Save series); a host around the whole viewer does not count |
-| `LeavesKeyAlone` | `source` | bool | `IsInsideHostedDialog`, or the source is a TextBox, Button, ListBoxItem, ComboBox, CheckBox, TabItem or NumericUpDown |
+| `LeavesKeyAlone` | `source` | bool | `PageViewHelpers.IsInsideHostedDialog` (bounded by this view), or the source is a TextBox, Button, ListBoxItem, ComboBox, CheckBox, TabItem or NumericUpDown |
 | `OnKeyDown` | `sender`, `e` (KeyEventArgs) | void | Tunnelling shortcut handler; every shortcut is a plain key (any of Ctrl, Alt, Shift, Win held: the key passes through), and keys `LeavesKeyAlone` names are ignored. Up/Down step 1 slice, PageUp/PageDown 10; Space toggles cine; T toggles image text; Escape sets the Pointer tool; Delete/Backspace deletes the selected annotation; digits 1-6 and numpad 1-6 apply window preset N; otherwise a tool key via `ViewerShortcuts.ToolFor`. Sets `e.Handled = true` for every handled key |
 
 ### DicomViewerWindow.axaml
@@ -940,6 +940,22 @@ Code-behind for PageConflictView; only `InitializeComponent`.
 | `PageConflictView` (class) | - | - | UserControl partial class |
 | `PageConflictView()` | - | - | Expression-bodied constructor calling `InitializeComponent()` |
 
+### PageViewHelpers.cs
+
+`Views/PageViewHelpers.cs` · 76 lines
+
+Static helpers the page views share: whether a ShadUI dialog is showing, whether an event came from inside one, running a command from a shortcut, and the file dialogs the pages give their view models. Used by `ReportTemplatesView`, `TestSuitesView`, `QualityControlView` and `DicomViewerView`. Only the Report Templates and Test Suites pages assign the list file pickers (finding A27-01); their pick methods are one-line calls to `SaveFileAsync` / `OpenFileAsync`. No persistence.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PageViewHelpers` (class) | - | - | Internal static class |
+| `IsDialogOpen` (extension) | `host` (ShadUI.DialogHost) | bool | Heuristic: ShadUI exposes no public flag, so it counts the visible Borders under the host that span the host's width (the host's own first one always does); more than one means a dialog is showing |
+| `IsInsideHostedDialog` | `source` (object?), `boundary` (Visual?, default null) | bool | True when a `ShadUI.DialogHost` lies between the source (itself included) and the boundary; a host at or beyond the boundary does not count (the viewer passes itself, so a host around the whole viewer is ignored); with no boundary every ancestor counts |
+| `IsDialogActive` (extension) | `host` (DialogHost), `source` | bool | `host.IsDialogOpen()`, or the source is inside any dialog host: the dialog owns the keyboard |
+| `TryRun` (extension) | `command` (IRelayCommand) | bool - whether it ran | Executes the command only if `CanExecute(null)` |
+| `SaveFileAsync` | `owner` (Visual), `title`, `suggestedName`, `extension`, `type` (FilePickerFileType) | `Task<string?>` | Save picker over the owner's window; the local path, or null when cancelled or the owner has no window |
+| `OpenFileAsync` | `owner`, `title`, `type` | `Task<string?>` | Single-file open picker; the first local path, or null |
+
 ### PerformanceAveragesView.axaml
 
 `Views/PerformanceAveragesView.axaml` · 126 lines
@@ -1073,7 +1089,7 @@ The QC page shell (x:DataType `QualityControlViewModel`). A three-row grid: a `L
 
 ### QualityControlView.axaml.cs
 
-`Views/QualityControlView.axaml.cs` · 103 lines
+`Views/QualityControlView.axaml.cs` · 95 lines
 
 Code-behind for the QC page: switches the layout with the unit picker, and takes Escape on the window to return to every unit.
 
@@ -1087,8 +1103,7 @@ Code-behind for the QC page: switches the layout with the unit picker, and takes
 | `OnDataContextChanged` | `e` | void | Moves the `PropertyChanged` subscription to the new `QualityControlViewModel` and applies its layout |
 | `OnPagePropertyChanged` | `sender`, `e` | void (private) | On `IsSingleUnit` changes applies the layout; when the view has just become single-unit, posts focus to `AllUnitsButton` |
 | `ApplyLayout` | `single` (bool) | void (private) | Sets `Body` columns/rows (`*` and `Auto,*`, or `*,Auto` and `*`), moves `DetailArea` to its row and column, toggles the `Single` class on `GridArea`, sets `DetailArea.IsWide` |
-| `IsDialogOpen` | - | bool (internal) | True when the `DialogLayer` has more than one visible Border spanning its width (an open dialog's overlay) |
-| `OnKeyDown` | `sender`, `e` | void (private) | On plain Escape while visible in single-unit mode, unless a drop-down is open, the source is in a TextBox or inside a `DialogHost`, runs `ShowAllUnitsCommand` and marks the event handled |
+| `OnKeyDown` | `sender`, `e` | void (private) | On plain Escape while visible in single-unit mode, unless a drop-down is open, the source is in a TextBox or inside a `DialogHost` (`PageViewHelpers.IsInsideHostedDialog`), runs `ShowAllUnitsCommand` and marks the event handled |
 
 ### ReferenceComponentEditorView.axaml
 
@@ -1197,7 +1212,7 @@ The Report Templates page (DataContext `ReportTemplatesViewModel`). Top: a Scree
 
 ### ReportTemplatesView.axaml.cs
 
-`Views/ReportTemplatesView.axaml.cs` · 121 lines
+`Views/ReportTemplatesView.axaml.cs` · 81 lines
 
 Code-behind of the Report Templates page. Supplies the file-picker delegates the template list view model needs (`PickSavePath`, `PickOpenPath`), routes the canvas's refused edits to the designer message line, and implements designer keyboard shortcuts on the tunnel route. No persistence.
 
@@ -1209,11 +1224,9 @@ Code-behind of the Report Templates page. Supplies the file-picker delegates the
 | `OnCreateTemplateClick` | `sender`, `e` (RoutedEventArgs) | void | Hides the New Template flyout only when the trimmed `List.NewName` is non-empty |
 | `OnCompareClick` | `sender`, `e` | void | Hides the Compare flyout unconditionally |
 | `OnEditRefused` | `problem` (string) - the canvas's refusal text | void | Writes it to `Designer.Message` when a designer is open |
-| `IsDialogOpen` | - | bool | Heuristic: counts visible Borders under `DialogLayer` that span the host width; more than one means a dialog is showing |
-| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Does nothing if handled, no designer, a dialog is open, or the source is inside the DialogHost. Ctrl+S saves, Ctrl+P publishes (handled only if the command ran), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z run undo/redo and always mark handled |
-| `Run` (static) | `command` (IRelayCommand) | bool - whether it ran | Executes the command only if `CanExecute(null)` |
-| `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` - local path or null | Opens the storage provider's save picker "Export template version" (default ext json); returns the local path |
-| `PickOpenPathAsync` | - | `Task<string?>` | Opens the single-file open picker "Import template version"; returns the first local path or null |
+| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Does nothing if handled, no designer, a dialog is open (`DialogLayer.IsDialogActive`), or the source is inside the DialogHost. Ctrl+S saves, Ctrl+P publishes (handled only if the command ran), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z run undo/redo and always mark handled |
+| `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` - local path or null | `PageViewHelpers.SaveFileAsync`: save picker "Export template version" (default ext json) |
+| `PickOpenPathAsync` | - | `Task<string?>` | `PageViewHelpers.OpenFileAsync`: single-file open picker "Import template version" |
 
 ### ResourceEditorView.axaml
 
@@ -1844,7 +1857,7 @@ The Test Suites page (DataContext `TestSuitesViewModel`) with a Suites tab, a Re
 
 ### TestSuitesView.axaml.cs
 
-`Views/TestSuitesView.axaml.cs` · 159 lines
+`Views/TestSuitesView.axaml.cs` · 101 lines
 
 Code-behind of the Test Suites page. Supplies the file pickers for suite and release import/export, the shortcut handling of the test designer (active while the Suites tab shows a draft) and a focus request into the input page panel.
 
@@ -1853,10 +1866,8 @@ Code-behind of the Test Suites page. Supplies the file pickers for suite and rel
 | `TestSuitesView()` | - | - | Initializes; tunnel KeyDown handler; on DataContextChanged sets `vm.List.PickSavePath/PickOpenPath`, `vm.Releases.PickSavePath/PickOpenPath` and subscribes `vm.FocusInputPagePanelRequested` (a new lambda every time, never removed) |
 | `SuiteFile`, `ReleaseBundleFile` | - | `FilePickerFileType` | Picker filters: *.json/*.zip suite files, *.zip release bundles |
 | `FocusInputPagePanel` | - | void | Focuses the first focusable, visible, enabled `InputElement` inside the visible `InputPagePanel` |
-| `IsDialogOpen` | - | bool | Heuristic: more than one visible full-width Border under `DialogLayer` means a dialog is showing |
-| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Ignored when handled, a dialog is open or the source is in a DialogHost. A library test edit handles only Ctrl+S (`ActiveSaveCommand`). Otherwise needs an open draft and the Suites tab (or the Edit Test screen): Ctrl+S save, Ctrl+P publish, Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z whole-draft undo/redo (always handled), Ctrl+N add test and Ctrl+D duplicate (on Outline or EditTest screens), Ctrl+Shift+I add input, F2 rename the test id unless the source is inside the OutlinePane |
-| `Run` (static) | `command` (IRelayCommand) | bool | Executes when `CanExecute(null)`; returns whether it ran |
-| `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` | Save picker "Export suite version" (json) |
+| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Ignored when handled, a dialog is open or the source is in a DialogHost (`DialogLayer.IsDialogActive`). A library test edit handles only Ctrl+S (`ActiveSaveCommand`). Otherwise needs an open draft and the Suites tab (or the Edit Test screen): Ctrl+S save, Ctrl+P publish, Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z whole-draft undo/redo (always handled), Ctrl+N add test and Ctrl+D duplicate (on Outline or EditTest screens), Ctrl+Shift+I add input, F2 rename the test id unless the source is inside the OutlinePane |
+| `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` | `PageViewHelpers.SaveFileAsync`: save picker "Export suite version" (json) |
 | `PickBundleSavePathAsync` | `suggestedName` | `Task<string?>` | Save picker "Export release" (zip) |
 | `PickBundleOpenPathAsync` | - | `Task<string?>` | Open picker "Import release" (zip, single file) |
 | `PickOpenPathAsync` | - | `Task<string?>` | Open picker "Import suite version" (json/zip, single file) |

@@ -774,4 +774,21 @@ public sealed class ReportDesignerTests : IDisposable
         Assert.False(Press(view, Key.Z, KeyModifiers.Control).Handled);
         Assert.False(Press(view, Key.P, KeyModifiers.Control).Handled);
     }
+
+    [AvaloniaFact]
+    public void A_shortcut_is_handled_only_when_its_command_can_run()
+    {
+        NewDraft();
+        var page = OpenPage("Custom");
+        var (_, view) = Show(page);
+        var designer = page.Designer!;
+
+        // Nothing edited: Ctrl+S and Ctrl+P are handled exactly when the command can execute (Run's contract).
+        var canSave = designer.SaveCommand.CanExecute(null);
+        Assert.Equal(canSave, Press(view, Key.S, KeyModifiers.Control).Handled);
+        designer.Draft.Apply(TextEdit(designer.Draft.Layout, "Typed"));
+        var canSaveNow = designer.SaveCommand.CanExecute(null);
+        Assert.True(canSaveNow);
+        Assert.True(Press(view, Key.S, KeyModifiers.Control).Handled);
+    }
 }

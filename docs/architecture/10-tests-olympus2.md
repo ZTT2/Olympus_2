@@ -340,7 +340,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 
 | File | Lines |
 |---|---|
-| [DesignerShortcutTests.cs](#designershortcuttestscs) | 246 |
+| [DesignerShortcutTests.cs](#designershortcuttestscs) | 255 |
 | [DraftEditorTests.cs](#drafteditortestscs) | 238 |
 | [DraftEntryTests.cs](#draftentrytestscs) | 78 |
 | [DuplicateTestPagesTests.cs](#duplicatetestpagestestscs) | 43 |
@@ -406,7 +406,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 
 ### DesignerShortcutTests.cs
 
-`Tests/Olympus_2.Tests/Designer/DesignerShortcutTests.cs` · 246 lines
+`Tests/Olympus_2.Tests/Designer/DesignerShortcutTests.cs` · 255 lines
 
 Headless-Avalonia tests (`[AvaloniaFact]`) of the test designer's keyboard shortcuts and three-pane draft layout on the Suites tab. Private `Fixture` builds a seeded `TestDatabase` (includeSuites), signs in as Admin, opens (or not) a draft of the CT suite in a real `Window` hosting `TestSuitesView`.
 
@@ -422,6 +422,7 @@ Headless-Avalonia tests (`[AvaloniaFact]`) of the test designer's keyboard short
 | `F2_opens_the_rename_panel_of_a_published_test` | first test of published CT suite | CanRename true, not renaming; F2 handled and IsRenaming |
 | `Without_a_draft_the_shortcuts_do_nothing_and_do_not_throw` | no draft; each shortcut on the page | not handled; Draft stays null |
 | `The_shortcuts_do_nothing_while_a_dialog_is_open` | dialog open over draft | not handled; test count unchanged; draft still dirty |
+| `Save_is_handled_only_when_the_save_command_can_run` | Ctrl+S on the open draft | Handled equals `ActiveSaveCommand.CanExecute` (pins `TryRun`) |
 | `The_Suite_Header_button_shows_the_suite_header_editor_again` | selected test then Suite Header button | header editor visible, SelectedTest null |
 | `The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor` | outline screen | outline visible with non-zero bounds; header editor hidden while a test selected; editor bounds > 0 |
 
@@ -3607,7 +3608,7 @@ Explicit timing checks on a stress-filled practice-sized database; each asserts 
 |---|---|
 | [BlockPropertiesTests.cs](#blockpropertiestestscs) | 677 |
 | [PreviewTests.cs](#previewtestscs) | 683 |
-| [ReportDesignerTests.cs](#reportdesignertestscs) | 779 |
+| [ReportDesignerTests.cs](#reportdesignertestscs) | 794 |
 | [TemplateDraftTests.cs](#templatedrafttestscs) | 817 |
 
 ### BlockPropertiesTests.cs
@@ -3680,7 +3681,7 @@ Covers `BlockPaletteViewModel`, `ReportPreviewViewModel` and the headless `Block
 
 ### ReportDesignerTests.cs
 
-`Tests/Olympus_2.Tests/ReportDesigner/ReportDesignerTests.cs` · 779 lines
+`Tests/Olympus_2.Tests/ReportDesigner/ReportDesignerTests.cs` · 794 lines
 
 Covers `ReportTemplatesViewModel` / `ReportTemplatesView` as a whole page (list, designer, palette, canvas, properties, preview on one draft). Uses `TestDatabase.Create(includeSuites: true)` signed in as Admin, fake preview seams, headless windows (closed in Dispose) and a source-text read of `ReportTemplatesView.axaml`.
 
@@ -3718,6 +3719,7 @@ Covers `ReportTemplatesViewModel` / `ReportTemplatesView` as a whole page (list,
 | `Press` | Control, key, modifiers | Raises KeyDown and returns the event |
 | `Ctrl_Z_Ctrl_Y_and_Ctrl_S_work_from_the_keyboard_even_inside_a_text_box` | Key presses in TextBox | Handled; text undone/redone; saved |
 | `Ctrl_P_opens_the_Publish_dialog_and_the_shortcuts_are_ignored_while_it_is_open` | Ctrl+P, then others | One PublishTemplateView; other shortcuts ignored |
+| `A_shortcut_is_handled_only_when_its_command_can_run` | Ctrl+S before and after an edit | Handled equals `SaveCommand.CanExecute`; handled once the draft is edited (pins `TryRun`) |
 | `The_shortcuts_do_nothing_without_an_open_version` | No version | Ctrl+Z/P not handled |
 
 ### TemplateDraftTests.cs
@@ -10349,7 +10351,7 @@ Covers the X-ray room example suite (`docs/examples/xray-room-suite/xray-room.ol
 | [PageCsvExportViewTests.cs](#pagecsvexportviewtestscs) | 118 |
 | [PageLayoutGuardTests.cs](#pagelayoutguardtestscs) | 68 |
 | [QcDetailPaneTests.cs](#qcdetailpanetestscs) | 276 |
-| [QcPageLayoutTests.cs](#qcpagelayouttestscs) | 195 |
+| [QcPageLayoutTests.cs](#qcpagelayouttestscs) | 233 |
 | [RedesignScreenshotTests.cs](#redesignscreenshottestscs) | 169 |
 | [SharedStyleTests.cs](#sharedstyletestscs) | 297 |
 | [ShieldingDesignEditorDialogTests.cs](#shieldingdesigneditordialogtestscs) | 541 |
@@ -10851,7 +10853,7 @@ Covers the detail pane of `QualityControlView`/`QualityControlViewModel`: select
 
 ### QcPageLayoutTests.cs
 
-`Tests/Olympus_2.Tests/Views/QcPageLayoutTests.cs` · 195 lines
+`Tests/Olympus_2.Tests/Views/QcPageLayoutTests.cs` · 233 lines
 
 Covers `QualityControlView` layout (fit within window, scrolling grid, single-unit layout, Escape back, day strip picking). `Setup()` creates 6 CT units (one with a daily "Output constancy" check, 1 to 2 cGy, and 20 daily records, every 7th day out of limits) and signs in a Physicist (id 97).
 
@@ -10860,6 +10862,7 @@ Covers `QualityControlView` layout (fit within window, scrolling grid, single-un
 | `Setup()`, `Show(page, w, h)`, `Named<T>`, `AssertLaidOut(view, window)` helpers | As above; show at size; find named; assert page/Band/GridPanel/DetailPane fit inside the window, exactly one visible Primary button named "RecordButton", TrendChart has height | Fixtures |
 | `The_page_fits_the_window_with_one_primary_button_and_the_grid_scrolls_inside_its_panel` (Theory 1366x768, 1920x1080) | Select the check, show, then switch to an X-ray room unit | All-units layout fits; 6 grid units; two-week day header; rows scroll viewport within the grid panel; single-unit layout: four-week header, detail below the grid, spans over 90% of the page, IsWide |
 | `Escape_goes_back_to_every_unit_from_the_single_unit_view` | Open the unit (single-unit), AllUnitsButton | Button visible, focused, bound to `ShowAllUnitsCommand`; no dialog open; Escape is handled and returns to all units; selection kept; detail no longer wide |
+| `An_open_dialog_is_seen_and_keeps_Escape_for_itself` | Single-unit view, then a Yes dialog on the page manager | `DialogLayer.IsDialogOpen()` false before, true after; Escape raised on a button inside the dialog is not handled and the page stays single-unit |
 | `A_click_on_a_mark_and_the_arrow_keys_pick_records_of_that_check` | `QcDayStrip.Pick(yesterday column)`, then ArrowLeft | SelectedCheck and SelectedDay are yesterday; tooltip equals the cell tooltip; ArrowLeft selects two days ago and highlights its history row |
 
 ### RedesignScreenshotTests.cs

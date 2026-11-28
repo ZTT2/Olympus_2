@@ -12,6 +12,7 @@ using Olympus_2.Models.Qc;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
+using ShadUI;
 using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Views;
@@ -137,7 +138,7 @@ public class QcPageLayoutTests
                 Assert.Same(page.ShowAllUnitsCommand, back.Command);
 
                 Assert.True(back.IsFocused, "the way back takes the focus when the single-unit view opens");
-                Assert.False(view.IsDialogOpen(), "no dialog is open");
+                Assert.False(Named<DialogHost>(view, "DialogLayer").IsDialogOpen(), "no dialog is open");
                 // Raised on the focused button: the headless window does not route its own key presses to the focused control.
                 var escape = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape, Source = back };
                 back.RaiseEvent(escape);
@@ -184,6 +185,43 @@ public class QcPageLayoutTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(DateTime.Today.AddDays(-2), page.SelectedDay);
                 Assert.True(page.History.Single(h => h.Record.Performed.Date == DateTime.Today.AddDays(-2)).IsHighlighted);
+            }
+            finally
+            {
+                window.Close();
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    /// <summary>Characterises the dialog checks of the QC page before they move to the shared helper: an open dialog is seen, and Escape from inside it is left to it.</summary>
+    [AvaloniaFact]
+    public void An_open_dialog_is_seen_and_keeps_Escape_for_itself()
+    {
+        var (db, checkId) = Setup();
+        using (db)
+        {
+            var page = new QualityControlViewModel();
+            page.GridUnits.SelectMany(u => u.Rows).Single(r => r.CheckId == checkId).SelectCommand.Execute(null);
+            var (view, window) = Show(page, 1920, 1080);
+            try
+            {
+                page.GridUnits.First(u => u.Unit.Unit.id == page.SelectedUnit?.Unit.id).OpenCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.IsSingleUnit);
+                Assert.False(Named<DialogHost>(view, "DialogLayer").IsDialogOpen());
+
+                page.Dialog.CreateDialog("QC", "A question").WithPrimaryButton("Yes", () => { }).Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(Named<DialogHost>(view, "DialogLayer").IsDialogOpen(), "the open dialog is seen");
+
+                var inDialog = Named<DialogHost>(view, "DialogLayer").GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible);
+                var escape = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape, Source = inDialog };
+                inDialog.RaiseEvent(escape);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(escape.Handled, "Escape from inside the dialog is the dialog's");
+                Assert.True(page.IsSingleUnit);
             }
             finally
             {

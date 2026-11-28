@@ -35,6 +35,10 @@ public sealed class FilePickerOwnerTests : AdminDatabaseTests
         Assert.Equal("PickOpenPathAsync", page.List.PickOpenPath.Method.Name);
         Assert.Same(view, page.List.PickSavePath!.Target);
         Assert.Equal("PickSavePathAsync", page.List.PickSavePath.Method.Name);
+        Assert.Same(view, page.Releases.PickOpenPath!.Target);
+        Assert.Equal("PickBundleOpenPathAsync", page.Releases.PickOpenPath.Method.Name);
+        Assert.Same(view, page.Releases.PickSavePath!.Target);
+        Assert.Equal("PickBundleSavePathAsync", page.Releases.PickSavePath.Method.Name);
         Assert.NotNull(page.List.ImportCommand);
         Assert.NotNull(page.List.ExportCommand);
         window.Close();
