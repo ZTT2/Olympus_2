@@ -195,9 +195,6 @@ public sealed class WalkthroughStepViewModel : ObservableObject
         _changed();
     }
 
-    /// <summary>Tells the view to re-read the image state (for example after the image folder was restored).</summary>
-    public void RefreshImageState() => OnImageStateChanged();
-
     private void OnImageStateChanged()
     {
         OnPropertyChanged(nameof(ImagePath));

@@ -56,16 +56,8 @@ public static class TestManager
                                """);
 
         // Added with signing, versions and retests. Older databases get the columns on first start.
-        if (!Db.HasColumn(connection, "TestSessions", "Version"))
-            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN Version INTEGER NOT NULL DEFAULT 1");
-        if (!Db.HasColumn(connection, "TestSessions", "SignedBy"))
-            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedBy TEXT");
-        if (!Db.HasColumn(connection, "TestSessions", "SignedCredentials"))
-            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedCredentials TEXT");
-        if (!Db.HasColumn(connection, "TestSessions", "SignedDate"))
-            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN SignedDate TEXT");
-        if (!Db.HasColumn(connection, "TestSessions", "RetestOfSessionID"))
-            Db.Execute(connection, "ALTER TABLE TestSessions ADD COLUMN RetestOfSessionID INTEGER");
+        Db.EnsureColumns(connection, "TestSessions", ("Version", "INTEGER NOT NULL DEFAULT 1"), ("SignedBy", "TEXT"),
+            ("SignedCredentials", "TEXT"), ("SignedDate", "TEXT"), ("RetestOfSessionID", "INTEGER"));
 
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
@@ -546,8 +538,4 @@ public static class TestManager
 
         return string.Join(", ", names);
     }
-
-    /// <summary>The ids of every unit that is an instance of the reference model.</summary>
-    public static List<int> UnitsOfModel(int referenceModelId) =>
-        Db.Query("SELECT ID FROM Units WHERE ReferenceModelID = $r", r => r.Int(0) ?? 0, ("$r", referenceModelId));
 }

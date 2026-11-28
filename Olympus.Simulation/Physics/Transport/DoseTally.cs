@@ -258,9 +258,6 @@ public sealed class DoseTally : IDoseTally
         return se;
     }
 
-    /// <summary>Mean energy per history left in each voxel, keV per unit weight (null when not tallied).</summary>
-    public double[]? MeanVoxelEnergy() => VoxelEnergy?.Select(v => Histories > 0 ? v / Histories : 0.0).ToArray();
-
     private static void AddArray(double[]? into, double[]? from)
     {
         if (into is null || from is null) return;

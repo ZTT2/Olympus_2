@@ -63,14 +63,10 @@ public static partial class CalendarTaskRepository
 
         // Boards (additive): where the card sits, whether it has a date, what it is linked to, and the assignee's
         // name kept for a finished task whose account was deleted later.
-        foreach (var (column, definition) in new[]
-                 {
-                     ("BoardID", "INTEGER"), ("ColumnID", "INTEGER"), ("CardOrder", "INTEGER NOT NULL DEFAULT 0"),
-                     ("IsScheduled", "INTEGER NOT NULL DEFAULT 1"), ("UnitID", "INTEGER"), ("SiteID", "INTEGER"),
-                     ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"),
-                 })
-            if (!Db.HasColumn(connection, "CalendarTasks", column))
-                Db.Execute(connection, $"ALTER TABLE CalendarTasks ADD COLUMN {column} {definition}");
+        Db.EnsureColumns(connection, "CalendarTasks",
+            ("BoardID", "INTEGER"), ("ColumnID", "INTEGER"), ("CardOrder", "INTEGER NOT NULL DEFAULT 0"),
+            ("IsScheduled", "INTEGER NOT NULL DEFAULT 1"), ("UnitID", "INTEGER"), ("SiteID", "INTEGER"),
+            ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"));
 
         // The board tables, the default board, and a column for every task that has none yet.
         TaskBoardManager.CreateTables();

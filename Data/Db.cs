@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Microsoft.Data.Sqlite;
@@ -191,5 +192,26 @@ public static class Db
             if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
                 return true;
         return false;
+    }
+
+    /// <summary>
+    /// Adds each column the table lacks (<c>ALTER TABLE … ADD COLUMN</c>), in the order given, and returns how many it added.
+    /// The table's columns are read once, so a start-up that checks many columns of one table asks the database once.
+    /// SQLite appends an added column, so the order of <paramref name="columns"/> is the order of the stored columns: keep it
+    /// the order the columns were first added in. Names compare without regard to case, as in <see cref="HasColumn"/>.
+    /// </summary>
+    public static int EnsureColumns(SqliteConnection connection, string table, params (string Column, string Definition)[] columns)
+    {
+        HashSet<string>? existing = null;
+        var added = 0;
+        foreach (var (column, definition) in columns)
+        {
+            existing ??= Query(connection, $"PRAGMA table_info({table})", r => r.GetString(1)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (!existing.Add(column)) continue;
+            Execute(connection, $"ALTER TABLE {table} ADD COLUMN {column} {definition}");
+            added++;
+        }
+
+        return added;
     }
 }

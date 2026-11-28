@@ -146,7 +146,7 @@ public static class FanToParallelRebinning
         int views = fan.Views, parViews = w.ParallelViews;
         double viewStep = w.ViewStep; // fan views per parallel view (1 for an even view count)
         var par = new ParallelSinogram(fan.RowZMm, parViews, bins, ds, FanToParallelTaps.FirstAngleRad);
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, fan.RowZMm.Count * parViews, po, rv =>
         {
             int row = rv / parViews, j = rv % parViews;

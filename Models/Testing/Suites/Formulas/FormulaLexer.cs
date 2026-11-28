@@ -67,6 +67,16 @@ public static class FormulaLexer
     /// <summary>The longest formula text accepted; keeps the syntax tree shallow enough to evaluate.</summary>
     public const int MaxLength = 2000;
 
+    /// <summary>The tokens that are one character each (the three minus signs are one token kind).</summary>
+    private static readonly Dictionary<char, TokenKind> SingleCharacter = new()
+    {
+        ['+'] = TokenKind.Plus, ['-'] = TokenKind.Minus, ['−'] = TokenKind.Minus, ['–'] = TokenKind.Minus,
+        ['*'] = TokenKind.Star, ['/'] = TokenKind.Slash, ['^'] = TokenKind.Caret, ['('] = TokenKind.LParen,
+        [')'] = TokenKind.RParen, ['['] = TokenKind.LBracket, [']'] = TokenKind.RBracket, ['_'] = TokenKind.Underscore,
+        [','] = TokenKind.Comma, ['='] = TokenKind.Equal, ['≤'] = TokenKind.LessEq, ['≥'] = TokenKind.GreaterEq,
+        ['≠'] = TokenKind.NotEqual,
+    };
+
     public static LexResult Tokenize(string? text)
     {
         text ??= string.Empty;
@@ -137,23 +147,14 @@ public static class FormulaLexer
                 continue;
             }
 
+            if (SingleCharacter.TryGetValue(c, out var single))
+            {
+                Add(single, 1);
+                continue;
+            }
+
             switch (c)
             {
-                case '+': Add(TokenKind.Plus, 1); break;
-                case '-': case '−': case '–': Add(TokenKind.Minus, 1); break;
-                case '*': Add(TokenKind.Star, 1); break;
-                case '/': Add(TokenKind.Slash, 1); break;
-                case '^': Add(TokenKind.Caret, 1); break;
-                case '(': Add(TokenKind.LParen, 1); break;
-                case ')': Add(TokenKind.RParen, 1); break;
-                case '[': Add(TokenKind.LBracket, 1); break;
-                case ']': Add(TokenKind.RBracket, 1); break;
-                case '_': Add(TokenKind.Underscore, 1); break;
-                case ',': Add(TokenKind.Comma, 1); break;
-                case '=': Add(TokenKind.Equal, 1); break;
-                case '≤': Add(TokenKind.LessEq, 1); break;
-                case '≥': Add(TokenKind.GreaterEq, 1); break;
-                case '≠': Add(TokenKind.NotEqual, 1); break;
                 case '×': AddWord("times"); break;
                 case '·': AddWord("dot"); break;
                 case '<':

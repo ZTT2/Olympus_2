@@ -370,23 +370,6 @@ public partial class PageTableEditorViewModel : ViewModelBase
         return true;
     }
 
-    /// <summary>Moves a fixed row label (and the default and demo entries of every column with it) to <paramref name="to"/>.</summary>
-    public bool MoveRowLabel(int from, int to)
-    {
-        if (IsReadOnly || IsOpen || Model.Rows.Labels is not { } labels || from < 0 || from >= labels.Count) return false;
-        to = Math.Clamp(to, 0, labels.Count - 1);
-        if (from == to) return false;
-        void Move(List<JsonNode?>? list)
-        {
-            if (list is null || from >= list.Count) return;
-            var item = list[from]; list.RemoveAt(from); list.Insert(Math.Min(to, list.Count), item);
-        }
-        var label = labels[from]; labels.RemoveAt(from); labels.Insert(to, label); RowLabels.Move(from, to);
-        foreach (var column in Model.Columns) { Move(column.Defaults); Move(column.Demo); }
-        _owner.Edited();
-        return true;
-    }
-
     /// <summary>Updates the mirror of a column after an id or label rename done by the page editor.</summary>
     internal void Refresh()
     {

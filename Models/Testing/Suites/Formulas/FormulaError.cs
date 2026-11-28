@@ -60,10 +60,6 @@ public sealed record FormulaError(string Code, string Message, int Start, int Le
     public static FormulaError TooFewReadings(string label, int readings, int needed, int start, int length) =>
         new("E308", $"\"{label}\" has {Readings(readings)}; reading {Number(needed)} is needed", start, length);
 
-    /// <summary>E309: <c>interpolate</c> or <c>halfvalue</c> asked for a value outside the measured range.</summary>
-    public static FormulaError OutsideMeasuredRange(double value, double low, double high, int start, int length) =>
-        new("E309", $"The value {Number(value)} is outside the measured range {Number(low)} to {Number(high)}", start, length);
-
     /// <summary>E310: a test formula or limit reads a unit attribute this unit has no value for. <paramref name="label"/> is the field label.</summary>
     public static FormulaError NoUnitValue(string label, int start, int length) =>
         new("E310", $"This unit has no value for \"{label}\"", start, length);

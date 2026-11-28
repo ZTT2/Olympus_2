@@ -59,8 +59,7 @@ public static class AuditTrail
                                """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_AuditLog_Entity ON AuditLog(Entity, EntityID)");
         // The Uid of the record the entry is about (design OLY-19 §4.3); older entries are filled by SyncStore.
-        if (!Db.HasColumn(connection, "AuditLog", "EntityUid"))
-            Db.Execute(connection, "ALTER TABLE AuditLog ADD COLUMN EntityUid TEXT");
+        Db.EnsureColumns(connection, "AuditLog", ("EntityUid", "TEXT"));
     }
 
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>

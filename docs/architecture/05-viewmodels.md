@@ -681,7 +681,7 @@ Ribbon tools, ribbon state, side panel tab/mode handling, pane event wiring and 
 | `Attach` / `Detach` | `pane` | void | Subscribe / unsubscribe the pane's events (including saved-annotation handlers). |
 | `OnPanePropertyChanged` | `sender`, `e` | void | For the active pane only: refreshes header, preset state and profile on slice, position, series, window, presets, selected profile or annotation changes. |
 | `OnActivePaneSwitched` | - | void | Refreshes header, profile, title and preset state. |
-| `DeleteAnnotation` / `DeleteSelectedAnnotation` (commands) | annotation | void | Remove from the active pane. |
+| `DeleteAnnotation` (command) | annotation | void | Remove from the active pane. |
 | `RefreshProfile` | - | void | Builds the line-profile chart, axes and summary (FWHM and length) or the placeholder text. |
 | State properties | - | - | `SelectedToolOption`, `SelectedRibbonTab`, `IsRibbonMinimised`, `ShowImageText`, `SelectedSideTab`, `SidePanelMode`, `ProfileSeries`, `ProfileXAxes`, `ProfileYAxes`, `ProfileSummary`. |
 
@@ -4072,7 +4072,6 @@ Editor for one `PageTable` of an input page: columns (add, remove, move), fixed 
 | `AddRowLabel` | `label` (string) | bool | Fixed tables: appends a row label and a null default entry to columns that have defaults. |
 | `RemoveRowLabel` | `index` (int) | bool | Removes a row label (the last one stays) and the matching default/demo entries. |
 | `SetRowLabel` | `index` (int), `label` (string) | bool | Renames a row label. |
-| `MoveRowLabel` | `from`, `to` (int) | bool | Moves a row label and the defaults/demo entries of each column (local `Move`). |
 | `Refresh` (internal) | - | void | After a rename/read-only change: copies label and stat tick into each column editor, raises Id/Label/StatColumns/IsReadOnly and refreshes alias rows. |
 | `IsExpanded` | `value` (bool) | bool | Card open state kept by the owner; the first table defaults to open. |
 | `ToggleExpanded` ([RelayCommand]) | - | void | Flips `IsExpanded`. |
@@ -4753,7 +4752,6 @@ One step card of the walkthrough editor: edits a `WalkthroughStep` in place (tex
 | `ReadImageBytes` | - | byte[]? | Synchronous read of the stored picture |
 | `SetImageFromBytesAsync` | `sourceBytes`, `ct` | Task | Shows the loading flag; the store decodes, scales and writes first; a refused picture raises `ImageRejected`; same stored path only refreshes state; else sets `Step.Image`, refreshes state, calls `changed`; cancel leaves the step |
 | `RemoveImage` | - | void | Clears image and caption, refreshes state, calls `changed` |
-| `RefreshImageState` | - | void | Re-raises image state |
 | `OnImageStateChanged` | - | void | Raises image properties and reloads the bytes |
 
 ## ViewModels/Reporting

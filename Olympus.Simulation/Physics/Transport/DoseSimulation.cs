@@ -82,9 +82,8 @@ public sealed class DoseSimulation
         ArgumentNullException.ThrowIfNull(newTally);
         ArgumentNullException.ThrowIfNull(add);
         if (batches < 0) throw new ArgumentOutOfRangeException(nameof(batches), "Batch count must not be negative.");
-        int threads = Options.MaxDegreeOfParallelism > 0 ? Options.MaxDegreeOfParallelism : Environment.ProcessorCount;
         int wave = Options.BatchesPerWave > 0 ? Options.BatchesPerWave : WaveBatchesPerCore * Environment.ProcessorCount;
-        var po = new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(Options.MaxDegreeOfParallelism, cancellationToken);
         for (int first = 0; first < batches; first += wave)
         {
             int count = Math.Min(wave, batches - first);

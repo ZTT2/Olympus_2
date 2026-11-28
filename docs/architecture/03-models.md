@@ -132,7 +132,7 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `IsoFormat` (const) | - | string | "s" - sortable local date text. |
-| `EnsureTables` | - | void | Creates `CalendarTasks` and `CalendarTaskAttachments` if missing, adds the board/link columns with `Db.HasColumn` + `ALTER TABLE`, then calls `TaskBoardManager.CreateTables()` (default board, column back-fill). |
+| `EnsureTables` | - | void | Creates `CalendarTasks` and `CalendarTaskAttachments` if missing, adds the board/link columns with `Db.EnsureColumns`, then calls `TaskBoardManager.CreateTables()` (default board, column back-fill). |
 | `GetUsers` | - | `List<User>` | Users assignable to tasks: `AccessLevel IS NULL OR AccessLevel < 2`, ordered by last name, first name, username; fills UserId, FirstName, LastName, Username, Title only. |
 | `GetTasksForDay` | `day` (DateTime), `viewer` (User), `boardId` (int?) | `List<CalendarTask>` | Calendar tasks overlapping the day, visible to the viewer (non-admins see only their own), optionally limited to one board, ordered by StartAt. |
 | `GetTaskDays` | `firstDay`, `lastDay`, `viewer` | `HashSet<DateTime>` | The keys of `GetTaskCountsByDay`. |
@@ -275,7 +275,6 @@ Builds the data for the Dashboard's carousel of 27 charts. Each chart has a pure
 | `WeekStart` | `day` | DateTime | The Monday of the day's week. |
 | `MonthsBetween` | `from`, `to` | int | Whole months, minus one when the day of month has not yet been reached. |
 | `CountByMonth` | `dates` | `Dictionary<string,int>` | Count per "yyyy-MM". |
-| `CompletedTestMonths` | `today` | `Dictionary<string,int>` | Complete sessions per month (reads the database). |
 | `MonthValues` | `first`, `countByMonth` | `List<ChartValue>` | 12 labelled ("MMM yy", current culture) month values, zero when missing. |
 | `Group` | `names`, `blank` (string) | `IEnumerable<ChartValue>` | Counts names case-insensitively (current culture), blanks under `blank`. |
 | `Merge` | `counts`, `blank` | `IEnumerable<ChartValue>` | Merges pre-counted values with the same name; blanks renamed. |
@@ -310,7 +309,7 @@ Static data manager for sites (`Sites` table) and units (`Units` table). Every w
 | `AddSite` | `site` (Sites?) | bool | `EnsureCanEdit`; `INSERT ... WHERE NOT EXISTS (same SiteName)`; on success sets `SiteID` and audits "Created". False when the name existed or site is null. |
 | `EditSite` | `site` (Sites?) | bool | `EnsureCanEdit`; reads the old row for the audit; in the same transaction returns false, changing nothing, when the name CHANGES to one another site uses (exact match, as `AddSite`; sites that already share a name stay editable); otherwise updates all site fields, audits every changed field (the photo path as `Photopath`) and returns true. Does nothing if the row id does not exist. |
 | `DeleteSite` | `siteId` (int?) | void | Refused (InvalidOperationException) while units (counted with a CAST on the text column) or dose reports reference the site. Otherwise audits and deletes its contacts, deletes the site, removes client assignments and dangling task links, audits "Deleted". |
-| `GetUnits` / `GetUnit` / `GetUnitsOfModel` | - / `unitId` / `referenceModelId` | `List<Units>` / `Units?` / `List<Units>` | All units / one unit / units based on a reference model. |
+| `GetUnits` / `GetUnit` | - / `unitId` | `List<Units>` / `Units?` | All units / one unit. |
 | `ReadUnit` | `r` | `Units` | Maps the 18 unit columns (dates via `r.Date`). |
 | `UnitParameters` | `u` (Units) | tuple array | Named parameters for unit insert/update (manufacture date as "yyyy-MM-dd"). |
 | `AddUnit` | `unit` (Units?) | bool | `EnsureCanEdit`; inserts unless a unit with the same SerialNumber exists; sets `unit.id`; audits "Created" with make/model, unit label and site name. |
@@ -755,8 +754,7 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `CreateTables` | - | void | Creates the two tables and indexes, adds 15 design columns and 8 barrier columns that arrived after the first release via `EnsureColumn`, then creates the verification tables (`ShieldingVerificationManager.CreateTables`). |
-| `EnsureColumn` | `connection`, `table`, `column`, `type` | void | `PRAGMA table_info` check, `ALTER TABLE ... ADD COLUMN` when missing. |
+| `CreateTables` | - | void | Creates the two tables and indexes, adds 15 design columns and 8 barrier columns that arrived after the first release via `Db.EnsureColumns`, then creates the verification tables (`ShieldingVerificationManager.CreateTables`). |
 | `GetDesignsForUnit` | `unitId` (int?) | `List<ShieldingDesign>` | A unit's designs (no barriers), most recently modified first, via `SELECT *`. |
 | `GetDesignCountsByUnit` | - | `Dictionary<int,int>` | Design count per unit. |
 | `GetDesign` | `designId` (int?) | `ShieldingDesign?` | One design with its barriers ordered by id. |
@@ -958,7 +956,7 @@ Append-only audit log. Declares the `AuditEntry` record and the static `AuditTra
 |---|---|---|---|
 | `AuditEntry` (record) | `Id` (long), `At` (DateTime), `UserName`, `Entity`, `EntityId`, `Action`, `Field?`, `OldValue?`, `NewValue?` | - | One stored change. Property `Summary` returns `Action` when `Field` is null, else `"Field: old -> new"` with "(blank)" for nulls. |
 | `AuditTrail` (static class) | - | - | Constants `Created`, `Changed`, `Deleted`, `Signed`, `Amended` are the action names. |
-| `AuditTrail.CreateTables` | - | void | Opens a connection, creates `AuditLog` and index `IX_AuditLog_Entity(Entity, EntityID)` if missing, adds `EntityUid` column via `Db.HasColumn` + `ALTER TABLE` when absent. |
+| `AuditTrail.CreateTables` | - | void | Opens a connection, creates `AuditLog` and index `IX_AuditLog_Entity(Entity, EntityID)` if missing, adds the `EntityUid` column via `Db.EnsureColumns` when absent. |
 | `AuditTrail.CurrentUserName` | - | string | `NameOf(GlobalConfig.currentUser)`. |
 | `AuditTrail.NameOf` | `user` (User?) - account | string - username or "(not signed in)" | Fixed label for nobody. |
 | `AuditTrail.UnitLabel` | `transaction`, `unitId` (int) | string - "S/N x" or "(unit no longer exists)" | Reads `Units.SerialNumber` for the id inside the transaction; used so audit text names units by serial, not local row id. |
@@ -1290,7 +1288,7 @@ Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`
 | `FindBySourceHash` | `unitId`, `hash` | ImageSeries? | Series of the unit saved from the same original UID. |
 | `BaselineFor`, `BaselineHistory` | `unitId`, `scanSetting` | ImageSeries? / List | Current baseline; all that have been baselines, latest first. |
 | `Files`, `LinkedTests`, `Annotations` | `seriesId` | List | Empty when the series is not visible; otherwise the series' files (by index), linked protocol test ids, or saved annotations (by slice, id). |
-| `TotalSizeBytes`, `SizeForUnit` | - / `unitId` | long | Sum of all series sizes (unfiltered query) / sum over the visible series of a unit. |
+| `TotalSizeBytes` | - | long | Sum of all series sizes (unfiltered query). |
 | `IdText`, `Blank` (private) | id / value | string / string? | Invariant id text; trim-to-null. |
 | `SessionLabel` (private) | `tx`, `sessionId` | string? | "TestType, yyyy-MM-dd" of a session for audit text. |
 | `IsSignedSession` (private) | `c`, `sessionId` | bool | Session has a SignedDate. |
@@ -1891,7 +1889,8 @@ Compares two layouts for the pre-publish diff in the designer: page/style settin
 | `TemplateDiff.Flatten` / `Walk` | layout / list, container, prefix, result | list / void | Document-order listing of blocks with paths like `body[2].columns[1][0]`. |
 | `TemplateDiff.Index` | entries | Dictionary<string, Entry> | First entry per id. |
 | `TemplateDiff.FindMoved` | entriesA/B, byIdA/B | HashSet<string> | Ids now in another container plus ids outside the longest increasing run within each container. |
-| `TemplateDiff.OutsideLongestRun` | `values` (int[]) | IEnumerable<int> | Indexes not on the first longest increasing subsequence (O(n^2) DP). |
+| `TemplateDiff.OutsideLongestRun` | `values` (int[]) | IEnumerable<int> | Indexes not on the first longest increasing subsequence (`LongestRun.Mark`). |
+| `LongestRun.Mark` (internal, `Models/LongestRun.cs`) | `values` (IReadOnlyList<int>) | bool[] | Marks the members of the first longest strictly increasing run (O(n^2) DP; the earliest run wins a tie). Shared by `SuiteDiff` and `TemplateDiff` (WP-60). |
 | `TemplateDiff.BlockChanges` | `old`, `now` | IEnumerable<BlockChange> | Changes of type, props (JSON deep-equality), when, tags and column count. |
 | `TemplateDiff.JsonText` / `TagText` | node / tags | string? | Text of a value or null. |
 | `TemplateDiff.PageDifferences` / `StyleDifferences` | settings a, b | IReadOnlyList<string> | Names of differing settings, alphabetical (accent compared ignoring case). |
@@ -2012,7 +2011,7 @@ The audit rows for `Save` of an existing verification beyond the core field list
 
 `Models/Shielding/ShieldingVerificationManager.cs` · 768 lines
 
-Static storage for shielding verifications. Owns tables `ShieldingVerifications` (header, check-source and meter snapshot, signing columns), `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`, with VerificationID indexes (migrations by `Db.HasColumn` + `ALTER TABLE`). Every write requires edit rights and audits under entity "ShieldingVerification". Save replaces all child rows each time; a signed verification can only be saved with an amendment reason (version bump, signature kept). Photo files live under the verification photo store; staged files are cleaned after a week.
+Static storage for shielding verifications. Owns tables `ShieldingVerifications` (header, check-source and meter snapshot, signing columns), `ShieldingVerificationBarriers`, `ShieldingVerificationPoints`, `ShieldingInspectionItems`, `ShieldingVoids`, `ShieldingVerificationPhotos`, with VerificationID indexes (column migrations by `Db.EnsureColumns`). Every write requires edit rights and audits under entity "ShieldingVerification". Save replaces all child rows each time; a signed verification can only be saved with an amendment reason (version bump, signature kept). Photo files live under the verification photo store; staged files are cleaned after a week.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2028,6 +2027,7 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `Get` | `id` | ShieldingVerification? | Header plus barriers, points, inspection items, voids and photos (five child queries), or null. |
 | `BarriersFromDesign` | `design` (ShieldingDesign), `nuclearMedicine` (bool?) | List of ShieldingVerificationBarrier | One seeded barrier per distinct non-empty key, with default inspection height (full for NM, else 2.1 m); `nuclearMedicine` overrides `design.IsNm`. |
 | `Save` | `v` (ShieldingVerification) | int - photos that could not be moved | Edit check and `Validate`; for a completed verification runs the calibration check (`InstrumentManager.CalibrationProblem`, throws `InvalidOperationException`). Loads the stored row: if signed, requires `AmendmentReason`, bumps Version, keeps signature, status Signed; otherwise keeps the version, clears signature fields, downgrades Signed to Complete. In one transaction stores the floorplan snapshot (unsigned: `VerificationFloorplanSnapshot.Take` once the row has its ID, then `VerificationFloorplanFiles.RemoveOthers` after the commit; an amendment keeps the stored one), inserts or updates the header, deletes and re-inserts barriers, points (SortOrder = list order), inspection items (only those with an answer or note, one per barrier and code, sort by checklist index), voids and photos, and audits (Created; for an existing verification the core field changes plus `AuditChanges`: every other stored header value and every changed point, void, inspection item and barrier value; and Amended version/reason for signed; FloorplanSnapshot "added"/"changed" when it differs). After commit clears the reason, calls `PlacePhotos`, and for a completed verification `TestIssues.OpenForVerification`. |
+| `RequireKnown` / `RequireKnownIfSet` (private) | `all`, `value`, `what` | void | `Validate`'s check of a text value against its list of allowed values: ArgumentException "Unknown {what} '{value}'."; the second skips a value that is not set (WP-60, S03-1). |
 | `StagedPhotoFiles` | - | IReadOnlySet of string | Full paths of stored photo files that still sit in the staging folder (so clean-up keeps them). |
 | `InsertPhoto` (private) | `transaction`, `photo` | void | Inserts one photo row and sets its Id. |
 | `PlacePhotos` (private) | `v` | int - failed moves | `VerificationPhotoStore.MoveIntoPlace`, updates stored paths of moved photos in a new transaction, and for unsigned verifications `RemoveUnreferenced`. |
@@ -2400,12 +2400,12 @@ Owner of `UserSimulationSettings` (one row per account, UserID unique, determini
 
 `Models/Testing/InstrumentManager.cs` · 265 lines
 
-Static SQLite manager for test equipment and for the instruments each test session used. Owns tables `TestInstruments` (one row per instrument, with calibration, retirement and, from shielding verification phase 6, check-source and meter-range columns added by `Db.HasColumn` + `ALTER TABLE`) and `TestSessionInstruments` (per-session copy of name, make/model, serial and calibration due date, primary key SessionID+InstrumentID). Writes call `ClientAccess.EnsureCanEdit()` and record in the audit trail (entity `TestInstrument`); session instruments are written inside the session's own save transaction.
+Static SQLite manager for test equipment and for the instruments each test session used. Owns tables `TestInstruments` (one row per instrument, with calibration, retirement and, from shielding verification phase 6, check-source and meter-range columns added by `Db.EnsureColumns`) and `TestSessionInstruments` (per-session copy of name, make/model, serial and calibration due date, primary key SessionID+InstrumentID). Writes call `ClientAccess.EnsureCanEdit()` and record in the audit trail (entity `TestInstrument`); session instruments are written inside the session's own save transaction.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `InstrumentManager` (static class) | - | - | Storage and rules for `TestInstrument` rows and `SessionInstrument` copies. |
-| `InstrumentManager.CreateTables` | - | void; creates tables | Creates `TestInstruments` and `TestSessionInstruments` if missing, then adds the columns Nuclide, Activity, ActivityUnit, ActivityReferenceDate, ActivityReferenceTime, MaxReading, ReadingUnit to `TestInstruments` when `Db.HasColumn` says they are absent. |
+| `InstrumentManager.CreateTables` | - | void; creates tables | Creates `TestInstruments` and `TestSessionInstruments` if missing, then adds the columns Nuclide, Activity, ActivityUnit, ActivityReferenceDate, ActivityReferenceTime, MaxReading, ReadingUnit to `TestInstruments` with `Db.EnsureColumns` when they are absent. |
 | `InstrumentManager.Columns` (const) | - | string | The column list (21 columns, ActivityReferenceTime last) that `Read` indexes positionally. |
 | `InstrumentManager.Read` | `r` (SqliteDataReader) - row in `Columns` order | `TestInstrument` | Maps a row to the model; `Retired` becomes `IsRetired`, activity reference time is parsed by `ReferenceTimes.Parse`. |
 | `InstrumentManager.GetInstruments` | `includeRetired` (bool) - include retired ones | `List<TestInstrument>` | Reads instruments ordered by name (NOCASE) then serial; retired ones excluded unless asked for. |
@@ -2440,7 +2440,6 @@ Records when a signed test's report was sent to the site and when the site ackno
 | `ReportDeliveries.Read` | `sql` (string), `parameters` | `Dictionary<int, ReportDelivery>` | Runs the query; a missing SentDate becomes `DateTime.MinValue`; any `SqliteException` returns an empty dictionary. |
 | `ReportDeliveries.MarkSent` | `sessionId` (int), `date` (DateTime) | void | Edit access required; throws `InvalidOperationException` unless the session has `SignedDate`; upserts SentDate (date only) in a transaction and audits old and new values. A second call changes the date. |
 | `ReportDeliveries.MarkAcknowledged` | `sessionId`, `date` | void | Edit access required; throws if there is no delivery row ("Mark the report as sent first") or `date` is before the sent date (`ArgumentException`); updates AcknowledgedDate and audits. |
-| `ReportDeliveries.DeleteForSession` | `transaction`, `sessionId` | void | Deletes the session's delivery row inside the caller's transaction. |
 | `ReportDeliveries.Day` | `date` (DateTime) | string | `yyyy-MM-dd` invariant text for audit values. |
 
 ### SessionMode.cs
@@ -2502,7 +2501,7 @@ A piece of test equipment with calibration (and check-source or meter data), the
 
 `Models/Testing/TestIssues.cs` · 227 lines
 
-Follow-ups of failed results. Declares the `TestIssue` record and the static `TestIssues` manager that owns the `TestIssues` table (`ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID`, unique on `(SessionID, TestID)`, plus `VerificationID` added by `HasColumn`/`ALTER`). A session failure issue uses the session id; a shielding-verification follow-up uses SessionID 0 and a `verification:{id}:...` TestID. Issues are opened automatically when a completed test (or verification) is saved, edited or resolved later, and every change is written to the audit trail with a deterministic sync Uid from `SyncStore`.
+Follow-ups of failed results. Declares the `TestIssue` record and the static `TestIssues` manager that owns the `TestIssues` table (`ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID`, unique on `(SessionID, TestID)`, plus `VerificationID` added by `Db.EnsureColumns`). A session failure issue uses the session id; a shielding-verification follow-up uses SessionID 0 and a `verification:{id}:...` TestID. Issues are opened automatically when a completed test (or verification) is saved, edited or resolved later, and every change is written to the audit trail with a deterministic sync Uid from `SyncStore`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2554,7 +2553,6 @@ Static SQLite storage for test sessions and results. Owns tables `TestSessions` 
 | `TestManager.GetResults` | `unitIds` (IReadOnlyCollection<int>?) | List<ResultPoint> | Flat results of Complete sessions, oldest first; empty list for an empty collection, all units for null; ids are inlined as integers. |
 | `TestManager.CountStoredResults` | `testIds` (IReadOnlyCollection<string>), `modality` (string?) | (int Results, int Units) | Counts Complete-session results whose TestID (NOCASE) is in the set and the distinct units; optional modality filter in memory via `Modalities.Is`; (0,0) for an empty set. |
 | `TestManager.IdParameters` | `ids`, `parameters` (List) | string | Adds one `$tidN` parameter per distinct id (case-insensitive) and returns the comma-joined names. |
-| `TestManager.UnitsOfModel` | `referenceModelId` | List<int> | Ids of units whose `ReferenceModelID` matches. |
 
 ### TestProtocol.cs
 
@@ -2613,7 +2611,7 @@ Loads and caches the per-modality protocol JSON files from `GlobalConfig.appFold
 
 `Models/Testing/TestSchedule.cs` · 252 lines
 
-Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` and the static `TestSchedule`, which owns table `TestIntervals (Modality NOCASE PRIMARY KEY, IntervalMonths)` and the `Units.TestIntervalMonths` column (added with `HasColumn`/`ALTER`). A unit's own interval overrides its modality's standard (default 12 months; 0 or null means not scheduled). Due is last completed test plus the interval; never tested means due now; "due soon" is within 30 days.
+Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` and the static `TestSchedule`, which owns table `TestIntervals (Modality NOCASE PRIMARY KEY, IntervalMonths)` and the `Units.TestIntervalMonths` column (added with `Db.EnsureColumns`). A unit's own interval overrides its modality's standard (default 12 months; 0 or null means not scheduled). Due is last completed test plus the interval; never tested means due now; "due soon" is within 30 days.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -3184,7 +3182,7 @@ Compares two suite definitions field by field and renders a plain-English summar
 | `SuiteDiffResult.Summary` | - | string | "No changes" or e.g. "2 added, 1 removed, 3 changed (formula 1, limits 2); header changed; overrides: Siemens changed; pages ...; layer ...". |
 | `SuiteDiff.Compare` | `a` (older), `b` (newer) | `SuiteDiffResult` | Compares equipment, notes, constants, then pairs tests by id or by a rename (b's previous ids containing an id only a has), reports added/removed, changed fields per pair (including `id`, `previousIds`, `position` for tests that moved off the longest common order, and `dependsOn` via `SuiteDependencyGraph` with renames mapped), then pages and override layers. |
 | `SuiteDiff.PrevText` / `Distinct` (private) | test / tests | string? / dictionary | Previous ids as text; first test of each id. |
-| `SuiteDiff.MovedIds` (private) | `bOrder`, `common` | `HashSet<string>` | Ids not on the longest increasing run of b-positions (O(n^2) LIS). |
+| `SuiteDiff.MovedIds` (private) | `bOrder`, `common` | `HashSet<string>` | Ids not on the longest increasing run of b-positions (`LongestRun.Mark`). |
 | `SuiteDiff.Num`, `ListText`, `Blank`, `Plain` (private) | value / items / text / path,old,new,into | string / string / string? / void | Invariant "R" number, `[a, b]` list, blank to null, add a change when texts differ (ordinal). |
 | `SuiteDiff.CompareLists` (private) | `path`, `a`, `b`, `into` | void | One change when the lists differ in order or content. |
 | `SuiteDiff.CompareConstants` (private) | `a`, `b`, `into` | void | Added/removed constants and changes to value, unit, label, symbol. |
@@ -3663,7 +3661,6 @@ The error record of the formula engine (codes F1xx parse, F2xx validate, E3xx ev
 | `FormulaError.ConditionVariableNotAllowed` | `start`, `length` | error | F216. |
 | `FormulaError.LinfitNeedsSubscript` | `start`, `length` | error | F217. |
 | `FormulaError.TooFewReadings` | `label`, `readings`, `needed`, `start`, `length` | error | E308. |
-| `FormulaError.OutsideMeasuredRange` | `value`, `low`, `high`, `start`, `length` | error | E309 (G6 invariant numbers). |
 | `FormulaError.NoUnitValue` | `label`, `start`, `length` | error | E310. |
 | `FormulaError.LeftOut` | `source`, `start`, `length` | error | E311. |
 | `FormulaError.ReadingCountsDiffer` | `firstLabel`, `firstCount`, `secondLabel`, `secondCount`, `start`, `length` | error | E312. |
@@ -3809,7 +3806,7 @@ Splits formula text into tokens. Positions index the text as given (so pasted `�
 | `TokenKind` (enum) | - | - | Number, Variable, Word, Plus, Minus, Star, Slash, Caret, LParen, RParen, Comma, Less, Greater, LessEq, GreaterEq, Equal, NotEqual, LBracket, RBracket, Underscore, String, End. |
 | `Token` | `kind`, `text`, `start`, `length`, `number` | - | Lexical token; for a variable `Text` is the inside of the braces, for a string the text between quotes. |
 | `LexResult` | `tokens`, `errors` | - | Tokens (always ending with End) and problems. |
-| `FormulaLexer.Tokenize` | `text` (string?) | `LexResult` | Skips whitespace and `//` comments; reads numbers, words, `{variables}` (F102 when unclosed or nested), quoted strings (straight or curly, F101 without a closing quote on the line), operators including `×` (word times), `·` (dot), `≤ ≥ ≠`, minus signs; unexpected characters are F101 and skipped. Local functions `Add` and `AddWord` append a token and advance. |
+| `FormulaLexer.Tokenize` | `text` (string?) | `LexResult` | Skips whitespace and `//` comments; reads numbers, words, `{variables}` (F102 when unclosed or nested), quoted strings (straight or curly, F101 without a closing quote on the line), one-character operators from the `SingleCharacter` table (`+ - − – * / ^ ( ) [ ] _ , = ≤ ≥ ≠`; the three minus signs are one kind), `×` (word times), `·` (dot), `<`, `>` and `!=` (they look one character ahead); unexpected characters are F101 and skipped. Local functions `Add` and `AddWord` append a token and advance. |
 | `FormulaLexer.IsLetter` / `IsDigit` | `c` | bool | ASCII letter / digit tests. |
 | `FormulaLexer.NormalizeText` | `s` | string | Space-like characters to plain spaces, curly single quotes to apostrophe. |
 | `FormulaLexer.IsQuote` | `c` | bool | `"` or a curly double quote. |

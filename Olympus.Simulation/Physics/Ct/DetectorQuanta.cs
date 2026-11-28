@@ -90,7 +90,7 @@ public sealed class DetectorQuanta
         // cm² per mm of slice: the channel's aperture at the isocentre, at most its pitch (the fill factor ≤ 1 of a unit's apertureMm)
         double area = geometry.SourceToIsocentreMm * Math.Min(geometry.DetectorApertureRad, geometry.ChannelPitchRad) / Mm2PerCm2;
         double toIso = Math.Pow(SpectrumDistanceMm / geometry.SourceToIsocentreMm, 2);
-        Parallel.For(0, channels, new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount }, c =>
+        Parallel.For(0, channels, Compute.ParallelLimits.Options(maxThreads), c =>
         {
             XraySpectrum s = beam.ChannelSpectrum(c);
             double total = s.TotalFluence;

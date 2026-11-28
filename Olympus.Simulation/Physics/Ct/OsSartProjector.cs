@@ -33,7 +33,7 @@ public sealed class ParallelJosephProjector
         _y0 = grid.Y(0);
         _s0 = layout.FirstBinMm;
         _ds = layout.BinSpacingMm;
-        _options = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        _options = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         _cos = new double[_views];
         _sin = new double[_views];
         _binLo = new int[_views];

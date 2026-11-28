@@ -269,7 +269,7 @@ public static class KernelCalibrator
         double reach = r + sourceToWire * g.DetectorApertureRad + WireFocalHalfRangeSigma * sigma;
 
         var sino = new Sinogram([0.0], g.ViewsPerRotation, g.Channels);
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, g.ViewsPerRotation, po, v =>
         {
             var sources = new Vec3[focalSamples];

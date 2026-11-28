@@ -207,23 +207,9 @@ public static class SuiteDiff
     {
         var bIndex = bOrder.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
         var seq = common.Select(c => bIndex[c]).ToList();
-        var n = seq.Count;
-        var len = new int[n];
-        var prev = new int[n];
-        for (var i = 0; i < n; i++)
-        {
-            len[i] = 1;
-            prev[i] = -1;
-            for (var j = 0; j < i; j++)
-                if (seq[j] < seq[i] && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
-        }
-
-        var best = -1;
-        for (var i = 0; i < n; i++) if (best < 0 || len[i] > len[best]) best = i;
-        var keep = new HashSet<int>();
-        for (var i = best; i >= 0; i = prev[i]) keep.Add(i);
+        var inRun = LongestRun.Mark(seq);
         var moved = new HashSet<string>(StringComparer.Ordinal);
-        for (var i = 0; i < n; i++) if (!keep.Contains(i)) moved.Add(common[i]);
+        for (var i = 0; i < seq.Count; i++) if (!inRun[i]) moved.Add(common[i]);
         return moved;
     }
 

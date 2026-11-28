@@ -281,6 +281,34 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
         Assert.Empty(other.Except(fresh));
     }
 
+    /// <summary>Every table that gains columns after its CREATE TABLE (the <c>Db.EnsureColumns</c> sites), so their column order is pinned.</summary>
+    private static readonly string[] OrderedTables =
+    [
+        "AuditLog", "CalendarTasks", "DoseReports", "ImageAnnotations", "ImageSeriesFiles", "QcChecks", "ReleaseItems",
+        "ShieldingBarriers", "ShieldingDesigns", "ShieldingVerificationBarriers", "ShieldingVerificationPoints",
+        "ShieldingVerifications", "TestInstruments", "TestIssues", "TestSessions", "Units",
+    ];
+
+    private static string ColumnOrder(SqliteConnection c) => string.Join("\n", OrderedTables.Select(t =>
+        t + ": " + string.Join(", ", Db.Query(c, $"PRAGMA table_info({t})", r => r.GetString(1)))));
+
+    [Fact]
+    public void A_new_database_has_its_added_columns_in_the_recorded_order()
+    {
+        using var created = TestDatabase.Create(includeSuites: true, fromEmpty: true);
+        using var c = created.Open();
+        Assert.Equal(FixtureColumnOrder.NewDatabase.ReplaceLineEndings("\n"), ColumnOrder(c));
+    }
+
+    [Theory]
+    [MemberData(nameof(Schemas))]
+    public void A_migrated_database_has_its_added_columns_in_the_recorded_order(string schema)
+    {
+        var db = migrated.For(schema, out _);
+        using var c = db.Open();
+        Assert.Equal(FixtureColumnOrder.Migrated(schema).ReplaceLineEndings("\n"), ColumnOrder(c));
+    }
+
     [Fact]
     public void A_large_audit_log_migrates_in_reasonable_time()
     {

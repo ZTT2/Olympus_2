@@ -24,7 +24,7 @@ public static class ImageForwardProjector
         if (image.LongLength != (long)rowZMm.Count * m * m) throw new ArgumentException("The image does not match the grid and the rows.", nameof(image));
         var sino = new Sinogram(rowZMm, geometry.ViewsPerRotation, geometry.Channels);
         var boxes = Enumerable.Range(0, rowZMm.Count).Select(s => Bounds(image, m, s)).ToArray();
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, rowZMm.Count * geometry.ViewsPerRotation, po, rv =>
         {
             int slice = rv / geometry.ViewsPerRotation, view = rv % geometry.ViewsPerRotation;

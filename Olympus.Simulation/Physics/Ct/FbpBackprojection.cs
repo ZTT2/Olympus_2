@@ -53,7 +53,7 @@ public static class PixelDrivenBackprojection
         var image = new float[(long)slices * m * m];
         int chunksPerSlice = (m + RowsPerChunk - 1) / RowsPerChunk, chunks = slices * chunksPerSlice;
         var chunkProgress = new Compute.ChunkProgress(progress, chunks);
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, chunks, po, chunk =>
         {
             int slice = chunk / chunksPerSlice, r0 = chunk % chunksPerSlice * RowsPerChunk, r1 = Math.Min(r0 + RowsPerChunk, m);

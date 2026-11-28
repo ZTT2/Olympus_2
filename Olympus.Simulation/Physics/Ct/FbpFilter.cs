@@ -59,7 +59,7 @@ public static class RampFilter
         double[] response = Response(bins, projections.BinSpacingMm, kernel);
         ParallelSinogram output = projections.EmptyLike();
         int rows = projections.RowZMm.Count * projections.Views;
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, rows, po,
             () => (Signal: new double[n], Re: new double[n], Im: new double[n]),
             (rv, _, buf) =>

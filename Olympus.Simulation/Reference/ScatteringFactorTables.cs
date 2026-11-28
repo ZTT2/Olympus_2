@@ -63,9 +63,6 @@ public sealed class ScatteringFactorTables
         return new ScatteringFactorTables(header, records);
     }
 
-    /// <summary>Momentum-transfer variable x = sin(θ/2)·E/(h·c) in 1/Å for a photon of <paramref name="keV"/> scattered by cos θ = <paramref name="cosTheta"/>.</summary>
-    public static double MomentumTransfer(double keV, double cosTheta) => keV / HcKeVAngstrom * Math.Sqrt(Math.Max(0.0, 0.5 * (1.0 - cosTheta)));
-
     /// <summary>Atomic form factor F(x, Z) (electrons; F(0) = Z).</summary>
     public double FormFactor(int z, double x)
     {

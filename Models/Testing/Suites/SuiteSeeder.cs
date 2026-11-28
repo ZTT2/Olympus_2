@@ -259,17 +259,12 @@ public static class SuiteSeeder
         ReleaseManager.CreateTables(connection);
         ReportTemplateManager.CreateTables(connection);
         foreach (var table in new[] { "ReleaseItems", "TestSessions" })
-            if (!Db.HasColumn(connection, table, "TemplateVersionID"))
-                Db.Execute(connection, $"ALTER TABLE {table} ADD COLUMN TemplateVersionID INTEGER");
+            Db.EnsureColumns(connection, table, ("TemplateVersionID", "INTEGER"));
         TestLibrary.CreateTable(connection);
-        foreach (var (column, type) in new[]
-                 {
-                     ("SuiteVersionID", "INTEGER"), ("ReleaseID", "INTEGER"), ("OverrideMake", "TEXT"),
-                     ("OverrideModel", "TEXT"), ("AssignmentSource", "TEXT"), ("ReportTemplate", "TEXT"),
-                     ("UnitAttributes", "TEXT")
-                 })
-            if (!Db.HasColumn(connection, "TestSessions", column))
-                Db.Execute(connection, $"ALTER TABLE TestSessions ADD COLUMN {column} {type}");
+        Db.EnsureColumns(connection, "TestSessions",
+            ("SuiteVersionID", "INTEGER"), ("ReleaseID", "INTEGER"), ("OverrideMake", "TEXT"),
+            ("OverrideModel", "TEXT"), ("AssignmentSource", "TEXT"), ("ReportTemplate", "TEXT"),
+            ("UnitAttributes", "TEXT"));
 
         // The new tables get their Uid column, index and trigger before the seed writes a row.
         SyncStore.EnsureSchema(connection);

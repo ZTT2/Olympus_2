@@ -122,8 +122,7 @@ public static class TestSchedule
                                    IntervalMonths  INTEGER NOT NULL);
                                """);
         // Added with due dates: a unit's own interval (null = its modality's standard interval).
-        if (!Db.HasColumn(connection, "Units", "TestIntervalMonths"))
-            Db.Execute(connection, "ALTER TABLE Units ADD COLUMN TestIntervalMonths INTEGER");
+        Db.EnsureColumns(connection, "Units", ("TestIntervalMonths", "INTEGER"));
     }
 
     public static string IntervalText(int? months) => months switch

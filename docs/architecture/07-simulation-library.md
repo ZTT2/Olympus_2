@@ -36,6 +36,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ComputeOptions.cs](#computeoptionscs) | 88 |
 | [CpuOperators.cs](#cpuoperatorscs) | 148 |
 | [Operators.cs](#operatorscs) | 128 |
+| [ParallelLimits.cs](#parallellimitscs) | 15 |
 | [RayCastScene.cs](#raycastscenecs) | 91 |
 
 ### ChunkProgress.cs
@@ -124,6 +125,17 @@ Operator contracts and request/result records shared by the CPU and GPU implemen
 | `INoiseOperator.Apply` | detected sinogram, settings, token | `Sinogram` | Adds quantum and electronic noise. |
 | `IOsSartReconstructor.Reconstruct` | sinogram, grid, settings, progress, token | `float[]` | OS-SART reconstruction of mu. |
 | `IBackprojector.Backproject` | filtered sinogram, grid, progress, token | `float[]` | Pixel-driven backprojection. |
+
+### ParallelLimits.cs
+
+`Olympus.Simulation/Compute/ParallelLimits.cs` · 15 lines
+
+Internal helper: the one rule for a thread limit in the simulation library (0 or less means every core), used by every parallel loop that takes a limit (WP-60, S12-6). The limit sets how many threads run; no result depends on it.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Threads(maxThreads)` | int | int | `maxThreads` when positive, else `Environment.ProcessorCount`. |
+| `Options(maxThreads, cancellationToken)` | int, token (default none) | `ParallelOptions` | `MaxDegreeOfParallelism = Threads(maxThreads)` and the token. |
 
 ### RayCastScene.cs
 
@@ -2156,7 +2168,6 @@ Scoring side of the dose run: the `IDoseTally` interface, the `AirCavity` scorin
 | `DoseTally.Add` | `other` (DoseTally) | void | Sums arrays and histories. A tally with `Batches == 0` counts as one batch and contributes (batch mean)^2 to the squared kerma; otherwise its squares and batch count are added. |
 | `DoseTally.MeanKerma` | `cavity` (int) | double[] | Kerma per history per z bin (0 when no histories). |
 | `DoseTally.KermaStandardError` | `cavity` (int) | double[] | sqrt(max(0, mean of batch means squared - mean^2)/(n - 1)) per bin; zeros for fewer than two batches. |
-| `DoseTally.MeanVoxelEnergy` | - | double[]? | Voxel energy per history, null when not tallied. |
 | `DoseTally.AddArray` (private static) | `into`, `from` (double[]?) | void | Element-wise add, skipped when either is null. |
 
 ### GridAcceptance.cs
@@ -2346,7 +2357,6 @@ One material prepared for photon transport: XCOM partial mass attenuation (coher
 | `TransportMaterial` ctor (material) / (material, xcom, factors) | `material` (PhantomMaterial); optional `xcom` (CrossSectionTables), `factors` (ScatteringFactorTables) | - | Fills the mass-attenuation tables per energy (below 1 keV uses the 1 keV value), accumulates molecular F^2 and S per element weighted by mass fraction / atomic weight, the F^2 cumulative in x^2, S_max = sum(w Z/A), and normalises the angular distributions. Null arguments throw. |
 | `TransportMaterial.Key` / `DensityGPerCm3` | - | string / double | Material key and nominal density. |
 | `TransportMaterial.Total` / `Coherent` / `Incoherent` / `Photoelectric` | `keV` (double) | double - cm^2/g | Linear interpolation on the energy grid (clamped). |
-| `TransportMaterial.TotalAtGridPoint` (internal) | `index` (int) | double | Total at a grid index. |
 | `TransportMaterial.Tables` (internal) | - | tuple of arrays | The tables for the GPU upload (total, coherent, incoherent, norms, F^2, S, F^2 cumulative, S_max). |
 | `TransportMaterial.KleinNishina` (static) | `cosTheta`, `k` (double) E/m_e c^2; `q` (out) | double - dsigma/dOmega in r_e^2 | Free-electron Klein-Nishina; q = E'/E. |
 | `TransportMaterial.AngularDensities` | `keV`; `cosTheta`; `compton`, `rayleigh`, `q` (out) | void | Normalised angular densities per steradian: KN x S(x)/norm and (1 + cos^2) F^2(x)/norm, plus q (the same for every material). |
@@ -2736,7 +2746,6 @@ Counter-based Philox4x32-10 generator, keyed from a seed and a domain tag, with 
 | `PhiloxStream(seed, streamId, domain)` | seed, stream id, domain | instance | Sets the key and stream counter words. |
 | `PhiloxStream.NextUInt32()` | none | uint | Next word, refilling a block when exhausted. |
 | `PhiloxStream.NextDouble()` | none | double | Two words as a 53-bit unit double. |
-| `PhiloxStream.NextFloat()` | none | float | One word as a 24-bit unit float. |
 
 ## Olympus.Simulation/Raster
 
@@ -2929,7 +2938,6 @@ Public access to the bound-electron scattering factors (Hubbell 1975 via xraylib
 | `ScatteringFactorTables` (private ctor) | `header`, `records` | - | Indexes by Z and validates each table's nodes; `InvalidDataException` for duplicates or invalid tables |
 | `ScatteringFactorTables.Load` | - | `ScatteringFactorTables` | Shared instance, loaded once |
 | `ScatteringFactorTables.Read` | `input` | `ScatteringFactorTables` | Parses a table stream |
-| `ScatteringFactorTables.MomentumTransfer` | `keV`, `cosTheta` | double (1/Angstrom) | E/hc x sqrt(max(0, (1 - cos theta)/2)) |
 | `ScatteringFactorTables.FormFactor` | `z`, `x` | double | F(x, Z) by linear interpolation |
 | `ScatteringFactorTables.IncoherentFunction` | `z`, `x` | double | S(x, Z) by linear interpolation |
 | `Record` (private) | `z` | `ScatteringFactorRecord` | Lookup; `ArgumentOutOfRangeException` when absent |
