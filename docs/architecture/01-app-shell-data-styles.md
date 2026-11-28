@@ -93,7 +93,7 @@ Avalonia data template that maps a view model to its view by name: the view mode
 | [ApplicationPageNames.cs](#applicationpagenamescs) | 23 |
 | [AppSettings.cs](#appsettingscs) | 62 |
 | [DatabaseSchema.cs](#databaseschemacs) | 285 |
-| [Db.cs](#dbcs) | 186 |
+| [Db.cs](#dbcs) | 288 |
 | [DbErrors.cs](#dberrorscs) | 15 |
 | [GlobalConfig.cs](#globalconfigcs) | 215 |
 | [IsoDate.cs](#isodatecs) | 16 |
@@ -159,7 +159,7 @@ Creates and upgrades the whole database in one place; safe to run on every start
 
 ### Db.cs
 
-`Data/Db.cs` · 186 lines
+`Data/Db.cs` · 288 lines
 
 Static helpers over Microsoft.Data.Sqlite so data classes share connection, parameter and null handling. Parameters are `("$name", value)` tuples; `null` becomes `DBNull`, `DateTime` becomes ISO-8601 "O" text, `bool` becomes 1/0. Every connection gets `PRAGMA busy_timeout = 5000`. Reader extensions (`Str`, `Int`, `Real`, `Bool`, `Date`) read nullable values culture-invariantly.
 
@@ -172,14 +172,20 @@ Static helpers over Microsoft.Data.Sqlite so data classes share connection, para
 | `Db.Open` | - | `SqliteConnection` (open) | New connection from `GlobalConfig.ConnectionString`; sets busy timeout and the test pragma; caller disposes |
 | `Db.Command` | `connection`, `sql`, `parameters` | `SqliteCommand` | Counts the statement when `TestStatementCount` is set, creates the command and adds every parameter through `Value()` |
 | `Db.Execute(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `int` - rows affected | `ExecuteNonQuery` |
+| `Db.Command(SqliteTransaction, ...)` | `transaction`, `sql`, `parameters` | `SqliteCommand` (private) | `Command` on the transaction's connection with `Transaction` set; every transaction overload builds its command here (WP-62) |
 | `Db.Execute(SqliteTransaction, ...)` | `transaction`, `sql`, `parameters` | `int` | Same, command bound to the transaction |
 | `Db.Execute(string, ...)` | `sql`, `parameters` | `int` | Opens its own connection |
 | `Db.ScalarLong(SqliteTransaction, ...)` | `transaction`, `sql`, `parameters` | `long` - 0 for NULL | `ExecuteScalar` converted invariantly |
 | `Db.ScalarLong(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `long` | Same without a transaction |
 | `Db.ToLong` | `value` (object?) | `long` (private) | Null/DBNull becomes 0 |
+| `Db.Insert(SqliteTransaction, ...)` | `transaction`, `sql` (an INSERT), `parameters` | `long` - the new row's id, 0 when no row was inserted | `ExecuteNonQuery`, then `SELECT last_insert_rowid()` straight after on the same connection (a trigger's insert does not change it; an `INSERT … SELECT … WHERE NOT EXISTS` that found its row gives 0). Every new-id read in the app goes through it (WP-62, 39 sites) |
+| `Db.Insert(SqliteConnection, ...)` | `connection`, `sql`, `parameters` | `long` | Same without a transaction (`TestLibrary.Add`) |
+| `Db.Scalar<T>(SqliteConnection \| SqliteTransaction, ...)` | `connection` or `transaction`, `sql`, `parameters` | `T?` | First column of the first row when it is a `T`, else default (no row, NULL or another type, like C# `as`); SQLite gives text as `string`, whole numbers as `long` |
 | `Db.Query<T>(SqliteConnection, ...)` | `connection`, `sql`, `map` (row reader to T), `parameters` | `List<T>` | Reads all rows |
 | `Db.Query<T>(SqliteTransaction, ...)` | `transaction`, `sql`, `map`, `parameters` | `List<T>` | Same within a transaction |
 | `Db.Query<T>(string, ...)` | `sql`, `map`, `parameters` | `List<T>` | Opens its own connection |
+| `Db.QueryFirst<T>(SqliteConnection \| SqliteTransaction \| string, ...)` | as `Query<T>` | `T?` - default when there is no row | Maps the first row only; the other rows are not read |
+| `Db.ReadAll` / `Db.ReadFirst` | `command`, `map` | `List<T>` / `T?` (private) | The reader loops `Query` and `QueryFirst` share |
 | `Db.Value` | `value` (object?) | `object` | null to DBNull, DateTime to "O" text, bool to 1/0, else unchanged |
 | `Db.Str` / `Int` / `Real` / `Bool` | `r` (SqliteDataReader), `i` (column ordinal) | `string?` / `int?` / `double?` / `bool?` | NULL to null; values converted with invariant culture; `Bool` is `Int != 0` |
 | `Db.Date` | `r`, `i` | `DateTime?` | `DateTime.TryParse` invariant, RoundtripKind; unreadable gives null |
