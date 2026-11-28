@@ -70,6 +70,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [StartupTasks.cs](#startuptaskscs) | 73 |
 | [SurveyPlanner.cs](#surveyplannercs) | 283 |
 | [TableImportTypes.cs](#tableimporttypescs) | 34 |
+| [TempReportFile.cs](#tempreportfilecs) | 19 |
 | [TestReportService.cs](#testreportservicecs) | 120 |
 | [ThemeService.cs](#themeservicecs) | 421 |
 | [ThicknessParser.cs](#thicknessparsercs) | 218 |
@@ -1074,6 +1075,16 @@ Plain data shapes for the table-import feature (importing a delimited file into 
 | `PlannedChange` (record) | `Row`, `Label`, `ColumnId`, `Old`, `New`, `IsDefault`, `Ticked`; `Ambiguous` | - | One change; `IsListed` is true when it replaces a value or a default |
 | `CellWrite` (record) | `Row`, `ColumnId`, `Value`; `Ambiguous` | - | A write to apply |
 | `TableImportApplication` (record) | `Writes`, `LeftUnticked` | - | What to write and how many changes were unticked |
+
+### TempReportFile.cs
+
+`Services/TempReportFile.cs` · 19 lines
+
+Where a generated report is written to be shown in the document viewer (the Testing tab's View Report, the Shielding Designs tab).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TempReportFile.PathFor` | `fileName` | string | A new path under `%TEMP%\Olympus\Reports\<guid>\` ending in the file name; the folder is created. Every call gets its own folder, so the same report shown twice never overwrites a copy the viewer has open |
 
 ### TestReportService.cs
 

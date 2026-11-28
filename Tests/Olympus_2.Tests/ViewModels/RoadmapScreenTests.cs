@@ -18,24 +18,23 @@ public class RoadmapScreenTests
     // ------------------------------------------------------------------ keyboard-first test entry
 
     [AvaloniaFact]
-    public void Enter_moves_to_the_next_reading_and_skips_tests_not_performed()
+    public void Enter_order_on_the_legacy_protocol_runs_through_every_reading_and_skips_tests_not_performed()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, TestProtocolService.For(unit.Modality)!);
-        var all = editor.Tests.SelectMany(t => t.Inputs).ToList();
+        var all = editor.Tests.SelectMany(t => t.Inputs).SelectMany(i => i.Readings).ToList();
 
-        Assert.Same(all[0], editor.FirstEmptyInput());
-        Assert.Same(all[1], editor.NextInput(all[0]));
-        Assert.Null(editor.NextInput(all[^1]));
+        Assert.Same(all[1], editor.NextReading(all[0]));
+        Assert.Null(editor.NextReading(all[^1]));
 
         // Marking the second test Not performed takes its readings out of the Enter order.
         var first = editor.Tests[0];
         var second = editor.Tests[1];
         second.NotPerformed = true;
-        var afterFirst = editor.NextInput(first.Inputs[^1]);
-        Assert.DoesNotContain(afterFirst, second.Inputs);
-        Assert.Same(editor.Tests[2].Inputs[0], afterFirst);
+        var afterFirst = editor.NextReading(first.Inputs[^1].Readings[^1]);
+        Assert.DoesNotContain(afterFirst, second.Inputs.SelectMany(i => i.Readings));
+        Assert.Same(editor.Tests[2].Inputs[0].Readings[0], afterFirst);
     }
 
     [AvaloniaFact]

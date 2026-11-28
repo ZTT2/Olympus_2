@@ -198,10 +198,11 @@ public partial class TestSessionEditorViewModel
     {
         if (IsReadOnly || !_pageRevisions[page.Definition.Id].Conflict) return;
         var keys = _pageRevisions[page.Definition.Id].Resolve(versionIndex);
-        page.IsReadOnly = IsReadOnly;
+        page.IsReadOnly = IsReadOnly;   // unlocked just to take the chosen content; the locks are applied again below
         page.SetContent(keys);
         var conflict = PageConflicts.First(c => ReferenceEquals(c.Page, page));
         PageConflicts.Remove(conflict);
+        RefreshPageLocks();   // the other locks (Not performed, preview) still apply
         OnPropertyChanged(nameof(HasPageConflicts)); CompleteCommand.NotifyCanExecuteChanged();
         PageChanged();
     }
@@ -297,14 +298,12 @@ public sealed class PageConflictViewModel
     public PageConflictViewModel(InputPageViewModel page, LoadedPage loaded, Action<int> resolve)
     {
         Page = page;
-        ResolveConflictCommand = new RelayCommand<int>(resolve);
         Versions = loaded.Versions.Select((v, i) => new PageConflictVersion(i, v,
-            loaded.Versions.Count == 2 ? (i == 0 ? "Keep This" : "Keep Other") : "Keep Version " + (i + 1), index => ResolveConflictCommand.Execute(index))).ToList();
+            loaded.Versions.Count == 2 ? (i == 0 ? "Keep This" : "Keep Other") : "Keep Version " + (i + 1), resolve)).ToList();
     }
     public InputPageViewModel Page { get; }
     public string Name => Page.Name;
     public IReadOnlyList<PageConflictVersion> Versions { get; }
-    public IRelayCommand<int> ResolveConflictCommand { get; }
 }
 
 public sealed class PageConflictVersion

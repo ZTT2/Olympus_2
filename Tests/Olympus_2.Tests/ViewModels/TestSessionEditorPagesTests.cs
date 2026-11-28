@@ -176,6 +176,26 @@ public class TestSessionEditorPagesTests
         if (versions == 3) Assert.Equal("4", editor.Result.Results.Single(r => r.TestId == "former").Inputs["@p#rev"]);
     }
 
+    // A20-15: keeping a version unlocked the page even when its test was marked Not performed.
+    [AvaloniaFact]
+    public void Keeping_a_version_leaves_the_page_locked_when_its_test_is_marked_Not_performed()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        var session = Session(); session.UnitId = unit.id!.Value;
+        session.Results[0].Inputs = new() { ["@p.c"] = "2", ["@p#rev"] = "4" };
+        session.Results.Add(new() { TestId = "former", Inputs = new() { ["@p.c"] = "4", ["@p#rev"] = "4" } });
+        var editor = Open(site, unit, Suite(), session);   // the page belongs to test A
+        Assert.True(editor.HasPageConflicts);
+        editor.Tests[0].NotPerformed = true;
+        Assert.True(editor.InputPages[0].IsReadOnly);
+
+        editor.PageConflicts[0].Versions[1].KeepCommand.Execute(null);
+
+        Assert.False(editor.HasPageConflicts);
+        Assert.True(editor.InputPages[0].IsReadOnly);
+    }
+
     [AvaloniaFact]
     public void Applies_false_keeps_pages_fillable_and_user_marks_win_after_reload()
     {

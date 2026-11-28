@@ -32,6 +32,25 @@ public class DocumentViewerDisposeTests
     }
 
     [AvaloniaFact]
+    public void A_viewer_that_owns_a_temp_report_also_removes_its_folder_and_leaves_other_folders_alone()
+    {
+        var path = Olympus_2.Services.TempReportFile.PathFor("Report.pdf");
+        File.WriteAllText(path, "%PDF-1.4 sample");
+        var folder = Path.GetDirectoryName(path)!;
+        new DocumentViewerViewModel(new DialogManager(), "Report", path, ownsTemporaryFile: true).Dispose();
+        Assert.False(Directory.Exists(folder));
+
+        var other = Path.Combine(TestEnvironment.Root, $"viewer {Guid.NewGuid():N}");
+        Directory.CreateDirectory(other);
+        var file = Path.Combine(other, "Report.pdf");
+        File.WriteAllText(file, "%PDF-1.4 sample");
+        new DocumentViewerViewModel(new DialogManager(), "Report", file, ownsTemporaryFile: true).Dispose();
+        Assert.False(File.Exists(file));
+        Assert.True(Directory.Exists(other));
+        Directory.Delete(other);
+    }
+
+    [AvaloniaFact]
     public async Task A_viewer_that_owns_its_temporary_file_deletes_it_when_disposed_during_the_load()
     {
         var path = Path.Combine(TestEnvironment.Root, $"viewer {Guid.NewGuid():N}.pdf");

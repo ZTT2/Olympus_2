@@ -308,5 +308,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         {
             LogService.Error($"Could not remove temporary report {FilePath}", e);
         }
+
+        TempReportFile.RemoveFolderOf(FilePath);
     }
 }

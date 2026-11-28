@@ -106,7 +106,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         LoadInstruments(existing);
         UpdateSummary();
         InitImages();
-        InitWalkthroughImages();
+        RegisterDocumentViewer();
 
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
         _savedState = CurrentState();
@@ -211,7 +211,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         LoadInstruments(_existing);
         UpdateSummary();
         InitImages();
-        InitWalkthroughImages();
+        RegisterDocumentViewer();
 
         _savedState = CurrentState();
         // A trial run never saves a draft after an error, so it does not register.
@@ -445,26 +445,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
     }
 
-    /// <summary>
-    /// The input after this one, in the order they are shown, skipping tests marked Not performed. Null after the
-    /// last input.
-    /// </summary>
-    public TestInputViewModel? NextInput(TestInputViewModel current)
-    {
-        var all = Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).ToList();
-        var index = all.IndexOf(current);
-        return index >= 0 && index + 1 < all.Count ? all[index + 1] : null;
-    }
-
-    /// <summary>The first reading still to enter (where the cursor starts), or null when every input has its readings.</summary>
-    public ReadingViewModel? FirstEmptyReading() =>
-        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).Where(i => i.NeedsReading)
-            .Select(i => i.FirstEmptyReading()).FirstOrDefault(r => r is not null);
-
-    /// <summary>The first input that still needs a reading, or null when every reading has a value.</summary>
-    public TestInputViewModel? FirstEmptyInput() =>
-        Tests.Where(t => t.Status != TestStatus.NotPerformed).SelectMany(t => t.Inputs).FirstOrDefault(i => i.NeedsReading);
-
     public string Subtitle =>
         $"{Site.Name} · {Unit.Modality} · {ExportService.UnitLabel(Unit)}" +
         (string.IsNullOrWhiteSpace(Unit.SerialNumber) ? "" : $" · S/N {Unit.SerialNumber}") +
@@ -623,7 +603,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The load that the first showing of the Testing Walkthrough tab started (completed when none has started).</summary>
     internal Task WalkthroughImagesLoad { get; private set; } = Task.CompletedTask;
 
-    private void InitWalkthroughImages() => InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+    /// <summary>Lets a step image open full size in the document viewer, over this dialog.</summary>
+    private void RegisterDocumentViewer() => InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
 
     /// <summary>The first time the Testing Walkthrough tab is shown, its step images are loaded (later showings reuse them).</summary>
     partial void OnSelectedTabIndexChanged(int value)
@@ -639,8 +620,16 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>Lets go of every loaded step image (the dialog has closed).</summary>
     private void ReleaseWalkthroughImages()
     {
-        StopPageTimer();
         foreach (var entry in Walkthrough) entry.ReleaseImages();
+    }
+
+    /// <summary>What every way of closing the dialog does first: stops the page timer, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
+    private void FinishClosing()
+    {
+        StopPageTimer();
+        CrashHandler.UnregisterDraftSaver(this);
+        IsClosed = true;
+        ReleaseWalkthroughImages();
     }
 
     /// <summary>Opens a step image full size in the document viewer, over the testing dialog.</summary>
@@ -729,9 +718,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         if (IsTrial) return false;
         if (!Persist(status)) return false;
-        CrashHandler.UnregisterDraftSaver(this);
-        IsClosed = true;
-        ReleaseWalkthroughImages();
+        FinishClosing();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
         return true;
     }
@@ -903,10 +890,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     private void CloseWithoutSaving()
     {
-        StopPageTimer();
-        CrashHandler.UnregisterDraftSaver(this);
-        IsClosed = true;
-        ReleaseWalkthroughImages();
+        FinishClosing();
         _dialog.Close(this);
     }
 
