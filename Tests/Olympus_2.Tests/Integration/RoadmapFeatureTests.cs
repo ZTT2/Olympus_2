@@ -372,7 +372,7 @@ public class RoadmapFeatureTests
         Assert.Equal(QcDueState.Missed, Assert.Single(QualityControl.DueFor(unit.id!.Value, thisWeekend)).State);
 
         QualityControl.Record(checkId, monday.AddDays(-7), null, "Tech");
-        QualityControl.Record(checkId, thisWeekend, null, "Tech");
+        QualityControl.Record(checkId, DateTime.Today, null, "Tech");   // any day of this week; Record refuses a future date (A04-14)
         Assert.Equal(QcDueState.Done, Assert.Single(QualityControl.DueFor(unit.id!.Value, monday.AddDays(6))).State);
     }
 
