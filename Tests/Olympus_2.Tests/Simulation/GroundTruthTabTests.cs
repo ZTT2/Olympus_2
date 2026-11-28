@@ -115,6 +115,23 @@ public class GroundTruthTabTests
         await work;
     }
 
+    /// <summary>A11-05: the Realistic recipe leaves SliceProfileSamples null (= the rows a 5 mm slice covers), so the slice profile is modelled and the "central row" note must not appear.</summary>
+    [AvaloniaFact]
+    public async Task The_slice_width_row_has_no_central_row_note_when_the_slice_profile_is_modelled()
+    {
+        using var tab = new GroundTruthTabViewModel
+        {
+            ReadVolume = (_, _) => Flat(),
+            RunReference = (_, _, _) => Flat(),
+            IsActive = true,
+        };
+        _ = tab.Load(Source());
+        await PumpUntil(() => tab.HasResults, "the first measurement did not arrive");
+        var line = tab.Lines.Single(l => l.Label == "Slice width (wire count)");
+        Assert.DoesNotContain("central row", line.Detail, StringComparison.Ordinal);
+        await tab.WorkTask;
+    }
+
     [AvaloniaFact]
     public async Task The_reference_image_is_a_cancellable_simulation_job_and_Retry_makes_it_again()
     {

@@ -59,7 +59,7 @@ public sealed record GeneratorParameter(string Id, string Group, string Label, G
                 if (!TryList(text, out var list) || list.Count != Count)
                     return $"{Label}: enter {Count} numbers separated by commas, each from {Range}.";
                 if (list.Any(x => x < Min || x > Max)) return $"{Label}: each value must be from {Range}.";
-                return list.Distinct().Count() == list.Count ? null : $"{Label}: the values must all be different.";
+                return list.Select(GeneratorMath.Num).Distinct().Count() == list.Count ? null : $"{Label}: the values must all be different.";
         }
     }
 

@@ -5,7 +5,7 @@ using Olympus.Simulation.Physics.Ct;
 
 namespace Olympus.Simulation.Truth;
 
-/// <summary>A slice width read from one wire ramp: how many wires were at least half as bright as the brightest, and the width (mm).</summary>
+/// <summary>A slice width read from one wire ramp: how many wires were at least half as bright as the brightest, and the width (mm; NaN when the ramp lies outside the image).</summary>
 public sealed record SliceWidthReading(string Ramp, int WireCount, double WidthMm);
 
 /// <summary>
@@ -55,6 +55,8 @@ public static class SliceWidthMeasure
             .Average(k => CtImageMeasure.Sample(volume, slice, cx + k * BackgroundStepMm * across.X + d * along.X, cy + k * BackgroundStepMm * across.Y + d * along.Y)));
         double[] bright = wires.Select(w => Enumerable.Range(-AlongSteps, 2 * AlongSteps + 1)
             .Average(k => CtImageMeasure.Sample(volume, slice, w.X + AlongStepMm * k * along.X, w.Y + AlongStepMm * k * along.Y)) - bg).ToArray();
+        // a sample line outside the image reads NaN: the ramp is not measurable there (not "0 wires")
+        if (double.IsNaN(bg) || bright.Any(double.IsNaN)) return new SliceWidthReading(ramp, 0, double.NaN);
         double top = bright.OrderByDescending(b => b).Take(TopWires).Average();
         int count = bright.Count(b => b >= BrightFraction * top);
         return new SliceWidthReading(ramp, count, count * WireRampGenerator.AcrZStepMm);

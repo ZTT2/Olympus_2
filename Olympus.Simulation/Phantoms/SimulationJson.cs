@@ -23,10 +23,22 @@ public static class SimulationJson
     /// </summary>
     public static void CheckSchemaVersion(string json, int current, string what)
     {
-        using JsonDocument doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = false });
-        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("schemaVersion", out JsonElement v)
-            || !v.TryGetInt32(out int found))
-            throw new InvalidDataException($"This {what} file has no integer 'schemaVersion'.");
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = false });
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"This {what} file is not valid JSON: {e.Message}", e);
+        }
+        int found;
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("schemaVersion", out JsonElement v)
+                || v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out found))
+                throw new InvalidDataException($"This {what} file has no integer 'schemaVersion'.");
+        }
         if (found < 1) throw new InvalidDataException($"This {what} file has schema version {found}; versions start at 1.");
         if (found > current)
             throw new SchemaVersionException(

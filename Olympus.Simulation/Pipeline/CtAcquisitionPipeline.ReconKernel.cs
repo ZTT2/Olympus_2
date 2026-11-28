@@ -31,7 +31,8 @@ public sealed partial class CtAcquisitionPipeline
 
     /// <summary>Kernel text of the reconstruct and HU-calibration keys: the kernel's own, plus the calibration key of a Siemens-style kernel.</summary>
     private static string ReconKernelKey(RunContext run) =>
-        UsesSiemensStyleKernel(run, out SiemensStyleKernel? s) ? s.KeyText() + "|calibration=" + ReconKernelCalibrationKey(run, s) : run.Request.Kernel.KeyText();
+        UsesSiemensStyleKernel(run, out SiemensStyleKernel? s) ? s.KeyText() + "|calibration=" + ReconKernelCalibrationKey(run, s)
+        : run.Request.Recipe.Method == ReconstructionMethod.OsSart ? "none" : run.Request.Kernel.KeyText(); // OS-SART applies no kernel
 
     private static bool UsesSiemensStyleKernel(RunContext run, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SiemensStyleKernel? kernel)
     {

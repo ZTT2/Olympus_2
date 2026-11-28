@@ -70,6 +70,28 @@ public class GroundTruthTests
         Assert.NotNull(metrics["ct-number:bone"].True);
     }
 
+    /// <summary>A11-15: a wire ramp outside the image is "not measurable", not "0 wires / 0.0 mm" judged against the nominal width.</summary>
+    [Fact]
+    public void A_wire_ramp_outside_the_image_is_not_measurable_not_zero_wires()
+    {
+        CtImageVolume image = Paint(noise: NoiseSd);
+        CtImageVolume away = image with { FirstPixelCentreMm = (image.FirstPixelCentreMm.Item1 + 500.0, image.FirstPixelCentreMm.Item2 + 500.0) };
+        var slice = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, away, null, SliceMm)).Single(m => m.Test == "slice-width");
+        Assert.Null(slice.Measured);
+        Assert.NotNull(slice.Missing);
+        Assert.Contains("outside the image", slice.Missing, StringComparison.Ordinal);
+    }
+
+    /// <summary>A11-16: a reference whose pixel grid is shifted (same size) is not "the same grid", so no true values are taken from it.</summary>
+    [Fact]
+    public void A_reference_on_a_shifted_pixel_grid_gives_no_true_values()
+    {
+        CtImageVolume reference = Paint(noise: 0), measured = Paint(noise: NoiseSd);
+        reference = reference with { FirstPixelCentreMm = (reference.FirstPixelCentreMm.Item1 + 10.0, reference.FirstPixelCentreMm.Item2) };
+        var metrics = AcrCtMetrics.Compute(new AcrMetricInputs(Acr, PhantomPlacement.Default, measured, reference, SliceMm)).ToDictionary(m => m.Test);
+        Assert.Null(metrics["water"].True);
+    }
+
     [Fact]
     public void A_noise_free_image_has_no_CNR_and_no_verdict()
     {

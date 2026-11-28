@@ -74,6 +74,17 @@ public class PhantomModelTests
         Assert.Contains("schema version 1", u.Message);
     }
 
+    /// <summary>A11-10: a schemaVersion that is not a number (or a file that is not JSON) is invalid data, the exception the callers skip a file on.</summary>
+    [Theory]
+    [InlineData("{\"schemaVersion\": \"1\", \"key\": \"x\"}")]
+    [InlineData("{\"schemaVersion\": null, \"key\": \"x\"}")]
+    [InlineData("not json at all")]
+    public void A_non_numeric_schema_version_or_non_JSON_text_is_invalid_data_not_another_exception(string json)
+    {
+        Assert.Throws<InvalidDataException>(() => PhantomJson.Read(json));
+        Assert.Throws<InvalidDataException>(() => SimulatedUnitJson.Read(json));
+    }
+
     [Fact]
     public void Malformed_files_give_a_clear_error()
     {
