@@ -1112,7 +1112,7 @@ Sidebar order and visibility (`Views/HomeView.axaml`): Dashboard; PHYSICS TESTIN
 * **Unit tabs**: `SelectedUnitTabIndex` (Details 0, Test Results 1, Performance 2, Reference Comparisons 3, Reports 4, Images 5, Service Log 6; the Client Report Viewer adds Shielding Designs before Reports and has no Service Log, `ServiceLogTabIndex` -1) → `Testing.ActiveTab`; `Testing` (`UnitTestingViewModel`); `ReportsTab` (`UnitReportsViewModel`: `AddReport`, `ViewReport`, `DeleteReport`); `DesignsTab` (`UnitDesignsViewModel`: `ViewDesignReport`; the Client Report Viewer's Shielding Designs tab); `Images` (`UnitImagesViewModel`). The tabs are child view models: they hold no reference to the page, take values and delegates through their constructors, have their own `Loading` and banner, and `ReportsTab` and `DesignsTab` read when first shown for the selected unit (`EnsureLoaded`).
 * **Access**: virtual `IsReadOnly`, `CanEdit`, virtual `VisibleSiteIds()`.
 
-Shared views (`Views/Shared/`): `SitePicker` (filter box, States filter and `SiteCard` list; the cards, states, summary and card photos come from a `SitePickerCards` each page owns, with its own card builder: `EquipmentManagerViewModel.SiteCards.cs` and `ShieldingViewModel.SitePicker.cs`), `SiteBand` (the site name strip with the Site details flyout), `SiteUnitCounts` (the flyout's unit counts, Equipment Manager and Client Report Viewer) and `UnitDetailsCard` (the selected unit's details).
+Shared views (`Views/Shared/`): `SitePicker` (filter box, States filter and `SiteCard` list; the cards, states, summary and card photos come from a `SitePickerCards` each page owns, with its own card builder: `EquipmentManagerViewModel.SiteCards.cs` and `ShieldingViewModel.SitePicker.cs`), `SiteBand` (the site name strip with the Site details flyout), `OpenSiteBand` (the open site's band with its switcher and unit counts, Equipment Manager and Client Report Viewer; each page supplies its site actions), `SiteUnitCounts` (the flyout's unit counts, Equipment Manager and Client Report Viewer) and `UnitDetailsCard` (the selected unit's details).
 
 Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, `DocumentViewerView`, `TestSessionEditorView`, `SiteSummaryView`.
 
@@ -1120,8 +1120,8 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 
 | Dialog view model | Purpose |
 |---|---|
-| `SiteEditorViewModel` | Add Site and Edit Site (one dialog: a null site adds, otherwise that site is edited); site details and photo (`SiteValidation.MissingFields`). |
-| `UnitEditorViewModel` | Add or edit a unit with modality → make → model dropdowns (`MakeOptions`, `ModelOptions`, `ReferenceHint`), photo, `Save` (sets `ReferenceModelID`; reports duplicate serials). `UnitValidation.MissingFields`. |
+| `SiteEditorViewModel` | Add Site and Edit Site (one dialog: a null site adds, otherwise that site is edited); site details and photo (required fields through `RequiredFields`). |
+| `UnitEditorViewModel` | Add or edit a unit with modality → make → model dropdowns (`MakeOptions`, `ModelOptions`, `ReferenceHint`), photo, `Save` (sets `ReferenceModelID`; reports duplicate serials). Required fields through `RequiredFields`. |
 | `UnitReportEditorViewModel` | Attach a report file to a unit. |
 | `TestSessionEditorViewModel` | Testing dialog (§8.7). |
 | `SiteSummaryViewModel` | Site/modality comparison (§8.7). |

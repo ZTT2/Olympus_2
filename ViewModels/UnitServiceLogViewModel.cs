@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,22 +13,11 @@ namespace Olympus_2.ViewModels;
 /// call sets the unit's work state to Awaiting service. The page tells it which unit is selected and reads the calls
 /// only while the tab is shown.
 /// </summary>
-public sealed partial class UnitServiceLogViewModel : ViewModelBase
+public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<ServiceCall>>
 {
-    private const string What = "the service log";
-
-    private readonly DialogManager _dialog;
-    private readonly Action<string, string, bool> _notify;
-    private Units? _unit;
-
-    /// <summary>The unit the service calls were last loaded for.</summary>
-    private int? _callsUnitId;
-
     public UnitServiceLogViewModel(DialogManager dialog, bool readOnly, Action<string, string, bool> notify)
+        : base("the service log", dialog, readOnly, notify)
     {
-        _dialog = dialog;
-        _notify = notify;
-        IsReadOnly = readOnly;
         CallSource = new FlatTreeDataGridSource<ServiceCall>(Calls)
             .WithReadOnlyText("Opened", c => c.OpenedDisplay)
             .WithReadOnlyText("Closed", c => c.ClosedDisplay)
@@ -36,17 +26,10 @@ public sealed partial class UnitServiceLogViewModel : ViewModelBase
         CallSource.RowSelection!.SelectionChanged += (_, _) => SelectedCall = CallSource.RowSelection?.SelectedItem;
     }
 
-    /// <summary>The tab has no toasts of its own: they go to the page that hosts it.</summary>
-    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
-
     /// <summary>Raised after a service call is added, changed or deleted (the unit's work state may change).</summary>
     public event Action? Changed;
 
-    public bool IsReadOnly { get; }
     public bool CanEdit => !IsReadOnly;
-
-    /// <summary>True once the calls of the selected unit have been read since it was selected.</summary>
-    public bool IsLoaded { get; private set; }
 
     public BulkObservableCollection<ServiceCall> Calls { get; } = new();
     public FlatTreeDataGridSource<ServiceCall> CallSource { get; }
@@ -62,67 +45,41 @@ public sealed partial class UnitServiceLogViewModel : ViewModelBase
     public bool CanChangeCall => HasSelectedCall && CanEdit;
     public bool ShowNoCalls => UnitSelected && CallCount == 0;
 
-    /// <summary>Shows <paramref name="unit"/> (null for none) without reading its calls yet. Another unit's calls never stay on screen.</summary>
-    public void SetUnit(Units? unit)
-    {
-        _unit = unit;
-        UnitSelected = unit is not null;
-        IsLoaded = false;
-        var unitId = unit?.id;
-        if (_callsUnitId != unitId)
-        {
-            _callsUnitId = unitId;
-            Calls.Clear();
-            CallCount = 0;
-            SelectedCall = null;
-            Loading.Forget(What);
-        }
+    protected override void ShowUnitSelected(bool selected) => UnitSelected = selected;
 
-        if (unitId is null) Loading.Forget(What);
+    protected override void ClearRows()
+    {
+        Calls.Clear();
+        CallCount = 0;
+        SelectedCall = null;
     }
 
-    /// <summary>Shows <paramref name="unit"/> and reads its service calls now.</summary>
-    public void Load(Units? unit)
-    {
-        SetUnit(unit);
-        Read();
-    }
+    protected override Func<List<ServiceCall>> ReadFor(int unitId) => () => ServiceCalls.Get(unitId);
 
-    /// <summary>Reads the selected unit's service calls unless they have been read since it was selected.</summary>
-    public void EnsureLoaded()
+    protected override void ShowRows(List<ServiceCall> calls)
     {
-        if (!IsLoaded) Read();
-    }
-
-    private void Read()
-    {
-        if (_callsUnitId is not { } id) return;
-        _ = Loading.Run(What, () => ServiceCalls.Get(id), calls =>
-        {
-            Calls.ReplaceAll(calls);
-            CallCount = Calls.Count;
-            SelectedCall = null;
-            IsLoaded = true;
-        });
+        Calls.ReplaceAll(calls);
+        CallCount = Calls.Count;
+        SelectedCall = null;
     }
 
     [RelayCommand]
     private void AddCall()
     {
-        if (IsReadOnly || _unit is not { id: not null } unit) return;
-        ShowEditor(new ServiceCallEditorViewModel(_dialog, unit, null), unit, "Service call added");
+        if (IsReadOnly || Unit is not { id: not null } unit) return;
+        ShowEditor(new ServiceCallEditorViewModel(Dialog, unit, null), unit, "Service call added");
     }
 
     [RelayCommand]
     private void EditCall()
     {
-        if (IsReadOnly || SelectedCall is not { } call || _unit is not { id: not null } unit) return;
-        ShowEditor(new ServiceCallEditorViewModel(_dialog, unit, call), unit, "Service call saved");
+        if (IsReadOnly || SelectedCall is not { } call || Unit is not { id: not null } unit) return;
+        ShowEditor(new ServiceCallEditorViewModel(Dialog, unit, call), unit, "Service call saved");
     }
 
     private void ShowEditor(ServiceCallEditorViewModel editor, Units unit, string done)
     {
-        _dialog.CreateDialog(editor)
+        Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(_ =>
             {
@@ -136,17 +93,17 @@ public sealed partial class UnitServiceLogViewModel : ViewModelBase
     [RelayCommand]
     private void DeleteCall()
     {
-        if (IsReadOnly || SelectedCall is not { } call || _unit is not { } unit) return;
-        _dialog.CreateDialog($"Delete the {call.Vendor} service call of {call.OpenedDisplay}?", "The entry will be permanently removed from the service log.")
+        if (IsReadOnly || SelectedCall is not { } call || Unit is not { } unit) return;
+        Dialog.CreateDialog($"Delete the {call.Vendor} service call of {call.OpenedDisplay}?", "The entry will be permanently removed from the service log.")
             .WithPrimaryButton("Delete", () =>
                 {
                     Try("Service Log", () => ServiceCalls.Delete(call.Id), "Service call deleted", "Could not delete the service call.");
-                    _dialog.Close(true);
+                    Dialog.Close(true);
                     Load(unit);
                     Changed?.Invoke();
                 },
                 DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () => _dialog.Close(false))
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
     }

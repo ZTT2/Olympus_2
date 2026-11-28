@@ -55,23 +55,7 @@ public partial class ReportTemplatesView : UserControl
     {
         if (e.Handled || DataContext is not ReportTemplatesViewModel { Designer: { } designer } page) return;
         if (DialogLayer.IsDialogActive(e.Source)) return;
-        var modifiers = e.KeyModifiers;
-
-        if (modifiers == KeyModifiers.Control)
-        {
-            switch (e.Key)
-            {
-                case Key.S: e.Handled = designer.SaveCommand.TryRun(); return;
-                case Key.P: e.Handled = page.PublishCommand.TryRun(); return;
-                case Key.Z: designer.UndoCommand.TryRun(); e.Handled = true; return;
-                case Key.Y: designer.RedoCommand.TryRun(); e.Handled = true; return;
-            }
-        }
-        else if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Key == Key.Z)
-        {
-            designer.RedoCommand.TryRun();
-            e.Handled = true;
-        }
+        PageViewHelpers.HandleDesignerShortcut(e, designer.SaveCommand, page.PublishCommand, designer.UndoCommand, designer.RedoCommand);
     }
 
     private Task<string?> PickSavePathAsync(string suggestedName) =>

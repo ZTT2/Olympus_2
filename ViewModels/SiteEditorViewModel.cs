@@ -101,17 +101,19 @@ public partial class SiteEditorViewModel : ViewModelBase
     public void Save()
     {
         FacilityNameError = NameError = Al1Error = CityError = StateError = ZipError = ShortcodeError = null;
-        var missing = SiteValidation.MissingFields(FacilityName, Name, Al1, City, State, Zip, Shortcode);
-        if (missing is not null)
+        // The NOT NULL columns of the Sites table.
+        var required = new RequiredFields()
+            .Need("Parent Facility", FacilityName, e => FacilityNameError = e)
+            .Need("Site Name", Name, e => NameError = e)
+            .Need("Address Line 1", Al1, e => Al1Error = e)
+            .Need("City", City, e => CityError = e)
+            .Need("State", State, e => StateError = e)
+            .Need("ZIP", Zip, e => ZipError = e)
+            .Need("Shortcode", Shortcode, e => ShortcodeError = e);
+        if (required.Message is { } missing)
         {
             ValidationMessage = missing;
-            if (string.IsNullOrWhiteSpace(FacilityName)) FacilityNameError = "Required: Parent Facility";
-            if (string.IsNullOrWhiteSpace(Name)) NameError = "Required: Site Name";
-            if (string.IsNullOrWhiteSpace(Al1)) Al1Error = "Required: Address Line 1";
-            if (string.IsNullOrWhiteSpace(City)) CityError = "Required: City";
-            if (string.IsNullOrWhiteSpace(State)) StateError = "Required: State";
-            if (string.IsNullOrWhiteSpace(Zip)) ZipError = "Required: ZIP";
-            if (string.IsNullOrWhiteSpace(Shortcode)) ShortcodeError = "Required: Shortcode";
+            required.ShowFieldErrors();
             return;
         }
 
@@ -187,23 +189,5 @@ public partial class SiteEditorViewModel : ViewModelBase
     {
         Photo = bitmap;
         _photoChanged = true;
-    }
-}
-
-/// <summary>Required-field checks matching the NOT NULL columns of the Sites table.</summary>
-internal static class SiteValidation
-{
-    public static string? MissingFields(string? facility, string? name, string? address1, string? city,
-        string? state, string? zip, string? shortcode)
-    {
-        var missing = new System.Collections.Generic.List<string>();
-        if (string.IsNullOrWhiteSpace(facility)) missing.Add("Parent Facility");
-        if (string.IsNullOrWhiteSpace(name)) missing.Add("Site Name");
-        if (string.IsNullOrWhiteSpace(address1)) missing.Add("Address Line 1");
-        if (string.IsNullOrWhiteSpace(city)) missing.Add("City");
-        if (string.IsNullOrWhiteSpace(state)) missing.Add("State");
-        if (string.IsNullOrWhiteSpace(zip)) missing.Add("ZIP");
-        if (string.IsNullOrWhiteSpace(shortcode)) missing.Add("Shortcode");
-        return missing.Count == 0 ? null : "Required: " + string.Join(", ", missing);
     }
 }

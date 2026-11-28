@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [ViewModels](#viewmodels) (130 files)
+- [ViewModels](#viewmodels) (132 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
@@ -88,6 +88,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReferenceDataEditorViewModels.cs](#referencedataeditorviewmodelscs) | 418 |
 | [ReferenceFieldEditors.cs](#referencefieldeditorscs) | 197 |
 | [ReleaseNotesViewModel.cs](#releasenotesviewmodelcs) | 217 |
+| [RequiredFields.cs](#requiredfieldscs) | 30 |
 | [ResourceViewModels.Components.cs](#resourceviewmodelscomponentscs) | 122 |
 | [ResourceViewModels.cs](#resourceviewmodelscs) | 593 |
 | [SaveSeriesViewModel.cs](#saveseriesviewmodelcs) | 467 |
@@ -126,7 +127,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 252 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
-| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 209 |
+| [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 193 |
 | [SitePickerCards.cs](#sitepickercardscs) | 131 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
@@ -148,13 +149,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TrimmedGridColumns.cs](#trimmedgridcolumnscs) | 95 |
 | [UntouchedNumbers.cs](#untouchednumberscs) | 63 |
 | [UnitComponentEditorViewModel.cs](#unitcomponenteditorviewmodelcs) | 77 |
-| [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 204 |
-| [UnitDesignsViewModel.cs](#unitdesignsviewmodelcs) | 144 |
-| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 393 |
+| [UnitComponentsViewModel.cs](#unitcomponentsviewmodelcs) | 168 |
+| [UnitDesignsViewModel.cs](#unitdesignsviewmodelcs) | 102 |
+| [UnitEditorViewModel.cs](#uniteditorviewmodelcs) | 382 |
 | [UnitImagesViewModel.cs](#unitimagesviewmodelcs) | 355 |
 | [UnitReportEditorViewModel.cs](#unitreporteditorviewmodelcs) | 121 |
-| [UnitReportsViewModel.cs](#unitreportsviewmodelcs) | 163 |
-| [UnitServiceLogViewModel.cs](#unitservicelogviewmodelcs) | 232 |
+| [UnitReportsViewModel.cs](#unitreportsviewmodelcs) | 117 |
+| [UnitServiceLogViewModel.cs](#unitservicelogviewmodelcs) | 189 |
+| [UnitTabViewModel.cs](#unittabviewmodelcs) | 104 |
 | [UnitTestingViewModel.Columns.cs](#unittestingviewmodelcolumnscs) | 70 |
 | [UnitTestingViewModel.cs](#unittestingviewmodelcs) | 776 |
 | [UnitTestingViewModel.Reports.cs](#unittestingviewmodelreportscs) | 97 |
@@ -1595,6 +1597,19 @@ The "What changed in your tests" panel shown after sign-in when the user's effec
 | `BuildRows` (private static) | `oldReleaseId`, `newReleaseId`, `modalities` | List<ReleaseNoteRow> | Per modality present in the new release: skips unchanged suites (unless only the report template changed), "New suite" when there was no old version, otherwise the suite diff summary and the non-draft change notes of versions in between plus the report-layout line. |
 | `NoteText` (private static) | `version` (SuiteVersion) | string | "Version n: note". |
 
+### RequiredFields.cs
+
+`ViewModels/RequiredFields.cs` · 30 lines
+
+An editor's required-field check, used by the site and unit editors (WP-65): the footer message names every blank field in form order, and each blank field gets "Required: <label>" under it. No persistence.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `RequiredFields` (internal sealed class) | - | - | Collects the blank fields |
+| `Need` | `label`, `value` (string?), `showError` (Action<string>) | `RequiredFields` (this) | Notes the field when the value is blank |
+| `Message` | - | string? | "Required: " and the blank fields' labels joined with ", "; null when none |
+| `ShowFieldErrors` | - | void | Calls each blank field's `showError` with "Required: <label>" (the editors call it after setting the footer message) |
+
 ### ResourceViewModels.Components.cs
 
 `ViewModels/ResourceViewModels.Components.cs` · 122 lines
@@ -2408,7 +2423,7 @@ Display record for one card of the shared site picker, plus the chip-kind enum.
 
 ### SiteEditorViewModel.cs
 
-`ViewModels/SiteEditorViewModel.cs` · 209 lines
+`ViewModels/SiteEditorViewModel.cs` · 193 lines
 
 The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel.AddNewSite` / `EditSelectedSite`, which pass the live selected `Sites` object for an edit). Validates the required fields, mutates the `Sites` object, saves the photo as a PNG in the sites asset folder and writes through `EquipmentManager.AddSite` / `EditSite` (which check edit access and audit). Also declares `SiteValidation`.
 
@@ -2418,10 +2433,9 @@ The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel
 | Header properties | get | string / icon | `IsNew`, `IsEditing`, `DialogTitle`, `DialogDescription`, `SaveText`, `SaveIcon`, `StateOptions`, `isPhoto`, `HasValidationMessage`. |
 | State properties | - | - | `Name`, `Al1`, `Al2`, `City`, `State`, `Zip`, `Shortcode`, `FacilityName`, `Owner`, `Photo`, `ValidationMessage` and per-field `<Field>Error` strings. |
 | `On<Field>Changed` hooks (FacilityName, Name, Al1, City, State, Zip, Shortcode) | `value` | void | Clear that field's error message. |
-| `Save` (command) | - | void | Clears field errors; `SiteValidation.MissingFields` -> footer message plus per-field "Required: ..." messages and return. Otherwise writes trimmed values onto a clone of the existing site (`Sites.Clone`) or a new `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` as `<name>_<state>_<8 hex>` (a photo that cannot be saved stops the save); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message and deletes the new photo file, leaving the site in the list unchanged; on success copies the clone back into the listed site (`CopyFrom`), removes the replaced photo file unless another site shows it, and closes with Success. |
+| `Save` (command) | - | void | Clears field errors; a `RequiredFields` check of the seven NOT NULL fields -> footer message, then the per-field "Required: ..." messages, and return. Otherwise writes trimmed values onto a clone of the existing site (`Sites.Clone`) or a new `Sites` object, keeps the test status on edit, and when a new photo was chosen saves it with `ImageService.SavePng` as `<name>_<state>_<8 hex>` (a photo that cannot be saved stops the save); then `Attempt` calls `AddSite` or `EditSite`; when either returns false (the name is another site's) shows "A site named X already exists." as the footer message and the name error; on error shows the message and deletes the new photo file, leaving the site in the list unchanged; on success copies the clone back into the listed site (`CopyFrom`), removes the replaced photo file unless another site shows it, and closes with Success. |
 | `Cancel` (command) | - | void | Closes without success. |
 | `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets `Photo` and marks the photo as changed. |
-| `SiteValidation.MissingFields` (internal static) | `facility`, `name`, `address1`, `city`, `state`, `zip`, `shortcode` (string?) | string? | "Required: a, b, ..." listing blank required fields, else null (matches NOT NULL columns). |
 
 ### SitePickerCards.cs
 
@@ -2888,44 +2902,39 @@ Dialog view model for fitting a catalogue component (X-ray detector, transducer 
 
 ### UnitComponentsViewModel.cs
 
-`ViewModels/UnitComponentsViewModel.cs` · 204 lines
+`ViewModels/UnitComponentsViewModel.cs` · 168 lines
 
 The Components tab of the Equipment Manager's selected unit: a flat grid of fitted components with Add, Edit and Remove. The hosting page tells it the unit (`SetUnit`/`Load`) and it reads fitted components plus the catalogue lazily through `Loading.Run`. Toasts are routed to the host via a callback. Reads `ReferenceComponents.GetFitted` / `GetComponents`; writes `RemoveFitted` (editor writes the rest).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `UnitComponentsViewModel` (class) | `dialog`, `readOnly` (bool), `notify` (Action<title,message,success>) | - | Builds the grid source (Type, Make and model, Serial number, Label, Notes) and keeps `SelectedComponent` in sync with the row selection |
-| `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host's notifier |
-| State properties | - | - | `IsReadOnly`, `CanEdit`, `IsLoaded`, `Components`, `ComponentSource`, `Kind`, `IsAvailable`, `SelectedComponent`, `ComponentCount`, `HasCatalogue`, `UnitSelected`, `HasSelectedComponent`, `CanChangeComponent`, `CanAddComponent`, `ShowNone`, and text properties `KindPlural`, `KindSingular`, `AddText`, `ToolbarHint`, `EmptyText`, `EmptyHint` |
-| `SetUnit` | `unit` (Units?) | void | Records the unit, works out its component kind and availability, raises dependent text properties; when the unit id changed clears the list/selection and forgets any pending load; does not read |
+| `UnitComponentsViewModel` (class : `UnitTabViewModel`) | `dialog`, `readOnly` (bool), `notify` (Action<title,message,success>) | - | Builds the grid source (Type, Make and model, Serial number, Label, Notes) and keeps `SelectedComponent` in sync with the row selection |
+| State properties | - | - | `CanEdit`, `Components`, `ComponentSource`, `Kind`, `IsAvailable`, `SelectedComponent`, `ComponentCount`, `HasCatalogue`, `UnitSelected`, `HasSelectedComponent`, `CanChangeComponent`, `CanAddComponent`, `ShowNone`, and text properties `KindPlural`, `KindSingular`, `AddText`, `ToolbarHint`, `EmptyText`, `EmptyHint` |
+| `ShowUnitSelected` / `ClearRows` (overrides) | - | void | Set `UnitSelected`; empty the list, count and selection |
+| `OnUnitSet` (override) | `unit` (Units?) | void | Works out the unit's component kind and availability and raises the dependent text properties, before the base drops another unit's rows |
 | `KindFor` | `unit` | `ReferenceComponentKind?` | Null for no unit or a PET scanner; otherwise the kind for the unit's modality group |
-| `Load` | `unit` | void | `SetUnit` then `Read` |
-| `EnsureLoaded` | - | void | Reads only if not read since the unit was selected |
-| `Read` | - | void | `Loading.Run` of fitted components and catalogue; applies both lists, count, clears the selection, sets `IsLoaded` |
+| `ReadFor` (override) | `unitId` | `Func<(Fitted, Catalogue)>?` | Null when the unit has no catalogue kind (nothing is read); otherwise reads the fitted components and the kind's catalogue |
+| `ShowRows` (override) | `data` | void | Keeps the catalogue (`HasCatalogue`), replaces the list and count, clears the selection |
 | `AddComponent` / `EditComponent` ([RelayCommand]) | - | void | Open `UnitComponentEditorViewModel` (new / for the selected row) when editable and the unit is saved |
 | `ShowEditor` | `editor`, `unit`, `done` (toast text) | void | Shows the dialog; on success reloads the unit and toasts |
 | `RemoveComponent` ([RelayCommand]) | - | void | Confirmation dialog; Remove runs `ReferenceComponents.RemoveFitted` through `Try`, closes, reloads |
 
 ### UnitDesignsViewModel.cs
 
-`ViewModels/UnitDesignsViewModel.cs` · 144 lines
+`ViewModels/UnitDesignsViewModel.cs` · 102 lines
 
 The selected unit's Shielding Designs tab on the Client Report Viewer: a read-only flat grid of the unit's shielding designs and a command that renders the selected design's PDF report in the document viewer. Reads `ShieldingManager.GetDesignsForUnit` via `Loading.Run` only while the tab is shown. Toasts are forwarded to the host page; the host also supplies the selected site.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `UnitDesignsViewModel` (class) | `dialog`, `readOnly`, `notify`, `site` (Func<Sites?>) | - | Builds the grid (Design, Revision, Type, Status, Updated) and syncs `SelectedDesign` with row selection |
-| `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host |
-| State properties | - | - | `IsReadOnly`, `IsLoaded`, `Designs`, `DesignSource`, `SelectedDesign`, `DesignCount`, `UnitSelected`, `HasSelectedDesign`, `ShowNoDesigns`, `SelectedDesignSummary` (type, status, designer, patients per week joined with dots) |
-| `SetUnit` | `unit` (Units?) | void | Records unit; when its id changed clears designs/selection and forgets any pending load; does not read |
-| `Load` | `unit` | void | `SetUnit` then `Read` |
-| `EnsureLoaded` | - | void | Reads if not read since the unit was selected |
-| `Read` | - | void | `Loading.Run` of `GetDesignsForUnit(id)`; replaces the list, count, clears selection, sets `IsLoaded` |
+| `UnitDesignsViewModel` (class : `UnitTabViewModel`) | `dialog`, `readOnly`, `notify`, `site` (Func<Sites?>) | - | Builds the grid (Design, Revision, Type, Status, Updated) and syncs `SelectedDesign` with row selection |
+| State properties | - | - | `Designs`, `DesignSource`, `SelectedDesign`, `DesignCount`, `UnitSelected`, `HasSelectedDesign`, `ShowNoDesigns`, `SelectedDesignSummary` (type, status, designer, patients per week joined with dots) |
+| `ShowUnitSelected` / `ClearRows` / `ReadFor` / `ShowRows` (overrides) | - | - | Set `UnitSelected`; empty the list, count and selection; read `GetDesignsForUnit(id)`; replace the list and count and clear the selection |
 | `ViewDesignReport` ([RelayCommand], async) | - | `Task` | Needs a selected design, a unit and a site. Inside `TryAsync`: re-reads the design (error if gone), builds report data, writes the PDF (generated on the thread pool) to `%TEMP%/Olympus/Reports/<default file name>.pdf`, shows it via `UnitReportsViewModel.ShowDocument` |
 
 ### UnitEditorViewModel.cs
 
-`ViewModels/UnitEditorViewModel.cs` · 393 lines
+`ViewModels/UnitEditorViewModel.cs` · 382 lines
 
 Dialog view model to add a unit to a site or edit one. Make and model are chosen from the reference unit models (filtered by modality group and unit type) so every unit is linked to a known model; an older unit whose make/model are not a reference model is kept as an "unlinked legacy" until changed. Also owns the test-interval override (standard interval of the modality, unit-only intervals, or a custom months value) and the unit photo (saved as PNG under the units asset folder). Reads reference models and test intervals through `Loading.Run`; writes through `EquipmentManager.AddUnit` / `EditUnit` (table Units). Also declares `UnitValidation`.
 
@@ -2950,12 +2959,11 @@ Dialog view model to add a unit to a site or edit one. Make and model are chosen
 | `OnModelChanged` | `value` | void | Clears error; normalises spelling to the option's |
 | `OnSerialNumberChanged` / `OnCustomIntervalMonthsChanged` | `value` | void | Clear their field error |
 | `Hints` | - | void | Raises `ReferenceHint`/`ShowReferenceHint` |
-| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields (per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto a clone of the existing unit (`Units.Clone`) or a new `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` or `EditUnit` (each returns false for another unit's serial; the same "A unit with serial number X already exists." message) through `Attempt`; on failure deletes the new photo and leaves the listed unit unchanged; on success copies the clone back into the listed unit (`CopyFrom`), removes the replaced photo file unless another unit shows it, sets `Result` (the listed unit) and closes with Success |
+| `Save` ([RelayCommand]) | - | void | Refuses without reference models; checks required fields with `RequiredFields` (footer message, then per-field errors); requires a reference model unless legacy-unlinked; parses a custom interval; copies fields onto a clone of the existing unit (`Units.Clone`) or a new `Units` object; saves a new photo PNG (new file name per photo); calls `AddUnit` or `EditUnit` (each returns false for another unit's serial; the same "A unit with serial number X already exists." message) through `Attempt`; on failure deletes the new photo and leaves the listed unit unchanged; on success copies the clone back into the listed unit (`CopyFrom`), removes the replaced photo file unless another unit shows it, sets `Result` (the listed unit) and closes with Success |
 | `Result` | - | `Units?` | The saved unit |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
 | `LoadImage` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Picks an image file and sets it as the photo |
 | `SetPhoto` | `bitmap` | void | Sets `Photo` and marks it changed |
-| `UnitValidation.MissingFields` | `modality`, `make`, `model`, `serial` | `string?` | "Required: ..." listing blank fields, or null |
 
 ### UnitImagesViewModel.cs
 
@@ -3002,19 +3010,15 @@ Dialog view model to attach a report file (survey, acceptance test and so on) to
 
 ### UnitReportsViewModel.cs
 
-`ViewModels/UnitReportsViewModel.cs` · 163 lines
+`ViewModels/UnitReportsViewModel.cs` · 117 lines
 
 The Reports tab of the selected unit (Equipment Manager editable; view only in the Client Report Viewer): a flat grid of report files attached to the unit with View, Add and Delete. The host page selects the unit; reports are read via `Loading.Run` only while the tab is shown. Reads `UnitReportManager.GetReports`; writes `DeleteReport` (the editor writes `AddReport`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `UnitReportsViewModel` (class) | `dialog`, `readOnly`, `notify` | - | Builds the grid (Date, Report, Type, File) and syncs `SelectedReport` with row selection |
-| `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host |
-| State properties | - | - | `IsReadOnly`, `CanEdit`, `IsLoaded`, `Reports`, `ReportSource`, `SelectedReport`, `ReportCount`, `UnitSelected`, `HasSelectedReport`, `CanDeleteReport`, `ShowNoReports` |
-| `SetUnit` | `unit` (Units?) | void | Records unit; clears rows/selection and forgets any pending load when the unit id changed; does not read |
-| `Load` | `unit` | void | `SetUnit` then `Read` |
-| `EnsureLoaded` | - | void | Reads if not read since the unit was selected |
-| `Read` | - | void | `Loading.Run` of `GetReports(id)`; replaces list, count, clears selection, sets `IsLoaded` |
+| `UnitReportsViewModel` (class : `UnitTabViewModel`) | `dialog`, `readOnly`, `notify` | - | Builds the grid (Date, Report, Type, File) and syncs `SelectedReport` with row selection |
+| State properties | - | - | `CanEdit`, `Reports`, `ReportSource`, `SelectedReport`, `ReportCount`, `UnitSelected`, `HasSelectedReport`, `CanDeleteReport`, `ShowNoReports` |
+| `ShowUnitSelected` / `ClearRows` / `ReadFor` / `ShowRows` (overrides) | - | - | Set `UnitSelected`; empty the list, count and selection; read `GetReports(id)`; replace the list and count and clear the selection |
 | `ViewReport` ([RelayCommand]) | - | void | Opens the selected report's resolved file in the document viewer; toasts a failure when the file cannot be found |
 | `AddReport` ([RelayCommand]) | - | void | Opens `UnitReportEditorViewModel`; on success reloads and toasts |
 | `DeleteReport` ([RelayCommand]) | - | void | Confirmation dialog; Delete runs `UnitReportManager.DeleteReport` through `Try`, closes and reloads |
@@ -3022,17 +3026,16 @@ The Reports tab of the selected unit (Equipment Manager editable; view only in t
 
 ### UnitServiceLogViewModel.cs
 
-`ViewModels/UnitServiceLogViewModel.cs` · 232 lines
+`ViewModels/UnitServiceLogViewModel.cs` · 189 lines
 
 The Service Log tab of the selected unit (Equipment Manager) plus the dialog view model `ServiceCallEditorViewModel`. A service call with no closed date sets the unit's work state to Awaiting service, so the tab raises `Changed` after every add, edit and delete so the page can refresh the unit. Reads `ServiceCalls.Get`; writes `ServiceCalls.Add`/`Update`/`Delete`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `UnitServiceLogViewModel` (class) | `dialog`, `readOnly`, `notify` | - | Builds the grid (Opened, Closed, Vendor, Description) and syncs `SelectedCall` with row selection |
-| `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host |
+| `UnitServiceLogViewModel` (class : `UnitTabViewModel`) | `dialog`, `readOnly`, `notify` | - | Builds the grid (Opened, Closed, Vendor, Description) and syncs `SelectedCall` with row selection |
 | `Changed` (event) | - | `Action` | Raised after a call is added, changed or deleted |
-| State properties | - | - | `IsReadOnly`, `CanEdit`, `IsLoaded`, `Calls`, `CallSource`, `SelectedCall`, `CallCount`, `UnitSelected`, `HasSelectedCall`, `CanChangeCall`, `ShowNoCalls` |
-| `SetUnit` / `Load` / `EnsureLoaded` / `Read` | as in the other unit tabs | void | Same lazy-load pattern: `SetUnit` clears another unit's rows, `Read` runs `ServiceCalls.Get(id)` through `Loading.Run` |
+| State properties | - | - | `CanEdit`, `Calls`, `CallSource`, `SelectedCall`, `CallCount`, `UnitSelected`, `HasSelectedCall`, `CanChangeCall`, `ShowNoCalls` |
+| `ShowUnitSelected` / `ClearRows` / `ReadFor` / `ShowRows` (overrides) | - | - | Set `UnitSelected`; empty the list, count and selection; read `ServiceCalls.Get(id)`; replace the list and count and clear the selection |
 | `AddCall` / `EditCall` ([RelayCommand]) | - | void | Open `ServiceCallEditorViewModel` (new / the selected call) when editable and the unit is saved |
 | `ShowEditor` | `editor`, `unit`, `done` | void | Shows the dialog; on success reloads, raises `Changed` and toasts |
 | `DeleteCall` ([RelayCommand]) | - | void | Confirmation dialog; Delete runs `ServiceCalls.Delete` through `Try`, closes, reloads, raises `Changed` |
@@ -3041,6 +3044,22 @@ The Service Log tab of the selected unit (Equipment Manager) plus the dialog vie
 | `OnOpenedDateChanged` / `OnVendorChanged` / `OnClosedDateChanged` | `value` | void | Clear that field's error |
 | `ServiceCallEditorViewModel.Save` ([RelayCommand]) | - | void | Requires an opened date and a vendor; closed date must not precede opened; calls `ServiceCalls.Update` or `Add` through `Attempt`; closes with Success |
 | `ServiceCallEditorViewModel.Cancel` ([RelayCommand]) | - | void | Closes the dialog |
+
+### UnitTabViewModel.cs
+
+`ViewModels/UnitTabViewModel.cs` · 104 lines
+
+The base of the four lazily read unit tabs (`UnitReportsViewModel`, `UnitDesignsViewModel`, `UnitComponentsViewModel`, `UnitServiceLogViewModel`; WP-65): the selected unit, whether its rows were read since it was selected, and the read through `Loading.Run`. Each tab keeps its own rows, count, selection and `UnitSelected` (each raises its own empty-state property) and says how to read and show its rows. `UnitTestingViewModel` and `UnitImagesViewModel` are not built on it.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UnitTabViewModel<TData>` (abstract class : ViewModelBase) | `what` (load-state name), `dialog`, `readOnly`, `notify` | - | Stores them; `Dialog`, `Unit` (protected), `IsReadOnly`, `IsLoaded` |
+| `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host's notifier |
+| `ShowUnitSelected` / `OnUnitSet` / `ClearRows` / `ReadFor` / `ShowRows` | - | - | The tab's hooks: set its `UnitSelected`; run after the unit is stored (virtual, empty); empty the rows; the read for a unit id (null: nothing to read); show what was read |
+| `SetUnit` | `unit` (Units?) | void | Stores the unit, sets `UnitSelected`, clears `IsLoaded`, runs `OnUnitSet`; when the unit id changed clears the rows and forgets any pending load; with no unit forgets it too; does not read |
+| `Load` | `unit` | void | `SetUnit` then `Read` |
+| `EnsureLoaded` | - | void | Reads unless read since the unit was selected |
+| `Read` (private) | - | void | With a unit and a read, `Loading.Run` of it; shows the rows and sets `IsLoaded` |
 
 ### UnitTestingViewModel.Columns.cs
 

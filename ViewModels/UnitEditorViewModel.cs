@@ -269,13 +269,16 @@ public partial class UnitEditorViewModel : ViewModelBase
             return;
         }
 
-        if (UnitValidation.MissingFields(Modality, Make, Model, SerialNumber) is { } missing)
+        // The NOT NULL columns of the Units table.
+        var required = new RequiredFields()
+            .Need("Modality", Modality, e => ModalityError = e)
+            .Need("Manufacturer", Make, e => MakeError = e)
+            .Need("Model", Model, e => ModelError = e)
+            .Need("Serial Number", SerialNumber, e => SerialNumberError = e);
+        if (required.Message is { } missing)
         {
             ValidationMessage = missing;
-            if (string.IsNullOrWhiteSpace(Modality)) ModalityError = "Required: Modality";
-            if (string.IsNullOrWhiteSpace(Make)) MakeError = "Required: Manufacturer";
-            if (string.IsNullOrWhiteSpace(Model)) ModelError = "Required: Model";
-            if (string.IsNullOrWhiteSpace(SerialNumber)) SerialNumberError = "Required: Serial Number";
+            required.ShowFieldErrors();
             return;
         }
 
@@ -375,19 +378,5 @@ public partial class UnitEditorViewModel : ViewModelBase
     {
         Photo = bitmap;
         _photoChanged = true;
-    }
-}
-
-/// <summary>Required-field checks matching the NOT NULL columns of the Units table.</summary>
-internal static class UnitValidation
-{
-    public static string? MissingFields(string? modality, string? make, string? model, string? serial)
-    {
-        var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(modality)) missing.Add("Modality");
-        if (string.IsNullOrWhiteSpace(make)) missing.Add("Manufacturer");
-        if (string.IsNullOrWhiteSpace(model)) missing.Add("Model");
-        if (string.IsNullOrWhiteSpace(serial)) missing.Add("Serial Number");
-        return missing.Count == 0 ? null : "Required: " + string.Join(", ", missing);
     }
 }

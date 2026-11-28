@@ -28,7 +28,7 @@ namespace Olympus_2.Tests.ReportDesigner;
 /// properties pane and preview; read-only published versions; Undo, Redo, Save, Publish, save on leave and on exit; access) and the real
 /// <see cref="ReportTemplatesView"/> drawn in a headless window, with its shortcuts.
 /// </summary>
-public sealed class ReportDesignerTests : IDisposable
+public sealed partial class ReportDesignerTests : IDisposable
 {
     private static readonly byte[] FakePdf = Encoding.ASCII.GetBytes("%PDF-fake");
 
