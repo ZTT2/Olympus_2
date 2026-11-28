@@ -37,7 +37,7 @@ public sealed class PageSlots
         }
         foreach (var table in page.Tables)
         {
-            var count = table.Rows.Mode == PageRows.Fixed ? table.Rows.Labels?.Count ?? 0 : table.Rows.MaxRows ?? 50;
+            var count = PageRowRule.MaxRows(table);
             var slots = new TableSlots { Definition = table,RowCount = count,StatColumns = table.StatColumns ?? table.Columns.Where(c => c.Kind == PageColumn.Reading).Select(c => c.Id).ToList() };
             for (var row=1;row<=count;row++)
                 foreach (var column in table.Columns)

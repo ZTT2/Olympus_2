@@ -10,7 +10,8 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Checks a suite definition before publishing: S401 to S413 (errors; S413 is an invalid readings rule), W502 to W505 (warnings), I506 (info).
+/// Checks a suite definition before publishing: S401 to S427 (errors; S413 is an invalid readings rule, S414 to S424 and S426 to S427 are
+/// input-page and for-each checks), W502 to W513 (warnings) and I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
 /// S410 is a walkthrough step whose step image is missing (only checked when the caller passes an image check), S411 is a suite test
 /// with no walkthrough steps, and S412 is a walkthrough step with neither text nor a step image.
@@ -136,7 +137,7 @@ public static class SuiteValidator
 
     private static string Key(string code, string? testId, string message) => code + "|" + testId + "|" + message;
 
-    private static readonly Regex TestIdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
+    private static readonly Regex TestIdPattern = new(@"^[a-z][A-Za-z0-9]*\z", RegexOptions.Compiled);
 
     // The same rule as SuiteJson.ReadingsPattern: "1" to "20" or "n".
     private static readonly Regex ReadingsPattern = new("^([1-9]|1[0-9]|20|n)$", RegexOptions.Compiled);
@@ -426,7 +427,7 @@ public static class SuiteValidator
         return node;
     }
 
-    private static readonly Regex PageIdPattern = new("^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+    private static readonly Regex PageIdPattern = new(@"^[A-Za-z][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant);
     private static readonly HashSet<string> ReservedPageColumns = new(new[] { "rows", "row", "n", "mean", "average", "sd", "cov", "min", "max", "count", "sum", "median", "range", "first", "last", "worst" }, StringComparer.OrdinalIgnoreCase);
 
     private static void AddPageChecks(List<SuiteProblem> problems, ResolvedSuite resolved, string scope, string prefix, ResolvedSuite? previous)

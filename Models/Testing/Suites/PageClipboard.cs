@@ -28,7 +28,6 @@ public sealed class PagePasteResult
     public int Truncated { get; internal set; }
     public int TextLimitRefusals { get; internal set; }
     public bool HeaderDropped { get; internal set; }
-    public int DisplayedRows { get; internal set; }
 }
 
 /// <summary>Pure clipboard parsing and input page paste operations.</summary>
@@ -92,20 +91,18 @@ public static class PageClipboard
         if (row < 1 || column < 1) throw new ArgumentOutOfRangeException(row < 1 ? nameof(row) : nameof(column));
         var result = new PagePasteResult { Entries = Copy(existing) };
         var columns = table.Columns.Skip(column-1).Where(c => c.Kind != PageColumn.Calculated).ToList();
-        var max = table.Rows.Mode == PageRows.Fixed ? table.Rows.Labels?.Count ?? 0 : table.Rows.MaxRows ?? 50;
+        var max = PageRowRule.MaxRows(table);
         var rows = block.Rows.ToList();
         if (IsHeader(rows,columns,block.Culture)) { result.HeaderDropped = true; rows.RemoveAt(0); }
         var textIds = table.Columns.Where(c => c.Kind == PageColumn.Text).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         long totalText = result.Entries.Values.Where(p => p.Key.Table == table.Id && textIds.Contains(p.Key.Column)).Sum(p => (long)(p.Value?.Length ?? 0));
-        var highest = result.Entries.Values.Where(p => p.Key.Table == table.Id && !string.IsNullOrEmpty(p.Value)).Select(p => p.Key.Row).DefaultIfEmpty(0).Max();
         for (var r=0;r<rows.Count;r++)
             for (var c=0;c<rows[r].Count;c++)
             {
                 var raw = rows[r][c];
-                if (r+row > max || c >= columns.Count) { result.Dropped++; continue; }
                 if (string.IsNullOrWhiteSpace(raw)) continue;
+                if (r+row > max || c >= columns.Count) { result.Dropped++; continue; }
                 var target = columns[c]; var position = r+row; var text = raw.Trim();
-                highest = Math.Max(highest,position);
                 if (target.Kind == PageColumn.Reading)
                 {
                     var number = ParseNumber(text,block.Culture,target.Unit);
@@ -124,14 +121,15 @@ public static class PageClipboard
                 }
                 else if (target.Kind == PageColumn.Text)
                 {
-                    if (text.Length > 1000) { text = text[..1000]; result.Truncated++; }
+                    var cut = text.Length > 1000;
+                    if (cut) text = text[..1000];
                     var old = result.Entries.TableCell(table.Id,target.Id,position)?.Length ?? 0;
                     if (totalText-old+text.Length > 100000) { result.TextLimitRefusals++; continue; }
                     totalText += text.Length-old;
+                    if (cut) result.Truncated++;
                 }
-                result.Entries.TableCell(table.Id,target.Id,position,text); highest = Math.Max(highest,position);
+                result.Entries.TableCell(table.Id,target.Id,position,text);
             }
-        result.DisplayedRows = table.Rows.Mode == PageRows.Fixed ? max : Math.Min(max,Math.Max(table.Rows.Start ?? 3,highest));
         return result;
     }
     private static bool IsHeader(IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<PageColumn> columns, CultureInfo culture)

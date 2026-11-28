@@ -37,11 +37,7 @@ public sealed class SuiteDefinition
     /// <summary>The JSON stored in the database.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
-    /// <summary>SHA-256 (lower-case hex) of the stored definition text, as kept in <c>ContentHash</c>.</summary>
-    public static string Hash(string storedJson) =>
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(storedJson))).ToLowerInvariant();
-
-    /// <summary>Reads a stored definition (the strict reader for imported files comes with import, Step 4).</summary>
+    /// <summary>Reads a stored definition (lenient; the strict reader for imported files is <see cref="SuiteJson"/>).</summary>
     public static SuiteDefinition FromJson(string json) =>
         JsonSerializer.Deserialize<SuiteDefinition>(json, Json) ?? new SuiteDefinition();
 }

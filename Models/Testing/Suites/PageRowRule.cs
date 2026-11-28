@@ -7,6 +7,10 @@ namespace Olympus_2.Models.Testing.Suites;
 /// <summary>The open-table display rule of E§5.4. Positions are one-based.</summary>
 public static class PageRowRule
 {
+    /// <summary>The most rows a table can hold: the label count of a fixed table, else <c>maxRows</c> (50 when the definition leaves it out).</summary>
+    public static int MaxRows(PageTable table) =>
+        table.Rows.Mode == PageRows.Fixed ? table.Rows.Labels?.Count ?? 0 : table.Rows.MaxRows ?? 50;
+
     public static int DisplayedRows(int start, int maxRows, int highestStoredPosition) =>
         Math.Min(maxRows, Math.Max(start, highestStoredPosition + 1));
 

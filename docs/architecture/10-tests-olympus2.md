@@ -6405,7 +6405,7 @@ Workspace switching, Focus Image, hints, keyboard shortcuts, study browser and s
 | [PageCompletionTests.cs](#pagecompletiontestscs) | 30 |
 | [PageContextTests.cs](#pagecontexttestscs) | 16 |
 | [PageDependencyTests.cs](#pagedependencytestscs) | 25 |
-| [PageEntryLogicTests.cs](#pageentrylogictestscs) | 133 |
+| [PageEntryLogicTests.cs](#pageentrylogictestscs) | 142 |
 | [PageErrorCodeTests.cs](#pageerrorcodetestscs) | 33 |
 | [PageEvaluatorTests.cs](#pageevaluatortestscs) | 47 |
 | [PageFormulaValidatorTests.cs](#pageformulavalidatortestscs) | 55 |
@@ -7084,13 +7084,14 @@ Covers page-column dependencies in `SuiteDependencyGraph.PageGraph`.
 
 ### PageEntryLogicTests.cs
 
-`Tests/Olympus_2.Tests/SuiteFormulas/PageEntryLogicTests.cs` · 133 lines
+`Tests/Olympus_2.Tests/SuiteFormulas/PageEntryLogicTests.cs` · 142 lines
 
 Four classes in one file covering page entry logic: `PageRowRuleTests`, `PageDemoDataTests`, `PageCopierTests`, `PageRevisionTests`.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
 | `PageRowRuleTests.Display_follows_the_five_worked_examples` (Theory 6) | (start, max, highest) rows e.g. (3,50,0)->3, (3,50,3)->4 | `PageRowRule.DisplayedRows` equals expected |
+| `PageRowRuleTests.MaxRows_is_the_label_count_of_a_fixed_table_and_defaults_to_50_for_an_open_one` | fixed, empty, open without and with maxRows | 2, 0, 50, 7 |
 | `PageRowRuleTests.Text_only_rows_count_and_gaps_keep_their_positions` | Keys with text-only rows and gaps | Highest stored position 7; new row position 8; null at the max |
 | `PageDemoDataTests.Page` (internal helper) | - | A page with reading, choice, text and calculated columns |
 | `PageDemoDataTests.Defaults_demo_and_generated_series_are_deterministic` | `PageDemoData.Fill` on the page | Specific values per key (22, 11, "B", "note", "Sample 2", "10"), no calculated keys, repeat fill identical, changed series gives 33, no row 3 key |
@@ -7398,7 +7399,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [LibraryWrapperRowTests.cs](#librarywrapperrowtestscs) | 108 |
 | [MultiReadingFlowTests.cs](#multireadingflowtestscs) | 251 |
 | [OverrideOpBuilderTests.cs](#overrideopbuildertestscs) | 186 |
-| [PageClipboardTests.cs](#pageclipboardtestscs) | 79 |
+| [PageClipboardTests.cs](#pageclipboardtestscs) | 94 |
 | [PageFixtures.cs](#pagefixturescs) | 220 |
 | [PageFormulaEndToEndTests.cs](#pageformulaendtoendtestscs) | 53 |
 | [PageGuardTests.cs](#pageguardtestscs) | 11 |
@@ -7417,7 +7418,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [SuiteDiffPagesTests.cs](#suitediffpagestestscs) | 82 |
 | [SuiteDiffRenameTests.cs](#suitediffrenametestscs) | 106 |
 | [SuiteDiffTests.cs](#suitedifftestscs) | 307 |
-| [SuiteExportImagesTests.cs](#suiteexportimagestestscs) | 359 |
+| [SuiteExportImagesTests.cs](#suiteexportimagestestscs) | 371 |
 | [SuiteJsonPropertyTests.cs](#suitejsonpropertytestscs) | 961 |
 | [SuiteJsonTests.cs](#suitejsontestscs) | 261 |
 | [SuiteLifecycleTests.cs](#suitelifecycletestscs) | 181 |
@@ -7432,7 +7433,7 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [SuiteStartupTests.cs](#suitestartuptestscs) | 266 |
 | [SuiteStorageTests.cs](#suitestoragetestscs) | 147 |
 | [SuiteTestHelpers.cs](#suitetesthelperscs) | 94 |
-| [SuiteValidatorPagesTests.cs](#suitevalidatorpagestestscs) | 94 |
+| [SuiteValidatorPagesTests.cs](#suitevalidatorpagestestscs) | 97 |
 | [SuiteValidatorTests.cs](#suitevalidatortestscs) | 299 |
 | [TestLibraryMigrationTests.cs](#testlibrarymigrationtestscs) | 79 |
 | [TestLibraryTests.cs](#testlibrarytestscs) | 185 |
@@ -7640,7 +7641,7 @@ Covers `OverrideOpBuilder.Derive` (smallest override op between a base test and 
 
 ### PageClipboardTests.cs
 
-`Tests/Olympus_2.Tests/Suites/PageClipboardTests.cs` · 79 lines
+`Tests/Olympus_2.Tests/Suites/PageClipboardTests.cs` · 94 lines
 
 Covers `PageClipboard.ParseNumber`, `Parse` (TSV with quotes) and `ApplyTo` for pasting into page tables and cells. In-memory; uses fr-FR/en-US `CultureInfo`.
 
@@ -7653,14 +7654,16 @@ Covers `PageClipboard.ParseNumber`, `Parse` (TSV with quotes) and `ApplyTo` for 
 | `Parse_reads_quoted_fields_with_tabs_and_newlines` | quoted TSV with tab, newline, doubled quotes | single row; fields `a\tb` and `two lines "quoted"` |
 | `Table(open)` (helper) | fixed (labels A,B) or open (max 3) table with x, calc, pick, note | n/a |
 | `Parse_drops_a_header_row_only_when_the_rule_holds` | header row, numeric with bad "12,", plain text | HeaderDropped true; false with InvalidNumbers 1; false |
-| `ApplyTo_skips_calculated_columns_and_adds_open_rows` | "12 kV\tNone\tNote" rows pasted at row 2 of open table | DisplayedRows 3; pick set; calc cell null |
+| `ApplyTo_skips_calculated_columns_and_adds_open_rows` | "12 kV\tNone\tNote" rows pasted at row 2 of open table | pick set; calc cell null |
 | `ApplyTo_counts_dropped_cells_in_a_fixed_table` | 4+3 cells into 2-row table at col 1 | Dropped 4 |
 | `ApplyTo_matches_a_choice_ignoring_case_and_keeps_the_old_pick_on_no_match` | " al  1 MM ", then "Cu" | matches "Al 1 mm" without mutating old; "Cu" keeps "None", InvalidChoices 1 |
 | `ApplyTo_cuts_text_at_1000_characters` | 1001 chars | stored length 1000; Truncated 1 |
 | `A_paste_on_a_page_cell_fills_the_following_reading_cells` | cells a, calc, b; "1\t2\t3" | a=1, b=2, calc null, Dropped 1 |
 | `Empty_or_invalid_cells_keep_the_existing_reading` | existing 9; paste "" and "12," | stays "9" |
-| `Invalid_open_row_entries_stay_visible_as_drafts` | "12," into open row 3 | DisplayedRows 3; draft ("x",3) = "12,"; entry null |
+| `Invalid_open_row_entries_stay_visible_as_drafts` | "12," into open row 3 | draft ("x",3) = "12,"; entry null |
 | `Ambiguous_values_report_the_cell_and_first_stored_value` | "1,234" en-US | AmbiguousCells has ("x",1); FirstAmbiguous ("1,234","1234") |
+| `Blank_cells_past_the_table_are_not_counted_as_dropped` | blank cells beyond the last row and column | Dropped 0 |
+| `A_cut_cell_that_is_then_refused_is_counted_as_refused_only` | 1500 characters into a full table | TextLimitRefusals 1; Truncated 0 |
 | `Text_paste_refuses_a_table_above_100000_characters` | 100 rows x 1000 chars existing, paste into new text column | TextLimitRefusals 1; cell null |
 
 ### PageFixtures.cs
@@ -8094,7 +8097,7 @@ Covers `SuiteDiff.Compare` (test-level diffs, formatting-only edits, header, ove
 
 ### SuiteExportImagesTests.cs
 
-`Tests/Olympus_2.Tests/Suites/SuiteExportImagesTests.cs` · 359 lines
+`Tests/Olympus_2.Tests/Suites/SuiteExportImagesTests.cs` · 371 lines
 
 Covers walkthrough images in suite files: `SuiteJson.ExportFile/ReadFile` (embedded images, ZIP above 20 MB), `ImagesOf`, `PrepareImages` and `ExportEnvelope.SuggestedFileName`. In-memory with fake PNG byte arrays; one test allocates a 16 MB buffer.
 
@@ -8111,6 +8114,7 @@ Covers walkthrough images in suite files: `SuiteJson.ExportFile/ReadFile` (embed
 | `ReadFile_with_a_picture_that_is_not_base64_names_its_path` | images value tampered | error names its JSON path |
 | `The_content_hash_of_a_file_exported_with_pictures_still_verifies` | hash on, image embedded | read verifies hash |
 | `ImagesOf_a_definition_with_no_pictures_is_empty` | none | empty for definition, JSON text, empty definition |
+| `ImagesOf_reads_patch_keys_without_regard_to_case_like_the_resolver_merge` | patch with `Walkthrough` / `Steps` / `Image` keys | the picture path is found |
 | `ImagesOf_includes_tests_added_by_override_ops_and_patch_steps` | overrides | added, base, patch, replaced images |
 | `PrepareImages_stores_each_distinct_picture_once_and_points_steps_at_the_computed_path` | two tests share a.png | each distinct picture stored once; steps use hash path |
 | `PrepareImages_points_a_hand_edited_name_at_the_computed_name` | hand-edited file name | step renamed to computed name |
@@ -8455,7 +8459,7 @@ Shared helper class `SuiteTestHelpers` (internal static) for suite storage/seede
 
 ### SuiteValidatorPagesTests.cs
 
-`Tests/Olympus_2.Tests/Suites/SuiteValidatorPagesTests.cs` · 94 lines
+`Tests/Olympus_2.Tests/Suites/SuiteValidatorPagesTests.cs` · 97 lines
 
 Covers page-structure validation in `SuiteValidator.Validate` (S414, S415, S416, S422, S423, W512, S425). Mutates a small definition `D()` (test a; page Kvp_Run with table t: columns x, filter choice, note text). In-memory.
 
@@ -8474,6 +8478,8 @@ Covers page-structure validation in `SuiteValidator.Validate` (S414, S415, S416,
 | `W512_when_a_published_item_is_removed_or_changed` | last published has item Al; edited removes it, then adds Al and Cu | W512 when removed; none when only added |
 | `S425_is_not_raised_for_pages_at_publish_or_save` | D() and empty, forPublish true/false | no S425 |
 | `S425_is_not_raised_for_a_layer_page_op` | layer removePage, forPublish | no S425 |
+| `A_page_id_ending_in_a_newline_is_refused_as_S415` | page id "Kvp_Run\n" | S415 |
+| `A_test_id_ending_in_a_newline_is_refused_as_S408` | test id "a\n" | S408 |
 | `Page_ids_follow_the_page_rule` [Theory] | "Kvp_Run" ok, "1bad", "_bad" | S415 only for the bad ids |
 
 ### SuiteValidatorTests.cs
