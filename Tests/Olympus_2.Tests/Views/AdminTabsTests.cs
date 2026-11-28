@@ -37,7 +37,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
             var (window, tabs) = Show(new AdminViewModel());
@@ -57,7 +57,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
             var admin = new AdminViewModel();
@@ -133,7 +133,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
             var admin = new AdminViewModel();
@@ -178,7 +178,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
             var admin = new AdminViewModel();
@@ -202,7 +202,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         try
         {
             var settings = new SettingsViewModel();
@@ -242,7 +242,7 @@ public class AdminTabsTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         var saved = (UiScaleService.Settings.Theme, UiScaleService.Settings.Colours);
         try
         {

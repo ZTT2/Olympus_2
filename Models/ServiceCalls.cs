@@ -61,7 +61,7 @@ public static class ServiceCalls
         {
             return Db.Query("SELECT DISTINCT UnitID FROM ServiceCalls WHERE ClosedDate IS NULL", r => r.Int(0) ?? 0).ToHashSet();
         }
-        catch (SqliteException)
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
         {
             return new HashSet<int>();   // no service log table in this database yet
         }

@@ -174,19 +174,7 @@ public partial class CalendarTask : ObservableObject
             ? (StartAt.TimeOfDay == TimeSpan.Zero && EndAt == StartAt.Date.AddDays(1) ? "All day" : TimeRangeText)
             : $"{StartAt:ddd MMM d, h:mm tt} – {EndAt:ddd MMM d, h:mm tt}";
 
-    public string AssigneeInitials
-    {
-        get
-        {
-            var parts = AssignedUserName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length switch
-            {
-                0 => "?",
-                1 => parts[0][..1].ToUpperInvariant(),
-                _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant(),
-            };
-        }
-    }
+    public string AssigneeInitials => User.InitialsOf(AssignedUserName);
 }
 
 /// <summary>An image attached to a task. The bytes live in the database, not on disk.</summary>

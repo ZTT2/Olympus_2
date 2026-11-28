@@ -267,7 +267,7 @@ public class ClientReportViewerTests
         Assert.NotNull(saved.ResolvedFile);
         Assert.Equal("PDF", saved.FileType);
         Assert.True(File.Exists(file));                                  // the original stays where it was
-        Assert.Equal(1, UnitReportManager.CountReportsByUnit()[unit.id!.Value]);
+        Assert.Single(UnitReportManager.GetReports(unit.id));
 
         // The client assigned to the site sees both, read-only.
         var client = AddAccount("client", AccessLevels.Client);

@@ -15,8 +15,6 @@ public class Units
     public System.DateTime? LastTested { get; set; }
     public string? CurrentStatus { get; set; }
     public string? Notes { get; set; }
-    public string? SubfacilityName { get; set; }
-    public string? FacilityName { get; set; }
     public string? Owner { get; set; }
     public string? Room { get; set; }
 
@@ -56,8 +54,6 @@ public class Units
         LastTested = other.LastTested;
         CurrentStatus = other.CurrentStatus;
         Notes = other.Notes;
-        SubfacilityName = other.SubfacilityName;
-        FacilityName = other.FacilityName;
         Owner = other.Owner;
         Room = other.Room;
         ReferenceModelID = other.ReferenceModelID;

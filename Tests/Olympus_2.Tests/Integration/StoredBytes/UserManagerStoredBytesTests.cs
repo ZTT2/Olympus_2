@@ -326,7 +326,7 @@ public class UserManagerStoredBytesTests
         UserManager.SaveAccount(user, null, [], null, pinChanged: false);
 
         StoredRows.Same(SavingANewStored, StoredRows.Dump("Users", $"ID = {id}", opaque: ["Password"]) + StoredRows.Audit("User", id));
-        Assert.Equal(1, UserManager.CountAdministrators());
+        Assert.Equal(1, UserManager.GetUsers().Count(u => u.IsAdministrator));
         Assert.Empty(ClientAccess.GetSiteIds(id));
     }
 }

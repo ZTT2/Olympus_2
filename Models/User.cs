@@ -53,14 +53,20 @@ public class User
     {
         get
         {
-            var parts = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length switch
-            {
-                0 => "?",
-                1 => parts[0][..1].ToUpperInvariant(),
-                _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant(),
-            };
+            return InitialsOf(DisplayName);
         }
+    }
+
+    /// <summary>Up to two capital letters from a name: the first letters of its first and last word ("?" when blank).</summary>
+    public static string InitialsOf(string? name)
+    {
+        var parts = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant(),
+        };
     }
 
     public string LastLoginDisplay =>

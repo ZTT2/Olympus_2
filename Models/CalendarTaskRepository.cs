@@ -108,15 +108,9 @@ public static partial class CalendarTaskRepository
     }
 
     /// <summary>
-    /// Every day in [firstDay, lastDay] that has at least one task visible to the viewer.
-    /// A task ending exactly at midnight does not mark the following day, matching GetTasksForDay.
-    /// </summary>
-    public static HashSet<DateTime> GetTaskDays(DateTime firstDay, DateTime lastDay, User viewer) =>
-        new(GetTaskCountsByDay(firstDay, lastDay, viewer).Keys);
-
-    /// <summary>
     /// Number of tasks visible to the viewer on each day in [firstDay, lastDay] (days without tasks are absent).
-    /// A multi-day task counts on every day it overlaps. Used by the dashboard's month grid.
+    /// A multi-day task counts on every day it overlaps; a task ending exactly at midnight does not mark the following day,
+    /// matching GetTasksForDay. Used by the dashboard's month grid.
     /// </summary>
     public static Dictionary<DateTime, int> GetTaskCountsByDay(DateTime firstDay, DateTime lastDay, User viewer, int? boardId = null)
     {
@@ -467,7 +461,7 @@ public static partial class CalendarTaskRepository
     /// <summary>Every column of a task, with the names behind its board, column and links.</summary>
     private const string SelectTaskColumns = """
         SELECT t.ID, t.Name, t.Description, t.StartAt, t.EndAt, t.Notes,
-               t.AssignedUserID, COALESCE(t.AssignedUserName, u.FirstName || ' ' || u.LastName, u.Username, ''),
+               t.AssignedUserID, COALESCE(t.AssignedUserName, NULLIF(TRIM(COALESCE(u.FirstName, '') || ' ' || COALESCE(u.LastName, '')), ''), u.Username, ''),
                t.CreatedByUserID, t.IsCompleted, t.CompletedAt,
                t.IsApproved, t.ApprovedByUserID, t.ApprovedAt,
                t.BoardID, t.ColumnID, t.CardOrder, t.IsScheduled, t.UnitID, t.SiteID, t.FollowUpID,

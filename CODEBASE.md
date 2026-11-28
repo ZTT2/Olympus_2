@@ -355,7 +355,7 @@ PBKDF2-HMAC-SHA256 with a random salt, stored as `pbkdf2-sha256$<iterations>$<sa
 
 ### 5.3 `Models/UserManager.cs`
 
-CRUD for the `Users` table: `GetUsers`, `GetUser`, `Authenticate`, `RecordSignIn`, `AddUser(user, password)`, `UpdateUser`, `SetPassword(id, password, requireChange)`, `ChangePassword`, `DeleteUser(id, signedInId)` (refuses the last administrator and yourself), `CountAdministrators`, `UpgradeStoredPasswords`, `PasswordProblem(password)` (minimum rules).
+CRUD for the `Users` table: `GetUsers`, `GetUser`, `Authenticate`, `RecordSignIn`, `AddUser(user, password)`, `UpdateUser`, `SetPassword(id, password, requireChange)`, `ChangePassword`, `DeleteUser(id, signedInId)` (refuses the last administrator and yourself), `UpgradeStoredPasswords`, `PasswordProblem(password)` (minimum rules).
 
 Access: `AddUser`, `SetPassword` and `DeleteUser` are administrator-only (`ClientAccess.EnsureAdministrator`). `UpdateUser` lets a non-administrator change only their own profile, not its username or access level (Settings › Save Profile). `ChangePassword` works only on your own account. Nobody signed in is allowed (start-up, tests, a forced password change).
 
@@ -376,7 +376,7 @@ Access: `AddUser`, `SetPassword` and `DeleteUser` are administrator-only (`Clien
 | `EnsureAdministrator(message)` | Throws `UnauthorizedAccessException` when a non-administrator is signed in. Used for account management and `SetSites`. |
 | `ForgetSite`, `ForgetUser` | Clean-up when a site or account is deleted. |
 
-The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate, `ResolvedFile`, `FileMissing`), `UnitReportTypes.All`, and `UnitReportManager` (`GetReports(unitId)`, `CountReportsByUnit`, `AddReport(report, sourceFile)` which copies the file into `Assets/Reports/<unit>/`, `DeleteReport`, `DeleteReportsForUnit`).
+The same file holds unit report files: `UnitReport` (Id, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate, `ResolvedFile`, `FileMissing`), `UnitReportTypes.All`, and `UnitReportManager` (`GetReports(unitId)`, `AddReport(report, sourceFile)` which copies the file into `Assets/Reports/<unit>/`, `DeleteReport`, `DeleteReportsForUnit`).
 
 ---
 

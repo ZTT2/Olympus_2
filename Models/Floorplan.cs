@@ -332,10 +332,34 @@ public sealed class FloorplanChangeTracker : IDisposable
         _model.Items.CollectionChanged += OnCollectionChanged;
         _model.Sources.CollectionChanged += OnCollectionChanged;
         _model.PropertyChanged += OnModelPropertyChanged;
-        foreach (var w in _model.Walls) w.PropertyChanged += OnItemChanged;
-        foreach (var z in _model.Zones) z.PropertyChanged += OnItemChanged;
-        foreach (var i in _model.Items) i.PropertyChanged += OnItemChanged;
-        foreach (var s in _model.Sources) s.PropertyChanged += OnItemChanged;
+        WatchAll();
+    }
+
+    // The elements this tracker is subscribed to: a collection Reset (Clear) does not say which ones left.
+    private readonly System.Collections.Generic.HashSet<System.ComponentModel.INotifyPropertyChanged> _watched = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+
+    private void Watch(System.ComponentModel.INotifyPropertyChanged item)
+    {
+        if (_watched.Add(item)) item.PropertyChanged += OnItemChanged;
+    }
+
+    private void Unwatch(System.ComponentModel.INotifyPropertyChanged item)
+    {
+        if (_watched.Remove(item)) item.PropertyChanged -= OnItemChanged;
+    }
+
+    private void UnwatchAll()
+    {
+        foreach (var item in _watched) item.PropertyChanged -= OnItemChanged;
+        _watched.Clear();
+    }
+
+    private void WatchAll()
+    {
+        foreach (var w in _model.Walls) Watch(w);
+        foreach (var z in _model.Zones) Watch(z);
+        foreach (var i in _model.Items) Watch(i);
+        foreach (var s in _model.Sources) Watch(s);
     }
 
     public event Action? Changed;
@@ -347,20 +371,27 @@ public sealed class FloorplanChangeTracker : IDisposable
         _model.Items.CollectionChanged -= OnCollectionChanged;
         _model.Sources.CollectionChanged -= OnCollectionChanged;
         _model.PropertyChanged -= OnModelPropertyChanged;
-        foreach (var w in _model.Walls) w.PropertyChanged -= OnItemChanged;
-        foreach (var z in _model.Zones) z.PropertyChanged -= OnItemChanged;
-        foreach (var i in _model.Items) i.PropertyChanged -= OnItemChanged;
-        foreach (var s in _model.Sources) s.PropertyChanged -= OnItemChanged;
+        UnwatchAll();
     }
 
     private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.OldItems is not null)
-            foreach (var o in e.OldItems.OfType<System.ComponentModel.INotifyPropertyChanged>())
-                o.PropertyChanged -= OnItemChanged;
-        if (e.NewItems is not null)
-            foreach (var o in e.NewItems.OfType<System.ComponentModel.INotifyPropertyChanged>())
-                o.PropertyChanged += OnItemChanged;
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+        {
+            // Clear() reports no old items: start again from what the collections hold now.
+            UnwatchAll();
+            WatchAll();
+        }
+        else
+        {
+            if (e.OldItems is not null)
+                foreach (var o in e.OldItems.OfType<System.ComponentModel.INotifyPropertyChanged>())
+                    Unwatch(o);
+            if (e.NewItems is not null)
+                foreach (var o in e.NewItems.OfType<System.ComponentModel.INotifyPropertyChanged>())
+                    Watch(o);
+        }
+
         Changed?.Invoke();
     }
 

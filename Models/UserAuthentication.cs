@@ -87,13 +87,6 @@ public static class UserAuthentication
     }
 
     /// <summary>
-    /// Signs in when the credentials are right and no password change is pending.
-    /// <paramref name="type"/> is the app state (kept for existing callers).
-    /// </summary>
-    public static bool TryLogin(string username, string password, string type) =>
-        SignIn(username, password, out _) == SignInResult.Succeeded;
-
-    /// <summary>
     /// Finishes a sign-in held by <see cref="SignInResult.PasswordChangeRequired"/>: saves the new password
     /// (clearing the reset flag), records the sign-in and makes the account the current user.
     /// Throws <see cref="ArgumentException"/> or <see cref="InvalidOperationException"/> with a message to show.

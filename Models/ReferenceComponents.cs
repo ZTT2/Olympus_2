@@ -126,7 +126,7 @@ public static class ReferenceComponents
                                """);
     }
 
-    /// <summary>Plural label of a catalogue, e.g. "X-ray detectors".</summary>
+    /// <summary>Singular label of a catalogue entry, e.g. "X-ray detector".</summary>
     public static string Label(ReferenceComponentKind kind) => kind switch
     {
         ReferenceComponentKind.XrayDetector => "X-ray detector",
@@ -335,8 +335,10 @@ public static class ReferenceComponents
     {
         var before = Db.Query(transaction, $"SELECT {FittedColumns} FROM UnitComponents WHERE ID = $id", ReadFitted, ("$id", id));
         if (before.Count == 0) return;
+        var catalogue = Db.Query(transaction, "SELECT Make, Model FROM ReferenceComponents WHERE ID = $id",
+            r => $"{r.Str(0)} {r.Str(1)}".Trim(), ("$id", before[0].ComponentId));
         AuditTrail.Record(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null,
-            $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, component {before[0].ComponentId}" +
+            $"Unit {AuditTrail.UnitLabel(transaction, before[0].UnitId)}, component {(catalogue.Count > 0 ? catalogue[0] : before[0].ComponentId.ToString(CultureInfo.InvariantCulture))}" +
             (before[0].SerialNumber is { } s ? $", serial {s}" : ""), null);
         Db.Execute(transaction, "DELETE FROM UnitComponents WHERE ID = $id", ("$id", id));
     }

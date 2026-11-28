@@ -312,7 +312,7 @@ public static class UserManager
         {
             return CalendarTaskRepository.CountTasksBlockingUserDeletion(transaction, userId ?? 0);
         }
-        catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
         {
             return 0;
         }
@@ -331,12 +331,6 @@ public static class UserManager
         if (stored is not null &&
             (!string.Equals(stored.Username, user.Username, StringComparison.Ordinal) || stored.AccessLevel != user.AccessLevel))
             throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
-    }
-
-    public static int CountAdministrators()
-    {
-        using var connection = Olympus_2.Data.Db.Open();
-        return (int)Olympus_2.Data.Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users WHERE AccessLevel = $admin", ("$admin", AccessLevels.Administrator));
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
