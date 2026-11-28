@@ -186,7 +186,6 @@ public partial class SiteVisitViewModel : ViewModelBase
     public BulkObservableCollection<string> DoneToday { get; } = new();
 
     public bool HasItems => Items.Count > 0;
-    public bool HasNoItems => Items.Count == 0;
     public bool HasDoneToday => DoneToday.Count > 0;
     public string Summary => Items.Count switch
     {
@@ -219,7 +218,6 @@ public partial class SiteVisitViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(HasItems));
-        OnPropertyChanged(nameof(HasNoItems));
         OnPropertyChanged(nameof(HasDoneToday));
         OnPropertyChanged(nameof(Summary));
     }
