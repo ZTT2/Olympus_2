@@ -15,7 +15,7 @@ namespace Olympus_2.Services.Simulation;
 /// <summary>
 /// The one translation between a simulated study's stored set-up (its snapshots, <c>ParametersJson</c>, <c>PhysicsJson</c>,
 /// <c>PlacementJson</c> and <c>Quality</c>) and the library's <see cref="CtAcquisitionRequest"/> that the simulation jobs run. Pure
-/// apart from reading the built-in registry: no database, no UI. <see cref="FromRequest"/> is the inverse used by the round-trip tests.
+/// apart from reading the built-in registry: no database, no UI. The inverse (request back to settings) is test support.
 /// </summary>
 public static class SimulationRequestMapper
 {
@@ -127,29 +127,6 @@ public static class SimulationRequestMapper
         return request with { Recipe = request.Recipe with { Matrix = reconstruction.Matrix, Method = reconstruction.Method, OsSart = reconstruction.OsSart } };
     }
 
-    /// <summary>
-    /// The set-up a request was made from (the inverse of <see cref="Request"/> for a non-preview request): technique, collimation,
-    /// slices, kernel, noise, physics toggles and placement.
-    /// </summary>
-    public static StudySettings FromRequest(CtAcquisitionRequest request, SimulationQuality quality)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var ct = request.Unit.Ct ?? throw new ArgumentException("The request's unit is not a CT unit.", nameof(request));
-        var slices = request.SliceZMm;
-        var spacing = slices.Count > 1 ? slices[1] - slices[0] : request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm;
-        var recipe = request.Recipe;
-        return new StudySettings
-        {
-            Kv = request.Kv, MAs = request.MAs, RotationTimeS = ct.Technique.RotationTimeS, Bowtie = request.Bowtie ?? ct.DefaultBowtie, Rows = ct.Detector.Rows,
-            RowWidthMm = ct.Detector.RowWidthAtIsocentreMm, SliceThicknessMm = request.SliceThicknessMm ?? ct.Detector.RowWidthAtIsocentreMm,
-            SliceCount = slices.Count, SliceSpacingMm = spacing, SliceCentreZMm = slices.Count == 0 ? 0 : (slices[0] + slices[^1]) / 2,
-            FieldOfViewMm = request.FieldOfViewMm, Kernel = StoredName(request.Kernel), ElectronicNoiseCounts = request.Detector.ElectronicNoiseSigmaCounts,
-            Physics = new StudyPhysics(ToApp(recipe.Scatter), recipe.ScatterCorrection.Enabled, recipe.BoneBeamHardeningCorrection, recipe.QuantumNoise,
-                ct.AntiScatterGrid),
-            Quality = quality, Placement = request.Placement, Method = recipe.Method, IrStrength = recipe.IrStrength,
-        };
-    }
-
     /// <summary>The unit with the study's rotation time, rows, row width and grid (checked by the library's rules).</summary>
     public static SimulatedUnitDefinition WithSetup(SimulatedUnitDefinition unit, StudySettings settings)
     {
@@ -235,13 +212,6 @@ public static class SimulationRequestMapper
         ScatterModel.Off => LibraryScatterModel.Off,
         ScatterModel.Kernel => LibraryScatterModel.Kernel,
         _ => LibraryScatterModel.MonteCarlo,
-    };
-
-    public static ScatterModel ToApp(LibraryScatterModel model) => model switch
-    {
-        LibraryScatterModel.Off => ScatterModel.Off,
-        LibraryScatterModel.Kernel => ScatterModel.Kernel,
-        _ => ScatterModel.MonteCarlo,
     };
 
     private static T? ReadOrBuiltIn<T>(string? json, Func<string, T> read, string? builtInKey, Func<string, T> builtIn) where T : class

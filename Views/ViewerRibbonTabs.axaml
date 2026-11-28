@@ -11,7 +11,7 @@
 
     <!-- The DICOM Viewer's ribbon tabs (Home, Layout, Image), shared by the viewer and the Simulation Ribbon workspace's View
          tab so there is one ribbon, not two (step 6.4). Each tab is one fixed-height row of labelled ribbon groups
-         (ViewerRibbonLayout lists the same tabs, groups and commands). The row never wraps, so the panes keep their height;
+         (the test support's ViewerRibbonLayout lists the same tabs, groups and commands). The row never wraps, so the panes keep their height;
          each tab's row fits the page at laptop size. The viewer's status line and hide-ribbon button stay in DicomViewerView. -->
     <TabControl x:Name="Ribbon" Classes="Strip" Padding="0"
                 SelectedIndex="{Binding SelectedRibbonTab, Mode=TwoWay}" Tapped="OnRibbonTapped">

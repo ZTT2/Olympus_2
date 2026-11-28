@@ -51,7 +51,7 @@ public sealed partial class DicomViewerViewModel
 
     [ObservableProperty] private ToolOption? _selectedToolOption;
 
-    /// <summary>The ribbon's selected tab (0 Home, 1 Layout, 2 Image; see <see cref="ViewerRibbonLayout"/>).</summary>
+    /// <summary>The ribbon's selected tab (0 Home, 1 Layout, 2 Image; the tab list is in <c>ViewerRibbonTabs.axaml</c>).</summary>
     [ObservableProperty] private int _selectedRibbonTab;
 
     /// <summary>True when the ribbon shows only its tab strip (the 72 px row of ribbon groups is hidden).</summary>

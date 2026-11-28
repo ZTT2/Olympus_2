@@ -10,7 +10,7 @@ namespace Olympus.Simulation.Physics.Ct;
 /// channel per view are Φ_c·(1000/SID)²·(SID·Δγ_a)·T / 100 per mAs/view, with Φ_c the channel spectrum's total (photons/cm²/mAs at 1 m),
 /// SID·Δγ_a the channel's aperture (the unit's apertureMm, at most the pitch SID·Δγ: a fill factor below 1 lowers the dose efficiency;
 /// left out, the pitch) and T the slice thickness at the isocentre (mm; mm² → cm² by 1/100), i.e. the fluence at the isocentre
-/// through the channel's aperture there. <see cref="TubeOutput"/> reports the matching air kerma per mAs at 1 m (the CTDI step checks dose).</para>
+/// through the channel's aperture there. the matching air kerma per mAs at 1 m is the test-support <c>TubeOutput</c>.</para>
 /// <para><b>Quanta.</b> Behind L mm of water (air-calibrated) the channel's mean signal per incident photon is Σ φ T_g M1 e^(−Δμ L) and
 /// its variance Σ φ T_g M2 e^(−Δμ L) (T_g the grid's primary transmission, M1, M2 the detector's moments,
 /// <see cref="EnergyIntegratingDetector"/>; φ normalised to one photon), so the noise-equivalent quanta per incident photon are
@@ -144,21 +144,5 @@ public sealed class DetectorQuanta
             if (t[mid] <= p) lo = mid; else hi = mid;
         }
         return q[lo] + (p - t[lo]) / (t[hi] - t[lo]) * (q[hi] - q[lo]);
-    }
-}
-
-/// <summary>Tube output of a spectrum in absolute units.</summary>
-public static class TubeOutput
-{
-    /// <summary>keV/g to mGy: 1.602176634e-16 J/keV × 1000 g/kg × 1000 mGy/Gy (the elementary charge is exact in the SI).</summary>
-    public const double KevPerGramToMilliGray = 1.602176634e-10;
-
-    /// <summary>
-    /// Air kerma per mAs at 1 m (mGy) of a spectrum in SpekPy units (photons/cm²/keV/mAs at 100 cm, 1 keV bins): Σ φ E (μen/ρ)_air.
-    /// </summary>
-    public static double AirKermaMilliGrayPerMasAt1m(XraySpectrum spectrum)
-    {
-        ArgumentNullException.ThrowIfNull(spectrum);
-        return spectrum.AirKerma() * KevPerGramToMilliGray;
     }
 }

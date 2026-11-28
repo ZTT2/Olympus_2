@@ -2,6 +2,7 @@ using System.Globalization;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
 using static Olympus.Simulation.Tests.CtTestHelpers;
+using Olympus.Simulation.Physics.Xray;
 
 namespace Olympus.Simulation.Tests;
 

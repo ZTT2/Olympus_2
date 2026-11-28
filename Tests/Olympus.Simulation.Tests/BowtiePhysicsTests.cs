@@ -1,5 +1,6 @@
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Xray;
 
 namespace Olympus.Simulation.Tests;
 
