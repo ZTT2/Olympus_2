@@ -140,15 +140,11 @@ public partial class BoardView : UserControl
             ? BoardDragGhost.Show(item, _pressInItem, e.GetPosition(topLevel))
             : null;
         ClearPress();
-        try
-        {
-            await DragDrop.DoDragDropAsync(press, BoardCardDrag.Create(card), DragDropEffects.Move);
-        }
-        finally
+        await DragStart.RunAsync(press, BoardCardDrag.Create(card), DragDropEffects.Move, () =>
         {
             ghost?.Dispose();
             Board?.ClearDropTargets();
-        }
+        });
     }
 
     private void OnPointerEnded(object? sender, RoutedEventArgs e) => ClearPress();

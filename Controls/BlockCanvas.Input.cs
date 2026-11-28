@@ -195,14 +195,7 @@ public partial class BlockCanvas
         if (_press is not { } press || _pressBlockId is not { } id) return;
         if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
         ClearPress();
-        try
-        {
-            await DragDrop.DoDragDropAsync(press, BlockDrag.Create(new BlockDragItem(null, id)), DragDropEffects.Move);
-        }
-        finally
-        {
-            HideDropLine();
-        }
+        await DragStart.RunAsync(press, BlockDrag.Create(new BlockDragItem(null, id)), DragDropEffects.Move, HideDropLine);
     }
 
     /// <inheritdoc />

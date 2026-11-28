@@ -47,7 +47,7 @@ public partial class ViewerSeriesTab : UserControl
         if (_seriesPress is not { } press || _seriesPressItem is not { } item) return;
         if (!DragThreshold.Exceeded(_seriesPressAt, e.GetPosition(this))) return;
         ClearSeriesPress();
-        await DragDrop.DoDragDropAsync(press, SeriesDrag.Create(item), DragDropEffects.Copy);
+        await DragStart.RunAsync(press, SeriesDrag.Create(item), DragDropEffects.Copy);
     }
 
     private void OnSeriesPointerEnded(object? sender, RoutedEventArgs e) => ClearSeriesPress();
