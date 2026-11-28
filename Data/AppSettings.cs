@@ -34,8 +34,7 @@ public static class AppSettings
     {
         try
         {
-            using var command = Db.Command(connection, "SELECT Value FROM AppSettings WHERE Key = $k", ("$k", key));
-            return command.ExecuteScalar() as string;
+            return Db.Scalar<string>(connection, "SELECT Value FROM AppSettings WHERE Key = $k", ("$k", key));
         }
         catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
         {
