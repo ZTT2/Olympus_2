@@ -67,6 +67,30 @@ public class ThemeServiceTests
     }
 
     [Fact]
+    public void A_locked_user_theme_file_does_not_hide_the_other_user_themes()
+    {
+        if (!OperatingSystem.IsWindows()) return; // an exclusive lock only blocks readers on Windows
+        var folder = ThemeService.UserFolder;
+        Directory.CreateDirectory(folder);
+        var locked = Path.Combine(folder, "a-locked.json");
+        var good = Path.Combine(folder, "b-good.json");
+        File.WriteAllText(locked, "{\"name\":\"Zz Locked\"}");
+        File.WriteAllText(good, "{\"name\":\"Zz Readable\"}");
+        try
+        {
+            using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+                ThemeService.Reload();
+            Assert.Contains(ThemeService.Themes, t => t.Name == "Zz Readable");
+        }
+        finally
+        {
+            File.Delete(locked);
+            File.Delete(good);
+            ThemeService.Reload();
+        }
+    }
+
+    [Fact]
     public void Built_in_themes_are_listed_with_system_last()
     {
         Assert.Equal([.. BuiltIn, "System"], ThemeService.Options);

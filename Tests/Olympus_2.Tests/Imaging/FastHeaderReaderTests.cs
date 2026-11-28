@@ -149,6 +149,20 @@ public class FastHeaderReaderTests
         Assert.Equal(Json(reference), Json(DicomFileReader.Read(path).Header!));
     }
 
+    [Theory]
+    [InlineData("Olympus simulation")]
+    [InlineData("OLYMPUS SIMULATION")]
+    public void A_contributing_equipment_marker_in_any_letter_case_is_left_to_fo_dicom(string manufacturer)
+    {
+        using var t = new TempFolder();
+        var ds = SyntheticDicom.CtSlice(size: 64, spacing: 0.5);
+        var item = new DicomDataset { { DicomTag.Manufacturer, manufacturer } };
+        ds.Add(new DicomSequence(DicomTag.ContributingEquipmentSequence, item));
+        var path = Save(t, ds);
+        AssertDeclined(path);
+        Assert.True(DicomFileReader.Read(path).Header!.IsSimulated);
+    }
+
     [Fact]
     public void Text_outside_plain_ascii_is_left_to_fo_dicom()
     {

@@ -74,13 +74,21 @@ public static class ShieldingVerificationReportService
         };
     }
 
-    private static string Text(object? value) => value switch
+    internal static string Text(object? value) => value switch
     {
         null => "—",
+        bool flag => flag ? "Yes" : "No",
         double d => d.ToString("0.#####", CultureInfo.CurrentCulture),
         DateTime date => date.ToString("g", CultureInfo.CurrentCulture),
         _ => string.IsNullOrWhiteSpace(value.ToString()) ? "—" : value.ToString()!
     };
+
+    /// <summary>A date-only field (calibration due, reference date): no time of day.</summary>
+    internal static string DateText(DateTime? value) => value is { } d ? d.ToString("d", CultureInfo.CurrentCulture) : "—";
+
+    /// <summary>A time of day recorded with a date; "not recorded" when absent.</summary>
+    internal static string TimeText(TimeSpan? value) =>
+        value is { } t ? DateTime.Today.Add(t).ToString("t", CultureInfo.CurrentCulture) : "not recorded";
 
     public static byte[] GeneratePdf(ShieldingVerificationReportData data)
     {
@@ -117,12 +125,12 @@ public static class ShieldingVerificationReportService
                 Line(col, "Design reference (current)", $"{data.Design.Name} · {data.Design.RevisionDisplay}");
                 Line(col, "Unit", $"{data.Unit.Modality} · S/N {data.Unit.SerialNumber}");
                 Line(col, "Surveyor / method", $"{Text(v.Surveyor)} · {v.Method}");
-                Line(col, "Meter snapshot", $"{Text(v.MeterName)} · S/N {Text(v.MeterSerialNumber)} · Calibration due {Text(v.MeterCalibrationDue)} · Maximum {Text(v.MeterMaxReading)} {v.ReadingUnit}");
+                Line(col, "Meter snapshot", $"{Text(v.MeterName)} · S/N {Text(v.MeterSerialNumber)} · Calibration due {DateText(v.MeterCalibrationDue)} · Maximum {Text(v.MeterMaxReading)} {v.ReadingUnit}");
                 if (v.IsCheckSource)
-                    Line(col, "Check-source snapshot", $"{Text(v.SourceName)} · {Text(v.SourceNuclide)} · {Text(v.SourceActivity)} {Text(v.SourceActivityUnit)} at {Text(v.SourceReferenceDate)} · Calibration due {Text(v.SourceCalibrationDue)}");
+                    Line(col, "Check-source snapshot", $"{Text(v.SourceName)} · {Text(v.SourceNuclide)} · {Text(v.SourceActivity)} {Text(v.SourceActivityUnit)} at {DateText(v.SourceReferenceDate)} {TimeText(v.SourceReferenceTime)} · Calibration due {DateText(v.SourceCalibrationDue)} · Surveyed {DateText(v.Date)} {TimeText(v.SurveyTime)}");
                 else
                     Line(col, "X-ray beam", $"{Text(v.XrayKvp)} kVp · {Text(v.XrayMas)} mAs · Filtration {Text(v.XrayFiltration)}");
-                Line(col, "Measurement settings", $"{v.DetectionMode} · {v.ReadingUnit} · Background {Text(v.Background)} · Reference tolerance {v.ReferenceTolerancePercent}% · Pass fraction {v.PassFraction}");
+                Line(col, "Measurement settings", $"{v.DetectionMode} · {v.ReadingUnit} · Background {Text(v.Background)} · Reference tolerance {v.ReferenceTolerancePercent}% · Pass fraction {Text(v.PassFraction)}");
                 Line(col, "Signature", v.IsSigned ? $"{Text(v.SignedBy)}, {Text(v.SignedCredentials)} · {Text(v.SignedDate)} · Version {v.Version}" : "Unsigned");
                 Line(col, "Notes", Text(v.Notes));
                 col.Item().Text("Results below are the saved verification results; export does not recalculate them.").Italic();
@@ -142,7 +150,7 @@ public static class ShieldingVerificationReportService
                             table.Cell().Element(Cell).Text($"{Text(p.Label)}\nPosition: {Text(p.X)}, {Text(p.Y)}");
                             table.Cell().Element(Cell).Text($"Source–barrier: {Text(p.SourceDistance)}\nBarrier–detector: {Text(p.DetectorDistance)}\nOpen distance: {Text(p.OpenDistance)}");
                             table.Cell().Element(Cell).Text($"Open: {Text(p.OpenReading)}\nShielded: {Text(p.ShieldedReading)}\nBackground: {Text(p.PointBackground ?? v.Background)}\nCount time: {Text(p.CountTimeSeconds)} s");
-                            table.Cell().Element(Cell).Text($"Transmission: {Text(p.Transmission)}\nInferred: {p.InferredDisplay}\nSpecified: {Text(p.SpecifiedLeadEquivalent)} mm Pb\nBelow detection: {p.BelowDetection}\nMeets required: {Text(p.MeetsRequired)}");
+                            table.Cell().Element(Cell).Text($"Transmission: {Text(p.Transmission)}\nInferred: {p.InferredDisplay}\nSpecified: {Text(p.SpecifiedLeadEquivalent)} mm Pb\nBelow detection: {Text(p.BelowDetection)}\nMeets required: {Text(p.MeetsRequired)}");
                             table.Cell().Element(Cell).Text($"{Text(p.Result)}\n{Text(p.ResultReason)}\n{Text(p.Notes)}");
                         }
                     });

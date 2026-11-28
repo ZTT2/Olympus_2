@@ -58,7 +58,24 @@ internal static class FastHeaderReader
     /// </summary>
     private const uint ContributingEquipmentSequence = 0x0018A001;
 
-    private static readonly byte[] SimulationManufacturerBytes = Encoding.ASCII.GetBytes(SimulationMarkers.Manufacturer);
+    private static readonly byte[] SimulationManufacturerBytes = Encoding.ASCII.GetBytes(SimulationMarkers.Manufacturer.ToLowerInvariant());
+
+    /// <summary>
+    /// True when <paramref name="data"/> holds the simulation manufacturer text in any ASCII letter case, as
+    /// <see cref="SimulationMarkers.IsSimulated"/> compares it. A stray match only sends the file to fo-dicom.
+    /// </summary>
+    private static bool HasSimulationText(ReadOnlySpan<byte> data)
+    {
+        var needle = SimulationManufacturerBytes;
+        for (var i = 0; i + needle.Length <= data.Length; i++)
+        {
+            var j = 0;
+            while (j < needle.Length && (data[i + j] | 0x20) == needle[j]) j++;
+            if (j == needle.Length) return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// The header of the image file at <paramref name="path"/>, or null when fo-dicom must read it. With
@@ -180,7 +197,7 @@ internal static class FastHeaderReader
                 var after = SkipUndefined(data, start, 0);
                 if (after == NeedMoreData) return data.Length >= fileLength ? GiveUp : More;
                 if (after < 0) return GiveUp;
-                if (tag == ContributingEquipmentSequence && data[start..after].IndexOf(SimulationManufacturerBytes) >= 0) return GiveUp;
+                if (tag == ContributingEquipmentSequence && HasSimulationText(data[start..after])) return GiveUp;
                 pos = after;
                 continue;
             }
@@ -191,7 +208,7 @@ internal static class FastHeaderReader
             if (vr == Vr('S', 'Q'))
             {
                 if (NeededSequences.Contains(tag)) return GiveUp;
-                if (tag == ContributingEquipmentSequence && data.Slice(start, (int)length).IndexOf(SimulationManufacturerBytes) >= 0) return GiveUp;
+                if (tag == ContributingEquipmentSequence && HasSimulationText(data.Slice(start, (int)length))) return GiveUp;
                 continue;
             }
 

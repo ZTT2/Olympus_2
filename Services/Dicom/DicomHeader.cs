@@ -52,8 +52,10 @@ public sealed record DicomHeader
     public double? Mas { get; init; }
     public double? ExposureTimeMs { get; init; }
     public double? Ctdivol { get; init; }
+    /// <summary>Reserved for the dose report (RDSR) import: image headers never carry it, so it is always null today.</summary>
     public double? Dlp { get; init; }
     public double? Kap { get; init; }
+    /// <summary>Reserved for the dose report (RDSR) import: image headers never carry it, so it is always null today.</summary>
     public double? Kar { get; init; }
     public double? OrganDose { get; init; }
     public double? EntranceDose { get; init; }

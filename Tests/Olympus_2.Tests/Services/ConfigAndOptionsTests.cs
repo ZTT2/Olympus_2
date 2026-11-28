@@ -196,6 +196,24 @@ public class UiScaleServiceTests
         }
     }
 
+    [Theory]
+    [InlineData("abc", false)]
+    [InlineData("0", false)]
+    [InlineData("-1", false)]
+    [InlineData("1.25", true)]
+    public void Environment_scale_only_counts_as_an_override_when_it_is_usable(string value, bool overrides)
+    {
+        Environment.SetEnvironmentVariable("OLYMPUS_UI_SCALE", value);
+        try
+        {
+            Assert.Equal(overrides, UiScaleService.EnvironmentOverridesScale);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("OLYMPUS_UI_SCALE", null);
+        }
+    }
+
     [Fact]
     public void Update_without_screen_records_a_description()
     {

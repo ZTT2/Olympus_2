@@ -93,6 +93,27 @@ public static class VerificationPhotoStore
         return moved;
     }
 
+    /// <summary>
+    /// Reverses <see cref="MoveIntoPlace"/> for one photo whose new path could not be stored: the file goes back to
+    /// <paramref name="originalFile"/> when it was moved (a copy leaves the original in place) and the photo
+    /// takes <paramref name="originalStoredPath"/> again.
+    /// </summary>
+    public static void UndoMove(ShieldingVerificationPhoto photo, string originalStoredPath, string? originalFile)
+    {
+        var placed = Resolve(photo);
+        var original = originalFile;
+        photo.FilePath = originalStoredPath;
+        if (placed is null || original is null) return;
+        try
+        {
+            if (!File.Exists(original) && File.Exists(placed)) File.Move(placed, original);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"Could not move verification photo {placed} back to {original}", e);
+        }
+    }
+
     /// <summary>Deletes files in the verification's folder that none of its photos refer to (after an unsigned save).</summary>
     public static int RemoveUnreferenced(ShieldingVerification v)
     {
