@@ -74,15 +74,13 @@ public class XRayRoomTrialRunTests
             SuiteManager.GetSuiteByModality(Modalities.XRayRoom), resolved, snapshot);
         var session = TestSessionFactory.NewFromSuite(unit.id ?? 0, Modalities.XRayRoom, TestSession.TestTypes[0], DateTime.Today, null, assignment);
 
-        // Before the fix this took over 36 s (every reader's card drew the shared pages) and then crashed the app.
-        var clock = System.Diagnostics.Stopwatch.StartNew();
+        // Before the fix this took over 36 s (every reader's card drew the shared pages) and then crashed the app;
+        // the guard is structural (the drawn-page count below), not a wall-clock budget.
         var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, session, false, SessionMode.Trial);
         var window = new Window { Width = 1400, Height = 1100, Content = new TestSessionEditorView { DataContext = editor } };
         window.Show();
         Dispatcher.UIThread.RunJobs(DispatcherPriority.Render);
-        Assert.True(clock.ElapsedMilliseconds < 8000, $"The dialog took {clock.ElapsedMilliseconds} ms to draw its first frame");
         Dispatcher.UIThread.RunJobs();
-        Assert.True(clock.ElapsedMilliseconds < 20000, $"The input pages took {clock.ElapsedMilliseconds} ms to fill in");
 
         Assert.True(editor.IsTrial);
         Assert.Equal(53, editor.Tests.Count);

@@ -27,29 +27,41 @@ public class SaveFailureRecoveryTests
     {
         using var db = TestDatabase.Create();
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(BackupService.Folder))
-            foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
-        BackupService.Settings.AutomaticBackups = true;
-        BackupService.Settings.BackupOnExit = true;
-        var backupTime = DateTime.Now.AddMinutes(-5);
-        BackupService.CreateBackup(BackupService.AutomaticPrefix, backupTime);
+        Assert.StartsWith(TestEnvironment.Root, Path.GetFullPath(BackupService.Folder));   // never a real backup folder
+        var automatic = BackupService.Settings.AutomaticBackups;
+        var onExit = BackupService.Settings.BackupOnExit;
+        try
+        {
+            if (Directory.Exists(BackupService.Folder))
+                foreach (var file in Directory.GetFiles(BackupService.Folder)) File.Delete(file);
+            BackupService.Settings.AutomaticBackups = true;
+            BackupService.Settings.BackupOnExit = true;
+            var backupTime = DateTime.Now.AddMinutes(-5);
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, backupTime);
 
-        // A pooled connection stays open, so the commit stays in the -wal file (no checkpoint).
-        using var open = Db.Open();
-        db.AddSiteAndUnit("Late Site", "SN-LATE");
-        var wal = GlobalConfig.currentDBPath + "-wal";
-        Assert.True(File.Exists(wal));
-        File.SetLastWriteTime(GlobalConfig.currentDBPath, backupTime.AddMinutes(-1));   // the database file looks unchanged
-        File.SetLastWriteTime(wal, DateTime.Now);
+            // A pooled connection stays open, so the commit stays in the -wal file (no checkpoint).
+            using var open = Db.Open();
+            db.AddSiteAndUnit("Late Site", "SN-LATE");
+            var wal = GlobalConfig.currentDBPath + "-wal";
+            Assert.True(File.Exists(wal));
+            File.SetLastWriteTime(GlobalConfig.currentDBPath, backupTime.AddMinutes(-1));   // the database file looks unchanged
+            File.SetLastWriteTime(wal, DateTime.Now);
 
-        var backup = BackupService.RunExitBackup(DateTime.Now);
-        Assert.NotNull(backup);                                    // before the fix: skipped
-        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
-            { DataSource = backup!.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
-        copy.Open();
-        using var cmd = copy.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-LATE'";
-        Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
+            var backup = BackupService.RunExitBackup(DateTime.Now);
+            Assert.NotNull(backup);                                    // before the fix: skipped
+            using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
+                { DataSource = backup!.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            copy.Open();
+            using var cmd = copy.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-LATE'";
+            Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
+    
+        }
+        finally
+        {
+            BackupService.Settings.AutomaticBackups = automatic;
+            BackupService.Settings.BackupOnExit = onExit;
+        }
     }
 
     // ------------------------------------------------------------------ 5: staged verification photos

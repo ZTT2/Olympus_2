@@ -42,6 +42,13 @@ public static class TestEnvironment
         Root = Path.Combine(Path.GetTempPath(), "OlympusTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Root);
         Environment.SetEnvironmentVariable("OLYMPUS_DATA_DIR", Root);
+
+        // The viewer's import and warm-up folders live under the temp folder (Path.GetTempPath()/Olympus/...): point the
+        // temp folder at the test root so those tests never share a folder with a running app or leave files behind.
+        var temp = Path.Combine(Root, "tmp");
+        Directory.CreateDirectory(temp);
+        Environment.SetEnvironmentVariable(OperatingSystem.IsWindows() ? "TMP" : "TMPDIR", temp);
+        if (OperatingSystem.IsWindows()) Environment.SetEnvironmentVariable("TEMP", temp);
         Environment.SetEnvironmentVariable("OLYMPUS_UI_SCALE", null);
 
         // Every test database hashes passwords; the full work factor would add seconds per test.
