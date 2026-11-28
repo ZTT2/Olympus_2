@@ -174,7 +174,9 @@ public sealed class ScatterKernelTable
             throw new InvalidDataException("Not a scatter kernel table of this version.");
         string key = r.ReadString();
         byte[] sha = r.ReadBytes(32);
-        byte[] payload = r.ReadBytes(r.ReadInt32());
+        int length = r.ReadInt32();
+        if (length < 0 || length > stream.Length) throw new InvalidDataException("Scatter kernel table payload length is out of range.");
+        byte[] payload = r.ReadBytes(length);
         if (!SHA256.HashData(payload).AsSpan().SequenceEqual(sha)) throw new InvalidDataException("Scatter kernel table checksum mismatch.");
         using var p = new BinaryReader(new MemoryStream(payload), Encoding.UTF8);
         int b1 = p.ReadInt32(), b2 = p.ReadInt32(), cpb = p.ReadInt32(), rpb = p.ReadInt32(), nw = p.ReadInt32();
@@ -228,7 +230,7 @@ public sealed class DirectoryScatterKernelCache(string directory) : IScatterKern
             ScatterKernelTable t = ScatterKernelTable.Read(s);
             return t.Key == key ? t : null;
         }
-        catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException)
+        catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException or ArgumentException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -239,9 +241,16 @@ public sealed class DirectoryScatterKernelCache(string directory) : IScatterKern
     {
         ArgumentNullException.ThrowIfNull(table);
         Directory.CreateDirectory(directory);
-        string path = PathOf(table.Key), tmp = path + ".tmp";
-        using (FileStream s = File.Create(tmp)) table.WriteTo(s);
-        File.Move(tmp, path, overwrite: true);
+        string path = PathOf(table.Key), tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp"; // unique: two writers of one key never share a file
+        try
+        {
+            using (FileStream s = File.Create(tmp)) table.WriteTo(s);
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tmp)) File.Delete(tmp);
+        }
     }
 
     private string PathOf(string key) => Path.Combine(directory, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))) + ".osk");

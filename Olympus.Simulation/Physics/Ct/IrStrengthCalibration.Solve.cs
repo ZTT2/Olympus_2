@@ -79,7 +79,7 @@ public sealed class IrNoiseProbe : IIrNoiseProbe
     /// <summary>The engine's noise SD over FBP's at <paramref name="kappa"/> (0 = no prior).</summary>
     public double Ratio(double kappa, CancellationToken cancellationToken = default)
     {
-        if (!(kappa >= 0.0 && kappa <= SiemensStyleIrSettings.MaxKappa)) throw new ArgumentOutOfRangeException(nameof(kappa), kappa, "κ must lie in [0, 2].");
+        if (!(kappa >= 0.0 && kappa <= SiemensStyleIrSettings.MaxKappa)) throw new ArgumentOutOfRangeException(nameof(kappa), kappa, $"κ must lie in [0, {SiemensStyleIrSettings.MaxKappa}].");
         IrLoopPlan plan = SiemensStyleIr.PlanFor(_kernel, Grid, _rawLoops, null, kappa);
         double sum = 0.0;
         for (int k = 0; k < _ops.Length; k++)

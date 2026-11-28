@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Olympus.Simulation.Phantoms;
+using Olympus.Simulation.Physics.Transport;
 using Olympus.Simulation.Pipeline;
 using Olympus.Simulation.Reference;
 
@@ -53,7 +54,19 @@ public sealed record NormalisedCtdiTable(string Key, string UnitKeyAtVersion, do
         CtUnitParameters ct = unit.Ct ?? throw new ArgumentException($"Simulated unit '{unit.KeyAtVersion}' is not a CT unit.", nameof(unit));
         string kvText = string.Join(",", kvs.Select(k => k.ToString("R", CultureInfo.InvariantCulture)));
         return string.Create(CultureInfo.InvariantCulture,
-            $"ctdi;{CtdiTables.AlgorithmVersion};{CtAcquisitionPipeline.UnitHash(unit)};kv={kvText};bowties={string.Join(",", bowties ?? ct.Bowties.Select(b => b.Name).ToList())};phantoms={string.Join(",", phantoms ?? CtdiTables.BothPhantoms)};nt={(options.TotalCollimationMm ?? CtdiDose.TotalCollimationMm(unit)):R};batches={options.Batches}x{options.Transport.HistoriesPerBatch};air={options.AirBatches};voxel={options.VoxelMm:R};bins={options.SpectrumBins};seed={options.Seed};sf={ScatteringFactorTables.Load().PayloadSha256};{PhysicsDataVersion.Value}");
+            $"ctdi;{CtdiTables.AlgorithmVersion};{CtAcquisitionPipeline.UnitHash(unit)};kv={kvText};bowties={string.Join(",", bowties ?? ct.Bowties.Select(b => b.Name).ToList())};phantoms={string.Join(",", phantoms ?? CtdiTables.BothPhantoms)};nt={(options.TotalCollimationMm ?? CtdiDose.TotalCollimationMm(unit)):R};batches={options.Batches}x{options.Transport.HistoriesPerBatch};air={options.AirBatches};voxel={options.VoxelMm:R};bins={options.SpectrumBins};seed={options.Seed};sf={ScatteringFactorTables.Load().PayloadSha256};{PhysicsDataVersion.Value}{TransportSuffix(options.Transport)}");
+    }
+
+    /// <summary>
+    /// The transport settings that change the result (cut-off, roulette, stationary exposure, primary only), empty when all are the defaults so
+    /// that the keys of default runs stay as they were; the batch size is already in the key, threads and wave size do not change the result.
+    /// </summary>
+    private static string TransportSuffix(DoseSimulationOptions t)
+    {
+        var d = new DoseSimulationOptions();
+        if (t.CutoffKeV == d.CutoffKeV && t.RouletteWeightFraction == d.RouletteWeightFraction && t.RouletteSurvival == d.RouletteSurvival
+            && t.FullRotation == d.FullRotation && t.PrimaryOnly == d.PrimaryOnly) return "";
+        return string.Create(CultureInfo.InvariantCulture, $";cut={t.CutoffKeV:R};rw={t.RouletteWeightFraction:R};rs={t.RouletteSurvival:R};rot={t.FullRotation};po={t.PrimaryOnly}");
     }
 }
 
@@ -98,7 +111,7 @@ public sealed class DirectoryNormalisedCtdiCache(string directory) : INormalised
             NormalisedCtdiTable? t = JsonSerializer.Deserialize<NormalisedCtdiTable>(File.ReadAllText(path), Json);
             return t is not null && t.Key == key && t.Entries is not null ? t : null;
         }
-        catch (Exception e) when (e is JsonException or IOException or NotSupportedException)
+        catch (Exception e) when (e is JsonException or IOException or NotSupportedException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -109,9 +122,16 @@ public sealed class DirectoryNormalisedCtdiCache(string directory) : INormalised
     {
         ArgumentNullException.ThrowIfNull(table);
         Directory.CreateDirectory(directory);
-        string path = PathOf(table.Key), tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(table, Json));
-        File.Move(tmp, path, overwrite: true);
+        string path = PathOf(table.Key), tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp"; // unique: two writers of one key never share a file
+        try
+        {
+            File.WriteAllText(tmp, JsonSerializer.Serialize(table, Json));
+            File.Move(tmp, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tmp)) File.Delete(tmp);
+        }
     }
 
     private string PathOf(string key) => Path.Combine(directory, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))) + ".ctdi.json");
@@ -144,7 +164,14 @@ public static class CtdiTables
         string key = NormalisedCtdiTable.KeyFor(unit, kvs, o, bowties, phantoms);
         if (cache.TryGet(key) is { } cached) return cached;
         NormalisedCtdiTable table = Compute(unit, kvs, bowties, phantoms ?? BothPhantoms, o, key, progress, cancellationToken);
-        cache.Put(table);
+        try
+        {
+            cache.Put(table);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // a cache that cannot be written (read-only, locked) must not throw the finished Monte Carlo table away
+        }
         return table;
     }
 

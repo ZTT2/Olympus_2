@@ -64,6 +64,7 @@ public static class NoiseVarianceMap
         ArgumentNullException.ThrowIfNull(settings);
         if (quanta.Channels != meanLineIntegrals.Channels) throw new ArgumentException("The quanta tables do not match the sinogram's channels.", nameof(quanta));
         if (!(settings.MAs > 0.0) || !(settings.SliceThicknessMm > 0.0)) throw new ArgumentOutOfRangeException(nameof(settings), "mAs and slice thickness must be positive.");
+        if (!(settings.ElectronicNoiseSigmaCounts >= 0.0)) throw new ArgumentOutOfRangeException(nameof(settings), "Electronic noise must not be negative.");
         Sinogram variance = new(meanLineIntegrals.RowZMm, meanLineIntegrals.Views, meanLineIntegrals.Channels);
         int channels = meanLineIntegrals.Channels;
         double scale = settings.MAs * settings.SliceThicknessMm, electronic2 = settings.ElectronicNoiseSigmaCounts * settings.ElectronicNoiseSigmaCounts;
@@ -212,7 +213,7 @@ internal sealed class NoiseMapPlan
         _scale2 = scale * scale;
     }
 
-    /// <summary>Adds slice <paramref name="row"/>'s variance map to <paramref name="image"/>.</summary>
+    /// <summary>Writes slice <paramref name="row"/>'s variance map into <paramref name="image"/>, overwriting its pixels.</summary>
     public void Slice(Sinogram fanVariance, int row, float[] image, ParallelOptions po)
     {
         int m = _matrix, block = NoiseVarianceMap.ViewsPerBlock, perView = _slots * _bins;
