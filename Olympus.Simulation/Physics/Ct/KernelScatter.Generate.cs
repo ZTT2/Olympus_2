@@ -113,7 +113,14 @@ public static partial class KernelScatter
         string key = spec.Key;
         if (cache.TryGet(key) is { } cached) return cached;
         ScatterKernelTable table = Generate(spec, progress, cancellationToken);
-        cache.Put(table);
+        try
+        {
+            cache.Put(table);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // a cache that cannot be written (read-only, locked) must not throw the generated table away
+        }
         return table;
     }
 
