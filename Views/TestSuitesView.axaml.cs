@@ -1,5 +1,4 @@
 using Avalonia;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -7,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
-using CommunityToolkit.Mvvm.Input;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -45,14 +43,6 @@ public partial class TestSuitesView : UserControl
     }
 
     /// <summary>
-    /// True while the page's dialog host shows a dialog. ShadUI exposes no public flag, so this reads the host's visuals: an open
-    /// dialog turns its overlay on, a second visible border that spans the whole host (the host's own first border always does).
-    /// </summary>
-    private bool IsDialogOpen() =>
-        DialogLayer.GetVisualDescendants().OfType<Border>()
-            .Count(b => b.IsEffectivelyVisible && b.Bounds.Width >= DialogLayer.Bounds.Width - 1 && DialogLayer.Bounds.Width > 0) > 1;
-
-    /// <summary>
     /// Maps a designer gesture to a command of the current view models and runs it when it can execute; the event is marked
     /// handled when a command ran. Ctrl+Z and Ctrl+Y always belong to the whole-draft undo, even inside a text box (the draft
     /// changes on every keystroke, so the box's own undo would fight the snapshot undo). Nothing happens without an open draft, nor
@@ -61,12 +51,12 @@ public partial class TestSuitesView : UserControl
     private void OnTunnelKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || DataContext is not TestSuitesViewModel page) return;
-        if (IsDialogOpen() || (e.Source as Visual)?.FindAncestorOfType<ShadUI.DialogHost>(includeSelf: true) != null) return;
+        if (DialogLayer.IsDialogActive(e.Source)) return;
         var libraryEdit = page.IsEditTestScreen && page.IsLibraryEdit;
         if (libraryEdit)
         {
             // A library test has no draft: only the save belongs to it.
-            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) e.Handled = Run(page.ActiveSaveCommand);
+            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) e.Handled = page.ActiveSaveCommand.TryRun();
             return;
         }
         if (page.Draft is not { } draft) return;
@@ -78,82 +68,34 @@ public partial class TestSuitesView : UserControl
         {
             switch (e.Key)
             {
-                case Key.S: e.Handled = Run(page.ActiveSaveCommand); return;
-                case Key.P: e.Handled = Run(page.PublishCommand); return;
-                case Key.Z: Run(draft.UndoCommand); e.Handled = true; return;
-                case Key.Y: Run(draft.RedoCommand); e.Handled = true; return;
-                case Key.N when onDesigner: e.Handled = Run(draft.Outline.AddTestCommand); return;
-                case Key.D when onDesigner: e.Handled = Run(draft.Outline.DuplicateCommand); return;
+                case Key.S: e.Handled = page.ActiveSaveCommand.TryRun(); return;
+                case Key.P: e.Handled = page.PublishCommand.TryRun(); return;
+                case Key.Z: draft.UndoCommand.TryRun(); e.Handled = true; return;
+                case Key.Y: draft.RedoCommand.TryRun(); e.Handled = true; return;
+                case Key.N when onDesigner: e.Handled = draft.Outline.AddTestCommand.TryRun(); return;
+                case Key.D when onDesigner: e.Handled = draft.Outline.DuplicateCommand.TryRun(); return;
             }
         }
         else if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
-            if (e.Key == Key.Z) { Run(draft.RedoCommand); e.Handled = true; }
-            else if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = Run(editor.AddInputCommand);
+            if (e.Key == Key.Z) { draft.RedoCommand.TryRun(); e.Handled = true; }
+            else if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = editor.AddInputCommand.TryRun();
         }
         else if (modifiers == KeyModifiers.None && e.Key == Key.F2 && onDesigner && draft.Editor is { CanRename: true } renaming
                  && (e.Source as Visual)?.FindAncestorOfType<OutlinePane>(includeSelf: true) == null)
         {
             // F2 inside the outline renames a group (OutlinePane); everywhere else on the designer it renames the test id.
-            e.Handled = Run(renaming.RenameCommand);
+            e.Handled = renaming.RenameCommand.TryRun();
         }
     }
 
-    /// <summary>Runs the command when it can execute; returns whether it ran.</summary>
-    private static bool Run(IRelayCommand command)
-    {
-        if (!command.CanExecute(null)) return false;
-        command.Execute(null);
-        return true;
-    }
+    private Task<string?> PickSavePathAsync(string suggestedName) =>
+        PageViewHelpers.SaveFileAsync(this, "Export suite version", suggestedName, "json", SuiteFile);
 
-    private async Task<string?> PickSavePathAsync(string suggestedName)
-    {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Export suite version",
-            SuggestedFileName = suggestedName,
-            DefaultExtension = "json",
-            FileTypeChoices = new List<FilePickerFileType> { SuiteFile }
-        });
-        return file?.TryGetLocalPath();
-    }
+    private Task<string?> PickBundleSavePathAsync(string suggestedName) =>
+        PageViewHelpers.SaveFileAsync(this, "Export release", suggestedName, "zip", ReleaseBundleFile);
 
-    private async Task<string?> PickBundleSavePathAsync(string suggestedName)
-    {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Export release",
-            SuggestedFileName = suggestedName,
-            DefaultExtension = "zip",
-            FileTypeChoices = new List<FilePickerFileType> { ReleaseBundleFile }
-        });
-        return file?.TryGetLocalPath();
-    }
+    private Task<string?> PickBundleOpenPathAsync() => PageViewHelpers.OpenFileAsync(this, "Import release", ReleaseBundleFile);
 
-    private async Task<string?> PickBundleOpenPathAsync()
-    {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Import release",
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { ReleaseBundleFile }
-        });
-        return files.FirstOrDefault()?.TryGetLocalPath();
-    }
-
-    private async Task<string?> PickOpenPathAsync()
-    {
-        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return null;
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Import suite version",
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { SuiteFile }
-        });
-        return files.FirstOrDefault()?.TryGetLocalPath();
-    }
+    private Task<string?> PickOpenPathAsync() => PageViewHelpers.OpenFileAsync(this, "Import suite version", SuiteFile);
 }

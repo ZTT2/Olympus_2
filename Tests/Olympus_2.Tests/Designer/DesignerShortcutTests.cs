@@ -243,4 +243,13 @@ public sealed class DesignerShortcutTests
         Assert.True(equipment.IsEffectivelyVisible && equipment.Bounds.Width > 0 && equipment.Bounds.Height > 0, $"equipment box bounds {equipment.Bounds}");
         Assert.DoesNotContain(f.Window.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
     }
+
+    [AvaloniaFact]
+    public void Save_is_handled_only_when_the_save_command_can_run()
+    {
+        using var f = new Fixture(openDraft: true);
+        var canSave = f.Page.ActiveSaveCommand.CanExecute(null);
+
+        Assert.Equal(canSave, f.Press(Key.S, KeyModifiers.Control).Handled);
+    }
 }

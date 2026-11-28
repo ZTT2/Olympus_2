@@ -79,14 +79,6 @@ public partial class QualityControlView : UserControl
         DetailArea.IsWide = single;
     }
 
-    /// <summary>
-    /// True while the page's dialog host shows a dialog. ShadUI exposes no public flag, so this reads the host's visuals
-    /// (as TestSuitesView does): an open dialog turns its overlay on, a second visible border across the whole host.
-    /// </summary>
-    internal bool IsDialogOpen() =>
-        DialogLayer.GetVisualDescendants().OfType<Border>()
-            .Count(b => b.IsEffectivelyVisible && b.Bounds.Width >= DialogLayer.Bounds.Width - 1 && DialogLayer.Bounds.Width > 0) > 1;
-
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
@@ -96,7 +88,7 @@ public partial class QualityControlView : UserControl
         var source = e.Source as Visual;
         if (source is ComboBox { IsDropDownOpen: true } || source?.FindAncestorOfType<ComboBox>() is { IsDropDownOpen: true }) return;
         if (source is TextBox || source?.FindAncestorOfType<TextBox>() is not null) return;
-        if (source?.FindAncestorOfType<ShadUI.DialogHost>(includeSelf: true) is not null) return;
+        if (PageViewHelpers.IsInsideHostedDialog(source)) return;
         page.ShowAllUnitsCommand.Execute(null);
         e.Handled = true;
     }
