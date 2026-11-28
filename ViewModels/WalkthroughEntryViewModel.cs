@@ -29,13 +29,11 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     private readonly TestWalkthrough _walkthrough;
     private readonly SuiteTest? _suiteTest;
     private readonly Func<ContentImageStore> _store;
-    private readonly Olympus_2.Models.Imaging.LatestOnly<byte[]?[]> _latest = new();
-    private Task _poolRead = Task.CompletedTask;
+    private readonly StepImageLoader _images = new();
 
     /// <summary>The latest pool read of the step image files (finished when none is running); a pure pool task, so tests may wait on it.</summary>
-    internal Task PoolRead => _poolRead;
+    internal Task PoolRead => _images.PoolRead;
     private Action<string, string>? _imageOpener;
-    private int _loadVersion;
 
     /// <summary>The walkthrough entry of a test in the testing dialog.</summary>
     public WalkthroughEntryViewModel(TestSessionEditorViewModel owner, TestEntryViewModel test, Units unit)
@@ -185,89 +183,22 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
     // ------------------------------------------------------------------ step images
 
     /// <summary>How many times <see cref="LoadImagesAsync"/> was called (for tests).</summary>
-    internal int ImageLoadRequests { get; private set; }
+    internal int ImageLoadRequests => _images.Requests;
 
     /// <summary>How many loads got as far as showing their pictures; a load that a newer one replaced is not counted (for tests).</summary>
-    internal int ImageLoadsApplied { get; private set; }
+    internal int ImageLoadsApplied => _images.Applied;
 
     /// <summary>
     /// Loads the step images: the files are read on the thread pool and each picture is made on the UI thread. A step whose file is
     /// missing (or whose folder is missing, or that can't be decoded) shows "Image missing"; nothing here throws. A second call replaces
     /// a load that is still running, so only the newest request shows its pictures.
     /// </summary>
-    public async Task LoadImagesAsync()
-    {
-        ImageLoadRequests++;
-        var version = Interlocked.Increment(ref _loadVersion);
-        var pending = Steps.Where(s => s.HasImage).ToList();
-        if (pending.Count == 0) return;
-
-        var store = _store();
-        var paths = pending.Select(s => s.ImagePath).ToList();
-        bool isCurrent;
-        byte[]?[] bytes;
-        try
-        {
-            (isCurrent, bytes) = await _latest.Run(ct =>
-            {
-                var pool = Task.Run(() =>
-                {
-                    var read = new byte[]?[paths.Count];
-                    for (var i = 0; i < paths.Count; i++)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        read[i] = store.ReadBytes(paths[i]);
-                    }
-                    return read;
-                }, ct);
-                _poolRead = pool;
-                return pool;
-            });
-        }
-        catch (OperationCanceledException)
-        {
-            return;   // a newer request replaced this one
-        }
-
-        // A newer request, or a close, may have come in while the files were being read.
-        if (!isCurrent || version != Volatile.Read(ref _loadVersion)) return;
-        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Show(pending, bytes, version);
-        else await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Show(pending, bytes, version));
-    }
-
-    private void Show(IReadOnlyList<WalkthroughStepDisplay> steps, byte[]?[] bytes, int version)
-    {
-        if (version != Volatile.Read(ref _loadVersion)) return;
-        ImageLoadsApplied++;
-        for (var i = 0; i < steps.Count; i++) steps[i].ShowImage(PictureOf(bytes[i]));
-    }
-
-    private static Bitmap? PictureOf(byte[]? bytes)
-    {
-        if (bytes is null) return null;
-        try
-        {
-            return new Bitmap(new MemoryStream(bytes));
-        }
-        catch (ArgumentException)
-        {
-            return null;   // not a picture Avalonia can decode: shown as missing
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-        catch (NotSupportedException)
-        {
-            return null;
-        }
-    }
+    public Task LoadImagesAsync() => _images.LoadAsync(Steps, _store);
 
     /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the testing dialog has closed).</summary>
     public void ReleaseImages()
     {
-        Interlocked.Increment(ref _loadVersion);
-        _latest.Cancel();
+        _images.Cancel();
         foreach (var step in Steps) step.ReleaseImage();
     }
 }

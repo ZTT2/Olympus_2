@@ -75,4 +75,41 @@ public class SuiteResolverPagesTests
         var r = SuiteResolver.ResolveLayers(new() { Pages = { P() } },L(Patch("{\"cells\":{\"newCell\":{\"id\":\"other\"}}}")),null);
         Assert.Equal("S420",Assert.Single(r.Problems).Code);
     }
+
+    /// <summary>
+    /// What a page patch does to a page, pinned for a table of patches (WP-64 characterisation): the page JSON after a patch that
+    /// applies, or the code and message of each problem. Covers the allowed keys of each page object type, identity keys, keyed
+    /// collections, new children and the order arrays.
+    /// </summary>
+    [Fact]
+    public void Page_patch_outcomes_are_unchanged()
+    {
+        var patches = new[]
+        {
+            """{"name":"N"}""", """{"id":"q"}""", """{"test":"a"}""", """{"typo":1}""", """{"tables":false}""", """{"tables":{"t":5}}""",
+            """{"tables":{"missing":null}}""", """{"tables":{"fresh":{"id":"x"}}}""", """{"tables":{"fresh":{"columns":{}}}}""",
+            """{"tables":{"fresh":{"rows":{"mode":"fixed","labels":["A"]},"columns":{"a":{"label":"A"}}}}}""",
+            """{"tables":{"t":{"label":"L","rowLabel":"R","statColumns":["x"]}}}""", """{"tables":{"t":{"rows":{"mode":"open"}}}}""",
+            """{"tables":{"t":{"rows":{"typo":1}}}}""", """{"tables":{"t":{"rows":{"labels":["C"],"start":2}}}}""",
+            """{"tables":{"t":{"import":{"typo":1}}}}""", """{"tables":{"t":{"import":{"columns":{"x":["X"]},"skipRows":1}}}}""",
+            """{"tables":{"t":{"columns":{"x":{"kind":"text"}}}}}""", """{"tables":{"t":{"columns":{"x":{"typo":1}}}}}""",
+            """{"tables":{"t":{"columns":{"x":{"items":["a"],"unit":"kV"}}}}}""", """{"tables":{"t":{"columns":{"x":null,"z":{"label":"Z"}}}}}""",
+            """{"tables":{"t":{"columns":{"x":{"id":"x"}}}}}""", """{"tables":{"t":{"columnOrder":["y","x"]}}}""",
+            """{"tables":{"t":{"columnOrder":["y"]}}}""", """{"tables":{"t":{"columnOrder":"y"}}}""", """{"tables":{"t":{"columnOrder":[1]}}}""",
+            """{"tables":{"t":{"tableOrder":["t"]}}}""", """{"cells":{"c":{"label":"C"}}}""", """{"cells":{"c":{"items":["a"]}}}""",
+            """{"cells":{"c":{"kind":"calculated","formula":"1"}},"cellOrder":["c"]}""", """{"cellOrder":["absent"]}""", """{"tableOrder":["t","t"]}""",
+            """{"cells":{"c":"text"}}""", """{"cells":{"c":{"label":"C"}},"tables":{"t":{"columns":{"x":{"label":"X"}}}},"tableOrder":["t"]}"""
+        };
+        var text = new System.Text.StringBuilder();
+        foreach (var patch in patches)
+        {
+            var resolved = SuiteResolver.ResolveLayers(new() { Pages = { P() } }, L(Patch(patch)), null);
+            text.Append(patch).Append(" => ");
+            if (resolved.Problems.Count == 0) text.Append(SuiteJson.PageNode(resolved.Pages.Single()).ToJsonString());
+            else text.Append(string.Join(" | ", resolved.Problems.Select(p => p.Code + ": " + p.Message)));
+            text.Append('\n');
+        }
+        Assert.Equal("ECFA05785F5E374E557457D546D7AF88E1F547E50C1B883474FEDA884211FB63",
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString()))));
+    }
 }

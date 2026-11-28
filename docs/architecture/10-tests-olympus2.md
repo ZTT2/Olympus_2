@@ -7262,14 +7262,14 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 |---|---|
 | [AppliesPropertyTests.cs](#appliespropertytestscs) | 32 |
 | [DemoDataGoldenTests.cs](#demodatagoldentestscs) | 110 |
-| [DerivePageTests.cs](#derivepagetestscs) | 224 |
+| [DerivePageTests.cs](#derivepagetestscs) | 256 |
 | [FleetAveragesTests.cs](#fleetaveragestestscs) | 89 |
 | [ForEachTests.cs](#foreachtestscs) | 243 |
 | [ImageSweepTests.cs](#imagesweeptestscs) | 265 |
 | [LegacyProtocolMapperTests.cs](#legacyprotocolmappertestscs) | 274 |
 | [LibraryWrapperRowTests.cs](#librarywrapperrowtestscs) | 108 |
 | [MultiReadingFlowTests.cs](#multireadingflowtestscs) | 251 |
-| [OverrideOpBuilderTests.cs](#overrideopbuildertestscs) | 133 |
+| [OverrideOpBuilderTests.cs](#overrideopbuildertestscs) | 186 |
 | [PageClipboardTests.cs](#pageclipboardtestscs) | 79 |
 | [PageFixtures.cs](#pagefixturescs) | 220 |
 | [PageFormulaEndToEndTests.cs](#pageformulaendtoendtestscs) | 53 |
@@ -7298,9 +7298,9 @@ Covers `{session.*}` variables in block-when formulas: `FormulaValidator.Validat
 | [SuitePagesModelTests.cs](#suitepagesmodeltestscs) | 23 |
 | [SuitePagesSessionTests.cs](#suitepagessessiontestscs) | 76 |
 | [SuitePublishTests.cs](#suitepublishtestscs) | 338 |
-| [SuiteResolverPagesTests.cs](#suiteresolverpagestestscs) | 78 |
+| [SuiteResolverPagesTests.cs](#suiteresolverpagestestscs) | 115 |
 | [SuiteResolverTests.cs](#suiteresolvertestscs) | 260 |
-| [SuiteSeederTests.cs](#suiteseedertestscs) | 655 |
+| [SuiteSeederTests.cs](#suiteseedertestscs) | 690 |
 | [SuiteStartupTests.cs](#suitestartuptestscs) | 266 |
 | [SuiteStorageTests.cs](#suitestoragetestscs) | 147 |
 | [SuiteTestHelpers.cs](#suitetesthelperscs) | 94 |
@@ -7344,7 +7344,7 @@ Golden test over the demo data generator: `TestDatabase.Create(includeSuites: tr
 
 ### DerivePageTests.cs
 
-`Tests/Olympus_2.Tests/Suites/DerivePageTests.cs` · 224 lines
+`Tests/Olympus_2.Tests/Suites/DerivePageTests.cs` · 256 lines
 
 Covers `OverrideOpBuilder.DerivePage` and `PageRevert.Drop`: deriving add/remove/patch page override ops from a base and an edited page, with a seeded random generator of pages plus focused cases on a `Sample()` page.
 
@@ -7359,6 +7359,7 @@ Covers `OverrideOpBuilder.DerivePage` and `PageRevert.Drop`: deriving add/remove
 | `Identity_fields_never_appear_in_a_patch_and_an_identity_change_is_refused` | rename page/table, change Rows.Start, column label, cell unit | identity keys absent from patch; identity change refused |
 | `Revert_To_Base_on_a_column_returns_the_base_column_and_keeps_the_other_changes` | edited with several changes; `PageRevert.Drop` for p.t.x | x column back to base, other edits kept |
 | `Revert_To_Base_restores_a_removed_column_a_table_and_the_whole_page_and_drops_an_added_column` | removed y and added w; drop paths for column, table, page | restored column order x,y,z,w etc.; added column dropped |
+| `Stored_page_op_text_for_generated_pairs_is_unchanged` | 500 generated pairs (Random(20261127)), some with a changed page test, column kind or rows mode | SHA-256 of every page op's stored `SuiteDefinition.ToJson` text, and of each refusal message, equals the pinned value (WP-64 characterisation) |
 
 ### FleetAveragesTests.cs
 
@@ -7492,7 +7493,7 @@ Covers multi-reading inputs (`x#1`, `x#2` keys) across `TestSessionFactory.Start
 
 ### OverrideOpBuilderTests.cs
 
-`Tests/Olympus_2.Tests/Suites/OverrideOpBuilderTests.cs` · 133 lines
+`Tests/Olympus_2.Tests/Suites/OverrideOpBuilderTests.cs` · 186 lines
 
 Covers `OverrideOpBuilder.Derive` (smallest override op between a base test and an edited test) and resolving it back through `SuiteResolver`. In-memory, JSON-based test copy/equality (`S`, `Copy`, `T`, `Resolved` helpers).
 
@@ -7506,6 +7507,8 @@ Covers `OverrideOpBuilder.Derive` (smallest override op between a base test and 
 | `An_absent_edited_test_gives_remove` | edited null | Remove, id t1 |
 | `An_absent_base_test_gives_add_with_after` | base null, after "t0" | Add with After "t0" and test n1 |
 | `Resolving_base_plus_derived_op_gives_the_edited_test_for_generated_pairs` | 300 random edits (Random(20261109)), plus add and remove cases | resolved JSON equals edited JSON; add resolves equal; remove resolves null |
+| `Stored_op_text_for_generated_pairs_is_unchanged` | 500 pairs from `Varied` (Random(20261127)): case-only id/kind changes, kind changes, nested limits/sample/walkthrough/dicom objects, removed fields, added/removed/reordered inputs, null base or edit | all four op kinds reached; SHA-256 of every op's stored `SuiteDefinition.ToJson` text equals the pinned value (WP-64 characterisation) |
+| `Varied` (helper) | random, test | the test with random field, input and walkthrough changes |
 
 ### PageClipboardTests.cs
 
@@ -8157,7 +8160,7 @@ Covers `SuiteManager.Publish`, `ImportDraft`, `ExportVersion`, `IsHashValid` and
 
 ### SuiteResolverPagesTests.cs
 
-`Tests/Olympus_2.Tests/Suites/SuiteResolverPagesTests.cs` · 78 lines
+`Tests/Olympus_2.Tests/Suites/SuiteResolverPagesTests.cs` · 115 lines
 
 Covers page override ops in `SuiteResolver.ResolveLayers/Resolve` (addPage, removePage, patchPage) and problem codes S418-S421, S424. In-memory.
 
@@ -8183,6 +8186,7 @@ Covers page override ops in `SuiteResolver.ResolveLayers/Resolve` (addPage, remo
 | `A_page_patch_accepts_programmatically_created_integer_values` | JsonObject with int decimals 3 | no problems; Decimals 3 |
 | `Two_addPage_ops_for_an_existing_id_are_S419_not_S424` | two addPage ops | single S419 |
 | `An_added_child_cannot_replace_its_keyed_identity` | new cell with id "other" | single S420 |
+| `Page_patch_outcomes_are_unchanged` | 33 page patches over `P()`: allowed and unknown keys of each page object type, identity keys, keyed collections, new children, order arrays | SHA-256 of each outcome (page JSON, or every problem's code and message) equals the pinned value (WP-64 characterisation) |
 
 ### SuiteResolverTests.cs
 
@@ -8217,7 +8221,7 @@ Covers test-level `SuiteResolver.Resolve/ResolveLayers` (make/model override lay
 
 ### SuiteSeederTests.cs
 
-`Tests/Olympus_2.Tests/Suites/SuiteSeederTests.cs` · 655 lines
+`Tests/Olympus_2.Tests/Suites/SuiteSeederTests.cs` · 690 lines
 
 Covers `SuiteSeeder`/`DatabaseSchema`: migration, one-time seed of 14 suites from the built-in or edited protocol files, session back-fill, the "seed pending" gate, the before-upgrade backup gate (`BackupService`), postponed/failed states, `TryAgain`, and restore paths. Each test creates its own `TestDatabase` (mostly `includeSuites: false` then upgraded); helpers from `SuiteTestHelpers`; `ProtocolFolder` points the protocol service at a temp folder. Three tests are `[AvaloniaFact]`. Test run is non-parallel (assembly attribute) so shared static state is safe.
 
@@ -8260,6 +8264,7 @@ Covers `SuiteSeeder`/`DatabaseSchema`: migration, one-time seed of 14 suites fro
 | `Only_an_administrator_can_use_Try_again` | Physicist | UnauthorizedAccessException |
 | `Restoring_a_pre_upgrade_database_seeds_it_again` [AvaloniaFact] | backup before upgrade, upgrade, restore | restored DB seeded again |
 | `Restoring_a_post_upgrade_database_finds_the_marker_and_changes_nothing` [AvaloniaFact] | backup after upgrade, restore | marker intact; nothing re-seeded |
+| `Seeded_version_content_hashes_are_unchanged` | seeded test database | each of the 14 seeded versions' content hash equals its pinned value, and the hash of the definition read back and written again matches it (WP-64 characterisation of the JSON-hash trap) |
 
 ### SuiteStartupTests.cs
 
@@ -8657,6 +8662,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ExistingFilesViewModelTests.cs](#existingfilesviewmodeltestscs) | 95 |
 | [FollowUpsListTests.cs](#followupslisttestscs) | 93 |
 | [FormulaDialogTests.cs](#formuladialogtestscs) | 195 |
+| [FormulaSymbolsTests.cs](#formulasymbolstestscs) | 67 |
 | [GroupedRowsTests.cs](#groupedrowstestscs) | 92 |
 | [HelperTests.cs](#helpertestscs) | 38 |
 | [HomeSidebarTests.cs](#homesidebartestscs) | 406 |
@@ -8700,7 +8706,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ShieldingVerificationSectionsEditorTests.cs](#shieldingverificationsectionseditortestscs) | 307 |
 | [ShieldingVerificationStartTests.cs](#shieldingverificationstarttestscs) | 33 |
 | [SitePickerCardsTests.cs](#sitepickercardstestscs) | 191 |
-| [SuiteViewerImagesTests.cs](#suiteviewerimagestestscs) | 394 |
+| [SuiteViewerImagesTests.cs](#suiteviewerimagestestscs) | 418 |
 | [SuiteViewerPagesTests.cs](#suiteviewerpagestestscs) | 33 |
 | [SuiteViewerTests.cs](#suiteviewertestscs) | 272 |
 | [TestEquipmentListTests.cs](#testequipmentlisttestscs) | 256 |
@@ -9200,6 +9206,19 @@ Covers the expand-to-dialog editing of formula text boxes in `TestEditorViewMode
 | `The_dialog_checks_each_box_against_its_own_context` (Theory: Condition to When, Formula to Formula, LimitMin to Min, LimitMax to Min, LimitPass to Pass) | Open the dialog from each box | `Context` not null with the expected `FormulaPart` and test id "t1" |
 | `Errors_list_the_problems_of_the_working_copy_and_clear_when_it_is_valid` | Dialog VM with valid then invalid text | No errors when valid; errors listed with non-empty code and message when invalid |
 | `The_dialog_view_constructs_with_its_view_model_and_draws_in_a_window` | View with a VM in a window | `DataContext` is the VM; view effectively visible |
+
+### FormulaSymbolsTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/FormulaSymbolsTests.cs` · 67 lines
+
+Pins the symbols and values the typeset formula gets from `SuiteTestSymbols` in the View Suite dialog, the testing walkthrough and the test designer (WP-64 characterisation).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Paths`, `Test`, `Constants`, `Page`, `Show` (helpers) | input, constant and page references, with blank and missing symbols | one line of symbol/value per path |
+| `The_viewer_shows_input_and_constant_symbols_only` | `SuiteViewerTest.FormulaSymbols` | input and constant symbols and values; every page reference null |
+| `The_walkthrough_shows_input_and_constant_symbols_only` | `SuiteTestSymbols` without pages | the same line |
+| `The_designer_also_shows_page_symbols` | `TestEditorViewModel.FormulaSymbols` with a page | the same line plus the cell and column symbols, a blank column symbol as written |
 
 ### GroupedRowsTests.cs
 
@@ -10042,7 +10061,7 @@ The site picker's cards shared by the Equipment Manager and Shielding (`SitePick
 
 ### SuiteViewerImagesTests.cs
 
-`Tests/Olympus_2.Tests/ViewModels/SuiteViewerImagesTests.cs` · 394 lines
+`Tests/Olympus_2.Tests/ViewModels/SuiteViewerImagesTests.cs` · 418 lines
 
 Covers the View Suite dialog walkthrough steps: numbering, async image loading and release, missing files, opening full size, the layer comparison step lines and the comparison pane drawing. The class owns a unique `ContentImageStore` folder removed in `Dispose`.
 
@@ -10071,6 +10090,7 @@ Covers the View Suite dialog walkthrough steps: numbering, async image loading a
 | `A_test_only_in_the_layer_has_no_changed_step_lines_and_updating_clears_them` | Different step text, then `Update(null, scope)` | Lines appear, then clear |
 | `The_comparison_pane_draws_a_changed_step_line_highlighted` | Real `TestComparisonPane` in a window | Changed row has class "changed", visible, sized, background set; no row for unchanged step 1; "Changed steps" heading visible |
 | `The_comparison_pane_shows_no_step_lines_for_an_unchanged_walkthrough` | Pane for identical tests | No "Changed steps" heading; 14 comparison rows |
+| `The_layer_comparison_reads_a_missing_step_as_an_empty_one` | null steps in both step lists | "Step 1: text changed", "Step 2: text changed", "Step 4 added" |
 
 ### SuiteViewerPagesTests.cs
 

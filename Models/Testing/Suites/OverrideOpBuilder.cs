@@ -42,21 +42,11 @@ public static class OverrideOpBuilder
             || !string.Equals(baseTest.Id, edited.Id, StringComparison.OrdinalIgnoreCase))
             return new OverrideOp { Op = OverrideOp.Replace, Id = baseTest.Id, Test = Copy(edited) };
 
-        var set = new JsonObject();
-        foreach (var (key, value) in b)
-        {
-            if (key is "id" or "kind" or "inputs") continue;
-            if (a.TryGetPropertyValue(key, out var old) && JsonNode.DeepEquals(old, value)) continue;
-            if (old is JsonObject oldObj && value is JsonObject newObj)
-            {
-                var sub = Diff(oldObj, newObj);
-                if (sub.Count > 0) set[key] = sub;
-            }
-            else set[key] = value?.DeepClone();
-        }
-        foreach (var (key, _) in a)
-            if (key is not ("id" or "kind" or "inputs") && !b.ContainsKey(key)) set[key] = null;
-
+        // The id and kind may differ only in case here; the inputs are keyed by id below.
+        var set = Diff(a, b);
+        set.Remove("id");
+        set.Remove("kind");
+        set.Remove("inputs");
         DiffInputs(baseTest, edited, set);
         if (set.Count == 0) return null;
         return new OverrideOp { Op = OverrideOp.Patch, Id = baseTest.Id, Set = set };
@@ -127,9 +117,9 @@ public static class OverrideOpBuilder
         {
             var old = a[key]; var value = b[key];
             if (JsonNode.DeepEquals(old, value)) continue;
-            if (key == "id" || type == "page" && key == "test" || type is "column" or "cell" && key == "kind" || type == "rows" && key == "mode")
+            if (PageSchema.IsIdentity(type, key))
                 throw new InvalidOperationException("Identity fields cannot change in a page layer: " + key);
-            if ((type == "page" && key is "tables" or "cells") || (type == "table" && key == "columns"))
+            if (PageSchema.IsKeyed(type, key, out var childType, out var orderKey))
             {
                 var before = old as JsonArray ?? new(); var after = value as JsonArray ?? new();
                 var children = new JsonObject();
@@ -137,7 +127,7 @@ public static class OverrideOpBuilder
                 {
                     var id = child["id"]!.GetValue<string>();
                     var previous = before.OfType<JsonObject>().FirstOrDefault(n => n["id"]!.GetValue<string>() == id);
-                    var next = previous is null ? NewPageChild(child, key) : PageDiff(previous, child, key == "tables" ? "table" : key == "cells" ? "cell" : "column");
+                    var next = previous is null ? NewPageChild(child, key) : PageDiff(previous, child, childType);
                     if (next.Count > 0) children[id] = next;
                 }
                 foreach (var child in before.OfType<JsonObject>())
@@ -149,7 +139,7 @@ public static class OverrideOpBuilder
                 var previousIds = before.OfType<JsonObject>().Select(n => n["id"]!.GetValue<string>()).ToList();
                 var wanted = after.OfType<JsonObject>().Select(n => n["id"]!.GetValue<string>()).ToList();
                 var natural = previousIds.Where(wanted.Contains).Concat(wanted.Where(id => !previousIds.Contains(id)));
-                if (!natural.SequenceEqual(wanted)) patch[key == "tables" ? "tableOrder" : key == "cells" ? "cellOrder" : "columnOrder"] = new JsonArray(wanted.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray());
+                if (!natural.SequenceEqual(wanted)) patch[orderKey] = new JsonArray(wanted.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray());
             }
             else if (old is JsonObject oldObject && value is JsonObject newObject)
                 patch[key] = PageDiff(oldObject, newObject, key);

@@ -374,7 +374,7 @@ public partial class WalkthroughStepsPanel : UserControl
             }
             if (_shown.TryGetValue(step, out var shown) && ReferenceEquals(shown.Bytes, bytes)) return shown.Picture;
 
-            var picture = PictureOf(bytes);
+            var picture = StepImageLoader.PictureOf(bytes);
             Retire(step);
             if (picture != null) _shown.Add(step, new Shown(bytes, picture));
             return picture;
@@ -386,19 +386,6 @@ public partial class WalkthroughStepsPanel : UserControl
             if (!_shown.TryGetValue(step, out var old)) return;
             _shown.Remove(step);
             Dispatcher.UIThread.Post(old.Picture.Dispose, DispatcherPriority.Background);
-        }
-
-        private static Bitmap? PictureOf(byte[]? bytes)
-        {
-            if (bytes is null) return null;
-            try
-            {
-                return new Bitmap(new MemoryStream(bytes));
-            }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException or NotSupportedException)
-            {
-                return null;   // not a picture Avalonia can decode: the card shows no picture
-            }
         }
     }
 }

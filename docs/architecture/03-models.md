@@ -2753,7 +2753,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [ForEachExpander.cs](#foreachexpandercs) | 301 |
 | [LegacyProtocolMapper.cs](#legacyprotocolmappercs) | 185 |
 | [LibraryCopy.cs](#librarycopycs) | 3 |
-| [OverrideOpBuilder.cs](#overrideopbuildercs) | 175 |
+| [OverrideOpBuilder.cs](#overrideopbuildercs) | 165 |
 | [PageClipboard.cs](#pageclipboardcs) | 167 |
 | [PageCopier.cs](#pagecopiercs) | 70 |
 | [PageDemoData.cs](#pagedemodatacs) | 40 |
@@ -2762,6 +2762,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [PageRevert.cs](#pagerevertcs) | 29 |
 | [PageRevisions.cs](#pagerevisionscs) | 78 |
 | [PageRowRule.cs](#pagerowrulecs) | 20 |
+| [PageSchema.cs](#pageschemacs) | 54 |
 | [ReadingKeys.cs](#readingkeyscs) | 76 |
 | [ReleaseBundle.cs](#releasebundlecs) | 628 |
 | [ReleaseDiff.cs](#releasediffcs) | 42 |
@@ -2769,7 +2770,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [ResolvedSuite.cs](#resolvedsuitecs) | 71 |
 | [SuiteAssignment.cs](#suiteassignmentcs) | 115 |
 | [SuiteDefinition.cs](#suitedefinitioncs) | 215 |
-| [SuiteDiff.cs](#suitediffcs) | 506 |
+| [SuiteDiff.cs](#suitediffcs) | 500 |
 | [SuiteEntities.cs](#suiteentitiescs) | 107 |
 | [SuiteIds.cs](#suiteidscs) | 60 |
 | [SuiteJson.cs](#suitejsoncs) | 794 |
@@ -2778,7 +2779,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteManager.cs](#suitemanagercs) | 477 |
 | [SuitePages.cs](#suitepagescs) | 78 |
 | [SuiteProblem.cs](#suiteproblemcs) | 33 |
-| [SuiteResolver.cs](#suiteresolvercs) | 488 |
+| [SuiteResolver.cs](#suiteresolvercs) | 478 |
 | [SuiteSeeder.cs](#suiteseedercs) | 484 |
 | [SuiteValidator.cs](#suitevalidatorcs) | 617 |
 | [TestLibrary.cs](#testlibrarycs) | 237 |
@@ -2877,17 +2878,17 @@ Maps a legacy `TestProtocol` (the `TestProtocols/*.json` shape) to a `SuiteDefin
 
 ### OverrideOpBuilder.cs
 
-`Models/Testing/Suites/OverrideOpBuilder.cs` · 175 lines
+`Models/Testing/Suites/OverrideOpBuilder.cs` · 165 lines
 
 Derives the override op (patch, replace, remove, add, and the page equivalents) for a scope layer from the base and the edited test or page (Stage B spec 8.2). The op is never hand-written. Used by `ScopeViewModel`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `OverrideOpBuilder.Derive` | `baseTest`, `edited` (SuiteTest?), `afterId` | `OverrideOp?` | Null when nothing differs; add after `afterId` when the base is absent; remove when the edit is absent; replace when id or kind differs; otherwise a patch with the smallest merge patch (JSON null deletes), plus keyed `inputs` changes and `inputOrder` when order differs. |
+| `OverrideOpBuilder.Derive` | `baseTest`, `edited` (SuiteTest?), `afterId` | `OverrideOp?` | Null when nothing differs; add after `afterId` when the base is absent; remove when the edit is absent; replace when id or kind differs; otherwise a patch: `Diff` of the two tests with `id`, `kind` and `inputs` removed (the smallest merge patch, JSON null deletes), plus keyed `inputs` changes and `inputOrder` when order differs. |
 | `OverrideOpBuilder.DiffInputs` | `baseTest`, `edited`, `set` | void | Adds per-input patches (new inputs whole, removed as null) and the explicit input order when it differs from the natural order. |
 | `OverrideOpBuilder.Diff` | `a`, `b` (JsonObject) | `JsonObject` | Recursive merge patch from a to b. |
 | `OverrideOpBuilder.DerivePage` | `basePage`, `edited` (SuitePage?) | `OverrideOp?` | Add/remove page ops or a patch from `PageDiff` of the two page JSON nodes; null when equal. |
-| `OverrideOpBuilder.PageDiff` | `a`, `b`, `type` | `JsonObject` | Merge patch for a page, table, column, cell or rows node; collections of tables, cells and columns become keyed child patches plus an order array; throws `InvalidOperationException` when an identity field (id, page test, kind, rows mode) changes. |
+| `OverrideOpBuilder.PageDiff` | `a`, `b`, `type` | `JsonObject` | Merge patch for a page, table, column, cell or rows node; collections of tables, cells and columns become keyed child patches plus an order array; throws `InvalidOperationException` when an identity field (id, page test, kind, rows mode) changes. Identity keys, keyed collections, child types and order keys come from `PageSchema`. |
 | `OverrideOpBuilder.NewPageChild` | `source`, `collection` | `JsonObject` | A new table/cell without its id (a table's columns keyed by id). |
 | `OverrideOpBuilder.Copy` | `test` | `SuiteTest` | Deep copy by JSON round trip. |
 
@@ -3003,6 +3004,20 @@ The open-table display rule (E section 5.4): how many rows an open table shows. 
 | `PageRowRule.DisplayedRows` | `start`, `maxRows`, `highestStoredPosition` (int) | int | `min(maxRows, max(start, highest + 1))`: the used rows plus one empty row, never fewer than start. |
 | `PageRowRule.HighestStoredPosition` | `inputs` (flat map), `page` (string), `table` (PageTable) | int | The largest row number that has a non-empty value in a non-calculated column of the table; 0 when none (parses every key twice). |
 | `PageRowRule.NewRowPosition` | `maxRows`, `highestStoredPosition` | int? | The next free row number, or null at the limit. |
+
+### PageSchema.cs
+
+`Models/Testing/Suites/PageSchema.cs` · 54 lines
+
+The page JSON schema in one table (code review WP-64, S01-3): the keys each page object type takes, its identity keys and its keyed collections. Shared by the page reader (`SuiteJson.Pages.cs`), the page-patch merge (`SuiteResolver.MergePageObject`) and the page-patch diff (`OverrideOpBuilder.PageDiff`); the merge still returns an S420 string where the diff throws.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PageSchema.KeysOf` | `type` | `string[]` | The keys of a `page`, `table`, `rows`, `import`, `column` or `cell` object; any other type gets the cell keys. |
+| `PageSchema.IsPatchKey` | `type`, `key` | bool | A key of the type, or the order key of one of its keyed collections (`tableOrder`, `cellOrder` on a page; `columnOrder` on a table). |
+| `PageSchema.IsIdentity` | `type`, `key` | bool | `id`, a page's `test`, a column's or cell's `kind`, the rows' `mode`. |
+| `PageSchema.IsKeyed` | `type`, `key`, `child` (out), `order` (out) | bool | True for a page's `tables`/`cells` and a table's `columns`; gives the child type and the order key. |
+| `PageSchema.CollectionOf` | `orderKey` | string | The collection an order key reorders. |
 
 ### ReadingKeys.cs
 
@@ -3165,7 +3180,7 @@ The JSON document model of one suite version (`TestSuiteVersions.Definition`): h
 
 ### SuiteDiff.cs
 
-`Models/Testing/Suites/SuiteDiff.cs` · 506 lines
+`Models/Testing/Suites/SuiteDiff.cs` · 500 lines
 
 Compares two suite definitions field by field and renders a plain-English summary. Used when publishing (audit text), by the release-notes panel, by the session factory (what changed since the last version) and the designer's Diff screen. Pure.
 
@@ -3189,6 +3204,7 @@ Compares two suite definitions field by field and renders a plain-English summar
 | `SuiteDiff.Formula` (private) | `path`, `o`, `n`, `into`, `formatting` (ref int) | void | Different formula text is a change unless both tokenise without errors to the same tokens (then it counts as formatting only). |
 | `SuiteDiff.TokenKey` (private) | `r` (LexResult) | string | Canonical token string for comparison. |
 | `SuiteDiff.CompareTest` (private) | `a`, `b`, `prefix`, `into`, `formatting` | void | Name, section, kind, forEach, reference, criteria, result unit, decimals, formula/when/applies/limits, inputs, walkthrough (purpose, equipment, steps, notes, manufacturer notes) and sample fields. |
+| `SuiteDiff.CompareSteps` (internal) | `a`, `b` (List<WalkthroughStep>) | `List<FieldChange>` | The private comparison under `walkthrough.steps`, returned as a list; `TestComparisonViewModel.CompareSteps` words it (code review WP-64, S15-1). |
 | `SuiteDiff.CompareSteps` (private) | `path`, `a`, `b`, `into` | void | By position: text/image/caption per common step, added/removed steps, and the list of step texts when the counts differ. |
 | `SuiteDiff.StepText` / `NoteText` (private) | step / note | string | A step's text or picture file name; "Make Model: note". |
 | `SuiteDiff.CompareInputs` (private) | `a`, `b`, `prefix`, `into` | void | Added/removed inputs by id, changes to label, unit, nominal, readings, symbol, dicom, and `inputs.order` for the shared ids. |
@@ -3372,7 +3388,7 @@ The validation finding type.
 
 ### SuiteResolver.cs
 
-`Models/Testing/Suites/SuiteResolver.cs` · 488 lines
+`Models/Testing/Suites/SuiteResolver.cs` · 478 lines
 
 Applies override layers (base, then make, then make + model) to a suite definition to give the resolved suite for a unit, then drops tests whose `when` condition is false. Also holds the JSON merge-patch machinery for test patches (`patch` ops) and keyed page patches (`patchPage`). Static and pure; used by `ReleaseManager`, `SuiteValidator`, the override editor and tests. Problems found while applying ops are returned in `ResolvedSuite.Problems` (S401-S407, S418-S424), never thrown.
 
@@ -3392,7 +3408,7 @@ Applies override layers (base, then make, then make + model) to a suite definiti
 | `SuiteResolver.Merge` (private) | `target`, `patch`, `topLevel`, `error` (ref) | void | RFC 7386-style merge: null removes, objects merge recursively, other values (including arrays) replace; at top level `inputs` is a keyed map handled by `MergeInputs` and `inputOrder` reorders inputs. |
 | `SuiteResolver.MergeInputs` (private) | `target`, `value`, `error` (ref) | void | Per-input-id patch: null removes an input, an object merges into an existing input or adds a new one (new input needs a label). |
 | `SuiteResolver.ApplyPages` (private) | `pages`, `layer`, `usedIds`, `problems` | void | Page ops: `addPage` (id not used earlier in scope), `removePage`, `patchPage` (merges the keyed patch into the page node, re-reads it strictly). Duplicate targets in one layer are S419, bad ids S418, bad patch S420-S424. |
-| `SuiteResolver.MergePages` / `MergePageObject` (private) | `target`, `patch`, `type`, `error` (ref) | void | Keyed patch of a page/table/column/cell: allowed properties per type; `tables`/`cells`/`columns` are maps by id (null removes, new items need no id in the body, new tables need rows and columns); `rows`/`import` merge by type; `tableOrder`/`cellOrder`/`columnOrder` reorder. Errors are returned as "Sxxx: message" strings. |
+| `SuiteResolver.MergePages` / `MergePageObject` (private) | `target`, `patch`, `type`, `error` (ref) | void | Keyed patch of a page/table/column/cell: allowed properties and identity keys per type from `PageSchema`; `tables`/`cells`/`columns` are maps by id (null removes, new items need no id in the body, new tables need rows and columns); `rows`/`import` merge by type; `tableOrder`/`cellOrder`/`columnOrder` reorder. Errors are returned as "Sxxx: message" strings. |
 
 ### SuiteSeeder.cs
 

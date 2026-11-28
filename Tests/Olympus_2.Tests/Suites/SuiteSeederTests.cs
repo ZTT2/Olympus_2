@@ -652,4 +652,39 @@ public class SuiteSeederTests
         Assert.Equal(marker, AppSettings.Get(AppSettings.SuiteSeedCompleted));
         Assert.Equal(14, Scalar(db, "SELECT COUNT(*) FROM TestSuites"));
     }
+
+    // ------------------------------------------------------------------ content hashes (WP-64 characterisation)
+
+    /// <summary>
+    /// The content hash of every seeded suite version, pinned. A definition is saved by reflection-based JSON and hashed from that
+    /// text, so a new public property on a suite model type, or any change to what the seed writes, changes these. The flag says
+    /// whether the hash of the definition read back and written again still matches.
+    /// </summary>
+    [Fact]
+    public void Seeded_version_content_hashes_are_unchanged()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var actual = string.Join("\n", Modalities.All.Select(modality =>
+        {
+            var version = Assert.Single(SuiteManager.GetVersions(SuiteManager.GetSuiteByModality(modality)!.Id));
+            var again = SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(version.ParseDefinition().ToJson()));
+            return $"{modality}={version.ContentHash} {again == version.ContentHash}";
+        }));
+        const string expected =
+            "X-Ray (Room)=8dc8dcd1a22f57c040fa92f843ae1d4e587f509525be3eb9798693c379b11923 True\n" +
+            "X-Ray (Portable)=9fb5c47a6df704f26555c7b61500453b0bd97bd330ff50709292b56ac58d4077 True\n" +
+            "Fluoroscopy (Room)=085fceac489dc3a813445628e09e050e14aca12de2f3e023ad01b2140dba69f1 True\n" +
+            "Fluoroscopy (C-Arm)=697a3c83c25598e029be20704fb8cde562ef7813211a96023f10eb2b3f2e6f62 True\n" +
+            "Fluoroscopy (Mini C-Arm)=a8e34374e649d523fb0ad31d5d660866bc59b15f180bcb297fedec69acd51503 True\n" +
+            "Fluoroscopy (Cath Lab)=d3c92022040f93bf287d55eb7b18ad8757ab2e3155baf38d1eb41ed015829f8d True\n" +
+            "CT=2655c92e27765552e817cdb68e9c68263392560c0500707e3b0b80d0c4cdbaff True\n" +
+            "MRI=cfe64a518b729afc62426a7f33222b55158129424acdc1b0bb1fc64ebdb35284 True\n" +
+            "Ultrasound=a38251af7d20ea043a42bdf956748b9b5508cac56189ce4d6afcb575f37427eb True\n" +
+            "Mammography (Room)=7889e2207916e91d7343bcbcc851103df0cc22d822ce61d62b6adbd270071e96 True\n" +
+            "Mammography (Stereotactic)=b473ee6e0c986abb2a61dc79114d612851ac207ebc04c643bd34ed512b1a5ad7 True\n" +
+            "Mammography (Monitor)=15edabe38c554094f8e5ea1ebbec61e8d328a1977053e75d6361bb4586b71aee True\n" +
+            "Nuclear Medicine (Gamma Camera)=5640e36cb71672124c8133f3a5694d173a22b5c748eafc7e3c861e53b65d5c54 True\n" +
+            "Nuclear Medicine (PET)=6f5053e8995a582a3f08d8f313285bbf7c7d2c148dabad802caaac47db3e5264 True";
+        Assert.Equal(expected, actual);
+    }
 }
