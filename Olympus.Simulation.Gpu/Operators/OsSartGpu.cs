@@ -49,7 +49,7 @@ public sealed class OsSartGpu(GpuDeviceFactory gpu, IOsSartReconstructor cpu) : 
         ArgumentNullException.ThrowIfNull(settings);
         settings.Validate();
         Func<float[]> onCpu = () => Cpu.Reconstruct(data, grid, settings, progress, cancellationToken);
-        return SlabSlices(data, grid, settings) < 1 ? OnCpu(onCpu) : Run(() => OnGpu(data, grid, settings, progress, cancellationToken), onCpu);
+        return SlabSlices(data, grid, settings) < 1 ? OnCpu(onCpu) : Run(progress, p => OnGpu(data, grid, settings, p, cancellationToken), p => Cpu.Reconstruct(data, grid, settings, p, cancellationToken));
     }
 
     /// <summary>Slices per slab: as many as fit one storage binding for the data, the projections and the images (0: the CPU runs it).</summary>

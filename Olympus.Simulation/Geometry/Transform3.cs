@@ -24,9 +24,10 @@ public readonly struct Transform3
     /// <summary>A pure translation.</summary>
     public static Transform3 FromTranslation(Vec3 t) => new(1, 0, 0, 0, 1, 0, 0, 0, 1, t);
 
-    /// <summary>Rotation by <paramref name="angleRad"/> about <paramref name="axis"/> (Rodrigues), then translation.</summary>
+    /// <summary>Rotation by <paramref name="angleRad"/> about <paramref name="axis"/> (Rodrigues), then translation. Throws for a zero or non-finite axis.</summary>
     public static Transform3 FromAxisAngle(Vec3 axis, double angleRad, Vec3 translation = default)
     {
+        if (!(axis.Length > 0.0 && double.IsFinite(axis.Length))) throw new ArgumentException("A rotation needs a non-zero, finite axis.", nameof(axis));
         Vec3 k = axis.Normalized();
         double c = Math.Cos(angleRad), s = Math.Sin(angleRad), v = 1.0 - c;
         return new Transform3(

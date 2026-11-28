@@ -17,7 +17,7 @@ The detailed half of [architecture.md](../../architecture.md) (§14, decision D1
 | View models | [05-viewmodels.md](05-viewmodels.md) | 236 |
 | Views | [06-views.md](06-views.md) | 308 |
 | Olympus.Simulation (pure simulation library) | [07-simulation-library.md](07-simulation-library.md) | 154 |
-| Olympus.Simulation.Gpu (WebGPU back end) | [08-simulation-gpu.md](08-simulation-gpu.md) | 19 |
+| Olympus.Simulation.Gpu (WebGPU back end) | [08-simulation-gpu.md](08-simulation-gpu.md) | 20 |
 | Sync service, sync contracts and tools | [09-sync-and-tools.md](09-sync-and-tools.md) | 29 |
 | Tests: Olympus_2.Tests | [10-tests-olympus2.md](10-tests-olympus2.md) | 496 |
 | Tests: Olympus.Simulation.Tests | [11-tests-simulation.md](11-tests-simulation.md) | 118 |
@@ -168,7 +168,7 @@ A view (`.axaml`) has a table of regions and controls with what each is bound to
 
 **`Olympus.Simulation.Gpu`**: [DeviceDawn.cs](08-simulation-gpu.md#devicedawncs), [DeviceErrors.cs](08-simulation-gpu.md#deviceerrorscs), [DeviceFactory.cs](08-simulation-gpu.md#devicefactorycs), [DeviceProbe.cs](08-simulation-gpu.md#deviceprobecs), [IGpuDevice.cs](08-simulation-gpu.md#igpudevicecs)
 
-**`Olympus.Simulation.Gpu/Operators`**: [AnalyticProjectorGpu.cs](08-simulation-gpu.md#analyticprojectorgpucs), [AnalyticProjectorGpu.Tables.cs](08-simulation-gpu.md#analyticprojectorgputablescs), [BackprojectorGpu.cs](08-simulation-gpu.md#backprojectorgpucs), [GpuOperator.cs](08-simulation-gpu.md#gpuoperatorcs), [OsSartGpu.cs](08-simulation-gpu.md#ossartgpucs), [ParallelJosephProjectorGpu.cs](08-simulation-gpu.md#paralleljosephprojectorgpucs), [TransportGpu.Batches.cs](08-simulation-gpu.md#transportgpubatchescs), [TransportGpu.cs](08-simulation-gpu.md#transportgpucs), [TransportGpu.Tables.cs](08-simulation-gpu.md#transportgputablescs)
+**`Olympus.Simulation.Gpu/Operators`**: [AnalyticProjectorGpu.cs](08-simulation-gpu.md#analyticprojectorgpucs), [AnalyticProjectorGpu.Tables.cs](08-simulation-gpu.md#analyticprojectorgputablescs), [BackprojectorGpu.cs](08-simulation-gpu.md#backprojectorgpucs), [GpuOperator.cs](08-simulation-gpu.md#gpuoperatorcs), [GpuPipelineCache.cs](08-simulation-gpu.md#gpupipelinecachecs), [OsSartGpu.cs](08-simulation-gpu.md#ossartgpucs), [ParallelJosephProjectorGpu.cs](08-simulation-gpu.md#paralleljosephprojectorgpucs), [TransportGpu.Batches.cs](08-simulation-gpu.md#transportgpubatchescs), [TransportGpu.cs](08-simulation-gpu.md#transportgpucs), [TransportGpu.Tables.cs](08-simulation-gpu.md#transportgputablescs)
 
 **`Olympus.Simulation.Gpu/Shaders`**: [backproject.wgsl](08-simulation-gpu.md#backprojectwgsl), [joseph.wgsl](08-simulation-gpu.md#josephwgsl), [raycast.wgsl](08-simulation-gpu.md#raycastwgsl), [ShaderSource.cs](08-simulation-gpu.md#shadersourcecs), [transport.wgsl](08-simulation-gpu.md#transportwgsl)
 

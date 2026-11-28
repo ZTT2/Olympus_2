@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Olympus.Simulation.Compute;
-using Olympus.Simulation.Gpu.Shaders;
 using Olympus.Simulation.Physics.Ct;
 
 namespace Olympus.Simulation.Gpu.Operators;
@@ -36,7 +35,7 @@ public sealed class BackprojectorGpu(GpuDeviceFactory gpu, IBackprojector cpu) :
         ArgumentNullException.ThrowIfNull(filtered);
         ArgumentNullException.ThrowIfNull(grid);
         Func<float[]> onCpu = () => Cpu.Backproject(filtered, grid, progress, cancellationToken);
-        return SlabSlices(filtered, grid) < 1 ? OnCpu(onCpu) : Run(() => OnGpu(filtered, grid, progress, cancellationToken), onCpu);
+        return SlabSlices(filtered, grid) < 1 ? OnCpu(onCpu) : Run(progress, p => OnGpu(filtered, grid, p, cancellationToken), p => Cpu.Backproject(filtered, grid, p, cancellationToken));
     }
 
     /// <summary>Slices per slab: as many as fit one storage binding and one dispatch (0 when one slice does not fit: the CPU runs it).</summary>
@@ -50,7 +49,7 @@ public sealed class BackprojectorGpu(GpuDeviceFactory gpu, IBackprojector cpu) :
     private float[] OnGpu(ParallelSinogram filtered, ReconstructionGrid grid, IProgress<double>? progress, CancellationToken cancellationToken)
     {
         IGpuDevice device = Gpu.Device;
-        _pipeline ??= device.CreatePipeline(ShaderSource.Load("backproject.wgsl"), "main", "olympus-backproject");
+        _pipeline ??= GpuPipelineCache.Get(device, "backproject.wgsl", "main", "olympus-backproject");
         int views = filtered.Views, bins = filtered.Bins, m = grid.Matrix, slices = filtered.RowZMm.Count;
         float[] table = ViewTable(filtered, grid);
         long sliceInput = (long)views * bins * sizeof(float), sliceOutput = (long)m * m * sizeof(float);

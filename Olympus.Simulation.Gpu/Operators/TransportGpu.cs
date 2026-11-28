@@ -1,5 +1,4 @@
 using Olympus.Simulation.Compute;
-using Olympus.Simulation.Gpu.Shaders;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Physics.Transport;
 
@@ -43,13 +42,13 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
         if (!Supports(request)) return OnCpu(onCpu);
         TransportGrid grid = TransportGrid.FromPhantom(request.Phantom, request.Materials, request.VoxelMm, 0, cancellationToken);
         if (grid.Materials.Count > MaxMaterials) return OnCpu(onCpu);
-        return Run(() =>
+        return Run(progress, p =>
         {
             ResetStats();
             return CtScatterSimulation.Run(grid, request.Geometry, request.Rows, request.RowWidthMm, request.SpectrumAtFanAngle, request.Response, request.Seed,
-                request.Options, request.Acceptance, progress, cancellationToken, request.Table, request.SliceThicknessMm,
+                request.Options, request.Acceptance, p, cancellationToken, request.Table, request.SliceThicknessMm,
                 (views, seed, options) => new Batches(this, grid, views, seed, options, request.Acceptance is null ? null : request.AcceptanceGrid));
-        }, onCpu);
+        }, p => Cpu.Estimate(request, p, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -74,7 +73,7 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
         IGpuDevice device = Gpu.Device;
         lock (Gpu.Gate)
         {
-            _kat ??= device.CreatePipeline(ShaderSource.Load("transport.wgsl"), "kat", "olympus-transport-kat");
+            _kat ??= GpuPipelineCache.Get(device, "transport.wgsl", "kat", "olympus-transport-kat");
             int n = sextets.Length / 6;
             using IGpuBuffer input = device.CreateBuffer((ulong)sextets.Length * sizeof(uint), "transport-kat-in");
             using IGpuBuffer output = device.CreateBuffer((ulong)n * 4 * sizeof(uint), "transport-kat-out");
@@ -105,7 +104,7 @@ public sealed partial class TransportGpu(GpuDeviceFactory gpu, IPhotonTransport 
     /// <summary>(material, density) slots per voxel the shader reads (its SLOTS).</summary>
     private const int SlotsPerVoxel = 4;
 
-    private IGpuPipeline MainPipeline() => _main ??= Gpu.Device.CreatePipeline(ShaderSource.Load("transport.wgsl"), "main", "olympus-transport");
+    private IGpuPipeline MainPipeline() => _main ??= GpuPipelineCache.Get(Gpu.Device, "transport.wgsl", "main", "olympus-transport");
 
-    private IGpuPipeline ClearPipeline() => _clear ??= Gpu.Device.CreatePipeline(ShaderSource.Load("transport.wgsl"), "clear", "olympus-transport-clear");
+    private IGpuPipeline ClearPipeline() => _clear ??= GpuPipelineCache.Get(Gpu.Device, "transport.wgsl", "clear", "olympus-transport-clear");
 }

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using Olympus.Simulation.Gpu.Shaders;
 using Olympus.Simulation.Physics.Ct;
 
 namespace Olympus.Simulation.Gpu.Operators;
@@ -27,7 +25,6 @@ public sealed class ParallelJosephProjectorGpu : IDisposable
     private const int FloatsPerView = 8;
 
     /// <summary>The compiled entry points, per device (compiled once a session).</summary>
-    private static readonly ConditionalWeakTable<IGpuDevice, Dictionary<string, IGpuPipeline>> Pipelines = new();
 
     private readonly GpuDeviceFactory _gpu;
     private readonly IGpuDevice _device;
@@ -154,13 +151,7 @@ public sealed class ParallelJosephProjectorGpu : IDisposable
         ParamBuffer.Dispose();
     }
 
-    private IGpuPipeline Pipeline(string entry)
-    {
-        Dictionary<string, IGpuPipeline> cache = Pipelines.GetValue(_device, _ => []);
-        if (!cache.TryGetValue(entry, out IGpuPipeline? pipeline))
-            cache[entry] = pipeline = _device.CreatePipeline(ShaderSource.Load("joseph.wgsl"), entry, "olympus-joseph-" + entry);
-        return pipeline;
-    }
+    private IGpuPipeline Pipeline(string entry) => GpuPipelineCache.Get(_device, "joseph.wgsl", entry, "olympus-joseph-" + entry);
 
     /// <summary>Runs <paramref name="slab"/> over slabs of slices that fit one storage binding (<paramref name="floatsPerSlice"/> each) with an image buffer, a projection buffer and the list.</summary>
     private void ForSlabs(int slices, int floatsPerSlice, Action<int, int, IGpuBuffer, IGpuBuffer, IGpuBuffer> slab, IReadOnlyList<int> views)

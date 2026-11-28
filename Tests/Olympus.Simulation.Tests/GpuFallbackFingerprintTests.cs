@@ -238,6 +238,43 @@ public class GpuFallbackFingerprintTests
         }
     }
 
+    [Fact]
+    public void A_GPU_call_that_fails_part_way_does_not_send_the_progress_back_when_the_CPU_twin_reruns_it()
+    {
+        using var gpu = new GpuDeviceFactory(new LosingDevice());
+        var twin = new ProgressTwin(gpu, new FakeTransport());
+        var seen = new List<double>();
+
+        int result = twin.Fly(new ListProgress(seen));
+
+        Assert.Equal(42, result); // the CPU twin finished the call
+        Assert.Equal([0.7, 0.8, 1.0], seen); // 0.7 from the GPU attempt, then only what is above it from the rerun
+    }
+
+    private sealed class ListProgress(List<double> values) : IProgress<double>
+    {
+        public void Report(double value) => values.Add(value);
+    }
+
+    /// <summary>A GPU twin that reports 70 % and then fails; its CPU rerun reports from 0 again (as the real twins do).</summary>
+    private sealed class ProgressTwin(GpuDeviceFactory gpu, FakeTransport cpu) : GpuOperator<FakeTransport>(gpu, cpu)
+    {
+        public int Fly(IProgress<double> progress) => Run(progress,
+            p =>
+            {
+                p!.Report(0.7);
+                throw new InvalidOperationException("The GPU failed part-way.");
+            },
+            p =>
+            {
+                p!.Report(0.0);
+                p.Report(0.5);
+                p.Report(0.8);
+                p.Report(1.0);
+                return 42;
+            });
+    }
+
     /// <summary>A GPU whose buffers, uploads and pipelines work, and that is lost at the first dispatch (every call after it throws).</summary>
     private sealed class LosingDevice : IGpuDevice
     {

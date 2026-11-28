@@ -103,6 +103,35 @@ public abstract class GpuOperator<TCpu>(GpuDeviceFactory gpu, TCpu cpu) : ICompu
         return result;
     }
 
+    /// <summary>
+    /// <see cref="Run{T}(Func{T}, Func{T})"/> for a call that reports progress: both attempts receive one never-decreasing wrapper of
+    /// <paramref name="progress"/>, so a CPU rerun after a part-way GPU failure does not take the bar back to 0.
+    /// </summary>
+    protected T Run<T>(IProgress<double>? progress, Func<IProgress<double>?, T> onGpu, Func<IProgress<double>?, T> onCpu)
+    {
+        ArgumentNullException.ThrowIfNull(onGpu);
+        ArgumentNullException.ThrowIfNull(onCpu);
+        IProgress<double>? monotonic = progress is null ? null : new MonotonicProgress(progress);
+        return Run(() => onGpu(monotonic), () => onCpu(monotonic));
+    }
+
+    /// <summary>Forwards a report only when it is higher than every earlier one (one lock, so threads cannot reorder reports).</summary>
+    private sealed class MonotonicProgress(IProgress<double> inner) : IProgress<double>
+    {
+        private readonly Lock _gate = new();
+        private double _reported = double.NegativeInfinity;
+
+        public void Report(double value)
+        {
+            lock (_gate)
+            {
+                if (!(value > _reported)) return;
+                _reported = value;
+                inner.Report(value);
+            }
+        }
+    }
+
     /// <summary>Runs <paramref name="onCpu"/> on the CPU twin for a call the GPU does not take (a size or setting it does not cover), and records it.</summary>
     protected T OnCpu<T>(Func<T> onCpu)
     {

@@ -139,7 +139,7 @@ public static class StageResultFormat
         if (length < 0 || length > MaxPayloadBytes || (input.CanSeek && input.Length - input.Position != length))
             throw new InvalidDataException("The stage file's length does not match its header.");
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var r = new BinaryReader(new HashingStream(input, hash), Encoding.UTF8, leaveOpen: true);
+        var r = new BinaryReader(new HashingStream(input, hash) { Remaining = length }, Encoding.UTF8, leaveOpen: true);
         object value = kind switch
         {
             DetectedKind => new DetectedSinogram(ReadSinogram(r), new DetectorQuanta(ReadJagged(r), ReadJagged(r), ReadDoubles(r))),
@@ -210,7 +210,8 @@ public static class StageResultFormat
         double[] rows = ReadDoubles(r);
         int views = r.ReadInt32(), channels = r.ReadInt32();
         long n = r.ReadInt64();
-        if (views < 1 || channels < 1 || rows.Length < 1 || n != (long)rows.Length * views * channels || n > MaxArrayLength)
+        if (views < 1 || channels < 1 || rows.Length < 1 || n != (long)rows.Length * views * channels || n > MaxArrayLength
+            || (r.BaseStream is HashingStream h && n * sizeof(float) > h.Remaining))
             throw new InvalidDataException("The stage file's sinogram size does not match its rows, views and channels.");
         var s = new Sinogram(rows, views, channels);
         r.BaseStream.ReadExactly(MemoryMarshal.AsBytes(s.Values.AsSpan()));
@@ -225,7 +226,7 @@ public static class StageResultFormat
 
     private static double[] ReadDoubles(BinaryReader r)
     {
-        var values = new double[Count(r)];
+        var values = new double[Count(r, sizeof(double))];
         r.BaseStream.ReadExactly(MemoryMarshal.AsBytes(values.AsSpan()));
         return values;
     }
@@ -238,16 +239,21 @@ public static class StageResultFormat
 
     private static double[][] ReadJagged(BinaryReader r) => Enumerable.Range(0, Count(r)).Select(_ => ReadDoubles(r)).ToArray();
 
-    private static int Count(BinaryReader r)
+    /// <summary>Reads an element count; it must fit an array and the payload bytes still unread (each element takes at least <paramref name="elementBytes"/>).</summary>
+    private static int Count(BinaryReader r, int elementBytes = 1)
     {
         int n = r.ReadInt32();
-        if (n < 0 || n > MaxArrayLength) throw new InvalidDataException($"The stage file has an invalid element count {n}.");
+        if (n < 0 || n > MaxArrayLength || (r.BaseStream is HashingStream h && (long)n * elementBytes > h.Remaining))
+            throw new InvalidDataException($"The stage file has an invalid element count {n}.");
         return n;
     }
 
     /// <summary>Passes reads and writes through to <paramref name="inner"/> and adds every byte to <paramref name="hash"/>.</summary>
     private sealed class HashingStream(Stream inner, IncrementalHash hash) : Stream
     {
+        /// <summary>Payload bytes not yet read (set when reading, so a count can be checked against what is left).</summary>
+        public long Remaining { get; set; } = long.MaxValue;
+
         public override bool CanRead => inner.CanRead;
         public override bool CanSeek => false;
         public override bool CanWrite => inner.CanWrite;
@@ -262,7 +268,11 @@ public static class StageResultFormat
         public override int Read(Span<byte> buffer)
         {
             int n = inner.Read(buffer);
-            if (n > 0) hash.AppendData(buffer[..n]);
+            if (n > 0)
+            {
+                hash.AppendData(buffer[..n]);
+                if (Remaining != long.MaxValue) Remaining -= n;
+            }
             return n;
         }
 
