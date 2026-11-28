@@ -88,7 +88,8 @@ public partial class QualityControlView : UserControl
         var source = e.Source as Visual;
         if (source is ComboBox { IsDropDownOpen: true } || source?.FindAncestorOfType<ComboBox>() is { IsDropDownOpen: true }) return;
         if (source is TextBox || source?.FindAncestorOfType<TextBox>() is not null) return;
-        if (PageViewHelpers.IsInsideHostedDialog(source)) return;
+        // The page's own dialog layer counts too: a key whose source has already left the closing dialog must not also leave this view.
+        if (DialogLayer.IsDialogActive(source)) return;
         page.ShowAllUnitsCommand.Execute(null);
         e.Handled = true;
     }

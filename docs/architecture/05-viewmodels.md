@@ -1081,7 +1081,8 @@ The shell's page host. Holds `CurrentView` (a transient page view model made by 
 | `HomeViewModel.CanOpenPhysicistApplications` | - | static bool | `GlobalConfig.currentUser?.CanUsePhysicistApplications`. |
 | `HomeViewModel.ShowStartPage` | - | void | With `_leaveConfirmed` set: Dashboard for physicists/admins, Client Report Viewer for clients, Settings when nobody is signed in. |
 | `GoToClientReportViewer` (command) | - | void | Requires a signed-in user; opens the Client Report Viewer. |
-| `GoToDashboard` (command) | - | void | Physicist access; opens Dashboard with `dashboard.OpenBoards = GoToBoards` as its wiring. |
+| `GoToDashboard` (command) | - | void | Physicist access; opens Dashboard with `dashboard.OpenBoards = GoToBoards` as its wiring. It also subscribes `OpenDashboardDestination` to the dashboard's `OpenRequested`. |
+| `OpenDashboardDestination` | `destination` (DashboardDestination) | void | Internal. Opens a worklist row's page the way a search hit is opened: `EquipmentManager` via `GoToEquipmentManager()` then `Reveal(SiteId, UnitId, UnitTab)`; `TestEquipment` and `FollowUps` via their page commands (access checked there); other pages ignored. |
 | `GoToBoards` (command) | - | void | Physicist access; opens Boards with `boards.OpenUnit` as its wiring: `OpenEquipmentManager` with `Reveal(siteId, unitId)`. |
 | `HomeViewModel.OpenEquipmentManager`, `OpenSimulation` (private) | `opened` (Action<EquipmentManagerViewModel> / Action<SimulationViewModel>) | void | Physicist access, then `Open` with `opened` as the wiring; `GoToEquipmentManager` and `GoToSimulation` call them with no wiring. |
 | `GoToEquipmentManager`, `GoToShielding`, `GoToTestEquipment`, `GoToQualityControl`, `GoToDosimetry`, `GoToDicomViewer`, `GoToSimulation`, `GoToFollowUps`, `GoToResources` (commands) | - | void | Each requires physicist access, then `Open(page, title)`. |

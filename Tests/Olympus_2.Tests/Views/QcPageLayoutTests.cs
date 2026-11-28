@@ -230,4 +230,40 @@ public class QcPageLayoutTests
             }
         }
     }
+
+    /// <summary>A25-08: with a dialog open, an Escape whose source is already outside the dialog (the dialog was detached while the key bubbled) still leaves the page where it is.</summary>
+    [AvaloniaFact]
+    public void Escape_with_a_dialog_open_does_not_leave_the_single_unit_view_even_from_outside_it()
+    {
+        var (db, checkId) = Setup();
+        using (db)
+        {
+            var page = new QualityControlViewModel();
+            page.GridUnits.SelectMany(u => u.Rows).Single(r => r.CheckId == checkId).SelectCommand.Execute(null);
+            var (view, window) = Show(page, 1920, 1080);
+            try
+            {
+                page.GridUnits.First(u => u.Unit.Unit.id == page.SelectedUnit?.Unit.id).OpenCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.IsSingleUnit);
+                var back = Named<Button>(view, "AllUnitsButton");
+
+                page.Dialog.CreateDialog("QC", "A question").WithPrimaryButton("Yes", () => { }).Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(Named<DialogHost>(view, "DialogLayer").IsDialogOpen(), "the open dialog is seen");
+
+                var escape = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape, Source = back };
+                back.RaiseEvent(escape);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(escape.Handled, "the dialog owns Escape while it is open");
+                Assert.True(page.IsSingleUnit);
+            }
+            finally
+            {
+                window.Close();
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
 }

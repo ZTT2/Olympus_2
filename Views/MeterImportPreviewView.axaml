@@ -17,7 +17,7 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
             <StackPanel Classes="StackSm">
-                <ItemsControl Name="MappingList" ItemsSource="{Binding Mappings}">
+                <ItemsControl ItemsSource="{Binding Mappings}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:MeterImportMappingRow">
                             <Grid ColumnDefinitions="*,*" Classes="GridSm GapBottomXs">
