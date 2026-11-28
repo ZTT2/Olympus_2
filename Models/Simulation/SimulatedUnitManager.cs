@@ -49,11 +49,10 @@ public static class SimulatedUnitManager
         if (unit.Id == 0)
         {
             var by = AuditTrail.CurrentUserName;
-            var id = (int)Db.ScalarLong(tx, """
+            var id = (int)Db.Insert(tx, """
                                             INSERT INTO SimulatedUnits (Name, Modality, BasedOnKey, SourceUnitID, SourceLabel, ParametersJson,
                                                 PhysicsJson, CreatedBy, ModifiedAt)
-                                            VALUES ($name, $mod, $based, $src, $label, $params, $physics, $by, $now);
-                                            SELECT last_insert_rowid();
+                                            VALUES ($name, $mod, $based, $src, $label, $params, $physics, $by, $now)
                                             """,
                 ("$name", name), ("$mod", modality), ("$based", basedOn), ("$src", unit.SourceUnitId), ("$label", sourceLabel),
                 ("$params", parameters), ("$physics", physics), ("$by", by), ("$now", now));

@@ -45,10 +45,9 @@ public static class PhantomManager
         if (phantom.Id == 0)
         {
             var by = AuditTrail.CurrentUserName;
-            var id = (int)Db.ScalarLong(tx, """
+            var id = (int)Db.Insert(tx, """
                                             INSERT INTO Phantoms (Name, Description, BasedOnKey, DefinitionJson, CreatedBy, CreatedAt, ModifiedAt)
-                                            VALUES ($name, $desc, $based, $def, $by, $now, $now);
-                                            SELECT last_insert_rowid();
+                                            VALUES ($name, $desc, $based, $def, $by, $now, $now)
                                             """,
                 ("$name", name), ("$desc", description), ("$based", basedOn), ("$def", phantom.DefinitionJson), ("$by", by), ("$now", now));
             AuditTrail.Record(tx, Entity, Key(id), AuditTrail.Created, "Name", null, name, now);

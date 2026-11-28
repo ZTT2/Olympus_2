@@ -197,12 +197,11 @@ public static class ReferenceComponents
         EnsureUnique(connection, component);
         var now = DateTime.UtcNow;
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, """
+        var id = (int)Db.Insert(transaction, """
                                 INSERT INTO ReferenceComponents (Kind, Make, Model, Data, Notes, CreatedDate, ModifiedDate)
                                 VALUES ($k, $make, $model, $data, $notes, $now, $now)
                                 """, ("$k", component.Kind.ToString()), ("$make", component.Make!.Trim()), ("$model", component.Model!.Trim()),
             ("$data", JsonSerializer.Serialize(component.Values)), ("$notes", Blank(component.Notes)), ("$now", now));
-        var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         component.Id = id;
         component.CreatedDate = component.ModifiedDate = now;
         AuditTrail.Record(transaction, ComponentEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
@@ -290,12 +289,11 @@ public static class ReferenceComponents
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         var order = (int)Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM UnitComponents WHERE UnitID = $u", ("$u", unitId));
-        Db.Execute(transaction, """
+        var id = (int)Db.Insert(transaction, """
                                 INSERT INTO UnitComponents (UnitID, ComponentID, SerialNumber, Label, Notes, SortOrder, AddedDate)
                                 VALUES ($u, $c, $s, $l, $n, $o, $now)
                                 """, ("$u", unitId), ("$c", componentId), ("$s", Blank(serialNumber)), ("$l", Blank(label)), ("$n", Blank(notes)),
             ("$o", order), ("$now", DateTime.UtcNow));
-        var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         AuditTrail.Record(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
             $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {component.DisplayName}" + (Blank(serialNumber) is { } s ? $", serial {s}" : ""));
         transaction.Commit();

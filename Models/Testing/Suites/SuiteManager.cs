@@ -109,18 +109,17 @@ public static class SuiteManager
 
     internal static int InsertSuite(SqliteTransaction transaction, TestSuite suite, string? uid = null)
     {
-        Db.Execute(transaction, """
+        return (int)Db.Insert(transaction, """
                                 INSERT INTO TestSuites (Modality, Name, Description, CreatedDate, CreatedBy, Uid)
                                 VALUES ($m, $n, $d, $cd, $cb, $uid)
                                 """,
             ("$m", suite.Modality), ("$n", suite.Name), ("$d", suite.Description), ("$cd", suite.CreatedDate), ("$cb", suite.CreatedBy),
             ("$uid", uid));
-        return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
     internal static int InsertVersion(SqliteTransaction transaction, SuiteVersion v, string? uid = null)
     {
-        Db.Execute(transaction, """
+        return (int)Db.Insert(transaction, """
                                 INSERT INTO TestSuiteVersions (SuiteID, VersionNumber, State, SchemaVersion, Definition, ContentHash,
                                     BasedOnVersionID, ChangeNote, Source, CreatedDate, CreatedBy, ModifiedDate, PublishedDate, PublishedBy,
                                     RetiredDate, RetiredBy, Uid)
@@ -130,7 +129,6 @@ public static class SuiteManager
             ("$h", v.ContentHash), ("$b", v.BasedOnVersionId), ("$cn", v.ChangeNote), ("$src", v.Source),
             ("$cd", v.CreatedDate), ("$cb", v.CreatedBy), ("$md", v.ModifiedDate), ("$pd", v.PublishedDate),
             ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy), ("$uid", uid));
-        return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
     private static readonly VersionedStore Store = new("TestSuiteVersions", "SuiteID");

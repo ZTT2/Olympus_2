@@ -3027,6 +3027,33 @@ Small tests of `Db.CountRows`/`TryCountRows`, ISO date helpers and a referential
 | `CountRows_counts_ignores_the_case_of_the_table_name_and_TryCountRows_is_false_for_a_missing_table` | missing table; one unit added | false and 0; 1 for "Units", "units", "UNITS" |
 | `A_site_with_units_cannot_be_deleted_even_when_SiteID_text_is_not_canonical` | `Units.SiteID` rewritten as ' ' + id text | `DeleteSite` throws InvalidOperationException |
 
+### DbInsertScalarQueryFirstTests.cs
+
+`Tests/Olympus_2.Tests/Integration/DbInsertScalarQueryFirstTests.cs` · 81 lines
+
+The three `Db` helpers WP-62 added, on two scratch tables (`Wp62Rows`, `Wp62Log` with five rows first).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Insert_returns_the_inserted_rows_id_even_when_a_trigger_inserts_a_log_row` | an AFTER INSERT trigger that writes a `Wp62Log` row; two inserts in one transaction | ids 1 and 2 (the trigger's rows took 6 and 7) |
+| `Insert_returns_0_when_the_statement_inserted_no_row_and_works_without_a_transaction` | `INSERT … SELECT … WHERE NOT EXISTS` twice, another insert in between | 1, then 0 (not the other insert's id), 0 and 2 in a transaction |
+| `Scalar_gives_the_value_when_it_has_the_type_and_default_otherwise` | text, no row, NULL, a number | the text; null; null; null for `Scalar<string>` of 5; 5 for `Scalar<long>` |
+| `QueryFirst_maps_the_first_row_only_and_gives_default_for_none` | five rows; none | "before" with the map called once; null / default tuple; connection and transaction overloads |
+
+### StoredBytes (folder)
+
+`Tests/Olympus_2.Tests/Integration/StoredBytes/*.cs` · five files
+
+WP-62 characterisation tests, one per manager moved to the `Db` helpers: each write path stores a row and the test compares every column's storage class and SQL literal (`StoredRows.Dump`) with text recorded on the code before the move. Time stamps keep their shape (digits masked), Uids and password hashes their length.
+
+| Test class | Write paths |
+|---|---|
+| `UnitReportStoredBytesTests` | `UnitReportManager.AddReport`, `ClientAccess.SetSites`; reads `GetReports`, `CountReportsByUnit`, `GetSiteIds`, `CountSitesByUser` |
+| `UserManagerStoredBytesTests` | `AddUser`, `UpdateUser`, `SetPassword`, `ChangePassword`, `Authenticate` (sign-in stamp), `UpgradeStoredPasswords`, `SaveAccount` new and existing (blank text NULL, the rest trimmed) |
+| `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
+| `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
+| `CalendarTaskStoredBytesTests` | `SaveTask` new and edited with attachments (BLOB), `MarkComplete`, `Approve`, `DeleteTask`; reads by day and counts by day |
+
 ### DemoDataFeaturesTests.cs
 
 `Tests/Olympus_2.Tests/Integration/DemoDataFeaturesTests.cs` · 233 lines

@@ -300,7 +300,7 @@ public static partial class ImageSeriesManager
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
         var now = DateTime.UtcNow;
         using var tx = c.BeginTransaction();
-        Db.Execute(tx, """
+        var id = (int)Db.Insert(tx, """
                        INSERT INTO ImageSeries (Uid, UnitID, Kind, ScanSetting, Modality, SeriesDescription, AcquisitionDate, TechniqueJson,
                            Manufacturer, Model, DeviceSerial, StationName, ImageCount, SizeBytes, Folder, Anonymised, BlackedOut, SourceUidHash,
                            IsBaseline, TestSessionID, TestIssueID, QcRecordID, Description, Notes, CreatedBy, CreatedAt, ModifiedAt)
@@ -314,7 +314,6 @@ public static partial class ImageSeriesManager
             ("$hash", s.SourceUidHash), ("$session", s.TestSessionId), ("$issue", s.TestIssueId), ("$qc", s.QcRecordId),
             ("$d", Blank(s.Description)), ("$notes", Blank(s.Notes)),
             ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now));
-        var id = (int)Db.ScalarLong(tx, "SELECT last_insert_rowid()");
         foreach (var f in files)
             Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount) VALUES ($uid, $s, $i, $p, $h, $n, $f)",
                 ("$uid", string.IsNullOrEmpty(f.Uid) ? Guid.NewGuid().ToString("N") : f.Uid), ("$s", id), ("$i", f.Index),
@@ -447,12 +446,8 @@ public static partial class ImageSeriesManager
 
     private static void CloseOtherBaselines(SqliteTransaction tx, int unitId, string scanSetting, int exceptId, DateTime now)
     {
-        using var cmd = Db.Command(tx.Connection!, "SELECT ID FROM ImageSeries WHERE UnitID = $u AND ScanSetting = $set AND IsBaseline = 1 AND ID <> $id",
-            ("$u", unitId), ("$set", scanSetting), ("$id", exceptId));
-        cmd.Transaction = tx;
-        var previous = new List<int>();
-        using (var r = cmd.ExecuteReader())
-            while (r.Read()) previous.Add(r.GetInt32(0));
+        var previous = Db.Query(tx, "SELECT ID FROM ImageSeries WHERE UnitID = $u AND ScanSetting = $set AND IsBaseline = 1 AND ID <> $id",
+            r => r.GetInt32(0), ("$u", unitId), ("$set", scanSetting), ("$id", exceptId));
         foreach (var p in previous)
         {
             Db.Execute(tx, "UPDATE ImageSeries SET IsBaseline = 0, BaselineUntil = $now, ModifiedAt = $now WHERE ID = $id", ("$now", now), ("$id", p));
@@ -534,11 +529,7 @@ public static partial class ImageSeriesManager
     /// </summary>
     internal static void UnlinkSession(SqliteTransaction tx, int sessionId)
     {
-        using var cmd = Db.Command(tx.Connection!, "SELECT ID FROM ImageSeries WHERE TestSessionID = $s", ("$s", sessionId));
-        cmd.Transaction = tx;
-        var ids = new List<int>();
-        using (var r = cmd.ExecuteReader())
-            while (r.Read()) ids.Add(r.GetInt32(0));
+        var ids = Db.Query(tx, "SELECT ID FROM ImageSeries WHERE TestSessionID = $s", r => r.GetInt32(0), ("$s", sessionId));
         var label = SessionLabel(tx, sessionId);   // read while the session row still exists
         var now = DateTime.UtcNow;
         Db.Execute(tx, "UPDATE ImageSeries SET TestSessionID = NULL, ModifiedAt = $now WHERE TestSessionID = $s", ("$now", now), ("$s", sessionId));

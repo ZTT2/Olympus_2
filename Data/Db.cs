@@ -61,19 +61,61 @@ public static class Db
         return command.ExecuteNonQuery();
     }
 
+    /// <summary>A command bound to the transaction (a command on a connection with a pending transaction must name it).</summary>
+    private static SqliteCommand Command(SqliteTransaction transaction, string sql, (string Name, object? Value)[] parameters)
+    {
+        var command = Command(transaction.Connection!, sql, parameters);
+        command.Transaction = transaction;
+        return command;
+    }
+
     /// <summary>Runs a statement inside a transaction (commands must name the transaction they belong to).</summary>
     public static int Execute(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
     {
-        using var command = Command(transaction.Connection!, sql, parameters);
-        command.Transaction = transaction;
+        using var command = Command(transaction, sql, parameters);
         return command.ExecuteNonQuery();
     }
 
     public static long ScalarLong(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
     {
-        using var command = Command(transaction.Connection!, sql, parameters);
-        command.Transaction = transaction;
+        using var command = Command(transaction, sql, parameters);
         return ToLong(command.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Runs an INSERT inside the transaction and returns the new row's id (its rowid), or 0 when the statement inserted no
+    /// row (an <c>INSERT … SELECT … WHERE NOT EXISTS</c> that found the row already there). The id is read straight after
+    /// the statement on the same connection, so no other insert can come between; a row a trigger inserts does not change
+    /// it (SQLite restores <c>last_insert_rowid()</c> when the trigger ends).
+    /// </summary>
+    public static long Insert(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction, sql, parameters);
+        return command.ExecuteNonQuery() == 0 ? 0 : ScalarLong(transaction, "SELECT last_insert_rowid()");
+    }
+
+    /// <summary>The same as <see cref="Insert(SqliteTransaction, string, (string Name, object? Value)[])"/> without a transaction.</summary>
+    public static long Insert(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        return command.ExecuteNonQuery() == 0 ? 0 : ScalarLong(connection, "SELECT last_insert_rowid()");
+    }
+
+    /// <summary>
+    /// The first column of the first row when it is a <typeparamref name="T"/>, otherwise default: no row, NULL, or a
+    /// value of another type (as C#'s <c>as</c> would). SQLite gives text as <c>string</c> and whole numbers as <c>long</c>.
+    /// </summary>
+    public static T? Scalar<T>(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        return command.ExecuteScalar() is T value ? value : default;
+    }
+
+    /// <summary>The same as <see cref="Scalar{T}(SqliteConnection, string, (string Name, object? Value)[])"/> inside a transaction.</summary>
+    public static T? Scalar<T>(SqliteTransaction transaction, string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction, sql, parameters);
+        return command.ExecuteScalar() is T value ? value : default;
     }
 
     public static int Execute(string sql, params (string Name, object? Value)[] parameters)
@@ -96,28 +138,57 @@ public static class Db
         params (string Name, object? Value)[] parameters)
     {
         using var command = Command(connection, sql, parameters);
-        using var reader = command.ExecuteReader();
-        var rows = new List<T>();
-        while (reader.Read()) rows.Add(map(reader));
-        return rows;
+        return ReadAll(command, map);
     }
 
     /// <summary>Runs a query inside a transaction and maps each row.</summary>
     public static List<T> Query<T>(SqliteTransaction transaction, string sql, Func<SqliteDataReader, T> map,
         params (string Name, object? Value)[] parameters)
     {
-        using var command = Command(transaction.Connection!, sql, parameters);
-        command.Transaction = transaction;
-        using var reader = command.ExecuteReader();
-        var rows = new List<T>();
-        while (reader.Read()) rows.Add(map(reader));
-        return rows;
+        using var command = Command(transaction, sql, parameters);
+        return ReadAll(command, map);
     }
 
     public static List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
     {
         using var connection = Open();
         return Query(connection, sql, map, parameters);
+    }
+
+    /// <summary>Runs a query and maps the first row only; default when there is no row (the other rows are not read).</summary>
+    public static T? QueryFirst<T>(SqliteConnection connection, string sql, Func<SqliteDataReader, T> map,
+        params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(connection, sql, parameters);
+        return ReadFirst(command, map);
+    }
+
+    /// <summary>The same as <see cref="QueryFirst{T}(SqliteConnection, string, Func{SqliteDataReader, T}, (string Name, object? Value)[])"/> inside a transaction.</summary>
+    public static T? QueryFirst<T>(SqliteTransaction transaction, string sql, Func<SqliteDataReader, T> map,
+        params (string Name, object? Value)[] parameters)
+    {
+        using var command = Command(transaction, sql, parameters);
+        return ReadFirst(command, map);
+    }
+
+    public static T? QueryFirst<T>(string sql, Func<SqliteDataReader, T> map, params (string Name, object? Value)[] parameters)
+    {
+        using var connection = Open();
+        return QueryFirst(connection, sql, map, parameters);
+    }
+
+    private static List<T> ReadAll<T>(SqliteCommand command, Func<SqliteDataReader, T> map)
+    {
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read()) rows.Add(map(reader));
+        return rows;
+    }
+
+    private static T? ReadFirst<T>(SqliteCommand command, Func<SqliteDataReader, T> map)
+    {
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? map(reader) : default;
     }
 
     /// <summary>Converts a .NET value to what SQLite stores (null as NULL, dates as ISO text, bools as 1/0).</summary>

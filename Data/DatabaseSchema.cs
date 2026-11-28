@@ -243,9 +243,8 @@ public static class DatabaseSchema
     /// </summary>
     private static void EnableWriteAheadLog(SqliteConnection connection)
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA journal_mode = WAL";
-        var mode = Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+        // On the connection, never in a transaction: journal_mode cannot change inside one.
+        var mode = Db.Scalar<string>(connection, "PRAGMA journal_mode = WAL");
         if (!string.Equals(mode, "wal", StringComparison.OrdinalIgnoreCase))
             LogService.Warn($"Could not switch the database to write-ahead logging (mode is '{mode}').");
     }
@@ -260,11 +259,7 @@ public static class DatabaseSchema
         string first;
         try
         {
-            using var connection = Db.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA quick_check";
-            using var reader = command.ExecuteReader();
-            first = reader.Read() ? reader.GetString(0) : "no result";
+            first = Db.QueryFirst("PRAGMA quick_check", r => r.GetString(0)) ?? "no result";
         }
         catch (SqliteException e)
         {

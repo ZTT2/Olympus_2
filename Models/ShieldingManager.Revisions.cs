@@ -84,7 +84,7 @@ public static partial class ShieldingManager
                 "SELECT MAX(Revision) FROM ShieldingDesigns WHERE UnitID = $unit AND TRIM(LOWER(Name)) = TRIM(LOWER($name))",
                 r => r.Int(0), ("$unit", source.UnitID), ("$name", source.Name ?? string.Empty)).FirstOrDefault();
             revision.Revision = Math.Max(highest ?? 0, source.Revision ?? 0) + 1;
-            InsertDesign(connection, transaction, revision);
+            InsertDesign(transaction, revision);
             AuditTrail.Record(transaction, DesignEntity, revision.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "Revision", null, $"{DesignLabel(revision.Name, revision.Revision)} from {DesignLabel(source.Name, source.Revision)}, unit {UnitLabelOrBlank(transaction, revision.UnitID)}");
             transaction.Commit();

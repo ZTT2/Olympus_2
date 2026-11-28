@@ -199,6 +199,9 @@ A small static helper so data classes don't repeat connection, parameter and nul
 | `Command(connection, sql, params (string Name, object? Value)[])` | Builds a parameterised command; values go through `Value()`. |
 | `Execute(connection | transaction | sql-only, sql, params)` | Runs a statement; returns rows affected. The transaction overload sets `command.Transaction`. |
 | `ScalarLong(connection | transaction, sql, params)` | Runs a scalar query; NULL becomes 0. |
+| `Insert(connection | transaction, sql, params)` | Runs an INSERT and returns the new row's id (0 when nothing was inserted). Use it instead of a separate `SELECT last_insert_rowid()`. |
+| `Scalar<T>(connection | transaction, sql, params)` | A scalar that is not a number (`Scalar<string>`): the value when it is a `T`, else default. |
+| `QueryFirst<T>(connection? | transaction, sql, map, params)` | The first row mapped, or default; reads one row only. |
 | `Query<T>(connection?, sql, Func<SqliteDataReader,T> map, params)` | Runs a query and maps each row. |
 | `Value(object?)` | null → `DBNull`, `DateTime` → ISO-8601 "O" text, `bool` → 1/0. |
 | Reader extensions `Str`, `Int`, `Real`, `Bool`, `Date` | Null-safe column reads (dates parsed from ISO text). |

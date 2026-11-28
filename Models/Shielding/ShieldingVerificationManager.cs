@@ -376,7 +376,7 @@ public static partial class ShieldingVerificationManager
         if (stored is null)
         {
             v.CreatedDate = now;
-            Db.Execute(transaction, """
+            v.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingVerifications (DesignID, UnitID, Date, Surveyor, Method, Status, Result, ResultReason, Notes,
                                         SourceInstrumentID, SourceName, SourceNuclide, SourceActivity, SourceActivityUnit, SourceReferenceDate,
                                         MeterInstrumentID, MeterName, MeterSerialNumber, MeterCalibrationDue, MeterMaxReading,
@@ -390,7 +390,6 @@ public static partial class ShieldingVerificationManager
                                         $version, $sby, $scred, $sdate, $modified, $modified, $sdue,
                                         $sreftime, $stime, $plan)
                                     """, parameters);
-            v.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
         else
         {
@@ -421,7 +420,7 @@ public static partial class ShieldingVerificationManager
         foreach (var b in v.Barriers)
         {
             b.VerificationId = id;
-            Db.Execute(transaction, """
+            b.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingVerificationBarriers (VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness,
                                         RequiredLeadEquivalent, Result, ResultReason, Notes, ThicknessResult, InspectionStage, InspectionHeight,
                                         InspectionFullHeight, InspectionResult, VoidTestResult, VoidTestMethod, VoidTestCoverage, VoidBaseline,
@@ -434,7 +433,6 @@ public static partial class ShieldingVerificationManager
                 ("$thick", b.ThicknessResult), ("$stage", b.InspectionStage), ("$height", b.InspectionHeight), ("$full", b.InspectionFullHeight),
                 ("$insp", b.InspectionResult), ("$vres", b.VoidTestResult), ("$vmethod", b.VoidTestMethod), ("$vcover", b.VoidTestCoverage),
                 ("$vbase", b.VoidBaseline), ("$vfactor", b.VoidThresholdFactor), ("$vthresh", b.VoidThreshold));
-            b.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
 
         var order = 0;
@@ -442,7 +440,7 @@ public static partial class ShieldingVerificationManager
         {
             p.VerificationId = id;
             p.SortOrder = order++;
-            Db.Execute(transaction, """
+            p.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingVerificationPoints (VerificationID, BarrierKey, Label, X, Y, SourceDistance, DetectorDistance,
                                         OpenDistance, OpenReading, ShieldedReading, PointBackground, CountTimeSeconds, Notes, SortOrder, Transmission,
                                         InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, Result, ResultReason, PointKey)
@@ -455,7 +453,6 @@ public static partial class ShieldingVerificationManager
                 ("$b", p.Transmission), ("$inferred", p.InferredLeadEquivalent), ("$spec", p.SpecifiedLeadEquivalent),
                 ("$below", p.BelowDetection), ("$meets", p.MeetsRequired), ("$result", p.Result), ("$reason", p.ResultReason),
                 ("$pkey", p.PointKey));
-            p.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
 
         // Inspection items with an answer or a note; one row per barrier and item.
@@ -466,13 +463,12 @@ public static partial class ShieldingVerificationManager
             item.VerificationId = id;
             item.ItemName ??= InspectionItems.Find(item.ItemCode)?.Name;
             item.SortOrder = InspectionItems.All.Select(i => i.Code).ToList().IndexOf(item.ItemCode) is var index and >= 0 ? index : 99;
-            Db.Execute(transaction, """
+            item.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingInspectionItems (VerificationID, BarrierKey, ItemCode, ItemName, Result, Notes, SortOrder)
                                     VALUES ($v, $key, $code, $name, $result, $notes, $order)
                                     """,
                 ("$v", id), ("$key", item.BarrierKey), ("$code", item.ItemCode), ("$name", item.ItemName), ("$result", item.Result),
                 ("$notes", item.Notes), ("$order", item.SortOrder));
-            item.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
 
         order = 0;
@@ -480,7 +476,7 @@ public static partial class ShieldingVerificationManager
         {
             x.VerificationId = id;
             x.SortOrder = order++;
-            Db.Execute(transaction, """
+            x.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO ShieldingVoids (VerificationID, VoidKey, BarrierKey, Label, X, Y, HeightAboveFloor, Description, Reading,
                                         ApproximateSize, Notes, SortOrder)
                                     VALUES ($v, $vk, $key, $label, $x, $y, $h, $desc, $reading, $size, $notes, $order)
@@ -488,7 +484,6 @@ public static partial class ShieldingVerificationManager
                 ("$v", id), ("$vk", x.VoidKey), ("$key", x.BarrierKey), ("$label", x.Label), ("$x", x.X), ("$y", x.Y),
                 ("$h", x.HeightAboveFloor), ("$desc", x.Description), ("$reading", x.Reading), ("$size", x.ApproximateSize),
                 ("$notes", x.Notes), ("$order", x.SortOrder));
-            x.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
 
         order = 0;
@@ -572,13 +567,12 @@ public static partial class ShieldingVerificationManager
 
     private static void InsertPhoto(SqliteTransaction transaction, ShieldingVerificationPhoto photo)
     {
-        Db.Execute(transaction, """
+        photo.Id = (int)Db.Insert(transaction, """
                                 INSERT INTO ShieldingVerificationPhotos (VerificationID, OwnerKind, BarrierKey, OwnerKey, FilePath, Caption, SortOrder, AddedDate)
                                 VALUES ($v, $kind, $key, $owner, $path, $caption, $order, $added)
                                 """,
             ("$v", photo.VerificationId), ("$kind", photo.OwnerKind), ("$key", photo.BarrierKey), ("$owner", photo.OwnerKey),
             ("$path", photo.FilePath), ("$caption", photo.Caption), ("$order", photo.SortOrder), ("$added", photo.AddedDate));
-        photo.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
     /// <summary>
@@ -752,14 +746,7 @@ public static partial class ShieldingVerificationManager
 
     private static List<int> DeleteWhere(SqliteTransaction transaction, string where, (string Name, object? Value) parameter)
     {
-        var ids = new List<int>();
-        using (var command = Db.Command(transaction.Connection!, $"SELECT ID FROM ShieldingVerifications WHERE {where}", parameter))
-        {
-            command.Transaction = transaction;
-            using var reader = command.ExecuteReader();
-            while (reader.Read()) ids.Add(reader.GetInt32(0));
-        }
-
+        var ids = Db.Query(transaction, $"SELECT ID FROM ShieldingVerifications WHERE {where}", r => r.GetInt32(0), parameter);
         foreach (var id in ids) Delete(transaction, id);
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // a task linked to a deleted follow-up stays, without the link
         return ids;

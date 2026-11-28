@@ -48,12 +48,7 @@ public static class ReferenceDataManager
                                 """;
 
         using var connection = Olympus_2.Data.Db.Open();
-        foreach (var sql in new[] { modelsSql, resourcesSql, indexSql })
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.ExecuteNonQuery();
-        }
+        foreach (var sql in new[] { modelsSql, resourcesSql, indexSql }) Olympus_2.Data.Db.Execute(connection, sql);
     }
 
     // ------------------------------------------------------------- reference unit models
@@ -62,34 +57,26 @@ public static class ReferenceDataManager
     public static List<ReferenceModel> GetReferenceModels(string? modality = null)
     {
         using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
         // Uid exists once SyncStore.EnsureSchema has run (the end of start-up); link fields store it (D116).
         var uid = Olympus_2.Data.Db.HasColumn(connection, "ReferenceUnitModels", "Uid") ? "Uid" : "NULL";
-        command.CommandText = $"SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, {uid} FROM ReferenceUnitModels" +
-                              (modality is null ? "" : " WHERE Modality = $modality") +
-                              " ORDER BY Make COLLATE NOCASE, Model COLLATE NOCASE";
-        if (modality is not null) command.Parameters.AddWithValue("$modality", modality);
-
-        var list = new List<ReferenceModel>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            list.Add(new ReferenceModel
+        // Without a modality the SQL has no $modality, and SQLite ignores the unused binding.
+        return Olympus_2.Data.Db.Query(connection,
+            $"SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, {uid} FROM ReferenceUnitModels" +
+            (modality is null ? "" : " WHERE Modality = $modality") +
+            " ORDER BY Make COLLATE NOCASE, Model COLLATE NOCASE",
+            reader => new ReferenceModel
             {
                 Id = reader.GetInt32(0),
                 Modality = reader.GetString(1),
                 Make = reader.GetString(2),
                 Model = reader.GetString(3),
-                UnitType = Str(reader, 4),
-                Values = ReferenceModel.ValuesFromJson(Str(reader, 5)),
-                Notes = Str(reader, 6),
-                CreatedDate = Date(reader, 7),
-                ModifiedDate = Date(reader, 8),
-                Uid = Str(reader, 9)
-            });
-        }
-
-        return list;
+                UnitType = reader.Str(4),
+                Values = ReferenceModel.ValuesFromJson(reader.Str(5)),
+                Notes = reader.Str(6),
+                CreatedDate = reader.Date(7),
+                ModifiedDate = reader.Date(8),
+                Uid = reader.Str(9)
+            }, ("$modality", modality));
     }
 
     public static ReferenceModel? GetReferenceModel(int? id) =>
@@ -108,17 +95,11 @@ public static class ReferenceDataManager
         EnsureUniqueModel(connection, model);
         var now = DateTime.UtcNow;
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate)
-                              VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified);
-                              SELECT last_insert_rowid();
-                              """;
-        BindModel(command, model);
-        command.Parameters.AddWithValue("$created", now.ToString("O", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$modified", now.ToString("O", CultureInfo.InvariantCulture));
-        var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        var id = (int)Olympus_2.Data.Db.Insert(transaction, """
+                                                            INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate)
+                                                            VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified)
+                                                            """,
+            [.. ModelParameters(model), ("$created", now.ToString("O", CultureInfo.InvariantCulture)), ("$modified", now.ToString("O", CultureInfo.InvariantCulture))]);
         model.Id = id;
         model.CreatedDate = model.ModifiedDate = now;
         AuditTrail.Record(transaction, ModelEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
@@ -137,27 +118,17 @@ public static class ReferenceDataManager
         var before = GetReferenceModel(model.Id);
         var now = DateTime.UtcNow;
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              UPDATE ReferenceUnitModels SET Modality = $modality, Make = $make, Model = $model,
-                                  UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified
-                              WHERE ID = $id
-                              """;
-        BindModel(command, model);
-        command.Parameters.AddWithValue("$modified", now.ToString("O", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$id", model.Id);
-        command.ExecuteNonQuery();
+        Olympus_2.Data.Db.Execute(transaction, """
+                                               UPDATE ReferenceUnitModels SET Modality = $modality, Make = $make, Model = $model,
+                                                   UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified
+                                               WHERE ID = $id
+                                               """,
+            [.. ModelParameters(model), ("$modified", now.ToString("O", CultureInfo.InvariantCulture)), ("$id", model.Id)]);
         model.ModifiedDate = now;
 
         // Units are instances of the model: keep their make and model in step with a renamed model.
-        using var units = connection.CreateCommand();
-        units.Transaction = transaction;
-        units.CommandText = "UPDATE Units SET Make = $make, Model = $model WHERE ReferenceModelID = $id";
-        units.Parameters.AddWithValue("$make", model.Make!.Trim());
-        units.Parameters.AddWithValue("$model", model.Model!.Trim());
-        units.Parameters.AddWithValue("$id", model.Id);
-        units.ExecuteNonQuery();
+        Olympus_2.Data.Db.Execute(transaction, "UPDATE Units SET Make = $make, Model = $model WHERE ReferenceModelID = $id",
+            ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()), ("$id", model.Id));
 
         if (before is not null)
         {
@@ -185,10 +156,7 @@ public static class ReferenceDataManager
     {
         if (id is null) return 0;
         using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM Units WHERE ReferenceModelID = $id";
-        command.Parameters.AddWithValue("$id", id);
-        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        return (int)Olympus_2.Data.Db.ScalarLong(connection, "SELECT COUNT(*) FROM Units WHERE ReferenceModelID = $id", ("$id", id));
     }
 
     /// <summary>Deletes a model. Refused while units in the Equipment Manager are instances of it.</summary>
@@ -204,11 +172,7 @@ public static class ReferenceDataManager
         var existing = GetReferenceModel(id);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "DELETE FROM ReferenceUnitModels WHERE ID = $id";
-        command.Parameters.AddWithValue("$id", id);
-        command.ExecuteNonQuery();
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ReferenceUnitModels WHERE ID = $id", ("$id", id));
         if (existing is not null)
             AuditTrail.Record(transaction, ModelEntity, id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 "Model", $"{existing.DisplayName}, {existing.Modality}", null);
@@ -225,62 +189,44 @@ public static class ReferenceDataManager
 
     private static void EnsureUniqueModel(SqliteConnection connection, ReferenceModel model)
     {
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-                              SELECT COUNT(*) FROM ReferenceUnitModels
-                              WHERE Modality = $modality AND Make = $make COLLATE NOCASE AND Model = $model COLLATE NOCASE
-                                AND ($id IS NULL OR ID <> $id)
-                              """;
-        command.Parameters.AddWithValue("$modality", model.Modality);
-        command.Parameters.AddWithValue("$make", model.Make!.Trim());
-        command.Parameters.AddWithValue("$model", model.Model!.Trim());
-        command.Parameters.AddWithValue("$id", (object?)model.Id ?? DBNull.Value);
-        if (Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+        if (Olympus_2.Data.Db.ScalarLong(connection, """
+                                                     SELECT COUNT(*) FROM ReferenceUnitModels
+                                                     WHERE Modality = $modality AND Make = $make COLLATE NOCASE AND Model = $model COLLATE NOCASE
+                                                       AND ($id IS NULL OR ID <> $id)
+                                                     """,
+                ("$modality", model.Modality), ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()), ("$id", model.Id)) > 0)
             throw new InvalidOperationException($"{model.Make} {model.Model} is already in the {model.Modality} reference models.");
     }
 
-    private static void BindModel(SqliteCommand command, ReferenceModel model)
-    {
-        command.Parameters.AddWithValue("$modality", model.Modality);
-        command.Parameters.AddWithValue("$make", model.Make!.Trim());
-        command.Parameters.AddWithValue("$model", model.Model!.Trim());
-        command.Parameters.AddWithValue("$type", Db(model.UnitType));
-        command.Parameters.AddWithValue("$data", model.ToJson());
-        command.Parameters.AddWithValue("$notes", Db(model.Notes));
-    }
+    /// <summary>The columns the insert and the update share; optional text through the private <c>Db(string?)</c> (blank is NULL, the rest trimmed).</summary>
+    private static (string Name, object? Value)[] ModelParameters(ReferenceModel model) =>
+    [
+        ("$modality", model.Modality), ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()),
+        ("$type", Db(model.UnitType)), ("$data", model.ToJson()), ("$notes", Db(model.Notes))
+    ];
 
     // ------------------------------------------------------------- resources
 
     /// <summary>All resources, or those of one modality group, ordered by sub-type and title.</summary>
     public static List<ResourceItem> GetResources(string? modality = null)
     {
-        using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT ID, Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate FROM Resources" +
-                              (modality is null ? "" : " WHERE Modality = $modality") +
-                              " ORDER BY SubType COLLATE NOCASE, Title COLLATE NOCASE";
-        if (modality is not null) command.Parameters.AddWithValue("$modality", modality);
-
-        var list = new List<ResourceItem>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            list.Add(new ResourceItem
+        return Olympus_2.Data.Db.Query(
+            "SELECT ID, Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate FROM Resources" +
+            (modality is null ? "" : " WHERE Modality = $modality") +
+            " ORDER BY SubType COLLATE NOCASE, Title COLLATE NOCASE",
+            reader => new ResourceItem
             {
                 Id = reader.GetInt32(0),
                 Modality = reader.GetString(1),
                 SubType = reader.GetString(2),
                 Title = reader.GetString(3),
-                FilePath = Str(reader, 4),
-                Url = Str(reader, 5),
-                Publisher = Str(reader, 6),
-                Year = Str(reader, 7),
-                Description = Str(reader, 8),
-                AddedDate = Date(reader, 9)
-            });
-        }
-
-        return list;
+                FilePath = reader.Str(4),
+                Url = reader.Str(5),
+                Publisher = reader.Str(6),
+                Year = reader.Str(7),
+                Description = reader.Str(8),
+                AddedDate = reader.Date(9)
+            }, ("$modality", modality));
     }
 
     public static int AddResource(ResourceItem item)
@@ -290,16 +236,11 @@ public static class ReferenceDataManager
         var now = DateTime.UtcNow;
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate)
-                              VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added);
-                              SELECT last_insert_rowid();
-                              """;
-        BindResource(command, item);
-        command.Parameters.AddWithValue("$added", now.ToString("O", CultureInfo.InvariantCulture));
-        var id = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        var id = (int)Olympus_2.Data.Db.Insert(transaction, """
+                                                            INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate)
+                                                            VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added)
+                                                            """,
+            [.. ResourceParameters(item), ("$added", now.ToString("O", CultureInfo.InvariantCulture))]);
         item.Id = id;
         item.AddedDate = now;
         AuditTrail.Record(transaction, ResourceEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
@@ -316,16 +257,11 @@ public static class ReferenceDataManager
         var before = GetResources().FirstOrDefault(r => r.Id == item.Id);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-                              UPDATE Resources SET Modality = $modality, SubType = $subtype, Title = $title, FilePath = $path,
-                                  Url = $url, Publisher = $publisher, Year = $year, Description = $description
-                              WHERE ID = $id
-                              """;
-        BindResource(command, item);
-        command.Parameters.AddWithValue("$id", item.Id);
-        command.ExecuteNonQuery();
+        Olympus_2.Data.Db.Execute(transaction, """
+                                               UPDATE Resources SET Modality = $modality, SubType = $subtype, Title = $title, FilePath = $path,
+                                                   Url = $url, Publisher = $publisher, Year = $year, Description = $description
+                                               WHERE ID = $id
+                                               """, [.. ResourceParameters(item), ("$id", item.Id)]);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -351,12 +287,8 @@ public static class ReferenceDataManager
         if (item.Id is null) return;
         using (var connection = Olympus_2.Data.Db.Open())
         using (var transaction = connection.BeginTransaction())
-        using (var command = connection.CreateCommand())
         {
-            command.Transaction = transaction;
-            command.CommandText = "DELETE FROM Resources WHERE ID = $id";
-            command.Parameters.AddWithValue("$id", item.Id);
-            command.ExecuteNonQuery();
+            Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Resources WHERE ID = $id", ("$id", item.Id));
             AuditTrail.Record(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 "Title", item.Title, null);
             transaction.Commit();
@@ -413,28 +345,16 @@ public static class ReferenceDataManager
             throw new ArgumentException("A resource needs a file or a web address.");
     }
 
-    private static void BindResource(SqliteCommand command, ResourceItem item)
-    {
-        command.Parameters.AddWithValue("$modality", item.Modality);
-        command.Parameters.AddWithValue("$subtype", item.SubType.Trim());
-        command.Parameters.AddWithValue("$title", item.Title!.Trim());
-        command.Parameters.AddWithValue("$path", Db(item.FilePath));
-        command.Parameters.AddWithValue("$url", Db(item.Url));
-        command.Parameters.AddWithValue("$publisher", Db(item.Publisher));
-        command.Parameters.AddWithValue("$year", Db(item.Year));
-        command.Parameters.AddWithValue("$description", Db(item.Description));
-    }
+    /// <summary>The columns the insert and the update share; optional text through the private <c>Db(string?)</c>.</summary>
+    private static (string Name, object? Value)[] ResourceParameters(ResourceItem item) =>
+    [
+        ("$modality", item.Modality), ("$subtype", item.SubType.Trim()), ("$title", item.Title!.Trim()), ("$path", Db(item.FilePath)),
+        ("$url", Db(item.Url)), ("$publisher", Db(item.Publisher)), ("$year", Db(item.Year)), ("$description", Db(item.Description))
+    ];
 
     // ------------------------------------------------------------- helpers
 
     private static object Db(string? value) => string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
 
-    private static string? Str(SqliteDataReader reader, int i) => reader.IsDBNull(i) ? null : reader.GetString(i);
-
-    private static DateTime? Date(SqliteDataReader reader, int i) =>
-        !reader.IsDBNull(i) && DateTime.TryParse(reader.GetString(i), CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind, out var d)
-            ? d
-            : null;
 
 }

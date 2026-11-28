@@ -54,14 +54,15 @@ public static class EquipmentManager
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        var added = Db.Execute(transaction, """
+        var id = Db.Insert(transaction, """
                                            INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner)
                                            SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner
                                            WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name)
-                                           """, SiteParameters(site)) > 0;
+                                           """, SiteParameters(site));
+        var added = id > 0;   // 0: a row of that name was already there, nothing inserted
         if (added)
         {
-            site.SiteID = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            site.SiteID = (int)id;
             AuditTrail.Record(transaction, SiteEntity, Text(site.SiteID), AuditTrail.Created, null, null,
                 $"{site.Name}{(string.IsNullOrWhiteSpace(site.City) ? "" : ", " + site.City)}");
         }
@@ -182,14 +183,15 @@ public static class EquipmentManager
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        var added = Db.Execute(transaction, """
+        var id = Db.Insert(transaction, """
                                            INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate)
                                            SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
-                                           """, UnitParameters(unit)) > 0;
+                                           """, UnitParameters(unit));
+        var added = id > 0;   // 0: a unit with that serial number was already there, nothing inserted
         if (added)
         {
-            unit.id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
+            unit.id = (int)id;
             AuditTrail.Record(transaction, UnitEntity, Text(unit.id), AuditTrail.Created, null, null,
                 $"{UnitName(unit)}, {AuditTrail.UnitLabel(transaction, unit.id.Value)}, site {SiteName(transaction, unit.SiteID)}");
         }

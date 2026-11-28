@@ -105,13 +105,12 @@ public static class TestIssues
                 ("$s", sessionId), ("$t", result.TestId));
             if (existing > 0) continue;
 
-            Db.Execute(transaction, """
+            var issueId = Db.Insert(transaction, """
                                     INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate, Uid)
                                     VALUES ($s, $t, $n, $sev, $opened, $uid)
                                     """,
                 ("$s", sessionId), ("$t", result.TestId), ("$n", result.TestName), ("$sev", Major), ("$opened", now),
                 ("$uid", SyncStore.TestIssueUid(transaction, sessionId, result.TestId)));
-            var issueId = Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "TestName", null, result.TestName, now);
             opened++;
@@ -156,13 +155,12 @@ public static class TestIssues
             var existing = Db.ScalarLong(transaction,
                 "SELECT COUNT(*) FROM TestIssues WHERE SessionID = 0 AND TestID = $t", ("$t", testId));
             if (existing > 0) return false;
-            Db.Execute(transaction, """
+            var issueId = Db.Insert(transaction, """
                                     INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate, VerificationID, Uid)
                                     VALUES (0, $t, $n, $sev, $opened, $v, $uid)
                                     """,
                 ("$t", testId), ("$n", name), ("$sev", Major), ("$opened", now), ("$v", verificationId),
                 ("$uid", SyncStore.TestIssueUid(transaction, 0, testId)));
-            var issueId = Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "TestName", null, name, now);
             return true;
