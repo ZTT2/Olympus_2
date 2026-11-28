@@ -19,6 +19,18 @@ public static class SuiteIds
         return FreeTestId(baseId, definition.Tests.SelectMany(t => (t.PreviousIds ?? new List<string>()).Prepend(t.Id)));
     }
 
+    /// <summary>
+    /// A new numeric test as every "Add test" path builds it (WP-34d, A22-25): id "test" + n for the lowest n that <paramref name="isTaken"/> does not
+    /// refuse, name "New test n", the given section ("General" when null). Where it is inserted is up to the caller.
+    /// </summary>
+    public static SuiteTest NewNumberedTest(Func<string, bool> isTaken, string? section)
+    {
+        ArgumentNullException.ThrowIfNull(isTaken);
+        var n = 1;
+        while (isTaken("test" + n)) n++;
+        return new SuiteTest { Id = "test" + n, Name = "New test " + n, Section = section ?? "General" };
+    }
+
     /// <summary>The same rule against a plain list of taken ids (current and previous ids of the other tests).</summary>
     public static string FreeTestId(string? baseId, IEnumerable<string?> taken)
     {

@@ -469,9 +469,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     {
         if (SelectedLayer == null) return;
         var after = SelectedTest?.Test;
-        var n = 1;
-        while (IdTaken("test" + n)) n++;
-        var test = new SuiteTest { Id = "test" + n, Name = "New test " + n, Section = after?.Section ?? "General" };
+        var test = SuiteIds.NewNumberedTest(IdTaken, after?.Section);
         WriteOp(test.Id, OverrideOpBuilder.Derive(null, test, after?.Id));
         Refresh(test.Id);
     }
