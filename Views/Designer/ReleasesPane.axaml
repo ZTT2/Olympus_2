@@ -102,7 +102,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSelection}">
+                            <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoReleases}">
                                 <LucideIcon Kind="Package" />
                                 <TextBlock Text="No releases yet. New Draft starts one; Import… opens a release file." />
                             </StackPanel>

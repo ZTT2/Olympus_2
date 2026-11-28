@@ -2347,7 +2347,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [InputPagePanel.axaml](#inputpagepanelaxaml) | 57 |
 | [InputPagePanel.axaml.cs](#inputpagepanelaxamlcs) | 6 |
 | [InputPagesScreen.axaml](#inputpagesscreenaxaml) | 230 |
-| [InputPagesScreen.axaml.cs](#inputpagesscreenaxamlcs) | 35 |
+| [InputPagesScreen.axaml.cs](#inputpagesscreenaxamlcs) | 41 |
 | [LeaveScreenView.axaml](#leavescreenviewaxaml) | 36 |
 | [LeaveScreenView.axaml.cs](#leavescreenviewaxamlcs) | 13 |
 | [LibraryPane.axaml](#librarypaneaxaml) | 98 |
@@ -2357,16 +2357,16 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [NewTestPatternView.axaml](#newtestpatternviewaxaml) | 108 |
 | [NewTestPatternView.axaml.cs](#newtestpatternviewaxamlcs) | 13 |
 | [OutlinePane.axaml](#outlinepaneaxaml) | 84 |
-| [OutlinePane.axaml.cs](#outlinepaneaxamlcs) | 504 |
+| [OutlinePane.axaml.cs](#outlinepaneaxamlcs) | 498 |
 | [PageEditorView.axaml](#pageeditorviewaxaml) | 425 |
-| [PageEditorView.axaml.cs](#pageeditorviewaxamlcs) | 219 |
+| [PageEditorView.axaml.cs](#pageeditorviewaxamlcs) | 220 |
 | [PreviewScreen.axaml](#previewscreenaxaml) | 72 |
 | [PreviewScreen.axaml.cs](#previewscreenaxamlcs) | 13 |
 | [ProblemsScreen.axaml](#problemsscreenaxaml) | 134 |
 | [ProblemsScreen.axaml.cs](#problemsscreenaxamlcs) | 9 |
 | [PublishSuiteView.axaml](#publishsuiteviewaxaml) | 200 |
 | [PublishSuiteView.axaml.cs](#publishsuiteviewaxamlcs) | 13 |
-| [ReleasesPane.axaml](#releasespaneaxaml) | 215 |
+| [ReleasesPane.axaml](#releasespaneaxaml) | 216 |
 | [ReleasesPane.axaml.cs](#releasespaneaxamlcs) | 13 |
 | [ScopePane.axaml](#scopepaneaxaml) | 210 |
 | [ScopePane.axaml.cs](#scopepaneaxamlcs) | 31 |
@@ -2382,7 +2382,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [SuitePreviewPane.axaml.cs](#suitepreviewpaneaxamlcs) | 13 |
 | [SuiteSeedBanner.axaml](#suiteseedbanneraxaml) | 18 |
 | [SuiteSeedBanner.axaml.cs](#suiteseedbanneraxamlcs) | 12 |
-| [TestCalculationPanel.axaml](#testcalculationpanelaxaml) | 139 |
+| [TestCalculationPanel.axaml](#testcalculationpanelaxaml) | 156 |
 | [TestCalculationPanel.axaml.cs](#testcalculationpanelaxamlcs) | 13 |
 | [TestComparisonPane.axaml](#testcomparisonpaneaxaml) | 51 |
 | [TestComparisonPane.axaml.cs](#testcomparisonpaneaxamlcs) | 13 |
@@ -2397,7 +2397,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [VersionListPane.axaml](#versionlistpaneaxaml) | 135 |
 | [VersionListPane.axaml.cs](#versionlistpaneaxamlcs) | 16 |
 | [WalkthroughEditorPane.axaml](#walkthrougheditorpaneaxaml) | 16 |
-| [WalkthroughEditorPane.axaml.cs](#walkthrougheditorpaneaxamlcs) | 26 |
+| [WalkthroughEditorPane.axaml.cs](#walkthrougheditorpaneaxamlcs) | 16 |
 | [WalkthroughOverviewPanel.axaml](#walkthroughoverviewpanelaxaml) | 202 |
 | [WalkthroughOverviewPanel.axaml.cs](#walkthroughoverviewpanelaxamlcs) | 13 |
 | [WalkthroughPreviewPanel.axaml](#walkthroughpreviewpanelaxaml) | 52 |
@@ -2529,7 +2529,7 @@ The Input Pages screen, bound to `InputPagesCardViewModel`. Three rows. The head
 
 ### InputPagesScreen.axaml.cs
 
-`Views/Designer/InputPagesScreen.axaml.cs` · 35 lines
+`Views/Designer/InputPagesScreen.axaml.cs` · 41 lines
 
 Code-behind that keeps the list selection and the view model's `SelectedPage` in step.
 
@@ -2538,7 +2538,7 @@ Code-behind that keeps the list selection and the view model's `SelectedPage` in
 | `InputPagesScreen` (class) | - | - | the screen's `UserControl`; field `_card` holds the card view model whose `PropertyChanged` it watches |
 | `InputPagesScreen()` | - | - | initialises the component and, on every DataContext change, unsubscribes `OnCardChanged` from the previous `InputPagesCardViewModel` and subscribes to the new one |
 | `OnPageSelected` | `sender` (object), `e` (`SelectionChangedEventArgs`) | void | list selection handler: sets `card.SelectedPage` to the `Item` of the first added `PageCardRow`, or to null when nothing was added (including when the list is cleared) |
-| `OnCardChanged` | `sender` (object), `e` (`PropertyChangedEventArgs`) | void | on `SelectedPage` changes with a non-null value, finds the row whose `Item` is that page and selects it in `PageList` unless already selected; null selections are ignored |
+| `OnCardChanged` | `sender` (object), `e` (`PropertyChangedEventArgs`) | void | on `SelectedPage` changes with a non-null value, finds the row whose `Item` is that page and selects it in `PageList` unless already selected; a null selection clears the list selection |
 
 ### LeaveScreenView.axaml
 
@@ -2665,7 +2665,7 @@ The grouped, draggable list of a suite's tests, bound to `OutlineViewModel`. A t
 
 ### OutlinePane.axaml.cs
 
-`Views/Designer/OutlinePane.axaml.cs` · 504 lines
+`Views/Designer/OutlinePane.axaml.cs` · 498 lines
 
 The outline pane's behaviour: flattening sections into rows, selection sync, keyboard shortcuts, in-place group rename and drag-to-reorder of tests and groups. It also declares the row type and three drop-target records. Fields: `_vm`, `_rows`, `_watched` (sections whose `PropertyChanged` it listens to), `_syncing` (guards selection echo), `_restoreFocus`/`_focusPosted`, `_press`/`_pressAt`/`_pressTest`/`_pressGroup` (a pending drag), `_keyHeader` (last pressed group header, for Enter/F2). Drag formats are in-process `olympus.outline-test` (test id) and `olympus.outline-group` (group name).
 
@@ -2728,7 +2728,7 @@ The input-page editor, bound to `PageEditorViewModel`; shared by the Input Pages
 
 ### PageEditorView.axaml.cs
 
-`Views/Designer/PageEditorView.axaml.cs` · 219 lines
+`Views/Designer/PageEditorView.axaml.cs` · 220 lines
 
 Code-behind of the page editor. Buttons and text boxes whose edit needs an index or can be refused call view-model methods from here; text boxes bound one-way commit on lost focus and restore their text when the view model refuses the edit. Menu content is built when each flyout opens.
 
@@ -2737,7 +2737,7 @@ Code-behind of the page editor. Buttons and text boxes whose edit needs an index
 | `PageEditorView` (class) | - | - | the editor's `UserControl` |
 | `PageEditorView()` | - | - | constructor (expression body) |
 | `Editor` (property) | - | PageEditorViewModel? | the DataContext as the page editor view model |
-| `OnPageNameLostFocus` | `sender` (TextBox), `e` | void | ignores empty or unchanged text; otherwise `Rename(null, null, text)` and restores the displayed name when it returns a refusal |
+| `OnPageNameLostFocus` | `sender` (TextBox), `e` | void | empty, blank or unchanged text puts the stored name back in the box; otherwise `Rename(null, null, text)` and restores the displayed name when it returns a refusal |
 | `OnAddTable` / `OnAddOpenTable` | sender, `e` | void | `AddTable()` / `AddTable(true)` |
 | `OnAddCell` | sender (Control with `Tag` string), `e` | void | `AddCell(kind)` with the tag (`reading` or `calculated`) |
 | `OnCellLabelLostFocus` | sender (TextBox with cell DataContext), `e` | void | blank or unchanged text is reset to the cell's label; otherwise `Rename(null, cell.Id, text)`, restoring the label on refusal |
@@ -2844,7 +2844,7 @@ Code-behind; only initialises the component.
 
 ### ReleasesPane.axaml
 
-`Views/Designer/ReleasesPane.axaml` · 215 lines
+`Views/Designer/ReleasesPane.axaml` · 216 lines
 
 The Releases tab (namespace `Olympus_2.Views.Designer`), bound to `ReleasesViewModel`. Header with title and lead. A ribbon with groups Release (New Draft primary, Import...), Draft (Save Draft, Delete Draft; enabled by `IsDraftSelected`), Publish (Publish Release, Practice Default via `CanSetDefault`, Retire Release via `IsPublishedSelected`) and Share (Export..., enabled when a release is selected). Body: a fixed-width releases list (`Releases` of `ReleaseListRow` with state badges Draft/Published/Retired/Practice default, `SelectedRelease`, and an empty state shown while `!HasSelection`) and, when `HasSelection`, a details column: name and notes boxes (editable only for drafts), "Suites in this release" (a table of `Items` rows `ReleaseItemRow`: modality, suite version combo, report template combo enabled by `IsTemplateEditable`), a release bundle panel (`BundlePanel`, `HasBundle`: lines, per-modality `BundleItemStatus` rows, Check Again, Create Release From Bundle), a confirmation callout (`HasConfirmation`, `ConfirmLabel`) and `StatusMessage`.
 
@@ -3057,14 +3057,14 @@ Code-behind; only initialises the component.
 
 ### TestCalculationPanel.axaml
 
-`Views/Designer/TestCalculationPanel.axaml` · 139 lines
+`Views/Designer/TestCalculationPanel.axaml` · 156 lines
 
 The Calculation And Limits sub-tab of the Definition tab, bound to `TestEditorViewModel`; a scroller of three cards. When `!IsNumeric`: an empty card ("This test has no calculation"; a checklist test). When `IsNumeric`: "Calculation" (`CalculationGroup`): a Formula Reference flyout button (`FormulaReferenceText` in a selectable block), the `FormulaTextEditor` (`Formula`, `FormulaContext`) with an "Edit in a Larger Window" button (`ExpandFormulaCommand`, parameter "Formula"), the base formula hint (`BaseFormula`, `IsFormulaChanged`), a typeset preview (`FormulaPreview`, `MathBlock` on `Formula`, `FormulaSymbols`), Result unit (`ResultUnit`) and Decimals (`Decimals`, 0 to 6) each with a "Base:" hint. When `HasLimits`: "Limits" (`LimitsGroup`): a quick-set callout (`QuickFillPercentBox`, `QuickFillInputBox` over `Inputs`, Apply = `QuickFillCommand`) and three formula editors `LimitMinEditor`, `LimitMaxEditor`, `LimitPassEditor` (`LimitMin`, `LimitMax`, `LimitPass`, contexts `LimitContext`, `LimitPassContext`) each with an expand button (parameters "LimitMin", "LimitMax", "LimitPass") and base hints (`IsLimitsChanged`).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | no-calculation card | `IsNumeric` | explains checklist tests |
-| Formula Reference flyout | `FormulaReferenceText` | the formula guide text |
+| Formula Reference flyout | `GuideSections` | the formula guide as titled sections, drawn like the formula dialog |
 | `FormulaTextEditor`, `FormulaPreview` | `Formula`, `FormulaContext`, `FormulaSymbols` | result formula and typeset preview |
 | Result unit, Decimals | `ResultUnit`, `Decimals` | display of the result |
 | quick fill | `QuickFillPercent`, `QuickFillInput`, `QuickFillCommand` | set limits as a percent of a target |
@@ -3237,16 +3237,14 @@ The Walkthrough tab of the Edit Test screen, bound to `WalkthroughEditorViewMode
 
 ### WalkthroughEditorPane.axaml.cs
 
-`Views/Designer/WalkthroughEditorPane.axaml.cs` · 26 lines
+`Views/Designer/WalkthroughEditorPane.axaml.cs` · 16 lines
 
-Code-behind with two static/instance helpers that forward to the Steps panel and the view model.
+Code-behind with only the constructor; the Steps panel owns the picture helpers.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `WalkthroughEditorPane` (class) | - | - | the pane's `UserControl` |
 | `WalkthroughEditorPane()` | - | - | constructor; calls `InitializeComponent()` |
-| `IsImageFileName` (static) | `name` (string?) | bool | forwards to `WalkthroughStepsPanel.IsImageFileName` |
-| `AddStepWithPictureAsync` | `index` (int) - insert position; `sourceBytes` (byte[]) - picture file bytes | Task of WalkthroughStepViewModel? | calls the DataContext `WalkthroughEditorViewModel.AddStepWithPictureAsync`; null when the DataContext is not an editor or the picture is refused |
 
 ### WalkthroughOverviewPanel.axaml
 
@@ -3327,7 +3325,7 @@ The behaviour of the Steps panel: drag to reorder cards, Alt+Up/Down, picture ad
 | `Attach` | `editor` (WalkthroughEditorViewModel?) | void | swaps the `ImageRejected` subscription from the old editor to the new one |
 | `OnImageRejected` (static) | `message` (string) | void | shows a "Picture not added" warning notice (`UserNotices.Warn`) |
 | `IsImageFileName` (public static) | `name` (string?) | bool | true when the name has one of the accepted picture extensions (case-insensitive) |
-| `AddStepWithPictureAsync` | `index` (int); `sourceBytes` (byte[]) | Task of WalkthroughStepViewModel? | forwards to the editor's `AddStepWithPictureAsync`; null with no editor or when the picture is refused |
+| `AddStepWithPictureAsync` | `index` (int); `sourceBytes` (byte[]) | Task of WalkthroughStepViewModel? | forwards to the editor's `AddStepWithPictureAsync`; null with no editor |
 | `OnPickPictureClick` (async void) | sender (button with step DataContext), `e` | void | shows the picture picker and, if bytes were read, calls `step.SetImageFromBytesAsync` |
 | `PickImageBytesAsync` | - | Task of byte[]? | opens the image file picker (single file) and reads the chosen file; null when cancelled or no top level |
 | `ReadBytesAsync` (static) | `item` (IStorageItem) | Task of byte[]? | reads a storage file; a file larger than `ContentImageStore.MaxSourceBytes` returns an empty array (so the store refuses it) without reading it; null for a non-file or on IO, permission, invalid-operation or not-supported errors (logged) |

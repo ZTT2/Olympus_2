@@ -84,9 +84,10 @@ public readonly record struct OutlineDropTarget(string Section, int Index, doubl
 public readonly record struct OutlineGroupDropTarget(int Index, double LineY);
 
 /// <summary>
-/// The outline pane of the test designer: the suite tests of a suite definition grouped by section, with a filter box, Add Test,
-/// Duplicate and Remove. A suite test is reordered by dragging it (a line shows where it lands) or with Alt+Up and Alt+Down; a
-/// whole group is moved by dragging its header. Dragging is off while a filter is typed, because positions in a filtered list are
+/// The outline pane of the test designer: the suite tests of a suite definition grouped by section, as one list (the ribbon of the
+/// Tests and Outline screen holds Add Test, Duplicate and Remove; the Find Tests tab holds the text filter). A suite test is
+/// reordered by dragging it (a line shows where it lands) or with Alt+Up and Alt+Down; a whole group is moved by dragging its
+/// header. Dragging is off while the view model's <c>Filter</c> is set (only tests set it), because positions in a filtered list are
 /// not positions in the suite. Enter or F2 on a group header starts its rename.
 /// </summary>
 public partial class OutlinePane : UserControl

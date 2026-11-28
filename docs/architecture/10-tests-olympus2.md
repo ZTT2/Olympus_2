@@ -376,7 +376,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [ReleasesTabTests.cs](#releasestabtestscs) | 121 |
 | [ReleaseTemplateColumnTests.cs](#releasetemplatecolumntestscs) | 244 |
 | [ScopeChoicesTests.cs](#scopechoicestestscs) | 77 |
-| [ScopeComparisonTests.cs](#scopecomparisontestscs) | 365 |
+| [ScopeComparisonTests.cs](#scopecomparisontestscs) | 360 |
 | [ScopePageTests.cs](#scopepagetestscs) | 80 |
 | [ScopeTests.cs](#scopetestscs) | 112 |
 | [StepImageProblemsTests.cs](#stepimageproblemstestscs) | 74 |
@@ -388,6 +388,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 | [SuiteListTests.cs](#suitelisttestscs) | 186 |
 | [SuiteNavigationTests.cs](#suitenavigationtestscs) | 361 |
 | [SuiteNotesBoxTests.cs](#suitenotesboxtestscs) | 115 |
+| [SweepA27Tests.cs](#sweepa27testscs) | 117 |
 | [SuiteScreensRedesignTests.cs](#suitescreensredesigntestscs) | 300 |
 | [SuiteSeedBannerTests.cs](#suiteseedbannertestscs) | 69 |
 | [TestEditorCalculationTests.cs](#testeditorcalculationtestscs) | 261 |
@@ -1028,7 +1029,7 @@ Report-template picker per release item (`ReleasesViewModel`/`ReleaseItemRow`), 
 
 ### ScopeComparisonTests.cs
 
-`Tests/Olympus_2.Tests/Designer/ScopeComparisonTests.cs` · 365 lines
+`Tests/Olympus_2.Tests/Designer/ScopeComparisonTests.cs` · 360 lines
 
 Scope-layer comparison against the base suite and layer ops (`ScopeViewModel`, `TestComparisonViewModel`, `OutlineViewModel` origin, `SuiteOverrides` resolve) plus three headless pane tests. In-memory definitions (`Definition()`), JSON-serialised `S(test)` for equality, no DB.
 
@@ -1232,6 +1233,18 @@ A22-26: the equipment box keeps typed spaces and new lines (headless window, dra
 | `Typing_a_trailing_space_and_Enter_keeps_them_in_the_equipment_box` | type "Pump ", Enter, "Gauge" | box text keeps the space and line break; definition equipment is ["Pump", "Gauge"] |
 | `Undo_puts_the_normalised_text_back_in_the_box` | type, `UndoCommand` | box and `EquipmentText` equal the text before the edit |
 | `Discard_puts_the_saved_text_back_in_the_box` | baseline, type, `DiscardToBaseline` | box and `EquipmentText` equal the text before the edit |
+
+### SweepA27Tests.cs
+
+`Tests/Olympus_2.Tests/Designer/SweepA27Tests.cs` · 117 lines
+
+WP-50 sweep of review slice A27 (designer views): code-behind faults reproduced in headless windows. `SweepA27ReleasesTests` seeds a `TestDatabase` per test.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_selection_cleared_in_the_view_model_clears_the_highlighted_row_too` | Input Pages screen, a page selected, then `SelectPage` with an id outside the scope | `SelectedPage` and `PageList.SelectedItem` both null (A27-03) |
+| `A_page_name_box_emptied_or_left_unchanged_shows_the_stored_name_again` (Theory) | page name box set to "", "   " or the stored name, then LostFocus | box shows "Page", page name unchanged (A27-04) |
+| `Clearing_the_selection_of_a_populated_release_list_does_not_show_the_no_releases_message` | Releases pane with one draft, selection cleared | "No releases yet" text not visible (A27-16) |
 
 ### SuiteScreensRedesignTests.cs
 
@@ -11277,8 +11290,8 @@ Covers `WalkthroughEditorPane`, `EditTestScreen` (Walkthrough tab, preview tab) 
 | `Alt_Down_and_Alt_Up_move_the_step_of_the_focused_card` | Alt+Down in first card, Alt+Up on moved card, Alt+Down on last | Handled; order swaps and swaps back; numbers renumbered; LastEditedField; preview and card follow; moving the last step down does nothing |
 | `Alt_arrows_outside_the_step_list_do_not_move_a_step` | Alt+Down on AddStepButton | Step order unchanged |
 | `A_refused_picture_shows_a_notice_and_changes_nothing_and_nobody_listening_does_not_throw` | `SetImageFromBytesAsync` with junk bytes, first with no `UserNotices` listener then with one | No exception unheard; one notice "Picture not added" with `ImageRejectedMessage`; step has no image |
-| `A_picture_file_dropped_between_cards_adds_a_step_and_a_refused_one_adds_none` | `AddStepWithPictureAsync(1, png)` then `(0, junk)` | Step inserted at index 1 with image, numbers 1 to 3, no notices; refused returns null, steps still 3, one notice |
-| `Only_picture_files_are_taken_for_a_drop_or_a_paste` (Theory) | "shot.png", "shot.JPG", "shot.jpeg", "shot.bmp", "shot.webp" (true); "notes.txt", "manual.pdf", "noextension", "", null (false) | `IsImageFileName` result |
+| `A_picture_file_dropped_between_cards_adds_a_step_and_a_refused_one_adds_none` | `WalkthroughEditorViewModel.AddStepWithPictureAsync(1, png)` then `(0, junk)` | Step inserted at index 1 with image, numbers 1 to 3, no notices; refused returns null, steps still 3, one notice |
+| `Only_picture_files_are_taken_for_a_drop_or_a_paste` (Theory) | "shot.png", "shot.JPG", "shot.jpeg", "shot.bmp", "shot.webp" (true); "notes.txt", "manual.pdf", "noextension", "", null (false) | `WalkthroughStepsPanel.IsImageFileName` result |
 | `The_preview_is_rebuilt_after_an_edit_and_when_the_unit_changes` | Edit step 2 text; choose Siemens, then GE as preview unit | New preview instance each time; unit notes shown only for the matching make, other notes otherwise; no-unit shows other-manufacturer notes |
 | `Preview_units_come_from_the_units_of_the_modality_and_the_override_layers` | Definition with override layers Philips Brilliance and Siemens Definition plus units | preview units list (No unit, GE Revolution, Philips Brilliance, Siemens Definition, Siemens Somatom) |
 | `A_form_with_no_unit_source_and_no_database_still_opens` | `TestEditorViewModel` without context | Walkthrough with 2 steps and a preview; PreviewUnits only NoUnit |

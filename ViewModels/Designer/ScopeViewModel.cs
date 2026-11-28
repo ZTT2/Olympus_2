@@ -259,14 +259,6 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope, IDisp
         _ => "Base"
     };
 
-    /// <summary>The style class that tints an outline row by <see cref="ResolvedOrigin"/>: "origin-base", "origin-make" or "origin-model".</summary>
-    public static string OriginClass(string? origin) => origin switch
-    {
-        ResolvedOrigin.Make => "origin-make",
-        ResolvedOrigin.Model => "origin-model",
-        _ => "origin-base"
-    };
-
     /// <summary>The origin of every test of the selected scope's resolved suite by test id, for tinting the outline (<see cref="OutlineViewModel.SetOrigins"/>).</summary>
     public System.Collections.Generic.IReadOnlyDictionary<string, string> OriginsById()
     {

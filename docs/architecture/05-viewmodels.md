@@ -3559,8 +3559,8 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [PageOrigin.cs](#pageorigincs) | 2 |
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 334 |
-| [ReleasesViewModel.cs](#releasesviewmodelcs) | 551 |
-| [ScopeViewModel.cs](#scopeviewmodelcs) | 660 |
+| [ReleasesViewModel.cs](#releasesviewmodelcs) | 604 |
+| [ScopeViewModel.cs](#scopeviewmodelcs) | 653 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
 | [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
 | [SuiteEditSource.cs](#suiteeditsourcecs) | 9 |
@@ -3570,7 +3570,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
-| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 658 |
+| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 660 |
 | [TestEditorViewModel.Contexts.cs](#testeditorviewmodelcontextscs) | 82 |
 | [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 65 |
 | [TestEditorViewModel.Id.cs](#testeditorviewmodelidcs) | 151 |
@@ -4138,7 +4138,7 @@ View model of the Publish screen/dialog for a draft suite version (spec section 
 
 ### ReleasesViewModel.cs
 
-`ViewModels/Designer/ReleasesViewModel.cs` · 551 lines
+`ViewModels/Designer/ReleasesViewModel.cs` · 604 lines
 
 View model of the Releases tab of the Test Suites page. It lists releases (`ReleaseManager`, tables Releases/ReleaseItems), shows for the selected release one row per modality with a suite-version picker and a report-template-version picker (editable only for drafts), and offers New Draft, Save Draft, Delete Draft, Publish, Retire (with a pinned-users confirmation), Set Practice Default (with a coverage-gap confirmation), and release bundle Export/Import/Check/Create (`ReleaseBundle`). Declares `ReleaseVersionOption`, `ReleaseTemplateOption`, `ReleaseItemRow`, `ReleaseListRow`. It derives from `ObservableObject` (not `ViewModelBase`) and handles failures with its own `Run`. File pickers are supplied by the view (`PickSavePath`, `PickOpenPath`).
 
@@ -4151,7 +4151,7 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 | `ReleaseListRow` | `release` (Release), `isPracticeDefault` (bool) | - | List line: `Release`, `IsPracticeDefault`, `Name`, `IsDraft`, `IsPublished`, `IsRetired`, `Display` ("name (State[, practice default])"). |
 | `ReleasesViewModel()` | - | - | Calls `Refresh`. |
 | `StandardTemplateText` (const) | - | string | "Standard (default)". |
-| State properties | - | - | `Releases`, `Items`, `SelectedRelease`, `Name`, `Notes`, `StatusMessage`, `ConfirmationText`, `ConfirmLabel`, `PickSavePath`, `PickOpenPath`, `BundleItems`, `BundleLines`, `BundleTitle`; derived `CountText`, `HasSelection`, `HasConfirmation`, `IsDraftSelected`, `IsPublishedSelected`, `CanSetDefault`, `HasBundle`, `CanCreateFromBundle` (open bundle with every item Ready). |
+| State properties | - | - | `Releases`, `Items`, `SelectedRelease`, `Name`, `Notes`, `StatusMessage`, `ConfirmationText`, `ConfirmLabel`, `PickSavePath`, `PickOpenPath`, `BundleItems`, `BundleLines`, `BundleTitle`; derived `CountText`, `HasNoReleases` (the empty state), `HasSelection`, `HasConfirmation`, `IsDraftSelected`, `IsPublishedSelected`, `CanSetDefault`, `HasBundle`, `CanCreateFromBundle` (open bundle with every item Ready). |
 | `OnConfirmationTextChanged` / `OnBundleTitleChanged` | `value` | void | Raise `HasConfirmation` / `HasBundle`. |
 | `OnSelectedReleaseChanged` | `value` (ReleaseListRow?) | void | Clears any confirmation, calls `LoadItems`, raises selection flags. |
 | `Refresh` | - | void | Reads default release id and all releases (DB), rebuilds the list (keeping selection or the first), `LoadItems`, raises flags and refreshes an open bundle. |
@@ -4176,7 +4176,7 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 
 ### ScopeViewModel.cs
 
-`ViewModels/Designer/ScopeViewModel.cs` · 660 lines
+`ViewModels/Designer/ScopeViewModel.cs` · 653 lines
 
 Override-layer editor of the draft designer plus the test comparison model. `ScopeViewModel` (implements `IPageScope`) lists the draft's override layers (make, or make and model), lets the user add a layer (Applies to Make/Model, make and model drop-downs from `MakeModelChoices`), shows the resolved tests of the selected layer (via `SuiteResolver.ResolveLayers`), and edits a test in a `TestEditorViewModel` over the resolved copy with the base test shown; each edit derives an override op (`OverrideOpBuilder.Derive`) written into the layer's `Ops` of the definition, then calls `changed`. As an `IPageScope` it also lists and writes the layer's input pages (`DerivePage`). `TestComparisonViewModel` (plus two records) compares a layer test field by field with the base test. In-memory only; the draft persists the definition.
 
@@ -4192,7 +4192,7 @@ Override-layer editor of the draft designer plus the test comparison model. `Sco
 | `AddToResources` ([RelayCommand]) | - | void | Opens the reference-model editor, reloading choices on save. |
 | `OnIsAddingLayerChanged` / `OnNewMakeChanged` / `OnAppliesToChanged` | `value` | void | Update ShowForm/ShowDetail; refresh models and reset NewModel to "All models"; raise `ModelEnabled` and `ModelHint` and reset NewModel when Applies to is Make. |
 | `ShowAddForm` / `CancelAddLayer` ([RelayCommand]) | - | void | Open the add form / clear picks and close it. |
-| `OriginLabel` / `OriginClass` (static) | `origin` (string?) | string | "Base"/"Make layer"/"Model layer"; "origin-base"/"origin-make"/"origin-model". |
+| `OriginLabel` (static) | `origin` (string?) | string | "Base"/"Make layer"/"Model layer". |
 | `OriginsById` | - | IReadOnlyDictionary<string,string> | Origin per test id of the current layer (first wins for repeated ids). |
 | `UpdateComparison` / `NotifyCommands` (private) | - | void | Refresh the comparison (base test below the layer vs selected test) / re-evaluate the four layer commands. |
 | `Same` / `IsModelLayer` / `MakeLayerOf` (private static/instance) | strings / layer | bool / OverrideLayer? | Trimmed ignore-case compare; layer has a model; the make layer of a model layer (same make, no model). |
@@ -4433,7 +4433,7 @@ The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder`
 
 ### TestEditorViewModel.cs
 
-`ViewModels/Designer/TestEditorViewModel.cs` · 658 lines
+`ViewModels/Designer/TestEditorViewModel.cs` · 660 lines
 
 The test form of the designer: edits one `SuiteTest` in place (identity, kind, inputs grid, formula, limits, condition, applies, for-each, reference text, walkthrough) and shows a live preview, a Problems strip and a walkthrough preview. Used for a draft's test, an override-layer test (with a base test to compare) and a library test. It is `IDisposable`: the owner disposes it when replacing it so timers and picture reads stop. Every edit calls the owner's `changed` action, then debounces the Problems refresh and preview rebuild (300 ms) through an `IDraftTimer` from the context, or a separate preview timer, or immediately when none is given. Reads Units through `UnitSource` or the live preview; counts stored results via `TestManager.CountStoredResults`.
 
@@ -4475,7 +4475,7 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `ConditionContext`, `AppliesContext`, `FormulaContext`, `LimitContext`, `LimitPassContext` | - | ValidationContext | Contexts per formula part from `ContextFor` (TestEditorViewModel.Contexts.cs), the same instance while the structural key holds |
 | `BuildContext` (private) | `part` (FormulaPart) | ValidationContext | Collects test ids with checklist flags, input reading rules, input ids, constants, unit attributes of the modality, page context, for-each kind and component/hybrid attributes |
 | `FormulaSymbols` / `BuildSymbols` (private) | - | IFormulaSymbols | `CachedSymbols()` / a new `SuiteTestSymbols` over inputs, constants and pages |
-| `FormulaReferenceText` | - | string | `FormulaGuide.Markdown` |
+| `GuideSections` | - | IReadOnlyList of GuideSection | the formula guide parsed into titled sections (`FormulaGuideSections.Parse`), shared by all editors |
 | Quick fill state | - | - | Observable `QuickFillPercent` (text, default "5"), `QuickFillInput` |
 | `CanQuickFill`, `TryQuickFillPercent` | - / `percent` (out double) | bool | Input exists in the grid and percent parses (invariant, > 0, finite) |
 | `QuickFill` | - | void ([RelayCommand]) | Writes `Limits.Min = -f times {input.target}`, `Limits.Max = f times {input.target}` (f = percent/100, "R" invariant), clears Pass, `Edited()` |

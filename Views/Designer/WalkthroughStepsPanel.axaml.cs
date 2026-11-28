@@ -34,7 +34,7 @@ public partial class WalkthroughStepsPanel : UserControl
     private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".bmp", ".webp" };
     private const string DropZoneClass = "StepDropZone";
 
-    /// <summary>Turns a step card (first value) and its stored image path (second value, which tells the card when to look again) into the picture the card draws; null when there is none or it cannot be read.</summary>
+    /// <summary>Turns a step card (first value) and its image bytes (second value, which tells the card when to look again) into the picture the card draws; null when there is none or it cannot be read.</summary>
     public static readonly IMultiValueConverter StepBitmap = new StepBitmapConverter();
 
     private WalkthroughEditorViewModel? _editor;

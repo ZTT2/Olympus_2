@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:formulas="clr-namespace:Olympus_2.Models.Testing.Suites.Formulas"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestCalculationPanel">
     <!-- Definition > Calculation And Limits: the result formula, its unit and decimals, and the limits. -->
@@ -29,7 +31,22 @@
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedRight">
                                         <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" MaxWidth="{DynamicResource DialogWidthLg}">
-                                            <SelectableTextBlock Classes="Body" Text="{Binding FormulaReferenceText}" TextWrapping="Wrap" />
+                                            <ItemsControl ItemsSource="{Binding GuideSections}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="formulas:GuideSection">
+                                                        <StackPanel Classes="StackXs GapBottomSm">
+                                                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="sys:String">
+                                                                        <SelectableTextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </ScrollViewer>
                                     </Flyout>
                                 </Button.Flyout>
