@@ -554,9 +554,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     [RelayCommand]
     private void AddTest()
     {
-        var n = 1;
-        while (Definition.Find("test" + n) != null) n++;
-        var test = new SuiteTest { Id = "test" + n, Name = "New test " + n, Section = SelectedTest?.Section ?? "General" };
+        var test = SuiteIds.NewNumberedTest(id => Definition.Find(id) != null, SelectedTest?.Section);
         var at = SelectedTest == null ? Definition.Tests.Count : Definition.Tests.IndexOf(SelectedTest) + 1;
         Definition.Tests.Insert(at, test);
         Tests.Insert(at, test);

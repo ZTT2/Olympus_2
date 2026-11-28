@@ -468,10 +468,8 @@ public sealed partial class OutlineViewModel : ObservableObject
     /// </summary>
     public SuiteTest? AddTest(string? section = null)
     {
-        var n = 1;
-        while (_definition.Find("test" + n) != null) n++;
         var target = NormalizeSection(section ?? SelectedTest?.Section);
-        var test = new SuiteTest { Id = "test" + n, Name = "New test " + n, Section = target };
+        var test = SuiteIds.NewNumberedTest(id => _definition.Find(id) != null, target);
 
         var last = _definition.Tests.FindLastIndex(t => NormalizeSection(t.Section) == target);
         _definition.Tests.Insert(last < 0 ? _definition.Tests.Count : last + 1, test);

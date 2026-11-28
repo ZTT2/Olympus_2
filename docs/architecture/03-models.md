@@ -2773,7 +2773,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [SuiteDefinition.cs](#suitedefinitioncs) | 215 |
 | [SuiteDiff.cs](#suitediffcs) | 506 |
 | [SuiteEntities.cs](#suiteentitiescs) | 107 |
-| [SuiteIds.cs](#suiteidscs) | 48 |
+| [SuiteIds.cs](#suiteidscs) | 60 |
 | [SuiteJson.cs](#suitejsoncs) | 794 |
 | [SuiteJson.Images.cs](#suitejsonimagescs) | 154 |
 | [SuiteJson.Pages.cs](#suitejsonpagescs) | 122 |
@@ -3219,15 +3219,16 @@ Plain data classes of the suite tables.
 
 ### SuiteIds.cs
 
-`Models/Testing/Suites/SuiteIds.cs` · 48 lines
+`Models/Testing/Suites/SuiteIds.cs` · 60 lines
 
-The one rule for a free test id (A08-01). Used by `TestPageCopier.Copy` (library copy), `OutlineViewModel.DuplicateSelected` and `NewTestPatternViewModel`. Page ids keep their own rule (`TestPageCopier.Unique`).
+The one rule for a free test id (A08-01). Used by `TestPageCopier.Copy` (library copy), `OutlineViewModel.DuplicateSelected` and `NewTestPatternViewModel` (`FreeTestId`), and by the three "Add test" view-model paths (`NewNumberedTest`). Page ids keep their own rule (`TestPageCopier.Unique`).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SuiteIds.MaxTestIdLength` | - | const int | 40. |
 | `SuiteIds.FreeTestId` | `baseId`, `definition` (SuiteDefinition) | string | The base id cleaned (ASCII letters and digits, lower-case first letter, "test" when empty, cut to 40), kept when free, else with 2, 3 ... appended (stem cut so the result stays within 40) until it is not the id or a previous id of any test in the definition (ignoring case). |
 | `SuiteIds.FreeTestId` | `baseId`, `taken` (ids) | string | The same rule against a plain list of taken ids. |
+| `SuiteIds.NewNumberedTest` | `isTaken` (id predicate), `section` (null = "General") | SuiteTest | A new numeric test: id "test" + the lowest n not taken, name "New test n", the section. Built the same way by the ribbon button and Ctrl+N (`SuiteDraftViewModel.AddTest`, `OutlineViewModel.AddTest`) and the scope's `AddTestHere`; each keeps its own insertion point and its own "taken" rule (WP-34d, A22-25, Q19 b). |
 
 ### SuiteJson.cs
 
