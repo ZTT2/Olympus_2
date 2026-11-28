@@ -244,4 +244,45 @@ public class PhotoLoaderTests
         }
         finally { PhotoLoader.ByteBudget = saved; PhotoLoader.Clear(); foreach (var p in paths) File.Delete(p); }
     }
+
+    [AvaloniaFact]
+    public async Task PhotoLoader_does_not_decode_a_corrupt_file_again_until_it_changes()
+    {
+        PhotoLoader.Clear();
+        var path = Path.Combine(TestEnvironment.Root, "PhotoLoader", $"{Guid.NewGuid():N}.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "this is not an image");
+        var decodes = 0;
+        PhotoLoader.DecodeObserver = p => { if (p == path) Interlocked.Increment(ref decodes); };
+        try
+        {
+            Assert.Null(await PhotoLoader.LoadAsync(path, 200));
+            Assert.Null(await PhotoLoader.LoadAsync(path, 200));
+            Assert.Equal(1, decodes);                                            // the failure is remembered
+
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(5));
+            Assert.Null(await PhotoLoader.LoadAsync(path, 200));
+            Assert.Equal(2, decodes);                                            // a changed file is tried again
+        }
+        finally { PhotoLoader.DecodeObserver = null; PhotoLoader.Clear(); File.Delete(path); }
+    }
+
+    [AvaloniaFact]
+    public async Task PhotoLoader_TryGetCached_gives_the_cached_bitmap_only_for_the_file_as_it_is_now()
+    {
+        PhotoLoader.Clear();
+        var path = WritePng(800);
+        try
+        {
+            Assert.Null(PhotoLoader.TryGetCached(path, 200));                    // not decoded yet: nothing is decoded here
+            var loaded = await PhotoLoader.LoadAsync(path, 200);
+            Assert.Same(loaded, PhotoLoader.TryGetCached(path, 200));
+            Assert.Null(PhotoLoader.TryGetCached(path, 300));                    // another width
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(5));
+            Assert.Null(PhotoLoader.TryGetCached(path, 200));                    // changed on disk since
+            Assert.Null(PhotoLoader.TryGetCached(null, 200));
+            Assert.Null(PhotoLoader.TryGetCached(Path.Combine(TestEnvironment.Root, "nope.png"), 200));
+        }
+        finally { File.Delete(path); }
+    }
 }

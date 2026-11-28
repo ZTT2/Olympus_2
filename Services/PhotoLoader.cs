@@ -17,6 +17,7 @@ namespace Olympus_2.Services;
 /// Loads a stored photo decoded to a limited width and keeps the most recently used bitmaps. The file is decoded to raw
 /// pixels on a pool thread (at most <see cref="MaxConcurrentDecodes"/> at once) and the bitmap is created on the UI thread,
 /// so a page full of photos opens without waiting for them. Cached bitmaps are never disposed: one may still be on screen.
+/// A photo that does not decode is remembered (by path, file time and size), so it is not decoded again until it changes.
 /// </summary>
 public static class PhotoLoader
 {
@@ -90,6 +91,8 @@ public static class PhotoLoader
 
         if (TryGetCached(key) is { } cached)
             return cached;
+        if (HasFailed(key))
+            return null;   // this version of the file did not decode: not decoded (or logged) again
 
         Interlocked.Increment(ref _inFlight);
         try { return await LoadUncachedAsync(key, path, width, cancel); }
@@ -97,6 +100,44 @@ public static class PhotoLoader
     }
 
     private static int _inFlight;
+
+    /// <summary>
+    /// The bitmap already cached for the stored photo path as the file is on disk now (its time and size), at this
+    /// <paramref name="width"/>; null when not decoded yet, changed since, missing or undecodable. Decodes nothing: it only
+    /// reads the file's time and size, so a card can be built with its photo at once, on the UI thread.
+    /// </summary>
+    public static Bitmap? TryGetCached(string? storedPath, int width)
+    {
+        var path = GlobalConfig.ResolveAssetPath(storedPath);
+        if (path is null)
+            return null;
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? TryGetCached(new Key(path, info.LastWriteTimeUtc, info.Length, width)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;   // LoadAsync reports it
+        }
+    }
+
+    /// <summary>Photos (path, file time and size, width) that did not decode; forgotten when it reaches <see cref="MaxEntries"/>.</summary>
+    private static readonly HashSet<Key> Failed = new(new KeyComparer());
+
+    private static bool HasFailed(Key key)
+    {
+        lock (Gate) return Failed.Contains(key);
+    }
+
+    private static void MarkFailed(Key key)
+    {
+        lock (Gate)
+        {
+            if (Failed.Count >= MaxEntries) Failed.Clear();
+            Failed.Add(key);
+        }
+    }
 
     /// <summary>Requests that are waiting for a decode slot, decoding, or about to create their bitmap (for the baselines and tests: idle when 0).</summary>
     internal static int InFlight => Volatile.Read(ref _inFlight);
@@ -112,7 +153,10 @@ public static class PhotoLoader
                 await Slots.WaitAsync(cancel).ConfigureAwait(false);
                 try
                 {
-                    return cancel.IsCancellationRequested ? null : Decode(path, width);
+                    if (cancel.IsCancellationRequested) return null;
+                    var result = Decode(path, width);
+                    if (result is null) MarkFailed(key);
+                    return result;
                 }
                 finally { Slots.Release(); }
             }, CancellationToken.None);
@@ -148,6 +192,7 @@ public static class PhotoLoader
         {
             Map.Clear();
             Order.Clear();
+            Failed.Clear();
             _bytes = 0;
         }
     }

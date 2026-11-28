@@ -264,7 +264,7 @@ The Client Report Viewer page (x:DataType `ClientReportViewerViewModel`): the Eq
 |---|---|---|
 | SitePicker | `IsSitePickerOpen`, `SiteCards`, `OpenSiteCommand`, `ReloadCommand`, `SiteFilterString`, `SiteStates`, `SelectedSiteState`, `SiteSummaryText`, `ClearSiteFilterCommand`, `ScopeText`, `Loading.HasError` | Site cards for the sites the account may see |
 | SiteBand | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header with a site switcher |
-| Details flyout counts | `TotalUnitCount`, `XRayRoomCount`, `XRayPortableCount`, `FluoroRoomCount`, `FluoroCArmCount`, `FluoroMiniCArmCount`, `FluoroCathLabCount`, `CTCount`, `MRICount`, `UltrasoundCount`, `MammoRoomCount`, `MammoStereotacticCount`, `MammoMonitorCount`, `NMGammaCameraCount`, `NMPETCount` | Units at the site by modality |
+| Details flyout counts | `SiteUnitCounts` (inherits the DataContext: `TotalUnitCount` and the per-modality `...Count` properties) | Units at the site by modality |
 | Contacts button | `ManageContactsCommand`, `FacilitySelected` | See every contact for the site |
 | Units panel | `ShowUnits`, `ViewModes`, `ViewMode`, `UnitFilterString`, `IsUnitFiltering`, `SourceUnit`, `SiteHasNoUnits`, `NoUnitsMatch`, `ClearUnitFilterCommand` | Unit table with filter and empty states |
 | Dose reports panel | `ShowDosimetry`, `DoseReports`, `SelectedDoseReport`, `HasNoDoseReports` | List of `DoseReportDisplay` (title, patient, result summary) |
@@ -587,7 +587,7 @@ The Equipment Manager page (x:DataType `EquipmentManagerViewModel`). Row 0 is a 
 |---|---|---|
 | SitePicker | `IsSitePickerOpen`, `SiteCards`, `OpenSiteCommand`, `AddNewSiteCommand`, `LoadSourceCommand`, `SiteFilterString`, `SiteStates`, `SelectedSiteState`, `SiteSummaryText`, `ClearSiteFilterCommand`, `Loading.HasError` | Site cards and Add Site |
 | SiteBand | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header and switcher |
-| Details flyout counts | `TotalUnitCount` and the 15 per-modality `...Count` properties | Units at the site by modality |
+| Details flyout counts | `SiteUnitCounts` (inherits the DataContext: `TotalUnitCount` and the per-modality `...Count` properties) | Units at the site by modality |
 | Site actions | `EditSelectedSiteCommand`, `PlanSiteVisitCommand`, `ManageContactsCommand`, `DeleteSelectedSiteCommand`, `FacilitySelected` | Edit, plan a visit, contacts, delete the site |
 | Units panel toolbar | `AddNewUnitCommand`, `ExportUnitsCsvCommand`, `ExportResultsCsvCommand`, `ShowSiteSummaryCommand`, `DeleteSelectedUnitCommand`, `UnitSelected`, `UnitFilterString`, `IsUnitFiltering` | Unit list actions and filter |
 | Units TreeDataGrid / empties | `SourceUnit`, `SiteHasNoUnits`, `NoUnitsMatch`, `ClearUnitFilterCommand` | Unit table |
@@ -3507,6 +3507,8 @@ Code-behind with only the constructor.
 | [SiteBand.axaml.cs](#sitebandaxamlcs) | 105 |
 | [SitePicker.axaml](#sitepickeraxaml) | 170 |
 | [SitePicker.axaml.cs](#sitepickeraxamlcs) | 252 |
+| [SiteUnitCounts.axaml](#siteunitcountsaxaml) | 91 |
+| [SiteUnitCounts.axaml.cs](#siteunitcountsaxamlcs) | 16 |
 | [UnitDetailsCard.axaml](#unitdetailscardaxaml) | 101 |
 | [UnitDetailsCard.axaml.cs](#unitdetailscardaxamlcs) | 38 |
 
@@ -3576,6 +3578,20 @@ Code-behind for the picker: declares the `SitePickerAddCard` item type and the `
 | `SitePicker.RebuildStates` | - | void | Builds "All states" plus the non-blank states into the combo box (selection events suppressed) and syncs the selection. |
 | `SitePicker.SyncStateBox` | - | void | Selects the item matching SelectedState (ordinal), else "All states". |
 | `SitePicker.OnStateBoxChanged` | - | void | Unless syncing, sets SelectedState to the chosen state (null for index 0 or none). |
+
+### SiteUnitCounts.axaml
+
+`Views/Shared/SiteUnitCounts.axaml` · 91 lines
+
+The unit counts in the site band's Site details flyout (WP-31, A25-03), shared by the Equipment Manager and the Client Report Viewer (moved unchanged from both views). x:DataType `EquipmentManagerViewModel`, DataContext inherited from the page. "UNITS AT SITE" with `TotalUnitCount`, then three columns of `GroupLabel` headings and `CountRow` grids: X-ray (rooms, portables), Fluoroscopy (R/F rooms, C-arms, mini C-arms, cath labs); CT · MRI · Ultrasound, Mammography (rooms, stereotactic, monitors); Nuclear medicine (gamma cameras, PET scanners).
+
+### SiteUnitCounts.axaml.cs
+
+`Views/Shared/SiteUnitCounts.axaml.cs` · 16 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SiteUnitCounts` (partial class : UserControl) | - | - | The count block; constructor calls `InitializeComponent`. |
 
 ### UnitDetailsCard.axaml
 

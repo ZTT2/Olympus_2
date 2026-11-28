@@ -210,8 +210,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     private void RebuildSiteGroups()
     {
         var keep = SelectedSiteId;
-        var shown = SiteList.Where(SiteIsShown).ToList();
-        RebuildSiteCards(shown);
+        var shown = Picker.Rebuild(SiteList, SiteMatchesText);
         _rebuilding = true;
         try
         {
@@ -547,7 +546,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     public void Reveal(int? siteId, int? unitId = null, int? unitTab = null)
     {
         if (siteId is null) return;
-        if (_selectedSiteState is not null) SelectedSiteState = null;
+        if (SelectedSiteState is not null) SelectedSiteState = null;
         if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
         SelectSite(siteId);
         if (SelectedSiteId == siteId) IsSitePickerOpen = false;

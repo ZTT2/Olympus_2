@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Media.Imaging;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
@@ -16,41 +14,61 @@ namespace Olympus_2.ViewModels;
 
 public partial class EquipmentManagerViewModel
 {
-    // ------------------------------------------------------------- the site picker's cards
+    // ------------------------------------------------------------- the site picker's cards (SitePickerCards)
+
+    private SitePickerCards? _sitePicker;
+
+    /// <summary>The site picker's cards, states, chosen state, summary and card photos; this page builds the cards.</summary>
+    private SitePickerCards Picker => _sitePicker ??= new SitePickerCards(BuildCard, OnSitePickerChanged);
 
     /// <summary>The site picker's cards: the sites shown after the filter text and the state, in name order.</summary>
-    public BulkObservableCollection<SiteCard> SiteCards { get; } = new();
+    public BulkObservableCollection<SiteCard> SiteCards => Picker.Cards;
 
     /// <summary>The states that have sites this page may show (the picker's drop-down adds "All states").</summary>
-    [ObservableProperty] private IReadOnlyList<string> _siteStates = Array.Empty<string>();
-
-    private string? _selectedSiteState;
+    public IReadOnlyList<string> SiteStates => Picker.States;
 
     /// <summary>The state the picker shows; null for every state.</summary>
     public string? SelectedSiteState
     {
-        get => _selectedSiteState;
+        get => Picker.SelectedState;
         set
         {
-            var state = string.IsNullOrWhiteSpace(value) ? null : value;
-            if (state == _selectedSiteState) return;
-            _selectedSiteState = state;
-            IsFiltering = HasSiteFilter;
+            if (!Picker.SetState(value)) return;
             RebuildSiteGroups();
             OnPropertyChanged(nameof(NoSitesMatch));
-            OnPropertyChanged();
         }
     }
 
     /// <summary>What the picker shows: "state · facility · N sites", the state and facility only when all cards share them.</summary>
-    [ObservableProperty] private string _siteSummaryText = string.Empty;
+    public string SiteSummaryText => Picker.SummaryText;
 
-    private bool HasSiteFilter => !string.IsNullOrWhiteSpace(_siteFilterString) || _selectedSiteState is not null;
+    /// <summary>Raises this page's name for a site picker property that changed (a state dropped on reload included).</summary>
+    private void OnSitePickerChanged(string property)
+    {
+        switch (property)
+        {
+            case nameof(SitePickerCards.States):
+                OnPropertyChanged(nameof(SiteStates));
+                break;
+            case nameof(SitePickerCards.SummaryText):
+                OnPropertyChanged(nameof(SiteSummaryText));
+                break;
+            case nameof(SitePickerCards.SelectedState):
+                IsFiltering = HasSiteFilter;
+                OnPropertyChanged(nameof(SelectedSiteState));
+                OnPropertyChanged(nameof(NoSitesMatch));
+                break;
+        }
+    }
+
+    private bool HasSiteFilter => !string.IsNullOrWhiteSpace(_siteFilterString) || Picker.SelectedState is not null;
+
+    /// <summary>True when the site passes the filter text.</summary>
+    private bool SiteMatchesText(Sites s) =>
+        string.IsNullOrWhiteSpace(_siteFilterString) || SiteMatchesFilter(s, _siteFilterString);
 
     /// <summary>True when the site passes the filter text and the state.</summary>
-    private bool SiteIsShown(Sites s) =>
-        (string.IsNullOrWhiteSpace(_siteFilterString) || SiteMatchesFilter(s, _siteFilterString)) &&
-        (_selectedSiteState is null || string.Equals(s.State?.Trim(), _selectedSiteState, StringComparison.CurrentCultureIgnoreCase));
+    private bool SiteIsShown(Sites s) => SiteMatchesText(s) && Picker.IsInState(s);
 
     /// <summary>Opens the site of a card (the card's click, Enter or Space).</summary>
     [RelayCommand]
@@ -69,36 +87,8 @@ public partial class EquipmentManagerViewModel
             .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
     }
 
-    private static string Plural(int n, string word) =>
-        n == 1 ? $"1 {word}" : $"{n.ToString(CultureInfo.CurrentCulture)} {word}s";
-
-    /// <summary>Rebuilds the cards, the states and the summary from the sites shown.</summary>
-    private void RebuildSiteCards(IReadOnlyList<Sites> shown)
-    {
-        var states = SiteList.Select(s => s.State?.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!)
-            .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
-        // Only a real change replaces the list: the drop-down is rebuilt from it, and not while the user is choosing.
-        if (!states.SequenceEqual(SiteStates)) SiteStates = states;
-
-        var cards = shown.Where(s => s.SiteID is not null)
-            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(BuildCard).ToList();
-        SiteCards.ReplaceAll(cards);
-
-        string? Shared(Func<Sites, string?> field)
-        {
-            var values = shown.Select(s => field(s)?.Trim()).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
-            return values.Count == 1 && !string.IsNullOrWhiteSpace(values[0]) ? values[0] : null;
-        }
-
-        SiteSummaryText = shown.Count == 0
-            ? string.Empty
-            : string.Join(" · ", new[] { Shared(s => s.State), Shared(s => s.FacilityName), Plural(shown.Count, "site") }
-                .Where(p => p is not null));
-        LoadCardPhotos(cards);
-    }
-
-    private SiteCard BuildCard(Sites s)
+    /// <summary>A site's card: its units and, once the test intervals are read, how many are overdue.</summary>
+    private SiteCard BuildCard(Sites s, IImage? photo)
     {
         var units = UnitList.Where(u => u.SiteID == s.SiteID).ToList();
         string? chip = null;
@@ -109,29 +99,8 @@ public partial class EquipmentManagerViewModel
             (chip, kind) = overdue > 0 ? ($"{overdue.ToString(CultureInfo.CurrentCulture)} overdue", ChipKind.Error) : ("All up to date", ChipKind.Pass);
         }
 
-        var photo = CardPhotos.Cached(s.PhotoPath);
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, FullAddress(s), s.State?.Trim(), s.FacilityName,
-            s.Shortcode, photo, Plural(units.Count, "unit"), chip, kind);
-    }
-
-    // ------------------------------------------------------------- card photos
-
-    /// <summary>Width the card photos are decoded to (the photo strip is about 400 px wide).</summary>
-    private const int CardPhotoWidth = 640;
-
-    private CardPhotoLoads? _cardPhotos;
-
-    private CardPhotoLoads CardPhotos => _cardPhotos ??= new(CardPhotoWidth, ApplyCardPhoto);
-
-    private void LoadCardPhotos(IEnumerable<SiteCard> cards) =>
-        CardPhotos.Load(cards.Select(c => (c.Id, SiteList.FirstOrDefault(s => s.SiteID == c.Id)?.PhotoPath)));
-
-    /// <summary>A card's bitmap has arrived: the card (shown with its placeholder until now) is replaced with one that has the photo.</summary>
-    private void ApplyCardPhoto(int siteId, Bitmap photo)
-    {
-        for (var i = 0; i < SiteCards.Count; i++)
-            if (SiteCards[i].Id == siteId)
-                SiteCards[i] = SiteCards[i] with { Photo = photo };
+            s.Shortcode, photo, SitePickerCards.Plural(units.Count, "unit"), chip, kind);
     }
 
     // ------------------------------------------------------------- due state (cards' chips, units' Status column)

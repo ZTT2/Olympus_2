@@ -4648,7 +4648,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [PageCsvFilesTests.cs](#pagecsvfilestestscs) | 119 |
 | [PageCsvTextTests.cs](#pagecsvtexttestscs) | 139 |
 | [ParserTests.cs](#parsertestscs) | 134 |
-| [PhotoLoaderTests.cs](#photoloadertestscs) | 89 |
+| [PhotoLoaderTests.cs](#photoloadertestscs) | 288 |
 | [PracticeBrandTests.cs](#practicebrandtestscs) | 335 |
 | [ShieldingVerificationReportTests.cs](#shieldingverificationreporttestscs) | 136 |
 | [StartupTasksTests.cs](#startuptaskstestscs) | 139 |
@@ -4874,7 +4874,7 @@ WP-07 step 0. One table of 19 texts ("7.5", "7,5", "-0,5", ",5", "7,", "1,5E-3",
 
 ### PhotoLoaderTests.cs
 
-`Tests/Olympus_2.Tests/Services/PhotoLoaderTests.cs` · 89 lines
+`Tests/Olympus_2.Tests/Services/PhotoLoaderTests.cs` · 288 lines
 
 Covers `PhotoLoader.LoadAsync` (decode to a width, cache) with headless Avalonia. PNG test files are written under `TestEnvironment.Root/PhotoLoader` and deleted in `finally`; `PhotoLoader.Clear()` first.
 
@@ -4886,6 +4886,8 @@ Covers `PhotoLoader.LoadAsync` (decode to a width, cache) with headless Avalonia
 | `PhotoLoader_does_not_enlarge_a_narrow_photo` | 100 px file, target 200 | Width 100 |
 | `PhotoLoader_returns_the_cached_bitmap_for_an_unchanged_file` | Load twice | Same instance |
 | `PhotoLoader_reloads_when_the_file_changes` | Bump file mtime +5 min | New (not same) instance |
+| `PhotoLoader_does_not_decode_a_corrupt_file_again_until_it_changes` | Corrupt file loaded twice, then mtime +5 min | One decode for the two loads; a second after the change (WP-31) |
+| `PhotoLoader_TryGetCached_gives_the_cached_bitmap_only_for_the_file_as_it_is_now` | 800 px file; before and after a load; other width; mtime +5 min; null and missing paths | Null before; the loaded instance after; null for another width, a changed file, null and missing paths (WP-31) |
 
 ### PracticeBrandTests.cs
 
@@ -8619,6 +8621,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ShieldingVerificationLoadFailureTests.cs](#shieldingverificationloadfailuretestscs) | 232 |
 | [ShieldingVerificationSectionsEditorTests.cs](#shieldingverificationsectionseditortestscs) | 307 |
 | [ShieldingVerificationStartTests.cs](#shieldingverificationstarttestscs) | 33 |
+| [SitePickerCardsTests.cs](#sitepickercardstestscs) | 191 |
 | [SuiteViewerImagesTests.cs](#suiteviewerimagestestscs) | 394 |
 | [SuiteViewerPagesTests.cs](#suiteviewerpagestestscs) | 33 |
 | [SuiteViewerTests.cs](#suiteviewertestscs) | 272 |
@@ -9946,6 +9949,18 @@ Covers the small "New verification" start dialog view model. Plain unit tests wi
 | `Date_defaults_to_today` | Dialog view model for 2 barriers | `Date` equals today |
 | `Validate_requires_a_date` | `Validate(null)` and `Validate(today)` | Message for null, none for a date |
 | `Barrier_summary_pluralises` (Theory: 1, 3) | Barrier counts | "1 barrier to survey", "3 barriers to survey" |
+
+### SitePickerCardsTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/SitePickerCardsTests.cs` · 191 lines
+
+The site picker's cards shared by the Equipment Manager and Shielding (`SitePickerCards`, WP-31). Admin signed in on a fresh test database; `PhotoLoader.Clear()` before and after; PNGs written under `TestEnvironment.Root` and deleted in `finally`.
+
+| Test | Setup | Asserts |
+|---|---|---|
+| `Equipment_a_site_photo_overwritten_in_place_shows_on_the_card_after_a_reload` / `Shielding_...` | Site photo 900 px; card shows it at 640 px; the file is overwritten in place with a 500 px picture (later write time); `LoadSource()` | The card shows the 500 px photo (A17-19) |
+| `A_corrupt_site_photo_is_decoded_once_however_often_the_cards_are_rebuilt` | Corrupt photo file; filter text typed and cleared | One decode in all; the card keeps its placeholder |
+| `Equipment_a_chosen_state_no_site_has_after_a_reload_is_dropped` / `Shielding_...` | Alpha (Alaska), Gamma (Texas); "Alaska" chosen; Alpha moved to Texas; `LoadSource()` | States ["Texas"], `SelectedSiteState` null, both cards, `NoSitesMatch` and `IsFiltering` false (A03-01) |
 
 ### SuiteViewerImagesTests.cs
 
