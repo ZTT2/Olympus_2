@@ -142,4 +142,43 @@ public class SimulationShortcutTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    /// <summary>
+    /// WP-50 A28-08: the page keys (Ctrl+N, F5) act on the page, not on a key pressed inside an open dialog: with New Study open and the
+    /// focus in its name box, Ctrl+N must not ask for a second dialog and F5 must not reload the list underneath it.
+    /// </summary>
+    [AvaloniaFact]
+    public void Page_keys_do_nothing_while_a_dialog_is_open()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = Pat;
+        try
+        {
+            using var page = new SimulationViewModel();
+            var view = new SimulationView { DataContext = page };
+            var window = Show(view);
+            try
+            {
+                page.NewStudy();
+                Dispatcher.UIThread.RunJobs();
+                var box = view.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == "StudyNameBox");
+                var dialogs = view.GetVisualDescendants().OfType<NewStudyView>().Count();
+                Assert.Equal(1, dialogs);
+
+                SimulationPageTests.StudyIn(SimulatedStudyState.Draft, "Behind the dialog");
+                box.Focus();
+                Press(window, Key.F5, RawInputModifiers.None, PhysicalKey.F5, null);
+                Assert.Empty(page.Studies.Studies);
+
+                Press(window, Key.N, RawInputModifiers.Control, PhysicalKey.N, "n");
+                Assert.Equal(dialogs, view.GetVisualDescendants().OfType<NewStudyView>().Count());
+                Assert.Same(box, TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+            }
+            finally { window.Close(); }
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }
