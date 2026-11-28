@@ -73,13 +73,15 @@ public static class TungstenSpectra
             string[] cells = line.Split(',');
             if (cells.Length != BinCount + 1)
                 throw new InvalidDataException($"Spectrum table line {lineNo} has {cells.Length} cells, expected {BinCount + 1}.");
-            int kvp = int.Parse(cells[0], NumberStyles.Integer, CultureInfo.InvariantCulture);
+            if (!int.TryParse(cells[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int kvp))
+                throw new InvalidDataException($"Spectrum table line {lineNo}: kVp '{cells[0]}' is not a whole number.");
             if (kvp < MinKvp || kvp > MaxKvp || rows[kvp - MinKvp] is not null)
                 throw new InvalidDataException($"Spectrum table line {lineNo}: kVp {kvp} is out of range or repeated.");
             var row = new double[BinCount];
             for (int i = 0; i < BinCount; i++)
             {
-                row[i] = double.Parse(cells[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture);
+                if (!double.TryParse(cells[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out row[i]))
+                    throw new InvalidDataException($"Spectrum table line {lineNo}: fluence at {i + 1} keV ('{cells[i + 1]}') is not a number.");
                 if (!(row[i] >= 0.0) || !double.IsFinite(row[i]))
                     throw new InvalidDataException($"Spectrum table line {lineNo}: fluence at {i + 1} keV is negative or not finite.");
             }

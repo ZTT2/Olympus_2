@@ -46,7 +46,7 @@ public static class FilterMaterials
         All.FirstOrDefault(m => m.Key == key)
         ?? throw new KeyNotFoundException($"Unknown filter material '{key}'. Known: {string.Join(", ", All.Select(m => m.Key))}.");
 
-    /// <summary>The pure-element filter of atomic number <paramref name="z"/> (aluminium or copper); throws for any other element.</summary>
+    /// <summary>The pure-element filter of atomic number <paramref name="z"/> (aluminium, copper, tungsten or lead); throws for any other element.</summary>
     public static PhantomMaterial Element(int z) => z switch
     {
         AluminiumZ => Aluminium,

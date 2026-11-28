@@ -67,7 +67,7 @@ public static class SupportGrid
     /// </summary>
     public static float[] ReconstructAdmireMu(Sinogram fanSubSlices, FanBeamGeometry geometry, Sinogram fanVariance, ReconstructionGrid field,
         KernelCalibration kernel, SiemensStyleIrSettings settings, int subSlicesPerSlice, IrStrengthTable? table = null, int maxThreads = 0,
-        CancellationToken cancellationToken = default, IProgress<double>? progress = null)
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(fanSubSlices);
         ArgumentNullException.ThrowIfNull(fanVariance);
@@ -140,8 +140,9 @@ public static class SupportGrid
     {
         ArgumentNullException.ThrowIfNull(fanVariance);
         ArgumentNullException.ThrowIfNull(grid);
+        if (subSlicesPerSlice < 1) throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, "The sub-slices must split into whole slices.");
         int rowLength = fanVariance.Views * fanVariance.Channels, rows = fanVariance.Values.Length / rowLength, slices = rows / subSlicesPerSlice, pixels = grid.Matrix * grid.Matrix;
-        if (subSlicesPerSlice < 1 || rows % subSlicesPerSlice != 0) throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, "The sub-slices must split into whole slices.");
+        if (rows % subSlicesPerSlice != 0) throw new ArgumentOutOfRangeException(nameof(subSlicesPerSlice), subSlicesPerSlice, "The sub-slices must split into whole slices.");
         var perSlice = new Sinogram(Enumerable.Range(0, slices).Select(s => (double)s).ToArray(), fanVariance.Views, fanVariance.Channels);
         for (int r = 0; r < rows; r++)
             for (int i = 0; i < rowLength; i++) perSlice.Values[(long)(r / subSlicesPerSlice) * rowLength + i] += fanVariance.Values[(long)r * rowLength + i] / subSlicesPerSlice;

@@ -90,7 +90,7 @@ public sealed class XraySpectrum
         return new XraySpectrum(_energies, f);
     }
 
-    /// <summary>The spectrum after <paramref name="thicknessMm"/> of the pure element <paramref name="z"/> (aluminium or copper, <see cref="FilterMaterials.Element"/>).</summary>
+    /// <summary>The spectrum after <paramref name="thicknessMm"/> of the pure element <paramref name="z"/> (aluminium, copper, tungsten or lead, <see cref="FilterMaterials.Element"/>).</summary>
     public XraySpectrum Filter(int z, double thicknessMm) => Filter(FilterMaterials.Element(z), thicknessMm);
 
     /// <summary>Linear attenuation coefficient of <paramref name="material"/> at each bin centre, 1/mm.</summary>

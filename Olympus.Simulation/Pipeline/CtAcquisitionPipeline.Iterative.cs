@@ -155,7 +155,7 @@ public sealed partial class CtAcquisitionPipeline
         var settings = new SiemensStyleIrSettings(plan.Strength, Kappa: plan.Kappa, Profile: EngineProfile(request.Recipe));
         progress = LoopProgress.For(run, plan, EngineProfile(request.Recipe), corrected.RowZMm.Count, progress);
         return EngineProfile(request.Recipe) == IrProfile.AdmireStyle
-            ? SupportGrid.ReconstructAdmireMu(corrected, run.Geometry, variance, grid, kernel, settings, run.SubSlicesPerSlice, null, _maxThreads, run.CancellationToken, progress)
+            ? SupportGrid.ReconstructAdmireMu(corrected, run.Geometry, variance, grid, kernel, settings, run.SubSlicesPerSlice, null, _maxThreads, progress, run.CancellationToken)
             : SupportGrid.ReconstructSafireMu(corrected, run.Geometry, variance, grid, kernel, settings, _maxThreads, progress, run.CancellationToken);
     }
 
