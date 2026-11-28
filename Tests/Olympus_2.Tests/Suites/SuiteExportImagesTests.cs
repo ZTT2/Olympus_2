@@ -231,6 +231,18 @@ public class SuiteExportImagesTests
     }
 
     [Fact]
+    public void ImagesOf_reads_patch_keys_without_regard_to_case_like_the_resolver_merge()
+    {
+        var patch = (JsonObject)JsonNode.Parse("{\"Walkthrough\":{\"Steps\":[{\"text\":\"t\",\"Image\":\"TestSuites/images/cased.png\"}]}}")!;
+        var definition = new SuiteDefinition
+        {
+            Overrides = { new OverrideLayer { Make = "Acme", Ops = { new OverrideOp { Op = OverrideOp.Patch, Id = "base", Set = patch } } } }
+        };
+
+        Assert.Contains("TestSuites/images/cased.png", SuiteJson.ImagesOf(definition));
+    }
+
+    [Fact]
     public void ImagesOf_a_definition_with_no_pictures_is_empty()
     {
         var definition = Definition(TestWith("one", Step("s1")), TestWith("two"));

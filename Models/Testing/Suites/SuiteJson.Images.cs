@@ -40,19 +40,24 @@ public static partial class SuiteJson
                     foreach (var slot in StepSlots(added)) yield return slot;
 
                 // A patch replaces walkthrough.steps whole, so its steps are written out in full (spec §1).
-                if (op.Set?["walkthrough"] is JsonObject walkthrough && walkthrough["steps"] is JsonArray steps)
+                // The keys are found without regard to case, as the resolver's patch merge finds them.
+                if (op.Set is { } set && KeyOf(set, "walkthrough") is { } walkthroughKey && set[walkthroughKey] is JsonObject walkthrough &&
+                    KeyOf(walkthrough, "steps") is { } stepsKey && walkthrough[stepsKey] is JsonArray steps)
                     for (var i = 0; i < steps.Count; i++)
                     {
-                        if (steps[i] is not JsonObject step || step["image"] is not JsonValue value ||
+                        if (steps[i] is not JsonObject step || KeyOf(step, "image") is not { } imageKey || step[imageKey] is not JsonValue value ||
                             !value.TryGetValue<string>(out var path) || string.IsNullOrWhiteSpace(path)) continue;
                         yield return new ImageSlot(op.Id ?? string.Empty, i + 1, path, newPath =>
                         {
-                            if (newPath is null) step.Remove("image");
-                            else step["image"] = newPath;
+                            if (newPath is null) step.Remove(imageKey);
+                            else step[imageKey] = newPath;
                         });
                     }
             }
     }
+
+    private static string? KeyOf(JsonObject obj, string name) =>
+        obj.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
 
     private static IEnumerable<ImageSlot> StepSlots(SuiteTest test)
     {

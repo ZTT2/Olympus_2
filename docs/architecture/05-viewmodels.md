@@ -63,7 +63,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [HomeViewModel.cs](#homeviewmodelcs) | 377 |
 | [ImageSeriesDetailsViewModel.cs](#imageseriesdetailsviewmodelcs) | 72 |
 | [ImageSeriesPicker.cs](#imageseriespickercs) | 104 |
-| [InputPageViewModel.cs](#inputpageviewmodelcs) | 266 |
+| [InputPageViewModel.cs](#inputpageviewmodelcs) | 265 |
 | [InstrumentChoiceViewModel.cs](#instrumentchoiceviewmodelcs) | 80 |
 | [IPageLeaveGuard.cs](#ipageleaveguardcs) | 17 |
 | [LeadSpecificationReviewRow.cs](#leadspecificationreviewrowcs) | 28 |
@@ -1128,7 +1128,7 @@ Static helper for "Add image series..." on pages other than the DICOM Viewer: pi
 
 ### InputPageViewModel.cs
 
-`ViewModels/InputPageViewModel.cs` · 266 lines
+`ViewModels/InputPageViewModel.cs` · 265 lines
 
 View model of one suite input page (a shared or per-test `SuitePage`): a dictionary of persisted string values keyed by `PageKeys`, a `PageCellViewModel` per page cell and per table cell (through `PageTableViewModel`), edit/paste/import/undo, text-size limits (1,000 chars per cell, 100,000 per table) and display of calculated results (`Show`) and formula errors (`Mark`). Raises `Changed` after every mutation and `UndoRecorded` so the owning session can keep a unified undo.
 

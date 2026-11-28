@@ -218,7 +218,7 @@ public static class ReportFixtureSessions
         var version = new SuiteVersion
         {
             SuiteId = suite.Id, State = SuiteStates.Published, VersionNumber = 900, Definition = text,
-            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteDefinition.Hash(text),
+            SchemaVersion = SuiteDefinition.CurrentSchemaVersion, ContentHash = SuiteJson.ComputeHash(text),
             CreatedDate = FixedUtc, PublishedDate = FixedUtc
         };
         int id;

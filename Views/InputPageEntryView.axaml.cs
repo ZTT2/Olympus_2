@@ -152,7 +152,7 @@ public partial class InputPageEntryView : UserControl
         if (move is null) return;
         var values = page.ToKeys();
         var shape = new PageNavigationShape(page.Tables.Select(t => new PageNavigationTable(t.Definition.Rows.Mode == PageRows.Open,
-            t.Rows.Count, t.Definition.Rows.MaxRows ?? t.Rows.Count,
+            t.Rows.Count, PageRowRule.MaxRows(t.Definition),
             PageRowRule.HighestStoredPosition(values, page.Definition.Id, t.Definition),
             t.Definition.Columns.Select((c, i) => (c, i)).Where(p => p.c.Kind != PageColumn.Calculated).Select(p => p.i + 1).ToArray())).ToArray(),
             page.Cells.Select((c, i) => (c, i)).Where(p => !p.c.IsCalculated).Select(p => p.i + 1).ToArray());

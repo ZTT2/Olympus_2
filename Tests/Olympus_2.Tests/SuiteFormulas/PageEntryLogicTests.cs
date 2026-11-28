@@ -20,6 +20,15 @@ public class PageRowRuleTests
         Assert.Equal(expected, PageRowRule.DisplayedRows(start, max, highest));
 
     [Fact]
+    public void MaxRows_is_the_label_count_of_a_fixed_table_and_defaults_to_50_for_an_open_one()
+    {
+        Assert.Equal(2, PageRowRule.MaxRows(new PageTable { Rows = new() { Labels = new() { "A", "B" } } }));
+        Assert.Equal(0, PageRowRule.MaxRows(new PageTable()));
+        Assert.Equal(50, PageRowRule.MaxRows(new PageTable { Rows = new() { Mode = PageRows.Open, Start = 3 } }));
+        Assert.Equal(7, PageRowRule.MaxRows(new PageTable { Rows = new() { Mode = PageRows.Open, MaxRows = 7 } }));
+    }
+
+    [Fact]
     public void Text_only_rows_count_and_gaps_keep_their_positions()
     {
         var page = PageDemoDataTests.Page();

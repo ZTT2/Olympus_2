@@ -62,7 +62,7 @@ public sealed class SuiteVersion
 /// <summary>A bundle: per modality one published suite version, plus a report-template reference.</summary>
 public sealed class Release
 {
-    /// <summary>The only report-template reference in Stage A (today's fixed PDF).</summary>
+    /// <summary>The report-template reference of a release that names no report template: the built-in standard report.</summary>
     public const string StandardTemplate = "standard";
 
     public int Id { get; set; }

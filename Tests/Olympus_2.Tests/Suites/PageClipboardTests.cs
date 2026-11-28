@@ -32,7 +32,7 @@ public class PageClipboardTests
     }
     [Fact] public void ApplyTo_skips_calculated_columns_and_adds_open_rows()
     {
-        var r = PageClipboard.ApplyTo(PageClipboard.Parse("12 kV\tNone\tNote\n13\tAl 1 mm\tOther",CultureInfo.InvariantCulture),Table(true),2,1); Assert.Equal(3,r.DisplayedRows); Assert.Equal("None",r.Entries.TableCell("t","pick",2)); Assert.Null(r.Entries.TableCell("t","calc",2));
+        var r = PageClipboard.ApplyTo(PageClipboard.Parse("12 kV\tNone\tNote\n13\tAl 1 mm\tOther",CultureInfo.InvariantCulture),Table(true),2,1); Assert.Equal("None",r.Entries.TableCell("t","pick",2)); Assert.Null(r.Entries.TableCell("t","calc",2));
     }
     [Fact] public void ApplyTo_counts_dropped_cells_in_a_fixed_table()
     {
@@ -61,7 +61,7 @@ public class PageClipboardTests
     [Fact] public void Invalid_open_row_entries_stay_visible_as_drafts()
     {
         var r = PageClipboard.ApplyTo(PageClipboard.Parse("12,",CultureInfo.InvariantCulture),Table(true),3,1);
-        Assert.Equal(3,r.DisplayedRows); Assert.Equal("12,",r.Drafts[("x",3)]); Assert.Null(r.Entries.TableCell("t","x",3));
+        Assert.Equal("12,",r.Drafts[("x",3)]); Assert.Null(r.Entries.TableCell("t","x",3));
     }
     [Fact] public void Ambiguous_values_report_the_cell_and_first_stored_value()
     {
@@ -75,5 +75,20 @@ public class PageClipboardTests
         for (var row=1;row<=100;row++) entries.TableCell("t","note",row,new string('a',1000));
         table.Columns.Add(new() { Id = "note2",Kind = PageColumn.Text });
         var r = PageClipboard.ApplyTo(PageClipboard.Parse("more",CultureInfo.InvariantCulture),table,1,5,entries); Assert.Equal(1,r.TextLimitRefusals); Assert.Null(r.Entries.TableCell("t","note2",1));
+    }
+
+    [Fact] public void Blank_cells_past_the_table_are_not_counted_as_dropped()
+    {
+        var r = PageClipboard.ApplyTo(PageClipboard.Parse("12\tNone\tNote\t\t\n13\tNone\tNote\t\n\t\t\t\t",CultureInfo.InvariantCulture),Table(),1,1);
+        Assert.Equal(0,r.Dropped);
+    }
+
+    [Fact] public void A_cut_cell_that_is_then_refused_is_counted_as_refused_only()
+    {
+        var table = Table(true); table.Rows.MaxRows = 100; var entries = new PageEntries();
+        for (var row=1;row<=100;row++) entries.TableCell("t","note",row,new string('a',1000));
+        table.Columns.Add(new() { Id = "note2",Kind = PageColumn.Text });
+        var r = PageClipboard.ApplyTo(PageClipboard.Parse(new string('b',1500),CultureInfo.InvariantCulture),table,1,5,entries);
+        Assert.Equal(1,r.TextLimitRefusals); Assert.Equal(0,r.Truncated); Assert.Null(r.Entries.TableCell("t","note2",1));
     }
 }

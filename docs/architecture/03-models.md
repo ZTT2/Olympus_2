@@ -2766,14 +2766,14 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [LegacyProtocolMapper.cs](#legacyprotocolmappercs) | 185 |
 | [LibraryCopy.cs](#librarycopycs) | 3 |
 | [OverrideOpBuilder.cs](#overrideopbuildercs) | 165 |
-| [PageClipboard.cs](#pageclipboardcs) | 167 |
+| [PageClipboard.cs](#pageclipboardcs) | 165 |
 | [PageCopier.cs](#pagecopiercs) | 70 |
 | [PageDemoData.cs](#pagedemodatacs) | 40 |
 | [PageGuard.cs](#pageguardcs) | 14 |
 | [PageKeys.cs](#pagekeyscs) | 38 |
 | [PageRevert.cs](#pagerevertcs) | 29 |
 | [PageRevisions.cs](#pagerevisionscs) | 78 |
-| [PageRowRule.cs](#pagerowrulecs) | 20 |
+| [PageRowRule.cs](#pagerowrulecs) | 24 |
 | [PageSchema.cs](#pageschemacs) | 54 |
 | [ReadingKeys.cs](#readingkeyscs) | 76 |
 | [ReleaseBundle.cs](#releasebundlecs) | 628 |
@@ -2781,23 +2781,23 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [ReleaseManager.cs](#releasemanagercs) | 599 |
 | [ResolvedSuite.cs](#resolvedsuitecs) | 71 |
 | [SuiteAssignment.cs](#suiteassignmentcs) | 115 |
-| [SuiteDefinition.cs](#suitedefinitioncs) | 215 |
+| [SuiteDefinition.cs](#suitedefinitioncs) | 211 |
 | [SuiteDiff.cs](#suitediffcs) | 500 |
 | [SuiteEntities.cs](#suiteentitiescs) | 107 |
 | [SuiteIds.cs](#suiteidscs) | 60 |
 | [SuiteJson.cs](#suitejsoncs) | 794 |
-| [SuiteJson.Images.cs](#suitejsonimagescs) | 154 |
+| [SuiteJson.Images.cs](#suitejsonimagescs) | 159 |
 | [SuiteJson.Pages.cs](#suitejsonpagescs) | 122 |
-| [SuiteManager.cs](#suitemanagercs) | 477 |
+| [SuiteManager.cs](#suitemanagercs) | 482 |
 | [SuitePages.cs](#suitepagescs) | 78 |
 | [SuiteProblem.cs](#suiteproblemcs) | 33 |
 | [SuiteResolver.cs](#suiteresolvercs) | 478 |
 | [SuiteSeeder.cs](#suiteseedercs) | 484 |
-| [SuiteValidator.cs](#suitevalidatorcs) | 617 |
+| [SuiteValidator.cs](#suitevalidatorcs) | 616 |
 | [TestLibrary.cs](#testlibrarycs) | 237 |
 | [TestPageCopier.cs](#testpagecopiercs) | 71 |
 | [TestPatterns.cs](#testpatternscs) | 237 |
-| [UnitAttributeReader.cs](#unitattributereadercs) | 317 |
+| [UnitAttributeReader.cs](#unitattributereadercs) | 295 |
 
 ### ExportEnvelope.cs
 
@@ -2905,7 +2905,7 @@ Derives the override op (patch, replace, remove, add, and the page equivalents) 
 
 ### PageClipboard.cs
 
-`Models/Testing/Suites/PageClipboard.cs` · 167 lines
+`Models/Testing/Suites/PageClipboard.cs` · 165 lines
 
 Pure (no I/O, no state) clipboard handling for input pages. It parses tab-separated text (spreadsheet paste, with quoted fields), parses numbers that may use either decimal convention, and applies a pasted block to a table (from a physical row and column) or to the free-standing cells of a page, producing a new `PageEntries` map plus counters for the note the page shows afterwards. Also hosts `Normalize`, the whitespace-collapsing lower-case key used all over for matching choice items and row labels (used by `PageCopier`, `FormulaValidator`, `FormulaEvaluator`, `MeterImport`, the page editors). Used by `InputPageViewModel` and `PageColumnEditorViewModel`.
 
@@ -2913,13 +2913,13 @@ Pure (no I/O, no state) clipboard handling for input pages. It parses tab-separa
 |---|---|---|---|
 | `PastedBlock` (record) | `Rows` (IReadOnlyList of rows of strings) - the cells, `Culture` (CultureInfo) - how to read numbers | - | A parsed clipboard grid with the culture to read its numbers in. |
 | `ParsedPageNumber` (record) | `Value` (double?) - parsed number, `Ambiguous` (bool) - the text could be read two ways | - | Result of `ParseNumber`. `IsValid` = Value is not null; `Text` = Value formatted `"R"` invariant (the form stored in page keys), null when invalid. |
-| `PagePasteResult` (class) | - | - | Output of a paste. State properties: `Entries` (the new entry map), `Drafts` (table cells whose text was invalid, keyed by column and row, kept for the UI to show), `CellDrafts` (same for page cells), `AmbiguousCells` / `AmbiguousPageCells` (cells stored from an ambiguous number), `FirstAmbiguous` (input and stored text of the first one), counters `Dropped`, `InvalidNumbers`, `Ambiguous`, `InvalidChoices`, `Truncated`, `TextLimitRefusals`, flag `HeaderDropped`, and `DisplayedRows` (computed but never read by production code). |
+| `PagePasteResult` (class) | - | - | Output of a paste. State properties: `Entries` (the new entry map), `Drafts` (table cells whose text was invalid, keyed by column and row, kept for the UI to show), `CellDrafts` (same for page cells), `AmbiguousCells` / `AmbiguousPageCells` (cells stored from an ambiguous number), `FirstAmbiguous` (input and stored text of the first one), counters `Dropped`, `InvalidNumbers`, `Ambiguous`, `InvalidChoices`, `Truncated`, `TextLimitRefusals`, flag `HeaderDropped`. |
 | `PageClipboard.Normalize` | `text` (string) | string - trimmed, runs of whitespace collapsed to one space, lower-cased invariant | The shared "same text" key: `TextTools.Norm`. |
 | `PageClipboard.Parse` | `text` (string) - raw clipboard text, `culture` (CultureInfo) | `PastedBlock` | Hand-written TSV reader. Tab ends a field; CR, LF or CRLF ends a row; a field that starts with `"` is quoted (a doubled `""` is a quote, line breaks inside become a space). A trailing line break does not create an extra empty row; empty text gives one row with one empty field. |
 | `PageClipboard.ParseNumber(text, culture)` | `text` (string), `culture` (CultureInfo) | `ParsedPageNumber` | Calls the overload below with no unit. |
 | `PageClipboard.ParseNumber(text, culture, unit)` | `text` (string), `culture` (CultureInfo) - decides which separator is the decimal one when the text is ambiguous, `unit` (string?) - a trailing unit to strip | `ParsedPageNumber` | Trims, strips a trailing unit (case-insensitive) and a trailing `%`, then reads with `NumberText.ParseTyped` (moved there in WP-07, unchanged), which matches sign, digits with `.`/`,` separators and optional exponent. Both separators present: the last one is the decimal point and the other must group in threes. One separator repeated: must be grouping (threes). One separator once: with exactly 3 digits after it and a non-zero integer part it is ambiguous and the culture decides (decimal point if the culture's decimal separator equals it, else grouping); otherwise it is the decimal point. Parses invariant; non-finite or unmatched text gives an invalid result. |
 | `PageClipboard.Copy` (private) | `source` (PageEntries?) | `PageEntries` | New map holding copies of the source's `Values` and `Cells` (empty when null). |
-| `PageClipboard.ApplyTo(block, table, row, column, existing)` | `block` (PastedBlock), `table` (PageTable), `row` / `column` (int) - 1-based physical start, `existing` (PageEntries?) | `PagePasteResult` | Throws `ArgumentOutOfRangeException` when row or column < 1. Target columns are the table's columns from `column` on, minus calculated ones. Capacity is the label count (fixed) or `MaxRows ?? 50`. Drops a header row (`IsHeader`), then writes cell by cell: out-of-range cells are counted in `Dropped`, blank cells skipped; reading columns go through `ParseNumber` (invalid goes to `Drafts` and `InvalidNumbers`, ambiguous is stored and flagged); choice columns must match an item by `Normalize` (stored as the item text, else `InvalidChoices` and a draft); text columns are cut to 1,000 characters and refused when the table's text would pass 100,000. Sets `DisplayedRows` (fixed: capacity; open: `min(max, max(Start ?? 3, highest used row))`). |
+| `PageClipboard.ApplyTo(block, table, row, column, existing)` | `block` (PastedBlock), `table` (PageTable), `row` / `column` (int) - 1-based physical start, `existing` (PageEntries?) | `PagePasteResult` | Throws `ArgumentOutOfRangeException` when row or column < 1. Target columns are the table's columns from `column` on, minus calculated ones. Capacity is the label count (fixed) or `MaxRows ?? 50`. Drops a header row (`IsHeader`), then writes cell by cell: blank cells are skipped, non-blank out-of-range cells are counted in `Dropped`; reading columns go through `ParseNumber` (invalid goes to `Drafts` and `InvalidNumbers`, ambiguous is stored and flagged); choice columns must match an item by `Normalize` (stored as the item text, else `InvalidChoices` and a draft); text columns are cut to 1,000 characters and refused when the table's text would pass 100,000. Sets `DisplayedRows` (fixed: capacity; open: `min(max, max(Start ?? 3, highest used row))`). |
 | `PageClipboard.IsHeader` (private) | `rows`, `columns` (reading and choice target columns), `culture` | bool | Needs at least two rows. The first row is a header when, for every reading column, its cell is not number-like and has a letter, and the second row's cell (when present) parses as a number. |
 | `PageClipboard.ApplyTo(block, page, cell, existing)` | `block` (PastedBlock), `page` (SuitePage), `cell` (int) - 1-based first cell, `existing` (PageEntries?) | `PagePasteResult` | Flattens the block row by row onto the page's reading cells from `cell`. Excess values count as `Dropped`; blanks skip a cell; invalid numbers go to `CellDrafts`/`InvalidNumbers`; ambiguous ones are stored and flagged in `AmbiguousPageCells`. Throws `ArgumentOutOfRangeException` when `cell` < 1. |
 
@@ -3007,12 +3007,13 @@ Revision handling for input pages shared between tests. Each test result stores 
 
 ### PageRowRule.cs
 
-`Models/Testing/Suites/PageRowRule.cs` · 20 lines
+`Models/Testing/Suites/PageRowRule.cs` · 24 lines
 
 The open-table display rule (E section 5.4): how many rows an open table shows. Positions are 1-based. Used by `InputPageViewModel.Refresh` and `InputPageEntryView` keyboard navigation.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
+| `PageRowRule.MaxRows` | `table` (PageTable) | int | The most rows a table holds: the label count of a fixed table, else `Rows.MaxRows ?? 50`. Used by paste, the entry view, key checks and the formula page slots. |
 | `PageRowRule.DisplayedRows` | `start`, `maxRows`, `highestStoredPosition` (int) | int | `min(maxRows, max(start, highest + 1))`: the used rows plus one empty row, never fewer than start. |
 | `PageRowRule.HighestStoredPosition` | `inputs` (flat map), `page` (string), `table` (PageTable) | int | The largest row number that has a non-empty value in a non-calculated column of the table; 0 when none (parses every key twice). |
 | `PageRowRule.NewRowPosition` | `maxRows`, `highestStoredPosition` | int? | The next free row number, or null at the limit. |
@@ -3171,7 +3172,7 @@ The value types around "which suite version is this unit tested with".
 
 ### SuiteDefinition.cs
 
-`Models/Testing/Suites/SuiteDefinition.cs` · 215 lines
+`Models/Testing/Suites/SuiteDefinition.cs` · 211 lines
 
 The JSON document model of one suite version (`TestSuiteVersions.Definition`): header lists, constants, input pages, tests and override layers. These classes are serialised by `System.Text.Json` (camelCase, nulls omitted) and are also edited directly by the designer. `CurrentSchemaVersion` is 5.
 
@@ -3180,7 +3181,6 @@ The JSON document model of one suite version (`TestSuiteVersions.Definition`): h
 | `SuiteDefinition` (class) | - | - | State properties: `Equipment`, `GeneralNotes`, `Constants`, `Pages`, `Tests`, `Overrides`. |
 | `SuiteDefinition.Find` | `id` | `SuiteTest?` | Case-insensitive test lookup. |
 | `SuiteDefinition.ToJson` | - | string | The stored JSON. |
-| `SuiteDefinition.Hash` | `storedJson` | string | SHA-256 lower-case hex of the raw text (not the canonical form; only a test fixture calls it). |
 | `SuiteDefinition.FromJson` | `json` | `SuiteDefinition` | Lenient deserialise (case-insensitive); an empty definition for a JSON null; `JsonException` for bad text. |
 | `SuiteConstant` | - | - | `Id`, `Value`, `Unit`, `Label`, `Symbol` (a named suite number). |
 | `SuiteTest` | - | - | Constants `Numeric`, `Checklist`, `Informational`. State properties: `Id`, `Name`, `Section`, `Kind`, `Reference`, `Criteria`, `Inputs`, `Formula`, `ResultUnit`, `Decimals`, `Limits`, `Walkthrough`, `Sample`, `When`, `Applies`, `PreviousIds`, `ForEach`; not stored: `ComponentKey` (set on a for-each instance), `IsInstance`, `IsChecklist`, `IsInformational`. |
@@ -3295,7 +3295,7 @@ Canonical form, hashing, strict reading and export of suite files (spec section 
 
 ### SuiteJson.Images.cs
 
-`Models/Testing/Suites/SuiteJson.Images.cs` · 154 lines
+`Models/Testing/Suites/SuiteJson.Images.cs` · 159 lines
 
 Partial of `SuiteJson`: step pictures in suite files. Finds every picture path a definition names (tests, tests inside override ops, `walkthrough.steps` of patch ops), embeds them on export (JSON with embedded pictures, or a ZIP when large) and stores them again on import, pointing the steps at the newly stored names.
 
@@ -3333,7 +3333,7 @@ Partial of `SuiteJson`: input pages in JSON. Serialises a page to a node (canoni
 
 ### SuiteManager.cs
 
-`Models/Testing/Suites/SuiteManager.cs` · 477 lines
+`Models/Testing/Suites/SuiteManager.cs` · 482 lines
 
 Storage and lifecycle of test suites and versions (`TestSuites`, `TestSuiteVersions`): reads, draft create/save/delete, publish (validate, hash, number, audit in one transaction), retire, import/export of files, step-image storage and the list of referenced images for the orphan sweep. Static; one draft at most per suite (unique partial index); published and retired versions are immutable. Writes require an administrator. Missing tables read as empty. `SuiteImageSweep` deletes unreferenced pictures older than 30 days; `PublishResult` and `SuiteLifecycleException` (an `InvalidOperationException`) are declared here too.
 
@@ -3454,7 +3454,7 @@ First start-up after the suite upgrade (spec 2.3). Backs the database up, create
 
 ### SuiteValidator.cs
 
-`Models/Testing/Suites/SuiteValidator.cs` · 617 lines
+`Models/Testing/Suites/SuiteValidator.cs` · 616 lines
 
 The publish-time checks of a suite definition: the base and every make and make + model layer, each resolved and checked as a whole suite. Produces `SuiteProblem`s: S4xx errors (ids, layers, op targets, walkthrough steps and pictures, readings rule, input pages, for-each), W5xx warnings (no limits, unused inputs, returning ids, stale overrides, unread pages), I506 info, and formula codes from `FormulaValidator` prefixed by the layer scope. A warning a parent layer already gave is not repeated in its child layer. Pure; the image check is injected. Used by `SuiteManager.Publish` and the designer.
 
@@ -3535,7 +3535,7 @@ The ready-made test shapes of "Suggest From Pattern" in the test designer: an en
 
 ### UnitAttributeReader.cs
 
-`Models/Testing/Suites/UnitAttributeReader.cs` · 317 lines
+`Models/Testing/Suites/UnitAttributeReader.cs` · 295 lines
 
 Reads the unit attributes a suite may use as `{unit.key}` (make, model, serial, manufacture date as yyyymmdd, every field of the unit's reference model for its modality group, retired keys derived from newer fields, fleet averages and hybrid values), turns them into the snapshot stored in `TestSessions.UnitAttributes`, and reads a snapshot back (including `@components` and `@hybrid`). Also finds which keys a definition reads. Static; uses `ReferenceDataManager`, `FleetAverages`, `ForEachExpander`.
 

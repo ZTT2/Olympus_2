@@ -80,7 +80,7 @@ public sealed record PatternOptions
     /// <summary>The name of the new test (required text).</summary>
     public string Name { get; init; } = "New test";
 
-    /// <summary>The id of the new test; null means derived from <see cref="Name"/> as a lower_snake_case id.</summary>
+    /// <summary>The id of the new test; null means derived from <see cref="Name"/> as a lowerCamelCase id.</summary>
     public string? Id { get; init; }
 
     /// <summary>The section the test belongs to.</summary>
@@ -224,7 +224,7 @@ public static class TestPatterns
     /// <summary>A number as the limit text is written: invariant culture, no trailing zeros.</summary>
     private static string Num(double value) => value.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The id a new test gets from its name: lower case, letters, digits and underscores, never empty, at most 40 characters.</summary>
+    /// <summary>The id a new test gets from its name: lowerCamelCase, letters and digits only, never empty, at most 40 characters.</summary>
     private static string DeriveId(string name)
     {
         // The validator wants lowerCamelCase ids (S408: a letter, then letters and digits).

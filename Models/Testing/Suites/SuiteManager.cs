@@ -13,9 +13,9 @@ using Olympus_2.Services;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Storage of test suites and their versions (<c>TestSuites</c>, <c>TestSuiteVersions</c>). Step 2 holds
-/// the tables, the reads and the low-level inserts the seeder uses; the lifecycle (draft, publish,
-/// retire) comes with Step 4. Every read treats a missing table as "not set up yet" and answers empty
+/// Storage of test suites and their versions (<c>TestSuites</c>, <c>TestSuiteVersions</c>): the
+/// tables, the reads, the low-level inserts the seeder uses, and the lifecycle (draft, publish, retire,
+/// import and export). Every read treats a missing table as "not set up yet" and answers empty
 /// (spec §2.3, "Postponed state"), so nothing throws before the suite steps have run.
 /// </summary>
 public static class SuiteManager

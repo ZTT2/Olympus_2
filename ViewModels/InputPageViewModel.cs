@@ -53,8 +53,7 @@ public partial class InputPageViewModel : ViewModelBase
         if (!PageKeys.TryParse(key, out var k) || k.Page != Definition.Id || k.IsRevision) return false;
         if (k.Table is null) return Definition.Cells.Any(c => c.Id == k.Cell && c.Kind != PageColumn.Calculated);
         var table = Definition.Tables.FirstOrDefault(t => t.Id == k.Table);
-        var max = table?.Rows.Mode == PageRows.Fixed ? table.Rows.Labels?.Count ?? 0 : table?.Rows.MaxRows ?? 50;
-        return table is not null && k.Row <= max && table.Columns.Any(c => c.Id == k.Column && c.Kind != PageColumn.Calculated);
+        return table is not null && k.Row <= PageRowRule.MaxRows(table) && table.Columns.Any(c => c.Id == k.Column && c.Kind != PageColumn.Calculated);
     }
     public PageEntries Entries()
     {

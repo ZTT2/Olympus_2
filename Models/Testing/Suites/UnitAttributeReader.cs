@@ -181,29 +181,7 @@ public static class UnitAttributeReader
                 }
 
                 var label = keys.TryGetValue(property.Name, out var info) ? info.Label : LabelFor(property.Name) ?? property.Name;
-                FormulaValue? value = null;
-                switch (property.Value.ValueKind)
-                {
-                    case JsonValueKind.Number when property.Value.TryGetDouble(out var number) && double.IsFinite(number):
-                        value = FormulaValue.Of(number);
-                        break;
-                    case JsonValueKind.True:
-                        value = FormulaValue.Of(true);
-                        break;
-                    case JsonValueKind.False:
-                        value = FormulaValue.Of(false);
-                        break;
-                    case JsonValueKind.String:
-                        value = FormulaValue.Of(property.Value.GetString() ?? string.Empty);
-                        break;
-                    case JsonValueKind.Array:
-                        value = FormulaValue.Of(property.Value.EnumerateArray()
-                            .Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out var n) && double.IsFinite(n))
-                            .Select(e => e.GetDouble()).ToArray());
-                        break;
-                }
-
-                values[property.Name] = new UnitAttributeValue(label, value);
+                values[property.Name] = new UnitAttributeValue(label, FromNode(property.Value));
             }
         }
         catch (JsonException)

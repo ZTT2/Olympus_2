@@ -91,4 +91,7 @@ public class SuiteValidatorPagesTests
     {
         var d = D(); d.Pages[0].Id = id; Assert.Equal(!ok,SuiteValidator.Validate(d).Any(p => p.Code == "S415"));
     }
+
+    [Fact] public void A_page_id_ending_in_a_newline_is_refused_as_S415() { var d = D(); d.Pages[0].Id = "Kvp_Run\n"; Has(d,"S415"); }
+    [Fact] public void A_test_id_ending_in_a_newline_is_refused_as_S408() { var d = D(); d.Tests[0].Id = "a\n"; Has(d,"S408"); }
 }
