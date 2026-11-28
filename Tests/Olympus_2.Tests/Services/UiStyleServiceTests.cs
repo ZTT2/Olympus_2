@@ -324,9 +324,12 @@ public class UiStyleServiceTests
             for (var i = 0; i < 6; i++)
             {
                 Dispatcher.UIThread.RunJobs();
+                PinClock(window);
                 Thread.Sleep(120);
             }
 
+            Dispatcher.UIThread.RunJobs();
+            PinClock(window);
             Dispatcher.UIThread.RunJobs();
             var layout = window.GetVisualDescendants().OfType<Control>()
                 .Select(c =>
@@ -337,6 +340,14 @@ public class UiStyleServiceTests
                 .ToList();
             window.Close();
             return layout;
+        }
+
+        // The Dashboard's "Last updated <date and time>" hint is the wall clock: a minute turning between the Modern pass and a
+        // style's pass (9:09 to 9:10) changes the text's width by a few pixels, which is not a style moving anything.
+        static void PinClock(Window window)
+        {
+            foreach (var dashboard in window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<Olympus_2.ViewModels.DashboardViewModel>().Distinct())
+                dashboard.LastUpdated = "Last updated 1/1/2026 12:00 AM";
         }
     }
 

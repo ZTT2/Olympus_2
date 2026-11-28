@@ -137,8 +137,21 @@ public class AssetBackupTests
     [InlineData(@"D:\Backup\Olympus Assets", @"C:\Data\Assets", false)]
     public void Overlapping_folders_are_found(string backupRoot, string assetsRoot, bool overlaps)
     {
-        if (!OperatingSystem.IsWindows()) return;   // drive-letter paths
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Drive-letter paths; the portable rows are in Overlapping_folders_are_found_on_any_platform.");
         Assert.Equal(overlaps, AssetBackupService.Overlaps(backupRoot, assetsRoot));
+    }
+
+    [Theory]
+    [InlineData("Assets/Olympus Assets", "Assets", true)]        // backup inside the assets
+    [InlineData("Olympus Assets", "Olympus Assets/Assets", true)] // assets inside the backup
+    [InlineData("Assets/", "Assets", true)]                      // the same folder (trailing separator)
+    [InlineData("Assets2/Olympus Assets", "Assets", false)]      // a name that only starts the same
+    [InlineData("Backup/Olympus Assets", "Data/Assets", false)]
+    public void Overlapping_folders_are_found_on_any_platform(string backupRoot, string assetsRoot, bool overlaps)
+    {
+        var root = Path.Combine(TestEnvironment.Root, "overlap");
+        string Under(string relative) => Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+        Assert.Equal(overlaps, AssetBackupService.Overlaps(Under(backupRoot), Under(assetsRoot)));
     }
 
     [Fact]

@@ -12,7 +12,8 @@ public class SiemensStyleIrJobTests
 {
     private const int Pixels = 16;
     private const int ResidualLength = 24;
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+    // Only a ceiling for a hang: a passing run returns the moment the gated call is entered (a loaded machine can starve the pool for seconds).
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(120);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -186,6 +187,6 @@ internal sealed class FakeIrOperators(int pixels, int residualLength, int gateAt
         lock (Log) Log.Add(name);
         if (Log.Count != gateAtCall) return;
         Entered.Set();
-        Gate.Wait(TimeSpan.FromSeconds(30));
+        Gate.Wait(TimeSpan.FromSeconds(180));
     }
 }

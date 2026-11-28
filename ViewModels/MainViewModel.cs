@@ -42,7 +42,13 @@ public partial class MainViewModel : PageViewModel
         // A restored database may have different accounts: everyone signs in again.
         Services.BackupService.DatabaseRestored += (_, _) => Logout();
         // A page that has been left can't show its own toast, so it raises a notice and the main window shows it.
-        Services.UserNotices.Raised += (title, message) => ToastManager.CreateToast(title).WithContent(message).DismissOnClick().Show();
+        // It may be raised from a worker thread (the GPU lost mid-job): the toast is made on the UI thread.
+        Services.UserNotices.Raised += (title, message) =>
+        {
+            void Show() => ToastManager.CreateToast(title).WithContent(message).DismissOnClick().Show();
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Show();
+            else Avalonia.Threading.Dispatcher.UIThread.Post(Show);
+        };
         // Background work (a simulation job) tells the user it finished; the notice may come from a worker thread.
         Services.UserNotices.InfoRaised += (title, message, open) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowInfo(title, message, open));
         GoToLogin();
