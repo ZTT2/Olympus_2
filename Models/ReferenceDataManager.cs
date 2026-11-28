@@ -294,8 +294,9 @@ public static class ReferenceDataManager
             transaction.Commit();
         }
 
-        if (IsInResourceLibrary(item.FilePath) && item.ResolvedFile is { } file &&
-            !GetResources().Any(r => string.Equals(r.FilePath, item.FilePath, StringComparison.OrdinalIgnoreCase)))
+        if (IsInResourceLibrary(item.FilePath) && item.ResolvedFile is { } file && IsInLibraryFolder(file) &&
+            !GetResources().Any(r => r.ResolvedFile is { } other && string.Equals(Path.GetFullPath(other), Path.GetFullPath(file),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
         {
             try
             {
@@ -306,6 +307,17 @@ public static class ReferenceDataManager
                 Services.LogService.Error($"Could not delete resource file '{file}'", e);
             }
         }
+    }
+
+    /// <summary>
+    /// True when the resolved file is inside Assets/Resources. The "Resources/" prefix alone is not enough: a missing file is
+    /// looked up by its bare name in every asset folder, so a stored path can resolve to another folder's file.
+    /// </summary>
+    private static bool IsInLibraryFolder(string file)
+    {
+        if (GlobalConfig.IsUnder(file, GlobalConfig.assetPath_Resources)) return true;
+        Services.LogService.Warn($"Did not delete resource file '{file}': it is not in the resources folder");
+        return false;
     }
 
     /// <summary>True for a stored path inside the Olympus resources folder ("Resources/…").</summary>

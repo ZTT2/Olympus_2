@@ -210,6 +210,40 @@ public static class GlobalConfig
         return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
     }
 
+    /// <summary>
+    /// True when <paramref name="path"/> is strictly inside <paramref name="folder"/> (the folder itself is not). Both are made
+    /// full paths first, so ".." segments are resolved, and the folder is compared with a trailing separator, so "Reports_old"
+    /// is not inside "Reports". Case is ignored on Windows only. A blank or malformed path is never inside. Every delete of a
+    /// file or folder named by a stored path checks this first: stored paths are untrusted (a restored database, sync).
+    /// </summary>
+    public static bool IsUnder(string? path, string folder)
+    {
+        if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(folder)) return false;
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var root = Path.GetFullPath(folder);
+            if (!Path.EndsInDirectorySeparator(root)) root += Path.DirectorySeparatorChar;
+            return full.Length > root.Length && full.StartsWith(root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// True when <paramref name="path"/> is a file directly in <paramref name="folder"/>, not in a subfolder of it (so
+    /// Assets/Shielding/Verifications/… is not directly in Assets/Shielding). Same rules as <see cref="IsUnder"/>.
+    /// </summary>
+    public static bool IsDirectlyIn(string? path, string folder)
+    {
+        if (!IsUnder(path, folder)) return false;
+        var parent = Path.GetDirectoryName(Path.GetFullPath(path!));
+        return parent is not null && string.Equals(Path.TrimEndingDirectorySeparator(parent), Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    }
+
     /// <summary>The path under the assets folder, or null when a ".." segment would climb out of it.</summary>
     private static string? CombineUnderAssets(string relative)
     {

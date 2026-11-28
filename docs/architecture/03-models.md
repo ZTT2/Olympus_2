@@ -163,7 +163,7 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 
 ### ClientAccess.cs
 
-`Models/ClientAccess.cs` · 341 lines
+`Models/ClientAccess.cs` · 346 lines
 
 Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites a client account may see (table `ClientSites`, PK UserID+SiteID) and the write guards `EnsureCanEdit`/`EnsureAdministrator` that data classes call; "nobody signed in" (start-up, tests) is allowed to write. (2) `UnitReport`, `UnitReportTypes`: the model and fixed type list for report files attached to units. (3) `UnitReportManager`: reads/writes table `UnitReports` and copies the report file under `Assets/Reports/<unitId>/`. Callers: Admin page, Client Report Viewer, `EquipmentManager` (site/unit delete), `DatabaseSchema` (table creation).
 
@@ -195,7 +195,7 @@ Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites 
 | `UnitReportManager.AddReport` | `report` (UnitReport), `sourceFile` (string) | int - new id | `EnsureCanEdit`; validates unit, title and source file (ArgumentException); copies the file into `Assets/Reports/<unit>/` with a safe, de-duplicated name ("name (2).pdf"); stores the portable path, UTC added date (round-trip "O") and current user as `AddedBy`; inserts the row with a `UnitReport` audit row (Created, field Title) in one transaction and sets `report.Id` after the commit. On any failure after the copy the copied file is deleted and the exception rethrown. |
 | `UnitReportManager.DeleteReport` | `report` (UnitReport) | void | `EnsureCanEdit`; in one transaction deletes the row and writes its Deleted audit row (field Title) through the private `Delete(transaction, id)`, then deletes the file when it lies under the Reports folder. |
 | `UnitReportManager.DeleteReportsForUnit` | `transaction`, `unitId` (int), `afterCommit` (List<Action>) | void | Deletes the unit's report rows in the caller's transaction, each with its Deleted audit row, and queues file deletions for after the commit (internal). |
-| `UnitReportManager.IsInReportsFolder` | `file` (string) | bool | Full path starts with the Reports folder path (case-insensitive). |
+| `UnitReportManager.IsInReportsFolder` | `file` (string) | bool | `GlobalConfig.IsUnder(file, assetPath_Reports)` (a folder beside Reports, such as "Reports_old", is outside); logs a warning when false, so the file is left. |
 | `UnitReportManager.TryDelete` | `file` (string) | void | Deletes a file, logging any exception. |
 
 ### CtProtocols.cs
@@ -493,7 +493,7 @@ Computes the average test performance of every unit of a make and model across s
 
 ### PracticeBrand.cs
 
-`Models/PracticeBrand.cs` · 278 lines
+`Models/PracticeBrand.cs` · 272 lines
 
 The practice brand used on reports: name, up to three contact lines and a logo. One row (Id = 1) in table `PracticeBrand` (Name, ContactLines newline-joined, LogoPath, UpdatedAt, UpdatedBy; the sync `Uid` column is added by the schema/sync layer), plus the logo file under `Assets/Practice/logo-<timestamp>.png`. Anyone may read it; only an administrator (or nobody signed in) may change it, and every change is audited (entity "PracticeBrand", key "1"). A new logo is a new file; the old file is deleted after the transaction commits.
 
@@ -515,7 +515,7 @@ The practice brand used on reports: name, up to three contact lines and a logo. 
 | `PracticeBrandManager.PrepareLogo` | `sourceFile` (string) | byte[] - PNG | Internal. Throws InvalidOperationException with a user message for a missing file, over 2 MB, not PNG/JPEG, over 8000 px a side or undecodable; decodes with SkiaSharp, resizes to max 1200 px wide when wider, re-encodes as PNG. |
 | `Upsert` | `transaction`, `updateSet` (string), `name`, `contactLines`, `logoPath` | void | `INSERT ... ON CONFLICT(Id) DO UPDATE` of row 1 with the given SET clause plus UpdatedAt (UTC "O"), UpdatedBy (current user name) and the deterministic sync Uid. |
 | `JoinLines`, `FileNameOf` | lines / stored path | string? | Newline-join (null when empty) / file name of a stored path. |
-| `DeleteLogoFile`, `DeleteQuietly` | stored path / file | void | Resolve and delete a logo file, logging IO/permission failures. |
+| `DeleteLogoFile`, `DeleteQuietly` | stored path / file | void | Resolve and delete a logo file, logging IO/permission failures. Only a file inside `LogoFolder` is deleted; one elsewhere (an untrusted stored path) is left with a warning. |
 
 ### ReferenceComponents.cs
 
@@ -606,7 +606,7 @@ Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X
 
 ### ReferenceDataManager.cs
 
-`Models/ReferenceDataManager.cs` · 360 lines
+`Models/ReferenceDataManager.cs` · 371 lines
 
 SQLite storage for the Resources page: reference unit models (table `ReferenceUnitModels`: Modality, Make, Model, UnitType, Data JSON, Notes, dates; `Uid` added by the sync schema) and resource documents (table `Resources`). Reads and writes through the `Db` helpers (WP-62); its own `Db(string?)` stays (blank text stored as NULL, the rest trimmed). Every write calls `ClientAccess.EnsureCanEdit`, runs in a transaction and is audited (entities "ReferenceModel", "Resource"). Renaming a model also renames the `Units` that reference it; deleting a model is refused while units use it; deleting a resource removes its copied library file unless another resource shares it.
 
@@ -626,7 +626,8 @@ SQLite storage for the Resources page: reference unit models (table `ReferenceUn
 | `GetResources` | `modality` (string?) | `List<ResourceItem>` | All resources (or one tab) ordered by sub-type, title. |
 | `AddResource` | `item` | int - new id | Edit check, `Validate`, insert with UTC added date, audit "Created". |
 | `UpdateResource` | `item` | void | Needs a saved id; validates; updates; audits changed fields (looks the old row up in the full list). |
-| `DeleteResource` | `item` | void | Deletes the row and audits; afterwards deletes the file when it is in the resource library and no other resource has the same path (failure logged). |
+| `DeleteResource` | `item` | void | Deletes the row and audits; afterwards deletes the file when its stored path is in the resource library, the resolved file is inside `assetPath_Resources` (`IsInLibraryFolder`; otherwise left with a warning) and no other resource resolves to the same full file path (so "Resources\CT\a.pdf" and "Resources/CT/a.pdf" share a file; failure logged). |
+| `IsInLibraryFolder` (private) | `file` (string) | bool | `GlobalConfig.IsUnder(file, assetPath_Resources)`; logs a warning when false. The "Resources/" prefix alone is not enough: a missing file resolves by its bare name in any asset folder. |
 | `IsInResourceLibrary` | `storedPath` (string?) | bool | Path starts with "Resources/" (either slash). |
 | `CopyIntoLibrary` | `sourceFile`, `modality` | string - stored path | Edit check; copies the file into `Assets/Resources/<modality>/` with " (2)" style de-duplication and returns the portable path. |
 | `Validate(ResourceItem)` | `item` | void | ArgumentException for missing title, unknown tab, missing type, or neither file nor URL. |
@@ -749,7 +750,7 @@ The audit rows for `UpdateDesign` beyond the core fields: every design input the
 
 ### ShieldingManager.cs
 
-`Models/ShieldingManager.cs` · 426 lines
+`Models/ShieldingManager.cs` · 433 lines
 
 SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`ShieldingBarriers`), including the additive column migrations. Saving a design replaces all its barrier rows. A partial class: the audit diff of a save is in `ShieldingManager.Audit.cs`. Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ShieldingDesign"). Deleting a design (or all designs of a deleted unit) is refused while it has a signed verification, and removes verifications, floorplan image, underlay and inserted images after the commit. Uses raw `SqliteCommand`s and its own helper functions.
 
@@ -767,7 +768,7 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `UnitLabelOrBlank` | `transaction`, `unitId` | string? | Unit label for audit text. |
 | `DeleteDesign(int?)` | `designId` | void | Edit check; deletes one design in a transaction and then runs the queued file clean-up. |
 | `DeleteDesignsForUnit` | `transaction`, `unitId`, `afterCommit` | void | Deletes every design of the unit (internal). |
-| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D127) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
+| `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D127) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort; only files directly in `assetPath_Shielding`, where every design writer puts them, never a subfolder such as Verifications; others are left with a warning), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
 | `WriteBarriers` | `transaction`, `design` | void | Inserts each barrier (19 columns) with `Db.Insert` and sets its id. |
 | `DesignParameters` | `d` | `(string, object?)[]` | All design parameters through the private `Db(object?)`; dates as UTC "o" text; NmHourlyCheck as 0/1. |
 | `ReadDesign` | `reader` | `ShieldingDesign` | Maps a design row by column name. |
@@ -786,7 +787,7 @@ Recalculate (WP-01a): stores the A14-21 correction of a draft design's lead equi
 
 ### ShieldingManager.Revisions.cs
 
-`Models/ShieldingManager.Revisions.cs` · 177 lines
+`Models/ShieldingManager.Revisions.cs` · 198 lines
 
 The lock on an Approved design (WP-03e, D127): the stored status Approved refuses `UpdateDesign`; New revision copies the design to a Draft; Return to Draft is the administrator's way back.
 
@@ -1284,7 +1285,7 @@ Records for saved image series. `SeriesKinds` (`Test`, `Artifact`, `IsKnown`); `
 
 ### ImageSeriesManager.cs
 
-`Models/Imaging/ImageSeriesManager.cs` · 524 lines; annotations and key images in the partial `ImageSeriesManager.KeyImages.cs` · 149 lines
+`Models/Imaging/ImageSeriesManager.cs` · 546 lines; annotations and key images in the partial `ImageSeriesManager.KeyImages.cs` · 149 lines
 
 Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`, `ImageSeriesFiles` (with FrameCount), `ImageSeriesTests` and `ImageAnnotations` (key images, window, LUT, ShowInReport). Every write requires edit rights and is audited in the same transaction; reads are filtered to the signed-in client's visible sites (and, for a test series, to completed sessions) in memory, with null current user meaning unrestricted. Files are written elsewhere (`SeriesSaver`); this class registers rows, deletes folders and enforces signed-test locks (links and key images need an amendment reason). Baseline rule: one baseline per unit and scan setting, previous ones closed not deleted.
 
@@ -1318,7 +1319,8 @@ Static store for saved, anonymised DICOM image series. Owns tables `ImageSeries`
 | `SetBaseline` | `id`, `now` | void | Test series only (`InvalidOperationException` otherwise); no-op if already baseline; `MarkBaseline` in a transaction. |
 | `MarkBaseline` (private) | `tx`, `s`, `now` | void | Closes other baselines, sets IsBaseline/BaselineSince, clears BaselineUntil, audits Baseline No to Yes. |
 | `CloseOtherBaselines` (private) | `tx`, `unitId`, `scanSetting`, `exceptId`, `now` | void | Finds other baselines of the unit and setting, sets IsBaseline 0 and BaselineUntil, audits each. |
-| `Delete` | `id` | void | Edit check; refused for a series of a signed session; deletes rows and audits Deleted (unit serial, kind, setting, count), then deletes the series folder (IO errors are logged). |
+| `Delete` | `id` | void | Edit check; refused for a series of a signed session; deletes rows and audits Deleted (unit serial, kind, setting, count), then deletes the series folder (IO errors are logged) when `DeletableFolder` allows it; otherwise the folder is left with a warning. |
+| `DeletableFolder` (internal) | `s` (ImageSeries) | `string?` | The folder `Delete` may remove: no "..", ".", rooted, backslash or colon segment in the stored folder, exactly Images/<UnitId>/<Uid> of the row (what `SeriesSaver` writes) and strictly inside `assetPath_Images`; else null (a blank folder would be all of Assets, another unit's or series' folder another record's images). |
 | `DeleteRows` (private) | `tx`, `id` | void | Deletes files, test links, annotations and the series row. |
 | `DeleteFolder` (private) | `folder` | void | Recursive directory delete; logs IO/permission errors. |
 | `DeleteForSeries` (internal) | `id` | void | Removes a series' rows after an incomplete save and audits "Save did not complete". |

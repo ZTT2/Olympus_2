@@ -264,7 +264,9 @@ public static class PracticeBrandManager
     private static void DeleteLogoFile(string stored)
     {
         var file = GlobalConfig.ResolveAssetPath(stored);
-        if (file is not null) Cleanup.TryDeleteFile(file, "the practice logo file");
+        if (file is null) return;
+        if (GlobalConfig.IsUnder(file, LogoFolder)) Cleanup.TryDeleteFile(file, "the practice logo file");
+        else LogService.Warn($"Did not delete the practice logo {file}: it is not in the practice logo folder");   // stored paths are untrusted
     }
 
 }

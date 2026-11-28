@@ -290,6 +290,13 @@ public static partial class ShieldingManager
             afterCommit.Add(() =>
             {
                 if (GlobalConfig.ResolveAssetPath(path) is not { } file) return;
+                // Stored paths are untrusted: only a file directly in Assets/Shielding, where every design writer puts them (never
+                // a subfolder such as Verifications, which holds signed verifications' photos and floorplan snapshots).
+                if (!GlobalConfig.IsDirectlyIn(file, GlobalConfig.assetPath_Shielding))
+                {
+                    Services.LogService.Warn($"Did not delete {file}: it is not directly in the shielding asset folder");
+                    return;
+                }
                 try { System.IO.File.Delete(file); }
                 catch (Exception e) { Services.LogService.Error($"Could not delete {file}", e); }
             });

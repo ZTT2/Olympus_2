@@ -344,7 +344,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         if (duplicate) ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
         if (ValidationMessage is not null)
         {
-            ImageService.DeleteStored(newPhoto);
+            ImageService.DeleteStored(newPhoto, GlobalConfig.assetPath_Units);
             return;
         }
 
@@ -353,7 +353,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         // The replaced photo's file goes, unless another unit still shows it.
         if (newPhoto is not null && previousPhoto is not null && previousPhoto != newPhoto
             && !EquipmentManager.GetUnits().Any(u => u.id != unit.id && u.PhotoPath == previousPhoto))
-            ImageService.DeleteStored(previousPhoto);
+            ImageService.DeleteStored(previousPhoto, GlobalConfig.assetPath_Units);
 
         Result = _existing ?? unit;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
