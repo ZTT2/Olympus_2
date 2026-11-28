@@ -55,13 +55,11 @@ public static class ExportEnvelope
     /// </summary>
     /// <param name="json">The JSON document.</param>
     /// <param name="images">Image bytes keyed by stored path.</param>
-    /// <param name="baseName">The file name without extension, for the caller's file name; not stored inside the file.</param>
     /// <param name="isZip">True when the result is a ZIP and the file name should end in <c>.zip</c>.</param>
     /// <param name="jsonEntryName">The JSON entry's name inside a ZIP (a template export passes its own).</param>
-    public static byte[] Write(string json, IReadOnlyDictionary<string, byte[]> images, string baseName, out bool isZip,
+    public static byte[] Write(string json, IReadOnlyDictionary<string, byte[]> images, out bool isZip,
         string jsonEntryName = DefaultJsonEntryName)
     {
-        _ = baseName;
         isZip = false;
         if (images.Count == 0) return Encoding.UTF8.GetBytes(json);
 

@@ -2349,7 +2349,7 @@ Static SQLite manager for test equipment and for the instruments each test sessi
 | `InstrumentManager.GetInstrument` | `id` (int) - instrument id | `TestInstrument?` | Reads one instrument by id, null when absent. |
 | `InstrumentManager.GetCheckSources` | - | `List<TestInstrument>` | Non-retired instruments whose Category equals `TestInstrument.CheckSourceCategory`, name order. |
 | `InstrumentManager.FieldProblem` | `instrument` (TestInstrument) | string? - message or null | Validates the check-source/meter fields: activity > 0 and needs a known unit (`ActivityUnits.All`), reference time valid (`ReferenceTimes.IsValid`), max reading > 0 and needs a known unit (`ReadingUnits.All`). |
-| `InstrumentManager.Save` | `instrument` (TestInstrument) - new (Id null) or existing | void; sets `instrument.Id`, `CreatedDate`, `ModifiedDate` | Requires edit access; throws `ArgumentException` for a blank name, a due date before the calibration date, or a `FieldProblem`. In one transaction inserts (reads the new id with `last_insert_rowid()`, audit Created) or updates (audit `RecordChanges` per field against a copy read before). Dates stored as date-only; numbers audited in invariant culture. |
+| `InstrumentManager.Save` | `instrument` (TestInstrument) - new (Id null) or existing | void; sets `instrument.Id`, `CreatedDate`, `ModifiedDate` | Requires edit access; throws `ArgumentException` for a blank name, a due date before the calibration date, or a `FieldProblem`; throws `InvalidOperationException` when an update touches no row (the instrument was deleted meanwhile). In one transaction inserts (reads the new id with `last_insert_rowid()`, audit Created) or updates (audit `RecordChanges` per field against a copy read before). Dates stored as date-only; numbers audited in invariant culture. |
 | `InstrumentManager.Entity` (const) | - | string "TestInstrument" | Audit-trail entity name. |
 | `InstrumentManager.DateText` | `date` (DateTime?) | string? | `yyyy-MM-dd` invariant text for audit values. |
 | `InstrumentManager.UsageCount(int)` | `instrumentId` (int) | int | Opens a connection and counts uses. |
@@ -2373,8 +2373,8 @@ Records when a signed test's report was sent to the site and when the site ackno
 | `ReportDeliveries.CreateTables` | - | void | Creates the table if missing. |
 | `ReportDeliveries.ForUnit` | `unitId` (int) | `Dictionary<int, ReportDelivery>` by session id | Deliveries of the unit's sessions (join to `TestSessions` on UnitID). |
 | `ReportDeliveries.All` | - | `Dictionary<int, ReportDelivery>` | Every delivery. |
-| `ReportDeliveries.Read` | `sql` (string), `parameters` | `Dictionary<int, ReportDelivery>` | Runs the query; a missing SentDate becomes `DateTime.MinValue`; any `SqliteException` returns an empty dictionary. |
-| `ReportDeliveries.MarkSent` | `sessionId` (int), `date` (DateTime) | void | Edit access required; throws `InvalidOperationException` unless the session has `SignedDate`; upserts SentDate (date only) in a transaction and audits old and new values. A second call changes the date. |
+| `ReportDeliveries.Read` | `sql` (string), `parameters` | `Dictionary<int, ReportDelivery>` | Runs the query; a missing SentDate becomes `DateTime.MinValue`; only a "no such table" `SqliteException` returns an empty dictionary; any other database error propagates. |
+| `ReportDeliveries.MarkSent` | `sessionId` (int), `date` (DateTime) | void | Edit access required; throws `InvalidOperationException` unless the session has `SignedDate`; upserts SentDate (date only) in a transaction and audits old and new values. A second call changes the date; throws `ArgumentException` when the new date is after an existing acknowledged date. |
 | `ReportDeliveries.MarkAcknowledged` | `sessionId`, `date` | void | Edit access required; throws if there is no delivery row ("Mark the report as sent first") or `date` is before the sent date (`ArgumentException`); updates AcknowledgedDate and audits. |
 | `ReportDeliveries.Day` | `date` (DateTime) | string | `yyyy-MM-dd` invariant text for audit values. |
 
@@ -2732,7 +2732,7 @@ Pure data wrapper for exported test suites and report templates: plain JSON with
 |---|---|---|---|
 | `ExportEnvelopeContent` (record) | `Json` (string) - document without `images`; `Images` (map stored path to bytes); `Error` (string?) | - | Result of opening a file. |
 | `ExportEnvelope` (static class) | - | - | Constants (`MaxJsonBytes` 20 MB, `FormatName`, `SchemaVersion`, `DefaultJsonEntryName`, `DefaultStoredFolder`, `MaxEntryBytes`, `MaxTotalBytes`) and the methods below. |
-| `ExportEnvelope.Write` | `json` (string), `images` (map path to bytes), `baseName` (string, ignored), `isZip` (out bool), `jsonEntryName` (string) | byte[] file bytes | No images: UTF-8 JSON. Otherwise embeds base64 images in `root["images"]`; if that text is within `MaxJsonBytes` returns it, else returns a ZIP with the original JSON entry and one `images/<file name>` entry per distinct file name (duplicates skipped). Throws `ArgumentException` when `json` is not an object. |
+| `ExportEnvelope.Write` | `json` (string), `images` (map path to bytes), `isZip` (out bool), `jsonEntryName` (string) | byte[] file bytes | No images: UTF-8 JSON. Otherwise embeds base64 images in `root["images"]`; if that text is within `MaxJsonBytes` returns it, else returns a ZIP with the original JSON entry and one `images/<file name>` entry per distinct file name (duplicates skipped). Throws `ArgumentException` when `json` is not an object. |
 | `ExportEnvelope.SuggestedFileName` | `baseName`, `extensionKind` (string), `isZip` (bool) | string | `baseName.kind.json` or `.zip`. |
 | `ExportEnvelope.Read` | `fileBytes` (byte[]), `storedFolder` (string), `jsonEntryName` (string) | `ExportEnvelopeContent` | ZIP by `PK` header else JSON; catches InvalidData/IO/Json/Argument/NotSupported/InvalidOperation exceptions into `Error` "The file could not be read: ...". |
 | `ExportEnvelope.Fail` | `message` | `ExportEnvelopeContent` | Empty content with an error. |
@@ -3520,7 +3520,7 @@ Names and helpers for the for-each kinds and the component/hybrid variable keys.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ForEachKinds` (static class) | - | - | Constants `Detector`, `Transducer`, `Collimator`, `InstanceSeparator` '@', `HybridPrefix` "hybrid"; lists `All` and `VariablePrefixes`. |
+| `ForEachKinds` (static class) | - | - | Constants `Detector`, `Transducer`, `Collimator`, `InstanceSeparator` '@', `HybridPrefix` "hybrid". |
 | `ForEachKinds.IsKnown` | `kind` (string?) | bool | True for the three kinds. |
 | `ForEachKinds.VariablePrefix` | `kind` | string | "probe" for a transducer, else the kind. |
 | `ForEachKinds.KindOfPrefix` | `prefix` | string? | probe/detector/collimator to kind, else null. |
@@ -3810,9 +3810,7 @@ Recursive-descent parser for the formula language. Total: never throws to the ca
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ParseResult` | `root` (Expr?), `errors` | - | Tree or the problems; `Ok` when no errors and a root. |
-| `FormulaParser.Parse(string?)` | `text` | `ParseResult` | Forwards with no session or row variables. |
-| `FormulaParser.Parse(string?, bool)` | `text`, `sessionVariables` | `ParseResult` | Forwards with row variables off. |
-| `FormulaParser.Parse(string?, bool, bool)` | `text`, `sessionVariables`, `rowVariables` | `ParseResult` | Tokenizes (returns lexer errors if any), parses, expects the end; a `ParseAbort` becomes a single error. |
+| `FormulaParser.Parse(string?, bool, bool)` | `text`, `sessionVariables` (default false), `rowVariables` (default false) | `ParseResult` | Tokenizes (returns lexer errors if any), parses, expects the end; a `ParseAbort` becomes a single error. |
 | `ParseAbort` (private exception) | `error` | - | Carries the first parse error. |
 | `Parser` (private class) | `tokens`, `sessionVariables`, `rowVariables` | - | Holds position, depth, bound big-operator indexes and the big-operator nesting count. |
 | `Parser.Current` / `Peek` / `Advance` | offset | `Token` / void | Token access that stays on the End token. |

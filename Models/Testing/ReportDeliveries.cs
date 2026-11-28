@@ -50,7 +50,7 @@ public static class ReportDeliveries
                 result[d.SessionId] = d;
             return result;
         }
-        catch (SqliteException)
+        catch (SqliteException e) when (e.SqliteErrorCode == 1 && e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
         {
             return new Dictionary<int, ReportDelivery>();   // no delivery table in this database yet
         }
@@ -64,13 +64,15 @@ public static class ReportDeliveries
         var signed = Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessions WHERE ID = $id AND SignedDate IS NOT NULL", ("$id", sessionId));
         if (signed == 0) throw new InvalidOperationException("Only a signed test's report can be marked as sent. Sign the test first.");
         using var transaction = connection.BeginTransaction();
-        var old = Db.Query(transaction, "SELECT SentDate FROM ReportDeliveries WHERE SessionID = $id", r => r.Date(0), ("$id", sessionId));
+        var old = Db.Query(transaction, "SELECT SentDate, AcknowledgedDate FROM ReportDeliveries WHERE SessionID = $id", r => (Sent: r.Date(0), Acknowledged: r.Date(1)), ("$id", sessionId));
+        if (old.Count > 0 && old[0].Acknowledged is { } acknowledged && date.Date > acknowledged.Date)
+            throw new ArgumentException("The sent date can't be after the acknowledged date.", nameof(date));
         Db.Execute(transaction, """
                                 INSERT INTO ReportDeliveries (SessionID, SentDate) VALUES ($id, $d)
                                 ON CONFLICT (SessionID) DO UPDATE SET SentDate = excluded.SentDate
                                 """, ("$id", sessionId), ("$d", date.Date));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
-            "ReportSentDate", old.Count > 0 && old[0] is { } before ? Day(before) : null, Day(date));
+            "ReportSentDate", old.Count > 0 && old[0].Sent is { } before ? Day(before) : null, Day(date));
         transaction.Commit();
     }
 

@@ -20,7 +20,7 @@ public sealed record LegacyMapResult(SuiteDefinition? Definition, string? Failur
 /// </summary>
 public static class LegacyProtocolMapper
 {
-    private static readonly Regex IdPattern = new("^[a-z][A-Za-z0-9]*$", RegexOptions.Compiled);
+    private static readonly Regex IdPattern = new(@"^[a-z][A-Za-z0-9]*\z", RegexOptions.Compiled);
     private static readonly string[] Reserved = { "const", "result", "test", "unit", "session", "suite", "i", "n" };
     private const int MaxIdLength = 40;
 

@@ -148,7 +148,7 @@ public static class FormulaEvaluator
         // ------------------------------------------------------------------ variables
 
         private static EvalAbort SymbolHasNoValue(SymbolExpr symbol) =>
-            Fail("E300", $"\"{symbol.Name}\" has no value here — use {{const.{symbol.Name}}}", symbol, symbol.Name is "pi" or "e" ? $"{{const.{symbol.Name}}}" : null);
+            Fail("E300", $"\"{symbol.Name}\" has no value here — use {{const.{symbol.Name}}}", symbol, symbol.Name is "pi" ? $"{{const.{symbol.Name}}}" : null);
 
         private FormulaValue Variable(VariableExpr v)
         {

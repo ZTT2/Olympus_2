@@ -103,7 +103,7 @@ public sealed class SuiteDependencyGraph
         foreach (var node in nodes)
         {
             var root = FormulaParser.Parse(node.Formula,false,node.Table is not null).Root; if (root is null) continue;
-            var deps = FormulaWalker.DataReferences(root).Select(r => r.NodeId).ToList();
+            var deps = FormulaWalker.DataReferences(root).Where(r => !r.RowReference).Select(r => r.NodeId).ToList();
             if (node.Table is not null)
                 deps.AddRange(FormulaWalker.InputIds(root).Select(id => node.Page+"."+node.Table.Id+"."+id));
             var from = index[node.Id];

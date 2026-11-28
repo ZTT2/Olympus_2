@@ -39,6 +39,8 @@ public static class FormulaParser
 
     private static readonly Regex Name = new("^[A-Za-z][A-Za-z0-9]*$", RegexOptions.Compiled);
     private static readonly Regex ReadingNumber = new("^[0-9]+$", RegexOptions.Compiled);
+    private static readonly Regex DataPart = new("^[A-Za-z][A-Za-z0-9_]*$", RegexOptions.Compiled);
+    private static readonly Regex RowToken = new("^r[0-9]+$", RegexOptions.Compiled);
 
     private static readonly HashSet<string> GreekLetters = new(StringComparer.Ordinal)
     {
@@ -46,15 +48,11 @@ public static class FormulaParser
         "nu", "xi", "omicron", "pi", "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega"
     };
 
-    public static ParseResult Parse(string? text) => Parse(text, sessionVariables: false);
-
     /// <summary>
     /// Parses a formula text. With <paramref name="sessionVariables"/> (a block's <c>when</c> in a test report template,
     /// Stage D spec §3.3) <c>{session.x}</c> is a <see cref="VariableKind.Session"/> variable; otherwise it stays an
     /// input named <c>session</c>.
     /// </summary>
-    public static ParseResult Parse(string? text, bool sessionVariables) => Parse(text,sessionVariables,false);
-
     public static ParseResult Parse(string? text, bool sessionVariables = false, bool rowVariables = false)
     {
         var lexed = FormulaLexer.Tokenize(text);
@@ -389,7 +387,7 @@ public static class FormulaParser
             if (GreekLetters.Contains(t.Text))
             {
                 if (isCall)
-                    throw t.Text is "pi" or "e"
+                    throw t.Text is "pi"
                         ? Fail("F103", $"\"{t.Text}\" has no value here — use {{const.{t.Text}}}", t.Start, t.Length, $"{{const.{t.Text}}}")
                         : Fail("F103", $"\"{t.Text}\" has no value here — it is only a symbol for typesetting", t.Start, t.Length);
                 Advance();
@@ -526,9 +524,9 @@ public static class FormulaParser
             if (parts[0] == "data" && parts.Length is >= 3 and <= 6)
             {
                 for (var i=1;i<parts.Length;i++)
-                    if (!Regex.IsMatch(parts[i],"^[A-Za-z][A-Za-z0-9_]*$") && !(i == parts.Length-1 && ReadingNumber.IsMatch(parts[i])))
+                    if (!DataPart.IsMatch(parts[i]) && !(i == parts.Length-1 && ReadingNumber.IsMatch(parts[i])))
                         throw Fail("F101", $"\"{{{t.Text}}}\" isn't a valid variable at {FormulaError.Number(t.Start+1)}",t.Start,t.Length);
-                var property = parts.Length >= 5 || parts.Length == 4 && (parts[^1] == "rows" || Regex.IsMatch(parts[^1],"^r[0-9]+$")) ? parts[^1] : null;
+                var property = parts.Length >= 5 || parts.Length == 4 && (parts[^1] == "rows" || RowToken.IsMatch(parts[^1])) ? parts[^1] : null;
                 return PageVariable(VariableKind.Data,string.Join(".",parts.Skip(1).Take(parts.Length-1-(property is null ? 0 : 1))),property);
             }
             if (_rowVariables && parts.Length == 2 && parts[0] == "row" && Name.IsMatch(parts[1])) return PageVariable(VariableKind.Row,"row",parts[1]);

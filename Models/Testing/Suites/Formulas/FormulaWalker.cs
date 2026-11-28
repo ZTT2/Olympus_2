@@ -99,7 +99,8 @@ public static class FormulaWalker
 public sealed record DataReference(string Page, string? Table, string Item, string? Property, bool RowReference, string Raw)
 {
     public bool IsRows => Table is not null && Item == "rows" && Property is null;
-    public bool IsRow => Table is not null && System.Text.RegularExpressions.Regex.IsMatch(Item,"^r[0-9]+$");
+    public bool IsRow => Table is not null && RowToken.IsMatch(Item);
+    private static readonly System.Text.RegularExpressions.Regex RowToken = new("^r[0-9]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
     public string NodeId => Page + "." + (Table is null ? Item : Table + "." + Item);
     public static DataReference From(VariableExpr v, bool rowOnly = false)
     {

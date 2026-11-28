@@ -17,11 +17,6 @@ public static class ForEachKinds
     /// <summary>The separator between the suite test id and the component key in a for-each instance's test id.</summary>
     public const char InstanceSeparator = '@';
 
-    public static readonly IReadOnlyList<string> All = new[] { Detector, Transducer, Collimator };
-
-    /// <summary>The component variable prefixes: <c>probe</c>, <c>detector</c>, <c>collimator</c>.</summary>
-    public static readonly IReadOnlyList<string> VariablePrefixes = new[] { "detector", "probe", "collimator" };
-
     /// <summary>The prefix of the hybrid variables, <c>{hybrid.key}</c>.</summary>
     public const string HybridPrefix = "hybrid";
 

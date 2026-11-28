@@ -202,7 +202,7 @@ public static class TemplateExchange
         }
 
         missingImages = missing;
-        return ExportEnvelope.Write(root.ToJsonString(Indented), found, template.Name, out isZip, JsonEntryName);
+        return ExportEnvelope.Write(root.ToJsonString(Indented), found, out isZip, JsonEntryName);
     }
 
     private static string Iso(DateTime value) =>

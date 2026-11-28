@@ -135,7 +135,7 @@ public static class InstrumentManager
         }
         else
         {
-            Db.Execute(transaction, """
+            var updated = Db.Execute(transaction, """
                                    UPDATE TestInstruments SET Name = $name, Category = $cat, Make = $make, Model = $model, SerialNumber = $sn,
                                        CalibrationDate = $cal, CalibrationDue = $due, CalibratedBy = $by, CertificateNumber = $cert,
                                        Notes = $notes, Retired = $retired, ModifiedDate = $modified, Nuclide = $nuclide,
@@ -143,6 +143,8 @@ public static class InstrumentManager
                                        ReadingUnit = $runit, ActivityReferenceTime = $atime
                                    WHERE ID = $id
                                    """, p);
+            if (updated == 0)
+                throw new InvalidOperationException("This instrument no longer exists (it may have been deleted on another computer), so the change was not saved.");
             if (before is not null)
                 AuditTrail.RecordChanges(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
                 {
@@ -179,14 +181,15 @@ public static class InstrumentManager
     public static int UsageCount(int instrumentId)
     {
         using var connection = Db.Open();
-        return UsageCount(connection, instrumentId);
+        using var transaction = connection.BeginTransaction();
+        return UsageCount(transaction, instrumentId);
     }
 
-    private static int UsageCount(SqliteConnection connection, int instrumentId)
+    private static int UsageCount(SqliteTransaction transaction, int instrumentId)
     {
-        var uses = Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessionInstruments WHERE InstrumentID = $id", ("$id", instrumentId));
-        if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ShieldingVerifications'") > 0)
-            uses += Db.ScalarLong(connection,
+        var uses = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessionInstruments WHERE InstrumentID = $id", ("$id", instrumentId));
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ShieldingVerifications'") > 0)
+            uses += Db.ScalarLong(transaction,
                 "SELECT COUNT(*) FROM ShieldingVerifications WHERE SourceInstrumentID = $id OR MeterInstrumentID = $id", ("$id", instrumentId));
         return (int)uses;
     }
@@ -199,10 +202,10 @@ public static class InstrumentManager
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        if (UsageCount(connection, instrumentId) > 0)
+        using var transaction = connection.BeginTransaction();
+        if (UsageCount(transaction, instrumentId) > 0)
             throw new InvalidOperationException("This instrument was used in recorded tests or shielding verifications, so it can't be deleted. Retire it instead.");
         var existing = GetInstrument(instrumentId);
-        using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
         if (existing is not null)
             AuditTrail.Record(transaction, Entity, instrumentId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Instrument",
