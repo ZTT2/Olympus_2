@@ -26,35 +26,9 @@ public partial class ReferenceComponentEditorViewModel : ViewModelBase
         _model = existing?.Model;
         _notes = existing?.Notes;
 
-        var fields = ReferenceModelSchema.ComponentFieldsFor(ReferenceComponents.LinkTargetOf(kind));
-        var links = new Dictionary<ReferenceLinkTarget, IReadOnlyList<LinkOption>>();
-        IReadOnlyList<LinkOption> LinksFor(ReferenceLinkTarget target)
-        {
-            if (!links.TryGetValue(target, out var options))
-                links[target] = options = SafeLinks(target);
-            return options;
-        }
-
-        List<ReferenceFieldSection> Build(Func<ReferenceField, bool> keep) => fields.Where(keep).GroupBy(f => f.Section)
-            .Select(g => new ReferenceFieldSection(g.Key, g.Select(f => new ReferenceFieldEditor(f, existing?[f.Key],
-                f.Kind == ReferenceFieldKind.Link ? LinksFor(f.LinkTarget) : null)).ToList()))
-            .ToList();
-
-        Sections = Build(f => f.Tier != ReferenceFieldTier.Optional);
-        MoreSections = Build(f => f.Tier == ReferenceFieldTier.Optional);
-    }
-
-    private static IReadOnlyList<LinkOption> SafeLinks(ReferenceLinkTarget target)
-    {
-        try
-        {
-            return ReferenceModelEditorViewModel.DefaultLinkSource(target, null);
-        }
-        catch (Microsoft.Data.Sqlite.SqliteException e)
-        {
-            Services.LogService.Warn($"Could not list the records for {target} links", e);
-            return Array.Empty<LinkOption>();
-        }
+        (Sections, MoreSections) = ReferenceFieldSections.Build(
+            ReferenceModelSchema.ComponentFieldsFor(ReferenceComponents.LinkTargetOf(kind)), f => existing?[f.Key],
+            target => ReferenceFieldSections.SafeLinks(ReferenceModelEditorViewModel.DefaultLinkSource, target, null));
     }
 
     public ReferenceComponentKind Kind { get; }
@@ -105,12 +79,9 @@ public partial class ReferenceComponentEditorViewModel : ViewModelBase
             return null;
         }
 
-        var errors = Sections.Concat(MoreSections).SelectMany(s => s.Fields)
-            .Select(f => ReferenceModelSchema.Validate(f.Field, f.EffectiveValue))
-            .Where(e => e is not null).ToList();
-        if (errors.Count > 0)
+        if (ReferenceFieldSections.ValidateFields(Sections, MoreSections) is { } fieldErrors)
         {
-            ValidationMessage = string.Join(" ", errors);
+            ValidationMessage = fieldErrors;
             return null;
         }
 
@@ -119,7 +90,7 @@ public partial class ReferenceComponentEditorViewModel : ViewModelBase
         component.Make = Make.Trim();
         component.Model = Model.Trim();
         component.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
-        foreach (var f in Sections.Concat(MoreSections).SelectMany(s => s.Fields))
+        foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
             component[f.Field.Key] = f.EffectiveValue;
         return component;
     }

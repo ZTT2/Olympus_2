@@ -12,99 +12,11 @@
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <UserControl.Resources>
-        <!-- One field: text or number, choice, list (free items or fixed choices) or link. The help is the field's why. -->
-        <DataTemplate x:Key="FieldTemplate" x:DataType="vm:ReferenceFieldEditor">
-            <StackPanel Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding Help}">
-                <TextBox IsVisible="{Binding IsTextEntry}"
-                         shadUi:ControlAssist.Label="{Binding Label}"
-                         PlaceholderText="{Binding Placeholder}"
-                         Text="{Binding Value}" />
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNumberCheck}">
-                    <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                    <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding NumberCheck}" />
-                </Grid>
-                <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
-                          shadUi:ControlAssist.Label="{Binding Label}"
-                          ItemsSource="{Binding Options}"
-                          SelectedItem="{Binding SelectedOption}" />
-                <ComboBox IsVisible="{Binding IsLinkOne}" HorizontalAlignment="Stretch"
-                          shadUi:ControlAssist.Label="{Binding Label}"
-                          PlaceholderText="Pick one"
-                          ItemsSource="{Binding AllLinkOptions}"
-                          SelectedItem="{Binding SelectedLink}" />
-
-                <!-- A list with fixed choices: one toggle chip per choice -->
-                <StackPanel IsVisible="{Binding IsChoiceList}" Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="FormLabel" Text="{Binding Label}" />
-                    <ItemsControl ItemsSource="{Binding ChoiceChips}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ListChoiceChip">
-                                <ToggleButton Classes="ChoiceChip" Content="{Binding Text}" IsChecked="{Binding IsOn}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <!-- A free list or a multi-link: chips with a remove button, then an entry row -->
-                <StackPanel IsVisible="{Binding HasChips}" Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="FormLabel" Text="{Binding Label}" />
-                    <ItemsControl ItemsSource="{Binding Items}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ListItemChip">
-                                <Border Classes="ValueChip" ToolTip.Tip="{Binding Tip}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Text="{Binding Text}" IsVisible="{Binding !IsCheck}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsCheck}">
-                                            <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                                            <TextBlock Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding CheckText}" />
-                                        </StackPanel>
-                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Remove"
-                                                Command="{Binding $parent[ItemsControl].((vm:ReferenceFieldEditor)DataContext).RemoveItemCommand}"
-                                                CommandParameter="{Binding}">
-                                            <LucideIcon Kind="X" />
-                                        </Button>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsFreeList}">
-                        <TextBox PlaceholderText="{Binding Placeholder}" Text="{Binding NewItem}">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}" />
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                        <Button Grid.Column="1" Classes="Outline" Content="Add" Command="{Binding AddItemCommand}" />
-                    </Grid>
-                    <ComboBox IsVisible="{Binding IsLinkMany}" HorizontalAlignment="Stretch" PlaceholderText="Add…"
-                              ItemsSource="{Binding LinkOptions}" SelectedItem="{Binding LinkToAdd}" />
-                </StackPanel>
-                <TextBlock Classes="Hint" Text="{Binding NoLinkOptionsText}" IsVisible="{Binding HasNoLinkOptions}" TextWrapping="Wrap" />
-            </StackPanel>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FieldSectionTemplate" x:DataType="vm:ReferenceFieldSection">
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
-                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
-        </DataTemplate>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Olympus_2/Styles/ReferenceFieldTemplates.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">

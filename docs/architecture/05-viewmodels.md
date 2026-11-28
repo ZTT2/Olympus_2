@@ -1490,14 +1490,13 @@ One reading box of a test input. Moved out of `TestSessionEditorViewModel.cs` un
 
 ### ReferenceComponentEditorViewModel.cs
 
-`ViewModels/ReferenceComponentEditorViewModel.cs` · 144 lines
+`ViewModels/ReferenceComponentEditorViewModel.cs` · 115 lines
 
 Dialog view model to create or edit a component catalogue entry (X-ray detector, ultrasound transducer or NM collimator; `ReferenceComponent`): make, model, notes and the kind's schema fields split into Core/Recommended sections and Optional "More details" sections. Link fields get options from the component catalogues. Saves through `ReferenceComponents.AddComponent/UpdateComponent`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `ReferenceComponentEditorViewModel(dialog, kind, existing)` | `dialog` (DialogManager), `kind` (ReferenceComponentKind), `existing` (ReferenceComponent?) | - | Copies make / model / notes, builds one `ReferenceFieldEditor` per schema field (`ReferenceModelSchema.ComponentFieldsFor`), grouped by section; link options are read once per link target. |
-| `SafeLinks` (private static) | `target` (ReferenceLinkTarget) | IReadOnlyList<LinkOption> | `ReferenceModelEditorViewModel.DefaultLinkSource(target, null)`; a `SqliteException` is logged and gives an empty list. |
+| `ReferenceComponentEditorViewModel(dialog, kind, existing)` | `dialog` (DialogManager), `kind` (ReferenceComponentKind), `existing` (ReferenceComponent?) | - | Copies make / model / notes and builds the Core/Recommended and Optional sections of the kind's schema fields with `ReferenceFieldSections.Build` (links from `ReferenceModelEditorViewModel.DefaultLinkSource`, a `SqliteException` giving an empty list). |
 | State properties | - | - | `Kind`, `IsNew`, `Title`, `Subtitle`, `Sections`, `MoreSections`, `HasMoreSections`, `Make`, `Model`, `Notes`, `ValidationMessage` (-> HasValidationMessage), `MakeError`, `ModelError`, `Result`. |
 | `OnMakeChanged`, `OnModelChanged` | `value` | void | Clear the field error. |
 | `BuildComponent` | - | ReferenceComponent? | Requires make and model (field errors), validates every field with `ReferenceModelSchema.Validate`, then clones the existing entry (or creates one) and writes kind, trimmed make / model / notes and all field values; null with `ValidationMessage` on error. |
@@ -1525,8 +1524,7 @@ Two editor dialogs of the Resources page. `ReferenceModelEditorViewModel` create
 |---|---|---|---|
 | `ReferenceModelEditorViewModel(dialog, modality, existing, linkSource)` | `dialog`, `modality` (string), `existing` (ReferenceModel?), `linkSource` (optional link-option function) | - | Reads unit type options of the modality group, copies fields and existing values (plus values upgraded from replaced keys via `ReferenceModelSchema.Upgrade`), builds the sections and, for CT, the protocols view model. |
 | `DefaultLinkSource` (public static) | `target`, `unitType` (string?) | IReadOnlyList<LinkOption> | Component catalogue options, or for the Hybrid target the CT reference models (plus MRI models for NM PET). |
-| `BuildSections` (private) | - | void | Stores the values typed so far, then rebuilds `Sections` (Core / Recommended) and `MoreSections` (Optional) for the modality and chosen unit type. |
-| `SafeLinks` (private) | `target` | IReadOnlyList<LinkOption> | Calls the link source with the current unit type; `SqliteException` is logged and gives an empty list. |
+| `BuildSections` (private) | - | void | Stores the values typed so far, then rebuilds `Sections` (Core / Recommended) and `MoreSections` (Optional) for the modality and chosen unit type with `ReferenceFieldSections.Build`; links come from the link source with the current unit type. |
 | `OnUnitTypeChanged` | `value` | void | Rebuilds the sections. |
 | State properties | - | - | `Modality`, `IsCt`, `Protocols`, `SelectedTabIndex`, `Performance`, `Title`, `Subtitle`, `IsNew`, `UnitTypeOptions`, `HasUnitTypeChoice`, `Sections`, `MoreSections` (-> HasMoreSections), `Make`, `Model`, `UnitType`, `Notes`, `ValidationMessage`, `MakeError`, `ModelError`, `Result`; consts `BasicDetailsTab` 0, `PerformanceTab` 1, `ProtocolsTab` 2. |
 | `OnSelectedTabIndexChanged` | `value` | void | Loads the performance view model when the Performance tab opens. |
@@ -1568,6 +1566,19 @@ Building blocks of the reference-data editors: one `ReferenceFieldEditor` per sc
 | `ChipFor` (private) | `item` (string) | ListItemChip | Plain chip (number-list items shown with `NumberText.ForDisplay`), or for link fields the option's name (unresolved when the Uid is unknown). |
 | `EffectiveValue` | - | string? | Choice-list: ticked chips joined; chip lists: items joined (a stored "7,5" is one chip, so it is written back unchanged); single link: selected Uid (else the typed value); Number: the stored text as it was while the shown text is unedited (the constructor shows it with `NumberText.ForDisplay`), else `NumberText.NormaliseTyped`; otherwise the trimmed value or option, null when empty or "—". |
 | `ReferenceFieldSection` (record) | `Name`, `Fields` | - | Group of editors; `Header` = upper-case name. |
+
+### ReferenceFieldSections.cs
+
+`ViewModels/ReferenceFieldSections.cs` · 70 lines
+
+Static helper shared by the reference model editor and the component editor (WP-32): the field sections and the check of every field. Change tracking and tab switching stay in `ReferenceModelEditorViewModel`. The templates the editors draw the sections with are `Styles/ReferenceFieldTemplates.axaml`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Build` | `fields`, `valueOf` (starting value of a field), `linksFor` (records of a link target) | (Sections, MoreSections) | Groups Core and Recommended fields (first list) and Optional fields (second list) by section into `ReferenceFieldSection`s of `ReferenceFieldEditor`s; `linksFor` is asked once per link target. |
+| `All` | `sections`, `moreSections` | IEnumerable<ReferenceFieldEditor> | Every field editor in the order shown. |
+| `ValidateFields` | `sections`, `moreSections` | string? | Each field's `ReferenceModelSchema.Validate` message on its `EffectiveValue`, joined by a space; null when all are valid. |
+| `SafeLinks` | `source`, `target`, `unitType` | IReadOnlyList<LinkOption> | Calls the link source; a `SqliteException` is logged and gives an empty list. |
 
 ### ReleaseNotesViewModel.cs
 

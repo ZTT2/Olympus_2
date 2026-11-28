@@ -1126,6 +1126,7 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 | `ReleaseNotesViewModel` | "What changed in your tests" panel shown by `MainViewModel` after sign-in (§8.20). |
 | `DocumentViewerViewModel` | Shows PDF (page by page), Word, images and text with zoom; `LoadAsync`, `OpenExternally`. Optional `ownsTemporaryFile` deletes a generated preview after disposal/loading completes; ordinary document files are retained. |
 | `ReferenceModelEditorViewModel` | Reference model form built from the schema (`Sections` of `ReferenceFieldEditor`), Performance Averages tab, CT protocols tab, `BuildModel`, `Save`. |
+| `ReferenceFieldSections` | Static helper both reference editors (model and component) use: `Build(fields, valueOf, linksFor)` makes the Core/Recommended and Optional sections (link lists asked once per target), `ValidateFields` joins the field messages, `All`, `SafeLinks` (a database failure gives an empty list). The field templates they draw with are the shared `Styles/ReferenceFieldTemplates.axaml`. |
 | `ResourceEditorViewModel` | Resource details, file (copy into library or link) and/or web address. |
 | `UserEditorViewModel`, `SetPasswordViewModel` | Account editing with site checklist for clients (`SiteChoices`); administrator password reset. |
 | `ShieldingDesignEditorViewModel` | Shielding design editor page (§9.4). |
