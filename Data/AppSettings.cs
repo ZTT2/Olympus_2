@@ -16,7 +16,8 @@ public static class AppSettings
     public const string SuiteSeedLastError = "SuiteSeedLastError";
     public const string SuiteSeedFallbacks = "SuiteSeedFallbacks";
 
-    // The Uid of a setting is computed from its key (design OLY-19 §4.5): every installation names it the same.
+    // The table is created without a Uid column: SyncStore.EnsureSchema adds it. The Uid of a setting is computed from
+    // its key (design OLY-19 §4.5): every installation names it the same.
     internal const string TableSql = """
                                      CREATE TABLE IF NOT EXISTS AppSettings (
                                          Key  TEXT NOT NULL PRIMARY KEY,

@@ -42,7 +42,7 @@ public class NmDesignEditorTests
     public void Nuclear_medicine_units_default_to_the_tg108_method(string modality)
     {
         Assert.Equal(ShieldingOptions.MethodNuclearMedicine, ShieldingOptions.DefaultCalculationMethodFor(modality));
-        Assert.Contains(ShieldingOptions.MethodNuclearMedicine, ShieldingOptions.AvailableCalculationMethods);
+        Assert.Contains(ShieldingOptions.MethodNuclearMedicine, ShieldingOptions.CalculationMethods);
     }
 
     [AvaloniaFact]

@@ -263,10 +263,10 @@ public partial class ShieldingDesignEditorViewModel
     public string BarrierCountDisplay => Barriers.Count.Plural("barrier");
 
     public string[] DesignTypeOptions => ShieldingOptions.DesignTypes;
-    public string[] CalculationMethodOptions => ShieldingOptions.AvailableCalculationMethods;
+    public string[] CalculationMethodOptions => ShieldingOptions.CalculationMethods;
 
     /// <summary>The method picker only appears once there is more than one method to choose from.</summary>
-    public bool ShowCalculationMethod => ShieldingOptions.AvailableCalculationMethods.Length > 1;
+    public bool ShowCalculationMethod => ShieldingOptions.CalculationMethods.Length > 1;
     public string[] StatusOptions => ShieldingOptions.Statuses;
     public string[] WorkloadDistributionOptions => ShieldingOptions.WorkloadDistributions;
     public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;

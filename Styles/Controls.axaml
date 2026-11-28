@@ -34,10 +34,11 @@
                     <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="Secondary" Text="{Binding Detail}" />
                     <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
+                    <!-- The warning itself, trimmed to the row; the row's tooltip (Tip) carries the full text -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
                         <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                        <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="Sorted by instance number" />
-                    </StackPanel>
+                        <TextBlock Grid.Column="1" Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding WarningText}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -940,7 +941,7 @@
     </Style>
     <!-- The current page. ShadUI paints a checked sidebar item with
          GhostColor, which several themes make the same as the sidebar background (Nord, Aurora and Synthwave
-         Light), so the highlight vanished; SelectionColor is visible in every theme. -->
+         Light), so the highlight vanished; SidebarCurrentBrush is visible in every theme. -->
     <Style Selector="shadUi|SidebarItem:checked /template/ Border#PART_BorderContainer">
         <Setter Property="Background" Value="{DynamicResource SidebarCurrentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
@@ -1071,7 +1072,7 @@
 
     <!-- GroupHeader: the first-column cell of a group header row in a grouped list (Controls/GroupHeaderCell). -->
     <!-- The band itself only pads the text: the bar is drawn by the whole row (TreeDataGridRow.GroupHeaderRow
-         below), so it runs the full width of the table. -->
+         above), so it runs the full width of the table. -->
     <Style Selector="Border.GroupHeader">
         <Setter Property="Padding" Value="8,5" />
     </Style>
@@ -1284,7 +1285,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
     </Style>
     <Style Selector="TextBox.PageCell.Ambiguous">
-        <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
     </Style>
     <Style Selector="TextBlock.PageCalculated">
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />

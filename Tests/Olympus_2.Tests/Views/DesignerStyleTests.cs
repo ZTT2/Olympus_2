@@ -20,7 +20,7 @@ public class DesignerStyleTests
     [
         "InspectorWidth", "SideColumnMinWidth", "LabelColumnWidth", "FormEditorMinHeight",
         "ListHeightSm", "ListHeightMd", "ListHeightLg", "FieldMinWidth",
-        "PageListWidth", "CellMinWidth",
+        "CellMinWidth",
     ];
 
     private static readonly string[] Classes =
