@@ -19,6 +19,7 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="SIGN-IN" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">

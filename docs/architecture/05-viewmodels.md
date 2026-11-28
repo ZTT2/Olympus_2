@@ -2688,23 +2688,22 @@ The testing dialog: the main partial of `TestSessionEditorViewModel`. Its card, 
 | `ProtocolOf` | `resolved`, `session` | `TestProtocol` | Maps the resolved suite to the protocol shape the dialog/report use (method "checklist"/"informational"/"formula", literal numeric limits only) |
 | `LiteralLimits` | `limits` (SuiteLimits?) | `TestLimits?` | Parses min/max with invariant culture; null when neither is a plain number |
 | `ActiveReadings` / `NextReading` | `current` (ReadingViewModel) | `ReadingViewModel?` | Next reading box in display order skipping Not performed tests |
-| `NextInput` | `current` (TestInputViewModel) | `TestInputViewModel?` | Next input in display order skipping Not performed tests |
-| `FirstEmptyReading` / `FirstEmptyInput` | - | `ReadingViewModel?` / `TestInputViewModel?` | First reading/input still needing a value among active tests |
 | `TestDate` | get/set `DateTime?` | `DateTime?` | Parses `TestDateText` (yyyy-MM-dd exact, else current culture); setter writes the invariant text |
 | `LoadInstruments` | `existing` (TestSession?) | void | Fills `Instruments` with active instruments (only used ones when read-only) plus recorded ones since deleted/retired; a completed session keeps its recorded calibration |
 | `OnTestDateTextChanged` | `value` | void | Raises `TestDate` and re-evaluates every instrument's calibration against the new day |
 | `InstrumentsChanged` | - | void | Raises `InstrumentsSummary` |
 | `UpdateSummary` | - | void | Recounts pass/fail/incomplete/not performed/recorded, overall result, progress properties and refreshes groups |
-| `InitWalkthroughImages` | - | void | Registers the document viewer view/view model on `InnerDialog` (despite the name, it loads no images) |
+| `RegisterDocumentViewer` | - | void | Registers the document viewer view/view model on `InnerDialog` (a step image opens in it) |
 | `OnSelectedTabIndexChanged` | `value` (int) | void | First time the Walkthrough tab is selected, starts loading step images |
 | `LoadWalkthroughImagesAsync` | - | `Task` | Loads step images of every walkthrough entry in parallel |
-| `ReleaseWalkthroughImages` | - | void | Stops the page timer and releases every loaded step image |
+| `ReleaseWalkthroughImages` | - | void | Releases every loaded step image |
+| `FinishClosing` | - | void | What Save and the plain close both do first: stops the page timer, unregisters the crash saver, marks the dialog closed, releases the step images |
 | `OpenStepImage` | `title`, `file` | void | Opens the picture in `DocumentViewerViewModel` over the dialog |
 | `ShowWalkthrough` | `index` (int) | void | Selects the Walkthrough tab and requests scroll to the entry |
 | `ShowTest` | `index` (int) | void | Selects Tests tab, selects the entry's group, requests scroll to its position among visible tests |
 | `BuildSession` | `status` (string) | `TestSession` | Builds the session as entered: ids/stamps/signature of the existing session, results of every entry plus archived ones, selected instruments, overall result |
 | `SaveDraft` / `Complete` ([RelayCommand]) | - | void | Save as Draft / Complete (Complete is disabled while page conflicts exist) |
-| `Save` | `status` (string) | `bool` | Persists, unregisters the crash saver, marks closed, releases images, closes the dialog with Success; no-op in trial |
+| `Save` | `status` (string) | `bool` | Persists, `FinishClosing`, closes the dialog with Success; no-op in trial |
 | `Persist` | `status` (string) | `bool` | Refuses read-only/trial and (Complete or signed) with conflicts; flushes page timer; validates unit saved, date, amendment reason and, for a retest, `TestIssues.RetestLinkProblem` (before anything is saved); builds the session, `PreparePageSave`, `TestManager.SaveSession`, `RecordPageSave`, links retest to the original's issues when complete, sets `Result` and the saved-state snapshot; Sqlite/UnauthorizedAccess/InvalidOperation errors become `ValidationMessage` |
 | `SaveDraftAfterError` | - | `string?` | Crash handler callback: saves a draft (never for completed, signed, read-only or trial sessions); returns a description or null |
 | `ExportPdf` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Builds the current session and saves a client-copy PDF via `ExportService.SaveAsync`; shows a message |
@@ -2812,7 +2811,7 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 | `PageTimerTick` | - | void | Stops the timer; if pending, rebuilds slots, re-evaluates every graph entry (ordered then unordered), updates page display and summary. Also called by `Persist` to flush a pending edit |
 | `RebuildPageSlots` | - | void | Clears and rebuilds `_pageSlots` from non-conflicted pages (`PageSlots.From`) and runs `PageEvaluator.Evaluate` over the suite tests, constants and unit attributes |
 | `UpdatePageDisplay` | - | void | Pushes slots to each page (`Show`), marks each page with each reading test's error, and rebuilds `SuiteNotices` (static notices plus each test's notice, distinct) raising property changes |
-| `ResolvePageConflict` | `page` (InputPageViewModel), `versionIndex` (int) - the version to keep | void | When editable and the page is in conflict: resolves in `PageRevisions`, loads the chosen keys into the page, removes the conflict item, notifies and re-evaluates |
+| `ResolvePageConflict` | `page` (InputPageViewModel), `versionIndex` (int) - the version to keep | void | When editable and the page is in conflict: resolves in `PageRevisions`, loads the chosen keys into the page, removes the conflict item, applies the page locks again (`RefreshPageLocks`: Not performed, preview), notifies and re-evaluates |
 | `AppendPageValues` | `entry` (TestEntryViewModel), `values` (Dictionary) - the entry's input values being built | void | Adds stored page keys, then for each non-conflicted page of the entry replaces its keys by the page's current keys; adds `:markedNotPerformed` when the entry is Not performed and has pages or an Applies condition |
 | `RefreshPageLocks` | - | void | Sets each page read-only when the dialog is read-only, in preview-read-only mode, in conflict, or its owner test is Not performed |
 | `MakePreviewPagesReadOnly` | - | void | Used by previews: locks every page |
@@ -2821,7 +2820,7 @@ Partial of the testing dialog view model that owns the "input pages" feature of 
 | `FillPreviousPages` | `latest` (LatestResults) | `(int Count, string Notice, IReadOnlyList<TestSession> Sources)` | Copies page data into empty page cells via `TestSessionFactory.CopyPages` (each page from `LatestResults.PageSources`) into a scratch session; returns how many keys were newly filled, the factory's start notice and the sessions of the pages that filled anything |
 | `StopPageTimer` | - | void | Stops the timer and unsubscribes the tick |
 | `RecordedPageData` (record) | `Name`, `Text` | - | Name of an archived test and its recorded page text |
-| `PageConflictViewModel` | `page`, `loaded` (LoadedPage), `resolve` (Action<int>) | - | One conflicted page: the versions (labelled "Keep This"/"Keep Other" for two, else "Keep Version n") and a `ResolveConflictCommand`; exposes `Page`, `Name`, `Versions` |
+| `PageConflictViewModel` | `page`, `loaded` (LoadedPage), `resolve` (Action<int>) | - | One conflicted page: the versions (labelled "Keep This"/"Keep Other" for two, else "Keep Version n") ; exposes `Page`, `Name`, `Versions` |
 | `PageConflictVersion` | `index`, `version` (PageVersion), `label`, `resolve` | - | One version of a conflict: `Label`, `Source` (time in current culture and computer name), `Content` (non-revision `key: value` lines), `KeepCommand` |
 | `TestEntryViewModel` (partial, page half) | - | - | Page-related members of a test card |
 | Page state properties | - | - | `Pages` (pages this test reads), `StoredPageKeys` (stored `@` keys), `VisiblePages`, `MarkedSharedPages`, `ShowMarkedSharedPages`, `SharedPagesElsewhere`, `HasSharedPagesElsewhere`, `RecordedPageText`, `RecordedPageData`, `HasRecordedPageData` (stored keys that no loaded page knows), `AppliesNotice` |
@@ -2936,7 +2935,7 @@ The selected unit's Shielding Designs tab on the Client Report Viewer: a read-on
 
 `ViewModels/UnitEditorViewModel.cs` · 382 lines
 
-Dialog view model to add a unit to a site or edit one. Make and model are chosen from the reference unit models (filtered by modality group and unit type) so every unit is linked to a known model; an older unit whose make/model are not a reference model is kept as an "unlinked legacy" until changed. Also owns the test-interval override (standard interval of the modality, unit-only intervals, or a custom months value) and the unit photo (saved as PNG under the units asset folder). Reads reference models and test intervals through `Loading.Run`; writes through `EquipmentManager.AddUnit` / `EditUnit` (table Units). Also declares `UnitValidation`.
+Dialog view model to add a unit to a site or edit one. Make and model are chosen from the reference unit models (filtered by modality group and unit type) so every unit is linked to a known model; an older unit whose make/model are not a reference model is kept as an "unlinked legacy" until changed. Also owns the test-interval override (standard interval of the modality, unit-only intervals, or a custom months value) and the unit photo (saved as PNG under the units asset folder). Reads reference models and test intervals through `Loading.Run`; writes through `EquipmentManager.AddUnit` / `EditUnit` (table Units).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2963,7 +2962,7 @@ Dialog view model to add a unit to a site or edit one. Make and model are chosen
 | `Result` | - | `Units?` | The saved unit |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
 | `LoadImage` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Picks an image file and sets it as the photo |
-| `SetPhoto` | `bitmap` | void | Sets `Photo` and marks it changed |
+| `SetPhoto` | `bitmap` | void | Sets `Photo` (disposing the one it replaces) and marks it changed |
 
 ### UnitImagesViewModel.cs
 
@@ -3084,13 +3083,13 @@ The selected unit's testing in the Equipment Manager and Client Report Viewer: t
 |---|---|---|---|
 | `UnitTestingViewModel` (class) | `dialog`, `readOnly`, `notify` | - | Registers the View Suite dialog, builds the session grid and selection sync, subscribes weakly to theme changes |
 | `NotifyUser` (override) | `title`, `message`, `success` | void | Forwards to the host |
-| `RedrawChartsForTheme` | - | void | Rebuilds the history chart, the trend chart and (if built) the pass-rate chart from the loaded data |
+| `RedrawChartsForTheme` | - | void | Rebuilds the history chart, the trend chart, the comparison tab's deviation chart (if built) and the pass-rate chart (if built) from the loaded data |
 | `Changed` (event) | - | `Action` | Raised after a session is saved/deleted/signed/marked (unit status changes) |
 | `EditorCancelled` (event) | - | `Action` | Raised when the testing dialog closes without saving (its cancel callback); ends a site visit's plan loop (A17-20) |
 | State properties | - | - | `IsReadOnly`, `CanEdit`, `HasUnit`, `ShowNoUnit`, `Protocol`, `ActiveTab`, `Sessions`, `SessionSource`, `SelectedSession`, `SessionCount`, `HasSelectedSession`, `CanDeleteSession`, `ShowNoSessions`, `OpenText`, `NoSessionsText`, `CanMarkSent`, `CanMarkAcknowledged`, `CanSign`, `CanRetest`, performance properties (`PerformanceTests`, `PerformanceTiles`, `InSuiteTests`, `NoLongerInSuiteTests`, `HasNoLongerInSuite`, `HasPerformance`, `ShowNoPerformance`, `ChartTests`, `SelectedChartTest`, history/pass-rate series and axes, `HistoryKey`) and comparison properties (`ComparisonMessage`, `ShowComparisonMessage`, `ComparisonNeedsTests`, `ComparisonRows`, `HasComparison`, `ComparisonSummary`, `ComparisonTiles`, deviation and trend series/axes, `SelectedComparison`, `TrendKey`); tab index constants `TestingTab`=1, `PerformanceTab`=2, `ComparisonTab`=3 |
 | `Load` | `unit` (Units?), `site` (Sites?) | void | Sets the unit (null if unsaved) and site, clears Internal Copy, loads the legacy protocol and assignment, discards pending analysis loads and cached results, clears both analysis tabs, reloads sessions and rebuilds whichever analysis tab is showing |
 | `OnActiveTabChanged` | `value` | void | Builds the Performance or Comparison tab on first show |
-| `MarkSent` / `MarkAcknowledged` ([RelayCommand]) | - | void | Record today as the report sent / acknowledged date for the selected session through `Attempt`; refresh and toast |
+| `MarkSent` / `MarkAcknowledged` ([RelayCommand]) | - | void | Record today as the report sent / acknowledged date for the selected session through `Try` (toast); refresh on success |
 | `LoadSessions` | - | void | Clears rows when the unit changed; `Loading.Run` reads delivery records and sessions (clients see completed only), attaches the delivery to each, replaces the list, count, clears selection |
 | `OpenTest` ([RelayCommand]) | - | void | Re-reads the selected session (toasts and reloads if it vanished) and opens the editor |
 | `Retest` ([RelayCommand]) | - | void | For a failed completed test: on a suite-stamped session builds a retest via `TestSessionFactory.CreateRetest` on the resolved suite (toast when no failed items), else opens the legacy protocol retest |
@@ -3098,8 +3097,8 @@ The selected unit's testing in the Equipment Manager and Client Report Viewer: t
 | `OpenEditor` | `session` (TestSession?), `retestOf` (TestSession?) | void | Chooses read-only mode, handles unlinked/old sessions and protocol absence, opens the suite editor for suite-stamped sessions or the protocol editor (with the protocol problem) otherwise |
 | `OpenSuiteEditor` | `session`, `assignment`, `readOnly` | void | Shows a `TestSessionEditorViewModel` on the resolved suite |
 | `ShowEditor` | `editor` | void | Shows the dialog; on success refreshes and toasts (amendment saved / test completed with failed-items count / draft saved) |
-| `Refresh` | - | void | `Load` again for the same unit and raise `Changed` |
-| `DeleteSession` ([RelayCommand]) | - | void | Confirmation dialog; Delete runs `TestManager.DeleteSession` through `Attempt`, toasts, closes and refreshes; signed tests cannot be deleted |
+| `Refresh` | - | void | `Load` again for the same unit, keeping the Internal Copy tick and re-selecting the selected test by id, then raise `Changed` |
+| `DeleteSession` ([RelayCommand]) | - | void | Confirmation dialog; Delete runs `TestManager.DeleteSession` through `Try` (toast), closes and refreshes; signed tests cannot be deleted |
 | `ClearPerformance` | - | void | Empties all performance state |
 | `EnsurePerformance` | - | void | Builds from cached results or reads this unit's results (`GetResults`) via `Loading.Run`; not marked built until the read worked |
 | `HistorySuite` | get/set `ResolvedSuite?` | `ResolvedSuite?` | Suite used to join previous test ids (the unit's current assignment unless a test set one) |
@@ -3134,8 +3133,8 @@ Partial of `UnitTestingViewModel` holding View Report and Export PDF of the sele
 | `InternalCopy` (observable) | - | `bool` | Ticked to include internal blocks; default off |
 | `CurrentRenderOptions` | - | `RenderOptions` | Render options for the current user and tick |
 | `RenderOptionsFor` (static) | `user` (User?), `internalCopy` (bool) | `RenderOptions` | Client copy unless the user is a physicist/admin and ticked Internal Copy |
-| `ViewReport` ([RelayCommand], async) | - | `Task` | Builds the PDF (`CreateReport`), writes it to the temp folder, shows it in the document viewer; failures are toasted |
-| `ExportReport` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Re-reads the selected session and saves the PDF through `ExportService.SaveAsync`; toasts the saved path or the error |
+| `ViewReport` ([RelayCommand], async) | - | `Task` | Builds the PDF (`CreateReport`), writes it to a new path from `TempReportFile.PathFor`, shows it in the document viewer; failures are toasted |
+| `ExportReport` ([RelayCommand], async) | `anchor` (Control?) | `Task` | Re-reads the selected session (inside the guard; "The test no longer exists." when it is gone) and saves the PDF through `ExportService.SaveAsync`; toasts the saved path or the error |
 | `CreateReportPdfAsync` | `site`, `unit`, `session` | `Task<byte[]>` | PDF via `TestReportService.GeneratePdfAsync` with the current render options |
 | `CreateReport` | - | `Task<(Title, FileName, Pdf)?>` | Reads the selected session (error if it no longer exists) and builds the PDF and file name; null with a toast on failure |
 
@@ -3176,7 +3175,7 @@ Dialog view model to create or edit a user account: username, names, title, role
 | `OnPasswordChanged` / `OnConfirmPasswordChanged` | `value` | void | Clear the field's error |
 | `LoadSiteChoices` | `userId` (int?) | void | `Loading.Run` reads the account's assigned site ids and all sites; fills `SiteChoices` (sorted by name, ticked when assigned) and sets `_siteChoicesLoaded` |
 | `SelectAllSites` / `SelectNoSites` ([RelayCommand]) | - | void | Tick / untick every site |
-| `LoadReleasePin` | `userId` (int?) | void | Builds the pin picker ("None" plus published releases; a pin to a retired release stays listed) and selects the user's current pin; nothing beyond "None" for non-administrators |
+| `LoadReleasePin` | `userId` (int?) | void | Builds the pin picker (the read runs in `Loading.Run("the release pin")`, so a failed read shows the load error banner instead of stopping the dialog from opening) ("None" plus published releases; a pin to a retired release stays listed) and selects the user's current pin; nothing beyond "None" for non-administrators |
 | `PickedReleasePin` | - | (int? ReleaseId, bool Changed) | The pin as `Save` passes it to `UserManager.SaveAccount`. Administrators only: "None" is a change (to null) when a pin was loaded; a chosen release is a change when it differs from the loaded one |
 | `Save` ([RelayCommand]) | - | void | For a new account validates password problems and confirmation; refuses a client account before sites loaded; builds the `User` (clone of existing), then inside `Attempt` one `UserManager.SaveAccount` call (password for a new account, client sites cleared for non-clients, `PickedReleasePin`); a failure saves nothing, so Save can be pressed again; success sets `Result` and closes with Success |
 | `Cancel` ([RelayCommand]) | - | void | Closes the dialog |
@@ -3261,7 +3260,7 @@ One DICOM viewer pane: the series shown, current slice, window/level, zoom, pan,
 | `Load` | `series` (ImportedSeries), `loader` (Func<int,CancellationToken,ImageFrame>?) | void | Forgets the saved series, stops cine, cancels pending shapes, replaces the frame cache (preloaded frames shown at once, others decoded by `DicomPixelLoader`), resets window choice, view, invert and LUT, recomputes slice positions (null for multi-frame objects), clears annotations and shows slice 0 |
 | `Step` | `delta` (int) | void | Moves by delta slices, clamped, with notification |
 | `ShowSlice` | `index`, `notify` (bool) | void | Clamps the index, shows that slice's annotations, applies the cached frame at once or starts an async decode (`ShowAsync`), and raises `ViewChanged(Slice)` when it changed and `notify` is true |
-| `ShowAsync` | `index` | `Task` | Awaits the latest-only decode; ignores a superseded request or a changed cache/slice; applies the frame (or the failure message) and prefetches neighbours |
+| `ShowAsync` | `index` | `Task` | Awaits the latest-only decode (a cancelled, superseded request ends quietly); ignores a superseded request or a changed cache/slice; applies the frame (or the failure message) and prefetches neighbours |
 | `PositionLabel` (internal static) | `frame` | `string` | Slice position label from `ImageGeometry.PositionLabel` |
 | `ApplyFrame` | `index`, `frame`, `error` | void | Stores the frame and error, picks the default window on the first frame (unless the user chose one), sets position text, measures that slice's annotations on it, raises `FrameChanged` |
 | `ApplyPreset` | `number` (1-based) | void | Applies the preset; ignored when out of range |

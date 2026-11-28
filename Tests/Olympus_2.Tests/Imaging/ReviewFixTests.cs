@@ -32,6 +32,39 @@ public class ReviewFixTests
         return (pane, gate);
     }
 
+    // A20-19: scrolling on cancelled the superseded slice's load task, so awaiting it threw.
+    [Fact]
+    public async Task A_superseded_slice_request_ends_quietly()
+    {
+        using var t = new TempFolder();
+        SyntheticDicom.WriteCtSeries(t.Path, 8);
+        var series = (await DicomSeriesLoader.ScanAsync(new[] { t.Path }, null, CancellationToken.None)).Series.Single();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var pane = new ViewerPaneViewModel();
+        try
+        {
+            pane.Load(series, (i, _) =>
+            {
+                if (i == 1) gate.Task.Wait();
+                return Uniform(i);
+            });
+            await pane.LoadTask;
+
+            pane.ShowSlice(1, notify: false);   // waits for the gated slice
+            var superseded = pane.LoadTask;
+            pane.ShowSlice(7, notify: false);   // a newer request supersedes it
+            await pane.LoadTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            var failure = await Record.ExceptionAsync(() => superseded.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            Assert.Null(failure);
+            Assert.Equal(7, pane.SliceIndex);
+        }
+        finally
+        {
+            gate.TrySetResult();
+        }
+    }
+
     [Fact]
     public async Task Measurement_waits_for_the_current_slice()
     {

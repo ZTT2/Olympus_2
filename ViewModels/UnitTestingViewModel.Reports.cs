@@ -38,18 +38,11 @@ public partial class UnitTestingViewModel
     private async Task ViewReport()
     {
         if (await CreateReport() is not { } report) return;
-        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", report.FileName);
-        if (await AttemptAsync(async () =>
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                await File.WriteAllBytesAsync(file, report.Pdf);
-            }, "Could not create the report.") is { } problem)
-        {
-            _notify("Testing", problem, false);
+        var file = TempReportFile.PathFor(report.FileName);
+        if (!await TryAsync("Testing", () => File.WriteAllBytesAsync(file, report.Pdf), failure: "Could not create the report."))
             return;
-        }
 
-        var viewer = new DocumentViewerViewModel(_dialog, report.Title, file);
+        var viewer = new DocumentViewerViewModel(_dialog, report.Title, file, ownsTemporaryFile: true);
         _dialog.CreateDialog(viewer).Dismissible().Show();
         _ = viewer.LoadAsync();
     }
@@ -58,16 +51,16 @@ public partial class UnitTestingViewModel
     private async Task ExportReport(Control? anchor)
     {
         if (SelectedSession?.Id is not { } id || _unit is null || _site is null) return;
-        var session = TestManager.GetSession(id);
-        if (session is null) return;
         var site = _site;
         var unit = _unit;
         string? saved = null;
-        if (await AttemptAsync(async () => saved = await ExportService.SaveAsync(anchor, "Export test report",
-                TestReportService.DefaultFileName(site, unit, session), ExportService.PdfFile,
-                () => CreateReportPdfAsync(site, unit, session)), "Could not export the report.") is { } problem)
-            _notify("Testing", problem, false);
-        else if (saved is not null)
+        if (await TryAsync("Testing", async () =>
+            {
+                var session = TestManager.GetSession(id) ?? throw new InvalidOperationException(TestGone);
+                saved = await ExportService.SaveAsync(anchor, "Export test report",
+                    TestReportService.DefaultFileName(site, unit, session), ExportService.PdfFile,
+                    () => CreateReportPdfAsync(site, unit, session));
+            }, failure: "Could not export the report.") && saved is not null)
             _notify("Testing", $"Report saved to {saved}", true);
     }
 
@@ -81,17 +74,13 @@ public partial class UnitTestingViewModel
         var site = _site;
         var unit = _unit;
         (string Title, string FileName, byte[] Pdf)? report = null;
-        if (await AttemptAsync(async () =>
-            {
-                var session = TestManager.GetSession(id) ?? throw new InvalidOperationException("The test no longer exists.");
-                var pdf = await CreateReportPdfAsync(site, unit, session);
-                report = ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(site, unit, session), pdf);
-            }, "Could not create the report.") is { } problem)
+        return await TryAsync("Testing", async () =>
         {
-            _notify("Testing", problem, false);
-            return null;
-        }
-
-        return report;
+            var session = TestManager.GetSession(id) ?? throw new InvalidOperationException(TestGone);
+            var pdf = await CreateReportPdfAsync(site, unit, session);
+            report = ($"{session.TestType} · {session.TestDateDisplay}", TestReportService.DefaultFileName(site, unit, session), pdf);
+        }, failure: "Could not create the report.") ? report : null;
     }
+
+    private const string TestGone = "The test no longer exists.";
 }

@@ -247,7 +247,6 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         SliceIndex = index;
         SliceText = $"{index + 1} / {SliceCount}";
         ShowAnnotationsOf(index);
-        var header = Series.FrameAt(index).Header;
         if (_cache.TryGetCached(index, out var cached))
         {
             ApplyFrame(index, cached, null);
@@ -265,7 +264,17 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     private async Task ShowAsync(int index)
     {
         var cache = _cache!;
-        var (isCurrent, frame) = await _latest.Run(ct => cache.GetAsync(index, ct));
+        bool isCurrent;
+        ImageFrame? frame;
+        try
+        {
+            (isCurrent, frame) = await _latest.Run(ct => cache.GetAsync(index, ct));
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // a newer request took over
+        }
+
         if (!isCurrent || !ReferenceEquals(cache, _cache) || index != SliceIndex) return;
         ApplyFrame(index, frame, frame is null ? cache.Failures.GetValueOrDefault(index, "This slice could not be shown.") : null);
         cache.Prefetch(index);
@@ -324,7 +333,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     {
         if (Series is null) return;
         var step = Math.Max(1, Window.Width / 100);
-        SetWindow(new WindowLevel(Window.Centre + levelSteps * step, Math.Max(1, Window.Width + widthSteps * step)), notify: true);
+        SetWindow(new WindowLevel(Window.Centre + levelSteps * step, Window.Width + widthSteps * step), notify: true);
     }
 
     public void SetWindow(WindowLevel value, bool notify)

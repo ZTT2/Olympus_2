@@ -9486,7 +9486,7 @@ Covers multi-reading inputs ("readings" per input: fixed count, open-ended N) in
 | `A_saved_test_session_keeps_its_unit_attribute_snapshot_and_reopens_with_the_same_tests_and_values` | Conditional tests, unit attribute snapshot | Snapshot kept in session and stored; reopened shows only test "always" with value "5" |
 | `Meter_import_fills_the_first_empty_reading_of_the_matching_input` | Import values for matching and unmatched names | 1 filled; unmatched {"Nothing"}; readings "12.1","12.3",null |
 | `Meter_import_into_a_full_multi_reading_input_reports_it_unmatched_and_changes_nothing` | Full input | 0 filled; unmatched {"Output x"}; readings unchanged |
-| `Enter_moves_to_the_next_reading_then_the_next_input_and_skips_a_test_not_performed` | Three inputs, one test NotPerformed | `FirstEmptyReading`, `NextReading` chain across inputs, skipping not-performed, ending null |
+| `Enter_moves_to_the_next_reading_then_the_next_input_and_skips_a_test_not_performed` | Three inputs, one test NotPerformed | `NextReading` chain across inputs, skipping not-performed, ending null |
 | `Enter_from_a_filled_n_reading_goes_to_the_new_empty_box_then_to_the_next_input` | Open-ended input then another | Next reading is the new empty box, then the next input |
 | `An_informational_test_is_recorded_not_passed_and_is_counted_apart` | Informational test (no limits) | Incomplete until value, then Recorded; informational flag, no limits and empty limit text; counted apart from pass/fail |
 | `An_informational_result_is_stored_with_the_method_informational` | Value 2.5 saved | Method "informational", status Recorded, value 2.5, null limits |
@@ -9848,7 +9848,6 @@ A grab-bag class of "roadmap" screens: keyboard test entry, signing and amendmen
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `Enter_moves_to_the_next_reading_and_skips_tests_not_performed` | `TestSessionEditorViewModel` on a legacy protocol | `FirstEmptyInput`, `NextInput` chain ends with null; a test marked NotPerformed is skipped in the order |
 | `The_live_result_and_limits_sit_on_the_first_reading_of_each_test` | Editor tests | First input of each test is `IsFirst` and points to its entry; the HVL entry passes and has a limit text |
 | `A_new_test_shows_the_previous_values_and_copies_them_only_into_empty_fields` | Earlier completed session | `HasPrevious`, `CanFillFromPrevious`, text starts "Previous:"; fill copies only into empty fields (typed "9.9" kept) |
 | `Meter_readings_fill_fields_by_label_or_by_a_single_reading_test_name` | Imported meter readings | 1 filled; value "3.1"; unmatched {"No such reading","Empty"} |

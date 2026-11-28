@@ -104,20 +104,27 @@ public partial class UserEditorViewModel : ViewModelBase
         ReleasePinOptions.Clear();
         ReleasePinOptions.Add(NoReleasePinText);
         if (!CanPinRelease) return;
-        var published = ReleaseManager.GetReleases().Where(r => r.State == SuiteStates.Published).ToList();
-        foreach (var release in published) ReleasePinOptions.Add(release.Name);
-        if (userId is { } id && ReleaseManager.GetPin(id) is { } pin)
+        // A failed read shows the load error banner; the pin then stays as it was (nothing was loaded, so saving never clears it).
+        _ = Loading.Run("the release pin", () =>
         {
-            _loadedPinReleaseId = pin.ReleaseId;
-            var current = published.FirstOrDefault(r => r.Id == pin.ReleaseId);
+            var published = ReleaseManager.GetReleases().Where(r => r.State == SuiteStates.Published).ToList();
+            var pin = userId is { } id ? ReleaseManager.GetPin(id) : null;
             // A pin to a retired release stays listed so saving does not silently drop it.
-            if (current is null && ReleaseManager.GetRelease(pin.ReleaseId) is { } retired)
+            var retired = pin is not null && published.All(r => r.Id != pin.ReleaseId) ? ReleaseManager.GetRelease(pin.ReleaseId) : null;
+            return (Published: published, Pin: pin, Retired: retired);
+        }, data =>
+        {
+            foreach (var release in data.Published) ReleasePinOptions.Add(release.Name);
+            if (data.Pin is not { } pin) return;
+            _loadedPinReleaseId = pin.ReleaseId;
+            var current = data.Published.FirstOrDefault(r => r.Id == pin.ReleaseId);
+            if (current is null && data.Retired is { } retired)
             {
                 ReleasePinOptions.Add(retired.Name);
                 current = retired;
             }
             if (current is not null) ReleasePinName = current.Name;
-        }
+        });
     }
 
     /// <summary>

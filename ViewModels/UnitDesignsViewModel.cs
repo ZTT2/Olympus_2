@@ -91,12 +91,12 @@ public sealed partial class UnitDesignsViewModel : UnitTabViewModel<List<Shieldi
                              ? ShieldingManager.NotAvailableToClientMessage
                              : "The design no longer exists.");
             var data = ShieldingReportService.CreateData(site, unit, design);
-            var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports",
-                ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var file = TempReportFile.PathFor(ExportService.DefaultFileName(site, unit, "Shielding Design", design.Revision, ".pdf"));
             var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
             await File.WriteAllBytesAsync(file, pdf);
-            UnitReportsViewModel.ShowDocument(Dialog, $"{design.Name} ({design.RevisionDisplay})", file);
+            var viewer = new DocumentViewerViewModel(Dialog, $"{design.Name} ({design.RevisionDisplay})", file, ownsTemporaryFile: true);
+            Dialog.CreateDialog(viewer).Dismissible().Show();
+            _ = viewer.LoadAsync();
         }, failure: "Could not create the design report.");
     }
 }

@@ -292,7 +292,7 @@ public class MultiReadingDialogTests
             var b = Entry(editor, "b").Inputs.Single();
             var c = Entry(editor, "c").Inputs.Single();
 
-            Assert.Same(a.Readings[0], editor.FirstEmptyReading());
+            Assert.Same(a.Readings[0], editor.FirstEmptyShownReading());
             Assert.Same(a.Readings[1], editor.NextReading(a.Readings[0]));
             Assert.Same(b.Readings[0], editor.NextReading(a.Readings[1]));
             Assert.Same(c.Readings[0], editor.NextReading(b.Readings[0]));
@@ -302,7 +302,7 @@ public class MultiReadingDialogTests
             Assert.Same(c.Readings[0], editor.NextReading(a.Readings[1]));
 
             a.Readings[0].Value = "1";
-            Assert.Same(a.Readings[1], editor.FirstEmptyReading());
+            Assert.Same(a.Readings[1], editor.FirstEmptyShownReading());
         }
     }
 

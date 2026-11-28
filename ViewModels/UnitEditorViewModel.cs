@@ -376,7 +376,9 @@ public partial class UnitEditorViewModel : ViewModelBase
     /// <summary>A new photo chosen for the unit (saved with the unit).</summary>
     internal void SetPhoto(Bitmap bitmap)
     {
+        var previous = Photo;
         Photo = bitmap;
         _photoChanged = true;
+        if (!ReferenceEquals(previous, bitmap)) previous?.Dispose();   // the view shows the new one by now
     }
 }

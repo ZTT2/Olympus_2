@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -57,6 +56,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     {
         BuildHistory(SelectedChartTest);
         BuildTrend(SelectedComparison);
+        if (_comparisonBuilt) BuildDeviationChart();
         if (_performanceBuilt) BuildUnitPassRate(PerformanceTests);
     }
 
@@ -118,7 +118,7 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     // ================================================================== Test Results tab
 
-    public ObservableCollection<TestSession> Sessions { get; } = new();
+    public BulkObservableCollection<TestSession> Sessions { get; } = new();
     public FlatTreeDataGridSource<TestSession> SessionSource { get; }
 
     [ObservableProperty]
@@ -137,13 +137,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     private void MarkSent()
     {
         if (!CanMarkSent || SelectedSession is not { Id: { } id }) return;
-        if (Attempt(() => ReportDeliveries.MarkSent(id, DateTime.Today), "Could not mark the report as sent.") is { } problem)
-            _notify("Testing", problem, false);
-        else
-        {
+        if (Try("Testing", () => ReportDeliveries.MarkSent(id, DateTime.Today), "Report marked as sent", "Could not mark the report as sent."))
             Refresh();
-            _notify("Testing", "Report marked as sent", true);
-        }
     }
 
     /// <summary>Records today as the date the site acknowledged the selected test's sent report.</summary>
@@ -151,13 +146,9 @@ public partial class UnitTestingViewModel : ViewModelBase
     private void MarkAcknowledged()
     {
         if (!CanMarkAcknowledged || SelectedSession is not { Id: { } id }) return;
-        if (Attempt(() => ReportDeliveries.MarkAcknowledged(id, DateTime.Today), "Could not mark the report as acknowledged.") is { } problem)
-            _notify("Testing", problem, false);
-        else
-        {
+        if (Try("Testing", () => ReportDeliveries.MarkAcknowledged(id, DateTime.Today), "Report marked as acknowledged",
+                "Could not mark the report as acknowledged."))
             Refresh();
-            _notify("Testing", "Report marked as acknowledged", true);
-        }
     }
 
     /// <summary>A completed test that nobody has signed yet.</summary>
@@ -190,6 +181,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         {
             // Another unit's sessions never stay on screen.
             _sessionsUnitId = unitId;
+            _reselectSessionId = null;
             Sessions.Clear();
             SessionCount = 0;
             SelectedSession = null;
@@ -212,11 +204,22 @@ public partial class UnitTestingViewModel : ViewModelBase
             },
             sessions =>
             {
-                Sessions.Clear();
-                foreach (var s in sessions) Sessions.Add(s);
+                Sessions.ReplaceAll(sessions);
                 SessionCount = Sessions.Count;
                 SelectedSession = null;
+                SelectSession(_reselectSessionId);
+                _reselectSessionId = null;
             });
+    }
+
+    /// <summary>The test to select again once a refresh has reloaded the list (null: none).</summary>
+    private int? _reselectSessionId;
+
+    private void SelectSession(int? sessionId)
+    {
+        if (sessionId is null) return;
+        var row = Sessions.ToList().FindIndex(s => s.Id == sessionId);
+        if (row >= 0) SessionSource.RowSelection!.SelectedIndex = new Avalonia.Controls.IndexPath(row);
     }
 
     [RelayCommand]
@@ -339,9 +342,11 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Re-reads sessions and results after a change.</summary>
     private void Refresh()
     {
-        var unit = _unit;
-        var site = _site;
-        Load(unit, site);
+        // The same unit again: its Internal Copy tick and its selected test stay (Load is for another unit).
+        var internalCopy = InternalCopy;
+        _reselectSessionId = SelectedSession?.Id;
+        Load(_unit, _site);
+        InternalCopy = internalCopy;
         Changed?.Invoke();
     }
 
@@ -353,11 +358,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 "The test and all of its results will be permanently removed.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    if (Attempt(() => TestManager.DeleteSession(id), "Could not delete the test.") is { } problem)
-                        _notify("Testing", problem, false);
-                    else
-                        _notify("Testing", "Test deleted", true);
-
+                    Try("Testing", () => TestManager.DeleteSession(id), "Test deleted", "Could not delete the test.");
                     _dialog.Close(true);
                     Refresh();
                 },
