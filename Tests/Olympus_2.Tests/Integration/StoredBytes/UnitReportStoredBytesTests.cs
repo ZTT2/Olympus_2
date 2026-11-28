@@ -64,7 +64,6 @@ public class UnitReportStoredBytesTests
         var read = Assert.Single(UnitReportManager.GetReports(unit.id));
         Assert.Equal((id, "Annual survey 2026", new DateTime(2026, 2, 3), (string?)null, "Tester"), (read.Id!.Value, read.Title, read.ReportDate!.Value, read.Notes, read.AddedBy));
         Assert.Equal(report.AddedDate, read.AddedDate);
-        Assert.Equal(1, UnitReportManager.CountReportsByUnit()[unit.id!.Value]);
         Assert.Equal([site.SiteID!.Value], ClientAccess.GetSiteIds(client.UserId));
         Assert.Equal(1, ClientAccess.CountSitesByUser()[client.UserId!.Value]);
         Assert.StartsWith($"Reports/{unit.id}/wp62_", read.FilePath);   // masked above: the file name is new each run

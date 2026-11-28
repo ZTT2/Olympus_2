@@ -3015,9 +3015,9 @@ Holds three test classes: `EquipmentManagerTests` (sites/units CRUD), `UserAuthe
 | `EquipmentManagerTests.Duplicate_site_names_and_serial_numbers_are_ignored` | add duplicate name and serial | still one site and one unit; original make kept |
 | `EquipmentManagerTests.Units_can_be_added_edited_and_deleted` | unit; edit room and notes | initial values; edited values; removed after delete |
 | `EquipmentManagerTests.Creating_tables_twice_is_harmless` | `createTables` and `ShieldingManager.CreateTables` again | one site remains |
-| `UserAuthenticationTests.A_fresh_database_has_the_default_administrator_who_must_choose_a_new_password` | `SignIn("Admin","Admin")` | `PasswordChangeRequired`; `TryLogin` false; nobody signed in; account System/level 0/admin/reset required/no LastLogin; stored password is a hash not containing "Admin"; after `CompletePasswordChange` user is current, reset cleared, LastLogin set; old password fails, new works |
+| `UserAuthenticationTests.A_fresh_database_has_the_default_administrator_who_must_choose_a_new_password` | `SignIn("Admin","Admin")` | `PasswordChangeRequired`; `TestUsers.TryLogin` false; nobody signed in; account System/level 0/admin/reset required/no LastLogin; stored password is a hash not containing "Admin"; after `CompletePasswordChange` user is current, reset cleared, LastLogin set; old password fails, new works |
 | `UserAuthenticationTests.The_default_administrator_is_only_created_once` | `createTables` again | one Admin row |
-| `UserAuthenticationTests.Wrong_credentials_are_rejected` (Theory) | ("Admin","wrong"), ("Nobody","Admin"), ("","") | `TryLogin` false |
+| `UserAuthenticationTests.Wrong_credentials_are_rejected` (Theory) | ("Admin","wrong"), ("Nobody","Admin"), ("","") | `TestUsers.TryLogin` false |
 | `UserAuthenticationTests.Plain_text_passwords_from_older_databases_are_hashed_and_still_work` | raw insert of a plain-text user | plain text login refused; after `createTables` stored value is a hash, `UpgradeStoredPasswords` returns 0 next time; login works with name, role, email, non-admin; logout clears user |
 | `ShieldingManagerTests.NewDesign` (helper) | full design with North (primary) and Door (secondary) barriers | n/a |
 | `ShieldingManagerTests.Designs_round_trip_with_all_fields_and_barriers` | add and read back | all design and barrier fields equal, TotalWorkload 312.5, CreatedDate set, floorplan JSON kept |
@@ -3061,7 +3061,7 @@ WP-62 characterisation tests, one per manager moved to the `Db` helpers: each wr
 
 | Test class | Write paths |
 |---|---|
-| `UnitReportStoredBytesTests` | `UnitReportManager.AddReport`, `ClientAccess.SetSites`; reads `GetReports`, `CountReportsByUnit`, `GetSiteIds`, `CountSitesByUser` |
+| `UnitReportStoredBytesTests` | `UnitReportManager.AddReport`, `ClientAccess.SetSites`; reads `GetReports`, `GetSiteIds`, `CountSitesByUser` |
 | `UserManagerStoredBytesTests` | `AddUser`, `UpdateUser`, `SetPassword`, `ChangePassword`, `Authenticate` (sign-in stamp), `UpgradeStoredPasswords`, `SaveAccount` new and existing (blank text NULL, the rest trimmed) |
 | `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
 | `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
@@ -8986,7 +8986,7 @@ Covers `DashboardViewModel` calendar/agenda (month grid, selected day, task edit
 | `Edit_task_opens_the_editor_dialog_for_admins` | Admin with a saved task, edit command | Editor opens with name "Check linac output" |
 | `Saving_a_task_from_the_editor_puts_it_on_the_calendar` | Editor filled with name "Annual survey" and 13:00 start | No error; `SavedStartAt` = day 13:00; one saved task with that name; day listed by `GetTaskDays` |
 | `Editor_rejects_a_task_that_ends_before_it_starts` | Editor with end before start | Error "The end must be after the start."; no task saved |
-| `Multi_day_tasks_mark_every_day_they_cover_but_not_the_midnight_they_end_on` | Task ending exactly at midnight two days later | `GetTaskDays` returns the first two days only; third day has no tasks |
+| `Multi_day_tasks_mark_every_day_they_cover_but_not_the_midnight_they_end_on` | Task ending exactly at midnight two days later | `GetTaskCountsByDay` keys are the first two days only; third day has no tasks |
 | `Non_admins_see_only_their_tasks_and_cannot_assign_or_edit_others` | Physicist and admin each with tasks | Physicist sees one ("Mine"), admin sees two; three save/edit/assign calls throw `UnauthorizedAccessException` |
 | `A_finished_task_leaves_the_calendar_and_stays_on_its_board` | Task completed by assignee, approved by admin | Physicist cannot complete others' (false); approve true; task still stored, `IsFinished`, Done column; gone from calendar days |
 | `Only_the_assigned_user_can_complete_a_task` | Task assigned to one user, another tries | Task not completed |

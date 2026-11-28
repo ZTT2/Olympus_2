@@ -281,7 +281,7 @@ public static partial class ShieldingReportService
             row.RelativeItem().Element(x => KeyValuePanel(x, "Facility & equipment", new (string, string?)[]
             {
                 ("Site", s.Name),
-                ("Facility", s.FacilityName ?? u.FacilityName),
+                ("Facility", s.FacilityName),
                 ("Modality", u.Modality),
                 ("Make / model", ExportService.UnitLabel(u)),
                 ("Serial number", u.SerialNumber),

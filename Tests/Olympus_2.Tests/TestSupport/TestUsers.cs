@@ -20,6 +20,10 @@ public static class TestUsers
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
     }
 
+    /// <summary>Signs in when the credentials are right and no password change is pending (what the sign-in page does).</summary>
+    public static bool TryLogin(string username, string password) =>
+        UserAuthentication.SignIn(username, password, out _) == SignInResult.Succeeded;
+
     /// <summary>A new account with the password "test-pass".</summary>
     public static User AddAccount(string username, int level)
     {

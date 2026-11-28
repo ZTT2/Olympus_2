@@ -142,7 +142,7 @@ public static class ClientAccess
         {
             Db.Execute(transaction, sql, ("$id", id));
         }
-        catch (SqliteException e) when (e.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
         {
             // A database from before client access: nothing to clean up.
         }
@@ -229,11 +229,6 @@ public static class UnitReportManager
                 AddedDate = reader.Date(8)
             }, ("$unit", unitId));
     }
-
-    /// <summary>Number of reports per unit.</summary>
-    public static Dictionary<int, int> CountReportsByUnit() =>
-        Db.Query("SELECT UnitID, COUNT(*) FROM UnitReports GROUP BY UnitID", r => (Unit: r.GetInt32(0), Count: r.GetInt32(1)))
-            .ToDictionary(row => row.Unit, row => row.Count);
 
     /// <summary>Copies the file into Assets/Reports/&lt;unit&gt;/ and records the report; returns its ID.</summary>
     public static int AddReport(UnitReport report, string sourceFile)

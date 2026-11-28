@@ -25,31 +25,26 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 | File | Lines |
 |---|---|
-| [CalendarTask.cs](#calendartaskcs) | 217 |
+| [CalendarTask.cs](#calendartaskcs) | 205 |
 | [CalendarTaskRepository.Boards.cs](#calendartaskrepositoryboardscs) | 253 |
-| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 538 |
-| [ClientAccess.cs](#clientaccesscs) | 341 |
+| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 532 |
+| [ClientAccess.cs](#clientaccesscs) | 336 |
 | [CtProtocols.cs](#ctprotocolscs) | 118 |
-| [CTReport.cs](#ctreportcs) | 8 |
 | [DashboardCharts.cs](#dashboardchartscs) | 506 |
 | [EquipmentManager.cs](#equipmentmanagercs) | 326 |
-| [Floorplan.cs](#floorplancs) | 619 |
+| [Floorplan.cs](#floorplancs) | 650 |
 | [FloorplanItems.cs](#floorplanitemscs) | 242 |
-| [FluoroscopyReport.cs](#fluoroscopyreportcs) | 9 |
 | [GlobalSearch.cs](#globalsearchcs) | 113 |
-| [MammographyReport.cs](#mammographyreportcs) | 8 |
-| [MRIReport.cs](#mrireportcs) | 6 |
-| [NuclearMedicineReport.cs](#nuclearmedicinereportcs) | 10 |
 | [NumberText.cs](#numbertextcs) | 149 |
 | [PerformanceAverages.cs](#performanceaveragescs) | 82 |
 | [PracticeBrand.cs](#practicebrandcs) | 278 |
-| [ReferenceComponents.cs](#referencecomponentscs) | 373 |
+| [ReferenceComponents.cs](#referencecomponentscs) | 384 |
 | [ReferenceData.cs](#referencedatacs) | 425 |
-| [ReferenceDataManager.cs](#referencedatamanagercs) | 360 |
+| [ReferenceDataManager.cs](#referencedatamanagercs) | 359 |
 | [ReferenceModelFields.cs](#referencemodelfieldscs) | 298 |
 | [ReferenceModelRetiredKeys.cs](#referencemodelretiredkeyscs) | 156 |
 | [ReferenceModelSeeder.cs](#referencemodelseedercs) | 208 |
-| [ServiceCalls.cs](#servicecallscs) | 137 |
+| [ServiceCalls.cs](#servicecallscs) | 146 |
 | [ShieldingDesign.cs](#shieldingdesigncs) | 255 |
 | [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
 | [ShieldingManager.cs](#shieldingmanagercs) | 426 |
@@ -59,15 +54,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
 | [TextTools.cs](#texttoolscs) | 38 |
-| [Units.cs](#unitscs) | 66 |
-| [User.cs](#usercs) | 109 |
-| [UserAuthentication.cs](#userauthenticationcs) | 114 |
-| [UserManager.cs](#usermanagercs) | 433 |
-| [XRayReport.cs](#xrayreportcs) | 29 |
+| [Units.cs](#unitscs) | 62 |
+| [User.cs](#usercs) | 115 |
+| [UserAuthentication.cs](#userauthenticationcs) | 110 |
+| [UserManager.cs](#usermanagercs) | 424 |
 
 ### CalendarTask.cs
 
-`Models/CalendarTask.cs` · 217 lines
+`Models/CalendarTask.cs` · 205 lines
 
 Task model (`CalendarTask`, an `ObservableObject`) and image attachment model (`TaskAttachment`). A task is a card on a task board and, when scheduled, an entry on the dashboard calendar. Most members are plain data columns of the `CalendarTasks` table plus joined display names (board, column, unit, site, follow-up) that are read but never written. The rest are computed display strings and status flags used by the Boards and Dashboard views. `TaskAttachment` holds image bytes read from `CalendarTaskAttachments` and decodes an Avalonia `Bitmap` thumbnail once at load time.
 
@@ -94,7 +88,7 @@ Task model (`CalendarTask`, an `ObservableObject`) and image attachment model (`
 | `HasDescription`, `HasNotes` | - | bool | Text is non-blank. |
 | `StatusText` | - | string | "Awaiting approval", "Approved – not yet complete", "Overdue" or "Open" (first match in that order). |
 | `ScheduleText` | - | string | "Not scheduled"; "All day" for exactly midnight-to-next-midnight; `TimeRangeText` for single-day (or end exactly next midnight) tasks; "ddd MMM d, h:mm tt – ..." for multi-day. |
-| `AssigneeInitials` | - | string | Initials of `AssignedUserName`: "?" when empty, first letter for one word, first letter of first and last word otherwise, upper-cased. |
+| `AssigneeInitials` | - | string | `User.InitialsOf(AssignedUserName)`. |
 | `TaskAttachment` (class) | - | - | An image attached to a task; bytes live in the database. |
 | `TaskAttachment` properties | - | - | `Id`, `TaskId`, `FileName`, `ContentType`, `Data` (byte[]), `AddedAt`; `Thumbnail` (Bitmap?, private setter). |
 | `TaskAttachment.LoadThumbnail` | - | void | Decodes `Data` into an Avalonia `Bitmap` via a `MemoryStream` and stores it in `Thumbnail`; any exception sets `Thumbnail` to null (UI falls back to the file name). Decodes at full resolution. |
@@ -118,7 +112,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 | `CountUnscheduled` | `viewer` (User) | int | Count of unscheduled, not-completed tasks visible to the viewer (all boards, open or closed). |
 | `GetTasksForUnit` | `unitId` (int), `now` (DateTime) | `List<CalendarTask>` | Non-archived tasks linked to a unit, ordered by IsCompleted, StartAt. |
 | `GetOpenUnitTasks` | - | `List<CalendarTask>` | Every non-completed task linked to any unit, scheduled first then by start; used by `UnitPipeline`. |
-| `OpenTaskUnitIds` | - | `HashSet<int>` | Distinct unit ids with an open linked task; returns an empty set when a `SqliteException` occurs (tables/columns absent). |
+| `OpenTaskUnitIds` | - | `HashSet<int>` | Distinct unit ids with an open linked task; returns an empty set when the table is missing (`DatabaseSchema.IsMissingTable`); other database errors propagate. |
 | `HasBoardColumns` | `connection` (SqliteConnection) | bool | True when `CalendarTasks` has a `ColumnID` column and `TaskBoards` exists. |
 | `ClearDanglingLinks` | `transaction` (SqliteTransaction) | void | No-op without board columns; else nulls UnitID/SiteID/FollowUpID on tasks pointing at rows that no longer exist in `Units`, `Sites`, `TestIssues`. |
 | `CountTasksBlockingUserDeletion` | `transaction`, `userId` (int) | long | Count of tasks assigned to, created by or approved by the user that are not archived (all tasks when the board columns are missing). |
@@ -126,7 +120,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 
 ### CalendarTaskRepository.cs
 
-`Models/CalendarTaskRepository.cs` · 538 lines
+`Models/CalendarTaskRepository.cs` · 532 lines
 
 First half of the static partial `CalendarTaskRepository`: schema creation, the shared SELECT/row mapper, calendar queries, the save/delete/complete/approve writes and the audit helpers. Dates are stored as ISO-8601 local text ("s" format) so they compare as strings. Owns tables `CalendarTasks` (with additive columns BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName) and `CalendarTaskAttachments` (image blobs); board tables belong to `TaskBoardManager`. Every change writes an `AuditTrail` row (entity "CalendarTask").
 
@@ -136,7 +130,6 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | `EnsureTables` | - | void | Creates `CalendarTasks` and `CalendarTaskAttachments` if missing, adds the board/link columns with `Db.EnsureColumns`, then calls `TaskBoardManager.CreateTables()` (default board, column back-fill). |
 | `GetUsers` | - | `List<User>` | Users assignable to tasks: `AccessLevel IS NULL OR AccessLevel < 2`, ordered by last name, first name, username; fills UserId, FirstName, LastName, Username, Title only. |
 | `GetTasksForDay` | `day` (DateTime), `viewer` (User), `boardId` (int?) | `List<CalendarTask>` | Calendar tasks overlapping the day, visible to the viewer (non-admins see only their own), optionally limited to one board, ordered by StartAt. |
-| `GetTaskDays` | `firstDay`, `lastDay`, `viewer` | `HashSet<DateTime>` | The keys of `GetTaskCountsByDay`. |
 | `GetTaskCountsByDay` | `firstDay`, `lastDay`, `viewer`, `boardId` (int?) | `Dictionary<DateTime,int>` | Selects start/end of calendar tasks overlapping the range and counts each task on every day it overlaps (end exactly at midnight does not count the next day). |
 | `GetTask` | `taskId` (int) | `CalendarTask?` | One task by id with joined names, or null. |
 | `GetAttachments` | `taskId` (int) | `List<TaskAttachment>` | All attachments of a task including blob data, calls `LoadThumbnail` on each; AddedAt parsed with ParseExact. |
@@ -163,7 +156,7 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 
 ### ClientAccess.cs
 
-`Models/ClientAccess.cs` · 341 lines
+`Models/ClientAccess.cs` · 336 lines
 
 Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites a client account may see (table `ClientSites`, PK UserID+SiteID) and the write guards `EnsureCanEdit`/`EnsureAdministrator` that data classes call; "nobody signed in" (start-up, tests) is allowed to write. (2) `UnitReport`, `UnitReportTypes`: the model and fixed type list for report files attached to units. (3) `UnitReportManager`: reads/writes table `UnitReports` and copies the report file under `Assets/Reports/<unitId>/`. Callers: Admin page, Client Report Viewer, `EquipmentManager` (site/unit delete), `DatabaseSchema` (table creation).
 
@@ -191,7 +184,6 @@ Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites 
 | `UnitReportTypes.All` | - | `IReadOnlyList<string>` | Annual survey, Acceptance test, Shielding verification, Corrective action, Service report, Other. |
 | `UnitReportManager.CreateTables` | - | void | Creates `UnitReports` (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate). |
 | `UnitReportManager.GetReports` | `unitId` (int?) | `List<UnitReport>` | A unit's reports, newest (report date, else added date) first; empty for null id. |
-| `UnitReportManager.CountReportsByUnit` | - | `Dictionary<int,int>` | Report count per unit. |
 | `UnitReportManager.AddReport` | `report` (UnitReport), `sourceFile` (string) | int - new id | `EnsureCanEdit`; validates unit, title and source file (ArgumentException); copies the file into `Assets/Reports/<unit>/` with a safe, de-duplicated name ("name (2).pdf"); stores the portable path, UTC added date (round-trip "O") and current user as `AddedBy`; inserts the row with a `UnitReport` audit row (Created, field Title) in one transaction and sets `report.Id` after the commit. On any failure after the copy the copied file is deleted and the exception rethrown. |
 | `UnitReportManager.DeleteReport` | `report` (UnitReport) | void | `EnsureCanEdit`; in one transaction deletes the row and writes its Deleted audit row (field Title) through the private `Delete(transaction, id)`, then deletes the file when it lies under the Reports folder. |
 | `UnitReportManager.DeleteReportsForUnit` | `transaction`, `unitId` (int), `afterCommit` (List<Action>) | void | Deletes the unit's report rows in the caller's transaction, each with its Deleted audit row, and queues file deletions for after the commit (internal). |
@@ -219,17 +211,6 @@ ACR CT Accreditation reference data: the four clinical protocols with their CTDI
 | `CtProtocols.Evaluate` | `protocol`, `ctdivol` (string?) - displayed CTDIvol text, `phantom` (string?) | `CtdiStatus` | NotEntered when the text does not parse (`ReferenceModelSchema.TryParseNumber`); ExceedsPassFail above the pass/fail limit; AboveReference above the reference; else BelowReference. |
 | `CtProtocols.Describe` | `status` | string | Display sentence for a status. |
 | `CtProtocols.FormatMgy` | `value` (double) | string | "0.# mGy" in the current culture. |
-
-### CTReport.cs
-
-`Models/CTReport.cs` · 8 lines
-
-Empty placeholder: a public class `CTReport` containing a private empty nested class `CT`. Nothing references it anywhere in the repo.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `CTReport` (class) | - | - | Empty public class; no members. |
-| `CTReport.CT` (nested class) | - | - | Private empty nested class; unused. |
 
 ### DashboardCharts.cs
 
@@ -324,7 +305,7 @@ Static data manager for sites (`Sites` table) and units (`Units` table). Every w
 
 ### Floorplan.cs
 
-`Models/Floorplan.cs` · 619 lines
+`Models/Floorplan.cs` · 650 lines
 
 The 2D floorplan model for a shielding design, stored as JSON in `ShieldingDesigns.FloorplanData`, in metres (x right, y down). Declares `FloorplanModel` (walls, zones, annotation items, radiation sources, grid/offset/underlay settings, JSON round-trip and the geometry used by shielding calculations), `FloorplanChangeTracker`, `WallKinds`, the observable element classes `FloorplanWall`, `FloorplanZone`, `FloorplanSource`, source-share records, `FloorplanSourceKinds` and `Geometry2D`. Used by the shielding editor view model, the floorplan canvas/renderer, `ShieldingReportService` and `DemoDataService`. Distances from source to occupied point are the perpendicular distance to the wall segment plus `OccupiedPointOffset` (0.3 m, NCRP 147).
 
@@ -353,7 +334,7 @@ The 2D floorplan model for a shielding design, stored as JSON in `ShieldingDesig
 | `FloorplanModel.AdjacentZoneFor` | `wall` | `FloorplanZone?` | The zone chosen by `AdjacentZoneId`, or the last zone containing a probe point just beyond the wall (along nearest-source-to-wall direction, or the wall normal when the source is on the wall) at max(offset, 0.05) m. |
 | `FloorplanChangeTracker` (class, IDisposable) | `model` | - | Subscribes to collection and property changes of the model and of every element, raising `Changed`. |
 | `FloorplanChangeTracker.Dispose` | - | void | Unsubscribes from the model's collections and current elements. |
-| `FloorplanChangeTracker.OnCollectionChanged` | sender, `e` | void | Moves element subscriptions for Old/New items, then raises `Changed`. |
+| `FloorplanChangeTracker.OnCollectionChanged` | sender, `e` | void | Moves element subscriptions for Old/New items (on a Reset, re-subscribes to what the collections hold now), then raises `Changed`. |
 | `FloorplanChangeTracker.OnItemChanged`, `OnModelPropertyChanged` | sender, e | void | Raise `Changed`. |
 | `WallKinds` | - | - | Constants Wall, Door, Window and `All`. |
 | `WallKinds.Normalize` | `kind` (string?) | string | Case-insensitive match to a known kind, else "Wall". |
@@ -398,16 +379,6 @@ Annotation items on a floorplan and the catalogue of insertable symbols. `Floorp
 | `FloorplanSymbols.All` | - | `IReadOnlyList<Symbol>` | The catalogue in menu order. |
 | `FloorplanSymbols.Get` | `kind` (string?) | `Symbol?` | Catalogue entry by kind (linear search), or null. |
 
-### FluoroscopyReport.cs
-
-`Models/FluoroscopyReport.cs` · 9 lines
-
-Empty placeholder class `FluoroscopyReport` with four private empty nested classes (`RFRoom`, `CArm`, `MiniCArm`, `CathLab`). No member and no references anywhere in the repo.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `FluoroscopyReport` (class) and nested `RFRoom`, `CArm`, `MiniCArm`, `CathLab` | - | - | Empty stubs, unused. |
-
 ### GlobalSearch.cs
 
 `Models/GlobalSearch.cs` · 113 lines
@@ -424,36 +395,6 @@ The Ctrl+K global search over sites, units and test sessions. `BuildIndex` reads
 | `GlobalSearch.Find(SearchIndex, ...)` | `index`, `query` (string?), `limit` (int) | `List<SearchHit>` | Splits the query into lower-case words; returns hits (in index order: sites, units, tests) where every word is contained in one of the entry's fields; empty query returns empty list; `limit` at least 1. |
 | `GlobalSearch.Find(string?, int)` | `query`, `limit` | `List<SearchHit>` | Builds an index and searches it (one-off use). |
 | `Norm`, `Prefixed` | string | string | Lower-case invariant of text; `prefix + text` or null when blank. |
-
-### MammographyReport.cs
-
-`Models/MammographyReport.cs` · 8 lines
-
-Empty placeholder class `MammographyReport` with private empty nested classes `Room`, `Stereotactic`, `Monitor`. Not referenced anywhere.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `MammographyReport` and nested `Room`, `Stereotactic`, `Monitor` | - | - | Empty stubs, unused. |
-
-### MRIReport.cs
-
-`Models/MRIReport.cs` · 6 lines
-
-Empty placeholder class `MRIReport` with one private empty nested class `MRI`. Not referenced anywhere.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `MRIReport` and nested `MRI` | - | - | Empty stubs, unused. |
-
-### NuclearMedicineReport.cs
-
-`Models/NuclearMedicineReport.cs` · 10 lines
-
-Empty placeholder class `NuclearMedicineReport` with private empty nested classes `GammaCamera` and `PET`. Not referenced anywhere.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `NuclearMedicineReport` and nested `GammaCamera`, `PET` | - | - | Empty stubs, unused. |
 
 ### NumberText.cs
 
@@ -519,7 +460,7 @@ The practice brand used on reports: name, up to three contact lines and a logo. 
 
 ### ReferenceComponents.cs
 
-`Models/ReferenceComponents.cs` · 373 lines
+`Models/ReferenceComponents.cs` · 384 lines
 
 Component catalogues (X-ray detectors, ultrasound transducers, NM collimators) and the components fitted to units. Catalogue rows live in `ReferenceComponents` (Kind, Make, Model, Data = JSON of field values keyed by field key, Notes, dates; `Uid` added by sync schema) and fitted rows in `UnitComponents` (UnitID, ComponentID, own SerialNumber, Label, Notes, SortOrder). Writes require `ClientAccess.EnsureCanEdit` and are audited (entities "ReferenceComponent", "UnitComponent"). Deleting a catalogue entry is refused while any unit has it fitted; `DeleteForUnit` is called from `EquipmentManager.DeleteUnit`.
 
@@ -548,7 +489,7 @@ Component catalogues (X-ray detectors, ultrasound transducers, NM collimators) a
 | `GetFitted` | `unitId` | `List<UnitComponent>` | A unit's fitted components ordered by SortOrder, ID, each with its catalogue entry (whole catalogue loaded into a dictionary); empty when the table is missing. |
 | `Fit` | `unitId`, `componentId`, `serialNumber`, `label`, `notes` | int - new row id | Edit check; entry must exist; appends at max SortOrder + 1; audits "Created" with unit label, component name and serial. |
 | `UpdateFitted` | `id`, `serialNumber`, `label`, `notes` | void | Updates the three text fields (blank stored as NULL); audits changes; InvalidOperationException when the row is gone. |
-| `RemoveFitted` | `id` | void | One transaction around the private `RemoveFitted(transaction, id)`: audits "Deleted" with unit label and the component row id plus serial (written before the delete), then deletes the row (no-op when missing). |
+| `RemoveFitted` | `id` | void | One transaction around the private `RemoveFitted(transaction, id)`: audits "Deleted" with unit label and the catalogue entry's make and model (the row id when the entry is gone) plus serial (written before the delete), then deletes the row (no-op when missing). |
 | `DeleteForUnit` | `transaction`, `unitId` | void | Deletes a unit's fitted rows in the caller's transaction, each through the private `RemoveFitted` (one audit row each); ignores a missing table. |
 | `ReadFitted` | `r` | `UnitComponent` | Maps the 7 fitted columns. |
 | `Validate` | `component` | void | ArgumentException for blank make/model or any field error from `ReferenceModelSchema.Validate`. |
@@ -606,7 +547,7 @@ Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X
 
 ### ReferenceDataManager.cs
 
-`Models/ReferenceDataManager.cs` · 360 lines
+`Models/ReferenceDataManager.cs` · 359 lines
 
 SQLite storage for the Resources page: reference unit models (table `ReferenceUnitModels`: Modality, Make, Model, UnitType, Data JSON, Notes, dates; `Uid` added by the sync schema) and resource documents (table `Resources`). Reads and writes through the `Db` helpers (WP-62); its own `Db(string?)` stays (blank text stored as NULL, the rest trimmed). Every write calls `ClientAccess.EnsureCanEdit`, runs in a transaction and is audited (entities "ReferenceModel", "Resource"). Renaming a model also renames the `Units` that reference it; deleting a model is refused while units use it; deleting a resource removes its copied library file unless another resource shares it.
 
@@ -689,7 +630,7 @@ Seeds the built-in reference models at start-up from the embedded `ReferenceMode
 
 ### ServiceCalls.cs
 
-`Models/ServiceCalls.cs` · 137 lines
+`Models/ServiceCalls.cs` · 146 lines
 
 The unit service log: vendor service calls, open from an opened date until a closed date (an open call makes the unit's work state "Awaiting service"). Table `ServiceCalls` (UnitID, OpenedDate, ClosedDate, Vendor, Description, CreatedDate; index on UnitID). Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ServiceCall"). Called by the unit service-log UI, the unit work-state logic (`OpenUnitIds`) and `EquipmentManager.DeleteUnit` (`DeleteForUnit`).
 
@@ -700,7 +641,7 @@ The unit service log: vendor service calls, open from an opened date until a clo
 | `ServiceCalls.CreateTables` | - | void | Creates the table and the unit index. |
 | `ServiceCalls.Read` | `r` | `ServiceCall` | Maps the six columns (missing opened date becomes `DateTime.MinValue`). |
 | `ServiceCalls.Get` | `unitId` | `List<ServiceCall>` | A unit's calls, newest opened first. |
-| `ServiceCalls.OpenUnitIds` | - | `HashSet<int>` | Distinct unit ids with a call that has no closed date; any `SqliteException` yields an empty set. |
+| `ServiceCalls.OpenUnitIds` | - | `HashSet<int>` | Distinct unit ids with a call that has no closed date; a missing table (`DatabaseSchema.IsMissingTable`) yields an empty set; other database errors propagate. |
 | `ServiceCalls.Add` | `unitId`, `opened`, `closed` (DateTime?), `vendor`, `description` | int - new id | Edit check, `Check`, insert (dates as day values), audit "Created" with unit label, vendor and opened day. |
 | `ServiceCalls.Update` | `id`, `opened`, `closed`, `vendor`, `description` | void | Edit check, `Check`; InvalidOperationException if the call is gone; updates and audits changed opened/closed/vendor/description. A null closed date re-opens the call. |
 | `ServiceCalls.Delete` | `id` | void | Edit check; one transaction around the internal overload. |
@@ -863,9 +804,9 @@ The small text helpers that managers and view models used to copy privately (WP-
 
 ### Units.cs
 
-`Models/Units.cs` · 66 lines
+`Models/Units.cs` · 62 lines
 
-Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `SubfacilityName`, `FacilityName`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`; `SubfacilityName` and `FacilityName` are not part of its SQL.
+Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -874,7 +815,7 @@ Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`
 
 ### User.cs
 
-`Models/User.cs` · 109 lines
+`Models/User.cs` · 115 lines
 
 The account model (`User`) and the access-level constants (`AccessLevels`). Level 0 = administrator (everything including Admin), 1 = physicist (physicist and client applications), 2 = client (client applications only). `User` is stored in table `Users` through `UserManager`; the signed-in account is `GlobalConfig.currentUser`.
 
@@ -885,7 +826,8 @@ The account model (`User`) and the access-level constants (`AccessLevels`). Leve
 | `User.CanUsePhysicistApplications` | - | bool | `AccessLevels.CanUsePhysicistApplications(AccessLevel)`. |
 | `User.DisplayName` | - | string | "First Last" from non-blank parts, else the username, else empty. |
 | `User.AccessLevelName` | - | string | Name of the access level. |
-| `User.Initials` | - | string | "?" for an empty name, the first letter for one word, first letters of first and last word otherwise, upper-case. |
+| `User.Initials` | - | string | `InitialsOf(DisplayName)`. |
+| `User.InitialsOf` | `name` | string | "?" for an empty name, the first letter for one word, first letters of first and last word otherwise, upper-case. |
 | `User.LastLoginDisplay` | - | string | Local "yyyy-MM-dd HH:mm" or "Never". |
 | `User.Clone` | - | `User` | Shallow copy. |
 | `AccessLevels` constants | - | - | `Administrator` 0, `Physicist` 1, `Client` 2, `Default` (= Physicist). |
@@ -896,7 +838,7 @@ The account model (`User`) and the access-level constants (`AccessLevels`). Leve
 
 ### UserAuthentication.cs
 
-`Models/UserAuthentication.cs` · 114 lines
+`Models/UserAuthentication.cs` · 110 lines
 
 Sign-in flow over `UserManager`. `SignIn` = `CheckPassword` (safe off the UI thread, signs nobody in) followed by `CompleteSignIn` (records the sign-in and sets `GlobalConfig.currentUser`). An account with the reset flag gets `PasswordChangeRequired` and stays signed out until `CompletePasswordChange` succeeds. Also hosts the static `CurrentUserUpdated` event (raised by Settings and Admin pages, handled by `MainViewModel`).
 
@@ -906,14 +848,13 @@ Sign-in flow over `UserManager`. `SignIn` = `CheckPassword` (safe off the UI thr
 | `UserAuthentication.SignIn` | `username`, `password`, `account` (out User?) | `SignInResult` | Runs `CheckPassword`; on success calls `CompleteSignIn` (a failure to record becomes Unavailable and null account) and returns the up-to-date current user in `account`. |
 | `UserAuthentication.CheckPassword` | `username`, `password`, `account` (out) | `SignInResult` | `UserManager.Authenticate(..., recordSignIn: false)`; a `SqliteException` is logged and gives Unavailable; wrong credentials Failed; reset flag gives PasswordChangeRequired. |
 | `UserAuthentication.CompleteSignIn` | `account` | bool | `UserManager.RecordSignIn` then sets `GlobalConfig.currentUser`; returns false (nobody signed in) when a `SqliteException` occurs. |
-| `UserAuthentication.TryLogin` | `username`, `password`, `type` (unused) | bool | `SignIn(...) == Succeeded`. |
 | `UserAuthentication.CompletePasswordChange` | `account`, `currentPassword`, `newPassword` | `User` | `UserManager.ChangePassword` (throws with a message on a wrong or invalid password), records the sign-in and makes the account current; InvalidOperationException if the account is gone. |
 | `UserAuthentication.Logout` | - | void | Clears `GlobalConfig.currentUser`. |
 | `CurrentUserUpdated` (event), `NotifyCurrentUserUpdated` | - | - | Static event and its raiser. |
 
 ### UserManager.cs
 
-`Models/UserManager.cs` · 433 lines
+`Models/UserManager.cs` · 424 lines
 
 Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `LastLoggedIn`). Passwords are salted PBKDF2 hashes (`PasswordHasher`); plain-text passwords from old builds are converted at start-up and hashes with an old work factor are re-hashed at sign-in. Admin-only operations (add, delete, reset password) go through `ClientAccess.EnsureAdministrator`; self-service operations check the signed-in account. Deleting an account is refused for the signed-in account, the last administrator and while unarchived tasks refer to it; it re-homes archived tasks, removes window/level presets, simulation settings, release pin/notice and client site assignments, and audits.
 
@@ -933,7 +874,6 @@ Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `Last
 | `DeleteUser` | `userId`, `signedInUserId` | void | Administrator only; refuses the signed-in account, the last administrator and accounts with unarchived tasks; then `CalendarTaskRepository.ForgetUser`, `WindowPresetManager.ForgetUser`, `UserSimulationSettingsManager.ForgetUser`, deletes the user, `ReleaseManager.DeletePin/DeleteNotice`, `ClientAccess.ForgetUser`, audits "Deleted". |
 | `CalendarTaskCount` | `transaction`, `userId` | long | Blocking task count; 0 when the calendar tables do not exist. |
 | `EnsureCanUpdate` | `user` | void | Allows administrators or nobody signed in; others may only update their own profile and not username or access level (UnauthorizedAccessException otherwise). |
-| `CountAdministrators` | - | int | Number of administrator accounts. |
 | `UnknownUserHash` (Lazy) | - | string | Dummy hash for constant-time failure on unknown usernames. |
 | `StorePassword` | `connection`, `id`, `password`, `transaction` | void | Writes a fresh hash (`Db.Command`, with the caller's transaction or none). |
 | `PasswordProblem` | `password` | string? | Message for blank, shorter than 5 characters, or leading/trailing spaces; else null. |
@@ -943,24 +883,6 @@ Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `Last
 | `ProfileParameters` | `user` | `(string, object?)[]` | The profile parameters the insert and the update share (level defaults to `AccessLevels.Default`). |
 | `Read` | `r` | `User` | Maps the 18 `Columns`. |
 | `Db` | value (string?) | object | Blank-to-DBNull trimmer (not `Data.Db.Value`; plan rule 16). |
-
-### XRayReport.cs
-
-`Models/XRayReport.cs` · 29 lines
-
-Unused data shell: `XRayReport.Portable` is a class of public fields for a portable X-ray test report (report/unit ids, dates, nominal and measured kVp, mA, mAs, ms, output, output rate, HVL, SID, collimation and light-field values) and `XRayReport.Room` is an empty class. Not referenced anywhere in the repo.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `XRayReport` (class) | - | - | Container for the nested types. |
-| `XRayReport.Portable` | - | - | Public fields only: `ReportID`, `UnitID`, `ReportDate`, `MeasurementDate`, `NominalKvpList`, `NominalmAList`, `NominalmAsList`, `NominalmsList`, `MeasuredKvpList`, `MeasuredOutput`, `MeasuredOutputRate`, `MeasuredHVL`, `nominalSID`, `measuredSID`, `NominalAPCollimation`, `MeasuredCollimation`, `CollimationError`, `LightfieldIntensity`. |
-| `XRayReport.Room` | - | - | Empty class. |
-
-## Models/Audit
-
-| File | Lines |
-|---|---|
-| [AuditTrail.cs](#audittrailcs) | 148 |
 
 ### AuditTrail.cs
 
@@ -1591,7 +1513,6 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | `History` | `checkId` | List of QcRecord | All records of a check, oldest first. |
 | `RecordsForSite` | `siteId`, `fromInclusive`, `toExclusive` | List of QcRecord | All records of the site's units in the date range, oldest first, in one read. |
 | `OutOfLimit` | `unitId`, `since` | List of QcRecord | Fail records for the unit since the day, newest first. |
-
 
 ## Models/Reporting
 

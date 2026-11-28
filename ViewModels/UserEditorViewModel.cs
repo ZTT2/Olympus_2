@@ -195,6 +195,12 @@ public partial class UserEditorViewModel : ViewModelBase
             }
         }
 
+        if (!AccessLevels.Names.Contains(AccessLevelName, StringComparer.OrdinalIgnoreCase))
+        {
+            ValidationMessage = "Choose an access level.";
+            return;
+        }
+
         if (IsClient && !_siteChoicesLoaded)
         {
             ValidationMessage = "The sites could not be loaded, so the account was not saved. Close this dialog and try again.";

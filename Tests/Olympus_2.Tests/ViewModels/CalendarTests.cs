@@ -108,7 +108,7 @@ public class CalendarTests
 
         var saved = CalendarTaskRepository.GetTasksForDay(day, admin);
         Assert.Equal("Annual survey", Assert.Single(saved).Name);
-        Assert.Contains(day, CalendarTaskRepository.GetTaskDays(day, day, admin));
+        Assert.Contains(day, CalendarTaskRepository.GetTaskCountsByDay(day, day, admin).Keys);
     }
 
     [AvaloniaFact]
@@ -138,7 +138,7 @@ public class CalendarTests
         var first = new DateTime(2026, 11, 10);
         CalendarTaskRepository.SaveTask(NewTask(admin, first.AddHours(15), first.AddDays(2)), [], [], admin);
 
-        var days = CalendarTaskRepository.GetTaskDays(first.AddDays(-5), first.AddDays(10), admin);
+        var days = CalendarTaskRepository.GetTaskCountsByDay(first.AddDays(-5), first.AddDays(10), admin).Keys;
 
         Assert.Equal(new[] { first, first.AddDays(1) }, days.OrderBy(d => d).ToArray());
         Assert.Empty(CalendarTaskRepository.GetTasksForDay(first.AddDays(2), admin));
@@ -302,7 +302,7 @@ public class CalendarTests
         var task = CalendarTaskRepository.GetTask(editor.SavedTaskId!.Value)!;
         Assert.Equal(day, task.StartAt);
         Assert.Equal(day.AddDays(2), task.EndAt);
-        Assert.Equal(new[] { day, day.AddDays(1) }, CalendarTaskRepository.GetTaskDays(day, day.AddDays(5), admin).OrderBy(d => d));
+        Assert.Equal(new[] { day, day.AddDays(1) }, CalendarTaskRepository.GetTaskCountsByDay(day, day.AddDays(5), admin).Keys.OrderBy(d => d));
 
         var reopened = new TaskEditorViewModel(task, day, new ShadUI.DialogManager());
         Assert.True(reopened.IsAllDay);

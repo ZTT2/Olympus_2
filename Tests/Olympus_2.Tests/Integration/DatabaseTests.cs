@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.Tests.Infrastructure;
 
 namespace Olympus_2.Tests.Integration;
@@ -221,7 +222,7 @@ public class UserAuthenticationTests
 
         // The password is right, but nobody is signed in until a new one is chosen.
         Assert.Equal(SignInResult.PasswordChangeRequired, UserAuthentication.SignIn("Admin", "Admin", out var account));
-        Assert.False(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.False(TestUsers.TryLogin("Admin", "Admin"));
         Assert.Null(GlobalConfig.currentUser);
         Assert.NotNull(account);
         Assert.Equal("Admin", account!.Username);
@@ -240,8 +241,8 @@ public class UserAuthenticationTests
         Assert.Same(user, GlobalConfig.currentUser);
         Assert.False(user.PasswordResetRequired);
         Assert.NotNull(user.LastLogin);             // sign-in time is recorded once it completes
-        Assert.False(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
-        Assert.True(UserAuthentication.TryLogin("Admin", "new-admin-pass", "Local"));
+        Assert.False(TestUsers.TryLogin("Admin", "Admin"));
+        Assert.True(TestUsers.TryLogin("Admin", "new-admin-pass"));
     }
 
     [Fact]
@@ -262,7 +263,7 @@ public class UserAuthenticationTests
     public void Wrong_credentials_are_rejected(string user, string password)
     {
         using var db = TestDatabase.Create();
-        Assert.False(UserAuthentication.TryLogin(user, password, "Local"));
+        Assert.False(TestUsers.TryLogin(user, password));
     }
 
     [Fact]
@@ -280,13 +281,13 @@ public class UserAuthenticationTests
             cmd.ExecuteNonQuery();
         }
 
-        Assert.False(UserAuthentication.TryLogin("jdoe", "s3cret", "Local"));   // plain text is never compared
+        Assert.False(TestUsers.TryLogin("jdoe", "s3cret"));   // plain text is never compared
         EquipmentManager.createTables();                                  // start-up converts it
         var stored = db.StoredPassword("jdoe");
         Assert.True(PasswordHasher.IsHash(stored));
         Assert.Equal(0, UserManager.UpgradeStoredPasswords());            // and only once
 
-        Assert.True(UserAuthentication.TryLogin("jdoe", "s3cret", "Local"));
+        Assert.True(TestUsers.TryLogin("jdoe", "s3cret"));
         var user = GlobalConfig.currentUser!;
         Assert.Equal("Jane", user.FirstName);
         Assert.Equal("Physicist", user.Role);

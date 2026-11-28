@@ -154,7 +154,7 @@ public class UserManagerTests
         jdoe.AccessLevel = AccessLevels.Administrator;
         UserManager.UpdateUser(jdoe);
         Assert.Equal("MS, DABR", UserManager.GetUser(id)!.Title);
-        Assert.Equal(2, UserManager.CountAdministrators());
+        Assert.Equal(2, UserManager.GetUsers().Count(u => u.IsAdministrator));
 
         UserManager.DeleteUser(id, signedInUserId: null);
         Assert.Null(UserManager.GetUser(id));
@@ -206,7 +206,7 @@ public class UserManagerTests
         UserManager.AddUser(second, "first-pass");
         Assert.Throws<InvalidOperationException>(() => UserManager.DeleteUser(second.UserId, signedInUserId: second.UserId));
         UserManager.DeleteUser(admin.UserId, signedInUserId: second.UserId);   // another administrator remains
-        Assert.Equal(1, UserManager.CountAdministrators());
+        Assert.Equal(1, UserManager.GetUsers().Count(u => u.IsAdministrator));
     }
 
     [Fact]
@@ -450,7 +450,7 @@ public class AdminPageTests
     private static void SignInAsAdmin(TestDatabase db)
     {
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
     }
 
     [AvaloniaFact]
@@ -652,7 +652,7 @@ public class SettingsPageTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         var vm = new SettingsViewModel();
         Assert.True(vm.HasAccount);
         Assert.Equal("Admin", vm.Username);
@@ -676,8 +676,8 @@ public class SettingsPageTests
         Assert.Null(vm.PasswordMessage);
         Assert.False(vm.PasswordChangeRequired);
         Assert.Null(vm.CurrentPassword);
-        Assert.False(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
-        Assert.True(UserAuthentication.TryLogin("Admin", "new-admin-pass", "Local"));
+        Assert.False(TestUsers.TryLogin("Admin", "Admin"));
+        Assert.True(TestUsers.TryLogin("Admin", "new-admin-pass"));
     }
 
     [AvaloniaFact]
@@ -703,7 +703,7 @@ public class AccountPageViewTests
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
-        Assert.True(UserAuthentication.TryLogin("Admin", "Admin", "Local"));
+        Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         var original = Application.Current!.RequestedThemeVariant;
         try
         {

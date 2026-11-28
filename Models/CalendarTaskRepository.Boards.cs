@@ -18,8 +18,8 @@ public static partial class CalendarTaskRepository
     public sealed record MoveResult(bool Moved, string? Refusal, MoveEffect Effect);
 
     /// <summary>
-    /// Moves a task's card to position <paramref name="index"/> of a column (a negative index means the end), on the
-    /// same board or another. Entering a Done column completes the task; leaving one re-opens it and clears its
+    /// Moves a task's card to position <paramref name="index"/> of a column (a negative index means the end, except in
+    /// a Done column, where 0 or less puts the newest card on top), on the same board or another. Entering a Done column completes the task; leaving one re-opens it and clears its
     /// approval. Who may move what is decided by <see cref="BoardRules.PlanMove"/>; a refused move changes nothing.
     /// </summary>
     public static MoveResult MoveTask(int taskId, int columnId, int index, User actor)
@@ -182,9 +182,9 @@ public static partial class CalendarTaskRepository
         {
             return Db.Query("SELECT DISTINCT UnitID FROM CalendarTasks WHERE IsCompleted = 0 AND UnitID IS NOT NULL", r => r.GetInt32(0)).ToHashSet();
         }
-        catch (SqliteException)
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
         {
-            return new HashSet<int>();   // no calendar tables, or no link columns, in this database yet
+            return new HashSet<int>();   // no calendar tables in this database yet
         }
     }
 
