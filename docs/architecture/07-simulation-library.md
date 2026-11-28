@@ -189,7 +189,7 @@ Acceptance-criteria data model and loader. A `CriteriaTable` (for example ACR CT
 | [Csg.cs](#csgcs) | 122 |
 | [Primitives.cs](#primitivescs) | 92 |
 | [Solids.cs](#solidscs) | 178 |
-| [Transform3.cs](#transform3cs) | 102 |
+| [Transform3.cs](#transform3cs) | 103 |
 
 ### Csg.cs
 
@@ -250,7 +250,7 @@ The three primitive solids (ellipsoid, elliptic cylinder, box), each with a plac
 
 ### Transform3.cs
 
-`Olympus.Simulation/Geometry/Transform3.cs` · 102 lines
+`Olympus.Simulation/Geometry/Transform3.cs` · 103 lines
 
 Rigid transform (3x3 rotation plus translation) and an internal helper that caches both directions for a solid's placement.
 
@@ -259,7 +259,7 @@ Rigid transform (3x3 rotation plus translation) and an internal helper that cach
 | `Transform3(m00..m22, translation)` | nine matrix entries, `Vec3` | instance | Stores the matrix and translation. |
 | `Translation` | none | `Vec3` | The translation part. |
 | `Identity`, `FromTranslation(t)` | none; `Vec3` | `Transform3` | Identity; pure translation. |
-| `FromAxisAngle(axis, angle, translation)` | axis, radians, translation | `Transform3` | Rodrigues rotation about the normalised axis plus translation. |
+| `FromAxisAngle(axis, angle, translation)` | axis, radians, translation | `Transform3` | Rodrigues rotation about the normalised axis plus translation; throws `ArgumentException` for a zero or non-finite axis. |
 | `TransformPoint(p)`, `TransformVector(v)` | `Vec3` | `Vec3` | Applies rotation and translation; rotation only. |
 | `Inverse()` | none | `Transform3` | Transposes the rotation and negates the rotated translation (assumes orthogonal). |
 | `operator *(a, b)` | two transforms | `Transform3` | Composition (b applied first). |
@@ -275,7 +275,7 @@ Rigid transform (3x3 rotation plus translation) and an internal helper that cach
 | [OsimFormat.cs](#osimformatcs) | 120 |
 | [OsimReader.cs](#osimreadercs) | 75 |
 | [OsimWriter.cs](#osimwritercs) | 46 |
-| [StageResultFormat.cs](#stageresultformatcs) | 277 |
+| [StageResultFormat.cs](#stageresultformatcs) | 287 |
 
 ### OsimFormat.cs
 
@@ -316,7 +316,7 @@ Writes an `OsimData` to a stream in the `.osim` layout.
 
 ### StageResultFormat.cs
 
-`Olympus.Simulation/Io/StageResultFormat.cs` · 277 lines
+`Olympus.Simulation/Io/StageResultFormat.cs` · 287 lines
 
 Binary cache format (`.ostage`) for intermediate pipeline results: 56-byte header (signature, version, kind, payload length, SHA-256 of payload) followed by a kind-specific payload. Supported kinds are detected sinogram, scatter stage result, scatter kernel calibration, reconstruction kernel calibration state and IR water check. Little-endian machines only; the writer needs a seekable stream because the header is written last.
 
@@ -2754,7 +2754,7 @@ Counter-based Philox4x32-10 generator, keyed from a seed and a domain tag, with 
 | [CompiledPhantom.cs](#compiledphantomcs) | 65 |
 | [PhantomRasterizer.cs](#phantomrasterizercs) | 349 |
 | [VoxelGrid.cs](#voxelgridcs) | 140 |
-| [VoxelGridGeometry.cs](#voxelgridgeometrycs) | 41 |
+| [VoxelGridGeometry.cs](#voxelgridgeometrycs) | 54 |
 
 ### CompiledPhantom.cs
 
@@ -2825,7 +2825,7 @@ Result of rasterisation: per-voxel dominant labels, optional density scale, and 
 
 ### VoxelGridGeometry.cs
 
-`Olympus.Simulation/Raster/VoxelGridGeometry.cs` · 41 lines
+`Olympus.Simulation/Raster/VoxelGridGeometry.cs` · 54 lines
 
 Grid origin, spacing and dimensions, with index and centre helpers and a covering-grid factory.
 
@@ -2833,7 +2833,7 @@ Grid origin, spacing and dimensions, with index and centre helpers and a coverin
 |---|---|---|---|
 | record properties | `OriginMm`, `SpacingMm`, `Nx`, `Ny`, `Nz` | n/a | Grid definition. |
 | `VoxelCount`, `VoxelVolumeMm3` | n/a | long, double | Total voxels and volume of one voxel. |
-| `Covering(box, spacingMm)` | box, spacing | `VoxelGridGeometry` | Smallest isotropic grid covering the box, centred on it (local function `Count` computes the count per axis). |
+| `Covering(box, spacingMm)` | box, spacing | `VoxelGridGeometry` | Smallest isotropic grid covering the box, centred on it (local function `Count` computes the count per axis). Throws for an empty or non-finite box, a spacing that is not positive and finite, or a side of more than `int.MaxValue` voxels. |
 | `Index(i, j, k)` | voxel indices | int | Linear index (x fastest). |
 | `VoxelCentre(i, j, k)` | voxel indices | `Vec3` | World centre of the voxel. |
 | `Validate()` | none | void | Throws unless dimensions and spacing are positive and the count fits an int. |

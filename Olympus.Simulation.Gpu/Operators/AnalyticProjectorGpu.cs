@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Olympus.Simulation.Compute;
-using Olympus.Simulation.Gpu.Shaders;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Raster;
 
@@ -51,7 +50,7 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
         Func<Sinogram> onCpu = () => Cpu.Project(request, progress, cancellationToken);
         RayCastScene? scene = request.Options.UseBasisLookup ? null : sceneOf(request.Phantom);
         Tables? tables = scene is null ? null : BuildTables(scene, request);
-        return tables is null || RowsPerSlab(request) < 1 ? OnCpu(onCpu) : Run(() => OnGpu(request, tables, progress, cancellationToken), onCpu);
+        return tables is null || RowsPerSlab(request) < 1 ? OnCpu(onCpu) : Run(progress, p => OnGpu(request, tables, p, cancellationToken), p => Cpu.Project(request, p, cancellationToken));
     }
 
     /// <summary>Detector rows per slab: as many as fit one storage binding and one dispatch (0 when one row does not fit: the CPU runs it).</summary>
@@ -65,7 +64,7 @@ public sealed partial class AnalyticProjectorGpu(GpuDeviceFactory gpu, IForwardP
     private Sinogram OnGpu(ForwardProjectionRequest request, Tables t, IProgress<double>? progress, CancellationToken cancellationToken)
     {
         IGpuDevice device = Gpu.Device;
-        _pipeline ??= device.CreatePipeline(ShaderSource.Load("raycast.wgsl"), "main", "olympus-raycast");
+        _pipeline ??= GpuPipelineCache.Get(device, "raycast.wgsl", "main", "olympus-raycast");
         FanBeamGeometry g = request.Geometry;
         int rows = request.RowZMm.Count, views = g.ViewsPerRotation, channels = g.Channels;
         long rowBytes = (long)views * channels * sizeof(float);

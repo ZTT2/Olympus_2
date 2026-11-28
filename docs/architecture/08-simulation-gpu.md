@@ -127,19 +127,20 @@ The small GPU surface the simulation needs (core WebGPU, default limits): buffer
 
 | File | Lines |
 |---|---|
-| [AnalyticProjectorGpu.cs](#analyticprojectorgpucs) | 129 |
+| [AnalyticProjectorGpu.cs](#analyticprojectorgpucs) | 128 |
 | [AnalyticProjectorGpu.Tables.cs](#analyticprojectorgputablescs) | 223 |
-| [BackprojectorGpu.cs](#backprojectorgpucs) | 106 |
-| [GpuOperator.cs](#gpuoperatorcs) | 126 |
+| [BackprojectorGpu.cs](#backprojectorgpucs) | 105 |
+| [GpuOperator.cs](#gpuoperatorcs) | 155 |
+| [GpuPipelineCache.cs](#gpupipelinecachecs) | 26 |
 | [OsSartGpu.cs](#ossartgpucs) | 202 |
-| [ParallelJosephProjectorGpu.cs](#paralleljosephprojectorgpucs) | 177 |
+| [ParallelJosephProjectorGpu.cs](#paralleljosephprojectorgpucs) | 168 |
 | [TransportGpu.Batches.cs](#transportgpubatchescs) | 266 |
-| [TransportGpu.cs](#transportgpucs) | 111 |
+| [TransportGpu.cs](#transportgpucs) | 110 |
 | [TransportGpu.Tables.cs](#transportgputablescs) | 156 |
 
 ### AnalyticProjectorGpu.cs
 
-`Olympus.Simulation.Gpu/Operators/AnalyticProjectorGpu.cs` · 129 lines
+`Olympus.Simulation.Gpu/Operators/AnalyticProjectorGpu.cs` · 128 lines
 
 `AnalyticProjectorGpu` is the GPU twin of the CPU forward projector (`IForwardProjector`): the exact analytic fan-beam line-integral sum over sub-rays and energies, run by `raycast.wgsl`. Detector rows go up in slabs that fit one storage binding; each slab's views are dispatched in chunks sized from the previous chunk's measured time so a submit takes about 20 ms. Rays that overflow the shader's local arrays are recomputed on the CPU. Falls back to the CPU for the basis-lookup option, phantoms with no scene, more than 16 materials, too-deep CSG or a row too big for the device. The compiled pipeline is cached per operator instance.
 
@@ -172,7 +173,7 @@ Partial of `AnalyticProjectorGpu`: builds, once per projection, the flat buffers
 
 ### BackprojectorGpu.cs
 
-`Olympus.Simulation.Gpu/Operators/BackprojectorGpu.cs` · 106 lines
+`Olympus.Simulation.Gpu/Operators/BackprojectorGpu.cs` · 105 lines
 
 GPU twin of the pixel-driven FBP backprojector (`IBackprojector`) running `backproject.wgsl`. Slices go up in slabs that fit one storage binding; views are split into submits of about 2^27 interpolations so no submit is long. The view table (start bin and per-row/per-column bin steps) is computed in double and rounded; the result is scaled by pi/views on the host. Pipeline cached per operator instance.
 
@@ -186,7 +187,7 @@ GPU twin of the pixel-driven FBP backprojector (`IBackprojector`) running `backp
 
 ### GpuOperator.cs
 
-`Olympus.Simulation.Gpu/Operators/GpuOperator.cs` · 126 lines
+`Olympus.Simulation.Gpu/Operators/GpuOperator.cs` · 155 lines
 
 Abstract base `GpuOperator<TCpu>` of every GPU twin: it carries the CPU operator's name and version (same algorithm), reports backend GPU and the API string for the fingerprint, tracks where the last call ran, and wraps each GPU call in the safety net. Per-call outcomes are written to the stage's `ComputeCallLog` so a stage that fell back mid-job is fingerprinted as CPU.
 
@@ -194,9 +195,20 @@ Abstract base `GpuOperator<TCpu>` of every GPU twin: it carries the CPU operator
 |---|---|---|---|
 | `GpuOperator<TCpu>` (abstract class) | `gpu` (GpuDeviceFactory); `cpu` (TCpu) | - | Implements `IComputeOperator`; null arguments throw. `Gpu` and `Cpu` protected properties. |
 | Identity properties | - | - | `Name`/`Version` forward to the CPU operator; `Backend` is GPU; `Api` is "WebGPU, library, adapter"; `IsPlaceholder` false; `LastCallBackend` is CPU when the last call fell back or the GPU is no longer available; `LastCallApi` accordingly. |
-| `Run<T>` | `onGpu` (Func<T>); `onCpu` (Func<T>) | `T` | If the GPU is unavailable runs the CPU path. Otherwise takes `Gpu.Gate`, re-checks availability, runs `onGpu` through `Gpu.Guarded(Name, ...)`; on any exception calls `Device.DiscardPending()` and rethrows; always disposes the device if the factory was closed. Cancellation passes through; `GpuCapacityException` runs the CPU twin and keeps the GPU on; any other exception turns the GPU off with a reason and runs the CPU twin. A successful GPU run clears the CPU flag and records the call in `ComputeCallLog`. Progress already reported by the failed GPU attempt is not reset. |
+| `Run<T>` | `onGpu` (Func<T>); `onCpu` (Func<T>) | `T` | If the GPU is unavailable runs the CPU path. Otherwise takes `Gpu.Gate`, re-checks availability, runs `onGpu` through `Gpu.Guarded(Name, ...)`; on any exception calls `Device.DiscardPending()` and rethrows; always disposes the device if the factory was closed. Cancellation passes through; `GpuCapacityException` runs the CPU twin and keeps the GPU on; any other exception turns the GPU off with a reason and runs the CPU twin. A successful GPU run clears the CPU flag and records the call in `ComputeCallLog`. Progress already reported by the failed GPU attempt is not reset when the call uses the progress overload below. |
+| `Run<T>` (progress overload) | `progress` (IProgress<double>?); `onGpu`, `onCpu` (Func<IProgress<double>?, T>) | `T` | The same safety net; both attempts get one never-decreasing wrapper of `progress`, so a CPU rerun after a part-way GPU failure does not take the bar back to 0. The four GPU twins call this one. |
 | `OnCpu<T>` | `onCpu` (Func<T>) | `T` | Marks the last call as CPU, records it in the log with the CPU API and runs it. |
 | `OnCpuByDesign<T>` | `onCpu` (Func<T>) | `T` | Same but records it with `ComputeCallLog.RecordByDesign` so work that is CPU by design (scatter kernel tables) does not override the stage's GPU calls. |
+
+### GpuPipelineCache.cs
+
+`Olympus.Simulation.Gpu/Operators/GpuPipelineCache.cs` · 26 lines
+
+Internal static cache of compiled pipelines, one per device, shader file and entry point, shared by every operator instance (before WP-50 the Joseph projector cached per device and the other twins per operator instance).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Get` | `device` (IGpuDevice); `shaderFile`; `entryPoint`; `label` | `IGpuPipeline` | Returns the cached pipeline, compiling it from `ShaderSource.Load(shaderFile)` on first use (under a lock on the device's dictionary). |
 
 ### OsSartGpu.cs
 
@@ -217,7 +229,7 @@ GPU twin of the OS-SART iterative reconstructor (`IOsSartReconstructor`) on top 
 
 ### ParallelJosephProjectorGpu.cs
 
-`Olympus.Simulation.Gpu/Operators/ParallelJosephProjectorGpu.cs` · 177 lines
+`Olympus.Simulation.Gpu/Operators/ParallelJosephProjectorGpu.cs` · 168 lines
 
 GPU twin of the CPU `ParallelJosephProjector` matched pair (forward A and transpose A^T) on a parallel-beam sinogram layout, running the entry points of `joseph.wgsl`. The per-view sampling lines come from the CPU projector (`ViewLine`, double, rounded once). It is a helper (not an `IComputeOperator`) used by `OsSartGpu` and tests; it holds two small GPU buffers and must be disposed. Compiled pipelines are cached per device in a static `ConditionalWeakTable`. Calls take `Gpu.Gate`; a lost device throws `GpuDeviceLostException` (no fallback here).
 
@@ -260,7 +272,7 @@ Partial of `TransportGpu` holding the nested `Batches` class: the `IScatterBatch
 
 ### TransportGpu.cs
 
-`Olympus.Simulation.Gpu/Operators/TransportGpu.cs` · 111 lines
+`Olympus.Simulation.Gpu/Operators/TransportGpu.cs` · 110 lines
 
 `TransportGpu` is the GPU twin of the CPU photon transport (`IPhotonTransport`): it runs the Monte Carlo scatter's batches with `transport.wgsl` while the stopping rule, smoothing and noise proxy stay the CPU's own (`CtScatterSimulation.Run` with a batch-runner factory). Kernel-table generation stays on the CPU by design. Requests the shader does not cover go to the CPU twin. Pipelines (`main`, `clear`, `kat`) are cached per operator instance. Declares statistics `LastHistories`, `LastLongestSubmitMs`, `LastGuardEvents`.
 
