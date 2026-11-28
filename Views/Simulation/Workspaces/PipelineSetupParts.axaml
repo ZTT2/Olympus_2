@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ws="clr-namespace:Olympus_2.ViewModels.Simulation.Workspaces"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="320" d:DesignHeight="900"
              x:DataType="ws:PipelineWorkspaceViewModel"
@@ -28,10 +29,10 @@
                                          AutomationProperties.Name="Quality: Realistic" IsChecked="{Binding IsRealisticQuality}" />
                         </StackPanel>
                     </Border>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Preview is fast and approximate (no scatter, one slice); Realistic is full physics." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.QualityHint}" />
                     <CheckBox x:Name="PipelineBoneCorrection" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
                               IsHitTestVisible="{Binding IsEditable}" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off shows bone reading low and streaks between dense objects." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.BoneCorrectionHint}" />
                 </StackPanel>
             </Panel>
         </Panel>
@@ -51,12 +52,12 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <TextBlock Classes="Hint" TextWrapping="Wrap"
-                               Text="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out. Realistic only." />
+                               Text="{x:Static vm:StudySetupViewModel.ScatterHint}" />
                     <CheckBox x:Name="PipelineScatterCorrection" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
                               IsHitTestVisible="{Binding IsEditable}" IsEnabled="{Binding UsesScatter}" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Subtracts the estimated scatter before reconstruction, as a scanner does; off leaves the cupping in." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.ScatterCorrectionHint}" />
                     <CheckBox x:Name="PipelineGrid" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}" IsHitTestVisible="{Binding IsEditable}" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A grid in front of the detector removes most scatter and a little primary (approximate model)." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.GridHint}" />
                 </StackPanel>
             </Panel>
         </Panel>
@@ -68,28 +69,15 @@
                     <TextBlock Classes="GroupLabel" Text="PHYSICS" />
                     <Rectangle Classes="HDivider" />
                     <CheckBox x:Name="PipelineNoise" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}" IsHitTestVisible="{Binding IsEditable}" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off gives noise-free images, to see other effects alone." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.NoiseHint}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="The detector's electronic noise is set on the Detector node." />
                 </StackPanel>
             </Panel>
         </Panel>
 
         <!-- The estimate (with Unit · Technique): what Acquire will take on this computer, the raw data it writes, where it runs, and the dose -->
-        <StackPanel x:Name="EstimatePart" Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsTechniquePart}">
-            <TextBlock Classes="GroupLabel" Text="ESTIMATE" />
-            <Rectangle Classes="HDivider" />
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
-                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Time" />
-                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateTimeText}" />
-                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Raw data" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateRawText}" />
-                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Compute" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.EstimateComputeText}" />
-                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Dose" />
-                <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Study.CtdiText}" />
-            </Grid>
-            <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="Approximate: the time comes from a short benchmark of this computer; the dose is a simulated CTDIvol, not a measurement." />
-        </StackPanel>
+        <Panel IsVisible="{Binding ShowsTechniquePart}">
+            <panels:SetupEstimateView x:Name="EstimatePart" DataContext="{Binding Study}" />
+        </Panel>
     </StackPanel>
 </UserControl>

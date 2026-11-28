@@ -5143,6 +5143,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [ReconstructChecksTests.cs](#reconstructcheckstestscs) | 126 |
 | [ReconstructionsTests.cs](#reconstructionstestscs) | 278 |
 | [SentenceEditorTests.cs](#sentenceeditortestscs) | 202 |
+| [SetupChromeSharingTests.cs](#setupchromesharingtestscs) | 42 |
 | [SiemensStyleDicomTests.cs](#siemensstyledicomtestscs) | 103 |
 | [SimulatedSeriesGuardTests.cs](#simulatedseriesguardtestscs) | 201 |
 | [SimulatedUnitsTabTests.cs](#simulatedunitstabtestscs) | 128 |
@@ -5176,7 +5177,7 @@ Shielding verification photos in backups (`BackupService`, `VerificationPhotoSto
 | [StudyScreenLayoutTests.Commands.cs](#studyscreenlayouttestscommandscs) | 201 |
 | [StudyScreenLayoutTests.cs](#studyscreenlayouttestscs) | 315 |
 | [StudyScreenLeakTests.cs](#studyscreenleaktestscs) | 105 |
-| [StudySetupTests.cs](#studysetuptestscs) | 184 |
+| [StudySetupTests.cs](#studysetuptestscs) | 209 |
 | [UserSimulationSettingsTests.cs](#usersimulationsettingstestscs) | 86 |
 | [WorkspaceTests.cs](#workspacetestscs) | 257 |
 
@@ -5633,6 +5634,17 @@ Covers study reconstructions (Reconstruct, Acquire Again, default star, delete, 
 | `The_default_star_moves_and_the_last_reconstruction_can_not_be_deleted` | Two reconstructions | Count, shown name, default moves to "FBP Bone", delete leaves one, delete disabled for last |
 | `Details_show_the_fingerprint_readably_and_Copy_puts_it_on_the_clipboard` | Fingerprint JSON seed 4242 | Row texts (Seed, Stage rows, histories, smoothing, physics version, Acquired in), copy text includes "Seed: 4242" and JSON |
 | `The_Reconstruct_dialog_checks_its_values` | Dialog with FBP then OS-SART | Name preview, validation for Iterations and TV weight, valid name "OS-SART 8 × 20 TV", result TV 0.4 |
+
+### SetupChromeSharingTests.cs
+
+`Tests/Olympus_2.Tests/Simulation/SetupChromeSharingTests.cs` · 42 lines
+
+A28-01 (WP-33c): the Set-up chrome is written once and the Physics hints have one wording. Reads the `.axaml` files under Views.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `A_piece_of_the_Set_up_chrome_is_written_in_one_view` (Theory) | The Preview Image and Auto Preview tooltips, the Duplicate to Change… tooltip and label, the ESTIMATE label | Each is in exactly one view |
+| `A_shared_hint_is_bound_from_its_constant_never_typed_into_a_view` (Theory) | The estimate hint and the six Physics hints | No view types them (they are `{x:Static}` constants) |
 
 ### SentenceEditorTests.cs
 
@@ -6199,7 +6211,7 @@ Weak-reference leak tests for `StudyScreenViewModel` and its hosted viewer (head
 
 ### StudySetupTests.cs
 
-`Tests/Olympus_2.Tests/Simulation/StudySetupTests.cs` · 184 lines
+`Tests/Olympus_2.Tests/Simulation/StudySetupTests.cs` · 209 lines
 
 Study set-up form behaviour (autosave, validation, presets, lock states, Ribbon side panel, Duplicate to Change). `TestDatabase` and headless Avalonia.
 

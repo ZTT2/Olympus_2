@@ -1,0 +1,22 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+            xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+            mc:Ignorable="d" d:DesignWidth="400"
+            x:DataType="vm:StudyScreenViewModel"
+            x:Class="Olympus_2.Views.Simulation.Panels.SetupPreviewControls"
+            Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsDraftStudy}">
+
+    <!-- Set-up's Preview Image (Outline) and Auto Preview, Draft only: one copy for every workspace (WP-33c). The host sets the study as
+         the DataContext and places it; the root is a StackPanel (not a UserControl), so the tree is the same as the old inline copies. -->
+    <Button x:Name="PreviewImageButton" Classes="Outline" Command="{Binding PreviewImageCommand}"
+            ToolTip.Tip="A fast, approximate slice of the set-up in about 2 s; never stored (Ctrl+P)">
+        <StackPanel Classes="ButtonContent">
+            <LucideIcon Kind="Eye" />
+            <TextBlock Text="Preview Image" />
+        </StackPanel>
+    </Button>
+    <CheckBox x:Name="AutoPreviewBox" Content="Auto Preview" VerticalAlignment="Center" IsChecked="{Binding IsAutoPreview}"
+              ToolTip.Tip="Runs Preview Image again 600 ms after each change (saved for your account)" />
+</StackPanel>

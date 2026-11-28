@@ -3639,9 +3639,9 @@ The Edit Simulated Unit dialog (view model `EditSimulatedUnitViewModel`). A cent
 | Field template (TextBox, Hint, ErrorText) | `UnitNumberField.LabelWithUnit`, `Text`, `Hint`, `Error`, `HasError` | One typed numeric field with unit, hint and inline problem |
 | `QuarterOffsetBox` | `QuarterDetectorOffset` | Quarter-channel detector shift |
 | `BowtieBox` | `Bowties`, `DefaultBowtie` | Default bowtie filter for new studies |
-| `GridBox` | `AntiScatterGrid` | Anti-scatter grid on or off |
+| `GridBox` | `AntiScatterGrid`; tip `StudySetupViewModel.GridHint` | Anti-scatter grid on or off |
 | `ScatterModelBox` | `ScatterChoices`, `Scatter` (`ScatterChoice.Label`) | Default scatter model |
-| `ScatterCorrectionBox`, `BoneCorrectionBox`, `NoiseBox` | `ScatterCorrection`, `BoneCorrection`, `Noise` | Default physics switches |
+| `ScatterCorrectionBox`, `BoneCorrectionBox`, `NoiseBox` | `ScatterCorrection`, `BoneCorrection`, `Noise`; tips and the scatter hint from the `StudySetupViewModel` hint constants | Default physics switches |
 | `DialogFooter` | `ValidationMessage`, `CancelCommand`, `SaveCommand` | Footer with Cancel and Save |
 
 ### EditSimulatedUnitView.axaml.cs
@@ -3941,7 +3941,7 @@ The study screen shown full width when a study is open (data context `StudyScree
 | [GroundTruthPanel.axaml.cs](#groundtruthpanelaxamlcs) | 9 |
 | [HostedViewerToolbar.axaml](#hostedviewertoolbaraxaml) | 37 |
 | [HostedViewerToolbar.axaml.cs](#hostedviewertoolbaraxamlcs) | 24 |
-| [InstrumentConsole.axaml](#instrumentconsoleaxaml) | 173 |
+| [InstrumentConsole.axaml](#instrumentconsoleaxaml) | 135 |
 | [InstrumentConsole.axaml.cs](#instrumentconsoleaxamlcs) | 23 |
 | [InstrumentDrawer.axaml](#instrumentdraweraxaml) | 46 |
 | [InstrumentDrawer.axaml.cs](#instrumentdraweraxamlcs) | 29 |
@@ -3963,8 +3963,14 @@ The study screen shown full width when a study is open (data context `StudyScree
 | [ReconstructionSection.axaml.cs](#reconstructionsectionaxamlcs) | 9 |
 | [ReconstructionsPanel.axaml](#reconstructionspanelaxaml) | 84 |
 | [ReconstructionsPanel.axaml.cs](#reconstructionspanelaxamlcs) | 9 |
-| [SetupPanel.axaml](#setuppanelaxaml) | 75 |
+| [SetupEstimateView.axaml](#setupestimateviewaxaml) | 28 |
+| [SetupEstimateView.axaml.cs](#setupestimateviewaxamlcs) | 17 |
+| [SetupLockNote.axaml](#setuplocknoteaxaml) | 27 |
+| [SetupLockNote.axaml.cs](#setuplocknoteaxamlcs) | 17 |
+| [SetupPanel.axaml](#setuppanelaxaml) | 34 |
 | [SetupPanel.axaml.cs](#setuppanelaxamlcs) | 23 |
+| [SetupPreviewControls.axaml](#setuppreviewcontrolsaxaml) | 22 |
+| [SetupPreviewControls.axaml.cs](#setuppreviewcontrolsaxamlcs) | 17 |
 | [SetupRibbonControls.axaml](#setupribboncontrolsaxaml) | 55 |
 | [SetupRibbonControls.axaml.cs](#setupribboncontrolsaxamlcs) | 9 |
 | [SetupSectionScroller.cs](#setupsectionscrollercs) | 57 |
@@ -4116,14 +4122,14 @@ The hosted viewer's tools in a workspace's own layout (Instrument console, Pipel
 
 ### InstrumentConsole.axaml
 
-`Views/Simulation/Panels/InstrumentConsole.axaml` · 173 lines
+`Views/Simulation/Panels/InstrumentConsole.axaml` · 135 lines
 
 The Instrument workspace's Set-up column (data context `StudyScreenViewModel`; all values bound to the study's own `Setup`, no state here). From the top: Preview Image button and Auto Preview checkbox (Draft only), a lock callout with "Duplicate to Change..." when set-up is locked, a "no set-up" text, then (when `HasSetup`) the gantry schematic, a TECHNIQUE block (scan preset combo, kV, mAs and rotation-time readout steppers, bowtie combo), a DEFAULT RECONSTRUCTION block (shared `MethodPicker`, protocol text, a kernel readout stepper whose flyout holds the full `KernelPicker`, or a plain "Kernel: x" text when no picker), a SLICES block (thickness and scan-plane steppers, slice range text), the shared Geometry, Detector, Physics and Placement sections, and an ESTIMATE grid (time, raw data, compute, dose). Section names match the Set-up panel so a recipe part scrolls to them.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| `PreviewControls`, `PreviewImageButton`, `AutoPreviewBox` | `IsDraftStudy`, `PreviewImageCommand`, `IsAutoPreview` | Fast approximate preview (Ctrl+P) and its automatic re-run |
-| `SetupLockNote`, `DuplicateToChangeButton` | `IsSetupLocked`, `SetupLockText`, `DuplicateCommand`, `ShowsDuplicateToChange` | Explains the lock and offers a new Draft copy |
+| `PreviewControls` (`SetupPreviewControls`) | (inherited study) | Preview Image (Ctrl+P) and Auto Preview, Draft only |
+| `SetupLockNote` (`SetupLockNote`) | (inherited study) | Explains the lock and offers Duplicate to Change… |
 | `NoSetupText` | `HasSetup`, `StudyScreenViewModel.NoSetupText` | Shown when the study has no set-up |
 | `Gantry` (`GantrySchematic`) | `StageSteps`, `Chip.Label`, `Setup.SliceCentre.Text`, `Setup.SliceThickness.Text` | Ring stepper and scan plane drawing |
 | `TechniqueSection`, `PresetBox`, `BowtieBox` | `Setup.PresetChoices`, `SelectedPreset`, `Setup.Bowties`, `Bowtie`, `IsEditable` | Preset and bowtie choice (hit-test disabled when not editable) |
@@ -4134,7 +4140,7 @@ The Instrument workspace's Set-up column (data context `StudyScreenViewModel`; a
 | `KernelUnavailable` | `Setup.HasKernelPicker`, `Setup.Kernel` | Fallback text |
 | `SlicesSection`, `SliceStepper`, `ScanPlaneStepper`, `SliceRange` | `Setup.SliceThickness`, `Setup.SliceCentre`, `Setup.SliceRangeText` | Slice thickness and scan plane |
 | `GeometrySection`, `DetectorSection`, `PhysicsSection`, `PlacementSection` | `Setup` | Shared set-up sections |
-| `Estimate` | `EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText` | Time, raw data, compute and simulated CTDIvol |
+| `Estimate` (`SetupEstimateView`) | (inherited study) | Time, raw data, compute and simulated CTDIvol |
 
 ### InstrumentConsole.axaml.cs
 
@@ -4275,6 +4281,7 @@ Set-up section for physics (data context `StudySetupViewModel`): Quality segment
 | `ScatterBox` | `ScatterChoices`, `Scatter`, `IsEditable` | Scatter model |
 | `ScatterCorrectionBox` | `ScatterCorrection`, `UsesScatter`, `IsEditable` | Scatter correction |
 | `BoneCorrectionBox`, `NoiseBox`, `GridBox` | `BoneCorrection`, `Noise`, `AntiScatterGrid` | Other physics switches |
+| Hints | `StudySetupViewModel.QualityHint`, `ScatterHint`, `ScatterCorrectionHint`, `BoneCorrectionHint`, `NoiseHint`, `GridHint` (x:Static) | One wording for every place that explains a switch |
 
 ### PhysicsSection.axaml.cs
 
@@ -4402,20 +4409,61 @@ The study screen's Reconstructions tab (data context `StudyScreenViewModel`): a 
 | `ReconstructionsPanel` (class) | - | - | UserControl for the Reconstructions tab |
 | `ReconstructionsPanel()` | - | - | Loads the XAML |
 
+### SetupEstimateView.axaml
+
+`Views/Simulation/Panels/SetupEstimateView.axaml` · 28 lines
+
+The Set-up estimate block, one copy for the Set-up panel, the Instrument console and the Pipeline's Unit · Technique inspector (A28-01, WP-33c). The root is a `StackPanel` (inset, `SpaceSm`), not a UserControl, so a host lays it out exactly as the old inline copy; data context the study, set by the host, which also decides when it shows. ESTIMATE label, divider, a Time / Raw data / Compute / Dose grid and the `StudyScreenViewModel.EstimateHint` hint. The Notebook writes the estimate as one line with the same hint.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| `EstimateTime`, `EstimateRaw`, `EstimateCompute`, `EstimateCtdi` | `EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText` | The four values |
+| Hint | `StudyScreenViewModel.EstimateHint` (x:Static) | "Approximate: …" |
+
+### SetupEstimateView.axaml.cs
+
+`Views/Simulation/Panels/SetupEstimateView.axaml.cs` · 17 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SetupEstimateView` (class) | - | - | `StackPanel` subclass; `StyleKeyOverride` is `StackPanel`. Not the `SetupEstimate` record it shows |
+| `SetupEstimateView()` | - | - | Loads the XAML |
+
+### SetupLockNote.axaml
+
+`Views/Simulation/Panels/SetupLockNote.axaml` · 27 lines
+
+Set-up's read-only note outside Draft, one copy for the four workspaces (A28-01, WP-33c). The root is a `Border.Callout` bound to `IsSetupLocked`, so a host's layout is as with the inline copy; data context the study, set by the host (the Pipeline inspector wraps it in a Panel that also needs `SelectedNode.HasSettings`). Its names are in its own name scope: tests find them with a visual-tree search.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| Root (`Border.Callout`) | `IsSetupLocked` | Shown outside Draft |
+| `LockText` | `SetupLockText` | "Cancel to change settings" or the acquired note |
+| `DuplicateToChangeButton` | `DuplicateCommand`, `ShowsDuplicateToChange` | Duplicate to Change… once acquired |
+
+### SetupLockNote.axaml.cs
+
+`Views/Simulation/Panels/SetupLockNote.axaml.cs` · 17 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SetupLockNote` (class) | - | - | `Border` subclass; `StyleKeyOverride` is `Border` (so `Border.Callout` applies) |
+| `SetupLockNote()` | - | - | Loads the XAML |
+
 ### SetupPanel.axaml
 
-`Views/Simulation/Panels/SetupPanel.axaml` · 75 lines
+`Views/Simulation/Panels/SetupPanel.axaml` · 34 lines
 
 The study's whole Set-up for the Ribbon workspace's side panel (data context `StudyScreenViewModel`): Preview Image button and Auto Preview checkbox (Draft only), the lock note with "Duplicate to Change..." outside Draft, a "no set-up" text, then six sections in order (Technique, Geometry, Default reconstruction, Detector, Physics, Placement, each with data context `Setup`) and an ESTIMATE block (time, raw data, compute, simulated CTDIvol).
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| `PreviewControls`, `PreviewImageButton`, `AutoPreviewBox` | `IsDraftStudy`, `PreviewImageCommand`, `IsAutoPreview` | Preview Image and Auto Preview |
-| `SetupLockNote`, `DuplicateToChangeButton` | `IsSetupLocked`, `SetupLockText`, `DuplicateCommand`, `ShowsDuplicateToChange` | Lock explanation and Duplicate |
+| `PreviewControls` (`SetupPreviewControls`) | (inherited study) | Preview Image and Auto Preview |
+| `SetupLockNote` (`SetupLockNote`) | (inherited study) | Lock explanation and Duplicate |
 | `NoSetupText` | `HasSetup` | Shown without a set-up |
 | `Sections` | `HasSetup` | Container of the six sections |
 | `TechniqueSection`, `GeometrySection`, `ReconstructionSection`, `DetectorSection`, `PhysicsSection`, `PlacementSection` | `Setup` | The section views (names are the scroll targets) |
-| `Estimate` (`EstimateTime`, `EstimateRaw`, `EstimateCompute`, `EstimateCtdi`) | `EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText` | Estimate grid |
+| `Estimate` (`SetupEstimateView`) | (inherited study) | Estimate grid |
 
 ### SetupPanel.axaml.cs
 
@@ -4426,6 +4474,27 @@ The study's whole Set-up for the Ribbon workspace's side panel (data context `St
 | `SetupPanel` (class) | - | - | Set-up panel code-behind |
 | `SetupPanel()` | - | - | Loads the XAML and creates a `SetupSectionScroller` over itself |
 | `SetupPanel.ShowSection` | `section` (string) - recipe part's section name | bool - true when the block exists | Delegates to the scroller |
+
+### SetupPreviewControls.axaml
+
+`Views/Simulation/Panels/SetupPreviewControls.axaml` · 22 lines
+
+Preview Image (Outline, Ctrl+P) and Auto Preview, Draft only: one copy for the Set-up panel, the Instrument console, the Notebook's §2 cell and the Pipeline's canvas toolbar (A28-01, WP-33c). The root is a horizontal `StackPanel` (`SpaceMd`) bound to `IsDraftStudy`; data context the study, set by the host (the Pipeline places it across the toolbar grid's first two columns).
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| Root | `IsDraftStudy` | Shown in Draft |
+| `PreviewImageButton` | `PreviewImageCommand` | Preview Image |
+| `AutoPreviewBox` | `IsAutoPreview` | Auto Preview (600 ms after a change) |
+
+### SetupPreviewControls.axaml.cs
+
+`Views/Simulation/Panels/SetupPreviewControls.axaml.cs` · 17 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SetupPreviewControls` (class) | - | - | `StackPanel` subclass; `StyleKeyOverride` is `StackPanel` |
+| `SetupPreviewControls()` | - | - | Loads the XAML |
 
 ### SetupRibbonControls.axaml
 
@@ -4516,11 +4585,11 @@ Set-up > Technique (data context `StudySetupViewModel`): scan preset combo, nume
 | [InstrumentWorkspaceView.axaml.cs](#instrumentworkspaceviewaxamlcs) | 17 |
 | [NotebookWorkspaceView.axaml](#notebookworkspaceviewaxaml) | 150 |
 | [NotebookWorkspaceView.axaml.cs](#notebookworkspaceviewaxamlcs) | 125 |
-| [PipelineInspector.axaml](#pipelineinspectoraxaml) | 174 |
+| [PipelineInspector.axaml](#pipelineinspectoraxaml) | 161 |
 | [PipelineInspector.axaml.cs](#pipelineinspectoraxamlcs) | 40 |
-| [PipelineSetupParts.axaml](#pipelinesetuppartsaxaml) | 95 |
+| [PipelineSetupParts.axaml](#pipelinesetuppartsaxaml) | 83 |
 | [PipelineSetupParts.axaml.cs](#pipelinesetuppartsaxamlcs) | 9 |
-| [PipelineWorkspaceView.axaml](#pipelineworkspaceviewaxaml) | 158 |
+| [PipelineWorkspaceView.axaml](#pipelineworkspaceviewaxaml) | 150 |
 | [PipelineWorkspaceView.axaml.cs](#pipelineworkspaceviewaxamlcs) | 82 |
 | [RibbonWorkspaceView.axaml](#ribbonworkspaceviewaxaml) | 293 |
 | [RibbonWorkspaceView.axaml.cs](#ribbonworkspaceviewaxamlcs) | 53 |
@@ -4600,7 +4669,7 @@ The Teaching notebook workspace (data context `NotebookWorkspaceViewModel`): the
 
 ### PipelineInspector.axaml
 
-`Views/Simulation/Workspaces/PipelineInspector.axaml` · 174 lines
+`Views/Simulation/Workspaces/PipelineInspector.axaml` · 161 lines
 
 The Pipeline canvas's node inspector (data context `PipelineWorkspaceViewModel`). A panel with a header (node kind, title, status badge, tip; width `InspectorWidth`) and a vertically scrolling body whose width the code-behind sets. The body shows, for the selected node: a lock note (when set-up is locked and the node has settings) with Duplicate to Change..., a "no set-up" text, the node's stage preview image, the node's part of Set-up (Placement for the phantom node; Technique and Geometry; the `PipelineSetupParts` physics switches by stage; Detector; Default reconstruction), a Reconstruct part (Reconstruct..., Reconstructions tab, unavailable reason) and an Image part (window presets, Ground Truth, Details, Export DICOM..., Open in DICOM Viewer). Which parts show is decided by the view model's `Shows*Part` flags.
 
@@ -4608,7 +4677,7 @@ The Pipeline canvas's node inspector (data context `PipelineWorkspaceViewModel`)
 |---|---|---|
 | Header (`InspectorTitle`, `InspectorStatus`) | `SelectedNode.KindText`, `Title`, `Status` (IsNeutral, IsInfo, IsPass, IsWarning, IsFail, Icon, Label), `Tip` | Identify the node |
 | `InspectorScroll`, `InspectorBody` | - | Scroll area and body (width set in code) |
-| `InspectorLockNote`, `LockText`, `InspectorDuplicateToChange` | `Study.IsSetupLocked`, `SelectedNode.HasSettings`, `Study.SetupLockText`, `Study.DuplicateCommand`, `Study.ShowsDuplicateToChange` | Lock note |
+| `InspectorLockNote` (`SetupLockNote`, in a Panel) | `Study`; the Panel: `Study.IsSetupLocked` and `SelectedNode.HasSettings` | Lock note |
 | `InspectorPreview` | `SelectedNode.HasPreview`, `Preview`, `Title` | Stage preview |
 | `SetupParts` | `Study.HasSetup` | Container of the set-up parts |
 | `PhantomPart` (`PlacementSection`) | `ShowsPhantomPart`, `Study.Setup` | Placement |
@@ -4633,7 +4702,7 @@ The Pipeline canvas's node inspector (data context `PipelineWorkspaceViewModel`)
 
 ### PipelineSetupParts.axaml
 
-`Views/Simulation/Workspaces/PipelineSetupParts.axaml` · 95 lines
+`Views/Simulation/Workspaces/PipelineSetupParts.axaml` · 83 lines
 
 The Pipeline inspector's Physics switches split by the stage they act on, plus the estimate (data context `PipelineWorkspaceViewModel`; each block re-targets its data context to `Study.Setup`). Primary part: Quality (Preview/Realistic) and bone beam-hardening correction. Scatter part: scatter model, scatter correction, anti-scatter grid. Noise part: noise switch with a pointer to the Detector node. Each block has the locked dashed look and uses `IsHitTestVisible` bound to `IsEditable`. The estimate (time, raw data, compute, dose) shows with the Technique node.
 
@@ -4644,7 +4713,8 @@ The Pipeline inspector's Physics switches split by the stage they act on, plus t
 | `ScatterPart` | `ShowsScatterPart` | Scatter stage |
 | `PipelineScatterBox`, `PipelineScatterCorrection`, `PipelineGrid` | `ScatterChoices`, `Scatter`, `ScatterCorrection`, `UsesScatter`, `AntiScatterGrid` | Controls of the scatter part |
 | `NoisePart`, `PipelineNoise` | `ShowsNoisePart`, `Noise` | Noise stage |
-| `EstimatePart` | `ShowsTechniquePart`, `Study.EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText` | Estimate |
+| Physics hints | `StudySetupViewModel.QualityHint`, `ScatterHint`, `ScatterCorrectionHint`, `BoneCorrectionHint`, `NoiseHint`, `GridHint` (x:Static) | The Physics section's wording |
+| `EstimatePart` (`SetupEstimateView`, in a Panel) | `Study`; the Panel: `ShowsTechniquePart` | Estimate |
 
 ### PipelineSetupParts.axaml.cs
 
@@ -4657,14 +4727,14 @@ The Pipeline inspector's Physics switches split by the stage they act on, plus t
 
 ### PipelineWorkspaceView.axaml
 
-`Views/Simulation/Workspaces/PipelineWorkspaceView.axaml` · 158 lines
+`Views/Simulation/Workspaces/PipelineWorkspaceView.axaml` · 150 lines
 
 The Pipeline canvas workspace (data context `PipelineWorkspaceViewModel`). Row 0 (hidden under Focus Image): a graph panel with a toolbar (Preview Image and Auto Preview in Draft, a hint, an Inspector toggle) and a `StageGraph` list of eight nodes laid out in one row (each node: chevron edge, kind, title, status badge, stage preview, key value and, for the Technique node in Draft, an mAs `NodeSlider` bound to the study's mAs field). Row 1: the canvas body with the study browser rail, the image column (hosted viewer toolbar, preview pane or `ViewerSlot`, `JobStrip`), a row splitter and a drawer of tabs (Reconstructions, Ground truth, Details), and on the right the inspector column (`PipelineInspector`) shown when the inspector is open and side columns are visible.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | `GraphPanel` | `Study.ShowsSideColumns` | Graph and toolbar |
-| `PipelinePreviewButton`, `PipelineAutoPreview` | `Study.PreviewImageCommand`, `Study.IsAutoPreview`, `Study.IsDraftStudy` | Preview |
+| `PipelinePreviewControls` (`SetupPreviewControls`, columns 0-1) | `Study` | Preview Image and Auto Preview |
 | `InspectorToggle` | `IsInspectorOpen` (two-way) | Show or hide the inspector |
 | `StageGraph` (`controls:StageGraph`) | `Nodes`, `SelectedNode` (two-way) | Stage graph; node template shows `PipelineNode` data (`HasIncomingEdge`, `KindText`, `Title`, `Status`, `HasPreview`, `Preview`, `KeyValue`, `HasMAsSlider`) |
 | `MAsSlider` (`NodeSlider`) | `Study.Setup.MAs.Text`, `Study.IsDraftStudy`, `PipelineNode.SliderMinMAs/SliderMaxMAs/SliderStepMAs` | mAs on the node |
@@ -4732,12 +4802,12 @@ The Ribbon console workspace (data context `RibbonWorkspaceViewModel`). Top: a r
 
 | File | Lines |
 |---|---|
-| [NotebookSetupCells.axaml](#notebooksetupcellsaxaml) | 241 |
+| [NotebookSetupCells.axaml](#notebooksetupcellsaxaml) | 216 |
 | [NotebookSetupCells.axaml.cs](#notebooksetupcellsaxamlcs) | 9 |
 
 ### NotebookSetupCells.axaml
 
-`Views/Simulation/Workspaces/Notebook/NotebookSetupCells.axaml` · 241 lines
+`Views/Simulation/Workspaces/Notebook/NotebookSetupCells.axaml` · 216 lines
 
 The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we scan it"), data context `NotebookWorkspaceViewModel`. The study's Set-up is written as sentences in the reading font; each `{token}` is a `SentenceToken` with an editor (text box, combo, segmented switch or checkbox) bound to the same `StudySetupViewModel` as every other workspace (read-only outside Draft through `SentenceEditor.IsReadOnly`). Section 1: phantom and unit names (read from the study's recipe parts 0 and 1), position, x, y, z offsets and rotation. Section 2: Preview Image and Auto Preview (Draft), the lock note with Duplicate to Change..., the technique sentence (preset, kV, mAs, rotation, bowtie), the geometry sentence (rows, width, slices, thickness, spacing, centre, field of view) with collimation and slice range hints, the reconstruction sentence (kernel as a typed name, method) with a "Reconstruction Settings" toggle that opens a tray holding the shared `MethodPicker` and `KernelPicker`, the physics sentence with a "Physics Notes" toggle that opens a tray holding `PhysicsSection`, the detector sentence (electronic noise), a problem text and the estimate line.
 
@@ -4746,8 +4816,8 @@ The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we sc
 | `UserControl.Styles` | `FontFamilyReading`, `FontSizeBodyLarge`, `CellMinWidth` | Reading font for sentences, minimum token width |
 | `PhantomCell`, `PhantomSentence` | `Study.Setup` (`IsLocked`, `IsLoaded`, `IsHeadFirst`, `IsFeetFirst`, `OffsetX/Y/Z`, `Rotation`), `Study.RecipeParts[0]`, `[1]` | Phantom, unit, position and placement sentence |
 | `AcquisitionCell` | - | Container for section 2 |
-| `NotebookPreviewButton`, Auto Preview checkbox | `Study.PreviewImageCommand`, `Study.IsAutoPreview`, `Study.IsDraftStudy` | Preview Image |
-| `NotebookLockNote`, `NotebookDuplicateButton` | `Study.IsSetupLocked`, `SetupLockText`, `DuplicateCommand`, `ShowsDuplicateToChange` | Lock note |
+| `NotebookPreviewControls` (`SetupPreviewControls`) | `Study` | Preview Image and Auto Preview |
+| `NotebookLockNote` (`SetupLockNote`) | `Study` | Lock note |
 | `Sentences` | `Study.Setup`, `IsLoaded` | Sentences block |
 | `TechniqueSentence` | `SelectedPreset`, `PresetChoices`, `Kv`, `MAs`, `RotationTime`, `Bowtie`, `Bowties` | Technique sentence |
 | `GeometrySentence` | `Rows`, `RowWidth`, `SliceCount`, `SliceThickness`, `SliceSpacing`, `SliceCentre`, `FieldOfView`, `CollimationText`, `SliceRangeText` | Geometry sentence |
@@ -4757,7 +4827,7 @@ The Notebook's sections 1 Phantom ("What we scan") and 2 Acquisition ("How we sc
 | `PhysicsTrayButton`, `PhysicsTray` | `NotebookWorkspaceViewModel.IsPhysicsTrayOpen` | Tray with `PhysicsSection` |
 | `DetectorSentence` | `ElectronicNoise`, `DetectorText` | Detector sentence |
 | Problem text | `Problem` | Set-up problem |
-| `NotebookEstimate` | `Study.EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText`, `Study.HasSetup` | Estimate line |
+| `NotebookEstimate` | `Study.EstimateTimeText`, `EstimateRawText`, `EstimateComputeText`, `CtdiText`, `Study.HasSetup`; hint `StudyScreenViewModel.EstimateHint` | Estimate line |
 
 ### NotebookSetupCells.axaml.cs
 

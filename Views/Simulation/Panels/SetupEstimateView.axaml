@@ -1,0 +1,28 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+            xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+            mc:Ignorable="d" d:DesignWidth="400"
+            x:DataType="vm:StudyScreenViewModel"
+            x:Class="Olympus_2.Views.Simulation.Panels.SetupEstimateView"
+            Margin="{DynamicResource InsetRowPadding}" Spacing="{DynamicResource SpaceSm}">
+
+    <!-- The Set-up estimate: what Acquire will take on this computer, the raw data it writes, where it runs, and the dose. One copy for
+         the Set-up panel, the Instrument console and the Pipeline's Unit · Technique inspector (WP-33c; the Notebook writes it as one line
+         with the same hint). The host sets the study as the DataContext and decides when it shows. -->
+    <TextBlock Classes="GroupLabel" Text="ESTIMATE" />
+    <Rectangle Classes="HDivider" />
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+          RowSpacing="{DynamicResource SpaceXs}">
+        <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Time" />
+        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="EstimateTime" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateTimeText}" />
+        <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Raw data" />
+        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="EstimateRaw" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateRawText}" />
+        <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Compute" />
+        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="EstimateCompute" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding EstimateComputeText}" />
+        <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Dose" />
+        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="EstimateCtdi" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding CtdiText}" />
+    </Grid>
+    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudyScreenViewModel.EstimateHint}" />
+</StackPanel>

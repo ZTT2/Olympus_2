@@ -162,8 +162,9 @@ public class StudySetupTests
                     Assert.True(box.IsEnabled);   // read-only, not disabled
                 });
             }
-            Assert.True(setup.FindControl<Button>("DuplicateToChangeButton")!.IsEffectivelyVisible);
-            Assert.False(setup.FindControl<Button>("PreviewImageButton")!.IsEffectivelyVisible);
+            // the shared SetupLockNote and SetupPreviewControls have their own name scope: their inner names are found in the visual tree
+            Assert.True(setup.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DuplicateToChangeButton").IsEffectivelyVisible);
+            Assert.False(setup.FindControl<SetupPreviewControls>("PreviewControls")!.IsEffectivelyVisible);
         }
         finally { window.Close(); }
     }

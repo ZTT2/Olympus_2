@@ -42,7 +42,7 @@
                 </Border>
                 <ComboBox x:Name="RibbonScatter" VerticalAlignment="Center" AutomationProperties.Name="Scatter" ItemsSource="{Binding ScatterChoices}"
                           SelectedItem="{Binding Scatter}" IsHitTestVisible="{Binding IsEditable}"
-                          ToolTip.Tip="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out">
+                          ToolTip.Tip="{x:Static vm:StudySetupViewModel.ScatterHint}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ScatterChoice">
                             <TextBlock Text="{Binding Label}" />
