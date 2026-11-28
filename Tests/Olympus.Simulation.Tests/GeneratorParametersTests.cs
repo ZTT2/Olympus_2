@@ -69,6 +69,24 @@ public class GeneratorParametersTests
         Assert.StartsWith(message, e.Message);
     }
 
+    /// <summary>A11-08: two frequencies that print as the same region id ("0.###") must be refused by the form, not throw from Build.</summary>
+    [Fact]
+    public void Values_that_would_make_the_same_region_id_are_refused_by_the_form()
+    {
+        var model = ParametricPhantoms.For("acr-ct-464")!;
+        var values = new Dictionary<string, string>(model.Defaults) { ["barFrequencies"] = "12, 10, 10.0001, 8, 7, 6, 5, 4" };
+        Assert.Equal(["Bar frequencies: the values must all be different."], model.Problems(values, Materials));
+    }
+
+    /// <summary>A11-09: a hole as wide as twice the 10 mm wall depth has its edge on the phantom surface (no PMMA left around it).</summary>
+    [Fact]
+    public void The_cylinder_hole_diameter_range_keeps_PMMA_around_the_peripheral_holes()
+    {
+        var model = ParametricPhantoms.For("ctdi-16")!;
+        var values = new Dictionary<string, string>(model.Defaults) { ["holeDiameterMm"] = "20" };
+        Assert.NotEmpty(model.Problems(values, Materials));
+    }
+
     [Fact]
     public void A_built_in_phantom_JSON_does_not_change_because_of_the_recipe_property()
     {

@@ -194,6 +194,17 @@ public class PipelineTests
             m.DensityGPerCm3 with { Value = m.DensityGPerCm3.Value * factor });
     }
 
+    /// <summary>A11-12: OS-SART applies no reconstruction kernel, so changing the (ignored) kernel must not change the reconstruct stage's cache key.</summary>
+    [Fact]
+    public void An_OS_SART_run_ignores_the_kernel_in_its_reconstruct_key()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var pipeline = new CtAcquisitionPipeline(new Fakes().Set);
+        string Key(FbpKernel k) => pipeline.Run(Request(100, k) with { Recipe = Small with { Method = ReconstructionMethod.OsSart } }, cancellationToken: ct)
+            .Fingerprint.Stages.Single(s => s.Stage == "reconstruct").CacheKey;
+        Assert.Equal(Key(FbpKernel.Standard), Key(FbpKernel.Bone));
+    }
+
     [Fact]
     public void Slice_profile_defaults_to_the_detector_rows_the_slice_covers()
     {

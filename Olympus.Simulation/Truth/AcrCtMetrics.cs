@@ -217,6 +217,8 @@ public static class AcrCtMetrics
             return Missing("slice-width", TruthTest.SliceWidth, label, Mm,
                 string.Create(CultureInfo.CurrentCulture, $"Needs a reconstructed slice within {WireSliceToleranceMm:0} mm of z {module1.ZMm:0.#} mm"), null, AcrWindows.Alignment);
         var readings = SliceWidthMeasure.Ramps.Select(r => SliceWidthMeasure.Measure(m, s, inputs.Phantom, inputs.Placement, r)).ToList();
+        if (readings.Any(r => double.IsNaN(r.WidthMm)))
+            return Missing("slice-width", TruthTest.SliceWidth, label, Mm, "A wire ramp lies outside the image", null, AcrWindows.Alignment);
         double mean = readings.Average(r => r.WidthMm), worst = readings.Max(r => Math.Abs(r.WidthMm - inputs.NominalSliceMm));
         string detail = string.Join(" · ", readings.Select(r => string.Create(CultureInfo.CurrentCulture,
             $"{(r.Ramp == "ramp-top" ? "Top" : "Bottom")} {r.WidthMm:0.0} mm ({r.WireCount} wires)")));
@@ -234,5 +236,8 @@ public static class AcrCtMetrics
 
     private static bool SameGrid(CtImageVolume a, CtImageVolume b) =>
         a.Rows == b.Rows && a.Columns == b.Columns && Math.Abs(a.PixelSpacingMm - b.PixelSpacingMm) < SameGridSpacingToleranceMm
-        && a.SliceCount == b.SliceCount;
+        && a.SliceCount == b.SliceCount
+        && Math.Abs(a.FirstPixelCentreMm.X - b.FirstPixelCentreMm.X) < SameGridSpacingToleranceMm
+        && Math.Abs(a.FirstPixelCentreMm.Y - b.FirstPixelCentreMm.Y) < SameGridSpacingToleranceMm
+        && a.SliceCentresZMm.Zip(b.SliceCentresZMm).All(p => Math.Abs(p.First - p.Second) < SameGridSpacingToleranceMm);
 }

@@ -94,8 +94,24 @@ public sealed partial class CtAcquisitionPipeline
     /// Rows averaged per slice: the recipe's count, or (null) the detector rows the slice covers, round(thickness / row width), at least 1
     /// (see <see cref="SimulationRecipe.SliceProfileSamples"/>).
     /// </summary>
-    private static int SliceProfileSamples(RunContext run) =>
-        run.Request.Recipe.SliceProfileSamples ?? Math.Max(1, (int)Math.Round(run.SliceThicknessMm / run.RowWidthMm, MidpointRounding.AwayFromZero));
+    private static int SliceProfileSamples(RunContext run) => EffectiveSliceProfileSamples(run.Request.Recipe, run.SliceThicknessMm, run.RowWidthMm);
+
+    /// <summary>The rows averaged per slice for <paramref name="recipe"/>: its own count, or (null) round(slice thickness / row width), at least 1.</summary>
+    public static int EffectiveSliceProfileSamples(SimulationRecipe recipe, double sliceThicknessMm, double rowWidthMm)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        return recipe.SliceProfileSamples ?? Math.Max(1, (int)Math.Round(sliceThicknessMm / rowWidthMm, MidpointRounding.AwayFromZero));
+    }
+
+    /// <summary>The rows averaged per slice when <paramref name="request"/> runs (the run's own count: sub-slices of an ADMIRE-style run are thinner).</summary>
+    public static int EffectiveSliceProfileSamples(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Olympus.Simulation.Phantoms.CtUnitParameters ct = request.Unit.Ct ?? throw new ArgumentException($"Simulated unit '{request.Unit.KeyAtVersion}' is not a CT unit.", nameof(request));
+        double rowWidthMm = ct.Detector.RowWidthAtIsocentreMm, outputMm = request.SliceThicknessMm ?? rowWidthMm;
+        int subSlices = UsesSubSlices(request.Recipe) ? IterativeSubSlicesPerSlice(outputMm) : 1;
+        return EffectiveSliceProfileSamples(request.Recipe, outputMm / subSlices, rowWidthMm);
+    }
 
     private static string SliceProfileText(RunContext run) => SliceProfileSamples(run) <= 1 ? "centre-row"
         : FormattableString.Invariant($"{SliceProfileSamples(run)}x{run.SliceThicknessMm:R}");

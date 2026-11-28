@@ -97,8 +97,8 @@ public static class ParametricPhantoms
     private const double MinInsertMm = 5, MaxInsertMm = 40, MinRodMm = 1, MaxRodMm = 6, MinRodRingMm = 55, MaxRodRingMm = 75;
     private const double MinRodScale = 0.9, MaxRodScale = 1.1, MinBarLpCm = 2, MaxBarLpCm = 20, MinBarRingMm = 30, MaxBarRingMm = 70;
 
-    // Cylinder ranges (mm): the scan fields of CT units (≤ 500 mm), and holes that leave PMMA around them at the smallest diameter.
-    private const double MinCylinderMm = 50, MaxCylinderMm = 500, MinLengthMm = 10, MaxLengthMm = 500, MinHoleMm = 5, MaxHoleMm = 20;
+    // Cylinder ranges (mm): the scan fields of CT units (≤ 500 mm), and holes that leave PMMA around them (below twice the 10 mm peripheral depth, so no hole reaches the surface).
+    private const double MinCylinderMm = 50, MaxCylinderMm = 500, MinLengthMm = 10, MaxLengthMm = 500, MinHoleMm = 5, MaxHoleMm = 16;
     private const double MinCtdiDiameterMm = 100;
 
     private static readonly Lazy<IReadOnlyList<ParametricPhantom>> AllLazy = new(Create);
