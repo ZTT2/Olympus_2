@@ -101,7 +101,7 @@ public sealed partial class StudyScreenViewModel
         SimulationRequestMapper.Apply(settings, copy);
         _stored = copy;
         RecipeParts.ReplaceAll(StudyStates.RecipeOf(copy));
-        _setupAutosave ??= new DraftAutosave<SimulatedStudy>(SaveSetupNow);
+        _setupAutosave ??= DraftAutosave<SimulatedStudy>.Reporting(SaveSetupNow);
         _setupAutosave.Changed(copy);
         if (_setupTimer is null)
         {
@@ -120,7 +120,7 @@ public sealed partial class StudyScreenViewModel
     /// <summary>Saves a changed set-up now (leaving the screen, Acquire, tests); true when it saved or nothing waited.</summary>
     public bool FlushSetup()
     {
-        if (_setupAutosave is not { HasPending: true } autosave) return true;
+        if (_setupAutosave is not { } autosave || !(autosave.HasPending || autosave.HasFailed)) return true;
         var saved = false;
         _setupSaved = () => saved = true;
         autosave.Flush();
@@ -130,12 +130,14 @@ public sealed partial class StudyScreenViewModel
 
     private Action? _setupSaved;
 
-    private void SaveSetupNow(SimulatedStudy study)
+    private bool SaveSetupNow(SimulatedStudy study)
     {
         _setupTimer?.Stop();
         // The notes have their own autosave; the set-up's save writes the notes column too, so it carries the ones shown.
         study.Notes = Notes;
-        if (Try("Set-up", () => SimulationManager.SaveDraft(study), failure: "The set-up could not be saved.")) _setupSaved?.Invoke();
+        if (!Try("Set-up", () => SimulationManager.SaveDraft(study), failure: "The set-up could not be saved.")) return false;
+        _setupSaved?.Invoke();
+        return true;
     }
 
     private static SimulatedStudy Copy(SimulatedStudy s) => new()
