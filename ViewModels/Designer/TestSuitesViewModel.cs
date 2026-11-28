@@ -268,6 +268,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _list =new SuiteListViewModel() { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel();
         _list.PropertyChanged += OnListChanged;
+        _list.Reloaded += OnListReloaded;
+        _list.Loading.PropertyChanged += OnListLoadingChanged;
         _list.BackCommand = BackToListCommand;
         _list.OpenCommand = OpenSuiteCommand;
         _list.SubjectName = _list.SelectedSuite?.Name;
@@ -287,6 +289,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
+        List.Reloaded -= OnListReloaded;
+        List.Loading.PropertyChanged -= OnListLoadingChanged;
         Library.PropertyChanged -= OnLibraryPropertyChanged;
         // Pending edits are saved, not prompted for: a dialog cannot be relied on while the page is being disposed.
         if (Draft is { } draft)
@@ -364,8 +368,27 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         RefreshPending();
     }
 
+    /// <summary>A list reload restored the selection once: the draft, subject, breadcrumbs and preview follow once, not once per step.</summary>
+    private void OnListReloaded(object? sender, EventArgs e)
+    {
+        List.SubjectName = List.SelectedSuite?.Name;
+        LoadDraft();
+        RefreshBreadcrumbs();
+        RefreshPreview(usedBy: true);
+    }
+
+    /// <summary>
+    /// A list load failed (for example the reload after Publish, Delete Draft or New Draft From...): the open draft may no longer be a draft,
+    /// and its edits would have nowhere to go, so the editor closes. A database error counts as still open (<see cref="IsOpenDraft"/>).
+    /// </summary>
+    private void OnListLoadingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LoadState.HasError) && List.Loading.HasError && Draft is { } open && !IsOpenDraft(open.VersionId)) CloseDraft();
+    }
+
     private void OnListChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (List.IsReloading) return; // OnListReloaded runs the cascade once, when the reload is done
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedVersion)) LoadDraft();
         if (e.PropertyName == nameof(SuiteListViewModel.SelectedSuite)) List.SubjectName = List.SelectedSuite?.Name;
         if (e.PropertyName is nameof(SuiteListViewModel.SelectedVersion) or nameof(SuiteListViewModel.SelectedSuite))
@@ -396,15 +419,45 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
         if (List.SelectedVersion is not { State: SuiteStates.Draft } row)
         {
+            Loading.Forget(OpenDraftWhat);
             CloseDraft();
             return;
         }
         if (Draft?.VersionId == row.Version.Id) return;
-        var definition = SuiteDefinition.FromJson(row.Version.Definition);
-        var basedOn = SuiteManager.GetVersion(row.Version.BasedOnVersionId) is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
-        var history = SuiteManager.GetVersions(row.Version.SuiteId).Where(v => v.State != SuiteStates.Draft)
-            .Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
-        var draft = new SuiteDraftViewModel(row.Version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
+        // The open draft (another one) was saved above; close it before the read so a failed read leaves no editor of the wrong draft.
+        if (Draft is not null) CloseDraft();
+        var version = row.Version;
+        _ = Loading.Run(OpenDraftWhat, () => ReadDraft(version), read => OpenDraft(version, read));
+    }
+
+    private const string OpenDraftWhat = "the draft";
+
+    private sealed record DraftRead(SuiteVersion? Current, SuiteVersion? BasedOn, List<SuiteVersion> History);
+
+    /// <summary>The reads that open a draft: what it is based on and the suite's earlier versions (their definitions are its history).</summary>
+    private static DraftRead ReadDraft(SuiteVersion version)
+    {
+        // The draft itself is read again: the list row holds the definition as of the last list read, and the editor has saved since.
+        var current = SuiteManager.GetVersion(version.Id);
+        return new(current, SuiteManager.GetVersion(current?.BasedOnVersionId),
+            SuiteManager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft).ToList());
+    }
+
+    /// <summary>Builds the editor of a draft from what was read, then shows it; if anything fails nothing stays half built.</summary>
+    private void OpenDraft(SuiteVersion version, DraftRead read)
+    {
+        if (List.SelectedVersion?.Version.Id != version.Id || Draft?.VersionId == version.Id) return; // the selection moved on, or it is open already
+        if (read.Current is not { State: SuiteStates.Draft } current)
+        {
+            // Published, retired or deleted since the list was read: there is no draft to open.
+            List.Message = "That draft is no longer open for editing. The list was refreshed.";
+            List.Reload();
+            return;
+        }
+        var definition = SuiteDefinition.FromJson(current.Definition);
+        var basedOn = read.BasedOn is { } b ? SuiteDefinition.FromJson(b.Definition) : null;
+        var history = read.History.Select(v => SuiteDefinition.FromJson(v.Definition)).ToList();
+        var draft = new SuiteDraftViewModel(version.Id, definition, basedOn, history) { DialogProvider = () => Dialog };
         draft.DefinitionReplaced += (_, _) =>
         {
             if (!ReferenceEquals(Draft, draft)) return;
@@ -412,11 +465,20 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             RebuildInputPages(draft);
             RehookEditors();
         };
-        Draft?.Stop();
-        Draft = draft;
-        Scope = NewScope(draft);
-        RebuildInputPages(draft);
-        RehookEditors();
+        var shown = false;
+        try
+        {
+            Draft?.Stop();
+            Draft = draft;
+            Scope = NewScope(draft);
+            RebuildInputPages(draft);
+            RehookEditors();
+            shown = true;
+        }
+        finally
+        {
+            if (!shown) CloseDraft();
+        }
     }
 
     /// <summary>True when the suite version still exists and is a draft (a database error counts as still open, so the save is attempted and reports it).</summary>
