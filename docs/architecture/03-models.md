@@ -1942,7 +1942,7 @@ Publish-time validation of a layout (spec section 6). Produces `TemplateProblem`
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TemplateProblem` (record) | `Code`, `Severity`, `BlockId`, `Message` | - | One finding. |
+| `TemplateProblem` (record) | `Code`, `Severity`, `BlockId`, `Message` | - | One finding. `Text` is how every screen writes it: "R603 b4: message", or "R603: message" with no block. |
 | `TemplateChecks` (record) | `ImageExists`, `FontInstalled` (Func<string,bool>?), `SuiteReferencesAreErrors` (bool), `SuiteName` (string?) | - | Injected checks and severity switch. |
 | `TemplateValidator.Validate` | `layout`, `scope`, `suite` (ResolvedSuite?), `checks` | IReadOnlyList<TemplateProblem> | Runs page, style and the three regions. |
 | `Run` (private class) | `scope`, `suite`, `checks` | - | Per-validation state with a set of seen ids; exposes `Problems`. |

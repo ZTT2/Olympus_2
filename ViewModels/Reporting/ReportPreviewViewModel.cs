@@ -106,7 +106,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>The Complete test sessions of the template's scope, newest first, each shown as "site · unit · date".</summary>
-    public ObservableCollection<PreviewSessionChoice> Sessions { get; } = new();
+    public BulkObservableCollection<PreviewSessionChoice> Sessions { get; } = new();
 
     /// <summary>The chosen test session; null when there is none. Choosing one reads its facts, so the canvas summaries show without a render.</summary>
     public PreviewSessionChoice? SelectedSession
@@ -220,8 +220,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         }
 
         var keep = SelectedSession?.SessionId;
-        Sessions.Clear();
-        foreach (var s in found.OrderByDescending(s => s.Date).ThenByDescending(s => s.SessionId).Take(MaxSessions)) Sessions.Add(s);
+        Sessions.ReplaceAll(found.OrderByDescending(s => s.Date).ThenByDescending(s => s.SessionId).Take(MaxSessions));
         SelectedSession = Sessions.FirstOrDefault(s => s.SessionId == keep) ?? Sessions.FirstOrDefault();
     }
 

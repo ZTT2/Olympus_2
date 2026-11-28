@@ -313,20 +313,30 @@ public sealed class ReportDesignerTests : IDisposable
         NewDraft();
         var designer = OpenPage("Custom").Designer!;
         Assert.True(designer.AddPageCommand.CanExecute(null));
-        Assert.Equal(1, designer.PageCount);
-        var changed = new List<string?>();
-        designer.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
         designer.AddPageCommand.Execute(null);
 
         Assert.Equal(new[] { "text", "summaryTable", "pageBreak" }, designer.Draft.Layout.Body.Select(b => b.Type));
         Assert.Equal(designer.Draft.Layout.Body[^1].Id, designer.Draft.SelectedBlockId);
-        Assert.Equal(2, designer.PageCount);
-        Assert.Contains(nameof(ReportDesignerViewModel.PageCount), changed);
 
         designer.UndoCommand.Execute(null);
-        Assert.Equal(1, designer.PageCount);
         Assert.Equal(2, designer.Draft.Layout.Body.Count);
+    }
+
+    [AvaloniaFact]
+    public void A_refusal_message_is_cleared_by_the_next_edit_and_by_a_new_selection()
+    {
+        NewDraft();
+        var designer = OpenPage("Custom").Designer!;
+
+        designer.Message = "A page break can't be placed in the header";
+        designer.AddPageCommand.Execute(null);
+        Assert.Equal(string.Empty, designer.Message);
+
+        designer.Message = "A page break can't be placed in the header";
+        Assert.True(designer.HasMessage);
+        designer.Draft.SelectedBlockId = designer.Draft.Layout.Body[0].Id;
+        Assert.Equal(string.Empty, designer.Message);
+        Assert.False(designer.HasMessage);
     }
 
     [AvaloniaFact]
@@ -435,6 +445,22 @@ public sealed class ReportDesignerTests : IDisposable
         finally { Olympus_2.Services.UserNotices.Raised -= Catch; }
         Assert.Contains("could not be saved", page.LeaveNotice);
         Assert.Equal(page.LeaveNotice, notice);
+    }
+
+    [AvaloniaFact]
+    public void A_refused_save_puts_the_template_and_version_selection_back_on_the_open_draft()
+    {
+        var (alpha, first) = NewDraft("Alpha");
+        NewDraft("Beta");
+        var page = OpenPage("Alpha");
+        page.Designer!.Draft.Apply(TextEdit(page.Designer.Draft.Layout, "Unsaved"));
+        SignInAsPhysicist();   // the save is now refused
+
+        page.List.SelectedTemplate = page.List.Templates.Single(t => t.Name == "Beta");
+
+        Assert.Equal(alpha.Id, page.List.SelectedTemplate?.Id);   // the list still shows the template the designer holds
+        Assert.Equal(first.Id, page.List.SelectedVersion?.Version.Id);
+        Assert.Equal(SuiteStates.Draft, page.OpenState);
     }
 
     [AvaloniaFact]

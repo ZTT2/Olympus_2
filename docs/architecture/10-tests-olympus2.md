@@ -3727,7 +3727,8 @@ Covers `ReportTemplatesViewModel` / `ReportTemplatesView` as a whole page (list,
 | `Selecting_nothing_closes_the_designer` | Deselect | Designer null, HasDesigner false |
 | `The_facts_page_map_and_stale_flag_pass_through_with_change_notices_and_an_edit_marks_the_markers_stale` | Refresh preview then edit | Facts TestCount 3, page map and property-change notices; edit sets stale |
 | `Undo_Redo_and_Save_commands_work_on_the_draft_and_the_status_follows` | Edit, undo, redo, save | CanExecute states and SaveStatus text follow |
-| `AddPageCommand_adds_a_page_break_at_the_end_selects_it_and_Undo_takes_it_back` | Add page | PageCount 1, break selected, undo removes |
+| `AddPageCommand_adds_a_page_break_at_the_end_selects_it_and_Undo_takes_it_back` | Add page | break selected, undo removes |
+| `A_refusal_message_is_cleared_by_the_next_edit_and_by_a_new_selection` | Message set, Add Page; Message set, select a block | Message empty both times (A21-05) |
 | `AddPageCommand_is_off_on_a_read_only_version` | Read-only | CanExecute false |
 | `The_problems_line_counts_errors_and_warnings_and_Publish_is_refused_while_there_are_errors` | Broken layout | HasErrors, counts, publish refused |
 | `Publish_opens_the_registered_dialog_and_after_publishing_the_list_reloads_on_the_read_only_version` | Valid draft | Dialog TemplateName "Ready"; after publish list shows read-only version |
@@ -3777,7 +3778,7 @@ Covers `TemplateListViewModel`, `TemplateVersionRow`, the draft view model (Appl
 | `Apply_selects_the_block_an_edit_names_and_Undo_drops_a_selection_that_is_gone` | Apply a `LayoutEdit` that adds b2 and names it | SelectedBlockId "b2"; after Undo selection null and body back to one block |
 | `Flushing_saves_the_draft_and_an_untouched_draft_is_not_written` | Untouched draft flush; then Apply and flush | Untouched Flush true, not written; after edit stored text still "Hello" until Flush, then "Changed", IsDirty false, SaveError "" |
 | `A_save_the_manager_refuses_is_reported_and_the_draft_stays_dirty` | Apply an edit, then user loses admin right before Flush | Flush false, IsDirty true, SaveError "Only an administrator can edit a draft template version." |
-| `An_edit_with_a_problem_changes_nothing` | Edit that puts a page break in the header | Apply false; layout same instance; EditProblem "A page break can't be placed in the header"; not dirty; no Layout notice; next good edit clears EditProblem |
+| `An_edit_with_a_problem_changes_nothing` | Edit that puts a page break in the header | Apply false; layout same instance; EditProblem "A page break can't be placed in the header"; not dirty; no Layout notice; a good edit afterwards applies |
 | `A_published_version_opens_read_only` | Open a published version | IsDraft false, CanEdit false, Apply false, text "Hello", not dirty |
 | `A_non_administrator_cannot_edit_the_draft` | Physicist user opens a draft | IsDraft true but CanEdit false; Apply false; not dirty; Undo disabled |
 | `The_scope_decides_which_tests_and_sections_a_block_may_name` | Editors for a CT-scope and an Any-scope template | CT has non-empty TestChoices/SectionChoices with non-blank ids; Any has none |

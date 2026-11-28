@@ -128,11 +128,16 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
             if (IsOpenDraft(open.Draft.VersionId) && !open.Flush())
             {
                 // The save was refused: keep the open draft (its save status says why) and put the selection back.
-                var back = List.Versions.FirstOrDefault(v => v.Version.Id == open.Draft.VersionId);
-                if (back is not null)
+                // The template too: choosing another template has already replaced the version list.
+                List.PropertyChanged -= OnListChanged;
+                try
                 {
-                    List.PropertyChanged -= OnListChanged;
-                    List.SelectedVersion = back;
+                    if (List.SelectedTemplate?.Id != open.Draft.TemplateId && List.Templates.FirstOrDefault(t => t.Id == open.Draft.TemplateId) is { } template)
+                        List.SelectedTemplate = template;
+                    if (List.Versions.FirstOrDefault(v => v.Version.Id == open.Draft.VersionId) is { } back) List.SelectedVersion = back;
+                }
+                finally
+                {
                     List.PropertyChanged += OnListChanged;
                 }
                 return;

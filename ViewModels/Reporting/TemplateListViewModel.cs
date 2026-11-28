@@ -141,13 +141,13 @@ public partial class TemplateListViewModel : VersionListViewModel
         : "Select a template to see its versions.";
 
     /// <summary>Every test report template, by name (Standard included).</summary>
-    public ObservableCollection<ReportTemplate> Templates { get; } = new();
+    public BulkObservableCollection<ReportTemplate> Templates { get; } = new();
 
     /// <summary>Report templates keep showing the messages their own code throws (for example "The layout of Version 2 could not be read."); only the suite designer is strict.</summary>
     protected override bool ShowOnlyOwnMessages => false;
 
     /// <summary>The selected template's template versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
-    public ObservableCollection<TemplateVersionRow> Versions { get; } = new();
+    public BulkObservableCollection<TemplateVersionRow> Versions { get; } = new();
 
     /// <summary>The scopes a new template can have: "Any", then the modalities.</summary>
     public IReadOnlyList<string> Scopes { get; } = new[] { "Any" }.Concat(Modalities.All).ToList();
@@ -206,8 +206,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         _reloading = true;
         try
         {
-            Templates.Clear();
-            foreach (var t in ReportTemplateManager.GetTemplates()) Templates.Add(t);
+            Templates.ReplaceAll(ReportTemplateManager.GetTemplates());
             SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
             LoadVersions();
             SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
@@ -243,17 +242,18 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     private void LoadVersions()
     {
-        Versions.Clear();
         Rows.Clear();
-        if (SelectedTemplate is null) return;
+        if (SelectedTemplate is null)
+        {
+            Versions.ReplaceAll(Array.Empty<TemplateVersionRow>());
+            return;
+        }
+
         var versions = ReportTemplateManager.GetVersions(SelectedTemplate.Id);
         var use = versions.Any(v => v.State != SuiteStates.Draft) ? CountReleaseUse() : new Dictionary<int, int>();
-        foreach (var v in versions)
-        {
-            var row = new TemplateVersionRow(v, use.GetValueOrDefault(v.Id));
-            Versions.Add(row);
-            Rows.Add(row);
-        }
+        var built = versions.Select(v => new TemplateVersionRow(v, use.GetValueOrDefault(v.Id))).ToList();
+        Versions.ReplaceAll(built);
+        foreach (var row in built) Rows.Add(row);
     }
 
     /// <summary>For each template version id, the number of releases that include it (an item with no template version counts for Standard version 1).</summary>

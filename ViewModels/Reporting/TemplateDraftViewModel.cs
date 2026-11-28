@@ -104,13 +104,10 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     public IReadOnlyList<string> SectionChoices { get; }
 
     /// <summary>The current problems of the layout, errors first. R603 for a test or section the suite lacks is a warning here.</summary>
-    public ObservableCollection<TemplateProblem> Problems { get; } = new();
+    public BulkObservableCollection<TemplateProblem> Problems { get; } = new();
 
     /// <summary>True when at least one problem is an error (publishing would be refused).</summary>
     public bool HasErrors => Problems.Any(p => p.Severity == ProblemSeverity.Error);
-
-    /// <summary>Why the last edit was refused, or empty.</summary>
-    [ObservableProperty] private string _editProblem = string.Empty;
 
     /// <summary>True when the draft has edits not yet saved.</summary>
     public bool IsDirty => Core.IsDirty;
@@ -156,30 +153,16 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
         }
     }
 
-    /// <summary>Applies the result of a <see cref="LayoutEditor"/> call; see <see cref="Apply(LayoutEdit, string?)"/>.</summary>
-    public bool Apply(LayoutEdit edit) => Apply(edit, null);
-
     /// <summary>
-    /// Applies the result of a <see cref="LayoutEditor"/> call to the draft: false (nothing changes, <see cref="EditProblem"/> says why)
+    /// Applies the result of a <see cref="LayoutEditor"/> call to the draft: false (nothing changes)
     /// when the edit carries a problem or the draft cannot be edited; otherwise the layout is replaced, Undo and autosave see it,
-    /// the problems are checked again and a block the edit inserted or moved is selected.
+    /// the problems are checked again and a block the edit inserted or moved is selected. Each edit is its own Undo step.
     /// </summary>
     /// <param name="edit">The edit to apply.</param>
-    /// <param name="field">A name for the kind of edit; two edits in the same field within a second are one Undo step. Null for each edit to be its own.</param>
-    public bool Apply(LayoutEdit edit, string? field)
+    public bool Apply(LayoutEdit edit)
     {
         ArgumentNullException.ThrowIfNull(edit);
-        if (edit.Problem is { } problem)
-        {
-            EditProblem = problem;
-            return false;
-        }
-        if (!CanEdit)
-        {
-            EditProblem = "This template version can't be changed.";
-            return false;
-        }
-        EditProblem = string.Empty;
+        if (edit.Problem is not null || !CanEdit) return false;
         var next = edit.Layout;
         // The working copy gets its own copy, so what the canvas holds is never the object the editor keeps.
         var copy = Clone(next);
@@ -190,7 +173,7 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
         working.Body = copy.Body;
         working.Footer = copy.Footer;
         _layout = next;
-        Core.Edited(field);
+        Core.Edited();
         if (edit.BlockId is { } id) SelectedBlockId = id;
         else if (SelectedBlockId is { } selected && !HasBlock(next, selected)) SelectedBlockId = null;
         Revalidate();
@@ -246,9 +229,7 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     {
         // The validator returns its findings as values and does not throw.
         var problems = TemplateValidator.Validate(_layout, Scope, _suite, new TemplateChecks(ImageExists: _images.Exists));
-        Problems.Clear();
-        foreach (var p in problems.Where(p => p.Severity == ProblemSeverity.Error)) Problems.Add(p);
-        foreach (var p in problems.Where(p => p.Severity != ProblemSeverity.Error)) Problems.Add(p);
+        Problems.ReplaceAll(problems.Where(p => p.Severity == ProblemSeverity.Error).Concat(problems.Where(p => p.Severity != ProblemSeverity.Error)));
         OnPropertyChanged(nameof(HasErrors));
     }
 
