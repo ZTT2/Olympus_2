@@ -353,7 +353,7 @@ public class UnitImagesTests
         Assert.Equal("Daily water", saved.ScanSetting);
         Assert.Equal("Repeat after service", saved.Description);
         Assert.Equal("Tube replaced", saved.Notes);
-        Assert.True(editor.Saved);
+        Assert.Null(editor.ValidationMessage);
     }
 
     [AvaloniaFact]

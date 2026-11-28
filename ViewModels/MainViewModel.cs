@@ -237,15 +237,6 @@ public partial class MainViewModel : PageViewModel
     /// <summary>What confirming Exit Olympus does. Tests replace it so they can see it run without closing the test host.</summary>
     internal Action CloseApplication { get; set; } = ExitApplication;
 
-    [RelayCommand]
-    private void ExitApplicationDialog()
-    {
-        Dialog.CreateDialog(
-            "Exiting Application", "Are you sure you want to exit the application?").WithPrimaryButton(
-            "Exit Application", ExitApplication,
-            DialogButtonStyle.Destructive).WithCancelButton("Cancel").Show();
-    }
-
     /// <summary>
     /// Shuts down through the Avalonia lifetime so windows close cleanly on every OS
     /// (Environment.Exit skips that, which on macOS can leave the dock icon in a bad state).
@@ -323,7 +314,7 @@ public partial class MainViewModel : PageViewModel
         }
 
         if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
-            result = SignInResult.Failed;
+            result = SignInResult.Unavailable;
 
         switch (result)
         {
@@ -335,11 +326,17 @@ public partial class MainViewModel : PageViewModel
             case SignInResult.PasswordChangeRequired when CurrentPage is LoginViewModel login:
                 login.BeginPasswordChange(account!);
                 break;
+            case SignInResult.Unavailable:
+                LoginFailed(SignInUnavailableMessage, 3);
+                break;
             default:
                 LoginFailed("Incorrect username or password", 2);
                 break;
         }
     }
+
+    /// <summary>Shown when the credentials could not be checked or the sign-in not recorded (a busy or locked database): nothing is wrong with the password.</summary>
+    public const string SignInUnavailableMessage = "Could not sign in right now. Wait a moment and try again.";
 
     private void LoginFailed(string message, double seconds) =>
         ToastManager.CreateToast("Login failed")

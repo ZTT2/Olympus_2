@@ -8,7 +8,7 @@ namespace Olympus_2.Models;
 /// <summary>What happened when someone tried to sign in.</summary>
 public enum SignInResult
 {
-    /// <summary>Wrong username or password (or the database could not be read).</summary>
+    /// <summary>Wrong username or password.</summary>
     Failed,
 
     /// <summary>Signed in: <see cref="GlobalConfig.currentUser"/> is the account.</summary>
@@ -18,7 +18,10 @@ public enum SignInResult
     /// The password was right, but the account's reset flag is set: nobody is signed in until a new password
     /// is chosen (<see cref="UserAuthentication.CompletePasswordChange"/>).
     /// </summary>
-    PasswordChangeRequired
+    PasswordChangeRequired,
+
+    /// <summary>The credentials may be right, but the database is busy or locked: try again.</summary>
+    Unavailable
 }
 
 public static class UserAuthentication
@@ -35,7 +38,7 @@ public static class UserAuthentication
         if (!CompleteSignIn(account!))
         {
             account = null;
-            return SignInResult.Failed;
+            return SignInResult.Unavailable;
         }
 
         account = GlobalConfig.currentUser;
@@ -57,7 +60,7 @@ public static class UserAuthentication
         catch (SqliteException e)
         {
             Services.LogService.Error("The sign-in password check failed", e);
-            return SignInResult.Failed;
+            return SignInResult.Unavailable;
         }
 
         if (account is null) return SignInResult.Failed;
@@ -67,7 +70,7 @@ public static class UserAuthentication
 
     /// <summary>
     /// Signs the account in: records the sign-in, then makes it the current user. Returns false, with nobody
-    /// signed in, when the sign-in cannot be recorded (a busy or locked database), as a failed sign-in.
+    /// signed in, when the sign-in cannot be recorded (a busy or locked database): <see cref="SignInResult.Unavailable"/>.
     /// </summary>
     public static bool CompleteSignIn(User account)
     {

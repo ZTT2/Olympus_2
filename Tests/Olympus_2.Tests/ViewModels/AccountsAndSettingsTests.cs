@@ -519,7 +519,7 @@ public class AdminPageTests
 
         var reset = new SetPasswordViewModel(new DialogManager(), saved) { Password = "temp-pass", ConfirmPassword = "temp-pass" };
         reset.SaveCommand.Execute(null);
-        Assert.True(reset.Saved);
+        Assert.Null(reset.ValidationMessage);
         Assert.NotNull(UserManager.Authenticate("jdoe", "temp-pass"));
     }
 }
@@ -561,8 +561,8 @@ public class SettingsPageTests
     {
         using var restore = new RestoreSettings();
         var vm = new SettingsViewModel();
-        Assert.Equal(["Dark", "Light", "System"], vm.ModeOptions);
-        Assert.Equal("Olympus", vm.ColourOptions[0]);
+        Assert.Equal(["Dark", "Light", "System"], ThemeService.Modes);
+        Assert.Equal("Olympus", ThemeService.ColourOptions[0]);
         vm.Mode = ThemeService.Light;
         Assert.Equal(ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
         Assert.Equal(ThemeVariant.Light, Application.Current.ActualThemeVariant);

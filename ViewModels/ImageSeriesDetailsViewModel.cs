@@ -55,8 +55,6 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
 
     partial void OnScanSettingChanged(string value) => ScanSettingError = null;
 
-    public bool Saved { get; private set; }
-
     [RelayCommand]
     private void Save()
     {
@@ -81,7 +79,6 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
             ValidationMessage = e.Message;
             return;
         }
-        Saved = true;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

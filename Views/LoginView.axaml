@@ -13,7 +13,7 @@
                     Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).LoginCommand}"
                     CommandParameter="{Binding LoginParameters}" />
         <KeyBinding Gesture="Escape"
-                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}" />
+                    Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}" />
     </UserControl.KeyBindings>
 
     <Grid Background="{DynamicResource WindowBackdropBrush}" RowDefinitions="*,Auto">
@@ -76,7 +76,7 @@
                     <Button Grid.Column="0"
                             Classes="Outline"
                             IsVisible="{Binding IsSigningIn}"
-                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitApplicationDialogCommand}">
+                            Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LogOut" />
                             <TextBlock Text="Exit" />

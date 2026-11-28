@@ -115,7 +115,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
         if (context is not null)
         {
             unit = _allUnits.FirstOrDefault(u => u.id == context.UnitId);
-            IsContextLocked = true;
+            IsContextLocked = unit is not null;   // a unit deleted while the page was open leaves the choice open (A18-25)
             _isTestSeries = context.Kind != SeriesKinds.Artifact;
         }
         else if (series.FirstOrDefault()?.Slices.FirstOrDefault() is { } first)
@@ -148,7 +148,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     public ObservableCollection<SelectableTest> Tests { get; } = new();
     public ObservableCollection<IssueOption> Issues { get; } = new() { NoIssue };
 
-    /// <summary>Unit, session and kind came from where the dialog was opened and can't be changed.</summary>
+    /// <summary>Unit, session and kind came from where the dialog was opened and can't be changed (not when that unit no longer exists).</summary>
     public bool IsContextLocked { get; }
 
     public bool CanChooseUnit => !IsContextLocked;

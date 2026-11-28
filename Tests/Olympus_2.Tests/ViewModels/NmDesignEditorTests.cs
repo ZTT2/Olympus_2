@@ -135,6 +135,24 @@ public class NmDesignEditorTests
     }
 
     [AvaloniaFact]
+    public void A18_32_An_out_of_range_body_transmission_says_so_and_a_valid_one_clears_it()
+    {
+        var vm = NewEditor(Pet);
+        var (source, _, _) = Room(vm);
+        vm.SelectedFloorplanItem = source;
+
+        vm.SelectedSourceBodyTransmissionText = "64";      // a percentage typed for 0.64
+
+        Assert.Null(source.BodyTransmission);
+        Assert.Equal(ShieldingDesignEditorViewModel.BodyTransmissionProblem, vm.ValidationMessage);
+
+        vm.SelectedSourceBodyTransmissionText = "0.64";
+
+        Assert.Equal(0.64, source.BodyTransmission);
+        Assert.Null(vm.ValidationMessage);
+    }
+
+    [AvaloniaFact]
     public void A_nm_design_saves_and_reopens()
     {
         using var db = TestDatabase.Create();

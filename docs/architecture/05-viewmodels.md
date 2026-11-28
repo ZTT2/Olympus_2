@@ -998,7 +998,7 @@ Follow-ups page (physicist applications) and the Admin audit-trail dialog. `Issu
 | `FollowUpsViewModel.OnSelectedChanged` | `value` (IssueRow?) | void | Clears the validation message, copies the issue's severity (default Major), responsible, notified date and resolution into the edit fields, then `LoadArtifacts()`. |
 | `FollowUpsViewModel.ClearFilter` (command) | - | void | Sets `FilterText` to empty. |
 | `FollowUpsViewModel.Refresh` (command, public) | - | void | `Loading.Run("the follow-ups")`: reads units, sites, issues (`TestIssues.Get(includeResolved)`) and per-issue artifact counts; apply builds `IssueRow`s, stores `_all`, builds the open / critical / not-yet-reported summary and calls `ApplyFilter(keep)` with the previously selected issue id. |
-| `FollowUpsViewModel.ApplyFilter()` / `ApplyFilter(int? keep)` | `keep` (int?) - issue id to reselect | void | Filters `_all` into `Items` (`ReplaceAll`), rebuilds `Groups` (site, then severity ordered Critical > Major > Minor), expands all, clears selection and reselects the kept issue via `GroupedRows.Select` (falls back to a direct `Items` lookup); raises HasNoItems / NoMatches. |
+| `FollowUpsViewModel.ApplyFilter()` / `ApplyFilter(int? keep)` | `keep` (int?) - issue id to reselect | void | Filters `_all` into `Items` (`ReplaceAll`), rebuilds `Groups` (site, then severity ordered Critical > Major > Minor), expands all, clears selection and reselects the kept issue via `GroupedRows.Select` (falls back to a direct `Items` lookup); raises HasNoItems / NoMatches. The parameterless form (the filter box) also puts back the unsaved Severity, Responsible, NotifiedDate and Resolution of a kept selection. |
 | `FollowUpsViewModel.Matches` | `row` (IssueRow), `text` (string) | bool | Case-insensitive substring match (`ContainsText`) on site, unit text, test name, responsible and severity. |
 | `FollowUpsViewModel.SaveDetails` (command) | - | void | When `CanChange`, `Attempt`s `TestIssues.Update(id, Severity, Responsible, notified)`; on success toasts "Follow-up saved" and refreshes; failure message goes to `ValidationMessage`. |
 | `FollowUpsViewModel.NotifiedToday` (command) | - | void | Sets `NotifiedDate = DateTime.Today` and calls `SaveDetails`. |
@@ -1104,7 +1104,7 @@ Dialog view model for editing an image series' scan setting, description and not
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `ImageSeriesDetailsViewModel(dialog, series)` | `dialog` (DialogManager), `series` (ImageSeries) | - | Copies the editable fields, reads the unit's other series (`ImageSeriesManager.ForUnit`) to offer distinct scan settings, builds the subtitle "kind · date · n images". |
-| State properties | - | - | `Subtitle`, `ScanSettingOptions`, `ScanSetting`, `Description`, `Notes`, `ValidationMessage`, `ScanSettingError`, `Saved`; `ShowAmendmentReason` (the series is on a signed test, read once in the constructor, and the scan setting differs from the stored one), `AmendmentReason`, `AmendmentReasonError` (cleared when the reason changes). |
+| State properties | - | - | `Subtitle`, `ScanSettingOptions`, `ScanSetting`, `Description`, `Notes`, `ValidationMessage`, `ScanSettingError`; `ShowAmendmentReason` (the series is on a signed test, read once in the constructor, and the scan setting differs from the stored one), `AmendmentReason`, `AmendmentReasonError` (cleared when the reason changes). |
 | `OnScanSettingChanged` | `value` | void | Clears the scan-setting error. |
 | `Save` (command) | - | void | Rejects a blank scan setting, and a blank amendment reason while `ShowAmendmentReason` (M03-4); calls `ImageSeriesManager.UpdateDetails(id, trimmed, blank->null, blank->null, reason when shown)`, showing `e.Message` for InvalidOperation / UnauthorizedAccess / Argument / Sqlite exceptions; on success sets `Saved` and closes the dialog with Success. |
 | `Cancel` (command) | - | void | Closes the dialog with Success = false. |
@@ -1259,9 +1259,8 @@ The root shell view model (window DataContext). Owns the `DialogManager` and `To
 | `StopSimulationThen` (internal) | `proceed` (Action) | Task | Ignored while already stopping; shows a "Stopping" toast, waits `SimulationJobs.CancelAllAndWait` through `Loader.Heavy`, resets the flag, then runs `proceed`. |
 | `MayLeaveOpenPage` (private) | `retry` (Action) | bool | True unless the current page is `HomeViewModel` whose current page vetoes leaving. |
 | `CloseApplication` (internal property) | - | Action | What Exit confirms (replaceable in tests); defaults to `ExitApplication`. |
-| `ExitApplicationDialog` (command) | - | void | Simple "Are you sure you want to exit" dialog used by the login screen. |
 | `ExitApplication` (private static) | - | void | `TryShutdown` on the classic desktop lifetime, `Environment.Exit(0)` otherwise or when shutdown is cancelled. |
-| `Login` (command, async) | `Parameters` (object? - string[] username, password) | Task | In the password-change step: `TryCompletePasswordChange`, then sign-in, release notes and a toast. Otherwise validates blanks, runs `UserAuthentication.CheckPassword` via `Loader.Heavy` while `IsCheckingPassword` is set, calls `CompleteSignIn` on success (failure counts as failed sign-in), then Succeeded -> `CurrentUser`, home, release notes; PasswordChangeRequired -> `BeginPasswordChange`; else a "Login failed" toast. |
+| `Login` (command, async) | `Parameters` (object? - string[] username, password) | Task | In the password-change step: `TryCompletePasswordChange`, then sign-in, release notes and a toast. Otherwise validates blanks, runs `UserAuthentication.CheckPassword` via `Loader.Heavy` while `IsCheckingPassword` is set, calls `CompleteSignIn` on success (a failure to record gives Unavailable), then Succeeded -> `CurrentUser`, home, release notes; PasswordChangeRequired -> `BeginPasswordChange`; Unavailable -> a "Login failed" toast saying to try again (`SignInUnavailableMessage`); else a "Login failed" toast (incorrect username or password). |
 | `LoginFailed` (private) | `message`, `seconds` | void | Bottom-right "Login failed" toast. |
 
 ### MeterImportPreviewViewModel.cs
@@ -1425,14 +1424,14 @@ Main QC page (physicist applications): site picker, the site's units with due / 
 | `SiteReadItems` (private) | `unitId` | List<QcDueItem>? | While `_applyingSiteRead` (the units load applying the read it just made): the unit's checklist from it, with each check copied (`QcCheck.Copy`) so the editor's changes stay on the checklist row; null otherwise. |
 | `LoadHistory` | - | void | Clears history when the check changed; reads the check's last 60 records and the unit's series linked to a record of the check (`ImageSeriesManager.ForQcCheck`, WP-23); builds `QcHistoryRow`s highlighting the selected day. |
 | `RecordCheck` (internal) | `row` (QcCheckRow) | void | Needs edit rights and a saved check. Parses the value with `DoseWorksheet.TryNumber` (message if not a number); a blank value is refused for a check with limits; `Try` of `QualityControl.Record(id, today, value, current user)`; toasts recorded / out of limit; reloads the units. |
-| `AddStandardChecks` (command) | - | void | When allowed, adds each standard check of the unit's modality via `QualityControl.AddCheck` inside one `Try` (one transaction per check); reloads on success. |
+| `AddStandardChecks` (command) | - | void | When allowed, adds each standard check of the unit's modality via `QualityControl.AddChecks` inside one `Try` (one transaction: all or none); reloads on success. |
 | `AddCheck`, `EditCheck` (commands) | - | void | Open the editor for a new check on the selected unit / the selected check. |
 | `OpenEditor` (private) | `check` (QcCheck) | void | Shows `QcCheckEditorViewModel` in a dialog; success reloads units. |
 | `RetireCheck` (command) | - | void | Confirmation dialog; Retire calls `QualityControl.Retire(id)` inside `Try`, then reloads. |
 | `QcCheckEditorViewModel(dialog, check)` | `dialog`, `check` (QcCheck) | - | Copies name, frequency, limits (formatted in the current culture) and units into the form. |
 | `QcCheckEditorViewModel` state | - | - | `DialogTitle`, `Frequencies`, `Name`, `Frequency`, `LowText`, `HighText`, `Units`, `ValidationMessage` (-> HasValidationMessage), `NameError`, `LowLimitError`, `HighLimitError`. |
 | `OnNameChanged`, `OnLowTextChanged`, `OnHighTextChanged` | `value` | void | Clear the matching field error. |
-| `QcCheckEditorViewModel.Save` (command) | - | void | Parses both limits (culture then invariant), copies the form into the `QcCheck`, validates with `QualityControl.Problem` (field error on name or limit), then `AddCheck` or `UpdateCheck` inside `Attempt`; closes with Success. |
+| `QcCheckEditorViewModel.Save` (command) | - | void | Parses both limits (culture then invariant), copies the form into the `QcCheck`, validates with `QualityControl.Problem` (field error on name or limit), then `AddCheck` or `UpdateCheck` inside `Attempt`; closes with Success. The editor works on a copy of the check it was opened on, so a refused save leaves the checklist row unchanged. |
 | `QcCheckEditorViewModel.Limit` (private static) | `text`, `value` (out double?) | bool | Blank is accepted as null; otherwise `DoseWorksheet.TryNumber`. |
 | `QcCheckEditorViewModel.Cancel` (command) | - | void | Closes the dialog. |
 
@@ -1716,7 +1715,7 @@ Dialog for an administrator to set a temporary password for another account (ope
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `SetPasswordViewModel(dialog, user)` | `dialog`, `user` (User) | - | Stores the target account. |
-| State properties | - | - | `DialogTitle`, `Subtitle`, `Password`, `ConfirmPassword`, `RequirePasswordChange` (default true), `ValidationMessage`, `PasswordError`, `ConfirmPasswordError`, `Saved`. |
+| State properties | - | - | `DialogTitle`, `Subtitle`, `Password`, `ConfirmPassword`, `RequirePasswordChange` (default true), `ValidationMessage`, `PasswordError`, `ConfirmPasswordError`. |
 | `OnPasswordChanged`, `OnConfirmPasswordChanged` | `value` | void | Clear the field error. |
 | `Save` (command) | - | void | Checks the rules (`UserManager.PasswordProblem`) and that both entries match, then `Attempt`s `UserManager.SetPassword(userId, password, requireChange)` (administrators only; hashes and updates `Users`); sets `Saved` and closes with Success. |
 | `Cancel` (command) | - | void | Closes the dialog. |
@@ -1749,7 +1748,7 @@ The Settings page (per computer: appearance and display; per account: profile an
 |---|---|---|---|
 | `SettingsViewModel()` | - | - | Reads the saved display settings into the fields (mode, colours, scale mode, size adjustment %, fixed scale %, full screen), builds the swatches and loads profile and simulation settings. |
 | State properties | - | - | `Toast`, `Mode` (-> IsModeDark / IsModeLight / IsModeSystem), `Colours`, `Swatches`, `ScaleMode` (-> IsAutomaticScale, IsFixedScale, HasDisplayChanges, TextSize*), `SizeAdjustment`, `FixedScale`, `StartFullScreen`, `Username`, `AccessLevelName`, `FirstName`, `LastName`, `UserTitle`, `Role`, `Email`, `Phone`, `Office`, `PasswordChangeRequired`, `HasAccount`, `ProfileMessage`, `CurrentPassword`, `NewPassword`, `ConfirmPassword`, `PasswordMessage`; const `AutomaticScaleMode`, `FixedScaleMode`. |
-| `ModeOptions`, `ColourOptions`, `ScaleModes`, `ThemeHint`, `Version`, `DataFolder`, `DatabasePath`, `SettingsFile` | - | - | Read-only lists and texts (version from the assembly informational version without build metadata). |
+| `ScaleModes`, `ThemeHint`, `Version`, `DataFolder`, `DatabasePath`, `SettingsFile` | - | - | Read-only lists and texts (version from the assembly informational version without build metadata). |
 | `SetMode` (command) | `mode` (string?) | void | Sets the mode from a segment name (normalised). |
 | `SelectColours` (command) | `colours` (string?) | void | Sets the colour family from a swatch card (ignored when blank). |
 | `RebuildSwatches` | - | void | Recreates one `ColourSwatch` per colour family in the variant being shown. |
@@ -1828,7 +1827,7 @@ Partial of the shielding design editor: the calculation method (NCRP 147 radiogr
 | `IsOutsideMethod`, `IsNmMethod`, `IsCtMethod`, `IsRadiographicMethod` | - | bool | Effective method (`ShieldingOptions.EffectiveCalculationMethod`) equals outside / nuclear medicine / CT / radiographic. |
 | `MethodColumnHeader`, `RequiredColumnHeader`, `DesignGoalHeader` | - | string | Barrier table headings that depend on the method ("SPECIFIED", "METHOD", "PRESHIELDING / K1 SEC", "REQUIRED (DESIGNER)", "P (mSv/wk)" or "P (mGy/wk)"). |
 | `NuclideOptions`, `DefaultNuclide` | - | list / string | Nuclide names; "F-18" for PET units, "Tc-99m" otherwise. |
-| `SelectedSourceBodyTransmissionText` | get/set string? | string? | Selected source's body transmission as text; the setter keeps a number in (0, 1] and otherwise stores null (the nuclide's default), then raises the property. |
+| `SelectedSourceBodyTransmissionText` | get/set string? | string? | Selected source's body transmission as text; the setter keeps a number in (0, 1] and otherwise stores null (the nuclide's default) and, for a typed value, shows `BodyTransmissionProblem` in the footer (a valid value or a blank box clears it), then raises the property. |
 | `SelectedSourceBodyTransmissionHint` | - | string | "0.64 (F-18 default)" or "Nuclide default". |
 | `SelectedSourceActivityMciDisplay` | - | string | "= n mCi" from MBq / 37 for a source with activity. |
 | `OnCalculationMethodChanged` | `value` | void | For CT (not read-only) fills blank head / body DLP, contrast repeat % and kVp with NCRP 147 typical values; pushes the method flags to every barrier row; for NM fills default nuclides; recalculates. |

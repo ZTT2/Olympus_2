@@ -387,12 +387,14 @@ public partial class QualityControlViewModel : PageViewModel
         if (!CanAddStandard || SelectedUnit?.Unit is not { id: { } unitId } unit) return;
         var added = Try("QC", () =>
         {
-            foreach (var check in QualityControl.StandardChecks(unit.Modality))
+            var checks = QualityControl.StandardChecks(unit.Modality);
+            foreach (var check in checks)
             {
                 check.UnitId = unitId;
                 check.CreatedDate = DateTime.Today;
-                QualityControl.AddCheck(check);
             }
+
+            QualityControl.AddChecks(checks);   // one transaction: all of them or none
         }, "Standard checks added. Adjust limits to your QC manual where needed.", "Could not add the checks.");
         if (added) LoadUnits();
     }
@@ -443,7 +445,7 @@ public partial class QcCheckEditorViewModel : ViewModelBase
     public QcCheckEditorViewModel(DialogManager dialog, QcCheck check)
     {
         _dialog = dialog;
-        _check = check;
+        _check = check.Copy();   // edited here, so a refused save leaves the check the page shows as it was (A18-15)
         _name = check.Name;
         _frequency = check.Frequency;
         _lowText = check.LowLimit?.ToString(CultureInfo.CurrentCulture);
