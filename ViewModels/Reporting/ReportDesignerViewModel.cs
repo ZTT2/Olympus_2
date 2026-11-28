@@ -117,11 +117,9 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
     /// <summary>Add Page: adds a Page Break at the end of the body (one more sheet on the canvas) and selects it; Undo takes it back.</summary>
     public IRelayCommand AddPageCommand { get; }
 
-    /// <summary>The number of sheets (pages) the canvas draws for the body: one more than the Page Breaks in it.</summary>
-    public int PageCount => BodySheets.Split(Draft.Layout.Body).Count;
-
     private void AddPage()
     {
+        Message = string.Empty;
         var edit = LayoutEditor.AddPage(Draft.Layout);
         if (!Draft.Apply(edit))
         {
@@ -175,8 +173,11 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
                 RefreshProblems();
                 break;
             case nameof(TemplateDraftViewModel.Layout):
-                OnPropertyChanged(nameof(PageCount));
+                Message = string.Empty;   // a refusal belongs to the edit that was refused, not to the ones after it
                 OnPropertyChanged(nameof(SaveStatus));
+                break;
+            case nameof(TemplateDraftViewModel.SelectedBlockId):
+                Message = string.Empty;
                 break;
             case nameof(TemplateDraftViewModel.IsDirty):
             case nameof(TemplateDraftViewModel.SaveError):
@@ -208,6 +209,6 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
                 errors > 0 ? errors.Plural("error") : null,
                 warnings > 0 ? warnings.Plural("warning") : null,
             }.Where(s => s is not null));
-        ProblemDetails = string.Join(Environment.NewLine, problems.Take(8).Select(p => p.BlockId is null ? p.Message : $"{p.BlockId}: {p.Message}"));
+        ProblemDetails = string.Join(Environment.NewLine, problems.Take(8).Select(p => p.Text));
     }
 }

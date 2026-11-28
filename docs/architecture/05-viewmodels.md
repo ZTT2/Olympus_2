@@ -4933,18 +4933,17 @@ Composition root for ONE open template version: holds the `TemplateDraftViewMode
 | `ReportDesignerViewModel` ctor | `draft` (TemplateDraftViewModel), `previewSeams` (ReportPreviewSeams?) | - | Builds palette, properties and preview, creates the four commands (Undo/Redo forward to the draft's commands; Save and Add Page need `Draft.CanEdit`), subscribes to draft, undo/redo CanExecute and preview changes, and computes the problems line. |
 | Children | - | - | `Draft`, `Palette`, `Properties`, `Preview`. |
 | `Title`, `CanEdit`, `Facts`, `PageMap`, `MarkersStale` | - | various | Derived from the draft/preview: "{name} · Draft" or "· Read-only version", edit flag, sample facts, page map, stale-marker flag. |
-| State properties | - | - | `Problems` (summary text), `ProblemDetails` (first 8 problems), `HasErrors`, `Message` (last canvas refusal, set by the page; notifies HasMessage), `CanvasZoom` (percent; notifies CanvasZoomText). |
+| State properties | - | - | `Problems` (summary text), `ProblemDetails` (first 8 problems), `HasErrors`, `Message` (last canvas refusal, set by the page; cleared by the next layout change or selection change; notifies HasMessage), `CanvasZoom` (percent; notifies CanvasZoomText). |
 | `CanvasZoomText` | - | `string` | "{zoom:0} %". |
 | `ZoomCanvasIn` / `ZoomCanvasOut` / `ResetCanvasZoom` ([RelayCommand]) | - | void | Step the zoom with `SheetZoom.In/Out` or reset to `SheetZoom.Default`. |
 | `HasMessage` | - | `bool` | Message non-empty. |
 | `SaveStatus` | - | `string` | The draft's save error, else "Unsaved changes", else "Saved". |
-| `PageCount` | - | `int` | Number of sheets (page breaks in the body + 1) from `BodySheets.Split`. |
-| `AddPage` | - | void | `LayoutEditor.AddPage` then `Draft.Apply`; on refusal sets `Message`; on success selects the new page break. |
+| `AddPage` | - | void | `LayoutEditor.AddPage` then `Draft.Apply`; clears `Message` first; on refusal sets it; on success selects the new page break. |
 | `Flush` | - | `bool` | `Draft.Flush()` (saves if dirty), raises SaveStatus; false when the save was refused. |
 | `Save` | - | void | Calls `Flush` (Save command). |
 | `Stop` / `Dispose` | - | void | Idempotent: unsubscribes, disposes palette, properties and preview, stops the draft's autosave. |
 | `OnUndoRedoChanged` | `sender`, `e` | void | Re-evaluates the Undo and Redo commands. |
-| `OnDraftChanged` | `sender`, `e` | void | HasErrors -> `RefreshProblems`; Layout -> raises PageCount and SaveStatus; IsDirty/SaveError -> SaveStatus. |
+| `OnDraftChanged` | `sender`, `e` | void | HasErrors -> `RefreshProblems`; Layout -> clears `Message` and raises SaveStatus; SelectedBlockId -> clears `Message`; IsDirty/SaveError -> SaveStatus. |
 | `OnPreviewChanged` | `sender`, `e` | void | Forwards Facts, PageMap and MarkersStale changes. |
 | `RefreshProblems` | - | void | Counts errors and warnings of `Draft.Problems`, sets `HasErrors`, the "No problems"/"n errors, n warnings" text and the tooltip lines. |
 
@@ -5031,9 +5030,9 @@ The open version of a test report template for the designer; implements `ILayout
 | `SelectedBlockId` | - | `string?` | Selected block (notifies). |
 | `CanEdit` | - | `bool` | Draft, readable, and the signed-in user is not a non-administrator (no user counts as allowed). |
 | `TestChoices`, `SectionChoices` | - | lists | Tests (id, name) and distinct non-blank sections of the scope's published suite; empty for scope Any. |
-| State | - | - | `Problems`, `HasErrors`, `EditProblem` (last refusal), `IsDirty`, `SaveError`, `CanUndo`, `CanRedo`. |
+| State | - | - | `Problems` (a `BulkObservableCollection`, refilled with one change), `HasErrors`, `IsDirty`, `SaveError`, `CanUndo`, `CanRedo`. |
 | `ResolveSuite` | `scope` (string?) | `ResolvedSuite?` (static) | For a modality scope loads the suite by modality and its latest published version and resolves it for no make/model; null for Any, none, or a DB/JSON/invalid-state error (logged as warning). |
-| `Apply(LayoutEdit)` / `Apply(LayoutEdit, string?)` | `edit`, `field` (string?, always null from callers) | `bool` | Refuses (sets `EditProblem`) when the edit carries a problem or the draft is read-only; otherwise copies the layout into the working copy (clone), replaces `_layout`, calls `Core.Edited(field)`, selects the edit's block or drops a vanished selection, revalidates, raises Layout. |
+| `Apply(LayoutEdit)` | `edit` | `bool` | Refuses (false, nothing changes) when the edit carries a problem or the draft is read-only; otherwise copies the layout into the working copy (clone), replaces `_layout`, calls `Core.Edited()` (each edit its own Undo step), selects the edit's block or drops a vanished selection, revalidates, raises Layout. |
 | `Undo` / `Redo` ([RelayCommand], CanExecute = CanUndo/CanRedo) | - | void | Forward to `Core.Undo/Redo`. |
 | `Flush` | - | `bool` | `Core.Flush()`: saves if dirty; false when refused. |
 | `Stop` | - | void | Stops the autosave timer. |

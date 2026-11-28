@@ -64,15 +64,15 @@ public sealed partial class UnitTasksViewModel : ViewModelBase
         UnitSelected = unit is not null;
         IsLoaded = false;
         var unitId = unit?.id;
-        if (_tasksUnitId != unitId)
+        var otherUnit = _tasksUnitId != unitId;
+        if (otherUnit)
         {
             _tasksUnitId = unitId;
             Board.Show(Array.Empty<BoardColumnViewModel>());
             TaskCount = 0;
-            Loading.Forget(What);
         }
 
-        if (unitId is null) Loading.Forget(What);
+        if (otherUnit || unitId is null) Loading.Forget(What);
     }
 
     /// <summary>Shows <paramref name="unit"/> and reads its tasks now.</summary>

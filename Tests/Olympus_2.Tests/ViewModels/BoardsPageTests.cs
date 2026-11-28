@@ -91,6 +91,36 @@ public class BoardsPageTests
     }
 
     [AvaloniaFact]
+    public void Approving_a_card_that_was_moved_out_of_Done_meanwhile_does_not_say_approved()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var id = AddTask(admin, admin, "Send report");
+        var page = new BoardsViewModel();
+        Assert.True(page.Board.Drop(Card(page, "Send report"), Column(page, "Done"), 0));
+        var card = Card(page, "Send report");
+        var (window, _) = DialogProbe.Show(page.Dialog, page.Toast);
+        try
+        {
+            // Another user reopens the task after this page loaded.
+            var inProgress = TaskBoardManager.GetDefaultBoard()!.FirstOf(BoardColumnType.InProgress)!;
+            Assert.True(CalendarTaskRepository.MoveTask(id, inProgress.Id, -1, admin).Moved);
+
+            page.ApproveCardCommand.Execute(card);
+
+            Assert.False(CalendarTaskRepository.GetTask(id)!.IsApproved);
+            var texts = DialogProbe.ToastTexts(window);
+            Assert.NotEmpty(texts);
+            Assert.DoesNotContain(texts, t => t.StartsWith("Approved", StringComparison.Ordinal));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void A_physicist_sees_every_card_and_moves_only_their_own()
     {
         using var db = TestDatabase.Create();

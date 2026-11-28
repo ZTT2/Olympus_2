@@ -49,9 +49,8 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
             var problems = TemplateValidator.Validate(layout, scope, suite, new TemplateChecks(ImageExists: new ContentImageStore("ReportTemplates/images").Exists));
             foreach (var p in problems)
             {
-                var text = p.BlockId is null ? $"{p.Code}: {p.Message}" : $"{p.Code} {p.BlockId}: {p.Message}";
-                if (p.Severity == ProblemSeverity.Error) errors.Add(text);
-                else warnings.Add(text);
+                if (p.Severity == ProblemSeverity.Error) errors.Add(p.Text);
+                else warnings.Add(p.Text);
             }
         }
         Errors = errors;
@@ -125,7 +124,7 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
             if (!result.Published)
             {
                 ErrorMessage = "The draft could not be published: " +
-                               string.Join("; ", result.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => $"{p.Code} {p.Message}"));
+                               string.Join("; ", result.Problems.Where(p => p.Severity == ProblemSeverity.Error).Select(p => p.Text));
                 return;
             }
             PublishedVersionNumber = ReportTemplateManager.GetVersion(_draftId)?.VersionNumber;

@@ -37,6 +37,18 @@ internal static class DialogProbe
 
     public static bool IsOpen(DialogHost host) => Parts(host) > Closed.GetOrCreateValue(host).Parts;
 
+    /// <summary>The text of every toast the window's toast host is showing.</summary>
+    public static IReadOnlyList<string> ToastTexts(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return window.GetVisualDescendants()
+            .Where(c => c.GetType().Name == "Toast")
+            .SelectMany(t => t.GetVisualDescendants().OfType<TextBlock>())
+            .Select(t => t.Text ?? string.Empty)
+            .Where(s => s.Length > 0)
+            .ToList();
+    }
+
     /// <summary>How many toasts the window's toast host is showing.</summary>
     public static int ToastCount(Window window)
     {

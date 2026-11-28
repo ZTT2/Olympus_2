@@ -14,7 +14,11 @@ namespace Olympus_2.Models.Reporting;
 /// <param name="Severity">One of <see cref="ProblemSeverity"/>.</param>
 /// <param name="BlockId">The block it concerns, or null.</param>
 /// <param name="Message">Plain-English text for the administrator.</param>
-public sealed record TemplateProblem(string Code, string Severity, string? BlockId, string Message);
+public sealed record TemplateProblem(string Code, string Severity, string? BlockId, string Message)
+{
+    /// <summary>The one way a problem is written for a person: "R603 b4: text", or "R603: text" when it names no block.</summary>
+    public string Text => BlockId is null ? $"{Code}: {Message}" : $"{Code} {BlockId}: {Message}";
+}
 
 /// <summary>Checks the validator cannot make itself: whether a template image exists, whether a font is installed, and how a block naming a test the suite lacks is judged.</summary>
 /// <param name="ImageExists">Whether a template image path names a stored picture; null skips the check (R606).</param>

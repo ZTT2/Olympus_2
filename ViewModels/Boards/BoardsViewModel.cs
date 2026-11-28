@@ -366,7 +366,16 @@ public partial class BoardsViewModel : PageViewModel
     private void ApproveCard(BoardCardViewModel? card)
     {
         if (!IsAdmin || card?.Tag is not CalendarTask task) return;
-        if (!Try("Boards", () => CalendarTaskRepository.Approve(task.Id, CurrentUser), failure: "Could not approve the task.")) return;
+        var finished = false;
+        if (!Try("Boards", () => finished = CalendarTaskRepository.Approve(task.Id, CurrentUser), failure: "Could not approve the task.")) return;
+        if (!finished)
+        {
+            // Someone moved the card out of Done after this page loaded: nothing was approved.
+            NotifyUser("Boards", "The task is no longer completed, so it was not approved", false);
+            TasksChanged();
+            return;
+        }
+
         NotifyUser("Boards", $"Approved. It stays in Done for {ArchiveDaysText(task.ArchiveAfterDays)}, then moves to the Archive");
         TasksChanged();
     }

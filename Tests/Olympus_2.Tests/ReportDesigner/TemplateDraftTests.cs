@@ -412,14 +412,11 @@ public sealed class TemplateDraftTests : AdminDatabaseTests
 
         Assert.False(applied);
         Assert.Same(before, vm.Layout);
-        Assert.Equal("A page break can't be placed in the header", vm.EditProblem);
         Assert.False(vm.IsDirty);
         Assert.False(vm.CanUndo);
         Assert.DoesNotContain(nameof(TemplateDraftViewModel.Layout), raised);
 
-        // A good edit afterwards clears the problem text.
         Assert.True(vm.Apply(TextEdit(vm.Layout, "Changed")));
-        Assert.Equal("", vm.EditProblem);
     }
 
     [Fact]
