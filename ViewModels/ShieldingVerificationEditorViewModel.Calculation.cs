@@ -165,10 +165,11 @@ public partial class ShieldingVerificationEditorViewModel
     private void UpdatePlanner()
     {
         if (_loading) return;
-        PlannerRows.Clear();
+        var plannerRows = new List<PlannerRow>();
         foreach (var barrier in Barriers) barrier.PlanText = null;
         if (!IsCheckSourceMethod)
         {
+            PlannerRows.ReplaceAll(plannerRows);
             PlannerMessage = null;
             return;
         }
@@ -176,6 +177,7 @@ public partial class ShieldingVerificationEditorViewModel
         ApplySetup();
         if (string.IsNullOrWhiteSpace(_v.SourceNuclide))
         {
+            PlannerRows.ReplaceAll(plannerRows);
             PlannerMessage = "Choose a check source to see the expected readings and which sources are strong enough.";
             return;
         }
@@ -190,7 +192,7 @@ public partial class ShieldingVerificationEditorViewModel
         {
             var designEnergies = DesignEnergy.For(_design, barrier.Barrier);
             var plan = SurveyPlanner.Plan(barrier.Barrier, source, settings, designEnergies);
-            PlannerRows.Add(PlannerRow.From(plan, _v.ReadingUnit, SurveyPlanner.StrongEnough(barrier.Barrier, candidates, settings, designEnergies)));
+            plannerRows.Add(PlannerRow.From(plan, _v.ReadingUnit, SurveyPlanner.StrongEnough(barrier.Barrier, candidates, settings, designEnergies)));
             barrier.PlanText = plan.ExpectedOpenReading is null
                 ? plan.Problem
                 : $"Planner ({source.Name}, {VerificationText.Show(settings.SourceDistance)} m + {VerificationText.Show(settings.DetectorDistance)} m): " +
@@ -198,6 +200,7 @@ public partial class ShieldingVerificationEditorViewModel
                   (plan.Detectable == false ? " — below the detection limit" : "") + (plan.OverMaximum ? " — over the meter maximum" : "");
         }
 
+        PlannerRows.ReplaceAll(plannerRows);
         PlannerMessage = settings.IsCount && settings.CountsPerMicroSievertPerHour is null
             ? "In count mode the planner needs the meter's response (cpm per µSv/h) to predict readings."
             : null;

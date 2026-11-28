@@ -273,20 +273,9 @@ public partial class ShieldingDesignEditorViewModel
             {
                 var wall = row.WallId is null ? null : Floorplan.Walls.FirstOrDefault(x => x.Id == row.WallId);
                 var result = IsOutsideMethod ? OutsideDesign.RequirementFrom(row.RequiredByDesigner, row.Material)
-                    : IsNmMethod ? CalculateNm(row, wall) : IsCtMethod ? CalculateCt(row, wall) : ArcherCalculator.Calculate(new BarrierInputs(
-                    WorkloadDistribution, n, w,
-                    IsPrimary: row.IsPrimary,
-                    Material: row.Material,
-                    Distance: row.Distance,
-                    Occupancy: row.Occupancy,
-                    UseFactor: row.UseFactor,
-                    DesignGoal: row.DesignGoal,
-                    Preshielding: row.Preshielding,
-                    CustomPreshielding: row.PreshieldingCustom,
-                    Kvp: BeamKvp,
-                    TubeOutput: TubeOutput,
-                    SecondaryComponent: row.SecondaryKerma,
-                    Sources: Floorplan.CombinedSourcesFor(wall, n, w)));
+                    : IsNmMethod ? CalculateNm(row, wall)
+                    : IsCtMethod ? CalculateCt(row, wall)
+                    : CalculateArcher(row, wall, n, w);
                 row.ApplyResult(result);
                 if (!result.Ok)
                 {
@@ -307,6 +296,22 @@ public partial class ShieldingDesignEditorViewModel
             _recalculating = false;
         }
     }
+
+    private BarrierResult CalculateArcher(BarrierRowViewModel row, FloorplanWall? wall, double? n, double? w) =>
+        ArcherCalculator.Calculate(new BarrierInputs(
+            WorkloadDistribution, n, w,
+            IsPrimary: row.IsPrimary,
+            Material: row.Material,
+            Distance: row.Distance,
+            Occupancy: row.Occupancy,
+            UseFactor: row.UseFactor,
+            DesignGoal: row.DesignGoal,
+            Preshielding: row.Preshielding,
+            CustomPreshielding: row.PreshieldingCustom,
+            Kvp: BeamKvp,
+            TubeOutput: TubeOutput,
+            SecondaryComponent: row.SecondaryKerma,
+            Sources: Floorplan.CombinedSourcesFor(wall, n, w)));
 
     private void OnRowPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

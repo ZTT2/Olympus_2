@@ -59,6 +59,30 @@ public class TestEquipmentListTests
     }
 
     [AvaloniaFact]
+    public void Typing_in_the_filter_keeps_a_selected_instrument_that_still_matches()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            Seed();
+            var page = new TestEquipmentViewModel();
+            GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Barracuda");
+            Assert.Equal("Barracuda", page.Selected?.Name);
+
+            page.FilterText = "barra";
+
+            Assert.Equal("Barracuda", page.Selected?.Name);
+            Assert.Equal("Barracuda", page.Source.RowSelection!.SelectedItem?.Item?.Name);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void No_matches_is_different_from_no_instruments()
     {
         using var db = TestDatabase.Create();

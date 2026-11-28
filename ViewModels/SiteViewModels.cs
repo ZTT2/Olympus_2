@@ -190,7 +190,7 @@ public partial class SiteVisitViewModel : ViewModelBase
     public bool HasDoneToday => DoneToday.Count > 0;
     public string Summary => Items.Count switch
     {
-        0 => "Nothing is due at this site in the next 30 days.",
+        0 => $"Nothing is due at this site in the next {TestSchedule.DueSoonDays} days.",
         1 => "1 unit to test",
         var n => $"{n} units to test"
     } + (DoneToday.Count > 0 ? $" · {DoneToday.Count} completed today" : "");

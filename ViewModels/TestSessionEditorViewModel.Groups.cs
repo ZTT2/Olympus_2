@@ -16,7 +16,7 @@ namespace Olympus_2.ViewModels;
 public partial class TestSessionEditorViewModel
 {
     /// <summary>The groups in suite order; empty until the first summary update.</summary>
-    public ObservableCollection<TestGroupViewModel> TestGroups { get; } = new();
+    public BulkObservableCollection<TestGroupViewModel> TestGroups { get; } = new();
 
     /// <summary>True when the suite has more than one group: the Tests tab then shows the group tabs.</summary>
     public bool HasGroupTabs => TestGroups.Count > 1;
@@ -49,9 +49,8 @@ public partial class TestSessionEditorViewModel
     /// <summary>Makes the groups from the tests' sections (in the order the sections first appear) and selects the first.</summary>
     private void BuildGroups()
     {
-        TestGroups.Clear();
-        foreach (var section in Tests.GroupBy(t => t.Definition.Section ?? string.Empty))
-            TestGroups.Add(new TestGroupViewModel(this, string.IsNullOrWhiteSpace(section.Key) ? "Tests" : section.Key, section.ToList()));
+        TestGroups.ReplaceAll(Tests.GroupBy(t => t.Definition.Section ?? string.Empty)
+            .Select(section => new TestGroupViewModel(this, string.IsNullOrWhiteSpace(section.Key) ? "Tests" : section.Key, section.ToList())).ToList());
         OnPropertyChanged(nameof(HasGroupTabs));
         SelectedGroup = TestGroups.FirstOrDefault();
         OnPropertyChanged(nameof(VisibleTests));

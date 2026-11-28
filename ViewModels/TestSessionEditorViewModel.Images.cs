@@ -22,12 +22,12 @@ public partial class TestSessionEditorViewModel
     public DialogManager InnerDialog { get; } = new();
 
     /// <summary>Image series linked to this test session, newest first.</summary>
-    public ObservableCollection<ImageSeries> LinkedSeries { get; } = new();
+    public BulkObservableCollection<ImageSeries> LinkedSeries { get; } = new();
 
     public bool HasLinkedSeries => LinkedSeries.Count > 0;
 
     /// <summary>Key images of the linked series, each with its <i>Show in report</i> tick.</summary>
-    public ObservableCollection<KeyImageRow> KeyImages { get; } = new();
+    public BulkObservableCollection<KeyImageRow> KeyImages { get; } = new();
 
     public bool HasKeyImages => KeyImages.Count > 0;
 
@@ -44,8 +44,8 @@ public partial class TestSessionEditorViewModel
     /// <summary>Reloads the linked series and each test's image count.</summary>
     public void RefreshImages()
     {
-        LinkedSeries.Clear();
-        KeyImages.Clear();
+        var linked = new List<ImageSeries>();
+        var keyImages = new List<KeyImageRow>();
         var perTest = new Dictionary<string, List<ImageSeries>>(StringComparer.OrdinalIgnoreCase);
         if (_sessionId is { } id)
         {
@@ -53,9 +53,9 @@ public partial class TestSessionEditorViewModel
             {
                 foreach (var s in ImageSeriesManager.ForSession(id))
                 {
-                    LinkedSeries.Add(s);
+                    linked.Add(s);
                     foreach (var key in ImageSeriesManager.Annotations(s.Id).Where(a => a.IsKeyImage))
-                        KeyImages.Add(new KeyImageRow(this, s, key));
+                        keyImages.Add(new KeyImageRow(this, s, key));
                     var tests = ImageSeriesManager.LinkedTests(s.Id);
                     foreach (var t in tests)
                     {
@@ -69,6 +69,8 @@ public partial class TestSessionEditorViewModel
                 ValidationMessage = "Could not read the linked images: " + e.Message;
             }
         }
+        LinkedSeries.ReplaceAll(linked);
+        KeyImages.ReplaceAll(keyImages);
         foreach (var entry in Tests)
             entry.SetImages(perTest.TryGetValue(entry.Definition.Id, out var list) ? list : Array.Empty<ImageSeries>());
         OnPropertyChanged(nameof(HasLinkedSeries));
