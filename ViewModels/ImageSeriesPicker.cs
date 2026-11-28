@@ -97,8 +97,7 @@ public static class ImageSeriesPicker
     {
         foreach (var f in folders)
         {
-            try { if (Directory.Exists(f)) Directory.Delete(f, true); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + f, e); }
+            Cleanup.TryDeleteFolder(f);
         }
     }
 }

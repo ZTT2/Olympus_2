@@ -89,7 +89,7 @@ public partial class ReferenceComponentEditorViewModel : ViewModelBase
         component.Kind = Kind;
         component.Make = Make.Trim();
         component.Model = Model.Trim();
-        component.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+        component.Notes = Notes.NullIfBlank();
         foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
             component[f.Field.Key] = f.EffectiveValue;
         return component;

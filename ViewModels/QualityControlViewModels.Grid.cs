@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Qc;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -78,7 +79,7 @@ public partial class QualityControlViewModel
     public int GridDayCount => IsSingleUnit ? QcDayGrid.FourWeeks : QcDayGrid.TwoWeeks;
 
     /// <summary>The hint beside the grid's title.</summary>
-    public string GridHint => $"{Units.Count} unit{(Units.Count == 1 ? "" : "s")} · select a mark to open that record";
+    public string GridHint => $"{Units.Count.Plural("unit")} · select a mark to open that record";
 
     /// <summary>The single-unit view's unit has no checklist (its empty state offers the standard checks).</summary>
     public bool ShownUnitHasNoChecks => ShownUnit is { HasNoChecklist: true };
@@ -88,7 +89,7 @@ public partial class QualityControlViewModel
 
     /// <summary>The hint beside the trend's title.</summary>
     public string TrendCaption =>
-        $"Last {TrendRecords.Count} record{(TrendRecords.Count == 1 ? "" : "s")} · "
+        $"Last {TrendRecords.Count.Plural("record")} · "
         + (SelectedCheck?.Check.HasLimits == true ? "dashed lines are the limits" : "not judged, shown for drift only");
 
     /// <summary>*All Units* (and Escape): back to every unit of the site. The selection is kept.</summary>

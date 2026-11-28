@@ -196,13 +196,13 @@ public partial class UserEditorViewModel : ViewModelBase
 
         var user = _existing?.Clone() ?? new User();
         user.Username = Username?.Trim();
-        user.FirstName = Blank(FirstName);
-        user.LastName = Blank(LastName);
-        user.Title = Blank(UserTitle);
-        user.Role = Blank(Role);
-        user.EMail = Blank(Email);
-        user.PhoneNumber = Blank(Phone);
-        user.OfficeNumber = Blank(Office);
+        user.FirstName = FirstName.NullIfBlank();
+        user.LastName = LastName.NullIfBlank();
+        user.Title = UserTitle.NullIfBlank();
+        user.Role = Role.NullIfBlank();
+        user.EMail = Email.NullIfBlank();
+        user.PhoneNumber = Phone.NullIfBlank();
+        user.OfficeNumber = Office.NullIfBlank();
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
 
         if (IsNew) user.PasswordResetRequired = RequirePasswordChange;
@@ -223,5 +223,4 @@ public partial class UserEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

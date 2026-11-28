@@ -4,6 +4,7 @@ using System.Linq;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SkiaSharp;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services;
 
@@ -25,7 +26,7 @@ public sealed record ReportLetterhead(string? Name, IReadOnlyList<string> Contac
     private bool _imageTried;
 
     /// <summary>The PDF <c>Creator</c> metadata: the practice name when set, else "Olympus".</summary>
-    public string CreatorName => string.IsNullOrWhiteSpace(Name) ? "Olympus" : Name.Trim();
+    public string CreatorName => Name.TextOr("Olympus");
 
     /// <summary>True when there is nothing to print.</summary>
     public bool IsEmpty => string.IsNullOrWhiteSpace(Name) && (Logo is not { Length: > 0 }) && ContactLines.Count == 0;
@@ -54,7 +55,7 @@ public sealed record ReportLetterhead(string? Name, IReadOnlyList<string> Contac
     public static void Compose(IContainer container, ReportLetterhead letterhead)
     {
         var image = letterhead.LogoImage();
-        var name = string.IsNullOrWhiteSpace(letterhead.Name) ? null : letterhead.Name.Trim();
+        var name = letterhead.Name.NullIfBlank();
         var lines = letterhead.ContactLines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).Take(3).ToList();
         if (image is null && name is null && lines.Count == 0) return;
 

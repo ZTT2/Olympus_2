@@ -109,8 +109,8 @@ public static class SiteContacts
 
         (string Name, object? Value)[] values =
         [
-            ("$site", contact.SiteId), ("$name", contact.Name.Trim()), ("$role", Trim(contact.Role)),
-            ("$phone", Trim(contact.Phone)), ("$email", Trim(contact.Email)), ("$notes", Trim(contact.Notes)),
+            ("$site", contact.SiteId), ("$name", contact.Name.Trim()), ("$role", contact.Role.NullIfBlank()),
+            ("$phone", contact.Phone.NullIfBlank()), ("$email", contact.Email.NullIfBlank()), ("$notes", contact.Notes.NullIfBlank()),
             ("$primary", contact.IsPrimary ? 1 : 0)
         ];
 
@@ -139,9 +139,9 @@ public static class SiteContacts
             if (before is not null)
                 AuditTrail.RecordChanges(transaction, Entity, entityId, new (string, string?, string?)[]
                 {
-                    ("Name", before.Name, contact.Name.Trim()), ("Role", before.Role, Trim(contact.Role)),
-                    ("Phone", before.Phone, Trim(contact.Phone)), ("Email", before.Email, Trim(contact.Email)),
-                    ("Notes", before.Notes, Trim(contact.Notes)),
+                    ("Name", before.Name, contact.Name.Trim()), ("Role", before.Role, contact.Role.NullIfBlank()),
+                    ("Phone", before.Phone, contact.Phone.NullIfBlank()), ("Email", before.Email, contact.Email.NullIfBlank()),
+                    ("Notes", before.Notes, contact.Notes.NullIfBlank()),
                     ("IsPrimary", before.IsPrimary ? "Yes" : "No", contact.IsPrimary ? "Yes" : "No"),
                 }, now);
         }
@@ -165,5 +165,4 @@ public static class SiteContacts
         transaction.Commit();
     }
 
-    private static string? Trim(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

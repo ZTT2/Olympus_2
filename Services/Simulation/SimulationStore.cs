@@ -357,34 +357,9 @@ public sealed class SimulationStore
         foreach (var dir in Directory.GetDirectories(source)) CopyDirectory(dir, Path.Combine(target, Path.GetFileName(dir)));
     }
 
-    private static bool TryDelete(string folder, string what)
-    {
-        try
-        {
-            if (!Directory.Exists(folder)) return false;
-            Directory.Delete(folder, recursive: true);
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete the simulation {what} {folder}", e);
-            return false;
-        }
-    }
+    private static bool TryDelete(string folder, string what) => Cleanup.TryDeleteFolder(folder, "the simulation " + what);
 
-    private static bool TryDeleteFile(string file)
-    {
-        try
-        {
-            File.Delete(file);
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete the simulation staging file {file}", e);
-            return false;
-        }
-    }
+    private static bool TryDeleteFile(string file) => Cleanup.TryDeleteFile(file, "the simulation staging file");
 
     private static long? DriveFreeBytes(string folder)
     {

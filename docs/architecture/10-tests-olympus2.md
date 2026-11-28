@@ -3042,7 +3042,7 @@ The three `Db` helpers WP-62 added, on two scratch tables (`Wp62Rows`, `Wp62Log`
 
 ### StoredBytes (folder)
 
-`Tests/Olympus_2.Tests/Integration/StoredBytes/*.cs` · five files
+`Tests/Olympus_2.Tests/Integration/StoredBytes/*.cs` · six files
 
 WP-62 characterisation tests, one per manager moved to the `Db` helpers: each write path stores a row and the test compares every column's storage class and SQL literal (`StoredRows.Dump`) with text recorded on the code before the move. Time stamps keep their shape (digits masked), Uids and password hashes their length.
 
@@ -3053,6 +3053,7 @@ WP-62 characterisation tests, one per manager moved to the `Db` helpers: each wr
 | `ReferenceDataStoredBytesTests` | `AddReferenceModel`, `UpdateReferenceModel` (and the linked unit's make/model), `DeleteReferenceModel`, `AddResource`, `UpdateResource`, `DeleteResource` |
 | `ShieldingManagerStoredBytesTests` | `AddDesign`, `UpdateDesign`, `NewRevision` with REAL/INTEGER/NULL/empty-text values and the audit rows |
 | `CalendarTaskStoredBytesTests` | `SaveTask` new and edited with attachments (BLOB), `MarkComplete`, `Approve`, `DeleteTask`; reads by day and counts by day |
+| `TextHelperStoredBytesTests` | WP-63: `ServiceCalls.Add` / `Update`, `SiteContacts.Save`, `InstrumentManager.Save`, `QualityControl.AddCheck` / `Record` with padded, whitespace-only and inner-spaced text: trimmed, blank NULL, inner spacing kept (`TextTools.NullIfBlank`); recorded on the code before the helpers |
 
 ### DemoDataFeaturesTests.cs
 
@@ -4723,6 +4724,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [ShieldingVerificationReportTests.cs](#shieldingverificationreporttestscs) | 136 |
 | [StartupTasksTests.cs](#startuptaskstestscs) | 139 |
 | [StoredNumberCommaScanTests.cs](#storednumbercommascantestscs) | 174 |
+| [TextToolsTests.cs](#texttoolstestscs) | 128 |
 | [TestSessionFactoryPagesTests.cs](#testsessionfactorypagestestscs) | 59 |
 | [ThemeContrastTests.cs](#themecontrasttestscs) | 77 |
 | [ThemeServiceTests.cs](#themeservicetestscs) | 398 |
@@ -5040,6 +5042,25 @@ Headless Avalonia WCAG 2.1 contrast checks over every built-in theme built with 
 |---|---|---|
 | `Over` | Foreground colour with alpha, background | Opaque blended colour |
 | `Text_status_and_control_edges_meet_wcag_contrast` (AvaloniaTheory over Dark, Light, Aurora Dark/Light, Neutral Dark/Light, Nord Dark/Light, Synthwave Dark/Light) | Built resource dictionary per theme | Failure list empty: Foreground, ForegroundLead, Muted on Card/SurfaceRaised/Sidebar/Window >= 4.5; PrimaryForeground on Primary; each status foreground on Card and on its background; Accent on Card; Foreground on Accent20; Destructive on Card and ErrorBackground; InputBorder and FocusRing on Card and Window >= 3.0 |
+
+### TextToolsTests.cs
+
+`Tests/Olympus_2.Tests/Services/TextToolsTests.cs` · 128 lines
+
+WP-63: the shared text helpers do what the private copies did, and `Cleanup` swallows only the two I/O exceptions.
+
+| Test | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `NullIfBlank_trims_and_turns_blank_into_null` (Theory) | null, empty, spaces, tab and newline, a non-breaking space, padded text, inner double spaces | null for blank; the trimmed text otherwise, inner spacing kept |
+| `TextOr_trims_and_falls_back_for_blank_text` (Theory) | null, empty, spaces, padded text | the fallback for blank; the trimmed text otherwise |
+| `Plural_counts_the_word`, `Plural_takes_an_irregular_plural`, `PluralWord_is_the_bare_word` (Theories) | 0, 1, 2, -1 | "1 unit" / "N units"; "study" / "studies"; "report" / "reports" |
+| `Plural_formats_the_number_in_the_current_culture_as_the_inline_ternaries_did` | de-DE | "-3 things", "1234 things" |
+| `Norm_trims_collapses_white_space_and_lowers` (Theory) | null, spaces, mixed white space, upper-case umlauts | "" for blank; one space per run; lower case |
+| `ContainsText_is_false_for_null_and_follows_the_comparison_it_is_given` | null; "Siemens Ysio" with ignore-case and ordinal | false for null; the comparison decides |
+| `Cleanup_deletes_a_folder_and_reports_whether_it_did` | a nested folder under the test root | true then gone; false for a missing folder |
+| `Cleanup_keeps_a_non_empty_folder_when_asked_not_to_recurse_and_does_not_throw` | a folder with a file, `recursive: false` | false; the folder stays |
+| `Cleanup_deletes_a_file_and_a_missing_file_is_not_an_error` | a temp file | true then gone; true again for the missing file |
+| `Cleanup_swallows_a_file_that_is_in_use` | a file opened with `FileShare.None` (Windows only) | false; the file stays; true once it is released |
 
 ### ThemeServiceTests.cs
 

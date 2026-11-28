@@ -180,7 +180,7 @@ public static class TestIssues
         var before = Db.Query(connection, $"SELECT {Columns} FROM TestIssues WHERE ID = $id", Read, ("$id", issueId));
         if (before.Count == 0) throw new InvalidOperationException("That issue no longer exists.");
         var old = before[0];
-        var who = string.IsNullOrWhiteSpace(responsible) ? null : responsible.Trim();
+        var who = responsible.NullIfBlank();
 
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, """

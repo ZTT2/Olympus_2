@@ -7,16 +7,17 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>One row of the Input Pages card list.</summary>
 public sealed record PageCardRow(ScopedPage Item, string Name, string Owner, IReadOnlyList<string> Readers, int TableCount, int CellCount, string OriginTag, bool IsRemoved = false)
 {
     /// <summary>"1 table", "2 tables".</summary>
-    public string TableText => TableCount == 1 ? "1 table" : TableCount + " tables";
+    public string TableText => TableCount.Plural("table");
 
     /// <summary>"1 cell", "2 cells".</summary>
-    public string CellText => CellCount == 1 ? "1 cell" : CellCount + " cells";
+    public string CellText => CellCount.Plural("cell");
 
     /// <summary>"2 tables · 1 cell".</summary>
     public string CountText => TableText + " · " + CellText;
@@ -145,7 +146,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
     public bool HasNoPages => Rows.Count == 0;
 
     /// <summary>"0 pages", "1 page", "2 pages".</summary>
-    public string PageCountText => Rows.Count == 1 ? "1 page" : Rows.Count + " pages";
+    public string PageCountText => Rows.Count.Plural("page");
 
     partial void OnEditorChanged(PageEditorViewModel? value)
     {
@@ -351,7 +352,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
         var (results, units) = ids.Count == 0 ? (0, 0) : Count(ids);
         if (results > 0)
         {
-            RemoveConfirmText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} have stored values on this page; they stay readable in the versions they were made under.";
+            RemoveConfirmText = $"{results.Plural("result")} across {units.Plural("unit")} have stored values on this page; they stay readable in the versions they were made under.";
             _removeId = item.Page.Id;
             IsConfirmingRemove = true;
             return;

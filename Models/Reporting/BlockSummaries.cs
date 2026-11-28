@@ -78,7 +78,7 @@ public static class BlockSummaries
         "text" => Snippet(block.Str("text")),
         "heading" => Snippet(block.Str("text")),
         "image" => ImageName(block.Str("image")),
-        "columns" => Plural(block.Numbers("widths").Count, "column"),
+        "columns" => block.Numbers("widths").Count.Plural("column"),
         "letterhead" => sample?.SiteName is { Length: > 0 } site ? site : "practice brand",
         "infoPanel" => InfoPanel(block),
         "instruments" => sample is null
@@ -101,7 +101,7 @@ public static class BlockSummaries
 
     private static string InfoPanel(ReportBlock block)
     {
-        var rows = Plural(block.Rows("rows").Count, "row");
+        var rows = block.Rows("rows").Count.Plural("row");
         var title = Collapse(block.Str("title"));
         return title.Length == 0 ? rows : $"{title}, {rows}";
     }
@@ -139,7 +139,7 @@ public static class BlockSummaries
         var names = block.Strings("sections").Select(Collapse).Where(n => n.Length > 0).ToList();
         if (names.Count == 0 && Collapse(block.Str("sections")) is { Length: > 0 } single) names.Add(single);
         var scope = names.Count == 0 ? "all tests" : string.Join(", ", names);
-        return sample is null ? scope : $"{scope}, {Plural(sample.ReadingCount, "reading")}";
+        return sample is null ? scope : $"{scope}, {sample.ReadingCount.Plural("reading")}";
     }
 
     private static string Formula(ReportBlock block)
@@ -160,7 +160,7 @@ public static class BlockSummaries
     private static string KeyImages(ReportBlock block, SampleFacts? sample)
     {
         var perRow = $"{(int)(block.Num("perRow") ?? 2)} per row";
-        return sample is null ? perRow : $"{Plural(sample.KeyImageCount, "image")}, {perRow}";
+        return sample is null ? perRow : $"{sample.KeyImageCount.Plural("image")}, {perRow}";
     }
 
     private static string FollowUps(ReportBlock block, SampleFacts? sample)
@@ -168,13 +168,13 @@ public static class BlockSummaries
         var all = block.Str("filter") == "all";
         if (sample is null) return all ? "all follow-ups" : "open follow-ups";
         return all
-            ? Plural(sample.FollowUpCount, "follow-up")
-            : Plural(sample.OpenFollowUpCount, "open follow-up");
+            ? sample.FollowUpCount.Plural("follow-up")
+            : sample.OpenFollowUpCount.Plural("open follow-up");
     }
 
     private static string Signature(ReportBlock block)
     {
-        var lines = Plural(block.Strings("lines").Count, "line");
+        var lines = block.Strings("lines").Count.Plural("line");
         return block.Flag("showSigned", true) ? $"{lines}, signature when signed" : lines;
     }
 
@@ -193,8 +193,6 @@ public static class BlockSummaries
     }
 
     private static string Points(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-
-    private static string Plural(int count, string word) => count == 1 ? $"1 {word}" : $"{count} {word}s";
 
     private static string Collapse(string? text) =>
         string.IsNullOrEmpty(text) ? string.Empty : Regex.Replace(text, @"\s+", " ").Trim();

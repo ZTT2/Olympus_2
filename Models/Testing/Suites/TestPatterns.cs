@@ -128,14 +128,14 @@ public static class TestPatterns
     /// <param name="options">The name, input names, target and limits to fill in.</param>
     public static SuiteTest Create(TestPattern pattern, PatternOptions options)
     {
-        var name = string.IsNullOrWhiteSpace(options.Name) ? "New test" : options.Name.Trim();
+        var name = options.Name.TextOr("New test");
         var id = string.IsNullOrWhiteSpace(options.Id) ? DeriveId(name) : options.Id.Trim();
         var x = options.InputId;
         var test = new SuiteTest
         {
             Id = id,
             Name = name,
-            Section = string.IsNullOrWhiteSpace(options.Section) ? "General" : options.Section.Trim(),
+            Section = options.Section.TextOr("General"),
             ResultUnit = options.ResultUnit,
             Decimals = options.Decimals
         };
@@ -181,8 +181,8 @@ public static class TestPatterns
                 break;
 
             case TestPattern.Linearity:
-                var setting = string.IsNullOrWhiteSpace(options.SecondInputId) ? "setting" : options.SecondInputId.Trim();
-                main.Label = string.IsNullOrWhiteSpace(options.InputLabel) ? "Output" : options.InputLabel.Trim();
+                var setting = options.SecondInputId.TextOr("setting");
+                main.Label = options.InputLabel.TextOr("Output");
                 main.Readings = "n";
                 test.Inputs.Add(main);
                 test.Inputs.Add(new SuiteInput { Id = setting, Label = "Setting", Readings = "n" });
@@ -191,7 +191,7 @@ public static class TestPatterns
                 break;
 
             case TestPattern.InterpolatedHalfValue:
-                var reading = string.IsNullOrWhiteSpace(options.SecondInputId) ? "reading" : options.SecondInputId.Trim();
+                var reading = options.SecondInputId.TextOr("reading");
                 test.Inputs.Add(new SuiteInput { Id = "thickness", Label = "Thickness", Readings = "n" });
                 test.Inputs.Add(new SuiteInput { Id = reading, Label = "Reading", Readings = "n" });
                 test.Formula = $"halfvalue({Var("thickness")}, {Var(reading)})";

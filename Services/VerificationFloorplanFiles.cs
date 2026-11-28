@@ -58,7 +58,7 @@ public static class VerificationFloorplanFiles
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            DeleteFolder(folder);
+            Cleanup.TryDeleteFolder(folder, "the floorplan snapshot folder");
             LogService.Error($"Could not copy the floorplan files of verification {verificationId}", e);
             throw new InvalidOperationException("Could not copy the floor plan drawing into the verification's folder. Nothing was saved.", e);
         }
@@ -74,7 +74,7 @@ public static class VerificationFloorplanFiles
         if (!Directory.Exists(root)) return;
         var used = keep is null ? new HashSet<string>() : FoldersOf(keep).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var folder in Directory.GetDirectories(root, FolderPrefix + "*"))
-            if (!used.Contains(Path.GetFullPath(folder))) DeleteFolder(folder);
+            if (!used.Contains(Path.GetFullPath(folder))) Cleanup.TryDeleteFolder(folder, "the floorplan snapshot folder");
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public static class VerificationFloorplanFiles
         public void Dispose()
         {
             if (_kept) return;
-            foreach (var folder in _folders) DeleteFolder(folder);
+            foreach (var folder in _folders) Cleanup.TryDeleteFolder(folder, "the floorplan snapshot folder");
         }
     }
 
@@ -117,15 +117,4 @@ public static class VerificationFloorplanFiles
         return new[] { snapshot.FloorplanImagePath, plan.UnderlayPath }.Concat(plan.Items.Select(i => i.ImagePath));
     }
 
-    private static void DeleteFolder(string folder)
-    {
-        try
-        {
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete the floorplan snapshot folder {folder}", e);
-        }
-    }
 }

@@ -61,7 +61,7 @@ public partial class ModalityResourcesViewModel
             .WithReadOnlyText("Filled", c => c.Completeness);
 
     private static bool ComponentMatches(ReferenceComponent c, string text) =>
-        text.Length == 0 || Matches(c.Make, text) || Matches(c.Model, text) || c.Values.Values.Any(v => Matches(v, text));
+        text.Length == 0 || c.Make.ContainsText(text) || c.Model.ContainsText(text) || c.Values.Values.Any(v => v.ContainsText(text));
 
     private void UpdateSelectedComponent()
     {

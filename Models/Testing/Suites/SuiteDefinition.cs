@@ -138,7 +138,7 @@ public sealed class SuiteInput
     public JsonObject? Dicom { get; set; }
 
     /// <summary>The reading rule with the default applied: "1", "2" to "20" or "n".</summary>
-    [JsonIgnore] public string ReadingRule => string.IsNullOrWhiteSpace(Readings) ? "1" : Readings.Trim();
+    [JsonIgnore] public string ReadingRule => Readings.TextOr("1");
 
     /// <summary>True when the input takes more than the single reading.</summary>
     [JsonIgnore] public bool IsMultiReading => ReadingRule != "1";

@@ -242,7 +242,7 @@ public partial class TestEntryViewModel : ObservableObject
                 Status = suiteResult.Evaluation.Status,
                 LimitMin = suiteResult.LimitMin,
                 LimitMax = suiteResult.LimitMax,
-                Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+                Notes = Notes.NullIfBlank(),
                 Inputs = Values()
             };
 
@@ -259,7 +259,7 @@ public partial class TestEntryViewModel : ObservableObject
             Status = evaluation.Status,
             LimitMin = Definition.Limits?.Min,
             LimitMax = Definition.Limits?.Max,
-            Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+            Notes = Notes.NullIfBlank(),
             Inputs = Values()
         };
     }

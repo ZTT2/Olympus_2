@@ -302,8 +302,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
     private static bool Comparable(TestResult earlier, SuiteTest test) =>
         TestMethods.Is(earlier.Method, TestMethods.Checklist) == test.IsChecklist &&
-        string.Equals(string.IsNullOrWhiteSpace(earlier.ResultUnit) ? null : earlier.ResultUnit.Trim(),
-            string.IsNullOrWhiteSpace(test.ResultUnit) ? null : test.ResultUnit.Trim(), StringComparison.Ordinal);
+        string.Equals(earlier.ResultUnit.NullIfBlank(),
+            test.ResultUnit.NullIfBlank(), StringComparison.Ordinal);
 
     /// <summary>
     /// The carried results of a retest: those on the session when it was just created, or (they are not stored) read
@@ -682,7 +682,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         {
             Id = _sessionId,
             RetestOfSessionId = _retestOfSessionId,
-            AmendmentReason = string.IsNullOrWhiteSpace(AmendmentReason) ? null : AmendmentReason.Trim(),
+            AmendmentReason = AmendmentReason.NullIfBlank(),
             UnitId = Unit.id ?? 0,
             UnitType = Protocol.UnitType,
             ProtocolName = Protocol.Name,

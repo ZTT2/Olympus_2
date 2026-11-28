@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -51,24 +52,23 @@ public sealed class ConstantRowViewModel : ObservableObject
     public string Unit
     {
         get => Constant.Unit ?? string.Empty;
-        set { var v = Trimmed(value); if (Constant.Unit == v) return; Constant.Unit = v; OnPropertyChanged(); _changed(); }
+        set { var v = value.NullIfBlank(); if (Constant.Unit == v) return; Constant.Unit = v; OnPropertyChanged(); _changed(); }
     }
 
     /// <summary>The label, or empty.</summary>
     public string Label
     {
         get => Constant.Label ?? string.Empty;
-        set { var v = Trimmed(value); if (Constant.Label == v) return; Constant.Label = v; OnPropertyChanged(); _changed(); }
+        set { var v = value.NullIfBlank(); if (Constant.Label == v) return; Constant.Label = v; OnPropertyChanged(); _changed(); }
     }
 
     /// <summary>The symbol the typeset formula shows for this constant (Typst math); empty means the id.</summary>
     public string Symbol
     {
         get => Constant.Symbol ?? string.Empty;
-        set { var v = Trimmed(value); if (Constant.Symbol == v) return; Constant.Symbol = v; OnPropertyChanged(); _changed(); }
+        set { var v = value.NullIfBlank(); if (Constant.Symbol == v) return; Constant.Symbol = v; OnPropertyChanged(); _changed(); }
     }
 
-    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 /// <summary>
@@ -388,10 +388,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     public bool HasWarnings => WarningCount > 0;
 
     /// <summary>"N errors" for the header badge of the Tests and Outline screen.</summary>
-    public string ErrorsText => ErrorCount + (ErrorCount == 1 ? " error" : " errors");
+    public string ErrorsText => ErrorCount.Plural("error");
 
     /// <summary>"N warnings" for the header badge of the Tests and Outline screen.</summary>
-    public string WarningsText => WarningCount + (WarningCount == 1 ? " warning" : " warnings");
+    public string WarningsText => WarningCount.Plural("warning");
 
     /// <summary>The selected test's kind as a word ("Numeric"); empty when none is selected.</summary>
     public string SelectedTestKindText => OutlineViewModel.KindWord(SelectedTest?.Kind);
@@ -594,7 +594,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         var pages = PageGuard.OwnedBy(Definition, test.Id);
         if (results > 0 || pages.Count > 0)
         {
-            RemoveConfirmText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} will be listed under 'No longer in suite'.";
+            RemoveConfirmText = $"{results.Plural("result")} across {units.Plural("unit")} will be listed under 'No longer in suite'.";
             if (pages.Count > 0) RemoveConfirmText += " " + string.Join(" ", pages.Select(p => $"The input page '{p.Name}' is removed with it."));
             IsConfirmingRemove = true;
             return;

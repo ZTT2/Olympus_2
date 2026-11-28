@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Physics.Ct;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Models;
 using Olympus_2.Services.Simulation;
 using ShadUI;
 
@@ -172,7 +173,7 @@ public sealed partial class ReconstructViewModel : ViewModelBase
     {
         var megabytes = (double)matrix * matrix * slices * sizeof(ushort) / (1024 * 1024);
         return string.Create(CultureInfo.CurrentCulture,
-            $"Makes {slices} {(slices == 1 ? "slice" : "slices")} of {matrix}² (about {Math.Max(1, Math.Round(megabytes)):0} MB of images).");
+            $"Makes {slices.Plural("slice")} of {matrix}² (about {Math.Max(1, Math.Round(megabytes)):0} MB of images).");
     }
 
     private static bool TryInt(string text, int min, int max, out int value) =>

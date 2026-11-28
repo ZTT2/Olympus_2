@@ -485,11 +485,10 @@ public static class SuiteDiff
             }
             if (path.EndsWith(".items", StringComparison.Ordinal) || path.EndsWith(".statColumns", StringComparison.Ordinal) || path.Contains(".import.columns.", StringComparison.Ordinal))
             {
-                static string NormItem(string? text) => System.Text.RegularExpressions.Regex.Replace((text ?? "").Trim(), @"\s+", " ").ToLowerInvariant();
                 var av = aa.Select(PageText).ToList(); var bv = ba.Select(PageText).ToList();
-                foreach (var item in av.Where(v => !bv.Any(n => NormItem(n) == NormItem(v)))) into.Add(new FieldChange(path + "[" + item + "]", item, null));
-                foreach (var item in bv.Where(v => !av.Any(n => NormItem(n) == NormItem(v)))) into.Add(new FieldChange(path + "[" + item + "]", null, item));
-                if (av.Count == bv.Count && av.All(v => bv.Any(n => NormItem(n) == NormItem(v))) && !av.Select(NormItem).SequenceEqual(bv.Select(NormItem)) && path.EndsWith(".items", StringComparison.Ordinal)) Plain(path, PageText(a), PageText(b), into);
+                foreach (var item in av.Where(v => !bv.Any(n => n.Norm() == v.Norm()))) into.Add(new FieldChange(path + "[" + item + "]", item, null));
+                foreach (var item in bv.Where(v => !av.Any(n => n.Norm() == v.Norm()))) into.Add(new FieldChange(path + "[" + item + "]", null, item));
+                if (av.Count == bv.Count && av.All(v => bv.Any(n => n.Norm() == v.Norm())) && !av.Select(TextTools.Norm).SequenceEqual(bv.Select(TextTools.Norm)) && path.EndsWith(".items", StringComparison.Ordinal)) Plain(path, PageText(a), PageText(b), into);
                 return;
             }
             // Row labels, defaults and demo are positional arrays, replaced as a whole.

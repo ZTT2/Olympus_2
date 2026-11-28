@@ -184,7 +184,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         var days = Math.Max(0, (today.Date - issue.OpenedDate.Date).Days);
         var when = issue.NotifiedDate is { } told
             ? "site told " + told.ToString("d", CultureInfo.CurrentCulture)
-            : days == 1 ? "open 1 day" : $"open {days} days";
+            : $"open {days.Plural("day")}";
         var detail = unit is null ? when : $"{ExportService.UnitLabel(unit)} · {when}";
         var critical = issue.Severity == TestIssues.Critical;
         return new WorkItem(AttentionKind.FollowUp, issue.TestName, detail, critical ? "Critical follow-up" : "Follow-up open",

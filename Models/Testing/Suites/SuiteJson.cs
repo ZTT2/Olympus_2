@@ -380,7 +380,7 @@ public static partial class SuiteJson
             Warnings = mapped?.Warnings ?? Array.Empty<string>(),
             Modality = modality,
             SuiteName = protocol.Name?.Trim(),
-            SuiteDescription = string.IsNullOrWhiteSpace(protocol.Description) ? null : protocol.Description.Trim()
+            SuiteDescription = protocol.Description.NullIfBlank()
         };
     }
 

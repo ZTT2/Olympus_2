@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Models](#models) (35 files)
+- [Models](#models) (36 files)
 - [Models/Audit](#modelsaudit) (1 files)
 - [Models/Boards](#modelsboards) (4 files)
 - [Models/Dosimetry](#modelsdosimetry) (3 files)
@@ -58,6 +58,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
 | [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
+| [TextTools.cs](#texttoolscs) | 38 |
 | [Units.cs](#unitscs) | 66 |
 | [User.cs](#usercs) | 109 |
 | [UserAuthentication.cs](#userauthenticationcs) | 114 |
@@ -845,6 +846,21 @@ Plans and reports for one visit to a site. `SiteVisit.Plan` queues the site's un
 | `SiteVisit.ToCsv` | `items` | string | CSV (via `CsvWriter.Build`) with Unit, Modality, Serial number, Room, Status, Next due, Interval. |
 | `SiteVisitReport.CompletedOn` | `siteId`, `day` | `List<(Units Unit, TestSession Session)>` | For each of the site's units (ordered by modality, room) reads its sessions, keeps complete sessions dated that day and loads each in full with `TestManager.GetSession`. |
 
+### TextTools.cs
+
+`Models/TextTools.cs` · 38 lines
+
+The small text helpers that managers and view models used to copy privately (WP-63). `internal static`, extension methods, each doing exactly what the copies did. A copy that did not trim, and the five `string.IsNullOrEmpty(x) ? null : x` sites (`DicomFileReader`, `MeterImport`, `SuiteListViewModel`, `TestEditorViewModel.ForEach`, `PropertyFieldViewModel`) are not these helpers: they keep whitespace-only text, so they stay.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `TextTools.NullIfBlank` | `text` (string?) | string? | Trimmed text; null when null, empty or only white space (the stored form of "not given"). Also replaces `UserManager.Db(string?)` and `ReferenceDataManager.Db(string?)`: the parameter list turns null into `DBNull`. |
+| `TextTools.TextOr` | `text` (string?), `fallback` (string) | string | Trimmed text, or the fallback when blank. The fallback is a constant, evaluated before the call: a fallback with a side effect (`SyncUid.New()`, `AuditTrail.CurrentUserName`, a throw) stays an inline ternary. |
+| `TextTools.Plural` | `count` (int or long), `one`, `many` (optional) | string | "1 unit", "4 units"; `many` when the plural is not the word plus "s" ("study", "studies"). The number is formatted in the current culture, as the inline ternaries did. |
+| `TextTools.PluralWord` | `count`, `one`, `many` | string | The bare word for a count ("unit" or "units"). |
+| `TextTools.Norm` | `text` (string?) | string | Trimmed, each run of white space one space, lower case (invariant); null is "". The shared "same text" key (`SuiteResolver`, `SuiteValidator`, `SuiteDiff`, `PageClipboard.Normalize`, `PageColumnEditorViewModel`). |
+| `TextTools.ContainsText` | `value` (string?), `text`, `comparison` (default `OrdinalIgnoreCase`) | bool | False for null; the comparison stays the caller's choice (most filters are ordinal, a few follow the culture). |
+
 ### Units.cs
 
 `Models/Units.cs` · 66 lines
@@ -1104,7 +1120,6 @@ Persistence for dosimetry reports. Declares the `DoseReport` model and the stati
 | `DoseReports.Columns` / `Read` (private) | - / `r` (reader) | string / DoseReport | Column list and row mapper (null ExamDate becomes today, null type becomes Radiography). |
 | `DoseReports.ParseInputs`, `ParseResults` (private) | `json` (string?) | dictionary | Deserialise the JSON columns into case-insensitive dictionaries; blank gives an empty one. |
 | `DoseReports.Delete` | `reportId` | void | Edit-access check; in one transaction deletes the unit links and report and, if the row existed, audits Deleted with the exam type. |
-| `DoseReports.Trim` (private) | `text` | string? | Trims; blank becomes null. |
 
 ### DoseWorksheet.cs
 
@@ -1677,7 +1692,6 @@ One-line text for each block on the report designer canvas ("Label · detail", m
 | `BlockSummaries.Snippet` | `text` (string?) | string | Collapsed text cut to 40 characters with an ellipsis; "no text yet" when empty. |
 | `BlockSummaries.ImageName` | `path` (string?) | string | Last path segment (either slash) or "no image chosen". |
 | `BlockSummaries.Points` | `value` (double) | string | `0.##` invariant. |
-| `BlockSummaries.Plural` | `count` (int), `word` | string | "1 word" or "N words". |
 | `BlockSummaries.Collapse` | `text` (string?) | string | Whitespace runs to one space (Regex), trimmed; empty for null. |
 | `BlockSummaries.Finish` | `line` (string) | string | Collapses and truncates to 80 characters with an ellipsis. |
 
@@ -2147,7 +2161,6 @@ Owner of the `Phantoms` table (user-saved synthetic phantoms; built-ins are code
 | `PhantomManager.Key` | `id` | string | Invariant id text. |
 | `PhantomManager.Read` | `r` | Phantom | Row mapper. |
 | `SimulationText.Name` | `value`, `maxLength`, `emptyMessage`, `longMessage` | string | Trimmed name or `ArgumentException` when empty/too long. |
-| `SimulationText.Optional` | `value` | string? | Trimmed text or null when blank. |
 
 ### ReconstructionSettings.cs
 
@@ -2422,7 +2435,6 @@ Static SQLite manager for test equipment and for the instruments each test sessi
 | `InstrumentManager.GetSessionInstruments` | `connection`, `sessionId` (int) | `List<SessionInstrument>` | Reads the session's instrument copies ordered by name. |
 | `InstrumentManager.SaveSessionInstruments` | `transaction`, `sessionId`, `instruments` (IEnumerable<SessionInstrument>) | void | Deletes the session's rows and inserts one row per distinct InstrumentId (first wins), storing name, make/model, serial, due date. Called inside the session save. |
 | `InstrumentManager.CalibrationProblem` | `instruments`, `testDate` (DateTime), `record` (string) - noun in the message | string? | Message listing instruments whose calibration was expired on `testDate` (name, serial, due date in the current culture) or null when none. |
-| `InstrumentManager.Clean` | `s` (string?) | string? | Trims; blank becomes null. |
 
 ### ReportDeliveries.cs
 
@@ -2618,7 +2630,6 @@ Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` a
 | `DueState` (enum) | - | - | NotScheduled, NeverTested, Overdue, DueSoon, UpToDate. |
 | `DueItem` (record) | Unit, SiteName, IntervalMonths, IsOverride, LastTested, NextDue, State, Today | - | One unit's schedule line. |
 | `DueItem` display properties | - | - | `UnitLabel`, `Detail` (site, modality, room, S/N), `NextDueDisplay` ("Now" when never tested), `DaysUntilDue`, `StateText`, `IntervalText`, `IsOverdue`, `IsDueSoon`, `NeedsAttention`, `TaskName` ("Test due: label (S/N ...)"). |
-| `DueItem.Plural` | `n`, `word` | string | "1 day" / "N days". |
 | `IntervalChoice` (record) | Months (int?), Label | - | A combo-box choice; equality and hash use Months only; `IsCustom` when Months is -1. |
 | `IntervalChoice.Equals` / `GetHashCode` / `ToString` | - | bool / int / string | Months-only equality, Months hash, Label text. |
 | `TestSchedule.TryParseCustom` | `text`, `months` (out int) | bool | Whole number 1-120 in the current culture. |
@@ -2849,7 +2860,6 @@ Per-component testing (D119). A suite test marked `ForEach` repeats once per fit
 | `ForEachExpander.UsedHybridKeys` | `definition` | `IReadOnlyCollection<string>` | Hybrid keys read by formulas, limits and conditions (via `UnitAttributeReader.UsedKeys`). |
 | `ForEachExpander.Parse` | `json` | JsonObject? | Parses a snapshot, null on blank or invalid JSON. |
 | `ForEachExpander.Text` | `node` (JsonNode?) | string? | Non-blank string value or null. |
-| `ForEachExpander.Blank` | `text` | string? | Trimmed text, blank to null. |
 
 ### LegacyProtocolMapper.cs
 
@@ -2903,7 +2913,7 @@ Pure (no I/O, no state) clipboard handling for input pages. It parses tab-separa
 | `PastedBlock` (record) | `Rows` (IReadOnlyList of rows of strings) - the cells, `Culture` (CultureInfo) - how to read numbers | - | A parsed clipboard grid with the culture to read its numbers in. |
 | `ParsedPageNumber` (record) | `Value` (double?) - parsed number, `Ambiguous` (bool) - the text could be read two ways | - | Result of `ParseNumber`. `IsValid` = Value is not null; `Text` = Value formatted `"R"` invariant (the form stored in page keys), null when invalid. |
 | `PagePasteResult` (class) | - | - | Output of a paste. State properties: `Entries` (the new entry map), `Drafts` (table cells whose text was invalid, keyed by column and row, kept for the UI to show), `CellDrafts` (same for page cells), `AmbiguousCells` / `AmbiguousPageCells` (cells stored from an ambiguous number), `FirstAmbiguous` (input and stored text of the first one), counters `Dropped`, `InvalidNumbers`, `Ambiguous`, `InvalidChoices`, `Truncated`, `TextLimitRefusals`, flag `HeaderDropped`, and `DisplayedRows` (computed but never read by production code). |
-| `PageClipboard.Normalize` | `text` (string) | string - trimmed, runs of whitespace collapsed to one space, lower-cased invariant | The shared "same text" key. |
+| `PageClipboard.Normalize` | `text` (string) | string - trimmed, runs of whitespace collapsed to one space, lower-cased invariant | The shared "same text" key: `TextTools.Norm`. |
 | `PageClipboard.Parse` | `text` (string) - raw clipboard text, `culture` (CultureInfo) | `PastedBlock` | Hand-written TSV reader. Tab ends a field; CR, LF or CRLF ends a row; a field that starts with `"` is quoted (a doubled `""` is a quote, line breaks inside become a space). A trailing line break does not create an extra empty row; empty text gives one row with one empty field. |
 | `PageClipboard.ParseNumber(text, culture)` | `text` (string), `culture` (CultureInfo) | `ParsedPageNumber` | Calls the overload below with no unit. |
 | `PageClipboard.ParseNumber(text, culture, unit)` | `text` (string), `culture` (CultureInfo) - decides which separator is the decimal one when the text is ambiguous, `unit` (string?) - a trailing unit to strip | `ParsedPageNumber` | Trims, strips a trailing unit (case-insensitive) and a trailing `%`, then reads with `NumberText.ParseTyped` (moved there in WP-07, unchanged), which matches sign, digits with `.`/`,` separators and optional exponent. Both separators present: the last one is the decimal point and the other must group in threes. One separator repeated: must be grouping (threes). One separator once: with exactly 3 digits after it and a non-zero integer part it is ambiguous and the culture decides (decimal point if the culture's decimal separator equals it, else grouping); otherwise it is the decimal point. Parses invariant; non-finite or unmatched text gives an invalid result. |
@@ -3394,7 +3404,7 @@ Applies override layers (base, then make, then make + model) to a suite definiti
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteResolver.Norm` / `SameId` / `SameSection` (private) | text / ids / sections | string / bool / bool | Trim, collapse whitespace, lower-case; case-insensitive id match; normalised section match. |
+| `SuiteResolver.SameId` / `SameSection` (private) | ids / sections | bool | Case-insensitive id match; section match on `TextTools.Norm`. |
 | `SuiteResolver.Resolve` | `definition`, `make`, `model` (string?), `attributes` (unit attribute values, optional) | `ResolvedSuite` | Finds the make layer (no model) and, when both make and model are given, the model layer (matching trimmed, case-insensitive), resolves them and applies conditions. |
 | `SuiteResolver.ApplyConditions` (private) | `resolved`, `attributes` | `ResolvedSuite` | Evaluates each test's `when` over the suite constants and unit values: false leaves the test out (id in `LeftOutIds`, its owned pages dropped); true keeps it; missing data (E310) or any other problem keeps it and adds a notice. Returns the input unchanged when no test has a condition. |
 | `SuiteResolver.MissingLabel` (private) | `message` | string | The quoted field label in an E310 message, mapped through `UnitAttributeReader.LabelFor`. |
@@ -3450,7 +3460,7 @@ The publish-time checks of a suite definition: the base and every make and make 
 |---|---|---|---|
 | `SuiteValidator.Validate` | `definition`, `basedOn`, `history`, `modality`, `lastPublished`, `imageExists`, `forPublish` | `IReadOnlyList<SuiteProblem>` | Runs previous-id checks, W503, the test-id rule (S408), duplicate ids (S403), the base checks, then each layer (S405 no make, S404 duplicate layer; resolve; compare against the previous published layers; checks; base-change warnings when copied from a version). `forPublish` is not used. |
 | `SuiteValidator.ValidateCount` (internal) | - | int | How many times `Validate` ran in this process (Interlocked); the designer tests count one validation per pause with it. |
-| `SuiteValidator.Norm` / `SameId` / `IsModelLayer` / `ScopeOf` / `Key` / `SeverityOf` (private) | - | - | Normaliser, id match, layer helpers, dedupe key, severity from the code's first letter. |
+| `SuiteValidator.SameId` / `IsModelLayer` / `ScopeOf` / `Key` / `SeverityOf` (private) | - | - | Id match, layer helpers, dedupe key, severity from the code's first letter (names compare through `TextTools.Norm`). |
 | `SuiteValidator.AddIdProblem` (private) | `problems`, `scope`, `id` | void | S408 unless the id is non-empty, <= 40 chars and matches the id pattern. |
 | `SuiteValidator.AddConditionReadWarnings` (private) | `problems`, `resolved`, `scope`, `prefix`, `checkAll`, `ownKeys`, `parentKeys` | void | W507: a test whose formula or limits read a test that has a condition. |
 | `SuiteValidator.AddSuiteChecks` (private) | `problems`, `resolved`, `scope`, `checkAll`, `ownKeys`, `parentKeys`, `unitKeys`, `imageExists`, `previous`, `previousResolved`, `basePages`, `forEachKeys` | void | Adds resolver problems of this scope, formula and page-formula problems (de-duplicated against the parent layer, with a "removed by layer" hint for F218), page checks, for-each checks, layer previous-id checks, W507, page read checks, then per test (layer: only touched tests) S409, W508, S413, walkthrough problems and W502 unused inputs. |

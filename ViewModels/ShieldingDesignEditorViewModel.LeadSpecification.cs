@@ -1,4 +1,5 @@
 using System.Linq;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -13,7 +14,7 @@ public partial class ShieldingDesignEditorViewModel
     {
         get
         {
-            var names = Barriers.Where(b => b.HasLeadSpecificationHint).Select(b => string.IsNullOrWhiteSpace(b.Name) ? "Unnamed barrier" : b.Name!.Trim()).ToList();
+            var names = Barriers.Where(b => b.HasLeadSpecificationHint).Select(b => b.Name.TextOr("Unnamed barrier")).ToList();
             return names.Count == 0 ? null : $"{string.Join(", ", names)}: {LeadSpecification.Hint}";
         }
     }

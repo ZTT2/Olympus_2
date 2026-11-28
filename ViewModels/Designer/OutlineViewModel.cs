@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -286,10 +287,10 @@ public sealed partial class OutlineViewModel : ObservableObject
     public int GroupCount => Groups().Count;
 
     /// <summary>"N tests · N groups" for the header of the outline section.</summary>
-    public string CountText => TestCount + (TestCount == 1 ? " test" : " tests") + " · " + GroupCount + (GroupCount == 1 ? " group" : " groups");
+    public string CountText => TestCount.Plural("test") + " · " + GroupCount.Plural("group");
 
     /// <summary>The number of tests <see cref="FindRows"/> lists, as "N of N tests".</summary>
-    public string FindCountText => FindRows.Count + " of " + TestCount + (TestCount == 1 ? " test" : " tests");
+    public string FindCountText => FindRows.Count + " of " + TestCount.Plural("test");
 
     /// <summary>True when <see cref="FindRows"/> is empty.</summary>
     public bool HasNoFindRows => FindRows.Count == 0;

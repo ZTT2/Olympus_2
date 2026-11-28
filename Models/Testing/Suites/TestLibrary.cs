@@ -68,7 +68,7 @@ public static class TestLibrary
     /// <param name="modality">The modality to list for, or null for all.</param>
     public static List<LibraryEntry> List(string? modality = null)
     {
-        var wanted = CleanModality(modality);
+        var wanted = modality.NullIfBlank();
         using var connection = Db.Open();
         return wanted is null
             ? Db.Query(connection, $"SELECT {Columns} FROM TestLibrary ORDER BY Name, ID", ReadEntry)
@@ -103,7 +103,7 @@ public static class TestLibrary
         using var connection = Db.Open();
         return (int)Db.Insert(connection,
             "INSERT INTO TestLibrary (Name, Modality, Definition, ModifiedDate, ModifiedBy) VALUES ($n, $m, $d, $when, $by)",
-            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
+            ("$n", clean), ("$m", modality.NullIfBlank()), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
     }
 
     /// <summary>Replaces the name, modality and test of an entry. Administrators only.</summary>
@@ -127,7 +127,7 @@ public static class TestLibrary
         }
         var changed = Db.Execute(connection,
             "UPDATE TestLibrary SET Name = $n, Modality = $m, Definition = $d, ModifiedDate = $when, ModifiedBy = $by WHERE ID = $id",
-            ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName),
+            ("$n", clean), ("$m", modality.NullIfBlank()), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName),
             ("$id", id));
         if (changed == 0) throw new InvalidOperationException(Missing(id));
     }
@@ -228,9 +228,6 @@ public static class TestLibrary
 
     private static string CleanName(string name) =>
         string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("A library test needs a name.", nameof(name)) : name.Trim();
-
-    private static string? CleanModality(string? modality) =>
-        string.IsNullOrWhiteSpace(modality) ? null : modality.Trim();
 
     private static string Missing(int id) => $"There is no test library entry with id {id}.";
 }

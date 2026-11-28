@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services.Dicom;
 
@@ -75,7 +76,7 @@ public static class DicomHeaderSummary
     private static List<HeaderSummaryRow> DeviceRows(DicomHeader header)
     {
         var rows = new List<HeaderSummaryRow>();
-        var model = string.Join(" ", new[] { Clean(header.Manufacturer), Clean(header.Model) }.Where(v => v is not null));
+        var model = string.Join(" ", new[] { header.Manufacturer.NullIfBlank(), header.Model.NullIfBlank() }.Where(v => v is not null));
         Add(rows, "Model", model);
         Add(rows, "Station", header.StationName);
         Add(rows, "Serial number", header.DeviceSerial);
@@ -93,7 +94,7 @@ public static class DicomHeaderSummary
             .OrderBy(p => order.Contains(p.Key) ? order.IndexOf(p.Key) : order.Count);
         foreach (var entry in entries)
         {
-            if (Clean(entry.Value) is { } raw)
+            if (entry.Value.NullIfBlank() is { } raw)
             {
                 rows.Add(new HeaderSummaryRow(entry.Key, TechniqueFormat.Value(entry.Key, raw)));
             }
@@ -130,7 +131,7 @@ public static class DicomHeaderSummary
         rows.Add(new HeaderSummaryRow("Bits stored", image.BitsStored.ToString(CultureInfo.InvariantCulture)));
 
         var rescale = $"slope {Number(image.RescaleSlope)}, intercept {Number(image.RescaleIntercept)}";
-        if (Clean(image.RescaleType) is { } type)
+        if (image.RescaleType.NullIfBlank() is { } type)
         {
             rescale += $" ({type})";
         }
@@ -139,7 +140,7 @@ public static class DicomHeaderSummary
         Add(rows, "Photometric", image.Photometric);
         Add(rows, "Transfer syntax", header.TransferSyntaxName, header.IsLossy);
         Add(rows, "Burned-in annotation", header.BurnedInAnnotation,
-            string.Equals(Clean(header.BurnedInAnnotation), "YES", StringComparison.OrdinalIgnoreCase));
+            string.Equals(header.BurnedInAnnotation.NullIfBlank(), "YES", StringComparison.OrdinalIgnoreCase));
         return rows;
     }
 
@@ -161,13 +162,11 @@ public static class DicomHeaderSummary
 
     private static void Add(List<HeaderSummaryRow> rows, string label, string? value, bool warning = false)
     {
-        if (Clean(value) is { } v)
+        if (value.NullIfBlank() is { } v)
         {
             rows.Add(new HeaderSummaryRow(label, v, warning));
         }
     }
-
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string Number(double value) => value.ToString("0.######", CultureInfo.CurrentCulture);
 }

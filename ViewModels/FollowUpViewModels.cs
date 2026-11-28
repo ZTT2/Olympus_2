@@ -183,10 +183,8 @@ public partial class FollowUpsViewModel : PageViewModel
     }
 
     private static bool Matches(IssueRow row, string text) =>
-        Contains(row.SiteName, text) || Contains(row.UnitText, text) || Contains(row.Issue.TestName, text)
-        || Contains(row.Issue.Responsible, text) || Contains(row.Issue.Severity, text);
-
-    private static bool Contains(string? value, string text) => value?.Contains(text, StringComparison.OrdinalIgnoreCase) == true;
+        row.SiteName.ContainsText(text) || row.UnitText.ContainsText(text) || row.Issue.TestName.ContainsText(text)
+        || row.Issue.Responsible.ContainsText(text) || row.Issue.Severity.ContainsText(text);
 
     /// <summary>Saves severity, responsibility and the date the site was told.</summary>
     [RelayCommand]

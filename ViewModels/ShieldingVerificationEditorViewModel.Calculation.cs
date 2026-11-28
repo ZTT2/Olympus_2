@@ -38,7 +38,7 @@ public partial class ShieldingVerificationEditorViewModel
     private void ApplySetup()
     {
         _v.Date = (Date ?? DateTime.Today).Date;
-        _v.Surveyor = string.IsNullOrWhiteSpace(Surveyor) ? null : Surveyor.Trim();
+        _v.Surveyor = Surveyor.NullIfBlank();
         _v.Method = Method;
         _v.ReadingUnit = ReadingUnit;
         _v.DetectionMode = DetectionMode;
@@ -53,8 +53,8 @@ public partial class ShieldingVerificationEditorViewModel
         else if (VerificationText.Parse(PassPercentText) is { } pass and > 0 and <= 100) _v.PassFraction = pass / 100;
         _v.XrayKvp = VerificationText.Parse(XrayKvpText) is { } kvp ? (int)Math.Round(kvp) : null;
         _v.XrayMas = Numbers.Value(nameof(XrayMasText), XrayMasText, VerificationText.Parse);
-        _v.XrayFiltration = string.IsNullOrWhiteSpace(XrayFiltration) ? null : XrayFiltration.Trim();
-        _v.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+        _v.XrayFiltration = XrayFiltration.NullIfBlank();
+        _v.Notes = Notes.NullIfBlank();
 
         var order = 0;
         var number = 0;

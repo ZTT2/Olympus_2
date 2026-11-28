@@ -42,7 +42,7 @@ public sealed class ImageSeriesRow
 
     public string DateText => (Series.AcquisitionDate ?? Series.CreatedAt).ToIsoDay();
     public string KindText => Series.KindText;
-    public string ImagesText => $"{Series.ImageCount} image{(Series.ImageCount == 1 ? "" : "s")}";
+    public string ImagesText => Series.ImageCount.Plural("image");
     public string SizeText => Series.SizeText;
     public bool IsBaseline => Series.IsBaseline;
 

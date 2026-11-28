@@ -303,7 +303,7 @@ public partial class QualityControlViewModel : PageViewModel
             _pendingCheckId = null;
             Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item) { IsOutOfLimit = IsOutOfLimitNow(item) }));
             _checksLoaded = true;
-            UnitSummary = $"{Checks.Count} check{(Checks.Count == 1 ? "" : "s")} · {SelectedUnit?.StatusText}";
+            UnitSummary = $"{Checks.Count.Plural("check")} · {SelectedUnit?.StatusText}";
             OnPropertyChanged(nameof(HasNoChecks));
             OnPropertyChanged(nameof(CanAddStandard));
             SelectedCheck = Checks.FirstOrDefault(c => c.Check.Id == keep) ?? Checks.FirstOrDefault();

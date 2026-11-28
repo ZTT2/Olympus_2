@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using ShadUI;
 
@@ -384,7 +385,7 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
     public int TestCount { get; }
 
     /// <summary>The count as text ("12 tests in 4 sections").</summary>
-    public string CountText => $"{TestCount} test{(TestCount == 1 ? "" : "s")} in {Sections.Count} section{(Sections.Count == 1 ? "" : "s")}";
+    public string CountText => $"{TestCount.Plural("test")} in {Sections.Count.Plural("section")}";
 
     /// <summary>Closes the dialog and lets go of the loaded step images.</summary>
     [RelayCommand]

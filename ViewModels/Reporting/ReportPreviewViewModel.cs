@@ -93,7 +93,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     public ReportPreviewViewModel(ILayoutHost host, string scope, ReportPreviewSeams? seams = null)
     {
         _host = host;
-        _scope = string.IsNullOrWhiteSpace(scope) ? "Any" : scope.Trim();
+        _scope = scope.TextOr("Any");
         _listSessions = seams?.ListSessions ?? ListCompleteSessions;
         _buildContext = seams?.BuildContext ?? BuildContextFor;
         _render = seams?.Render ?? ((layout, context, options, ct) => Task.Run(() => ReportRenderer.Render(layout, context, options), ct));

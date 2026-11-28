@@ -210,9 +210,9 @@ public static class UserManager
                     ("AccessLevel", before.AccessLevelName, user.AccessLevelName),
                     ("FirstName", before.FirstName, user.FirstName),
                     ("LastName", before.LastName, user.LastName),
-                    ("Title", before.Title, Trimmed(user.Title)),
+                    ("Title", before.Title, user.Title.NullIfBlank()),
                     ("Role", before.Role, user.Role),
-                    ("OfficeNumber", before.OfficeNumber, Trimmed(user.OfficeNumber)),
+                    ("OfficeNumber", before.OfficeNumber, user.OfficeNumber.NullIfBlank()),
                     ("Email", before.EMail, user.EMail),
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
                 });
@@ -287,7 +287,7 @@ public static class UserManager
         var tasks = CalendarTaskCount(transaction, userId);
         if (tasks > 0)
             throw new InvalidOperationException(
-                $"\"{stored.FirstOrDefault().Username}\" has {tasks} {(tasks == 1 ? "task" : "tasks")} that {(tasks == 1 ? "is" : "are")} not archived yet (assigned to, created by or approved by this account). " +
+                $"\"{stored.FirstOrDefault().Username}\" has {tasks.Plural("task")} that {(tasks == 1 ? "is" : "are")} not archived yet (assigned to, created by or approved by this account). " +
                 "Delete or reassign those tasks first, then delete the account.");
         // Archived tasks keep the assignee's name as text and pass to the administrator who deletes the account.
         CalendarTaskRepository.ForgetUser(transaction, userId.Value, signedInUserId);
@@ -397,12 +397,12 @@ public static class UserManager
         return Convert.ToInt64(command.ExecuteScalar() ?? 0L, CultureInfo.InvariantCulture) == 1;
     }
 
-    /// <summary>The profile columns the insert and the update share; text through the private <c>Db(string?)</c> (blank is NULL, the rest trimmed).</summary>
+    /// <summary>The profile columns the insert and the update share; text through <c>NullIfBlank()</c> (blank is NULL, the rest trimmed).</summary>
     private static (string Name, object? Value)[] ProfileParameters(User user) =>
     [
         ("$username", user.Username!.Trim()), ("$level", user.AccessLevel ?? AccessLevels.Default),
-        ("$first", Db(user.FirstName)), ("$last", Db(user.LastName)), ("$title", Db(user.Title)), ("$role", Db(user.Role)),
-        ("$office", Db(user.OfficeNumber)), ("$email", Db(user.EMail)), ("$phone", Db(user.PhoneNumber))
+        ("$first", user.FirstName.NullIfBlank()), ("$last", user.LastName.NullIfBlank()), ("$title", user.Title.NullIfBlank()), ("$role", user.Role.NullIfBlank()),
+        ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank())
     ];
 
     private static User Read(SqliteDataReader r) => new()
@@ -426,8 +426,5 @@ public static class UserManager
         PhoneNumber = r.Str(16),
         LastLogin = r.Date(17)
     };
-
-    private static object Db(string? s) => string.IsNullOrWhiteSpace(s) ? DBNull.Value : s.Trim();
-    private static string? Trimmed(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
 }

@@ -148,7 +148,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     [ObservableProperty] private string _confirmLabel = string.Empty;
 
     /// <summary>"3 releases" (or "1 release").</summary>
-    public string CountText => $"{Releases.Count} {(Releases.Count == 1 ? "release" : "releases")}";
+    public string CountText => Releases.Count.Plural("release");
 
     /// <summary>True when a release is selected (its details show on the right).</summary>
     public bool HasSelection => SelectedRelease is not null;
@@ -425,7 +425,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
             Reselect(id);
             return;
         }
-        var gaps = string.Join(" and ", result.Gaps.Select(g => $"{g.Modality} ({g.ActiveUnitCount} {(g.ActiveUnitCount == 1 ? "unit" : "units")})"));
+        var gaps = string.Join(" and ", result.Gaps.Select(g => $"{g.Modality} ({g.ActiveUnitCount.Plural("unit")})"));
         ConfirmationText = $"This release has no suite for {gaps}. New tests for those units will be disabled. Set it as the practice default anyway?";
         ConfirmLabel = "Set Default Anyway";
         _confirmAction = () =>

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -312,7 +313,7 @@ public sealed partial class NewTestPatternViewModel : ViewModelBase
         return new PatternOptions
         {
             Name = Name.Trim(),
-            Section = string.IsNullOrWhiteSpace(Section) ? "General" : Section.Trim(),
+            Section = Section.TextOr("General"),
             InputId = ShowInputId ? InputId.Trim() : "x",
             InputLabel = ShowInputLabel && !string.IsNullOrWhiteSpace(InputLabel) ? InputLabel.Trim() : null,
             Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,

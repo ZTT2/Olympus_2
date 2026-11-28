@@ -276,7 +276,7 @@ public partial class BoardsViewModel : PageViewModel
         }));
         var total = _pipeline.Sum(c => c.Units.Count);
         HasNoCards = total == 0;
-        Summary = total == 0 ? "No units need work" : $"{total} {(total == 1 ? "unit" : "units")} in the pipeline";
+        Summary = total == 0 ? "No units need work" : $"{total.Plural("unit")} in the pipeline";
     }
 
     // ------------------------------------------------------------------ filters
@@ -321,7 +321,7 @@ public partial class BoardsViewModel : PageViewModel
         if (string.IsNullOrWhiteSpace(FilterText)) return true;
         var text = FilterText.Trim();
         return new[] { task.Name, task.Description, task.LinkText, task.AssignedUserName, task.Notes }
-            .Any(s => s?.Contains(text, StringComparison.CurrentCultureIgnoreCase) == true);
+            .Any(s => s.ContainsText(text, StringComparison.CurrentCultureIgnoreCase));
     }
 
     // ------------------------------------------------------------------ moving, approving, deleting
@@ -371,7 +371,7 @@ public partial class BoardsViewModel : PageViewModel
         TasksChanged();
     }
 
-    private static string ArchiveDaysText(int days) => days == 1 ? "1 day" : $"{days.ToString(CultureInfo.CurrentCulture)} days";
+    private static string ArchiveDaysText(int days) => days.Plural("day");
 
     /// <summary>After a change to tasks: the selected tab and the week strip are read again.</summary>
     private void TasksChanged()
@@ -551,7 +551,7 @@ public partial class BoardsViewModel : PageViewModel
             if (!IsArchive || search != ArchiveSearch) return;   // another tab, or an older search
             ArchivedTasks.ReplaceAll(tasks);
             OnPropertyChanged(nameof(HasNoArchivedTasks));
-            Summary = tasks.Count == 0 ? "No archived tasks" : $"{tasks.Count} archived {(tasks.Count == 1 ? "task" : "tasks")}";
+            Summary = tasks.Count == 0 ? "No archived tasks" : tasks.Count.Plural("archived task");
         });
     }
 
@@ -629,7 +629,7 @@ public partial class BoardsViewModel : PageViewModel
     private int _unscheduledCount;
 
     public bool HasUnscheduled => UnscheduledCount > 0;
-    public string UnscheduledText => UnscheduledCount == 1 ? "1 task has no date yet" : $"{UnscheduledCount} tasks have no date yet";
+    public string UnscheduledText => UnscheduledCount.Plural("task has no date yet", "tasks have no date yet");
 
     private static DateTime MondayOf(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 

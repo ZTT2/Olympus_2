@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -106,8 +107,6 @@ public partial class TestSuitesViewModel
         return groups;
     }
 
-    private static string Plural(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
-
     /// <summary>
     /// Refills the preview from the selected suite. The definition is the open draft's when it is this suite's draft (live numbers and
     /// problems), else the suite's draft or latest published version as stored. <paramref name="usedBy"/> re-reads the release count.
@@ -154,11 +153,11 @@ public partial class TestSuitesViewModel
         var groups = OutlineGroups(tests);
         PreviewTestCount = tests.Count;
         PreviewGroupCount = groups.Count;
-        PreviewTestsText = $"{tests.Count} in {Plural(groups.Count, "group", "groups")}";
+        PreviewTestsText = $"{tests.Count} in {groups.Count.Plural("group", "groups")}";
         PreviewPageCount = definition?.Pages.Count ?? 0;
         PreviewShowsPages = Home?.InputPagesAvailable ?? true;
         var layers = definition?.Overrides.Count ?? 0;
-        PreviewScopeText = layers == 0 ? $"All {suite.Modality} units" : $"All {suite.Modality} units · {Plural(layers, "override layer", "override layers")}";
+        PreviewScopeText = layers == 0 ? $"All {suite.Modality} units" : $"All {suite.Modality} units · {layers.Plural("override layer", "override layers")}";
         foreach (var (name, groupTests) in groups)
         {
             PreviewOutline.Add(new SuitePreviewOutlineRow($"{name} ({groupTests.Count})", true));
@@ -168,8 +167,8 @@ public partial class TestSuitesViewModel
         var errors = live?.ErrorCount ?? 0;
         var warnings = live?.Problems.Count(p => p.Severity == ProblemSeverity.Warning) ?? 0;
         PreviewHasProblems = errors + warnings > 0;
-        PreviewProblemsTitle = $"{Plural(errors + warnings, "problem", "problems")} before publishing";
-        PreviewProblemsSummary = $"{Plural(errors, "error", "errors")}, {Plural(warnings, "warning", "warnings")}";
+        PreviewProblemsTitle = $"{(errors + warnings).Plural("problem", "problems")} before publishing";
+        PreviewProblemsSummary = $"{errors.Plural("error", "errors")}, {warnings.Plural("warning", "warnings")}";
         PreviewFirstProblem = live?.Problems.FirstOrDefault(p => p.IsError || p.Severity == ProblemSeverity.Warning)?.Message ?? string.Empty;
 
         if (usedBy) PreviewUsedByText = ReadUsedBy();
@@ -183,7 +182,7 @@ public partial class TestSuitesViewModel
         try
         {
             var count = ReleaseManager.GetReleases().Count(r => r.State != SuiteStates.Retired && ReleaseManager.GetItems(r.Id).Any(i => ids.Contains(i.SuiteVersionId)));
-            return Plural(count, "release", "releases");
+            return count.Plural("release", "releases");
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)
         {

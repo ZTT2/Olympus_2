@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Olympus.Simulation.Phantoms;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels.Simulation;
@@ -40,8 +41,8 @@ internal static class SavedDefinitions
     {
         if (phantoms + units == 0) return null;
         var parts = new System.Collections.Generic.List<string>();
-        if (phantoms > 0) parts.Add(phantoms == 1 ? "1 saved phantom" : $"{phantoms} saved phantoms");
-        if (units > 0) parts.Add(units == 1 ? "1 saved simulated unit" : $"{units} saved simulated units");
+        if (phantoms > 0) parts.Add(phantoms.Plural("saved phantom"));
+        if (units > 0) parts.Add(units.Plural("saved simulated unit"));
         return $"{string.Join(" and ", parts)} {(phantoms + units == 1 ? "was" : "were")} made by a newer version of Olympus and can't be offered here. Update Olympus to use them.";
     }
 

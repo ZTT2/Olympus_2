@@ -6,6 +6,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
 using Olympus_2.Models.Reporting;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -66,7 +67,7 @@ public sealed class BlockPaletteViewModel : ViewModelBase, IDisposable
     public IReadOnlyList<PaletteEntry> Entries { get; }
 
     /// <summary>The count shown in the palette header, such as "24 blocks".</summary>
-    public string CountText => Entries.Count == 1 ? "1 block" : $"{Entries.Count} blocks";
+    public string CountText => Entries.Count.Plural("block");
 
     /// <summary>Inserts the entry after the selected block (see <see cref="InsertAfterSelected"/>); disabled while the draft cannot be edited.</summary>
     public IRelayCommand<PaletteEntry?> InsertCommand { get; }

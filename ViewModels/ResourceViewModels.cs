@@ -123,10 +123,10 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     /// <summary>How many entries the current list holds ("6 reference models"), shown in the page header row.</summary>
     public string Summary => IsModelsView
-        ? $"{ModelCount} reference {(ModelCount == 1 ? "model" : "models")}"
+        ? ModelCount.Plural("reference model")
         : IsComponentsView
-            ? $"{ComponentCount} {(ComponentCount == 1 ? ComponentLower : ComponentLower + "s")}"
-            : $"{ResourceCount} {(ResourceCount == 1 ? "resource" : "resources")}";
+            ? $"{ComponentCount.Plural(ComponentLower)}"
+            : ResourceCount.Plural("resource");
 
     public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} resources";
     public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a resource") + " (Ctrl+N)";
@@ -245,19 +245,16 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     }
 
     private static bool ModelMatches(ReferenceModel m, string text) =>
-        text.Length == 0 || Matches(m.Make, text) || Matches(m.Model, text) || Matches(m.UnitType, text) ||
-        m.Values.Values.Any(v => Matches(v, text));
+        text.Length == 0 || m.Make.ContainsText(text) || m.Model.ContainsText(text) || m.UnitType.ContainsText(text) ||
+        m.Values.Values.Any(v => v.ContainsText(text));
 
     private static bool ResourceMatches(ResourceItem r, string text, string? type)
     {
         var allTypes = string.IsNullOrEmpty(type) || type == AllTypes;
         return (allTypes || string.Equals(r.SubType, type, StringComparison.OrdinalIgnoreCase)) &&
-               (text.Length == 0 || Matches(r.Title, text) || Matches(r.Publisher, text) ||
-                Matches(r.Description, text) || Matches(r.Year, text) || Matches(r.SubType, text));
+               (text.Length == 0 || r.Title.ContainsText(text) || r.Publisher.ContainsText(text) ||
+                r.Description.ContainsText(text) || r.Year.ContainsText(text) || r.SubType.ContainsText(text));
     }
-
-    private static bool Matches(string? field, string filter) =>
-        field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
 
     private FlatTreeDataGridSource<ReferenceModel> BuildModelSource() =>
         new FlatTreeDataGridSource<ReferenceModel>(Models)

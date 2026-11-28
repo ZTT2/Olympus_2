@@ -312,7 +312,7 @@ public static partial class ImageSeriesManager
             ("$man", s.Manufacturer), ("$model", s.Model), ("$serial", s.DeviceSerial), ("$station", s.StationName),
             ("$count", s.ImageCount), ("$size", s.SizeBytes), ("$folder", s.Folder), ("$anon", s.Anonymised), ("$black", s.BlackedOut),
             ("$hash", s.SourceUidHash), ("$session", s.TestSessionId), ("$issue", s.TestIssueId), ("$qc", s.QcRecordId),
-            ("$d", Blank(s.Description)), ("$notes", Blank(s.Notes)),
+            ("$d", s.Description.NullIfBlank()), ("$notes", s.Notes.NullIfBlank()),
             ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now));
         foreach (var f in files)
             Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount) VALUES ($uid, $s, $i, $p, $h, $n, $f)",
@@ -331,8 +331,6 @@ public static partial class ImageSeriesManager
         tx.Commit();
         return id;
     }
-
-    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void InsertTests(SqliteTransaction tx, int seriesId, int sessionId, IReadOnlyList<string> testIds)
     {
@@ -356,13 +354,13 @@ public static partial class ImageSeriesManager
         var now = DateTime.UtcNow;
         using var tx = c.BeginTransaction();
         Db.Execute(tx, "UPDATE ImageSeries SET ScanSetting = $set, Description = $d, Notes = $n, ModifiedAt = $now WHERE ID = $id",
-            ("$set", scanSetting.Trim()), ("$d", Blank(description)), ("$n", Blank(notes)), ("$now", now), ("$id", id));
+            ("$set", scanSetting.Trim()), ("$d", description.NullIfBlank()), ("$n", notes.NullIfBlank()), ("$now", now), ("$id", id));
         if (renamedOnSignedTest) AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Amended, "ScanSetting", null, amendmentReason!.Trim(), now);
         AuditTrail.RecordChanges(tx, Entity, IdText(id), new (string, string?, string?)[]
         {
             ("ScanSetting", before.ScanSetting, scanSetting.Trim()),
-            ("Description", before.Description, Blank(description)),
-            ("Notes", before.Notes, Blank(notes)),
+            ("Description", before.Description, description.NullIfBlank()),
+            ("Notes", before.Notes, notes.NullIfBlank()),
         }, now);
         // A baseline moved to another scan setting becomes that setting's baseline.
         if (before.IsBaseline && before.ScanSetting != scanSetting.Trim())
@@ -471,7 +469,7 @@ public static partial class ImageSeriesManager
                 $"Unit {AuditTrail.UnitLabel(tx, s.UnitId)}, {s.KindText}, {s.ScanSetting}, {s.ImageCount} images", null);
             tx.Commit();
         }
-        DeleteFolder(FullFolder(s));
+        Cleanup.TryDeleteFolder(FullFolder(s), "the image series folder");
     }
 
     private static void DeleteRows(SqliteTransaction tx, int id)
@@ -480,15 +478,6 @@ public static partial class ImageSeriesManager
         Db.Execute(tx, "DELETE FROM ImageSeriesTests WHERE ImageSeriesID = $id", ("$id", id));
         Db.Execute(tx, "DELETE FROM ImageAnnotations WHERE ImageSeriesID = $id", ("$id", id));
         Db.Execute(tx, "DELETE FROM ImageSeries WHERE ID = $id", ("$id", id));
-    }
-
-    private static void DeleteFolder(string folder)
-    {
-        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn("Could not delete the image series folder " + folder, e);
-        }
     }
 
     /// <summary>
@@ -520,7 +509,7 @@ public static partial class ImageSeriesManager
             AuditTrail.Record(tx, Entity, IdText(s.Id), AuditTrail.Deleted, null,
                 $"Unit {label}, {(s.Kind == SeriesKinds.Artifact ? "Artifact record" : "Test series")}, {s.Setting}, {s.Count} images", null);
         }
-        afterCommit.Add(() => DeleteFolder(Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString(CultureInfo.InvariantCulture))));
+        afterCommit.Add(() => Cleanup.TryDeleteFolder(Path.Combine(GlobalConfig.assetPath_Images, unitId.ToString(CultureInfo.InvariantCulture)), "the image series folder"));
     }
 
     /// <summary>

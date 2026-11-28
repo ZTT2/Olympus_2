@@ -481,8 +481,8 @@ public partial class TaskEditorViewModel : PageViewModel
         }
 
         _task.Name = Name.Trim();
-        _task.Description = NullIfBlank(Description);
-        _task.Notes = NullIfBlank(Notes);
+        _task.Description = Description.NullIfBlank();
+        _task.Notes = Notes.NullIfBlank();
         _task.StartAt = start;
         _task.EndAt = end;
         _task.AssignedUserId = AssignedUser.UserId.Value;
@@ -528,9 +528,6 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         _dialogManager.Close(this);
     }
-
-    private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string ContentTypeFor(string extension) => extension.ToLowerInvariant() switch
     {

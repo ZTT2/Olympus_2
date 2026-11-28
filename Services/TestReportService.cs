@@ -57,7 +57,7 @@ public static class TestReportService
             Section = t.Section,
             Reference = t.Reference,
             Method = t.IsChecklist ? TestMethods.Checklist : t.IsInformational ? "informational" : "formula",
-            FormulaUsesTargets = t.Formula?.Contains(".target}", StringComparison.Ordinal) == true,
+            FormulaUsesTargets = t.Formula.ContainsText(".target}", StringComparison.Ordinal),
             ResultUnit = t.ResultUnit,
             Decimals = t.Decimals,
             Inputs = t.Inputs.Select(i => new TestInput { Id = i.Id, Label = i.Label, Unit = i.Unit, Nominal = i.Nominal }).ToList(),

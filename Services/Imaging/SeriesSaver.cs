@@ -105,7 +105,7 @@ public static class SeriesSaver
         }
         finally
         {
-            if (!moved) DeleteFolder(staging);
+            if (!moved) Cleanup.TryDeleteFolder(staging, "the staging folder");
         }
     }
 
@@ -161,12 +161,4 @@ public static class SeriesSaver
         return new Staged(written, description, anonymiser.LeftoverHits.ToList());
     }
 
-    private static void DeleteFolder(string folder)
-    {
-        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn("Could not delete the staging folder " + folder, e);
-        }
-    }
 }

@@ -333,13 +333,13 @@ public partial class SettingsViewModel : PageViewModel
             // Username and access level are kept as they are: only an administrator changes those (Admin page).
             var user = UserManager.GetUser(GlobalConfig.currentUser?.UserId)
                        ?? throw new InvalidOperationException("Your account could not be found.");
-            user.FirstName = Blank(FirstName);
-            user.LastName = Blank(LastName);
-            user.Title = Blank(UserTitle);
-            user.Role = Blank(Role);
-            user.EMail = Blank(Email);
-            user.PhoneNumber = Blank(Phone);
-            user.OfficeNumber = Blank(Office);
+            user.FirstName = FirstName.NullIfBlank();
+            user.LastName = LastName.NullIfBlank();
+            user.Title = UserTitle.NullIfBlank();
+            user.Role = Role.NullIfBlank();
+            user.EMail = Email.NullIfBlank();
+            user.PhoneNumber = Phone.NullIfBlank();
+            user.OfficeNumber = Office.NullIfBlank();
             UserManager.UpdateUser(user);
         }, "Could not save your profile.");
         if (ProfileMessage is not null) return;
@@ -414,7 +414,6 @@ public partial class SettingsViewModel : PageViewModel
 
     private void Notify(string message, bool success = true) => NotifyUser("Settings", message, success);
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }
 
 /// <summary>A colour family's card on Settings › Appearance: its name and a small swatch of its colours.</summary>

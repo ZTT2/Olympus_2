@@ -201,7 +201,7 @@ public static class ReferenceComponents
                                 INSERT INTO ReferenceComponents (Kind, Make, Model, Data, Notes, CreatedDate, ModifiedDate)
                                 VALUES ($k, $make, $model, $data, $notes, $now, $now)
                                 """, ("$k", component.Kind.ToString()), ("$make", component.Make!.Trim()), ("$model", component.Model!.Trim()),
-            ("$data", JsonSerializer.Serialize(component.Values)), ("$notes", Blank(component.Notes)), ("$now", now));
+            ("$data", JsonSerializer.Serialize(component.Values)), ("$notes", component.Notes.NullIfBlank()), ("$now", now));
         component.Id = id;
         component.CreatedDate = component.ModifiedDate = now;
         AuditTrail.Record(transaction, ComponentEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
@@ -224,11 +224,11 @@ public static class ReferenceComponents
                                 UPDATE ReferenceComponents SET Make = $make, Model = $model, Data = $data, Notes = $notes, ModifiedDate = $now
                                 WHERE ID = $id
                                 """, ("$make", component.Make!.Trim()), ("$model", component.Model!.Trim()),
-            ("$data", JsonSerializer.Serialize(component.Values)), ("$notes", Blank(component.Notes)), ("$now", now), ("$id", component.Id));
+            ("$data", JsonSerializer.Serialize(component.Values)), ("$notes", component.Notes.NullIfBlank()), ("$now", now), ("$id", component.Id));
         component.ModifiedDate = now;
         var fields = new List<(string, string?, string?)>
         {
-            ("Make", before.Make, component.Make!.Trim()), ("Model", before.Model, component.Model!.Trim()), ("Notes", before.Notes, Blank(component.Notes))
+            ("Make", before.Make, component.Make!.Trim()), ("Model", before.Model, component.Model!.Trim()), ("Notes", before.Notes, component.Notes.NullIfBlank())
         };
         foreach (var key in before.Values.Keys.Union(component.Values.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
             fields.Add(($"Value {key}", before[key], component[key]));
@@ -252,7 +252,7 @@ public static class ReferenceComponents
         var fitted = CountFitted(id);
         if (fitted > 0)
             throw new InvalidOperationException(
-                $"{component.DisplayName} is fitted to {fitted} unit{(fitted == 1 ? "" : "s")}. Remove it from them first.");
+                $"{component.DisplayName} is fitted to {fitted.Plural("unit")}. Remove it from them first.");
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, "DELETE FROM ReferenceComponents WHERE ID = $id", ("$id", id));
@@ -292,10 +292,10 @@ public static class ReferenceComponents
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO UnitComponents (UnitID, ComponentID, SerialNumber, Label, Notes, SortOrder, AddedDate)
                                 VALUES ($u, $c, $s, $l, $n, $o, $now)
-                                """, ("$u", unitId), ("$c", componentId), ("$s", Blank(serialNumber)), ("$l", Blank(label)), ("$n", Blank(notes)),
+                                """, ("$u", unitId), ("$c", componentId), ("$s", serialNumber.NullIfBlank()), ("$l", label.NullIfBlank()), ("$n", notes.NullIfBlank()),
             ("$o", order), ("$now", DateTime.UtcNow));
         AuditTrail.Record(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
-            $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {component.DisplayName}" + (Blank(serialNumber) is { } s ? $", serial {s}" : ""));
+            $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {component.DisplayName}" + (serialNumber.NullIfBlank() is { } s ? $", serial {s}" : ""));
         transaction.Commit();
         return id;
     }
@@ -309,10 +309,10 @@ public static class ReferenceComponents
         if (before.Count == 0) throw new InvalidOperationException("That fitted component no longer exists.");
         using var transaction = connection.BeginTransaction();
         Db.Execute(transaction, "UPDATE UnitComponents SET SerialNumber = $s, Label = $l, Notes = $n WHERE ID = $id",
-            ("$s", Blank(serialNumber)), ("$l", Blank(label)), ("$n", Blank(notes)), ("$id", id));
+            ("$s", serialNumber.NullIfBlank()), ("$l", label.NullIfBlank()), ("$n", notes.NullIfBlank()), ("$id", id));
         AuditTrail.RecordChanges(transaction, FittedEntity, id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
         {
-            ("SerialNumber", before[0].SerialNumber, Blank(serialNumber)), ("Label", before[0].Label, Blank(label)), ("Notes", before[0].Notes, Blank(notes))
+            ("SerialNumber", before[0].SerialNumber, serialNumber.NullIfBlank()), ("Label", before[0].Label, label.NullIfBlank()), ("Notes", before[0].Notes, notes.NullIfBlank())
         });
         transaction.Commit();
     }
@@ -379,5 +379,4 @@ public static class ReferenceComponents
             throw new InvalidOperationException($"{component.Make!.Trim()} {component.Model!.Trim()} is already in the {component.KindLabel.ToLowerInvariant()} catalogue.");
     }
 
-    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

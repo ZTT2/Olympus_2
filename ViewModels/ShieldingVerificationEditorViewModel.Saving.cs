@@ -111,10 +111,10 @@ public partial class ShieldingVerificationEditorViewModel
         IsDirty = false;
         InfoMessage = wasAmending ? $"Amendment saved as version {_v.Version.ToString(CultureInfo.CurrentCulture)}."
             : status == VerificationStatuses.Draft ? "Draft saved."
-            : failed > 0 ? $"Completed: {_v.Result}. {failed.ToString(CultureInfo.CurrentCulture)} failed barrier{(failed == 1 ? "" : "s")} added to Follow-ups. Sign it when you're ready."
+            : failed > 0 ? $"Completed: {_v.Result}. {failed.Plural("failed barrier")} added to Follow-ups. Sign it when you're ready."
             : $"Completed: {_v.Result}. Sign it when you're ready.";
         if (notPlaced > 0)
-            InfoMessage += $" {notPlaced.ToString(CultureInfo.CurrentCulture)} photo{(notPlaced == 1 ? "" : "s")} couldn't be moved into this verification's folder; {(notPlaced == 1 ? "it is" : "they are")} kept and moved at the next save.";
+            InfoMessage += $" {notPlaced.Plural("photo")} couldn't be moved into this verification's folder; {(notPlaced == 1 ? "it is" : "they are")} kept and moved at the next save.";
         RaiseStateChanged();
         return true;
     }

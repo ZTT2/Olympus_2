@@ -197,7 +197,7 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         model.Make = Make.Trim();
         model.Model = Model.Trim();
         model.UnitType = string.IsNullOrWhiteSpace(UnitType) ? null : UnitType;
-        model.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+        model.Notes = Notes.NullIfBlank();
         foreach (var key in _upgrade?.Replaced ?? new HashSet<string>()) model.Values.Remove(key);
         foreach (var (key, value) in _upgrade?.Values ?? new Dictionary<string, string>()) model[key] = value;
         foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
@@ -354,15 +354,15 @@ public partial class ResourceEditorViewModel : ViewModelBase
         item.Modality = Modality;
         item.Title = Title.Trim();
         item.SubType = SubType;
-        item.Publisher = Blank(Publisher);
-        item.Year = Blank(Year);
-        item.Description = Blank(Description);
-        item.Url = Blank(Url);
+        item.Publisher = Publisher.NullIfBlank();
+        item.Year = Year.NullIfBlank();
+        item.Description = Description.NullIfBlank();
+        item.Url = Url.NullIfBlank();
 
         ValidationMessage = Attempt(() =>
         {
             item.FilePath = NewFile is null
-                ? Blank(StoredPath)
+                ? StoredPath.NullIfBlank()
                 : CopyIntoLibrary ? ReferenceDataManager.CopyIntoLibrary(NewFile, Modality) : NewFile;
 
             if (item.Id is null) ReferenceDataManager.AddResource(item);
@@ -377,5 +377,4 @@ public partial class ResourceEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

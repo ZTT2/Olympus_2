@@ -105,7 +105,7 @@ internal sealed class SitePickerCards
 
         var summary = shown.Count == 0
             ? string.Empty
-            : string.Join(" · ", new[] { Shared(s => s.State), Shared(s => s.FacilityName), Plural(shown.Count, "site") }
+            : string.Join(" · ", new[] { Shared(s => s.State), Shared(s => s.FacilityName), shown.Count.Plural("site") }
                 .Where(p => p is not null));
         if (summary != SummaryText)
         {
@@ -116,10 +116,6 @@ internal sealed class SitePickerCards
         _photos.Load(cards.Select(c => (_photoPaths[c.Id], c.Photo is not null)));
         return shown;
     }
-
-    /// <summary>"1 site", "3 sites".</summary>
-    internal static string Plural(int n, string word) =>
-        n == 1 ? $"1 {word}" : $"{n.ToString(CultureInfo.CurrentCulture)} {word}s";
 
     /// <summary>A photo has arrived: every card of a site with that stored path (shown with its placeholder until now) gets it.</summary>
     private void ApplyPhoto(string path, Bitmap photo)

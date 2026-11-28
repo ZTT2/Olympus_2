@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using static Olympus_2.Services.Reporting.Blocks.ReportStyle;
@@ -58,7 +59,7 @@ public static class TableBlocks
         {
             slots.TryGetValue(i, out var text);
             var parsed = ReadingKeys.ParseNumber(text);
-            parts.Add(parsed is not null ? InCulture(text!) : string.IsNullOrWhiteSpace(text) ? "—" : text.Trim());
+            parts.Add(parsed is not null ? InCulture(text!) : text.TextOr("—"));
             if (parsed is { } number) numbers.Add(number);
         }
 

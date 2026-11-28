@@ -33,7 +33,7 @@ public sealed partial class SaveSeriesRow : ObservableObject
         Series = series;
         _include = include;
         Title = $"{series.Modality} · {series.Description}";
-        Detail = $"{series.FrameCount} image{(series.FrameCount == 1 ? "" : "s")}";
+        Detail = series.FrameCount.Plural("image");
         NeedsBlackout = series.Slices.Any(DicomBlackout.RequiresBlackout);
         // The scan setting is stored and audited: never pre-fill it with header text that names the patient.
         _scanSetting = DicomAnonymiser.ContainsPatientText(series.Description, series.PatientName, series.Slices.FirstOrDefault()?.PatientId)

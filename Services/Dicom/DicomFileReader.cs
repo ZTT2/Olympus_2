@@ -5,6 +5,7 @@ using System.Linq;
 using System.Globalization;
 using FellowOakDicom;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services.Dicom;
 
@@ -312,7 +313,7 @@ public static class DicomFileReader
             var rowGroup = group ?? GroupOf(tag);
             if (item is DicomSequence seq)
             {
-                rows.Add(new DicomTagRow(tagText, name, vr, seq.Items.Count == 1 ? "1 item" : $"{seq.Items.Count} items")
+                rows.Add(new DicomTagRow(tagText, name, vr, seq.Items.Count.Plural("item"))
                 {
                     Depth = depth,
                     Group = rowGroup,

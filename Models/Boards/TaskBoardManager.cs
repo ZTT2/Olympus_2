@@ -239,7 +239,7 @@ public static class TaskBoardManager
             var tasks = TaskCount(transaction, removed.Id);
             if (tasks > 0)
                 throw new InvalidOperationException(
-                    $"\"{removed.Name}\" still holds {tasks} {(tasks == 1 ? "task" : "tasks")}. Move {(tasks == 1 ? "it" : "them")} to another column first, then remove the column.");
+                    $"\"{removed.Name}\" still holds {tasks.Plural("task")}. Move {(tasks == 1 ? "it" : "them")} to another column first, then remove the column.");
             Db.Execute(transaction, "DELETE FROM TaskBoardColumns WHERE ID = $id", ("$id", removed.Id));
             AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Changed, "Column removed", removed.Name, null);
         }
@@ -296,7 +296,7 @@ public static class TaskBoardManager
             var open = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM CalendarTasks WHERE BoardID = $id AND NOT (IsCompleted = 1 AND IsApproved = 1)", ("$id", boardId));
             if (open > 0)
                 throw new InvalidOperationException(
-                    $"\"{board.Name}\" still has {open} {(open == 1 ? "task that is" : "tasks that are")} open or not approved yet. Finish and approve {(open == 1 ? "it" : "them")}, or move {(open == 1 ? "it" : "them")} to another board, then close the board.");
+                    $"\"{board.Name}\" still has {open.Plural("task that is", "tasks that are")} open or not approved yet. Finish and approve {(open == 1 ? "it" : "them")}, or move {(open == 1 ? "it" : "them")} to another board, then close the board.");
         }
         else if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TaskBoards WHERE Name = $n COLLATE NOCASE AND ID <> $id AND IsClosed = 0",
                      ("$n", board.Name), ("$id", boardId)) > 0)

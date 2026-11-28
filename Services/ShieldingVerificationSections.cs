@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services;
 
@@ -157,7 +158,7 @@ public static class ShieldingVerificationSections
         {
             result = VerificationResults.Fail;
             var names = voids.Select((x, i) => string.IsNullOrWhiteSpace(x.Description) ? x.DisplayName(i) : $"{x.DisplayName(i)} ({x.Description!.Trim()})");
-            reason = $"{voids.Count.ToString(CultureInfo.CurrentCulture)} void{(voids.Count == 1 ? "" : "s")} found: {string.Join(", ", names)}.";
+            reason = $"{voids.Count.Plural("void")} found: {string.Join(", ", names)}.";
         }
         else if (barrier.VoidTestResult == VerificationResults.Pass)
         {

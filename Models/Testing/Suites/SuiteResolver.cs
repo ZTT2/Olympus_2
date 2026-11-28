@@ -19,11 +19,9 @@ public static class SuiteResolver
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static string Norm(string? text) => Regex.Replace((text ?? string.Empty).Trim(), @"\s+", " ").ToLowerInvariant();
-
     private static bool SameId(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private static bool SameSection(string? a, string? b) => Norm(a) == Norm(b);
+    private static bool SameSection(string? a, string? b) => a.Norm() == b.Norm();
 
     /// <summary>
     /// Resolves for a make and model; matching is trimmed, whitespace-collapsed and case-insensitive. After the override
@@ -38,12 +36,12 @@ public static class SuiteResolver
         OverrideLayer? makeLayer = null, modelLayer = null;
         if (!string.IsNullOrWhiteSpace(make))
         {
-            var m = Norm(make);
-            makeLayer = definition.Overrides.FirstOrDefault(l => string.IsNullOrWhiteSpace(l.Model) && Norm(l.Make) == m);
+            var m = make.Norm();
+            makeLayer = definition.Overrides.FirstOrDefault(l => string.IsNullOrWhiteSpace(l.Model) && l.Make.Norm() == m);
             if (!string.IsNullOrWhiteSpace(model))
             {
-                var md = Norm(model);
-                modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && Norm(l.Make) == m && Norm(l.Model) == md);
+                var md = model.Norm();
+                modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && l.Make.Norm() == m && l.Model.Norm() == md);
             }
         }
         return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes);

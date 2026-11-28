@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Phantoms;
 using Olympus_2.Data;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Models;
 using Olympus_2.Services.Simulation;
 using Olympus_2.Services;
 using ShadUI;
@@ -76,7 +77,7 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     /// <summary>Studies exist but the filter hides every one.</summary>
     public bool NoMatches => _all.Count > 0 && Studies.Count == 0;
 
-    public string StudySummary => _all.Count == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{_all.Count} studies");
+    public string StudySummary => _all.Count.Plural("study", "studies");
 
     /// <summary>The footer: "14 studies · 3.2 GB · raw data 1.1 GB (not backed up)".</summary>
     [ObservableProperty] private string _storageText = string.Empty;
@@ -133,7 +134,7 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     /// <summary>"14 studies · 3.2 GB · raw data 1.1 GB (not backed up)": size = simulation cache plus reconstructions.</summary>
     internal static string StorageLine(int studies, long cacheBytes, long reconstructionBytes, long rawBytes)
     {
-        var count = studies == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{studies} studies");
+        var count = studies.Plural("study", "studies");
         return $"{count} · {SimulationSizes.Size(cacheBytes + reconstructionBytes)} · raw data {SimulationSizes.Size(rawBytes)} (not backed up)";
     }
 
@@ -179,7 +180,7 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         var selected = SelectedStudy?.Id;
         var old = _all;
         _all = result.Rows;
-        var count = _all.Count == 1 ? "1 study" : string.Create(CultureInfo.CurrentCulture, $"{_all.Count} studies");
+        var count = _all.Count.Plural("study", "studies");
         if (string.IsNullOrEmpty(StorageText)) StorageText = $"{count} · working out the size…";
         SizesTask = RefreshSizesAsync(_all.Count, result.ReconstructionBytes, result.RawBytes);
         ApplyFilter(selected);

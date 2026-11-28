@@ -70,13 +70,11 @@ public partial class ShieldingViewModel : PageViewModel
     private int _siteDesignCount;
 
     /// <summary>The Units panel header's muted count ("4 shielded units").</summary>
-    public string SiteUnitCountText => $"{Plural(SiteUnitCount, "shielded unit", "shielded units")}";
+    public string SiteUnitCountText => SiteUnitCount.Plural("shielded unit", "shielded units");
 
     /// <summary>The Designs panel header's muted count ("3 designs at this site").</summary>
-    public string SiteDesignCountText => $"{Plural(SiteDesignCount, "design", "designs")} at this site";
+    public string SiteDesignCountText => $"{SiteDesignCount.Plural("design", "designs")} at this site";
 
-    private static string Plural(int n, string one, string many) =>
-        $"{n.ToString(CultureInfo.CurrentCulture)} {(n == 1 ? one : many)}";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowEmptyDesigns))]
     private int _unitDesignCount;
 
@@ -230,9 +228,6 @@ public partial class ShieldingViewModel : PageViewModel
         SourceUnit.RowSelection?.Clear();
         ApplyUnitFilter();
     }
-
-    private static bool Matches(string? field, string filter) =>
-        field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
 
     // ------------------------------------------------------------- loading
 

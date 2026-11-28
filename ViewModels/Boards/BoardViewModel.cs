@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels.Boards;
 
@@ -115,7 +116,7 @@ public sealed partial class BoardColumnViewModel : ObservableObject
     /// <summary>What the column stands for; only its owner reads it.</summary>
     public object? Tag { get; init; }
 
-    public string AccessibleName => $"{Name}, {CountText} {(Cards.Count == 1 ? "card" : "cards")}";
+    public string AccessibleName => $"{Name}, {CountText} {Cards.Count.PluralWord("card")}";
 }
 
 /// <summary>

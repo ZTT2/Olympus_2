@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -41,7 +42,7 @@ public sealed class InputRowViewModel : ObservableObject
         get => Input.Unit ?? string.Empty;
         set
         {
-            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            var v = value.NullIfBlank();
             if (Input.Unit == v) return;
             Input.Unit = v;
             OnPropertyChanged();
@@ -83,7 +84,7 @@ public sealed class InputRowViewModel : ObservableObject
         get => Input.Symbol ?? string.Empty;
         set
         {
-            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            var v = value.NullIfBlank();
             if (Input.Symbol == v) return;
             Input.Symbol = v;
             OnPropertyChanged();

@@ -188,7 +188,7 @@ public static class ReferenceModelSeeder
                                             """,
                         ("$modality", entry.Modality), ("$make", entry.Make), ("$model", entry.Model),
                         ("$type", entry.UnitType), ("$data", JsonSerializer.Serialize(ValuesOf(entry))),
-                        ("$notes", string.IsNullOrWhiteSpace(entry.Notes) ? null : entry.Notes.Trim()),
+                        ("$notes", entry.Notes.NullIfBlank()),
                         ("$date", date), ("$uid", uid));
                     added++;
                 }

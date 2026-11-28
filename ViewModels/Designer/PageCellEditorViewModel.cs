@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
@@ -47,7 +48,7 @@ public partial class PageCellEditorViewModel : ObservableObject
         get => Model.Label ?? Model.Id;
         set
         {
-            var next = Blank(value);
+            var next = value.NullIfBlank();
             if (ReadOnly || next == Model.Label) return;
             Model.Label = next; Changed(nameof(Label));
         }
@@ -58,7 +59,7 @@ public partial class PageCellEditorViewModel : ObservableObject
         get => Model.Unit;
         set
         {
-            var next = Blank(value);
+            var next = value.NullIfBlank();
             if (ReadOnly || !CanEditUnit || next == Model.Unit) return;
             Model.Unit = next; Changed(nameof(Unit));
         }
@@ -79,7 +80,7 @@ public partial class PageCellEditorViewModel : ObservableObject
         get => Model.Formula;
         set
         {
-            var next = Blank(value);
+            var next = value.NullIfBlank();
             if (ReadOnly || !CanEditFormula || next == Model.Formula) return;
             Model.Formula = next; Changed(nameof(Formula));
         }
@@ -146,7 +147,7 @@ public partial class PageCellEditorViewModel : ObservableObject
     public ObservableCollection<string> CardProblems { get; } = new();
     public int ProblemCount => CardProblems.Count;
     public bool HasProblems => CardProblems.Count > 0;
-    public string ProblemCountText => ProblemCount == 1 ? "1 problem" : $"{ProblemCount} problems";
+    public string ProblemCountText => ProblemCount.Plural("problem");
 
     internal void SetProblems(IEnumerable<string> messages)
     {
@@ -169,5 +170,4 @@ public partial class PageCellEditorViewModel : ObservableObject
         _owner?.Edited();
     }
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

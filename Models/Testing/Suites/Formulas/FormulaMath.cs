@@ -59,7 +59,7 @@ public static class FormulaMath
         double.IsFinite(v) ? MathResult<double>.Success(v) : MathResult<double>.Fail(MathProblem.NotANumber, DivisionMessage);
 
     private static MathResult<double> TooFew(string name, int needed) =>
-        MathResult<double>.Fail(MathProblem.TooFewValues, $"{name} needs at least {needed} {(needed == 1 ? "value" : "values")}");
+        MathResult<double>.Fail(MathProblem.TooFewValues, $"{name} needs at least {needed.Plural("value")}");
 
     // ------------------------------------------------------------------ rounding
 

@@ -260,7 +260,7 @@ public partial class ShieldingDesignEditorViewModel
     }
 
     public bool HasBarriers => Barriers.Count > 0;
-    public string BarrierCountDisplay => Barriers.Count == 1 ? "1 barrier" : $"{Barriers.Count} barriers";
+    public string BarrierCountDisplay => Barriers.Count.Plural("barrier");
 
     public string[] DesignTypeOptions => ShieldingOptions.DesignTypes;
     public string[] CalculationMethodOptions => ShieldingOptions.AvailableCalculationMethods;

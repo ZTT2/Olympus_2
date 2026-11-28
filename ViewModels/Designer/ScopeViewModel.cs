@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -182,7 +183,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     public bool HasNoLayers => Layers.Count == 0;
 
     /// <summary>"0 layers", "1 layer", "2 layers": the count in the list header.</summary>
-    public string LayerCountText => Layers.Count == 1 ? "1 layer" : Layers.Count + " layers";
+    public string LayerCountText => Layers.Count.Plural("layer");
 
     /// <summary>True when the right side shows the Add an override layer form: Add layer was pressed, or there is no layer to show.</summary>
     public bool ShowForm => IsAddingLayer || !HasLayer;

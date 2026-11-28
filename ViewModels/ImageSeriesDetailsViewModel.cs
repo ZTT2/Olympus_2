@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -72,7 +73,7 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
         }
         try
         {
-            ImageSeriesManager.UpdateDetails(_series.Id, ScanSetting.Trim(), Blank(Description), Blank(Notes),
+            ImageSeriesManager.UpdateDetails(_series.Id, ScanSetting.Trim(), Description.NullIfBlank(), Notes.NullIfBlank(),
                 ShowAmendmentReason ? AmendmentReason!.Trim() : null);
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or ArgumentException or SqliteException)
@@ -87,5 +88,4 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => _dialog.Close(this, new CloseDialogOptions { Success = false });
 
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

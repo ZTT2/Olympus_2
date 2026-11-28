@@ -167,7 +167,7 @@ public static class ReferenceDataManager
         var linked = CountLinkedUnits(id);
         if (linked > 0)
             throw new InvalidOperationException(
-                $"{linked} {(linked == 1 ? "unit in the Equipment Manager is" : "units in the Equipment Manager are")} this make and model. " +
+                $"{linked.Plural("unit in the Equipment Manager is", "units in the Equipment Manager are")} this make and model. " +
                 "Change or delete those units first.");
         var existing = GetReferenceModel(id);
         using var connection = Olympus_2.Data.Db.Open();
@@ -198,11 +198,11 @@ public static class ReferenceDataManager
             throw new InvalidOperationException($"{model.Make} {model.Model} is already in the {model.Modality} reference models.");
     }
 
-    /// <summary>The columns the insert and the update share; optional text through the private <c>Db(string?)</c> (blank is NULL, the rest trimmed).</summary>
+    /// <summary>The columns the insert and the update share; optional text through <c>NullIfBlank()</c> (blank is NULL, the rest trimmed).</summary>
     private static (string Name, object? Value)[] ModelParameters(ReferenceModel model) =>
     [
         ("$modality", model.Modality), ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()),
-        ("$type", Db(model.UnitType)), ("$data", model.ToJson()), ("$notes", Db(model.Notes))
+        ("$type", model.UnitType.NullIfBlank()), ("$data", model.ToJson()), ("$notes", model.Notes.NullIfBlank())
     ];
 
     // ------------------------------------------------------------- resources
@@ -345,16 +345,15 @@ public static class ReferenceDataManager
             throw new ArgumentException("A resource needs a file or a web address.");
     }
 
-    /// <summary>The columns the insert and the update share; optional text through the private <c>Db(string?)</c>.</summary>
+    /// <summary>The columns the insert and the update share; optional text through <c>NullIfBlank()</c>.</summary>
     private static (string Name, object? Value)[] ResourceParameters(ResourceItem item) =>
     [
-        ("$modality", item.Modality), ("$subtype", item.SubType.Trim()), ("$title", item.Title!.Trim()), ("$path", Db(item.FilePath)),
-        ("$url", Db(item.Url)), ("$publisher", Db(item.Publisher)), ("$year", Db(item.Year)), ("$description", Db(item.Description))
+        ("$modality", item.Modality), ("$subtype", item.SubType.Trim()), ("$title", item.Title!.Trim()), ("$path", item.FilePath.NullIfBlank()),
+        ("$url", item.Url.NullIfBlank()), ("$publisher", item.Publisher.NullIfBlank()), ("$year", item.Year.NullIfBlank()), ("$description", item.Description.NullIfBlank())
     ];
 
     // ------------------------------------------------------------- helpers
 
-    private static object Db(string? value) => string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
 
 
 }

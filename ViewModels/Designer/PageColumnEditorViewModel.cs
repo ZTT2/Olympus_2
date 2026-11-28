@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>Edits one input page column (E§4.3): kind-specific fields, choice items, per-row defaults and the stat tick. It writes straight into the <see cref="PageColumn"/> it wraps.</summary>
@@ -64,13 +65,13 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     public string Label
     {
         get => _column.Label ?? string.Empty;
-        set { var v = Blank(value); if (v == _column.Label) return; _column.Label = v; Raise(nameof(Label)); }
+        set { var v = value.NullIfBlank(); if (v == _column.Label) return; _column.Label = v; Raise(nameof(Label)); }
     }
 
     public string? Unit
     {
         get => _column.Unit;
-        set { if (!CanEditUnit) return; var v = Blank(value); if (v == _column.Unit) return; _column.Unit = v; Raise(nameof(Unit)); }
+        set { if (!CanEditUnit) return; var v = value.NullIfBlank(); if (v == _column.Unit) return; _column.Unit = v; Raise(nameof(Unit)); }
     }
 
     public int? Decimals
@@ -82,7 +83,7 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     public string? Formula
     {
         get => _column.Formula;
-        set { if (!CanEditFormula) return; var v = Blank(value); if (v == _column.Formula) return; _column.Formula = v; Raise(nameof(Formula)); RefreshFormulaContext(); }
+        set { if (!CanEditFormula) return; var v = value.NullIfBlank(); if (v == _column.Formula) return; _column.Formula = v; Raise(nameof(Formula)); RefreshFormulaContext(); }
     }
 
     /// <summary>Raises the formula, its context and its error text again after the table editor wrote the formula into the model (<see cref="PageTableEditorViewModel.SetFormula"/>).</summary>
@@ -159,14 +160,12 @@ public partial class PageColumnEditorViewModel : ViewModelBase
 
     public ObservableCollection<string> Items { get; }
 
-    private static string Norm(string s) => PageClipboard.Normalize(s);
-
     /// <summary>Adds one item. Refused (false) when empty, over 60 characters, a duplicate (ignoring case and spaces) or the 50th item is taken.</summary>
     public bool AddItem(string text)
     {
         if (!IsChoice) return false;
         var t = (text ?? string.Empty).Trim();
-        if (t.Length == 0 || t.Length > MaxItemLength || Items.Count >= MaxItems || Items.Any(i => Norm(i) == Norm(t))) return false;
+        if (t.Length == 0 || t.Length > MaxItemLength || Items.Count >= MaxItems || Items.Any(i => i.Norm() == t.Norm())) return false;
         Items.Add(t); SyncItems(); return true;
     }
 
@@ -182,7 +181,7 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     {
         if (!IsChoice || index < 0 || index >= Items.Count) return false;
         var t = (text ?? string.Empty).Trim();
-        if (t.Length == 0 || t.Length > MaxItemLength || Items.Where((_, i) => i != index).Any(i => Norm(i) == Norm(t))) return false;
+        if (t.Length == 0 || t.Length > MaxItemLength || Items.Where((_, i) => i != index).Any(i => i.Norm() == t.Norm())) return false;
         Items[index] = t; SyncItems(); return true;
     }
 
@@ -218,8 +217,8 @@ public partial class PageColumnEditorViewModel : ViewModelBase
         get
         {
             if (!IsChoice || _published?.Items is not { } old) return Array.Empty<string>();
-            var now = Items.Select(Norm).ToHashSet();
-            return old.Where(i => !now.Contains(Norm(i)))
+            var now = Items.Select(TextTools.Norm).ToHashSet();
+            return old.Where(i => !now.Contains(i.Norm()))
                 .Select(i => $"W512 Choice column \"{(string.IsNullOrEmpty(Label) ? _column.Id : Label)}\" lost the item \"{i}\" that the published version has")
                 .ToList();
         }
@@ -275,7 +274,7 @@ public partial class PageColumnEditorViewModel : ViewModelBase
             }
             else if (IsChoice)
             {
-                var pick = Items.FirstOrDefault(i => Norm(i) == Norm(t));
+                var pick = Items.FirstOrDefault(i => i.Norm() == t.Norm());
                 if (pick is null) return false;
                 node = JsonValue.Create(pick);
             }
@@ -340,8 +339,6 @@ public partial class PageColumnEditorViewModel : ViewModelBase
             return string.Join("; ", parts);
         }
     }
-
-    private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     private void Raise(string name)
     {

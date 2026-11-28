@@ -66,7 +66,7 @@ public static class ExportSimulationStudy
             }
             finally
             {
-                if (!done) TryDelete(partial);
+                if (!done) Cleanup.TryDeleteFolder(partial, "the unfinished export");
             }
         }, ct);
     }
@@ -81,15 +81,4 @@ public static class ExportSimulationStudy
         return path;
     }
 
-    private static void TryDelete(string folder)
-    {
-        try
-        {
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete the unfinished export {folder}", e);
-        }
-    }
 }

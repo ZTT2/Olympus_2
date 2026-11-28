@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Phantoms;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels.Simulation;
@@ -49,7 +50,7 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
         ? "Change your selected simulated unit (Enter)"
         : "Save a copy of the built-in simulated unit with your own parameters (Enter)";
 
-    public string UnitSummary => Units.Count == 1 ? "1 simulated unit" : string.Create(CultureInfo.CurrentCulture, $"{Units.Count} simulated units");
+    public string UnitSummary => Units.Count.Plural("simulated unit");
 
     /// <summary>A unit the dialog saved (tests).</summary>
     public event EventHandler<int>? UnitSaved;

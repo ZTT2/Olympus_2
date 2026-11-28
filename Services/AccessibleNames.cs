@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using ShadUI;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services;
 
@@ -81,16 +82,16 @@ public static class AccessibleNames
     /// <summary>The name the control's visible text gives it, or null when it has none.</summary>
     public static string? NameFor(Control control)
     {
-        if (control is TemplatedControl templated && Text(templated.GetValue(ControlAssist.LabelProperty)) is { } label)
+        if (control is TemplatedControl templated && templated.GetValue(ControlAssist.LabelProperty).NullIfBlank() is { } label)
             return label;
 
         if (IsInput(control))
         {
             if (FieldLabelFor(control) is { } fieldLabel) return LabelText(fieldLabel.Text);
-            if (Text(control.GetValue(TextBox.PlaceholderTextProperty)) is { } placeholder) return placeholder;
+            if (control.GetValue(TextBox.PlaceholderTextProperty).NullIfBlank() is { } placeholder) return placeholder;
         }
 
-        if (control is Button button && button.Content is not (string or TextBlock) && Text(ToolTip.GetTip(button) as string) is { } tip)
+        if (control is Button button && button.Content is not (string or TextBlock) && (ToolTip.GetTip(button) as string).NullIfBlank() is { } tip)
             return tip;
 
         return null;
@@ -203,14 +204,12 @@ public static class AccessibleNames
         }
     }
 
-    private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
     // A field label's text without the trailing "*" (required) or ":".
     private static string? LabelText(string? value)
     {
-        var text = Text(value);
+        var text = value.NullIfBlank();
         while (text is not null && (text.EndsWith('*') || text.EndsWith(':')))
-            text = Text(text[..^1]);
+            text = text[..^1].NullIfBlank();
         return text;
     }
 

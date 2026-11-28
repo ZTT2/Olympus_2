@@ -226,7 +226,7 @@ public partial class DashboardViewModel : PageViewModel
 
     /// <summary>The Units by modality header: "18 units · 2 sites".</summary>
     public string UnitsAndSitesText =>
-        (UnitCount == 1 ? "1 unit" : $"{UnitCount} units") + " · " + (SiteCount == 1 ? "1 site" : $"{SiteCount} sites");
+        UnitCount.Plural("unit") + " · " + SiteCount.Plural("site");
 
     /// <summary>Tooltip of <see cref="UnitsAndSitesText"/>: the units whose test is up to date.</summary>
     public string UpToDateText => $"{UpToDateCount} up to date · sites include archived ones";
