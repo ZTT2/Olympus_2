@@ -147,7 +147,34 @@ public partial class HomeViewModel : PageViewModel
     private void GoToDashboard()
     {
         if (!CanOpenPhysicistApplications) return;
-        Open<DashboardViewModel>(ApplicationPageNames.Dashboard, "Dashboard", dashboard => dashboard.OpenBoards = GoToBoards);   // the Schedule's Open Boards
+        Open<DashboardViewModel>(ApplicationPageNames.Dashboard, "Dashboard", dashboard =>
+        {
+            dashboard.OpenBoards = GoToBoards;   // the Schedule's Open Boards
+            dashboard.OpenRequested -= OpenDashboardDestination;
+            dashboard.OpenRequested += OpenDashboardDestination;
+        });
+    }
+
+    /// <summary>
+    /// Opens a Dashboard worklist row's destination the way a search result is opened (<see cref="OpenSearchHit"/>): the page
+    /// commands check access, then the Equipment Manager reveals the unit on the tab the row names.
+    /// </summary>
+    internal void OpenDashboardDestination(DashboardDestination destination)
+    {
+        switch (destination.Page)
+        {
+            case ApplicationPageNames.EquipmentManager:
+                GoToEquipmentManager();
+                if (CurrentView is EquipmentManagerViewModel equipment)
+                    equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
+                break;
+            case ApplicationPageNames.TestEquipment:
+                GoToTestEquipmentCommand.Execute(null);
+                break;
+            case ApplicationPageNames.FollowUps:
+                GoToFollowUpsCommand.Execute(null);
+                break;
+        }
     }
 
     /// <summary>

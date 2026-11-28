@@ -500,9 +500,9 @@
                                 </StackPanel>
 
                                 <!-- Boards: show one board's tasks, the tasks with no date yet, and the way to the Boards page -->
-                                <Grid x:Name="ScheduleBoardsLine" Margin="{DynamicResource SectionPadding}" ColumnDefinitions="Auto,*,Auto"
+                                <Grid Margin="{DynamicResource SectionPadding}" ColumnDefinitions="Auto,*,Auto"
                                       ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <ComboBox x:Name="BoardFilterBox" Grid.Column="0" VerticalAlignment="Center"
+                                    <ComboBox Grid.Column="0" VerticalAlignment="Center"
                                               MinWidth="{DynamicResource FilterBoxMinWidth}" IsVisible="{Binding HasBoardFilters}"
                                               ItemsSource="{Binding BoardFilters}" SelectedItem="{Binding SelectedBoardFilter}"
                                               AutomationProperties.Name="Board" ToolTip.Tip="Show the tasks of one board" />
@@ -616,7 +616,7 @@
                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Text="{Binding UnitsAndSitesText}" ToolTip.Tip="{Binding UpToDateText}" />
                                 <!-- Every dashboard chart, one at a time: the chooser and the arrows, in a flyout -->
-                                <Button Grid.Column="2" x:Name="ChartsButton" Classes="Ghost" VerticalAlignment="Center"
+                                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center"
                                         ToolTip.Tip="Show every dashboard chart, one at a time" AutomationProperties.Name="Charts">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="ChartColumn" />

@@ -23,8 +23,9 @@ public partial class DocumentViewerView : UserControl
     private const double DialogChromeHeight = 280;
     private const double WindowSideMargins = 96;
     private const double SmallestDialogWidth = 720;
-    // A PDF page is 880 wide at 100 %; it opens at the largest of these that fits the document area.
-    private const double PdfPageWidth = 880;
+    // A PDF and a Word page are 880 wide at 100 % (the Width of their pages in DocumentViewerView.axaml: change both together); a PDF opens at the largest zoom that fits the document area.
+    internal const double PageWidth = 880;
+    internal const double WordPagePadding = 72;   // the Word page's side padding, Padding="72,64" in the XAML
     private const double PageSideMargins = 64;
     private const double LargestOpeningZoom = 150;
     // One flick of the wheel sends many events: without a pause it would run through several pages.
@@ -102,7 +103,7 @@ public partial class DocumentViewerView : UserControl
         if (_openingZoomSet || _viewModel is not { IsPdf: true, ShowContent: true } viewer || DocumentScroll.Bounds.Width <= 0) return;
         _openingZoomSet = true;
         if (viewer.Zoom != 100) return;   // already chosen, by the reader or by whoever opened the viewer
-        var fits = (DocumentScroll.Bounds.Width - PageSideMargins) / PdfPageWidth * 100;
+        var fits = (DocumentScroll.Bounds.Width - PageSideMargins) / PageWidth * 100;
         viewer.Zoom = Math.Clamp(Math.Floor(fits / 25) * 25, 100, LargestOpeningZoom);
     }
 
@@ -160,7 +161,7 @@ internal static class WordRenderer
     private static readonly IBrush Ink = new SolidColorBrush(Color.Parse("#1A1A1A"));
     private static readonly IBrush Rule = new SolidColorBrush(Color.Parse("#C8C8CC"));
     private const double BodySize = 14.5;     // 11 pt
-    private const double PageContentWidth = 880 - 2 * 72;
+    private const double PageContentWidth = DocumentViewerView.PageWidth - 2 * DocumentViewerView.WordPagePadding;
 
     public static Control Render(DocxDocument document)
     {

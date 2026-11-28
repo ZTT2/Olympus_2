@@ -338,16 +338,14 @@ The Dashboard page (x:DataType `DashboardViewModel`). Layout: a banner and four 
 
 ### DashboardView.axaml.cs
 
-`Views/DashboardView.axaml.cs` · 62 lines
+`Views/DashboardView.axaml.cs` · 25 lines
 
-Code-behind for DashboardView. Subscribes to `DashboardViewModel.OpenRequested` while the DataContext is a dashboard and forwards worklist destinations to the shell (`HomeViewModel`) found as the `HomeView` ancestor; also handles the "Go to chart" combo.
+Code-behind for DashboardView: handles the "Go to chart" combo. Worklist destinations are opened by the shell (`HomeViewModel.OpenDashboardDestination`), which subscribes to `DashboardViewModel.OpenRequested` when it opens the Dashboard; the view has no navigation code.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `DashboardView` (class) | - | - | UserControl partial class; field `_dashboard` holds the subscribed VM |
+| `DashboardView` (class) | - | - | UserControl partial class |
 | `DashboardView()` | - | - | Calls `InitializeComponent()` |
-| `OnDataContextChanged` | `e` (EventArgs) | void | Unsubscribes `OnOpenRequested` from the previous `_dashboard`, stores the new `DataContext as DashboardViewModel`, and subscribes to its `OpenRequested` event |
-| `OnOpenRequested` | `destination` (DashboardDestination) - target page, site, unit, unit tab | void | Finds the `HomeView` ancestor's `HomeViewModel` (returns if none). `EquipmentManager`: `home.GoToEquipmentManager()` then, if `CurrentView` is `EquipmentManagerViewModel`, `Reveal(SiteId, UnitId, UnitTab)`. `TestEquipment`: executes `GoToTestEquipmentCommand`. `FollowUps`: executes `GoToFollowUpsCommand`. Other pages ignored |
 | `OnGoToChartPicked` | `sender` (object) - the ComboBox; `e` (SelectionChangedEventArgs) | void | If the combo has `SelectedIndex >= 0` and the DataContext is a `DashboardViewModel`, runs `GoToChartCommand` with the index then posts a UI-thread action that resets `SelectedIndex` to -1 |
 
 ### DesignReturnToDraftView.axaml
@@ -888,7 +886,7 @@ Dialog (x:DataType `MeterImportPreviewViewModel`; Save key runs `ApplyCommand`, 
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
-| `MappingList` | `Mappings` (`MeterImportMappingRow`: `Header`, `Choices`, `Selected`) | Map each file column to a table column |
+| Mapping list | `Mappings` (`MeterImportMappingRow`: `Header`, `Choices`, `Selected`) | Map each file column to a table column |
 | Selection buttons | `SelectAllCommand`, `SelectNoneCommand`, `SortByColumnCommand` | Bulk tick and ordering of changes |
 | `ChangesList` | `Changes` (`MeterImportChangeRow`: `IsTicked`, `Cue`, `Row`, `Column`, `Old`, `New`), `HasChanges` | Choose which entered values to replace |
 | Notes | `DroppedNote`, `Warnings` | Rows dropped and warnings |
