@@ -78,15 +78,15 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-34d | "Add test" in one place | - | merged `e37c853` (batch 6) | - |
 | WP-35 | One photon-transport loop, same random-number stream (only if you choose it) | - | not built: Q15 default (a) | - |
 | WP-60 | Helpers with no possible behaviour change | - | merged `dbdd360` (batch 8) | - |
-| WP-61 | Test-only code moves out of the app | - | not started | - |
-| WP-62 | Finish the move to the `Db` helpers | - | not started | - |
+| WP-61 | Test-only code moves out of the app | - | merged (batch 9, `e583696`) | - |
+| WP-62 | Finish the move to the `Db` helpers | - | merged (batch 9, `e583696`) | - |
 | WP-63 | One set of small text helpers | - | not started | - |
-| WP-64 | Suite model and designer: shared pieces | - | not started | - |
+| WP-64 | Suite model and designer: shared pieces | - | merged (batch 9, `e583696`) | - |
 | WP-65 | View-model bases and shared view pieces | - | not started | - |
 | WP-40 | Shared test support | yes | merged `e2ebe52` | - |
 | WP-41 | Tests free of clock, platform and machine state | - | merged `739c0d2` (batch 8) | - |
 | WP-42 | Tests that cannot fail or assert the wrong thing | - | merged `9036a36` | - |
-| WP-50 | P3 sweep, by review slice, from the WP-00t triage table | - | not started | - |
+| WP-50 | P3 sweep, by review slice, from the WP-00t triage table | - | in progress: A10, A11, A12, A13, A16 merged (batch 9) | - |
 
 ## P1 and P2 findings
 
@@ -271,6 +271,7 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- Batch 9 (WP-61, WP-62, WP-64, WP-50 slices A10 A11 A12 A13 A16) merged 27 November 2026 at `e583696`, version 2.12.47. Full check: 0 warnings, 8,777 passed, 0 failed, 15 skipped. WP-62: every raw command and all 39 last_insert_rowid sites use Db.Insert / Scalar / QueryFirst; stored bytes pinned per manager (typeof and quote of every column, audit rows included); independent Opus regulated review: approve. WP-64: all 14 seeded suite hashes and stored override JSON unchanged; complexity of the touched files 1078 -> 999. Sweeps: A10 5 fixed 11 closed; A11 7 fixed 6 closed; A13 8 fixed 7 closed; A16 11 fixed 6 closed (summaries in Claude outputs/sweep). Release notes: A11-09 the parametric cylinder hole limit is now 16 mm (was 20; keeps PMMA round the peripheral holes), so a saved phantom with an 18 or 20 mm hole is refused on its next edit; A11-12 OS-SART reconstruct and calibration cache entries recompute once.
 - Batch 8 (WP-41, WP-60) merged 27 November 2026, version 2.12.39. Full check: 0 warnings, 8,709 passed, 0 failed. WP-41 found and fixed an app bug: UserNotices.Raised showed its toast on the raising thread, so a GPU lost during a simulation job could throw "the calling thread cannot access this object". WP-60: Db.EnsureColumns and five more helpers, 14 members with no caller deleted; complexity of the changed files 2842 -> 2730.
 - Batch 7 (WP-32, WP-33c, WP-34c) merged 27 November 2026 at `a9048ab`, version 2.12.37. Full check: 0 warnings, 8,680 passed, 1 failed (SiemensStyleIrJobTests cancel timing under load, passes alone; WP-41 raised its wait). WP-32 and WP-33c render pixel-identical (48 and 40 pairs); WP-33c unified the drifted simulation hint wording (unit dialog, one ribbon tooltip). WP-34c: a failed design save restores the floorplan files it overwrote.
 - Batch 6 (WP-33b, WP-34d, WP-22c, WP-31) merged 27 November 2026 at `560579a`, version 2.12.34. Full check: 0 warnings, 8,653 passed, 0 failed. WP-31: 20 before/after renders identical. WP-22c: one edit reloads the properties pane once (was about 6).
@@ -323,6 +324,8 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - WP-34a: architecture.md section 12 duplication row still lists the per-PropertyKind rules (the reader copy stays on purpose: reword); ReportDesignerTests:623 and TemplateDraftTests:411 pass the old placement text as strings.
 - WP-33b: the two near-identical tunnel key handlers of Test Suites and Report Templates remain.
 - WP-41: MainViewModel never unsubscribes its static events (Raised, InfoRaised, CurrentUserUpdated, DatabaseRestored); harmless in the app (one window), accumulates across tests; an IDisposable plus 9 test construction sites.
+- WP-62: Db.Command binds NULL where raw AddWithValue(name, null) threw (every caller guarded); no test for EquipmentManager's "already exists" 0 path or for an approved design being refused; the 42 Db.Query(...).FirstOrDefault() sites could move to QueryFirst.
+- WP-50 A10: rows for GeometryGuardTests, StageResultFormatBoundsTests and GpuPipelineCacheTests not added to docs/architecture/11-tests-simulation.md. A11-16: Resolution's reference index unchanged. A16-11: WritePreviews keeps its narrow catch (not reproduced).
 - WP-60: A12-16 (KernelScatter.Estimate's unconfigured Parallel.For) not done: adding a thread cap changes behaviour; Philox4x32.ToUnitFloat is used only by tests.
 - WP-33c: the NoSetupText blocks stay per host (one constant, visibility differs).
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
