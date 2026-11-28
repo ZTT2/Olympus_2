@@ -293,7 +293,7 @@ public partial class DashboardViewModel : PageViewModel
     private void ScheduleDueTest(DueItem? item)
     {
         if (item is null) return;
-        if (TestSchedule.HasOpenTask(item.TaskName))
+        if (TestSchedule.HasOpenTask(item))
         {
             NotifyUser("Calendar", "This test is already on the schedule", false);
             return;

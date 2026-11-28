@@ -37,6 +37,9 @@ public static class PasswordHasher
     public static string Hash(string password, int iterations)
     {
         ArgumentNullException.ThrowIfNull(password);
+        // A count that Verify would reject as corrupt would make every hash made with it unverifiable.
+        ArgumentOutOfRangeException.ThrowIfLessThan(iterations, MinIterations);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(iterations, MaxIterations);
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var hash = Derive(password, salt, iterations, HashSize);
         return string.Concat(Prefix, iterations.ToString(CultureInfo.InvariantCulture), "$",

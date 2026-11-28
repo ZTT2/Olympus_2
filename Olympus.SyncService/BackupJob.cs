@@ -43,7 +43,7 @@ public sealed class BackupJob : BackgroundService
         try
         {
             _store.BackupTo(temp);
-            File.Move(temp, file);
+            File.Move(temp, file, overwrite: true);   // two runs in the same millisecond share a name; the newer copy replaces the older
         }
         catch
         {

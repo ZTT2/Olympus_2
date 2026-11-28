@@ -2555,7 +2555,7 @@ Static SQLite storage for test sessions and results. Owns tables `TestSessions` 
 | `TestManager.GetPreviousCompleted` | `unitId`, `excludeSessionId` (int?), `onOrBefore` (DateTime) | TestSession? | Newest Complete session of the unit, other than the excluded one, with TestDate up to the end of the given day; loads results. |
 | `TestManager.GetSession(int)` | `sessionId` | TestSession? | Opens a connection and loads one session. |
 | `TestManager.GetSession(connection, int)` | `connection`, `sessionId` | TestSession? | Loads the session row, its results (SortOrder, ID) and its instruments via `InstrumentManager.GetSessionInstruments`; null if the row is missing. |
-| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult`, stamps Created/Modified (UTC). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits; then opens issues for failures when complete. |
+| `TestManager.SaveSession` | `session` (TestSession) | void; sets `session.Id` for a new one | Requires edit rights. A Complete session whose instruments have a calibration problem throws InvalidOperationException. Recomputes `OverallResult`, stamps Created/Modified (UTC). A session with an id that no longer has a row throws InvalidOperationException ("That test no longer exists."). If the stored row is signed, requires AmendmentReason and bumps Version while keeping the signature; otherwise clears signature fields. Builds INSERT or UPDATE with whichever stamp/attribute/template columns exist (TemplateVersionID is kept from the stored row), deletes and re-inserts results with sequential SortOrder, saves instruments, updates unit status, writes audit, commits; then opens issues for failures when complete. |
 | `TestManager.WriteAudit` | `transaction`, `session`, `before` (TestSession?), `at` | void | New session: one `Created` entry with unit label, type, date. Existing: field diffs (TestDate, TestType, Physicist, ProtocolName/Version, Status, OverallResult, Notes, Instruments), result diffs, and for a locked session `Amended` entries for Version and Reason. |
 | `TestManager.InstrumentNames` | `session` | string | Sorted, comma-joined instrument names with serial numbers, used for the audit diff. |
 | `TestManager.RecordResultChanges` | `transaction`, `sessionId`, `before`, `after`, `at` | void | Per TestId (case-insensitive): `Created` for new, field diffs (ResultValue "R" format, Status, limits, Notes, Inputs JSON) for kept, `Deleted` for removed results. Local `Text` formats doubles invariantly. |
@@ -2581,7 +2581,6 @@ The JSON-backed legacy protocol model and helpers shared by the editor, charts a
 | `TestMethods` (static class) | - | - | Method names `value`, `percentError`, `deviation`, `cov`, `linearity`, `checklist` and `All`. |
 | `TestMethods.Is` | `method` (string?), `name` | bool | Case-insensitive equality. |
 | `TestMethods.NeedsTarget` | `method` | bool | True for percentError, deviation, linearity. |
-| `TestMethods.IsNumeric` | `method` | bool | True unless the method is checklist. |
 | `TestDefinition` (class) | - | - | State: Id, Name, Section, Reference, Method, ResultUnit, Decimals, Inputs, Limits, Criteria, Sample, Walkthrough, `FormulaUsesTargets`; derived `IsChecklist`, `HasTargets`, `LimitText`. |
 | `TestDefinition.FormatResult` | `value` (double?) | string | `TestFormat.Number` with the test's decimals. |
 | `TestInput` / `TestLimits` / `TestSample` / `TestWalkthrough` / `ManufacturerNote` data | - | - | Plain data: input id/label/nominal/unit; limit Min/Max; demo-data Spread/Bias/Absolute/Scale; walkthrough Purpose/Equipment/Steps/Notes/ManufacturerNotes; note Make/Model/Note. |
@@ -2638,7 +2637,6 @@ Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` a
 | `TestSchedule.IntervalText` | `months` (int?) | string | "Not scheduled", "Every month", "Every 12 months", "Every N months". |
 | `TestSchedule.ModalityChoices` | `current` (int) | List<IntervalChoice> | Standard choices plus a stored custom one, ordered with 0 last, then "Custom...". |
 | `TestSchedule.UnitChoices` | `standardMonths`, `current` (int?) | List<IntervalChoice> | "Standard for the modality (...)" first, then the unit overrides (custom value included), then "Custom...". |
-| `TestSchedule.StandardFor` | `modality` | int | One modality's standard interval (queries the table each call). |
 | `TestSchedule.GetIntervals` | - | Dictionary<string,int> | Every modality at 12 months overlaid with stored rows (negative values clamped to 0). |
 | `TestSchedule.SetInterval` | `modality`, `months` (int) | void | Edit rights required; negative throws; in one transaction upserts with a deterministic Uid and audits a change (entity `TestInterval` = `AuditEntity`, ID the modality, field `TestIntervalMonths`; the old value is the stored one or the default). |
 | `TestSchedule.IntervalFor` | `unit`, `intervals` | (int? Months, bool IsOverride) | The unit's own interval (0 means not scheduled) or the modality's standard. |
@@ -2646,6 +2644,7 @@ Test intervals and due dates. Declares `DueState`, `DueItem`, `IntervalChoice` a
 | `TestSchedule.StateOf` | `lastTested`, `months`, `today` | DueState | NotScheduled / NeverTested / Overdue (due before today) / DueSoon (within 30 days) / UpToDate. |
 | `TestSchedule.Evaluate` | `unit`, `intervals`, `today`, `siteName` | DueItem | Combines the helpers above for one unit. |
 | `TestSchedule.GetSchedule` | `units`, `sites`, `today` | List<DueItem> | Evaluates every unit; sorted never tested, overdue, due soon, up to date, then not scheduled, by due date then label. |
+| `TestSchedule.HasOpenTask` (item) | `item` (DueItem) | bool | True when an open task is linked to the unit (`CalendarTaskRepository.OpenTaskUnitIds`) or has the unit's task name; the Dashboard and Boards Schedule commands use it, with the same rule as the work state's Scheduled. |
 | `TestSchedule.HasOpenTask` | `taskName` | bool | True when `CalendarTasks` has an uncompleted task with that name; SqliteException gives false. |
 
 ### TestSession.cs

@@ -23,7 +23,7 @@ namespace Olympus.Tools.IrStrengthCal
                 else StrengthTableGenerator.RunRefit(refit, options.OutputPath, output);
                 return 0;
             }
-            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException or KeyNotFoundException)
+            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException or KeyNotFoundException or InvalidOperationException or OverflowException)
             {
                 error.WriteLine("IrStrengthCal: " + ex.Message);
                 error.WriteLine(Usage);

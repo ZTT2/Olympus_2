@@ -207,6 +207,8 @@ public static class TestManager
 
         using var connection = Db.Open();
         var stored = session.Id is { } existingId ? GetSession(connection, existingId) : null;
+        // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
+        if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");
         if (stored is not null && stored.IsLocked)
         {
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))

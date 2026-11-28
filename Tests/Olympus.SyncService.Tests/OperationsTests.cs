@@ -120,6 +120,17 @@ public sealed class OperationsTests : IDisposable
         Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
     }
 
+    [Fact]
+    public void Backup_TwoRunsInTheSameMillisecond_KeepTheNewerCopyAndDoNotThrow()
+    {
+        var job = JobWith(_s.Get<IRowStore>());
+        var first = job.RunOnce();
+        var second = job.RunOnce(); // the fake clock has not moved, so the name is the same
+        Assert.Equal(first, second);
+        Assert.True(File.Exists(second));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(second)!, "*.tmp"));
+    }
+
     private sealed class FailingStore : IRowStore
     {
         public long AllocateSeq() => 0;

@@ -48,7 +48,6 @@ public class TestScheduleTests
         TestSchedule.SetInterval(Modalities.XRayRoom, 6);
         TestSchedule.SetInterval(Modalities.XRayRoom, 24);             // replaces, doesn't add
         Assert.Equal(24, TestSchedule.GetIntervals()[Modalities.XRayRoom]);
-        Assert.Equal(24, TestSchedule.StandardFor(Modalities.XRayRoom));
 
         var intervals = TestSchedule.GetIntervals();
         Assert.Equal((24, false), TestSchedule.IntervalFor(unit, intervals));
@@ -166,7 +165,6 @@ public class TestScheduleTests
     {
         using var db = TestDatabase.Create();
         TestSchedule.SetInterval(Modalities.MammoRoom, 14);
-        Assert.Equal(14, TestSchedule.StandardFor(Modalities.MammoRoom));
         Assert.Equal(new DateTime(2026, 3, 10), TestSchedule.NextDue(Tested, 14));
         Assert.Equal(DueState.UpToDate, TestSchedule.StateOf(Tested, 14, new DateTime(2026, 1, 11)));   // overdue at 12 months
         Assert.Equal(DueState.Overdue, TestSchedule.StateOf(Tested, 14, new DateTime(2026, 3, 11)));

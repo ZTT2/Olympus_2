@@ -18,7 +18,7 @@ namespace Olympus.Tools.XsecGen
                 TableGenerator.Run(ParseArgs(args), output);
                 return 0;
             }
-            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException)
+            catch (Exception ex) when (ex is ArgumentException or IOException or InvalidDataException or FormatException or KeyNotFoundException or InvalidOperationException or OverflowException)
             {
                 error.WriteLine("XsecGen: " + ex.Message);
                 error.WriteLine("Usage: XsecGen --xcom <dir> --date yyyy-MM-dd --out <file> [--muen <dir>] [--z 1-100 | --z 1,8,82]");
