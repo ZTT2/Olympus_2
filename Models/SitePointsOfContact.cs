@@ -121,11 +121,10 @@ public static class SiteContacts
         string entityId;
         if (contact.Id is null)
         {
-            Db.Execute(transaction, """
+            contact.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO SiteContacts (SiteID, Name, Role, Phone, Email, Notes, IsPrimary)
                                     VALUES ($site, $name, $role, $phone, $email, $notes, $primary)
                                     """, values);
-            contact.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             entityId = contact.Id.Value.ToString(CultureInfo.InvariantCulture);
             AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Created, "Name", null, contact.Name.Trim(), now);
         }

@@ -203,10 +203,9 @@ public static class TaskBoardManager
         if (board.Id == 0)
         {
             var order = Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM TaskBoards");
-            Db.Execute(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt) VALUES ($n, $o, $d, 0, 0, $by, $at)",
+            board.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt) VALUES ($n, $o, $d, 0, 0, $by, $at)",
                 ("$n", name), ("$o", order), ("$d", board.ArchiveAfterDays), ("$by", actor.UserId),
                 ("$at", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture)));
-            board.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Created, null, null, name);
         }
         else
@@ -253,9 +252,8 @@ public static class TaskBoardManager
             column.SortOrder = i;
             if (column.Id == 0)
             {
-                Db.Execute(transaction, "INSERT INTO TaskBoardColumns (BoardID, Name, ColumnType, SortOrder, TaskLimit) VALUES ($b, $n, $t, $o, $l)",
+                column.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoardColumns (BoardID, Name, ColumnType, SortOrder, TaskLimit) VALUES ($b, $n, $t, $o, $l)",
                     ("$b", board.Id), ("$n", columnName), ("$t", BoardRules.TypeKey(column.Type)), ("$o", i), ("$l", column.TaskLimit));
-                column.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
                 AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Changed, "Column added", null, columnName);
                 continue;
             }

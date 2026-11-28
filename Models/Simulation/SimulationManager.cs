@@ -99,13 +99,12 @@ public static partial class SimulationManager
         {
             ("$uid", uid), ("$name", name), ("$state", nameof(SimulatedStudyState.Draft)), ("$demo", study.IsDemo), ("$by", by), ("$now", now)
         };
-        var id = (int)Db.ScalarLong(tx, """
+        var id = (int)Db.Insert(tx, """
                                         INSERT INTO SimulatedStudies (Uid, Name, PhantomID, BuiltInPhantomKey, PhantomSnapshotJson, SimulatedUnitID,
                                             BuiltInUnitKey, UnitSnapshotJson, PlacementJson, ParametersJson, PhysicsJson, Quality, Seed, GroupUid,
                                             GroupKind, GroupRole, Notes, State, RawBytes, IsDemo, CreatedBy, CreatedAt)
                                         VALUES ($uid, $name, $phantom, $phantomKey, $phantomSnap, $unit, $unitKey, $unitSnap, $placement, $params,
-                                            $physics, $quality, $seed, $group, $groupKind, $groupRole, $notes, $state, 0, $demo, $by, $now);
-                                        SELECT last_insert_rowid();
+                                            $physics, $quality, $seed, $group, $groupKind, $groupRole, $notes, $state, 0, $demo, $by, $now)
                                         """, parameters.ToArray());
         var key = Key(id);
         AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "Name", null, name, now);

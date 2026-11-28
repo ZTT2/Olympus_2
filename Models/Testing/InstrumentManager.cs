@@ -123,14 +123,13 @@ public static class InstrumentManager
         using var transaction = connection.BeginTransaction();
         if (instrument.Id is null)
         {
-            Db.Execute(transaction, """
+            instrument.Id = (int)Db.Insert(transaction, """
                                    INSERT INTO TestInstruments (Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue,
                                        CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate,
                                        Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime)
                                    VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
                                        $nuclide, $activity, $aunit, $aref, $max, $runit, $atime)
                                    """, p);
-            instrument.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
                 $"{instrument.Name.Trim()}{(string.IsNullOrWhiteSpace(instrument.SerialNumber) ? "" : ", S/N " + instrument.SerialNumber.Trim())}, {instrument.Category}");
         }

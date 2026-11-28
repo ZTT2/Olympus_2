@@ -67,10 +67,9 @@ public static partial class SimulationManager
         var isDefault = reconstruction.IsDefault
                         || Db.ScalarLong(tx, "SELECT COUNT(*) FROM SimulationReconstructions WHERE StudyID = $s", ("$s", reconstruction.StudyId)) == 0;
         if (isDefault) ClearDefault(tx, reconstruction.StudyId);
-        var id = (int)Db.ScalarLong(tx, """
+        var id = (int)Db.Insert(tx, """
                                         INSERT INTO SimulationReconstructions (Uid, StudyID, Name, ParametersJson, Path, IsDefault, SizeBytes, FileCount, CreatedAt)
-                                        VALUES ($uid, $s, $name, $params, $path, $default, $size, $files, $now);
-                                        SELECT last_insert_rowid();
+                                        VALUES ($uid, $s, $name, $params, $path, $default, $size, $files, $now)
                                         """,
             ("$uid", uid), ("$s", reconstruction.StudyId), ("$name", name), ("$params", Json(reconstruction.ParametersJson)), ("$path", path),
             ("$default", isDefault), ("$size", reconstruction.SizeBytes), ("$files", reconstruction.FileCount), ("$now", now));

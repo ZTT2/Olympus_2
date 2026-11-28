@@ -275,14 +275,13 @@ public static class TestManager
         using var transaction = connection.BeginTransaction();
         if (session.Id is null)
         {
-            Db.Execute(transaction,
+            session.Id = (int)Db.Insert(transaction,
                 "INSERT INTO TestSessions (UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, " +
                 "Status, OverallResult, Notes, CreatedDate, ModifiedDate, Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID" +
                 stampColumns + ") " +
                 "VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified, " +
                 "$version, $sby, $scred, $sdate, $retest" + stampParameters + ")",
                 parameters);
-            session.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         }
         else
         {

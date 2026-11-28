@@ -104,12 +104,11 @@ public static partial class DoseReports
         using var transaction = connection.BeginTransaction();
         if (report.Id is null)
         {
-            Db.Execute(transaction, """
+            report.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO DoseReports (SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson,
                                                              ResultsJson, Method, Notes, CreatedDate, ModifiedDate)
                                     VALUES ($site, $mrn, $name, $dob, $type, $date, $phys, $inputs, $results, $method, $notes, $now, $now)
                                     """, Values(report, inputsJson, resultsJson));
-            report.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "ExamType", null, report.ExamType, now);
         }

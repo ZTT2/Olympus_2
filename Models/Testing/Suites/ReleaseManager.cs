@@ -588,7 +588,7 @@ public static class ReleaseManager
 
     internal static int InsertRelease(SqliteTransaction transaction, Release release, string? uid = null)
     {
-        Db.Execute(transaction, """
+        return (int)Db.Insert(transaction, """
                                 INSERT INTO Releases (Name, State, Notes, ReportTemplate, CreatedDate, CreatedBy, PublishedDate, PublishedBy,
                                     RetiredDate, RetiredBy, Uid)
                                 VALUES ($n, $st, $no, $rt, $cd, $cb, $pd, $pb, $rd, $rb, $uid)
@@ -596,7 +596,6 @@ public static class ReleaseManager
             ("$n", release.Name), ("$st", release.State), ("$no", release.Notes), ("$rt", release.ReportTemplate),
             ("$cd", release.CreatedDate), ("$cb", release.CreatedBy), ("$pd", release.PublishedDate), ("$pb", release.PublishedBy),
             ("$rd", release.RetiredDate), ("$rb", release.RetiredBy), ("$uid", uid));
-        return (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
     }
 
     internal static void InsertItem(SqliteTransaction transaction, ReleaseItem item) =>

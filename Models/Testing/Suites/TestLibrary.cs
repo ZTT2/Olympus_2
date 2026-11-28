@@ -101,10 +101,9 @@ public static class TestLibrary
         var clean = CleanName(name);
         ArgumentNullException.ThrowIfNull(test);
         using var connection = Db.Open();
-        Db.Execute(connection,
+        return (int)Db.Insert(connection,
             "INSERT INTO TestLibrary (Name, Modality, Definition, ModifiedDate, ModifiedBy) VALUES ($n, $m, $d, $when, $by)",
             ("$n", clean), ("$m", CleanModality(modality)), ("$d", ToJson(test, pages)), ("$when", DateTime.UtcNow), ("$by", AuditTrail.CurrentUserName));
-        return (int)Db.ScalarLong(connection, "SELECT last_insert_rowid()");
     }
 
     /// <summary>Replaces the name, modality and test of an entry. Administrators only.</summary>

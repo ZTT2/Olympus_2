@@ -212,13 +212,12 @@ public static class QualityControl
         if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(check));
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, """
+        check.Id = (int)Db.Insert(transaction, """
                                 INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
                                 VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
                                 """,
             ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
             ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
-        check.Id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         AuditTrail.Record(transaction, "QcCheck", check.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Name", null, check.Name.Trim());
         transaction.Commit();
@@ -308,13 +307,12 @@ public static class QualityControl
         var status = Evaluate(check, value);
         var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, """
+        var id = (int)Db.Insert(transaction, """
                                 INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes)
                                 VALUES ($c, $u, $d, $by, $v, $s, $n)
                                 """,
             ("$c", checkId), ("$u", check.UnitId), ("$d", performed.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("$by", by), ("$v", value), ("$s", status), ("$n", string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()));
-        var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Value", null, value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)");
         transaction.Commit();

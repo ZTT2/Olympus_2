@@ -197,18 +197,17 @@ public static class ReportTemplateManager
 
     private static int InsertTemplate(SqliteTransaction t, ReportTemplate template, string? uid = null)
     {
-        Db.Execute(t, """
+        return (int)Db.Insert(t, """
                       INSERT INTO ReportTemplates (Name, Scope, Description, CreatedDate, CreatedBy, Uid)
                       VALUES ($n, $s, $d, $cd, $cb, $uid)
                       """,
             ("$n", template.Name), ("$s", template.Scope), ("$d", template.Description), ("$cd", template.CreatedDate),
             ("$cb", template.CreatedBy), ("$uid", uid));
-        return (int)Db.ScalarLong(t, "SELECT last_insert_rowid()");
     }
 
     private static int InsertVersion(SqliteTransaction t, ReportTemplateVersion v, string? uid = null)
     {
-        Db.Execute(t, """
+        return (int)Db.Insert(t, """
                       INSERT INTO ReportTemplateVersions (TemplateID, VersionNumber, State, SchemaVersion, Layout, ContentHash,
                           BasedOnVersionID, ChangeNote, Source, CreatedDate, CreatedBy, ModifiedDate, PublishedDate, PublishedBy,
                           RetiredDate, RetiredBy, Uid)
@@ -218,7 +217,6 @@ public static class ReportTemplateManager
             ("$h", v.ContentHash), ("$b", v.BasedOnVersionId), ("$cn", v.ChangeNote), ("$src", v.Source),
             ("$cd", v.CreatedDate), ("$cb", v.CreatedBy), ("$md", v.ModifiedDate), ("$pd", v.PublishedDate),
             ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy), ("$uid", uid));
-        return (int)Db.ScalarLong(t, "SELECT last_insert_rowid()");
     }
 
     private static readonly VersionedStore Store = new("ReportTemplateVersions", "TemplateID");

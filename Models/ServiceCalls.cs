@@ -74,11 +74,10 @@ public static class ServiceCalls
         var (who, what) = Check(opened, closed, vendor, description);
         using var connection = Db.Open();
         using var transaction = connection.BeginTransaction();
-        Db.Execute(transaction, """
+        var id = (int)Db.Insert(transaction, """
                                 INSERT INTO ServiceCalls (UnitID, OpenedDate, ClosedDate, Vendor, Description, CreatedDate)
                                 VALUES ($u, $o, $c, $v, $d, $now)
                                 """, ("$u", unitId), ("$o", opened.Date), ("$c", closed?.Date), ("$v", who), ("$d", what), ("$now", DateTime.UtcNow));
-        var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             null, null, $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {who}, opened {Day(opened)}");
         transaction.Commit();
