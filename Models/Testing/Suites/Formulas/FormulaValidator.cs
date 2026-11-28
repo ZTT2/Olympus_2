@@ -332,7 +332,7 @@ public static partial class FormulaValidator
                 return Kind.Text;
             case SymbolExpr sym:
             {
-                var known = sym.Name is "pi" or "e" || s.Context.ConstantIds.Contains(sym.Name, StringComparer.Ordinal);
+                var known = sym.Name is "pi" || s.Context.ConstantIds.Contains(sym.Name, StringComparer.Ordinal);
                 errors.Add(known
                     ? new FormulaError("F103", $"\"{sym.Name}\" has no value here — use {{const.{sym.Name}}}", sym.Start, sym.Length, $"{{const.{sym.Name}}}")
                     : new FormulaError("F103", $"\"{sym.Name}\" has no value here — it is only a symbol for typesetting", sym.Start, sym.Length));

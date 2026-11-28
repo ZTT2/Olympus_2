@@ -136,7 +136,7 @@ public static partial class SuiteJson
         }
 
         missingImages = missing;
-        return ExportEnvelope.Write(json, found, suite.Name, out isZip);
+        return ExportEnvelope.Write(json, found, out isZip);
     }
 
     /// <summary>
