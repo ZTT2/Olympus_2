@@ -62,6 +62,30 @@ public static class FloorplanRenderer
 
         if (model is null) return;
 
+        DrawZones(ctx, model, view, pal, selected);
+        DrawDistanceLines(ctx, model, view, pal, selected, showDistances);
+        DrawBarriers(ctx, model, view, pal, selected, readOnly);
+        DrawBarrierLabels(ctx, model, view, pal, selected, readOnly);
+        // Symbols, text and images sit on top of walls (a door is drawn over its wall).
+        foreach (var item in model.Items)
+            FloorplanItemRenderer.Draw(ctx, item, view, pal);
+        if (selected is FloorplanItem si && model.Items.Contains(si))
+            FloorplanItemRenderer.DrawSelection(ctx, si, view, pal, readOnly);
+
+        // Selected zone handles
+        if (selected is FloorplanZone sz && !readOnly)
+        {
+            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y)));
+            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y)));
+            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y + sz.Height)));
+            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y + sz.Height)));
+        }
+        DrawSources(ctx, model, view, pal, selected);
+    }
+
+    /// <summary>Zone rectangles with their name, occupancy and description.</summary>
+    private static void DrawZones(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected)
+    {
         // Zones
         var zonePen = new Pen(pal.ZoneBorder, 1, new DashStyle(new double[] { 4, 3 }, 0));
         foreach (var z in model.Zones)
@@ -84,7 +108,11 @@ public static class FloorplanRenderer
             }.Where(l => l.Length > 0).ToArray();
             DrawLabelBlock(ctx, pal, r.Center, lines, r.Width - 8, bold: true);
         }
+    }
 
+    /// <summary>Distance lines from the selected source to every wall it is included in, else from the nearest source of each wall.</summary>
+    private static void DrawDistanceLines(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected, bool showDistances)
+    {
         // Distance lines: from the selected source to every wall it is included in; otherwise from the
         // nearest included source of each wall (one line per wall keeps the plan readable).
         if (showDistances && model.Sources.Count > 0)
@@ -108,7 +136,11 @@ public static class FloorplanRenderer
                 DrawTag(ctx, pal, mid, string.Format(CultureInfo.CurrentCulture, "d = {0:0.00} m", d));
             }
         }
+    }
 
+    /// <summary>Barrier outlines (walls first, doors and windows over them) with the selection halo and handles.</summary>
+    private static void DrawBarriers(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected, bool readOnly)
+    {
         // Walls first, then doors and windows over them. Each barrier is drawn as an outline whose ends
         // are mitred where it meets another barrier, so corners join cleanly instead of overlapping.
         var outlines = model.Walls.ToDictionary(w => w, w => WallOutline(w, model.Walls, view));
@@ -157,7 +189,11 @@ public static class FloorplanRenderer
                 DrawHandle(ctx, pal, b);
             }
         }
+    }
 
+    /// <summary>Barrier labels, after all walls so a label moved over another wall stays readable.</summary>
+    private static void DrawBarrierLabels(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected, bool readOnly)
+    {
         // Barrier labels after all walls, so a label moved over another wall stays readable.
         foreach (var w in model.Walls)
         {
@@ -186,22 +222,11 @@ public static class FloorplanRenderer
                 ctx.DrawEllipse(pal.Background, new Pen(pal.Accent, 1.5), h, 4.5, 4.5);
             }
         }
+    }
 
-        // Symbols, text and images sit on top of walls (a door is drawn over its wall).
-        foreach (var item in model.Items)
-            FloorplanItemRenderer.Draw(ctx, item, view, pal);
-        if (selected is FloorplanItem si && model.Items.Contains(si))
-            FloorplanItemRenderer.DrawSelection(ctx, si, view, pal, readOnly);
-
-        // Selected zone handles
-        if (selected is FloorplanZone sz && !readOnly)
-        {
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y + sz.Height)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y + sz.Height)));
-        }
-
+    /// <summary>Sources with their tags.</summary>
+    private static void DrawSources(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected)
+    {
         // Sources
         foreach (var s in model.Sources)
         {

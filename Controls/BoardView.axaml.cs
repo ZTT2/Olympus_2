@@ -58,10 +58,29 @@ public partial class BoardView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_watched is not null) _watched.Columns.CollectionChanged -= OnColumnsChanged;
-        _watched = Board;
-        if (_watched is not null) _watched.Columns.CollectionChanged += OnColumnsChanged;
+        Watch(this.IsAttachedToVisualTree() ? Board : null);
         UpdateColumnWidth();
+    }
+
+    // The view follows its board only while it is on screen: a page keeps its board when the view is gone.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Watch(Board);
+        UpdateColumnWidth();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Watch(null);
+    }
+
+    private void Watch(BoardViewModel? board)
+    {
+        if (_watched is not null) _watched.Columns.CollectionChanged -= OnColumnsChanged;
+        _watched = board;
+        if (_watched is not null) _watched.Columns.CollectionChanged += OnColumnsChanged;
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

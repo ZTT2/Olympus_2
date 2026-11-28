@@ -21,34 +21,34 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [BoardCardDrag.cs](#boardcarddragcs) | 25 |
 | [BoardDragGhost.cs](#boarddragghostcs) | 113 |
 | [BoardView.axaml](#boardviewaxaml) | 105 |
-| [BoardView.axaml.cs](#boardviewaxamlcs) | 213 |
-| [ColorPickerButton.cs](#colorpickerbuttoncs) | 258 |
+| [BoardView.axaml.cs](#boardviewaxamlcs) | 228 |
+| [ColorPickerButton.cs](#colorpickerbuttoncs) | 270 |
 | [ColourBar.cs](#colourbarcs) | 96 |
 | [DateField.cs](#datefieldcs) | 225 |
 | [DeferredContentControl.cs](#deferredcontentcontrolcs) | 49 |
 | [DialogFooter.cs](#dialogfootercs) | 107 |
 | [DialogHeader.cs](#dialogheadercs) | 104 |
 | [DialogKeys.cs](#dialogkeyscs) | 191 |
-| [DicomImageCanvas.cs](#dicomimagecanvascs) | 527 |
+| [DicomImageCanvas.cs](#dicomimagecanvascs) | 553 |
 | [DicomImageCanvas.Menu.cs](#dicomimagecanvasmenucs) | 72 |
 | [DicomImageCanvas.Tools.cs](#dicomimagecanvastoolscs) | 163 |
 | [DispatcherDraftTimer.cs](#dispatcherdrafttimercs) | 31 |
 | [DragStart.cs](#dragstartcs) | 31 |
 | [DragThreshold.cs](#dragthresholdcs) | 21 |
 | [FloorplanCanvas.cs](#floorplancanvascs) | 568 |
-| [FloorplanCanvas.Input.cs](#floorplancanvasinputcs) | 599 |
-| [FloorplanItemRenderer.cs](#floorplanitemrenderercs) | 459 |
+| [FloorplanCanvas.Input.cs](#floorplancanvasinputcs) | 609 |
+| [FloorplanItemRenderer.cs](#floorplanitemrenderercs) | 460 |
 | [FloorplanMarkers.cs](#floorplanmarkerscs) | 132 |
 | [FloorplanPalette.cs](#floorplanpalettecs) | 127 |
-| [FloorplanRenderer.cs](#floorplanrenderercs) | 641 |
+| [FloorplanRenderer.cs](#floorplanrenderercs) | 666 |
 | [FormulaEditor.axaml](#formulaeditoraxaml) | 148 |
 | [FormulaEditor.cs](#formulaeditorcs) | 620 |
-| [GantrySchematic.cs](#gantryschematiccs) | 278 |
+| [GantrySchematic.cs](#gantryschematiccs) | 287 |
 | [GroupHeaderCell.cs](#groupheadercellcs) | 49 |
 | [ListShortcuts.cs](#listshortcutscs) | 175 |
 | [LoadErrorBanner.axaml](#loaderrorbanneraxaml) | 26 |
 | [LoadErrorBanner.axaml.cs](#loaderrorbanneraxamlcs) | 12 |
-| [MathBlock.cs](#mathblockcs) | 152 |
+| [MathBlock.cs](#mathblockcs) | 168 |
 | [MathRenderer.cs](#mathrenderercs) | 661 |
 | [MiddleDragPan.cs](#middledragpancs) | 70 |
 | [NodeSlider.cs](#nodeslidercs) | 59 |
@@ -226,7 +226,9 @@ Code-behind of `BoardView`: pointer and keyboard work only. Starts a card drag p
 | `BoardView()` ctor | - | - | Initialises the view and registers tunnel handlers for press/move/release, direct capture-lost, tapped, key down and drag over/leave/drop. |
 | `ColumnWidthProperty` / `ColumnWidth` | double (default 420), private setter | double | Shared width of every column. |
 | `BoardView.Board` | - | `BoardViewModel?` | DataContext as board. |
-| `BoardView.OnDataContextChanged` | `e` | void | Moves the `Columns.CollectionChanged` subscription to the new board and recomputes the width. |
+| `BoardView.OnDataContextChanged` | `e` | void | Moves the `Columns.CollectionChanged` subscription to the new board (only while the view is on screen) and recomputes the width. |
+| `BoardView.OnAttachedToVisualTree` / `OnDetachedFromVisualTree` | `e` | void | Subscribe to the board's columns when the view is shown (and recompute the width); unsubscribe when it is removed, so a board that outlives its view does not keep it alive. |
+| `BoardView.Watch` | `board` (BoardViewModel?) | void | Replaces the watched board's `Columns.CollectionChanged` subscription. |
 | `BoardView.OnSizeChanged` | `e` | void | Recomputes the column width. |
 | `BoardView.OnColumnsChanged` | `sender`, `e` | void | Recomputes the column width. |
 | `BoardView.Token` | `key` (string) - resource key; `fallback` (double) | double | Numeric theme resource for the current theme variant or the fallback. |
@@ -384,7 +386,9 @@ Static attached-property helper (`DialogKeys : AvaloniaObject`, private ctor) gi
 | `DicomImageCanvas.WheelStepsSlicesAt` | `control` | bool | False when the control or any ancestor sets WheelStepsSlices false. |
 | Static ctor | - | - | Redraws when `IsDropTarget` or `ShowImageText` changes. |
 | `DicomImageCanvas()` ctor | - | - | Focusable, clips to bounds, enables drop and registers series drag enter/over/leave/drop handlers. |
-| `DicomImageCanvas.OnPropertyChanged` | `change` | void | Pane change: moves the PropertyChanged subscription, rewatches annotations, marks the bitmap stale and redraws. |
+| `DicomImageCanvas.OnPropertyChanged` | `change` | void | Pane change: moves the PropertyChanged subscription (only while attached), rewatches annotations, marks the bitmap stale and redraws. |
+| `DicomImageCanvas.OnAttachedToVisualTree` / `OnDetachedFromVisualTree` | `e` | void | Listen to the pane (PropertyChanged, AnnotationsChanged) only while on screen; on detach also drop the cached bitmap. |
+| `DicomImageCanvas.Watch` | `pane`, `listen` | void | Adds or removes the pane subscriptions. |
 | `DicomImageCanvas.OnPanePropertyChanged` | `sender`, `e` | void | Frame/Window/Invert/Lut: stale bitmap and redraw; EmptyText, Zoom, Pan, FrameError, SliceText, IsActive, Annotations, IsFrameCurrent, ImageText, BlackoutPreview, BlackoutFill: redraw. |
 | `Scale` | - | double | Screen pixels per image pixel: fit-to-bounds times pane zoom; 1 with no frame or empty bounds. |
 | `Origin` | - | Point | Screen position of the image's top-left (centred plus pan). |
@@ -399,7 +403,7 @@ Static attached-property helper (`DialogKeys : AvaloniaObject`, private ctor) gi
 | `DicomImageCanvas.DrawBlock` | `context`; `block` (TextBlockPlan?) | void | Draws the label box (radius 3 for accented, 4 otherwise), the 2-px accent edge and each text run via `FormattedText`. |
 | `DicomImageCanvas.DrawCenteredMessage` | `context`; `text`; `brush` | void | Wrapped, centred 13-px message on a label box. |
 | `DrawAnnotationsCore` / `DrawAnnotations` | `context`; `pane` | void | Partial hook implemented in the Tools file; wrapper. |
-| `DicomImageCanvas.OnPointerWheelChanged` | `e` | void | No series: nothing. In a scrolling host: only Ctrl+wheel steps slices. Otherwise Ctrl+wheel zooms 1.15x about the cursor (keeping the image point under it) and plain wheel steps a slice. |
+| `DicomImageCanvas.OnPointerWheelChanged` | `e` | void | No series: nothing. In a scrolling host: only Ctrl+wheel steps slices. Otherwise Ctrl+wheel zooms 1.15x about the cursor (a purely sideways wheel does nothing) (keeping the image point under it) and plain wheel steps a slice. |
 | `Viewer` | - | `DicomViewerViewModel?` | DataContext of the nearest UserControl ancestor. |
 | `DicomImageCanvas.OnSeriesDragEnter` / `OnSeriesDragOver` / `OnSeriesDragLeave` | `sender`, `e` | void | Show/clear the drop highlight; offer Copy for a series drag and claim the event. |
 | `DicomImageCanvas.OnSeriesDrop` | `sender`, `e` | void | Clears the highlight; calls `Viewer.DropSeries(item, pane)` and focuses the canvas. |
@@ -510,13 +514,13 @@ The core of `FloorplanCanvas : Control` (partial): declares `FloorplanTool` (enu
 
 ### FloorplanCanvas.Input.cs
 
-`Controls/FloorplanCanvas.Input.cs` · 599 lines
+`Controls/FloorplanCanvas.Input.cs` · 609 lines
 
 Partial class `FloorplanCanvas`: all pointer and keyboard handling of the 2D CAD surface for shielding floorplans. Left button acts by `Tool` (draw wall/door/window, zone, source, set-scale, insert symbol, select/move/resize/rotate); middle/right button and the Pan tool pan; a read-only canvas picks markers/walls instead of editing. It edits the `FloorplanModel` directly (adds/removes walls, zones, sources, items) and tracks the active drag in `_drag` plus the original coordinates `_o1.._o4`. Pointer capture is taken for every drag via `BeginDrag`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `FloorplanCanvas.OnPointerPressed` | `e` (PointerPressedEventArgs) | void | Reads position before focusing; remembers drag start (screen and world). Middle/right/Pan tool: pan drag. Left without a model: nothing. Read-only: hit-tests markers (sets `SelectedMarkerTag`), else runs `PickCommand` with a `FloorplanPick(world, wall under pointer)`, selects the hit item and pans. Editable: Wall/Door/Window adds a zero-length wall (snapped, default name) and starts a NewWall drag; Zone adds a zone ("Area n") and starts NewZone; Source picks up an existing source or adds one of `NewSourceKind`; SetScale records the first/second point and computes `MeasuredLength` (cleared when under 1e-6); Insert calls `PlaceItem`; otherwise `BeginSelectDrag`. |
+| `FloorplanCanvas.OnPointerPressed` | `e` (PointerPressedEventArgs) | void | Reads position before focusing; remembers drag start (screen and world). Middle/right/Pan tool: pan drag. Left without a model: nothing. Read-only: hit-tests markers (sets `SelectedMarkerTag`), else runs `PickCommand` with a `FloorplanPick(world, wall under pointer)`, selects the hit item and pans. Editable: Wall/Door/Window adds a zero-length wall (snapped, default name) and starts a NewWall drag; Zone adds a zone ("Area n", the first free n from the count up) and starts NewZone; Source picks up an existing source or adds one of `NewSourceKind`; SetScale records the first/second point and computes `MeasuredLength` (cleared when under 1e-6); Insert calls `PlaceItem`; otherwise `BeginSelectDrag`. |
 | `FloorplanCanvas.PlaceItem` | `world` (Point); `e` | void | Creates an item of `InsertKind` at the grid-snapped point with the symbol's default size; images need `InsertImagePath` and take their aspect ratio from the loaded image; fits text, adds it, selects it, starts a MoveItem drag; text and image tools revert to Select after one placement. |
 | `FloorplanCanvas.BeginSelectDrag` | `screen` (Point); `e` | void | In priority: rotate/resize handles of the selected item; the selected wall's label-rotate handle, wall end handles; the selected zone's corners; dragging any wall's label (topmost first); else hit-tests (source, item, wall, zone) and starts the matching move; empty space pans. |
 | `FloorplanCanvas.BeginDrag` | `mode` (DragMode); `e` | void | Sets the mode, remembers the pan offset, captures the pointer and marks the event handled. |
@@ -528,7 +532,7 @@ Partial class `FloorplanCanvas`: all pointer and keyboard handling of the 2D CAD
 | `FloorplanCanvas.OnPointerExited` | `e` | void | Clears the hover crosshair. |
 | `_lastWheel` | - | PointerWheelEventArgs? | Dedupes tunnel/bubble delivery of one wheel event. |
 | `FloorplanCanvas.OnWheel` | `sender`, `e` | void | Zooms by 1.15^delta around the cursor (ignores zero delta and repeats), marks handled; registered tunnel+bubble with handled-events-too. |
-| `FloorplanCanvas.OnKeyDown` | `e` | void | Esc: Select tool. Delete/Backspace (editable): `DeleteSelected`. +/-: zoom in/out. Ctrl/Cmd+0: zoom to fit. R / Shift+R: rotate the selected item by 90 degrees. Ctrl/Cmd+D: duplicate the selected item and select the copy. |
+| `FloorplanCanvas.OnKeyDown` | `e` | void | Esc: Select tool, and only when the tool is not already Select or a drag is running (otherwise Esc goes on to the dialog's Cancel). Delete/Backspace (editable): `DeleteSelected`. +/-: zoom in/out. Ctrl/Cmd+0: zoom to fit. R / Shift+R: rotate the selected item by 90 degrees. Ctrl/Cmd+D: duplicate the selected item and select the copy. |
 | `FloorplanCanvas.RotateBy` | `item` (FloorplanItem); `degrees` (double) | void | Adds degrees to the rotation normalised to [0, 360). |
 | `FloorplanCanvas.Duplicate` | `item` | `FloorplanItem?` | Clone offset by 0.5 m added to the model; null without a model. |
 | `FloorplanCanvas.DeleteSelected` | - | void | Removes the selected wall, zone (and clears `AdjacentZoneId` on walls referencing it), source (`Model.RemoveSource`) or item, then clears the selection and redraws. No-op when read-only. |
@@ -544,7 +548,7 @@ Static class drawing floorplan items (symbols, text boxes, images) in plan view.
 | `FloorplanItemRenderer` (class) | - | - | Static item renderer. |
 | `RotateHandleOffset` | - | const 24 | Screen distance of the rotate handle above the item. |
 | `ImageCache` | - | `Dictionary<string, Bitmap?>` | Path to loaded bitmap (or null for a failed load). |
-| `FloorplanItemRenderer.LoadImage` | `path` (string?) - stored asset path | `Bitmap?` | Blank path: null. Otherwise cached; first load via `ImageService.TryLoad`, result (including null) stored. |
+| `FloorplanItemRenderer.LoadImage` | `path` (string?) - stored asset path | `Bitmap?` | Blank path: null. Otherwise cached; first load via `ImageService.TryLoad`; only a bitmap is stored, so an image missing once shows when the file appears. |
 | `FloorplanItemRenderer.ResizeHandle` | `item`; `view` (FloorplanView) | Point | Screen position of the item's local bottom-right corner. |
 | `FloorplanItemRenderer.RotateHandle` | `item`; `view` | Point | Point 24 px above the item's local top-edge centre, along the rotated "up" direction. |
 | `FloorplanItemRenderer.Draw` | `ctx`; `item`; `view`; `pal` | void | Skips items under 0.5 px. Builds pens (custom colour from `item.Color` via `ColorParser`, else palette stroke/fill; width clamped 1-2.5), then draws a text box, an image (opacity clamped 0.05-1, or a dashed "Image not found" box) or a symbol (mirrored and rotated), then unmirrored captions ("TABLE", "BUCKY") when large enough and the label tag under the item. |
@@ -600,7 +604,7 @@ Static class that draws a whole floorplan, shared by the on-screen `FloorplanCan
 |---|---|---|---|
 | `FloorplanRenderer.ContentBounds` | `model`; `underlay` | `Rect?` | Union of all barrier, zone, item and source bounds and the underlay rectangle; null for no model or no content. |
 | `FloorplanRenderer.UnderlayRect` | `model`; `underlay` | `Rect?` | World rectangle of the underlay (model's UnderlayWidth, height by the image aspect); null when width/size invalid. |
-| `FloorplanRenderer.Render` | `ctx`; `model`; `view`; `pal`; `underlay`; `selected`; `showDistances`; `readOnly`; `drawGrid` | void | Draws all layers described above. Zones use their own colour tint or controlled/uncontrolled fill and a 3-line label (name, "T = occupancy . Controlled/Uncontrolled", description). Distance lines: from the selected source to each wall that includes it, otherwise from the nearest included source of each wall, labelled "d = x.xx m". Selected items get halos/handles unless read-only. |
+| `FloorplanRenderer.Render` | `ctx`; `model`; `view`; `pal`; `underlay`; `selected`; `showDistances`; `readOnly`; `drawGrid` | void | Draws all layers described above: background, underlay and grid, then `DrawZones`, `DrawDistanceLines`, `DrawBarriers`, `DrawBarrierLabels`, the items, the selected zone's handles and `DrawSources` (private static, each taking `ctx, model, view, pal, selected`). Zones use their own colour tint or controlled/uncontrolled fill and a 3-line label (name, "T = occupancy . Controlled/Uncontrolled", description). Distance lines: from the selected source to each wall that includes it, otherwise from the nearest included source of each wall, labelled "d = x.xx m". Selected items get halos/handles unless read-only. |
 | `FloorplanRenderer.DrawGrid` | `ctx`; `view`; `pal`; `grid`; `drawLines`; `opacity` | void | Optional grid lines at the given opacity, always the scale bar. |
 | `FloorplanRenderer.MajorSpacing` | `scale` (px per metre) | double | Major grid step: 1, 5, 25 ... m at least 40 px apart; 0.5/0.1/0.05/0.01 m when zoomed in. |
 | `FloorplanRenderer.DrawGridLines` | `ctx`; `view`; `pal`; `grid` | void | Minor lines at the snap size (doubled while closer than 8 px) skipping major positions, then major lines; indexed loops avoid accumulated rounding. |
@@ -652,7 +656,7 @@ Resource dictionary with the control themes for `FormulaEditor`. `FormulaEditorI
 | `FormulaChanged` | event | - | Raised on Ctrl+Enter. |
 | `FormulaEditor()` ctor | - | - | Registers tunnelling key-down and text-input handlers, a handled-too pointer-move handler, pointer-exit tip close, and a theme-variant rebuild. |
 | `FormulaEditor.OnApplyTemplate` | `e` | void | Unhooks old parts, finds the new ones, syncs the input text, hooks input property changes, completion tap and error-tip pointer events, sets popup placement targets and rebuilds the highlight. |
-| `FormulaEditor.OnAttachedToVisualTree` | `e` | void | Validates immediately when text exists (a pending validation lost to detach). |
+| `FormulaEditor.OnAttachedToVisualTree` | `e` | void | Validates immediately when text exists (a pending validation lost to detach); rebuilds the highlight on `ThemeService.Changed` while attached. |
 | `FormulaEditor.OnDetachedFromVisualTree` | `e` | void | Stops both timers, closes completions and the tip. |
 | `FormulaEditor.OnPropertyChanged` | `change` | void | Text: `OnTextChanged`; Context: schedule validation. |
 | `FormulaEditor.OnInputPropertyChanged` | `sender`, `e` | void | A typed text change (not caused by `SyncInputText`) is written to `Text`; a caret change rebuilds the highlight (bracket pair under caret). |
@@ -673,7 +677,7 @@ Resource dictionary with the control themes for `FormulaEditor`. `FormulaEditorI
 | `FormulaEditor.OpenCompletions` | - | void | Asks `FormulaEditorModel.Completions(text, caret, Context)`; closes when empty, else shows them with the first selected. |
 | `FormulaEditor.CloseCompletions` | - | void | Closes the popup. |
 | `FormulaEditor.ScrollSelectionIntoView` | - | void | Scrolls the list to the selected item. |
-| `FormulaEditor.OnCompletionTapped` | `sender`, `e` | void | Accepts the selected completion and refocuses the input. |
+| `FormulaEditor.OnCompletionTapped` | `sender`, `e` | void | Accepts the selected completion and refocuses the input, only when the tap landed on an entry (not the scroll bar or the empty padding). |
 | `FormulaEditor.AcceptCompletion` | - | bool | Replaces the typed prefix (`PrefixStart`) with the selected item's `Insert`, moves the caret after it, and reopens completions after a trailing `.`; false (list closed) when nothing is selected. |
 | `FormulaEditor.OnPreviewPointerMoved` | `sender`, `e` | void | Finds the error run under the pointer (via `CharacterIndexAt`) and shows its tip, otherwise schedules the tip to close. |
 | `FormulaEditor.CharacterIndexAt` | `point` | `int?` | Character index under a point of the highlight text layout (padding removed); null outside the text or on failure. |
@@ -686,7 +690,7 @@ Resource dictionary with the control themes for `FormulaEditor`. `FormulaEditorI
 
 ### GantrySchematic.cs
 
-`Controls/GantrySchematic.cs` · 278 lines
+`Controls/GantrySchematic.cs` · 287 lines
 
 `GantrySchematic : Control` (sealed): the Instrument console's static 2D gantry drawing. Left half, front view: gantry ring (outer ring and bore), tube at the top, detector arc and dashed fan at the bottom, and around it a ring stepper with one arc per job stage (track in the line colour, filled part in accent/done/failed brush) and the state word in the bore. Right half, side view: gantry slab, table line, z ruler (ticks every 20 mm, long every 100 mm) sliding so the fixed scan plane sits at `ScanPlaneZ`, the slice thickness shaded around it, and a "z N mm" label. Height is half the width. It redraws only when a property changes. Also declares `GantrySchematicAutomationPeer` (internal) naming the control for screen readers.
 
@@ -699,6 +703,7 @@ Resource dictionary with the control themes for `FormulaEditor`. `FormulaEditorI
 | `ScanPlaneText` | - | string | "Scan plane at z N mm" (current culture, 0.#) or "Scan plane not set". |
 | `Description` | - | string | "Gantry: scan plane ...; state" for screen readers. |
 | `GantrySchematic.FillOf` | `step` (StageStep) | double | Share of a stage's arc filled: Done and Failed 1, Running its percent clamped to 0-1, else 0. |
+| `GantrySchematic.TickPositions` | `z` (double) | IEnumerable<double> | The scanner z of each ruler tick in the window around `z`, one every 20 mm, counted by index so a huge z ends. |
 | `GantrySchematic.OnPropertyChanged` | `change` | void | Re-sets the automation name when `ScanPlaneZ` or `StateText` change. |
 | `GantrySchematic.OnCreateAutomationPeer` | - | AutomationPeer | Creates the image-type peer. |
 | `GantrySchematic.MeasureOverride` | `availableSize` | Size | Width = available width (or 20 text heights when unbounded), height = width x 0.5. |
@@ -778,6 +783,7 @@ Code-behind of `LoadErrorBanner`: only the constructor.
 | `MathBlock()` ctor / static ctor | - | - | Redraw on theme-variant change; formula/symbols/substitute/font size affect measure and render. |
 | `MathBlock.RenderedNode` | - | `MathNode` | Cached typeset tree (built lazily). |
 | `MathBlock.OnPropertyChanged` | `change` | void | Clears the cached tree when Formula, Symbols or SubstituteValues change. |
+| `MathBlock.OnAttachedToVisualTree` / `OnDetachedFromVisualTree` | `e` | void | Redraw on `ThemeService.Changed` while attached (a theme that keeps the variant). |
 | `MathBlock.MeasureOverride` | `availableSize` | Size | `MathRenderer.Measure(tree, FontSize)`; zero size on any exception. |
 | `MathBlock.Render` | `context` | void | Draws the tree at the origin; on exception draws the raw text. |
 | `MathBlock.DrawRaw` | `context`; `palette` | void | Raw formula in the error colour (invariant culture), swallowing all exceptions. |

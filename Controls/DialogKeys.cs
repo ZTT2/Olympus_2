@@ -85,8 +85,8 @@ public sealed class DialogKeys : AvaloniaObject
     ///     and not with <c>IsDefault</c>: when one dialog opens over another (the black-out editor over Save Series),
     ///     both would have a default button in the same window and the outer one would win. Here the innermost dialog
     ///     sees the key first and marks it handled. A control that uses Enter itself (a multi-line text box, a focused
-    ///     button, an open drop-down) has already marked it handled by then. A footer without a Primary command (a
-    ///     viewer, Sign Test) leaves Enter alone.
+    ///     button, an open drop-down) has already marked it handled by then. Enter is handled either way: a footer
+    ///     without a Primary command (a viewer, Sign Test) does nothing with it, but an outer dialog never sees it.
     /// </summary>
     private static void OnKeyDown(object? sender, KeyEventArgs e)
     {

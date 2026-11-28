@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Olympus_2.Models;
@@ -35,4 +36,17 @@ internal static class TextTools
     /// <summary>Whether <paramref name="value"/> holds <paramref name="text"/>; false for null. The comparison stays the caller's choice (most filters are ordinal, a few follow the culture).</summary>
     public static bool ContainsText(this string? value, string text, StringComparison comparison = StringComparison.OrdinalIgnoreCase) =>
         value?.Contains(text, comparison) == true;
+
+    /// <summary>
+    /// "<paramref name="prefix"/> n" for the first n from <paramref name="start"/> up that no name in <paramref name="existing"/> already has
+    /// (names compare ignoring case). With nothing taken it is "<paramref name="prefix"/> <paramref name="start"/>", so a numbering by count
+    /// stays as it was until a deletion would have made two items share a name.
+    /// </summary>
+    public static string NextNumbered(string prefix, System.Collections.Generic.IEnumerable<string?> existing, int start)
+    {
+        var taken = new System.Collections.Generic.HashSet<string>(existing.Where(n => n is not null).Select(n => n!.Trim()), StringComparer.OrdinalIgnoreCase);
+        var n = Math.Max(1, start);
+        while (taken.Contains(prefix + " " + n.ToString(System.Globalization.CultureInfo.InvariantCulture))) n++;
+        return prefix + " " + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 }

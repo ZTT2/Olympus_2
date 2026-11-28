@@ -111,12 +111,37 @@ public partial class DicomImageCanvas : Control
         base.OnPropertyChanged(change);
         if (change.Property == PaneProperty)
         {
-            if (change.OldValue is ViewerPaneViewModel old) old.PropertyChanged -= OnPanePropertyChanged;
-            if (change.NewValue is ViewerPaneViewModel pane) pane.PropertyChanged += OnPanePropertyChanged;
-            WatchAnnotations(change.NewValue as ViewerPaneViewModel);
+            Watch(change.OldValue as ViewerPaneViewModel, listen: false);
+            Watch(change.NewValue as ViewerPaneViewModel, listen: this.IsAttachedToVisualTree());
             _bitmapStale = true;
             InvalidateVisual();
         }
+    }
+
+    // The canvas listens to its pane only while it is on screen: a pane outlives the window or tab that showed it.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Watch(Pane, listen: true);
+        _bitmapStale = true;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Watch(Pane, listen: false);
+        _bitmap?.Dispose();
+        _bitmap = null;
+        _bitmapFrame = null;
+        _bitmapStale = true;
+    }
+
+    private void Watch(ViewerPaneViewModel? pane, bool listen)
+    {
+        if (pane is null) return;
+        pane.PropertyChanged -= OnPanePropertyChanged;
+        if (listen) pane.PropertyChanged += OnPanePropertyChanged;
+        WatchAnnotations(listen ? pane : null);
     }
 
     private void OnPanePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -415,6 +440,7 @@ public partial class DicomImageCanvas : Control
         {
             var at = e.GetPosition(this);
             var before = ScreenToImage(at);
+            if (e.Delta.Y == 0) return;   // a sideways wheel is not a zoom (and the event stays unhandled)
             pane.SetZoom(pane.Zoom * (e.Delta.Y > 0 ? 1.15 : 1 / 1.15), notify: true);
             var after = ImageToScreen(before);
             pane.Pan(at.X - after.X, at.Y - after.Y, notify: true);

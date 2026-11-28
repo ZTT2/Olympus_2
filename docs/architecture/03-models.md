@@ -58,7 +58,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
 | [Sites.cs](#sitescs) | 41 |
 | [SiteVisit.cs](#sitevisitcs) | 56 |
-| [TextTools.cs](#texttoolscs) | 38 |
+| [TextTools.cs](#texttoolscs) | 52 |
 | [Units.cs](#unitscs) | 66 |
 | [User.cs](#usercs) | 109 |
 | [UserAuthentication.cs](#userauthenticationcs) | 114 |
@@ -357,7 +357,7 @@ The 2D floorplan model for a shielding design, stored as JSON in `ShieldingDesig
 | `FloorplanChangeTracker.OnItemChanged`, `OnModelPropertyChanged` | sender, e | void | Raise `Changed`. |
 | `WallKinds` | - | - | Constants Wall, Door, Window and `All`. |
 | `WallKinds.Normalize` | `kind` (string?) | string | Case-insensitive match to a known kind, else "Wall". |
-| `WallKinds.DefaultName` | `kind`, `existing` (walls) | string | "Barrier n" (for walls) or "<Kind> n", numbered after existing barriers of that kind. |
+| `WallKinds.DefaultName` | `kind`, `existing` (walls) | string | "Barrier n" (for walls) or "<Kind> n", numbered after existing barriers of that kind; n moves up past a name an existing barrier already has (`TextTools.NextNumbered`). |
 | `FloorplanWall` state | - | - | `[ObservableProperty]`: Id (GUID), X1/Y1/X2/Y2, Name, Kind, BarrierType ("Secondary"), Material ("Lead"), Thickness, UseFactor 1, Preshielding "None", PreshieldingCustom, SecondaryKerma, AdjacentZoneId, SourceIds, Notes, Color, LabelOffsetX/Y, LabelRotation. |
 | `FloorplanWall.OnKindChanged` | `value` | void | Re-assigns `Kind` when the value is not a normalized kind. |
 | `FloorplanWall` computed | - | - | `IsOpening`, `HasCustomLabelPosition`, `Midpoint`, `AlongWallAngle` (readable text angle, -90 < a <= 90), `Start`, `End`, `Length` (all JsonIgnore). |
@@ -848,7 +848,7 @@ Plans and reports for one visit to a site. `SiteVisit.Plan` queues the site's un
 
 ### TextTools.cs
 
-`Models/TextTools.cs` · 38 lines
+`Models/TextTools.cs` · 52 lines
 
 The small text helpers that managers and view models used to copy privately (WP-63). `internal static`, extension methods, each doing exactly what the copies did. A copy that did not trim, and the five `string.IsNullOrEmpty(x) ? null : x` sites (`DicomFileReader`, `MeterImport`, `SuiteListViewModel`, `TestEditorViewModel.ForEach`, `PropertyFieldViewModel`) are not these helpers: they keep whitespace-only text, so they stay.
 
@@ -859,6 +859,7 @@ The small text helpers that managers and view models used to copy privately (WP-
 | `TextTools.Plural` | `count` (int or long), `one`, `many` (optional) | string | "1 unit", "4 units"; `many` when the plural is not the word plus "s" ("study", "studies"). The number is formatted in the current culture, as the inline ternaries did. |
 | `TextTools.PluralWord` | `count`, `one`, `many` | string | The bare word for a count ("unit" or "units"). |
 | `TextTools.Norm` | `text` (string?) | string | Trimmed, each run of white space one space, lower case (invariant); null is "". The shared "same text" key (`SuiteResolver`, `SuiteValidator`, `SuiteDiff`, `PageClipboard.Normalize`, `PageColumnEditorViewModel`). |
+| `TextTools.NextNumbered` | `prefix`, `existing` (names), `start` | string | "prefix n" for the first n from `start` up that no existing name has (ignoring case). With nothing taken it is "prefix start", so numbering by count stays as it was until a deletion would have made two names equal (new barriers, zones and sources on the floor plan). |
 | `TextTools.ContainsText` | `value` (string?), `text`, `comparison` (default `OrdinalIgnoreCase`) | bool | False for null; the comparison stays the caller's choice (most filters are ordinal, a few follow the culture). |
 
 ### Units.cs

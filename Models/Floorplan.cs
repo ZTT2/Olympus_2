@@ -387,7 +387,8 @@ public static class WallKinds
     public static string DefaultName(string kind, System.Collections.Generic.IEnumerable<FloorplanWall> existing)
     {
         var label = kind == Wall ? "Barrier" : kind;
-        return $"{label} {existing.Count(w => Normalize(w.Kind) == kind) + 1}";
+        var walls = existing.ToList();
+        return TextTools.NextNumbered(label, walls.Select(w => w.Name), walls.Count(w => Normalize(w.Kind) == kind) + 1);
     }
 }
 

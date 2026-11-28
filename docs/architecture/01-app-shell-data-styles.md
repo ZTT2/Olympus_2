@@ -19,7 +19,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [App.axaml](#appaxaml) | 34 |
 | [App.axaml.cs](#appaxamlcs) | 206 |
-| [AppFonts.cs](#appfontscs) | 33 |
+| [AppFonts.cs](#appfontscs) | 36 |
 | [Program.cs](#programcs) | 39 |
 | [ViewLocator.cs](#viewlocatorcs) | 37 |
 
@@ -52,13 +52,14 @@ Code-behind of the application: `Initialize` loads the XAML, `OnFrameworkInitial
 
 ### AppFonts.cs
 
-`AppFonts.cs` · 33 lines
+`AppFonts.cs` · 36 lines
 
 Internal static class that registers the bundled IBM Plex Sans (embedded collection `fonts:IBMPlexSans` from `avares://Olympus_2/Assets/Fonts`) and Inter, sets IBM Plex Sans as the default family and Inter as fallback so metrics are identical on every OS. Used by `Program.BuildAvaloniaApp` and the headless test app.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `AppFonts` (static class) | - | - | Font setup |
+| `AppFonts.MonoFamilyNames` | - | `const string` | The monospace stack `Cascadia Mono, Consolas, Menlo, monospace` (the colour picker's readouts; the formula editor and code chips repeat it in XAML) |
 | `AppFonts.DefaultFamilyName` / `FallbackFamilyName` | - | `const string` | `fonts:IBMPlexSans#IBM Plex Sans` and `fonts:Inter#Inter` |
 | `AppFonts.WithOlympusFonts` | `builder` (`AppBuilder`) - extension target | `AppBuilder` - same builder | Calls `WithInterFont`, adds the Plex `EmbeddedFontCollection`, sets `FontManagerOptions` default family and Inter fallback |
 
