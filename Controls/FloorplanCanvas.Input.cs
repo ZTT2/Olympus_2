@@ -81,7 +81,7 @@ public partial class FloorplanCanvas
             case FloorplanTool.Zone:
             {
                 var p = Snap(world, null);
-                var zone = new FloorplanZone { X = p.X, Y = p.Y, Name = $"Area {Model.Zones.Count + 1}" };
+                var zone = new FloorplanZone { X = p.X, Y = p.Y, Name = TextTools.NextNumbered("Area", Model.Zones.Select(z => z.Name), Model.Zones.Count + 1) };
                 Model.Zones.Add(zone);
                 _dragZone = zone;
                 _o1 = p.X;
@@ -107,7 +107,7 @@ public partial class FloorplanCanvas
                 var source = new FloorplanSource
                 {
                     X = p.X, Y = p.Y, Kind = NewSourceKind,
-                    Label = FloorplanSourceKinds.DisplayName(NewSourceKind) + (Model.Sources.Count > 0 ? $" {Model.Sources.Count + 1}" : "")
+                    Label = NewSourceLabel(Model)
                 };
                 Model.Sources.Add(source);
                 _dragSource = source;
@@ -202,13 +202,16 @@ public partial class FloorplanCanvas
         }
 
         var labelView = new FloorplanView(_scale, _offset, Bounds.Size);
-        if (SelectedItem is FloorplanWall lw &&
-            Geometry2D.Distance(screen, FloorplanRenderer.LabelRotateHandle(FloorplanRenderer.WallLabel(lw, labelView))) <= HandleRadius + 3)
+        if (SelectedItem is FloorplanWall lw)
         {
-            _dragWall = lw;
-            _labelCenter = labelView.ToWorld(FloorplanRenderer.WallLabel(lw, labelView).Center);
-            BeginDrag(DragMode.RotateLabel, e);
-            return;
+            var selectedLabel = FloorplanRenderer.WallLabel(lw, labelView);
+            if (Geometry2D.Distance(screen, FloorplanRenderer.LabelRotateHandle(selectedLabel)) <= HandleRadius + 3)
+            {
+                _dragWall = lw;
+                _labelCenter = labelView.ToWorld(selectedLabel.Center);
+                BeginDrag(DragMode.RotateLabel, e);
+                return;
+            }
         }
 
         if (SelectedItem is FloorplanWall sw)
@@ -246,11 +249,12 @@ public partial class FloorplanCanvas
         // Barrier labels can be dragged anywhere; grabbing one selects its wall.
         foreach (var w in model.Walls.Reverse())
         {
-            if (!FloorplanRenderer.LabelContains(FloorplanRenderer.WallLabel(w, labelView), screen)) continue;
+            var label = FloorplanRenderer.WallLabel(w, labelView);
+            if (!FloorplanRenderer.LabelContains(label, screen)) continue;
             SelectedItem = w;
             _dragWall = w;
             // Start from where the label is drawn; it only becomes a fixed offset once it is moved.
-            var c = labelView.ToWorld(FloorplanRenderer.WallLabel(w, labelView).Center);
+            var c = labelView.ToWorld(label.Center);
             _labelStartOffset = new Vector(c.X - w.Midpoint.X, c.Y - w.Midpoint.Y);
             BeginDrag(DragMode.MoveLabel, e);
             return;
@@ -286,8 +290,13 @@ public partial class FloorplanCanvas
                 BeginDrag(DragMode.Pan, e);
                 break;
         }
+    }
 
-        _ = model;
+    /// <summary>The label of a new source: the kind's name, numbered from the second source on (the first free number).</summary>
+    private string NewSourceLabel(FloorplanModel model)
+    {
+        var name = FloorplanSourceKinds.DisplayName(NewSourceKind);
+        return model.Sources.Count > 0 ? TextTools.NextNumbered(name, model.Sources.Select(s => s.Label), model.Sources.Count + 1) : name;
     }
 
     private void BeginDrag(DragMode mode, PointerEventArgs e)
@@ -519,8 +528,9 @@ public partial class FloorplanCanvas
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && (Tool != FloorplanTool.Select || _drag != DragMode.None))
         {
+            // Only a canvas that has something to cancel takes Escape; on the Select tool it goes on to the dialog's Cancel.
             Tool = FloorplanTool.Select;
             e.Handled = true;
         }

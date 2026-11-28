@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -77,6 +78,7 @@ public class ColorPickerButton : UserControl
             var b = new Border
             {
                 Width = 26, Height = 26, Margin = new Thickness(3),
+                Focusable = true, IsTabStop = true,
                 CornerRadius = new CornerRadius(5),
                 Background = new SolidColorBrush(Avalonia.Media.Color.Parse(hex)),
                 BorderThickness = new Thickness(2),
@@ -84,8 +86,17 @@ public class ColorPickerButton : UserControl
                 Cursor = new Cursor(StandardCursorType.Hand)
             };
             ToolTip.SetTip(b, $"{name}  {hex}");
+            AutomationProperties.SetName(b, $"{name} {hex}");
             b.PointerEntered += (_, _) => b.BorderBrush = hover;
-            b.PointerExited += (_, _) => b.BorderBrush = idle;
+            b.PointerExited += (_, _) => b.BorderBrush = b.IsFocused ? hover : idle;
+            b.GotFocus += (_, _) => b.BorderBrush = hover;       // the focus ring is the hover edge
+            b.LostFocus += (_, _) => b.BorderBrush = idle;
+            b.KeyDown += (_, e) =>
+            {
+                if (e.Key is not (Key.Enter or Key.Space)) return;
+                Choose(hex);
+                e.Handled = true;
+            };
             b.PointerReleased += (_, e) =>
             {
                 if (e.InitialPressMouseButton == MouseButton.Left)
@@ -133,6 +144,7 @@ public class ColorPickerButton : UserControl
         entryRow.Children.Add(apply);
 
         _error = new TextBlock { FontSize = 11, Foreground = Brushes.IndianRed, IsVisible = false, TextWrapping = TextWrapping.Wrap };
+        _error.Bind(TextBlock.ForegroundProperty, _error.GetResourceObservable("ErrorForegroundColor"));   // follows the theme; IndianRed until it resolves
         _hex = Readout();
         _rgb = Readout();
         _hsl = Readout();
@@ -183,7 +195,7 @@ public class ColorPickerButton : UserControl
             UpdateSwatch();
     }
 
-    private static TextBlock Readout() => new() { FontSize = 11, Opacity = 0.75, FontFamily = new FontFamily("Consolas, Menlo, DejaVu Sans Mono, monospace") };
+    private static TextBlock Readout() => new() { FontSize = 11, Opacity = 0.75, FontFamily = new FontFamily(AppFonts.MonoFamilyNames) };
 
     private void Choose(string hex)
     {

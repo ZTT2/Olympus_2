@@ -26,7 +26,8 @@ public static class FloorplanItemRenderer
         if (string.IsNullOrWhiteSpace(path)) return null;
         if (ImageCache.TryGetValue(path, out var bmp)) return bmp;
         bmp = ImageService.TryLoad(path);
-        ImageCache[path] = bmp;
+        // A failed load is not kept: the file may appear later (an asset folder still syncing).
+        if (bmp is not null) ImageCache[path] = bmp;
         return bmp;
     }
 

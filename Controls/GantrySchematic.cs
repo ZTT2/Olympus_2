@@ -248,8 +248,7 @@ public sealed class GantrySchematic : Control
                 context.DrawRectangle(RangeBrush, null, new Rect(planeX - halfRange, tableY - area.Height * BandHeight, halfRange * 2, area.Height * BandHeight));
             }
             // ticks: scanner z under the plane is ScanPlaneZ, so a tick at z sits (z − ScanPlaneZ) mm from it
-            var first = Math.Ceiling((z - HalfWindowMm) / TickMm) * TickMm;
-            for (var t = first; t <= z + HalfWindowMm; t += TickMm)
+            foreach (var t in TickPositions(z))
             {
                 var x = planeX + (t - z) * mmToPx;
                 var major = Math.Abs(t % (TickMm * MajorTickEvery)) < TickTolerance;
@@ -259,6 +258,16 @@ public sealed class GantrySchematic : Control
         context.DrawLine(new Pen(AccentBrush, PlaneWidth), new Point(planeX, area.Y), new Point(planeX, tableY));
         var label = double.IsFinite(z) ? string.Create(CultureInfo.CurrentCulture, $"z {z:0.#} mm") : "z —";
         DrawText(context, label, new Point(planeX, area.Bottom - FontSize), TextBrush, centred: true);
+    }
+
+    /// <summary>The scanner z of every tick within the window around <paramref name="z"/>, one every <see cref="TickMm"/>.</summary>
+    internal static IEnumerable<double> TickPositions(double z)
+    {
+        // By index, not by adding the step: past about 4e17 mm "t + 20 == t" and an added step never reaches the end.
+        var first = Math.Ceiling((z - HalfWindowMm) / TickMm) * TickMm;
+        var count = (int)Math.Floor((z + HalfWindowMm - first) / TickMm) + 1;
+        for (var i = 0; i < count; i++)
+            yield return first + i * TickMm;
     }
 
     private void DrawText(DrawingContext context, string text, Point at, IBrush? brush, bool centred)

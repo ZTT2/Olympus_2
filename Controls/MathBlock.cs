@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services;
 
 namespace Olympus_2.Controls;
 
@@ -47,6 +48,21 @@ public sealed class MathBlock : Control
     {
         // Redraw in the other palette when the app switches between dark and light.
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        _themeChanged = InvalidateVisual;   // also when a theme keeps the variant (Dark to Nord Dark), see ThemeService.Changed
+    }
+
+    private readonly Action _themeChanged;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ThemeService.Changed += _themeChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ThemeService.Changed -= _themeChanged;
     }
 
     public string? Formula

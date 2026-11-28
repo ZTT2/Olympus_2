@@ -12,7 +12,9 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Services;
 
 namespace Olympus_2.Controls;
 
@@ -95,6 +97,8 @@ public sealed class FormulaEditor : TemplatedControl
         PointerExited += (_, _) => ScheduleTipClose();
         // Recolour from the other variant's brushes when the app switches between dark and light.
         ActualThemeVariantChanged += (_, _) => RebuildHighlight();
+        // A theme that keeps the variant (Dark to Nord Dark) changes the colours too: see ThemeService.Changed.
+        _themeChanged = RebuildHighlight;
     }
 
     public string? Text
@@ -162,9 +166,12 @@ public sealed class FormulaEditor : TemplatedControl
         RebuildHighlight();
     }
 
+    private readonly Action _themeChanged;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ThemeService.Changed += _themeChanged;
         // A validation still pending when the editor was detached (its timer was stopped) is not lost.
         if (!string.IsNullOrEmpty(Text)) ValidateNow();
     }
@@ -172,6 +179,7 @@ public sealed class FormulaEditor : TemplatedControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        ThemeService.Changed -= _themeChanged;
         _validationTimer?.Stop();
         _tipCloseTimer?.Stop();
         CloseCompletions();
@@ -469,6 +477,8 @@ public sealed class FormulaEditor : TemplatedControl
 
     private void OnCompletionTapped(object? sender, TappedEventArgs e)
     {
+        // Only an entry takes a tap; the scroll bar and the empty padding of the list do not insert the selected one.
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is null) return;
         AcceptCompletion();
         _input?.Focus();
     }

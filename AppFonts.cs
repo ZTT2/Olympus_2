@@ -13,6 +13,9 @@ internal static class AppFonts
     /// <summary>The default UI family: the bundled IBM Plex Sans (Regular, Medium, SemiBold).</summary>
     public const string DefaultFamilyName = "fonts:IBMPlexSans#IBM Plex Sans";
 
+    /// <summary>The monospace stack for code, formulas and readouts: Cascadia Mono where installed, then the system fall-backs.</summary>
+    public const string MonoFamilyNames = "Cascadia Mono, Consolas, Menlo, monospace";
+
     /// <summary>The bundled Inter, used for any character IBM Plex Sans does not cover.</summary>
     public const string FallbackFamilyName = "fonts:Inter#Inter";
 
