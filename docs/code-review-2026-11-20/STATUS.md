@@ -68,23 +68,23 @@ The running record for [plan.md](plan.md). Written **only by the lead, after a m
 | WP-27 | Simulation numerics without changing a single bit | - | closed: not measured over threshold (reconstruction stage not in the WP-20 lines; needs a WebGPU machine) | - |
 | WP-30 | One guarded drag start | - | merged `30d1727` (batch 5) | - |
 | WP-31 | One site-picker helper and one unit-count block | - | merged `a67a2dc` (batch 6) | - |
-| WP-32 | Shared reference-field sections and templates | - | not started | - |
+| WP-32 | Shared reference-field sections and templates | - | merged `b553872` (batch 7) | - |
 | WP-33a | A status badge control | - | merged `4923f71` (batch 5) | - |
 | WP-33b | One helper for "is a dialog open", Run and the file pickers | - | merged `7a7c63b` (batch 6) | - |
-| WP-33c | Shared Set-up chrome for the simulation arrangements | - | not started | - |
+| WP-33c | Shared Set-up chrome for the simulation arrangements | - | merged `b6bc5e3` (batch 7) | - |
 | WP-34a | One set of PropertyKind rules for the editor and the validator | - | merged `c47a8c8` (batch 5) | - |
 | WP-34b | One QC status rule | - | not built: Q18 default (neither) | - |
-| WP-34c | One mapping from the shielding design form to a design | - | not started | - |
+| WP-34c | One mapping from the shielding design form to a design | - | merged `a5d0d68` (batch 7) | - |
 | WP-34d | "Add test" in one place | - | merged `e37c853` (batch 6) | - |
 | WP-35 | One photon-transport loop, same random-number stream (only if you choose it) | - | not built: Q15 default (a) | - |
-| WP-60 | Helpers with no possible behaviour change | - | not started | - |
+| WP-60 | Helpers with no possible behaviour change | - | merged `dbdd360` (batch 8) | - |
 | WP-61 | Test-only code moves out of the app | - | not started | - |
 | WP-62 | Finish the move to the `Db` helpers | - | not started | - |
 | WP-63 | One set of small text helpers | - | not started | - |
 | WP-64 | Suite model and designer: shared pieces | - | not started | - |
 | WP-65 | View-model bases and shared view pieces | - | not started | - |
 | WP-40 | Shared test support | yes | merged `e2ebe52` | - |
-| WP-41 | Tests free of clock, platform and machine state | - | not started | - |
+| WP-41 | Tests free of clock, platform and machine state | - | merged `739c0d2` (batch 8) | - |
 | WP-42 | Tests that cannot fail or assert the wrong thing | - | merged `9036a36` | - |
 | WP-50 | P3 sweep, by review slice, from the WP-00t triage table | - | not started | - |
 
@@ -137,12 +137,12 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A18-01 | P2 | WP-10a | fixed |
 | A18-08 | P2 | WP-21d | closed: measured, not worth it (7.8 ms per cell edit, rule 16) |
 | A18-14 | P2 | WP-23 | fixed |
-| A18-18 | P2 | WP-32 | open |
+| A18-18 | P2 | WP-32 | fixed |
 | A18-19 | P2 | WP-07 | fixed |
-| A18-21 | P2 | WP-32 | open |
+| A18-21 | P2 | WP-32 | closed: not built (labels only; revisit with a fourth list kind) |
 | A18-22 | P2 | WP-10b | closed: not reproduced (test pins it) |
 | A18-28 | P2 | WP-08 | fixed in `5c22708` |
-| A18-29 | P2 | WP-34c | open |
+| A18-29 | P2 | WP-34c | fixed |
 | A18-31 | P2 | WP-25 | open |
 | A19-01 | P2 | WP-05 | fixed in `5c22708` |
 | A19-02 | P2 | WP-06 | fixed in `5c22708` |
@@ -186,11 +186,11 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A25-01 | P2 | WP-10b | fixed |
 | A25-02 | P2 | WP-10e | fixed |
 | A25-03 | P2 | WP-31 | fixed |
-| A25-04 | P2 | WP-32 | open |
+| A25-04 | P2 | WP-32 | fixed |
 | A25-05 | P2 | WP-33a | fixed |
 | A26-11 | P2 | WP-33b | fixed |
 | A27-01 | P2 | WP-09g | fixed |
-| A28-01 | P2 | WP-33c | open |
+| A28-01 | P2 | WP-33c | fixed |
 | A10-01 | P2 | WP-11b | fixed |
 | A10-02 | P2 | - | closed: refuted by the review's verification |
 | A10-08 | P2 | WP-27 | open |
@@ -203,13 +203,13 @@ Review findings (A.., T..) and the audit's (M..). Line numbers in the notes are 
 | A13-02 | P2 | - | closed: refuted by the review's verification |
 | A13-03 | P2 | WP-35 | open |
 | T02-03 | P2 | - | closed: audit: a Windows-only guard exists |
-| T03-01 | P2 | WP-41 | open |
+| T03-01 | P2 | WP-41 | fixed |
 | T03-02 | P2 | WP-42 | fixed |
-| T03-04 | P2 | WP-41 | open |
+| T03-04 | P2 | WP-41 | fixed |
 | T05-04 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
 | T07-01 | P2 | WP-42 | fixed |
 | T08-01 | P2 | WP-40 | fixed in `e2ebe52` (partly: see the WP-40 note below) |
-| T08-02 | P2 | WP-41 | open |
+| T08-02 | P2 | WP-41 | fixed |
 | M03-1 | audit | WP-03d | fixed in `5c22708` |
 | M03-2 | audit | WP-03e | fixed in `5c22708` |
 | M03-3 | audit | WP-03d | fixed in `5c22708` |
@@ -271,6 +271,8 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - Q11 default (b) kept (WP-09a): the editor's Previous values and the report's Previous/Change columns are unchanged.
 - Scans of the installation's backup copy (rule 14): WP-07b 38 thickness texts, 0 read differently; WP-04 no shared serial numbers or site names; WP-08 the installation's radionuclide-data.json is the empty template (nothing starts or stops applying).
 - Each WP had an independent second-model review before merge; review fixes are in the WP commits.
+- Batch 8 (WP-41, WP-60) merged 27 November 2026, version 2.12.39. Full check: 0 warnings, 8,709 passed, 0 failed. WP-41 found and fixed an app bug: UserNotices.Raised showed its toast on the raising thread, so a GPU lost during a simulation job could throw "the calling thread cannot access this object". WP-60: Db.EnsureColumns and five more helpers, 14 members with no caller deleted; complexity of the changed files 2842 -> 2730.
+- Batch 7 (WP-32, WP-33c, WP-34c) merged 27 November 2026 at `a9048ab`, version 2.12.37. Full check: 0 warnings, 8,680 passed, 1 failed (SiemensStyleIrJobTests cancel timing under load, passes alone; WP-41 raised its wait). WP-32 and WP-33c render pixel-identical (48 and 40 pairs); WP-33c unified the drifted simulation hint wording (unit dialog, one ribbon tooltip). WP-34c: a failed design save restores the floorplan files it overwrote.
 - Batch 6 (WP-33b, WP-34d, WP-22c, WP-31) merged 27 November 2026 at `560579a`, version 2.12.34. Full check: 0 warnings, 8,653 passed, 0 failed. WP-31: 20 before/after renders identical. WP-22c: one edit reloads the properties pane once (was about 6).
 - WP-00t: the 525 P3 findings outside the test projects are triaged in the "P3 triage (WP-00t)" section below: 16 already named in a WP, sweep 471, fold into WP-32/33c/34c/60-65 23, needs owner 13 (8 dead-code items listed there with what each would have done, for your decision; 5 product decisions), close 2 (A02-09, A18-06).
 - Batch 5 (WP-30, WP-33a, WP-34a) merged 27 November 2026, version 2.12.30. Full check: 0 warnings, 8,631 passed, 0 failed. WP-33a: before/after renders of 68 views identical. WP-34a scan of the 25 November backup copy: 2 template versions, none fails the shared rules.
@@ -320,6 +322,9 @@ Not measured: meter import into page tables (needs the file picker), canvas redr
 - WP-33a: the QC grid still builds five StatusBadge controls per row with one visible (view-model booleans kept by plan).
 - WP-34a: architecture.md section 12 duplication row still lists the per-PropertyKind rules (the reader copy stays on purpose: reword); ReportDesignerTests:623 and TemplateDraftTests:411 pass the old placement text as strings.
 - WP-33b: the two near-identical tunnel key handlers of Test Suites and Report Templates remain.
+- WP-41: MainViewModel never unsubscribes its static events (Raised, InfoRaised, CurrentUserUpdated, DatabaseRestored); harmless in the app (one window), accumulates across tests; an IDisposable plus 9 test construction sites.
+- WP-60: A12-16 (KernelScatter.Estimate's unconfigured Parallel.For) not done: adding a thread cap changes behaviour; Philox4x32.ToUnitFloat is used only by tests.
+- WP-33c: the NoSetupText blocks stay per host (one constant, visibility differs).
 - ChoiceChip's selected state is faint in the reference-model and reference-component editors (WP-16 gave the working-day toggles their own DayChip style).
 - WP-24: leaving the Equipment or Shielding page does not cancel its queued photo decodes (no page-leave hook on PageViewModel); they finish and are cached, at most about 130. Site-card photos decode at 640 px, slightly soft above 175 % display scaling. Two sites sharing one photo path: only the first card gets the bitmap until the next rebuild (pre-existing). For WP-31.
 
