@@ -252,4 +252,40 @@ public sealed class DesignerShortcutTests
 
         Assert.Equal(canSave, f.Press(Key.S, KeyModifiers.Control).Handled);
     }
+
+    [AvaloniaFact]
+    public async Task Ctrl_Shift_Z_redoes_and_is_handled_even_with_nothing_to_redo()
+    {
+        using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
+        var start = f.Draft.Tests.Count;
+        Assert.True(f.Press(Key.N, KeyModifiers.Control).Handled);
+        Assert.True(f.Press(Key.Z, KeyModifiers.Control).Handled);
+        Assert.Equal(start, f.Draft.Tests.Count);
+
+        Assert.True(f.Press(Key.Z, KeyModifiers.Control | KeyModifiers.Shift).Handled);
+        Assert.Equal(start + 1, f.Draft.Tests.Count);
+        Assert.True(f.Press(Key.Z, KeyModifiers.Control | KeyModifiers.Shift).Handled);
+        Assert.Equal(start + 1, f.Draft.Tests.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task Other_modifier_combinations_run_no_shortcut()
+    {
+        using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
+        f.Draft.Outline.AddTest();
+        var count = f.Draft.Tests.Count;
+
+        foreach (var (key, modifiers) in new[]
+                 {
+                     (Key.Z, KeyModifiers.Control | KeyModifiers.Alt), (Key.S, KeyModifiers.Control | KeyModifiers.Shift),
+                     (Key.Y, KeyModifiers.Control | KeyModifiers.Shift), (Key.P, KeyModifiers.Control | KeyModifiers.Shift),
+                     (Key.N, KeyModifiers.Control | KeyModifiers.Shift), (Key.S, KeyModifiers.None), (Key.Z, KeyModifiers.Shift)
+                 })
+            Assert.False(f.Press(key, modifiers, onPage: true).Handled, $"{modifiers}+{key} was handled");
+
+        Assert.Equal(count, f.Draft.Tests.Count);
+        Assert.True(f.Draft.IsDirty);
+    }
 }

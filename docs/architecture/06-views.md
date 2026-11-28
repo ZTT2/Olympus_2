@@ -12,7 +12,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Views/Boards](#viewsboards) (4 files)
 - [Views/Designer](#viewsdesigner) (66 files)
 - [Views/Reporting](#viewsreporting) (10 files)
-- [Views/Shared](#viewsshared) (6 files)
+- [Views/Shared](#viewsshared) (8 files)
 - [Views/Simulation](#viewssimulation) (20 files)
 - [Views/Simulation/Panels](#viewssimulationpanels) (43 files)
 - [Views/Simulation/Workspaces](#viewssimulationworkspaces) (12 files)
@@ -28,7 +28,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [AuditLogView.axaml.cs](#auditlogviewaxamlcs) | 11 |
 | [BlackoutEditorView.axaml](#blackouteditorviewaxaml) | 72 |
 | [BlackoutEditorView.axaml.cs](#blackouteditorviewaxamlcs) | 11 |
-| [ClientReportViewerView.axaml](#clientreportviewerviewaxaml) | 447 |
+| [ClientReportViewerView.axaml](#clientreportviewerviewaxaml) | 321 |
 | [ClientReportViewerView.axaml.cs](#clientreportviewerviewaxamlcs) | 15 |
 | [CtProtocolsView.axaml](#ctprotocolsviewaxaml) | 130 |
 | [CtProtocolsView.axaml.cs](#ctprotocolsviewaxamlcs) | 11 |
@@ -48,7 +48,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DoseReportPanel.axaml.cs](#dosereportpanelaxamlcs) | 11 |
 | [DosimetryView.axaml](#dosimetryviewaxaml) | 226 |
 | [DosimetryView.axaml.cs](#dosimetryviewaxamlcs) | 11 |
-| [EquipmentManagerView.axaml](#equipmentmanagerviewaxaml) | 627 |
+| [EquipmentManagerView.axaml](#equipmentmanagerviewaxaml) | 501 |
 | [EquipmentManagerView.axaml.cs](#equipmentmanagerviewaxamlcs) | 15 |
 | [ExistingFilesView.axaml](#existingfilesviewaxaml) | 35 |
 | [ExistingFilesView.axaml.cs](#existingfilesviewaxamlcs) | 13 |
@@ -61,7 +61,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ImageSeriesLinkView.axaml](#imageserieslinkviewaxaml) | 65 |
 | [ImageSeriesLinkView.axaml.cs](#imageserieslinkviewaxamlcs) | 11 |
 | [InputPageEntryView.axaml](#inputpageentryviewaxaml) | 123 |
-| [InputPageEntryView.axaml.cs](#inputpageentryviewaxamlcs) | 200 |
+| [InputPageEntryView.axaml.cs](#inputpageentryviewaxamlcs) | 184 |
 | [InstrumentEditorView.axaml](#instrumenteditorviewaxaml) | 96 |
 | [InstrumentEditorView.axaml.cs](#instrumenteditorviewaxamlcs) | 11 |
 | [LoginView.axaml](#loginviewaxaml) | 126 |
@@ -73,7 +73,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PageCellTemplateSelector.cs](#pagecelltemplateselectorcs) | 32 |
 | [PageConflictView.axaml](#pageconflictviewaxaml) | 26 |
 | [PageConflictView.axaml.cs](#pageconflictviewaxamlcs) | 8 |
-| [PageViewHelpers.cs](#pageviewhelperscs) | 76 |
+| [PageViewHelpers.cs](#pageviewhelperscs) | 116 |
 | [PerformanceAveragesView.axaml](#performanceaveragesviewaxaml) | 126 |
 | [PerformanceAveragesView.axaml.cs](#performanceaveragesviewaxamlcs) | 11 |
 | [QcCheckEditorView.axaml](#qccheckeditorviewaxaml) | 52 |
@@ -91,7 +91,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReleaseNotesView.axaml](#releasenotesviewaxaml) | 44 |
 | [ReleaseNotesView.axaml.cs](#releasenotesviewaxamlcs) | 13 |
 | [ReportTemplatesView.axaml](#reporttemplatesviewaxaml) | 288 |
-| [ReportTemplatesView.axaml.cs](#reporttemplatesviewaxamlcs) | 81 |
+| [ReportTemplatesView.axaml.cs](#reporttemplatesviewaxamlcs) | 65 |
 | [ResourceEditorView.axaml](#resourceeditorviewaxaml) | 90 |
 | [ResourceEditorView.axaml.cs](#resourceeditorviewaxamlcs) | 11 |
 | [ResourceView.axaml](#resourceviewaxaml) | 401 |
@@ -133,9 +133,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [TestEquipmentView.axaml](#testequipmentviewaxaml) | 174 |
 | [TestEquipmentView.axaml.cs](#testequipmentviewaxamlcs) | 11 |
 | [TestSessionEditorView.axaml](#testsessioneditorviewaxaml) | 616 |
-| [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 288 |
+| [TestSessionEditorView.axaml.cs](#testsessioneditorviewaxamlcs) | 279 |
 | [TestSuitesView.axaml](#testsuitesviewaxaml) | 97 |
-| [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 101 |
+| [TestSuitesView.axaml.cs](#testsuitesviewaxamlcs) | 97 |
 | [UnitComparisonPanel.axaml](#unitcomparisonpanelaxaml) | 150 |
 | [UnitComparisonPanel.axaml.cs](#unitcomparisonpanelaxamlcs) | 11 |
 | [UnitComponentEditorView.axaml](#unitcomponenteditorviewaxaml) | 59 |
@@ -257,14 +257,14 @@ Code-behind for BlackoutEditorView; only `InitializeComponent`.
 
 ### ClientReportViewerView.axaml
 
-`Views/ClientReportViewerView.axaml` · 447 lines
+`Views/ClientReportViewerView.axaml` · 321 lines
 
-The Client Report Viewer page (x:DataType `ClientReportViewerViewModel`): the Equipment Manager layout without any add/edit/delete. Row 0 is a LoadErrorBanner. Row 1 holds two mutually exclusive states: a `SitePicker` (shown while `IsSitePickerOpen`) with site cards, filter, state combo and scope note; and the open-site layout (`IsSiteOpen`) - a `SiteBand` (photo, address, contacts, status, switcher combo, a details flyout with unit counts by modality, and a Contacts button) above two columns (1 : 1.6). The left column is a panel that is either the unit list (TreeDataGrid, filter, empty states) or the dose report list, chosen by `ViewMode`. The right column is either the dose report (`DoseReportPanel` with Export PDF) or the unit workspace with header (name, context, status badge) and a seven-tab control: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
+The Client Report Viewer page (x:DataType `ClientReportViewerViewModel`): the Equipment Manager layout without any add/edit/delete. Row 0 is a LoadErrorBanner. Row 1 holds two mutually exclusive states: a `SitePicker` (shown while `IsSitePickerOpen`) with site cards, filter, state combo and scope note; and the open-site layout (`IsSiteOpen`) - the shared `OpenSiteBand` (a `SiteBand` with photo, address, contacts, status, switcher combo and a details flyout with unit counts by modality; here with a Contacts button as its actions) above two columns (1 : 1.6). The left column is a panel that is either the unit list (TreeDataGrid, filter, empty states) or the dose report list, chosen by `ViewMode`. The right column is either the dose report (`DoseReportPanel` with Export PDF) or the unit workspace with header (name, context, status badge) and a seven-tab control: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | SitePicker | `IsSitePickerOpen`, `SiteCards`, `OpenSiteCommand`, `ReloadCommand`, `SiteFilterString`, `SiteStates`, `SelectedSiteState`, `SiteSummaryText`, `ClearSiteFilterCommand`, `ScopeText`, `Loading.HasError` | Site cards for the sites the account may see |
-| SiteBand | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header with a site switcher |
+| OpenSiteBand (shared `SiteBand`) | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header with a site switcher |
 | Details flyout counts | `SiteUnitCounts` (inherits the DataContext: `TotalUnitCount` and the per-modality `...Count` properties) | Units at the site by modality |
 | Contacts button | `ManageContactsCommand`, `FacilitySelected` | See every contact for the site |
 | Units panel | `ShowUnits`, `ViewModes`, `ViewMode`, `UnitFilterString`, `IsUnitFiltering`, `SourceUnit`, `SiteHasNoUnits`, `NoUnitsMatch`, `ClearUnitFilterCommand` | Unit table with filter and empty states |
@@ -579,14 +579,14 @@ Code-behind for DosimetryView; only `InitializeComponent`.
 
 ### EquipmentManagerView.axaml
 
-`Views/EquipmentManagerView.axaml` · 627 lines
+`Views/EquipmentManagerView.axaml` · 501 lines
 
-The Equipment Manager page (x:DataType `EquipmentManagerViewModel`). Row 0 is a LoadErrorBanner. Row 1 holds two states: the `SitePicker` (site cards with an Add card, filter, state combo; shown while `IsSitePickerOpen`) and the open-site layout (`IsSiteOpen`): a `SiteBand` (photo, address, contacts, status, switcher combo, a Site details flyout of unit counts by modality, and Edit Site / Plan Visit / "more" menu with Manage contacts and Delete site) above two columns (9* : 16*). Left: the Units panel (title and count, Add Unit, CSV export flyout, site summary, Delete, filter box, `TreeDataGrid`, two empty states) with `ListShortcuts` for add/edit/delete/open/filter. Right: the unit workspace panel with a header (make/model, context, four-way status badge, Edit Unit), a "Select a unit" empty state, and a nine-tab control: Details, Test Results, Performance, Reference Comparisons, Reports, Images, Service Log, Components (visible when `Components.IsAvailable`), Tasks. The tab order matches the VM's tab-index constants. Reports, Service Log and Components tabs each have a toolbar, a `TreeDataGrid` and empty states; Tasks hosts a `BoardView`.
+The Equipment Manager page (x:DataType `EquipmentManagerViewModel`). Row 0 is a LoadErrorBanner. Row 1 holds two states: the `SitePicker` (site cards with an Add card, filter, state combo; shown while `IsSitePickerOpen`) and the open-site layout (`IsSiteOpen`): the shared `OpenSiteBand` (a `SiteBand` with photo, address, contacts, status, switcher combo and a Site details flyout of unit counts by modality; here with Edit Site / Plan Visit / "more" menu with Manage contacts and Delete site as its actions) above two columns (9* : 16*). Left: the Units panel (title and count, Add Unit, CSV export flyout, site summary, Delete, filter box, `TreeDataGrid`, two empty states) with `ListShortcuts` for add/edit/delete/open/filter. Right: the unit workspace panel with a header (make/model, context, four-way status badge, Edit Unit), a "Select a unit" empty state, and a nine-tab control: Details, Test Results, Performance, Reference Comparisons, Reports, Images, Service Log, Components (visible when `Components.IsAvailable`), Tasks. The tab order matches the VM's tab-index constants. Reports, Service Log and Components tabs each have a toolbar, a `TreeDataGrid` and empty states; Tasks hosts a `BoardView`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | SitePicker | `IsSitePickerOpen`, `SiteCards`, `OpenSiteCommand`, `AddNewSiteCommand`, `LoadSourceCommand`, `SiteFilterString`, `SiteStates`, `SelectedSiteState`, `SiteSummaryText`, `ClearSiteFilterCommand`, `Loading.HasError` | Site cards and Add Site |
-| SiteBand | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header and switcher |
+| OpenSiteBand (shared `SiteBand`) | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`, `SiteList`, `SwitcherSite` | Site header and switcher |
 | Details flyout counts | `SiteUnitCounts` (inherits the DataContext: `TotalUnitCount` and the per-modality `...Count` properties) | Units at the site by modality |
 | Site actions | `EditSelectedSiteCommand`, `PlanSiteVisitCommand`, `ManageContactsCommand`, `DeleteSelectedSiteCommand`, `FacilitySelected` | Edit, plan a visit, contacts, delete the site |
 | Units panel toolbar | `AddNewUnitCommand`, `ExportUnitsCsvCommand`, `ExportResultsCsvCommand`, `ShowSiteSummaryCommand`, `DeleteSelectedUnitCommand`, `UnitSelected`, `UnitFilterString`, `IsUnitFiltering` | Unit list actions and filter |
@@ -772,7 +772,7 @@ Data-entry surface for one input page of a test suite (x:DataType `InputPageView
 
 ### InputPageEntryView.axaml.cs
 
-`Views/InputPageEntryView.axaml.cs` · 200 lines
+`Views/InputPageEntryView.axaml.cs` · 184 lines
 
 Code-behind for the input page entry surface. It gives each table the view-level services it needs (file pickers and the meter-import preview dialog), computes `ExportAvailable`, implements spreadsheet-style keyboard handling for cells (paste, undo, delete, Tab/Enter/arrow navigation through `PageNavigation`, including moving on to the next input outside the page), type-ahead selection in choice cells, and commits a cell on focus loss.
 
@@ -783,8 +783,8 @@ Code-behind for the input page entry surface. It gives each table the view-level
 | `InputPageEntryView()` | - | - | `InitializeComponent`; tunnelling `KeyDown` and `TextInput` handlers; bubbling `LostFocus` handler |
 | `OnDataContextChanged` | `e` | void | If the DataContext is an `InputPageViewModel`, assigns `PickImportFile`, `ShowImportPreview` and `SavePathPicker` delegates to each table |
 | `OnAttachedToVisualTree` | `e` | void | Sets `ExportAvailable` = any `TestSessionEditorView` among the visual ancestors |
-| `SavePath` | `suggestedName` (string) | Task<string?> (private) | Save-file picker "Export CSV" (default extension csv, `ExportService.CsvFile` type); returns the local path or null (no TopLevel or cancelled) |
-| `PickImportFile` | - | Task<string?> (private) | Open-file picker "Import meter file" (single file; CSV and *.txt/*.tsv); returns the local path or null |
+| `SavePath` | `suggestedName` (string) | Task<string?> (private) | `PageViewHelpers.SaveFileAsync`: save picker "Export CSV" (default extension csv, `ExportService.CsvFile` type); the local path or null |
+| `PickImportFile` | - | Task<string?> (private) | `PageViewHelpers.OpenFileAsync`: open picker "Import meter file" (single file; CSV and *.txt/*.tsv); the local path or null |
 | `ShowImportPreview` | `preview` (MeterImportPreviewViewModel) | Task<bool> (private) | Finds the owning `TestSessionEditorViewModel` through the `TestSessionEditorView` ancestor (false if none); registers `MeterImportPreviewView` on its `InnerDialog` (swallowing the `ArgumentException` of a repeat registration), sets `preview.Dialog`, shows a dismissible dialog and completes true on success, false on cancel |
 | `Field` | `source` (object?) | Control? (private static) | The nearest TextBox or ComboBox on the source's visual ancestor chain whose DataContext is a `PageCellViewModel` |
 | `OnCellLostFocus` | `sender`, `e` (RoutedEventArgs) | void | Calls `PageCellViewModel.Leave()` for the cell that lost focus |
@@ -942,9 +942,9 @@ Code-behind for PageConflictView; only `InitializeComponent`.
 
 ### PageViewHelpers.cs
 
-`Views/PageViewHelpers.cs` · 76 lines
+`Views/PageViewHelpers.cs` · 116 lines
 
-Static helpers the page views share: whether a ShadUI dialog is showing, whether an event came from inside one, running a command from a shortcut, and the file dialogs the pages give their view models. Used by `ReportTemplatesView`, `TestSuitesView`, `QualityControlView` and `DicomViewerView`. Only the Report Templates and Test Suites pages assign the list file pickers (finding A27-01); their pick methods are one-line calls to `SaveFileAsync` / `OpenFileAsync`. No persistence.
+Static helpers the page views share: whether a ShadUI dialog is showing, whether an event came from inside one, running a command from a shortcut, the designer pages' shared shortcuts, and the file and folder dialogs the views give their view models. Used by `ReportTemplatesView`, `TestSuitesView`, `QualityControlView`, `DicomViewerView`, `InputPageEntryView`, `TestSessionEditorView` and `BlockPropertiesPane`; their pick methods are one-line calls to `SaveFileAsync` / `OpenFileAsync` / `OpenFolderAsync` (finding A27-01, WP-65). No persistence.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -953,8 +953,10 @@ Static helpers the page views share: whether a ShadUI dialog is showing, whether
 | `IsInsideHostedDialog` | `source` (object?), `boundary` (Visual?, default null) | bool | True when a `ShadUI.DialogHost` lies between the source (itself included) and the boundary; a host at or beyond the boundary does not count (the viewer passes itself, so a host around the whole viewer is ignored); with no boundary every ancestor counts |
 | `IsDialogActive` (extension) | `host` (DialogHost), `source` | bool | `host.IsDialogOpen()`, or the source is inside any dialog host: the dialog owns the keyboard |
 | `TryRun` (extension) | `command` (IRelayCommand) | bool - whether it ran | Executes the command only if `CanExecute(null)` |
-| `SaveFileAsync` | `owner` (Visual), `title`, `suggestedName`, `extension`, `type` (FilePickerFileType) | `Task<string?>` | Save picker over the owner's window; the local path, or null when cancelled or the owner has no window |
-| `OpenFileAsync` | `owner`, `title`, `type` | `Task<string?>` | Single-file open picker; the first local path, or null |
+| `HandleDesignerShortcut` | `e` (KeyEventArgs), `save`, `publish`, `undo`, `redo` (IRelayCommand) | bool - whether the key is one of these | Ctrl+S save and Ctrl+P publish (handled when the command ran); Ctrl+Z undo, Ctrl+Y and Ctrl+Shift+Z redo (always handled). False for any other key, which the page may still map. The page checks the dialog first |
+| `SaveFileAsync` | `owner` (Visual), `title`, `suggestedName`, `extension`, `types` (params FilePickerFileType[]) | `Task<string?>` | Save picker over the owner's window; the local path, or null when cancelled or the owner has no window |
+| `OpenFileAsync` | `owner`, `title`, `types` (params) | `Task<string?>` | Single-file open picker; the first local path, or null |
+| `OpenFolderAsync` | `owner`, `title` | `Task<string?>` | Single-folder picker; the first local path, or null |
 
 ### PerformanceAveragesView.axaml
 
@@ -1212,7 +1214,7 @@ The Report Templates page (DataContext `ReportTemplatesViewModel`). Top: a Scree
 
 ### ReportTemplatesView.axaml.cs
 
-`Views/ReportTemplatesView.axaml.cs` · 81 lines
+`Views/ReportTemplatesView.axaml.cs` · 65 lines
 
 Code-behind of the Report Templates page. Supplies the file-picker delegates the template list view model needs (`PickSavePath`, `PickOpenPath`), routes the canvas's refused edits to the designer message line, and implements designer keyboard shortcuts on the tunnel route. No persistence.
 
@@ -1224,7 +1226,7 @@ Code-behind of the Report Templates page. Supplies the file-picker delegates the
 | `OnCreateTemplateClick` | `sender`, `e` (RoutedEventArgs) | void | Hides the New Template flyout only when the trimmed `List.NewName` is non-empty |
 | `OnCompareClick` | `sender`, `e` | void | Hides the Compare flyout unconditionally |
 | `OnEditRefused` | `problem` (string) - the canvas's refusal text | void | Writes it to `Designer.Message` when a designer is open |
-| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Does nothing if handled, no designer, a dialog is open (`DialogLayer.IsDialogActive`), or the source is inside the DialogHost. Ctrl+S saves, Ctrl+P publishes (handled only if the command ran), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z run undo/redo and always mark handled |
+| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Does nothing if handled, no designer, a dialog is open (`DialogLayer.IsDialogActive`), or the source is inside the DialogHost. `PageViewHelpers.HandleDesignerShortcut` with the designer's Save, Undo and Redo and the page's Publish: Ctrl+S saves, Ctrl+P publishes (handled only if the command ran), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z run undo/redo and always mark handled |
 | `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` - local path or null | `PageViewHelpers.SaveFileAsync`: save picker "Export template version" (default ext json) |
 | `PickOpenPathAsync` | - | `Task<string?>` | `PageViewHelpers.OpenFileAsync`: single-file open picker "Import template version" |
 
@@ -1810,7 +1812,7 @@ The testing dialog (DataContext `TestSessionEditorViewModel`): enter, review, sa
 
 ### TestSessionEditorView.axaml.cs
 
-`Views/TestSessionEditorView.axaml.cs` · 288 lines
+`Views/TestSessionEditorView.axaml.cs` · 279 lines
 
 Code-behind of the testing dialog and the internal static class `ImageSeriesMenu`. The view supplies the folder picker and the "files already exist" chooser to the view model, wires keyboard entry (Enter to the next reading), keeps the card sized to the dialog area, asks about unsaved changes when the window's close button is used, scrolls to requested entries and builds the shared Add image series menu items.
 
@@ -1822,7 +1824,7 @@ Code-behind of the testing dialog and the internal static class `ImageSeriesMenu
 | `OnViewModelPropertyChanged` | `sender`, `e` (PropertyChangedEventArgs) | void | Re-binds the items when the name is null or `CanLinkImages`, `CanEdit`, `IsReadOnly` or `IsTrial` changes |
 | `AnchorDataMenu` | - | void | Sets the Data button as `CommandParameter` of the "ImportMeterFileItem" menu item, so the file picker has a stable anchor outside the closing popup |
 | `OnDataContextChanged` | `e` (EventArgs) | void | Detaches from the old VM (`ScrollRequested`, `PropertyChanged`), stores the new VM, re-binds image items, subscribes to the new VM and sets its `FolderPicker` and `ExistingFilesChooser` |
-| `PickExportFolder` | - | `Task<string?>` | Opens a single-folder picker "Choose a folder for the CSV files"; returns its local path or null when cancelled or no top level |
+| `PickExportFolder` | - | `Task<string?>` | `PageViewHelpers.OpenFolderAsync`: single-folder picker "Choose a folder for the CSV files"; its local path or null |
 | `ChooseExistingFiles` | `existingNames` (IReadOnlyList<string>) - names that already exist | `Task<ExistingFileChoice>` | Registers `ExistingFilesView`/`ExistingFilesViewModel` on the inner dialog (ignoring "already registered"), shows the prompt dismissibly and completes with Replace All, Keep Both or Cancel (dismissal gives Cancel); Cancel without a VM |
 | `OnAttachedToVisualTree` | `e` | void | Finds the window and hooks `Closing`; finds the dialog host (or top level) as `_area`, hooks its property changes and fits; posts a background action focusing the first empty reading when editable |
 | `OnDetachedFromVisualTree` | `e` | void | Unhooks window closing and area property changes |
@@ -1857,7 +1859,7 @@ The Test Suites page (DataContext `TestSuitesViewModel`) with a Suites tab, a Re
 
 ### TestSuitesView.axaml.cs
 
-`Views/TestSuitesView.axaml.cs` · 101 lines
+`Views/TestSuitesView.axaml.cs` · 97 lines
 
 Code-behind of the Test Suites page. Supplies the file pickers for suite and release import/export, the shortcut handling of the test designer (active while the Suites tab shows a draft) and a focus request into the input page panel.
 
@@ -1866,7 +1868,7 @@ Code-behind of the Test Suites page. Supplies the file pickers for suite and rel
 | `TestSuitesView()` | - | - | Initializes; tunnel KeyDown handler; on DataContextChanged sets `vm.List.PickSavePath/PickOpenPath`, `vm.Releases.PickSavePath/PickOpenPath` and subscribes `vm.FocusInputPagePanelRequested` (a new lambda every time, never removed) |
 | `SuiteFile`, `ReleaseBundleFile` | - | `FilePickerFileType` | Picker filters: *.json/*.zip suite files, *.zip release bundles |
 | `FocusInputPagePanel` | - | void | Focuses the first focusable, visible, enabled `InputElement` inside the visible `InputPagePanel` |
-| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Ignored when handled, a dialog is open or the source is in a DialogHost (`DialogLayer.IsDialogActive`). A library test edit handles only Ctrl+S (`ActiveSaveCommand`). Otherwise needs an open draft and the Suites tab (or the Edit Test screen): Ctrl+S save, Ctrl+P publish, Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z whole-draft undo/redo (always handled), Ctrl+N add test and Ctrl+D duplicate (on Outline or EditTest screens), Ctrl+Shift+I add input, F2 rename the test id unless the source is inside the OutlinePane |
+| `OnTunnelKeyDown` | `sender`, `e` (KeyEventArgs) | void; sets `e.Handled` | Ignored when handled, a dialog is open or the source is in a DialogHost (`DialogLayer.IsDialogActive`). A library test edit handles only Ctrl+S (`ActiveSaveCommand`). Otherwise needs an open draft and the Suites tab (or the Edit Test screen): `PageViewHelpers.HandleDesignerShortcut` (Ctrl+S save, Ctrl+P publish, Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z whole-draft undo/redo, always handled), then Ctrl+N add test and Ctrl+D duplicate (on Outline or EditTest screens), Ctrl+Shift+I add input, F2 rename the test id unless the source is inside the OutlinePane |
 | `PickSavePathAsync` | `suggestedName` (string) | `Task<string?>` | `PageViewHelpers.SaveFileAsync`: save picker "Export suite version" (json) |
 | `PickBundleSavePathAsync` | `suggestedName` | `Task<string?>` | Save picker "Export release" (zip) |
 | `PickBundleOpenPathAsync` | - | `Task<string?>` | Open picker "Import release" (zip, single file) |
@@ -3359,7 +3361,7 @@ The behaviour of the Steps panel: drag to reorder cards, Alt+Up/Down, picture ad
 | [BlockPalettePane.axaml](#blockpalettepaneaxaml) | 56 |
 | [BlockPalettePane.axaml.cs](#blockpalettepaneaxamlcs) | 79 |
 | [BlockPropertiesPane.axaml](#blockpropertiespaneaxaml) | 125 |
-| [BlockPropertiesPane.axaml.cs](#blockpropertiespaneaxamlcs) | 47 |
+| [BlockPropertiesPane.axaml.cs](#blockpropertiespaneaxamlcs) | 36 |
 | [PublishTemplateView.axaml](#publishtemplateviewaxaml) | 102 |
 | [PublishTemplateView.axaml.cs](#publishtemplateviewaxamlcs) | 13 |
 | [ReportPreviewPane.axaml](#reportpreviewpaneaxaml) | 99 |
@@ -3415,7 +3417,7 @@ The report designer's properties pane (DataContext `BlockPropertiesViewModel`): 
 
 ### BlockPropertiesPane.axaml.cs
 
-`Views/Reporting/BlockPropertiesPane.axaml.cs` · 47 lines
+`Views/Reporting/BlockPropertiesPane.axaml.cs` · 36 lines
 
 Code-behind that supplies the file picker for picture fields.
 
@@ -3425,7 +3427,7 @@ Code-behind that supplies the file picker for picture fields.
 | `BlockPropertiesPane` ctor | - | - | Initialises and calls `Attach`. |
 | `BlockPropertiesPane.OnDataContextChanged` | `e` | void | Calls `Attach` after each DataContext change. |
 | `BlockPropertiesPane.Attach` | - | void | If the DataContext is a `BlockPropertiesViewModel`, sets its `PickImageFile` delegate to `PickImageAsync`. |
-| `BlockPropertiesPane.PickImageAsync` | - | `Task<string?>` - local path or null | Opens the storage provider's file picker ("Choose Picture", images, single file) from the top level; returns the first file's local path, or null if no top level or none chosen. |
+| `BlockPropertiesPane.PickImageAsync` | - | `Task<string?>` - local path or null | `PageViewHelpers.OpenFileAsync`: file picker "Choose Picture" (images, single file); the local path, or null if no top level or none chosen. |
 
 ### PublishTemplateView.axaml
 
@@ -3511,6 +3513,8 @@ Code-behind with only the constructor.
 
 | File | Lines |
 |---|---|
+| [OpenSiteBand.axaml](#opensitebandaxaml) | 46 |
+| [OpenSiteBand.axaml.cs](#opensitebandaxamlcs) | 25 |
 | [SiteBand.axaml](#sitebandaxaml) | 99 |
 | [SiteBand.axaml.cs](#sitebandaxamlcs) | 105 |
 | [SitePicker.axaml](#sitepickeraxaml) | 170 |
@@ -3519,6 +3523,27 @@ Code-behind with only the constructor.
 | [SiteUnitCounts.axaml.cs](#siteunitcountsaxamlcs) | 16 |
 | [UnitDetailsCard.axaml](#unitdetailscardaxaml) | 101 |
 | [UnitDetailsCard.axaml.cs](#unitdetailscardaxamlcs) | 38 |
+
+### OpenSiteBand.axaml
+
+`Views/Shared/OpenSiteBand.axaml` · 46 lines
+
+The site band of the open site, shared by the Equipment Manager and the Client Report Viewer (WP-65, register S18-2 stage 1): a `Decorator` (no template, so the band is in the visual tree from the start) around a `SiteBand` bound to the page's `EquipmentManagerViewModel` (x:DataType; the Client Report Viewer's view model derives from it), with the site switcher combo and the `SiteUnitCounts` details. The page's own site actions come in through `Actions`.
+
+| Region / control | Bound to | Purpose |
+|---|---|---|
+| SiteBand | `SitePhoto`, `BandAddress`, `BandContact`, `BandContactTip`, `BandPhone`, `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner`, `ShowSitePickerCommand`; `Actions` from `$parent[views:OpenSiteBand].Actions` | Site facts, back button, the page's actions |
+| Switcher combo | `SiteList`, `SwitcherSite` | Change site |
+| Details | `SiteUnitCounts` | Units at the site by modality |
+
+### OpenSiteBand.axaml.cs
+
+`Views/Shared/OpenSiteBand.axaml.cs` · 25 lines
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `OpenSiteBand` (partial class : Decorator) | - | - | Constructor calls `InitializeComponent` |
+| `Actions` / `ActionsProperty` (styled) | object? | - | The page's site actions, shown in the band's actions slot |
 
 ### SiteBand.axaml
 

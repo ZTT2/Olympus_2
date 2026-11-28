@@ -51,27 +51,11 @@ public partial class InputPageEntryView : UserControl
         ExportAvailable = this.GetVisualAncestors().OfType<TestSessionEditorView>().Any();
     }
     /// <summary>Shows the save dialog for one table's CSV file and returns the local path, or null when cancelled.</summary>
-    private async Task<string?> SavePath(string suggestedName)
-    {
-        if (TopLevel.GetTopLevel(this) is not { } top) return null;
-        var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Export CSV", SuggestedFileName = suggestedName, DefaultExtension = "csv",
-            FileTypeChoices = new[] { ExportService.CsvFile }
-        });
-        return file?.TryGetLocalPath();
-    }
-    private async Task<string?> PickImportFile()
-    {
-        if (TopLevel.GetTopLevel(this) is not { } top) return null;
-        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Import meter file", AllowMultiple = false,
-            FileTypeFilter = new[] { ExportService.CsvFile, new FilePickerFileType("Text files")
-                { Patterns = new[] { "*.txt", "*.tsv" }, MimeTypes = new[] { "text/plain", "text/tab-separated-values" } } }
-        });
-        return files.Count == 0 ? null : files[0].TryGetLocalPath();
-    }
+    private Task<string?> SavePath(string suggestedName) =>
+        PageViewHelpers.SaveFileAsync(this, "Export CSV", suggestedName, "csv", ExportService.CsvFile);
+    private Task<string?> PickImportFile() =>
+        PageViewHelpers.OpenFileAsync(this, "Import meter file", ExportService.CsvFile, new FilePickerFileType("Text files")
+            { Patterns = new[] { "*.txt", "*.tsv" }, MimeTypes = new[] { "text/plain", "text/tab-separated-values" } });
     private Task<bool> ShowImportPreview(MeterImportPreviewViewModel preview)
     {
         var owner = this.GetVisualAncestors().OfType<TestSessionEditorView>().FirstOrDefault()?.DataContext as TestSessionEditorViewModel;

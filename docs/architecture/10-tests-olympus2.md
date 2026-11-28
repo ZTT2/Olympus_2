@@ -15,7 +15,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/Infrastructure](#testsolympus_2testsinfrastructure) (5 files)
 - [Tests/Olympus_2.Tests/Integration](#testsolympus_2testsintegration) (26 files)
 - [Tests/Olympus_2.Tests/Perf](#testsolympus_2testsperf) (3 files)
-- [Tests/Olympus_2.Tests/ReportDesigner](#testsolympus_2testsreportdesigner) (4 files)
+- [Tests/Olympus_2.Tests/ReportDesigner](#testsolympus_2testsreportdesigner) (5 files)
 - [Tests/Olympus_2.Tests/Reporting](#testsolympus_2testsreporting) (35 files)
 - [Tests/Olympus_2.Tests/Services](#testsolympus_2testsservices) (19 files)
 - [Tests/Olympus_2.Tests/Simulation](#testsolympus_2testssimulation) (62 files)
@@ -23,7 +23,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/Suites](#testsolympus_2testssuites) (53 files)
 - [Tests/Olympus_2.Tests/Sync](#testsolympus_2testssync) (4 files)
 - [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (10 files)
-- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (78 files)
+- [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (80 files)
 - [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (46 files)
 
 ## Tests/Olympus_2.Tests/Calculation
@@ -340,7 +340,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 
 | File | Lines |
 |---|---|
-| [DesignerShortcutTests.cs](#designershortcuttestscs) | 255 |
+| [DesignerShortcutTests.cs](#designershortcuttestscs) | 291 |
 | [DraftEditorTests.cs](#drafteditortestscs) | 238 |
 | [DraftEntryTests.cs](#draftentrytestscs) | 78 |
 | [DuplicateTestPagesTests.cs](#duplicatetestpagestestscs) | 43 |
@@ -406,7 +406,7 @@ Tests `ShieldingVerificationSections` (inspection checklist, void test, and roll
 
 ### DesignerShortcutTests.cs
 
-`Tests/Olympus_2.Tests/Designer/DesignerShortcutTests.cs` · 255 lines
+`Tests/Olympus_2.Tests/Designer/DesignerShortcutTests.cs` · 291 lines
 
 Headless-Avalonia tests (`[AvaloniaFact]`) of the test designer's keyboard shortcuts and three-pane draft layout on the Suites tab. Private `Fixture` builds a seeded `TestDatabase` (includeSuites), signs in as Admin, opens (or not) a draft of the CT suite in a real `Window` hosting `TestSuitesView`.
 
@@ -423,6 +423,8 @@ Headless-Avalonia tests (`[AvaloniaFact]`) of the test designer's keyboard short
 | `Without_a_draft_the_shortcuts_do_nothing_and_do_not_throw` | no draft; each shortcut on the page | not handled; Draft stays null |
 | `The_shortcuts_do_nothing_while_a_dialog_is_open` | dialog open over draft | not handled; test count unchanged; draft still dirty |
 | `Save_is_handled_only_when_the_save_command_can_run` | Ctrl+S on the open draft | Handled equals `ActiveSaveCommand.CanExecute` (pins `TryRun`) |
+| `Ctrl_Shift_Z_redoes_and_is_handled_even_with_nothing_to_redo` | Ctrl+N, Ctrl+Z, then Ctrl+Shift+Z twice | Handled each time; the test comes back, the second redo changes nothing |
+| `Other_modifier_combinations_run_no_shortcut` | Ctrl+Alt+Z, Ctrl+Shift+S/Y/P/N, plain S, Shift+Z on the page | None handled; test count and dirty state unchanged |
 | `The_Suite_Header_button_shows_the_suite_header_editor_again` | selected test then Suite Header button | header editor visible, SelectedTest null |
 | `The_draft_area_shows_the_outline_the_test_editor_and_the_suite_header_editor` | outline screen | outline visible with non-zero bounds; header editor hidden while a test selected; editor bounds > 0 |
 
@@ -3637,6 +3639,7 @@ Explicit timing checks on a stress-filled practice-sized database; each asserts 
 |---|---|
 | [BlockPropertiesTests.cs](#blockpropertiestestscs) | 677 |
 | [PreviewTests.cs](#previewtestscs) | 683 |
+| [ReportDesignerTests.Keys.cs](#reportdesignertestskeyscs) | 46 |
 | [ReportDesignerTests.cs](#reportdesignertestscs) | 794 |
 | [TemplateDraftTests.cs](#templatedrafttestscs) | 817 |
 
@@ -3707,6 +3710,17 @@ Covers `BlockPaletteViewModel`, `ReportPreviewViewModel` and the headless `Block
 | `ShowIn` / `Labels` | Control, width/height | Show window and settle; visible texts |
 | `The_block_palette_pane_draws_every_entry_in_its_two_groups` (Avalonia) | Headless palette pane | Every entry drawn in the Blocks and Presets groups |
 | `The_preview_pane_draws_the_controls_the_error_and_the_rendered_page` (Avalonia) | Gated render, then failing render | Controls, error text and rendered page drawn |
+
+### ReportDesignerTests.Keys.cs
+
+`Tests/Olympus_2.Tests/ReportDesigner/ReportDesignerTests.Keys.cs` · 46 lines
+
+The rest of the Report Templates page's shortcut gestures (a partial of `ReportDesignerTests`, its helpers; WP-65 characterisation of the shared designer shortcut handler).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Ctrl_Shift_Z_redoes_and_is_handled_even_with_nothing_to_redo` | an edit, Ctrl+Z, then Ctrl+Shift+Z twice | Handled each time; the edit comes back, the second redo changes nothing |
+| `Other_modifier_combinations_run_no_shortcut` | Ctrl+Alt+Z, Ctrl+Shift+S/Y/P, plain S, Shift+Z | None handled; the draft text unchanged and not saved |
 
 ### ReportDesignerTests.cs
 
@@ -8763,6 +8777,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [ReferenceTabsAndViewerTests.cs](#referencetabsandviewertestscs) | 691 |
 | [ReleaseNotesTemplateTests.cs](#releasenotestemplatetestscs) | 193 |
 | [ReleaseNotesTests.cs](#releasenotestestscs) | 280 |
+| [RequiredFieldsTests.cs](#requiredfieldstestscs) | 84 |
 | [ResourceAndDosimetryListTests.cs](#resourceanddosimetrylisttestscs) | 223 |
 | [ResourcePageTests.cs](#resourcepagetestscs) | 369 |
 | [ResourcesLoadFailureTests.cs](#resourcesloadfailuretestscs) | 126 |
@@ -8791,6 +8806,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [TestSessionEditorPagesTests.cs](#testsessioneditorpagestestscs) | 223 |
 | [TestSessionEditorSuiteTests.cs](#testsessioneditorsuitetestscs) | 409 |
 | [TrialRunTests.cs](#trialruntestscs) | 200 |
+| [UnitTabBaseTests.cs](#unittabbasetestscs) | 164 |
 | [UnitTabsLoadFailureTests.cs](#unittabsloadfailuretestscs) | 349 |
 | [UnitTestingSuiteTests.cs](#unittestingsuitetestscs) | 272 |
 | [ViewerLutTests.cs](#viewerluttestscs) | 141 |
@@ -9750,6 +9766,18 @@ Covers `ReleaseNotesViewModel.CreateFor` (the "What changed in your tests" panel
 | `A_modality_with_no_suite_in_the_release_last_seen_says_new_suite_with_its_change_note` | Previously seen release lacks the modality | Row change text "New suite"; notes {"Version N: CT changed"} |
 | `The_view_draws_a_row_per_modality_and_a_got_it_button` | Two modalities changed, view in a 900x700 window | Texts include both modalities, "Version 2: CT render note", row summary; view and button have size; button `PART_CancelButton` is labelled "Close" and bound to `GotItCommand` |
 
+### RequiredFieldsTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/RequiredFieldsTests.cs` · 84 lines
+
+Pins the required-field check of the site and unit editors (WP-65 characterisation of `RequiredFields`): the footer message, the per-field messages, and the order the properties are raised in.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Raised` | a view model and an action | The property names raised, in order |
+| `The_site_editor_names_each_missing_field_in_the_footer_and_under_the_field` | New site with only name and city; then two more fields filled | Footer lists the blank fields in form order; each blank field "Required: <label>", filled ones none; footer raised before the field messages; old field messages cleared first on the second Save; nothing saved |
+| `The_unit_editor_names_each_missing_field_in_the_footer_and_under_the_field` | New unit with only a serial number; then a blank serial | "Required: Modality, Manufacturer, Model" with per-field messages, footer first; then all four |
+
 ### ResourceAndDosimetryListTests.cs
 
 `Tests/Olympus_2.Tests/ViewModels/ResourceAndDosimetryListTests.cs` · 223 lines
@@ -10312,6 +10340,19 @@ Covers the testing dialog in trial mode (spec 8.4): title, hidden buttons, and t
 | `ImageSeriesItems(window)` helper | Opens `DataMenuButton` flyout | Returns menu and the three "Add image series" items |
 | `A_trial_run_hides_the_buttons_that_link_image_series` | Trial | CanLinkImages false; all three items invisible |
 | `A_normal_dialog_shows_the_buttons_that_link_image_series` | Normal | CanLinkImages true; items visible |
+
+### UnitTabBaseTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/UnitTabBaseTests.cs` · 164 lines
+
+Pins what the Reports, Shielding Designs, Components and Service Log tabs do as the page selects a unit, reads it, selects another and none (WP-65 characterisation of `UnitTabViewModel`): rows, count, selection, `IsLoaded`, and the property notifications in order.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Raised` / `ThreeUnits` | view model and action / database | Property names raised in order / two X-ray units and a PET scanner at one site |
+| `The_service_log_tab_reads_only_when_asked_and_drops_another_units_rows` | One service call on unit A; SetUnit, EnsureLoaded, SetUnit again, another unit, Load, none | Reads only when asked; the same unit keeps its rows but reads again; another unit's rows go at once; exact notification lists |
+| `The_reports_tab_follows_the_selected_unit` / `The_shielding_designs_tab_follows_the_selected_unit` | SetUnit, EnsureLoaded, another unit, Load, none | `UnitSelected` and the empty-state property raised; `IsLoaded` follows; nothing read without a unit |
+| `The_components_tab_works_out_its_catalogue_before_dropping_the_rows_and_reads_nothing_without_one` | X-ray unit, PET scanner, none | Kind and the seven text properties raised after `UnitSelected`; X-ray detectors for the X-ray unit; a PET scanner is not available and is never read |
 
 ### UnitTabsLoadFailureTests.cs
 
@@ -10979,11 +11020,11 @@ Covers the CSV export affordances of input pages in a test session (`InputPageEn
 
 `Tests/Olympus_2.Tests/Views/PageLayoutGuardTests.cs` · 68 lines
 
-Source guards over 17 page AXAML files (list in `Pages`, located by walking up to `Olympus_2.sln`), using regexes over opening tags. Plain [Theory]s, no Avalonia.
+Source guards over 18 page AXAML files (list in `Pages`, located by walking up to `Olympus_2.sln`), using regexes over opening tags. Plain [Theory]s, no Avalonia.
 
 | Test / helper | Arranges (inputs) | Asserts (expected output) |
 |---|---|---|
-| `Pages` (TheoryData), `Markup(page)`, `Tags(markup)` helpers | Page names (EquipmentManager, ClientReportViewer, Shielding, Dosimetry, TestEquipment, QualityControl, Resource, FollowUps, and nine Simulation views); read XAML; regex tag list | Fixtures |
+| `Pages` (TheoryData), `Markup(page)`, `Tags(markup)` helpers | Page names (EquipmentManager, ClientReportViewer, Shielding, Dosimetry, TestEquipment, QualityControl, Resource, FollowUps, the shared `Shared/OpenSiteBand`, and nine Simulation views); read XAML; regex tag list | Fixtures |
 | `An_empty_or_nothing_selected_area_is_an_EmptyState_not_a_bare_centred_hint` (Theory over pages) | Tags | No `<TextBlock>` with Classes "Hint" and Center/Center alignment |
 | `Filter_boxes_use_the_shared_search_icon` (Theory) | Markup | No `<PathIcon` or `Icons.Search`; any `LucideIcon` Search icon with "FilterIcon" has no Margin |
 | `A_double_click_on_a_list_goes_through_ListShortcuts` (Theory) | Markup | No `DoubleTapped=` attribute |

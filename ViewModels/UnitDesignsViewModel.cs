@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -17,25 +18,15 @@ namespace Olympus_2.ViewModels;
 /// The selected unit's Shielding Designs tab (Client Report Viewer): the unit's shielding designs and the design
 /// report. The page tells it which unit is selected and reads the designs only while the tab is shown.
 /// </summary>
-public sealed partial class UnitDesignsViewModel : ViewModelBase
+public sealed partial class UnitDesignsViewModel : UnitTabViewModel<List<ShieldingDesign>>
 {
-    private const string What = "the shielding designs";
-
-    private readonly DialogManager _dialog;
-    private readonly Action<string, string, bool> _notify;
     private readonly Func<Sites?> _site;
-    private Units? _unit;
-
-    /// <summary>The unit the designs were last loaded for.</summary>
-    private int? _designsUnitId;
 
     /// <param name="site">The selected site, when this page may show it (the design report needs it); null otherwise.</param>
     public UnitDesignsViewModel(DialogManager dialog, bool readOnly, Action<string, string, bool> notify, Func<Sites?> site)
+        : base("the shielding designs", dialog, readOnly, notify)
     {
-        _dialog = dialog;
-        _notify = notify;
         _site = site;
-        IsReadOnly = readOnly;
         DesignSource = new FlatTreeDataGridSource<ShieldingDesign>(Designs)
             .WithReadOnlyText("Design", d => d.Name)
             .WithReadOnlyText("Revision", d => d.RevisionDisplay)
@@ -45,13 +36,6 @@ public sealed partial class UnitDesignsViewModel : ViewModelBase
         DesignSource.RowSelection!.SelectionChanged += (_, _) => SelectedDesign = DesignSource.RowSelection?.SelectedItem;
     }
 
-    /// <summary>The tab has no toasts of its own: they go to the page that hosts it.</summary>
-    protected override void NotifyUser(string title, string message, bool success = true) => _notify(title, message, success);
-
-    public bool IsReadOnly { get; }
-
-    /// <summary>True once the designs of the selected unit have been read since it was selected.</summary>
-    public bool IsLoaded { get; private set; }
 
     /// <summary>The selected unit's shielding designs.</summary>
     public BulkObservableCollection<ShieldingDesign> Designs { get; } = new();
@@ -75,58 +59,29 @@ public sealed partial class UnitDesignsViewModel : ViewModelBase
             d.PatientsPerWeek is { } n ? $"{n.ToString("0.#", CultureInfo.CurrentCulture)} patients/week" : null
         }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
-    /// <summary>
-    /// Shows <paramref name="unit"/> (null for none) without reading its designs yet; they are read by
-    /// <see cref="Load"/> or <see cref="EnsureLoaded"/>. Another unit's designs never stay on screen.
-    /// </summary>
-    public void SetUnit(Units? unit)
-    {
-        _unit = unit;
-        UnitSelected = unit is not null;
-        IsLoaded = false;
-        var unitId = unit?.id;
-        if (_designsUnitId != unitId)
-        {
-            _designsUnitId = unitId;   // the rows of another unit must never stay on screen
-            Designs.Clear();
-            DesignCount = 0;
-            SelectedDesign = null;
-            Loading.Forget(What);      // a failed load of the unit no longer selected is dropped
-        }
+    protected override void ShowUnitSelected(bool selected) => UnitSelected = selected;
 
-        if (unitId is null) Loading.Forget(What);
+    protected override void ClearRows()
+    {
+        Designs.Clear();
+        DesignCount = 0;
+        SelectedDesign = null;
     }
 
-    /// <summary>Shows <paramref name="unit"/> and reads its designs now.</summary>
-    public void Load(Units? unit)
-    {
-        SetUnit(unit);
-        Read();
-    }
+    protected override Func<List<ShieldingDesign>> ReadFor(int unitId) => () => ShieldingManager.GetDesignsForUnit(unitId);
 
-    /// <summary>Reads the selected unit's designs unless they have been read since it was selected.</summary>
-    public void EnsureLoaded()
+    protected override void ShowRows(List<ShieldingDesign> designs)
     {
-        if (!IsLoaded) Read();
-    }
-
-    private void Read()
-    {
-        if (_designsUnitId is not { } id) return;
-        _ = Loading.Run(What, () => ShieldingManager.GetDesignsForUnit(id), designs =>
-        {
-            Designs.ReplaceAll(designs);
-            DesignCount = Designs.Count;
-            SelectedDesign = null;
-            IsLoaded = true;
-        });
+        Designs.ReplaceAll(designs);
+        DesignCount = Designs.Count;
+        SelectedDesign = null;
     }
 
     /// <summary>Creates the selected shielding design's PDF report and shows it in the document viewer.</summary>
     [RelayCommand]
     private async Task ViewDesignReport()
     {
-        if (SelectedDesign?.DesignID is not { } designId || _unit is not { } unit || _site() is not { } site)
+        if (SelectedDesign?.DesignID is not { } designId || Unit is not { } unit || _site() is not { } site)
             return;
 
         await TryAsync("Shielding designs", async () =>
@@ -141,7 +96,7 @@ public sealed partial class UnitDesignsViewModel : ViewModelBase
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             var pdf = await Task.Run(() => ShieldingReportService.GeneratePdf(data));
             await File.WriteAllBytesAsync(file, pdf);
-            UnitReportsViewModel.ShowDocument(_dialog, $"{design.Name} ({design.RevisionDisplay})", file);
+            UnitReportsViewModel.ShowDocument(Dialog, $"{design.Name} ({design.RevisionDisplay})", file);
         }, failure: "Could not create the design report.");
     }
 }

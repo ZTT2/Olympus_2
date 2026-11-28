@@ -13,6 +13,8 @@ public class PageLayoutGuardTests
     {
         "EquipmentManagerView", "ClientReportViewerView", "ShieldingView", "DosimetryView", "TestEquipmentView",
         "QualityControlView", "ResourceView", "FollowUpsView",
+        // the open-site band the Equipment Manager and the Client Report Viewer share (WP-65)
+        "Shared/OpenSiteBand",
         // the Simulation page (6.10c): its tabs, the study screen and the four workspaces
         "Simulation/SimulationView", "Simulation/StudiesTabView", "Simulation/PhantomsTabView", "Simulation/SimulatedUnitsTabView",
         "Simulation/StudyScreenView", "Simulation/Workspaces/RibbonWorkspaceView", "Simulation/Workspaces/PipelineWorkspaceView",

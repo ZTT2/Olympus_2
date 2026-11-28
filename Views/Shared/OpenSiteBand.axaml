@@ -1,0 +1,46 @@
+<Decorator xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+           xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+           xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+           xmlns:views="clr-namespace:Olympus_2.Views"
+           xmlns:models="clr-namespace:Olympus_2.Models"
+           mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="120"
+           x:Class="Olympus_2.Views.OpenSiteBand"
+           x:DataType="vm:EquipmentManagerViewModel">
+
+    <!-- The site band of the open site, shared by the Equipment Manager and the Client Report Viewer: the site's facts, the
+         site switcher and the Site details unit counts. The page puts its own site actions in Actions. It takes the page's
+         DataContext (EquipmentManagerViewModel; the Client Report Viewer's view model derives from it). A Decorator, not a
+         UserControl: the band is in the visual tree from the start, as it was when each page held it. -->
+    <views:SiteBand Photo="{Binding SitePhoto}"
+                    Address="{Binding BandAddress}"
+                    Contact="{Binding BandContact}"
+                    ContactTip="{Binding BandContactTip}"
+                    Phone="{Binding BandPhone}"
+                    ParentFacility="{Binding ParentFacility}"
+                    Shortcode="{Binding Shortcode}"
+                    TestStatus="{Binding TestStatus}"
+                    PrimaryPhysicist="{Binding SiteOwner}"
+                    BackCommand="{Binding ShowSitePickerCommand}"
+                    Actions="{Binding $parent[views:OpenSiteBand].Actions}">
+        <views:SiteBand.Switcher>
+            <ComboBox MinWidth="{DynamicResource ComboMinWidth}"
+                      ItemsSource="{Binding SiteList}"
+                      SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
+                      ToolTip.Tip="Change site"
+                      AutomationProperties.Name="Site">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:Sites">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </views:SiteBand.Switcher>
+
+        <!-- In the Site details flyout: the units at the site, the total and the breakdown by modality -->
+        <views:SiteBand.Details>
+            <views:SiteUnitCounts />
+        </views:SiteBand.Details>
+    </views:SiteBand>
+</Decorator>

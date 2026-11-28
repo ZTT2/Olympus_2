@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -33,15 +32,5 @@ public partial class BlockPropertiesPane : UserControl
     }
 
     /// <summary>Shows the file picker and returns the local path of the chosen picture file, or null when none was chosen.</summary>
-    private async Task<string?> PickImageAsync()
-    {
-        if (TopLevel.GetTopLevel(this) is not { } topLevel) return null;
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Choose Picture",
-            FileTypeFilter = new[] { FilePickerFileTypes.ImageAll },
-            AllowMultiple = false
-        });
-        return files.FirstOrDefault()?.TryGetLocalPath();
-    }
+    private Task<string?> PickImageAsync() => PageViewHelpers.OpenFileAsync(this, "Choose Picture", FilePickerFileTypes.ImageAll);
 }

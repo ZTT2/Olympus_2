@@ -6,7 +6,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Lucide.Avalonia;
@@ -79,15 +78,7 @@ public partial class TestSessionEditorView : UserControl
     }
 
     /// <summary>Shows the folder dialog for the CSV export of every input page; null when cancelled.</summary>
-    private async Task<string?> PickExportFolder()
-    {
-        if (TopLevel.GetTopLevel(this) is not { } top) return null;
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "Choose a folder for the CSV files", AllowMultiple = false
-        });
-        return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
-    }
+    private Task<string?> PickExportFolder() => PageViewHelpers.OpenFolderAsync(this, "Choose a folder for the CSV files");
 
     /// <summary>
     /// Asks once what to do with the files that already exist (Replace All, Keep Both or Cancel).

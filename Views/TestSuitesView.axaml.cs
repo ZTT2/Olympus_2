@@ -62,24 +62,20 @@ public partial class TestSuitesView : UserControl
         if (page.Draft is not { } draft) return;
         if (PageTabs.SelectedIndex != 0 && !page.IsEditTestScreen) return;
         var onDesigner = page.Screen is SuiteScreen.Outline or SuiteScreen.EditTest;
+        if (PageViewHelpers.HandleDesignerShortcut(e, page.ActiveSaveCommand, page.PublishCommand, draft.UndoCommand, draft.RedoCommand)) return;
         var modifiers = e.KeyModifiers;
 
         if (modifiers == KeyModifiers.Control)
         {
             switch (e.Key)
             {
-                case Key.S: e.Handled = page.ActiveSaveCommand.TryRun(); return;
-                case Key.P: e.Handled = page.PublishCommand.TryRun(); return;
-                case Key.Z: draft.UndoCommand.TryRun(); e.Handled = true; return;
-                case Key.Y: draft.RedoCommand.TryRun(); e.Handled = true; return;
                 case Key.N when onDesigner: e.Handled = draft.Outline.AddTestCommand.TryRun(); return;
                 case Key.D when onDesigner: e.Handled = draft.Outline.DuplicateCommand.TryRun(); return;
             }
         }
         else if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
-            if (e.Key == Key.Z) { draft.RedoCommand.TryRun(); e.Handled = true; }
-            else if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = editor.AddInputCommand.TryRun();
+            if (e.Key == Key.I && onDesigner && draft.Editor is { } editor) e.Handled = editor.AddInputCommand.TryRun();
         }
         else if (modifiers == KeyModifiers.None && e.Key == Key.F2 && onDesigner && draft.Editor is { CanRename: true } renaming
                  && (e.Source as Visual)?.FindAncestorOfType<OutlinePane>(includeSelf: true) == null)

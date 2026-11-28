@@ -1,8 +1,8 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
@@ -11,7 +11,7 @@ namespace Olympus_2.Views;
 
 /// <summary>
 /// What the page views share: whether a ShadUI dialog is showing (and whether an event came from inside one), running a command
-/// from a shortcut, and the file dialogs the pages hand to their view models. The one place that reads ShadUI's visuals, so a
+/// from a shortcut, the designer pages' shared shortcuts, and the file and folder dialogs the views hand to their view models. The one place that reads ShadUI's visuals, so a
 /// ShadUI template change is fixed here and not in each page.
 /// </summary>
 internal static class PageViewHelpers
@@ -47,8 +47,36 @@ internal static class PageViewHelpers
         return true;
     }
 
+    /// <summary>
+    /// The shortcuts both designer pages (Test Suites, Report Templates) share: Ctrl+S saves, Ctrl+P publishes, Ctrl+Z undoes, Ctrl+Y and
+    /// Ctrl+Shift+Z redo. Save and Publish mark the key handled when their command ran; Undo and Redo always do (they belong to the
+    /// whole-draft undo, even inside a text box). Returns false for any other key, which the page may still map. The page checks first
+    /// that no dialog owns the keyboard.
+    /// </summary>
+    public static bool HandleDesignerShortcut(KeyEventArgs e, IRelayCommand save, IRelayCommand publish, IRelayCommand undo, IRelayCommand redo)
+    {
+        if (e.KeyModifiers == KeyModifiers.Control)
+        {
+            switch (e.Key)
+            {
+                case Key.S: e.Handled = save.TryRun(); return true;
+                case Key.P: e.Handled = publish.TryRun(); return true;
+                case Key.Z: undo.TryRun(); e.Handled = true; return true;
+                case Key.Y: redo.TryRun(); e.Handled = true; return true;
+            }
+        }
+        else if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Key == Key.Z)
+        {
+            redo.TryRun();
+            e.Handled = true;
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Shows a Save dialog over <paramref name="owner"/>'s window; the chosen local path, or null when cancelled or there is no window.</summary>
-    public static async Task<string?> SaveFileAsync(Visual owner, string title, string suggestedName, string extension, FilePickerFileType type)
+    public static async Task<string?> SaveFileAsync(Visual owner, string title, string suggestedName, string extension, params FilePickerFileType[] types)
     {
         if (TopLevel.GetTopLevel(owner)?.StorageProvider is not { } storage) return null;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -56,21 +84,33 @@ internal static class PageViewHelpers
             Title = title,
             SuggestedFileName = suggestedName,
             DefaultExtension = extension,
-            FileTypeChoices = new List<FilePickerFileType> { type }
+            FileTypeChoices = types
         });
         return file?.TryGetLocalPath();
     }
 
     /// <summary>Shows an Open dialog (one file) over <paramref name="owner"/>'s window; the chosen local path, or null when cancelled or there is no window.</summary>
-    public static async Task<string?> OpenFileAsync(Visual owner, string title, FilePickerFileType type)
+    public static async Task<string?> OpenFileAsync(Visual owner, string title, params FilePickerFileType[] types)
     {
         if (TopLevel.GetTopLevel(owner)?.StorageProvider is not { } storage) return null;
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title,
             AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { type }
+            FileTypeFilter = types
         });
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    /// <summary>Shows a folder dialog (one folder) over <paramref name="owner"/>'s window; the chosen local path, or null when cancelled or there is no window.</summary>
+    public static async Task<string?> OpenFolderAsync(Visual owner, string title)
+    {
+        if (TopLevel.GetTopLevel(owner)?.StorageProvider is not { } storage) return null;
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false
+        });
+        return folders.FirstOrDefault()?.TryGetLocalPath();
     }
 }
