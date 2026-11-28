@@ -7,9 +7,6 @@ using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One line of a diff dialog: a heading and its detail text (also used by the report template diff).</summary>
-public sealed record DiffLine(string Heading, string Detail);
-
 /// <summary>One row of the suite version diff: an icon and a plain sentence.</summary>
 public sealed record DiffRow(string Text, LucideIconKind Icon);
 

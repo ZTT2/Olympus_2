@@ -545,7 +545,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Make_and_model_suggestions_come_from_the_units_of_the_modality_and_the_override_layers()
+    public async Task Preview_units_come_from_the_units_of_the_modality_and_the_override_layers()
     {
         var test = await TestWithTwoStepsAsync();
         var definition = new SuiteDefinition { Tests = { test } };
@@ -553,39 +553,12 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         definition.Overrides.Add(new OverrideLayer { Make = "Siemens", Model = "Definition" });
         var vm = EditorFor(test, new TestEditorContext { ImageStore = _store, Modality = Modalities.CT, UnitSource = SomeUnits, Definition = definition });
 
-        vm.Walkthrough.AddManufacturerNoteCommand.Execute(null);
-        var row = vm.Walkthrough.ManufacturerNotes[^1];
-        Assert.Equal(new[] { "GE", "Philips", "Siemens" }, row.MakeSuggestions.ToArray());
-        Assert.Equal(new[] { ManufacturerNoteRowViewModel.AllModelsText }, row.ModelSuggestions.ToArray());
-
-        row.Make = "Siemens";
-        Assert.Equal(new[] { ManufacturerNoteRowViewModel.AllModelsText, "Definition", "Somatom" }, row.ModelSuggestions.ToArray());
-
         Assert.Equal(new[] { "No unit", "GE Revolution", "Philips Brilliance", "Siemens Definition", "Siemens Somatom" },
             vm.PreviewUnits.Select(u => u.Label).ToArray());
     }
 
     [AvaloniaFact]
-    public async Task Suggestions_given_by_the_page_are_used_as_they_are()
-    {
-        var vm = EditorFor(await TestWithTwoStepsAsync(), new TestEditorContext
-        {
-            ImageStore = _store,
-            KnownMakes = new[] { "Hologic" },
-            ModelsForMake = make => make == "Hologic" ? new[] { "Selenia" } : Array.Empty<string>(),
-            UnitSource = () => throw new InvalidOperationException("The units must not be listed when the page supplies the suggestions.")
-        });
-
-        vm.Walkthrough.AddManufacturerNoteCommand.Execute(null);
-        var row = vm.Walkthrough.ManufacturerNotes[^1];
-        row.Make = "Hologic";
-
-        Assert.Equal(new[] { "Hologic" }, row.MakeSuggestions.ToArray());
-        Assert.Equal(new[] { ManufacturerNoteRowViewModel.AllModelsText, "Selenia" }, row.ModelSuggestions.ToArray());
-    }
-
-    [AvaloniaFact]
-    public async Task A_form_with_no_unit_source_and_no_database_still_opens_with_empty_suggestions()
+    public async Task A_form_with_no_unit_source_and_no_database_still_opens()
     {
         var test = await TestWithTwoStepsAsync();
         var vm = new TestEditorViewModel(test, () => _edits++);
@@ -594,6 +567,5 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
         Assert.Equal(2, vm.Walkthrough.Steps.Count);
         Assert.NotNull(vm.WalkthroughPreview);
         Assert.Equal(new[] { WalkthroughPreviewUnit.NoUnit }, vm.PreviewUnits.ToArray());   // no modality: there are no units to list
-        Assert.Empty(vm.Walkthrough.ManufacturerNotes[0].MakeSuggestions);
     }
 }

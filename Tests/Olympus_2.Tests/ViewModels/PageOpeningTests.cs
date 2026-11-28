@@ -89,7 +89,6 @@ public class PageOpeningTests
             Assert.NotNull(page.Draft);
             Assert.Single(page.Draft!.Definition.Pages);
 
-            page.Home!.InputPagesAvailable = true;
             await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.InputPages);
 
             Assert.Equal(SuiteScreen.InputPages, page.Screen);

@@ -64,7 +64,6 @@ public sealed class InputPagesNavigationTests : IDisposable
         Assert.True(page.Draft.Flush());
         page.InputPages!.Refresh();
         await page.OpenSuiteCommand.ExecuteAsync(null);
-        page.Home!.InputPagesAvailable = true;
         return page;
     }
 

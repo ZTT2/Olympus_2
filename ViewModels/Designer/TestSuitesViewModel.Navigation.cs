@@ -237,7 +237,7 @@ public partial class TestSuitesViewModel
                 if (List.SelectedSuite is not null) await RequestScreenAsync(screen);
                 break;
             case SuiteScreen.InputPages:
-                if (Home?.InputPagesAvailable == true) await RequestScreenAsync(screen);
+                await RequestScreenAsync(screen);
                 break;
             case SuiteScreen.Preview:
                 await RequestScreenAsync(screen, () =>

@@ -490,7 +490,7 @@ public sealed partial class OutlineViewModel : ObservableObject
     {
         if (SelectedTest is not { } original) return null;
         var owned = PageGuard.OwnedBy(_definition, original.Id).ToList();
-        var shared = _definition.Pages.Where(p => !owned.Contains(p)).ToList();
+        var shared = PageGuard.SharedPages(_definition);
         var copied = TestPageCopier.Copy(original, owned, _definition, shared);
         var copy = copied.Test;
         copy.Id = SuiteIds.FreeTestId(original.Id, _definition);

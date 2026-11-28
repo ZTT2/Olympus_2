@@ -62,15 +62,7 @@ public sealed partial class SuiteHomeCardViewModel : ObservableObject
 
     [ObservableProperty] private SuiteHomeTone _tone;
 
-    /// <summary>False when the card is disabled (Input Pages until P6).</summary>
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(OpenCommand))] private bool _isAvailable = true;
-
-    /// <summary>The text shown on a disabled card, e.g. "Coming with input pages".</summary>
-    [ObservableProperty] private string _unavailableText = string.Empty;
-
-    private bool CanOpen() => IsAvailable;
-
     /// <summary>Opens the card's screen.</summary>
-    [RelayCommand(CanExecute = nameof(CanOpen))]
+    [RelayCommand]
     private Task Open() => Navigate is { } go ? go(Screen) : Task.CompletedTask;
 }

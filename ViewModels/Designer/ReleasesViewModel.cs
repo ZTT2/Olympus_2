@@ -336,19 +336,23 @@ public sealed partial class ReleasesViewModel : ViewModelBase
 
     /// <summary>Saves the name, notes and chosen suite versions of the selected draft.</summary>
     [RelayCommand]
-    private void SaveDraft()
+    private void SaveDraft() => SaveDraftCore();
+
+    /// <summary>Saves the selected draft; true when it was saved (the status line says why when not). Publish goes on only on true (A22-19).</summary>
+    private bool SaveDraftCore()
     {
-        if (SelectedRelease is not { } row || !IsDraftSelected) return;
+        if (SelectedRelease is not { } row || !IsDraftSelected) return false;
         if (!_itemsLoaded)
         {
             StatusMessage = "The release's items did not load, so nothing was saved. Use Retry above, then save again.";
-            return;
+            return false;
         }
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
             .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
-        if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items), "The draft could not be saved.")) return;
+        if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items), "The draft could not be saved.")) return false;
         StatusMessage = "Saved the draft.";
         Reselect(row.Release.Id);
+        return true;
     }
 
     /// <summary>Deletes the selected draft.</summary>
@@ -367,8 +371,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     {
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
         var id = row.Release.Id;
-        SaveDraft();
-        if (StatusMessage != "Saved the draft.") return;
+        if (!SaveDraftCore()) return;
         var name = Name;
         ReleasePublishResult? result = null;
         if (!Run(() => result = ReleaseManager.PublishRelease(id), "The release could not be published.")) return;

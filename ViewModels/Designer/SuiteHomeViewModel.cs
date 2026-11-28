@@ -26,8 +26,6 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         _outline.Description = "The tests in this suite and the groups they sit in.";
         _inputPages = Card("Input Pages", SuiteScreen.InputPages, "file-input", "Edit Pages", LucideIconKind.Pencil);
         _inputPages.Description = "The pages where the physicist enters the measurements.";
-        _inputPages.IsAvailable = InputPagesAvailable;
-        _inputPages.UnavailableText = "Coming with input pages";
         _scope = Card("Scope", SuiteScreen.Scope, "layers", "Edit Scope", LucideIconKind.Pencil);
         _scope.Description = "Which units get which tests.";
         var preview = Card("Preview", SuiteScreen.Preview, "play", "Open Preview", LucideIconKind.Eye);
@@ -73,11 +71,6 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     [RelayCommand]
     private Task OpenProblems() => _navigate is { } go ? go(SuiteScreen.Problems) : Task.CompletedTask;
 
-    /// <summary>True by default, so the Input Pages card is enabled and shows its page count. Set false to show the card disabled.</summary>
-    [ObservableProperty] private bool _inputPagesAvailable = true;
-
-    private int _pageCount;
-
     /// <summary>The line under the suite name: "Draft of version 1 · saved 14:05", "Draft · saved 14:05", "Draft of version 1" or "Draft".</summary>
     [ObservableProperty] private string _draftText = "Draft";
 
@@ -87,15 +80,6 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         var text = basedOnVersion is { } n ? $"Draft of version {n}" : "Draft";
         if (savedLocal is { } t) text += $" · saved {t:HH:mm}";
         DraftText = text;
-    }
-
-    private string PagesSummary(int count) => InputPagesAvailable ? count.Plural("input page") : string.Empty;
-
-    partial void OnInputPagesAvailableChanged(bool value)
-    {
-        _inputPages.IsAvailable = value;
-        _inputPages.Summary = PagesSummary(_pageCount);
-        _inputPages.Count = value ? _pageCount.ToString() : string.Empty;
     }
 
     /// <summary>Refreshes the card summaries and tones from the open draft's numbers.</summary>
@@ -108,15 +92,14 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     public void Update(int testCount, int groupCount, int layerCount, int errorCount, int warningCount, int pageCount = 0)
     {
         _outline.Summary = $"{testCount.Plural("test")} in {groupCount.Plural("group")}";
-        _inputPages.Summary = PagesSummary(pageCount);
-        _inputPages.Count = InputPagesAvailable ? pageCount.ToString() : string.Empty;
+        _inputPages.Summary = pageCount.Plural("input page");
+        _inputPages.Count = pageCount.ToString();
         _outline.Count = testCount.ToString();
         _scope.Count = layerCount.ToString();
         ProblemCount = errorCount + warningCount;
         HasErrors = errorCount > 0;
         // The one Primary on the screen is Edit Tests, with or without problems.
         _outline.IsPrimaryAction = true;
-        _pageCount = pageCount;
         _scope.Summary = layerCount.Plural("override layer");
         _publish.Summary = errorCount > 0
             ? $"{errorCount.Plural("problem")} to fix first"

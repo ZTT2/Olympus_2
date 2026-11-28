@@ -16,8 +16,9 @@ namespace Olympus_2.ViewModels;
 /// test is derived with <see cref="OverrideOpBuilder.Derive"/> against the suite below the layer and written into the layer
 /// of the <see cref="SuiteDefinition"/> it was given; <c>changed</c> tells the draft it is dirty.
 /// </summary>
-public sealed partial class ScopeViewModel : ObservableObject, IPageScope
+public sealed partial class ScopeViewModel : ObservableObject, IPageScope, IDisposable
 {
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -69,10 +70,10 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddLayerCommand))] private string _newMake = string.Empty;
 
     /// <summary>The model picked for a new layer; empty or <see cref="MakeModelChoices.AllModels"/> means every model of the make.</summary>
-    [ObservableProperty] private string _newModel = string.Empty;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddLayerCommand))] private string _newModel = string.Empty;
 
     /// <summary>What a new layer applies to: <see cref="AppliesToMake"/> (every model of the make) or <see cref="AppliesToModel"/>.</summary>
-    [ObservableProperty] private string _appliesTo = AppliesToMake;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddLayerCommand))] private string _appliesTo = AppliesToMake;
 
     /// <summary>The Applies to choice for a layer on every model of a make.</summary>
     public const string AppliesToMake = "Make";
@@ -97,6 +98,13 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 
     /// <summary>The form for <see cref="SelectedTest"/> with the base values; null when none.</summary>
     [ObservableProperty] private TestEditorViewModel? _editor;
+
+    /// <summary>Lets go of the open form (its timers stop and its picture bitmaps and reads are released); the owner calls it when the scope is closed or replaced (A22-21).</summary>
+    public void Dispose()
+    {
+        Editor = null;
+        GC.SuppressFinalize(this);
+    }
 
     /// <summary>The form being replaced is disposed, so its timers stop and its picture bitmaps and reads are let go.</summary>
     partial void OnEditorChanging(TestEditorViewModel? oldValue, TestEditorViewModel? newValue) => oldValue?.Dispose();
@@ -198,6 +206,7 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
 
     partial void OnNewMakeChanged(string value)
     {
+        OnPropertyChanged(nameof(ModelHint));
         RefreshModels();
         NewModel = MakeModelChoices.AllModels;
     }
@@ -205,8 +214,16 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
     partial void OnAppliesToChanged(string value)
     {
         OnPropertyChanged(nameof(ModelEnabled));
+        OnPropertyChanged(nameof(ModelHint));
         if (value == AppliesToMake) NewModel = MakeModelChoices.AllModels;
     }
+
+    /// <summary>Says why Add layer is off when Applies To is Model and no model is picked (changing the make resets the model to "All models"); empty otherwise.</summary>
+    public string ModelHint => AppliesTo == AppliesToModel && !string.IsNullOrWhiteSpace(NewMake) && !HasConcreteModel() ? "Pick a model, or set Applies To to Make." : string.Empty;
+
+    private bool HasConcreteModel() => !string.IsNullOrWhiteSpace(NewModel) && !Same(NewModel, MakeModelChoices.AllModels);
+
+    partial void OnNewModelChanged(string value) => OnPropertyChanged(nameof(ModelHint));
 
     /// <summary>True when the Model dropdown can be used (the layer applies to one model).</summary>
     public bool ModelEnabled => AppliesTo == AppliesToModel;
@@ -429,7 +446,9 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope
         finally { _keepEditor = false; }
     }
 
-    private bool CanAddLayer() => !string.IsNullOrWhiteSpace(NewMake);
+    // A model layer needs a model: "All models" would otherwise quietly make a make-wide layer (A22-22).
+    private bool CanAddLayer() => !string.IsNullOrWhiteSpace(NewMake)
+        && (AppliesTo != AppliesToModel || HasConcreteModel());
 
     /// <summary>Adds a layer for <see cref="NewMake"/> (and <see cref="NewModel"/>) and selects it; an existing one is selected instead.</summary>
     [RelayCommand(CanExecute = nameof(CanAddLayer))]

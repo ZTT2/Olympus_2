@@ -124,6 +124,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         InputPages = new InputPagesCardViewModel(baseScope, draft.Definition, Scope, ModalityOf(draft), SuiteDraftViewModel.ValidationTimerFactory)
         {
             DraftProblems = draft.CurrentProblems,
+            Published = draft.PublishedDefinitions,
             BackToSuiteCommand = BackToSuiteCommand,
             OpenProblemsCommand = new RelayCommand(() => ShowScreenCommand.Execute(SuiteScreen.Problems))
         };
@@ -204,7 +205,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
 
     partial void OnScopeChanging(ScopeViewModel? oldValue, ScopeViewModel? newValue)
     {
-        if (oldValue is not null) oldValue.PropertyChanged -= OnEditorSourceChanged;
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnEditorSourceChanged;
+            oldValue.Dispose(); // its layer editor's timers and picture reads (A22-21)
+        }
         if (newValue is not null) newValue.PropertyChanged += OnEditorSourceChanged;
     }
 
@@ -299,6 +304,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
             if (!draft.Flush()) ReportUnsavedEdits(draft, notify: true);
         }
         Library.Dispose();
+        Scope?.Dispose();
         Draft?.Stop();
         InputPages?.Stop();
         if (_openPage is { } open && open.TryGetTarget(out var page) && ReferenceEquals(page, this)) _openPage = null;

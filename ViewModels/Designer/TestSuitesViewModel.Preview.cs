@@ -67,7 +67,6 @@ public partial class TestSuitesViewModel
     [ObservableProperty] private int _previewPageCount;
 
     /// <summary>True when input pages are shown (as on the suite home's Input Pages card).</summary>
-    [ObservableProperty] private bool _previewShowsPages = true;
 
     /// <summary>"All CT units" or "All CT units · 2 override layers".</summary>
     [ObservableProperty] private string _previewScopeText = string.Empty;
@@ -155,7 +154,6 @@ public partial class TestSuitesViewModel
         PreviewGroupCount = groups.Count;
         PreviewTestsText = $"{tests.Count} in {groups.Count.Plural("group", "groups")}";
         PreviewPageCount = definition?.Pages.Count ?? 0;
-        PreviewShowsPages = Home?.InputPagesAvailable ?? true;
         var layers = definition?.Overrides.Count ?? 0;
         PreviewScopeText = layers == 0 ? $"All {suite.Modality} units" : $"All {suite.Modality} units · {layers.Plural("override layer", "override layers")}";
         foreach (var (name, groupTests) in groups)

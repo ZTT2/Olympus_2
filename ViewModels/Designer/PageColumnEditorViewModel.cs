@@ -62,6 +62,9 @@ public partial class PageColumnEditorViewModel : ViewModelBase
     public bool CanStatTick => IsReading;
 
 
+    /// <summary>Raises the label again after the model column changed (a rename done by the page editor); writes nothing.</summary>
+    internal void Refresh() => OnPropertyChanged(nameof(Label));
+
     public string Label
     {
         get => _column.Label ?? string.Empty;
