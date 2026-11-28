@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 
 namespace Olympus_2.Views.Simulation;
@@ -8,5 +9,12 @@ public partial class NewStudyView : UserControl
     public NewStudyView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>The dialog closed: the view model disposes its thumbnails.</summary>
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as IDisposable)?.Dispose();
+        base.OnDetachedFromVisualTree(e);
     }
 }

@@ -39,8 +39,8 @@ public static class StudyDetails
             rows.Add(new("Image", r.ImageText));
             rows.Add(new("Files", shown.HasFiles ? shown.Folder : "Not on this computer"));
         }
-        if (study.DurationSeconds is { } seconds) rows.Add(new("Acquired in", SimulationEstimates.DurationText(seconds)));
-        if (ReconstructionSettings.DurationIn(shown?.ParametersJson) is { } reconstructed) rows.Add(new("Reconstructed in", SimulationEstimates.DurationText(reconstructed)));
+        if (study.DurationSeconds is { } seconds) rows.Add(new("Acquired in", SimulationSizes.Duration(seconds)));
+        if (ReconstructionSettings.DurationIn(shown?.ParametersJson) is { } reconstructed) rows.Add(new("Reconstructed in", SimulationSizes.Duration(reconstructed)));
         return rows;
     }
 

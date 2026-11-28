@@ -84,7 +84,7 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
     [
         new("Quality", Study.Quality.ToString()),
         new("Seed", Study.Seed.ToString(CultureInfo.CurrentCulture)),
-        new("Duration", Study.DurationSeconds is { } s ? DurationText(s) : "Not acquired yet"),
+        new("Duration", Study.DurationSeconds is { } s ? SimulationSizes.Duration(s) : "Not acquired yet"),
         new("Raw data", RawDataNotOnThisComputer ? RawDataNotOnThisComputerText
             : Study.RawBytes > 0 ? SimulationSizes.Size(Study.RawBytes) : "None"),
         new("Reconstructions", Reconstructions.Count.ToString(CultureInfo.CurrentCulture)),
@@ -101,24 +101,12 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
     /// <summary>The chip's and the fact's words (glossary: Raw data not on this computer).</summary>
     public const string RawDataNotOnThisComputerText = "Raw data not on this computer";
 
-    /// <summary>The recipe line as text: phantom · simulated unit · quality.</summary>
-    public string RecipeText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text));
-
     /// <summary>
     /// The preview pane's subtitle: the recipe parts the study's name does not already say (a new study is named after its phantom and
     /// simulated unit, so this is usually the technique and quality; checkpoint B 12).
     /// </summary>
     public string SubtitleText => string.Join(" · ", StudyStates.RecipeOf(Study).Select(p => p.Text)
         .Where(text => !Name.Contains(text, System.StringComparison.OrdinalIgnoreCase)));
-
-    /// <summary>"12 s" or "1 min 5 s": rounded to whole seconds first, so the seconds never read 60 (A24-17).</summary>
-    private static string DurationText(double seconds)
-    {
-        var total = (long)Math.Round(seconds, MidpointRounding.AwayFromZero);
-        return total < 60
-            ? string.Create(CultureInfo.CurrentCulture, $"{total} s")
-            : string.Create(CultureInfo.CurrentCulture, $"{total / 60} min {total % 60} s");
-    }
 
     /// <summary>Lets the thumbnail's bitmap go (the list was replaced or the page left).</summary>
     public void Dispose()
@@ -132,11 +120,20 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
 /// <summary>A label and value of the Studies preview pane's key facts.</summary>
 public sealed record StudyFact(string Label, string Value);
 
-/// <summary>Sizes as the Simulation page shows them: GB (binary) with one decimal from 1 GB, otherwise MB.</summary>
+/// <summary>Sizes and measured durations as the Simulation page shows them: GB (binary) with one decimal from 1 GB, otherwise MB.</summary>
 public static class SimulationSizes
 {
     private const double BytesPerMiB = 1024.0 * 1024;
     private const double BytesPerGiB = BytesPerMiB * 1024;
+
+    /// <summary>A measured duration: "12 s" or "1 min 5 s", rounded to whole seconds first so the seconds never read 60 (A24-17). Estimates say "about 3 min" instead (<c>SimulationEstimates.DurationText</c>).</summary>
+    public static string Duration(double seconds)
+    {
+        var total = (long)Math.Round(seconds, MidpointRounding.AwayFromZero);
+        return total < 60
+            ? string.Create(CultureInfo.CurrentCulture, $"{total} s")
+            : string.Create(CultureInfo.CurrentCulture, $"{total / 60} min {total % 60} s");
+    }
 
     public static string Size(long bytes) =>
         bytes >= BytesPerGiB

@@ -115,6 +115,20 @@ public class PhantomsTabTests
     }
 
     [AvaloniaFact]
+    public void A_blank_name_shows_the_manager_message_and_Save_stores_nothing()
+    {
+        using var db = TestDatabase.Create();
+        using var tab = new PhantomsTabViewModel();
+        var form = CopyForm(tab, "acr-ct-464");
+        form.Name = "   ";
+
+        As(() => { form.SaveCommand.Execute(null); return 0; });
+
+        Assert.Equal(PhantomManager.EmptyNameMessage, form.ValidationMessage);
+        Assert.Empty(PhantomManager.All());
+    }
+
+    [AvaloniaFact]
     public void Deleting_your_phantom_keeps_the_studies_that_used_it()
     {
         using var db = TestDatabase.Create();

@@ -40,7 +40,7 @@ public sealed partial class ReconstructionMethodViewModel : ObservableObject
     public const string PickHint = "Pick the method your scanner's protocol uses. Not sure? Reconstruct both.";
 
     /// <summary>The preview pane's label while the method is iterative (plan step 8.7b: Preview runs either profile on SAFIRE-style's 2D path).</summary>
-    public const string IrPreviewLabel = "IR preview (2D)";
+    public const string IrPreviewLabel = IterativeDetails.Preview2DText;
 
     /// <summary>The preview pane's note with ADMIRE-style (lead's decision: no streak claim).</summary>
     public const string AdmirePreviewNote = "Preview shows ADMIRE-style in 2D. Its edge gains appear after Acquire.";

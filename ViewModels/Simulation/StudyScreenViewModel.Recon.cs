@@ -357,11 +357,7 @@ public sealed partial class StudyScreenViewModel
     {
         var json = ReconstructionSettings.FingerprintIn(ShownReconstruction?.ParametersJson) ?? _detailsStudy?.FingerprintJson ?? string.Empty;
         var text = StudyDetails.Text(DetailRows.Concat(FingerprintRows)) + Environment.NewLine + Environment.NewLine + json;
-        return TryAsync("Copy", async () =>
-        {
-            await CopyToClipboard(text);
-            NotifyUser("Copy", "The recipe and fingerprint are on the clipboard.");
-        }, failure: "The details could not be copied.");
+        return CopyAsync("Copy", text, "The recipe and fingerprint are on the clipboard.");
     }
 
     /// <summary>The ACR window presets in the View ribbon tab (the Ground truth tab has the same ones).</summary>

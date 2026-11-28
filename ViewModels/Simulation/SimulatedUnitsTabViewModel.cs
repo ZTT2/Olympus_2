@@ -85,7 +85,7 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
     {
         var keep = SelectedUnit is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
         Units.ReplaceAll(rows);
-        // The unit selected before, or the first one (as the Phantoms tab does), so the preview pane is never empty when units exist.
+        // The unit selected before, or the first one (unlike the Phantoms tab, which keeps none selected), so the preview pane is never empty when units exist.
         SelectedUnit = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
                        ?? rows.FirstOrDefault();
         OnPropertyChanged(nameof(UnitSummary));

@@ -157,7 +157,7 @@ public class StudiesTabTests
         SimulationPageTests.StudyIn(SimulatedStudyState.Complete, "Done");
         using var tab = Tab();
         tab.SelectedStudy = tab.Studies.Single();
-        Assert.Equal("acr-ct-464@1 · generic-ct-64@1 · 120 kV · 200 mAs · Realistic", tab.SelectedStudy.RecipeText);
+        Assert.Equal(["acr-ct-464@1", "generic-ct-64@1", "120 kV", "200 mAs", "Realistic"], StudyStates.RecipeOf(tab.SelectedStudy.Study).Select(p => p.Text));
         Assert.Equal(["Quality", "Seed", "Duration", "Raw data", "Reconstructions", "Created by", "Created"],
             tab.SelectedStudy.Facts.Select(f => f.Label));
         Assert.Equal("42", tab.SelectedStudy.Facts[1].Value);

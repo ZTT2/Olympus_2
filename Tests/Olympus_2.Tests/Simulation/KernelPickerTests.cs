@@ -30,6 +30,17 @@ public class KernelPickerTests
         new(Unit, SimulationRecipe.Realistic, kernel, measured);
 
     [Fact]
+    public void A_unit_that_does_not_offer_Br_still_opens_on_a_kernel_it_does_offer()
+    {
+        var unit = Unit with { Ct = Unit.Ct! with { Kernels = new CtKernelFamilies(["Standard", "Bone"], ["Hr"]) } };
+
+        var picker = new KernelPickerViewModel(unit, SimulationRecipe.Realistic, "Br40f");
+
+        Assert.NotNull(picker.Kernel);
+        Assert.True(KernelCatalogue.For(unit).Offers(picker.Kernel!));
+    }
+
+    [Fact]
     public void A_typed_name_fills_the_pickers_and_the_two_line_decode_line()
     {
         var picker = Picker("Standard");

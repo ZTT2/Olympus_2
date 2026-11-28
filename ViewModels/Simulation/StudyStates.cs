@@ -66,9 +66,6 @@ public static class StudyStates
     /// <summary>A Complete study whose default reconstruction's folder is gone (plan §3.4: warning · file-x).</summary>
     public static StudyStateChip FilesMissingChip { get; } = new("Reconstruction files missing", LucideIconKind.FileX, Warning);
 
-    /// <summary>Beside Complete when the raw data is not in this computer's simulation cache (plan §3.4: neutral · cloud-off).</summary>
-    public static StudyStateChip RawDataChip { get; } = new("Raw data not on this computer", LucideIconKind.CloudOff, Neutral);
-
     /// <summary>The header's Primary by state: Draft Acquire, Running none, Complete Export DICOM…, Failed Retry, Interrupted Acquire Again.</summary>
     public static StudyPrimary PrimaryFor(SimulatedStudyState state) => state switch
     {

@@ -172,7 +172,7 @@ public sealed partial class KernelPickerViewModel
             target = own.Mtf;
             TargetText = string.Create(c, $"Target {analytic.TargetRho50LpPerCm:0.0} lp/cm · Siemens table {analytic.NominalRho50LpPerCm:0.0} · peak gain {analytic.PeakGain:0.00}");
             LimitedSentence = analytic.Limited
-                ? string.Create(c, $"{s.Kernel.ShortName}: this unit reaches 50 % MTF at {rho50:0.0} lp/cm ({s.Kernel.ShortName} aims at {analytic.TargetRho50LpPerCm:0.0})")
+                ? KernelDetails.Sentence(s.Kernel.ShortName, rho50, analytic.TargetRho50LpPerCm)
                 : null;
         }
         else if (Kernel is IKernelWindow w)

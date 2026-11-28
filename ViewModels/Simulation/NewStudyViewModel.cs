@@ -33,7 +33,7 @@ public sealed partial class PhantomChoice : ObservableObject
 
     public int? SavedId { get; }
 
-    public string Source => BuiltInKey is null ? "Mine" : "Built-in";
+    public string Source => BuiltInKey is null ? PhantomRow.MineSource : PhantomRow.BuiltInSource;
 
     /// <summary>The thumbnail's accessible name.</summary>
     public string ThumbnailName => $"Axial slice of {Name}";
@@ -62,7 +62,7 @@ public sealed partial class ModalityOption(string name, Action<string> select) :
 /// <summary>A simulated unit the New Study dialog offers: built-in or saved, with its definition JSON and modality.</summary>
 public sealed record UnitChoice(string Name, string Modality, string Json, string? BuiltInKey, int? SavedId)
 {
-    public string Source => BuiltInKey is null ? "Mine" : "Built-in";
+    public string Source => BuiltInKey is null ? PhantomRow.MineSource : PhantomRow.BuiltInSource;
 
     public string Detail => $"{Modality} · {Source}";
 }
@@ -72,11 +72,12 @@ public sealed record UnitChoice(string Name, string Modality, string Json, strin
 /// (built-ins first, with thumbnails) and a simulated unit picker filtered by modality (only modalities that exist are
 /// offered; the filter shows once there is more than one), and Create, which saves a Draft study with snapshots of both.
 /// </summary>
-public sealed partial class NewStudyViewModel : ViewModelBase
+public sealed partial class NewStudyViewModel : ViewModelBase, IDisposable
 {
     private readonly DialogManager? _dialog;
     private bool _nameEdited;
     private bool _settingName;
+    private bool _disposed;
 
     public NewStudyViewModel(DialogManager? dialog)
     {
@@ -252,8 +253,22 @@ public sealed partial class NewStudyViewModel : ViewModelBase
         var store = SimulationStore.Default;
         foreach (var phantom in Phantoms)
         {
+            if (_disposed) return;
             var path = await SimulationThumbnails.PhantomThumbnailAsync(store, phantom.Json);
-            if (path is not null) phantom.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
+            if (path is not null && !_disposed) phantom.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
+        }
+    }
+
+    /// <summary>The dialog closed: stops the thumbnail loop and disposes the bitmaps it drew.</summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        foreach (var phantom in Phantoms)
+        {
+            var bitmap = phantom.Thumbnail;
+            phantom.Thumbnail = null;
+            bitmap?.Dispose();
         }
     }
 }
