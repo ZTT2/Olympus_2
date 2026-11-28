@@ -130,8 +130,9 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SitePickerCards.cs](#sitepickercardscs) | 131 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
-| [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
-| [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 564 |
+| [StepImageLoader.cs](#stepimageloadercs) | 108 |
+| [SuiteTestSymbols.cs](#suitetestsymbolscs) | 55 |
+| [SuiteViewerViewModel.cs](#suiteviewerviewmodelcs) | 475 |
 | [TaskEditorViewModel.cs](#taskeditorviewmodelcs) | 544 |
 | [TestEntryViewModel.cs](#testentryviewmodelcs) | 266 |
 | [ThicknessTextReviewRow.cs](#thicknesstextreviewrowcs) | 27 |
@@ -167,7 +168,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ViewerPaneViewModel.Slider.cs](#viewerpaneviewmodelslidercs) | 23 |
 | [ViewerShortcuts.cs](#viewershortcutscs) | 63 |
 | [ViewModelBase.cs](#viewmodelbasecs) | 107 |
-| [WalkthroughEntryViewModel.cs](#walkthroughentryviewmodelcs) | 273 |
+| [WalkthroughEntryViewModel.cs](#walkthroughentryviewmodelcs) | 204 |
 | [WalkthroughStepDisplay.cs](#walkthroughstepdisplaycs) | 104 |
 | [WeakThemeSubscription.cs](#weakthemesubscriptioncs) | 33 |
 
@@ -2493,20 +2494,35 @@ Two dialog view models for a site: `SiteContactsViewModel` (list/edit/delete the
 | `CreateVisitPdfAsync` (internal) | `done` (IReadOnlyList<(Units, TestSession)>) | Task<byte[]> | `TestReportService.GenerateCombinedPdfAsync` with client-copy render options and a "Site visit – site – date" title. |
 | `Close` (command) | - | void | Closes the dialog. |
 
-### SuiteTestSymbols.cs
+### StepImageLoader.cs
 
-`ViewModels/SuiteTestSymbols.cs` · 41 lines
+`ViewModels/StepImageLoader.cs` · 108 lines
 
-Symbols of a resolved suite test for the typeset formula. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
+Loads walkthrough step pictures for the View Suite dialog and the testing walkthrough (code review WP-64, S12-4; both used to hold their own copy). Owned by composition: each view model keeps one and forwards its test counters.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SuiteTestSymbols` | `inputs`, `constants` | - | `IFormulaSymbols` giving typeset formulas the input/constant symbols and nominal/constant values |
-| `SuiteTestSymbols.SymbolFor` / `ValueTextFor` | `path` (ReferencePath) | `string?` | Symbol field or invariant "R" value text for Input and Const references |
+| `LoadAsync` | `steps` (IEnumerable<WalkthroughStepDisplay>), `store` (Func<ContentImageStore>) | Task | Collects the steps with images; reads their files on the thread pool through `LatestOnly` (a newer call supersedes an older one); on the UI thread shows each picture if still current; cancellations and superseded loads return quietly. |
+| `Cancel` | - | void | Bumps the load version and cancels the running load. |
+| `PoolRead`, `Requests`, `Applied` | get | Task / int | The latest pool read, the calls to `LoadAsync`, the loads that showed their pictures (for tests). |
+| `Show` (private) | `steps`, `bytes`, `version` | void | If still current, gives each step its bitmap. |
+| `PictureOf` (internal static) | `bytes` (byte[]?) | Bitmap? | Decodes the bytes; null for null or undecodable data (ArgumentException, InvalidOperationException, NotSupportedException, as typed catches). Also used by the designer's `WalkthroughStepsPanel`. |
+
+### SuiteTestSymbols.cs
+
+`ViewModels/SuiteTestSymbols.cs` · 55 lines
+
+Symbols of a suite test for the typeset formula. Moved out of `TestSessionEditorViewModel.cs` (code review WP-36); since WP-64 (S20-2) the one implementation for the View Suite dialog, the testing walkthrough and the test designer (which passes its pages).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SuiteTestSymbols` | `inputs`, `constants`, `pages` (IReadOnlyList<SuitePage>?, default null) | - | `IFormulaSymbols` giving typeset formulas the input/constant symbols and nominal/constant values, and page symbols when pages are given |
+| `SuiteTestSymbols.SymbolFor` / `ValueTextFor` | `path` (ReferencePath) | `string?` | Symbol field (blank is null) or invariant "R" value text for Input and Const references; `SymbolFor` of a Data reference is `PageSymbol` |
+| `SuiteTestSymbols.PageSymbol` (private) | `path` | `string?` | Symbol of the page cell (`page.cell`) or column (`page.table.column`) as written (not blank-checked); null without pages |
 
 ### SuiteViewerViewModel.cs
 
-`ViewModels/SuiteViewerViewModel.cs` · 564 lines
+`ViewModels/SuiteViewerViewModel.cs` · 475 lines
 
 The read-only "View Suite" dialog: shows the resolved test suite (suite version plus make/model override layers) for a unit's `SuiteAssignment` - sections, tests with inputs, typeset formula symbols, limits, criteria, walkthrough steps (with images loaded lazily off the UI thread) and manufacturer notes. Holds no readings and writes nothing. Declares three display classes (`SuiteViewerInput`, `SuiteViewerTest`, `SuiteViewerSection`) and the dialog view model (`IDisposable`; releases step images on close).
 
@@ -2517,7 +2533,6 @@ The read-only "View Suite" dialog: shows the resolved test suite (suite version 
 | `SuiteViewerTest` display properties | get | string/bool/list | `Test`, `Pages`, `Number`, `Name`, `Id`, `IdText`, `IsInformational`, `KindText`/`HasKindText`, `LayerText`/`HasLayerText`, `Reference`/`HasReference`, `Inputs`/`HasInputs`, `Formula`/`HasFormula`, `FormulaSymbols`, `ResultUnit`/`ResultUnitText`/`HasResultUnit`, `LimitText`/`LimitsLine`/`HasLimits`, `CriteriaText`/`HasCriteria`, `Purpose`/`HasPurpose`, `EquipmentText`/`EquipmentLine`/`HasEquipment`, `Steps`/`HasSteps`, `Notes`/`HasNotes`, `UnitNotes`/`HasUnitNotes`. |
 | `SuiteViewerTest.LimitsOf` (internal static) | `test` (SuiteTest) | string | Checklist -> "All items pass"; informational -> empty; no limits -> `TestFormat.Limits(null, null, ...)`; a pass formula -> the criteria text or "Pass when: ..."; plain numeric min/max -> formatted limits; otherwise "minimum <expr> · maximum <expr>" (formulas). |
 | `SuiteViewerTest.TryLiteral` (private static) | `text` (string?), `value` (out double?) | bool | True for empty (value null) or an invariant-culture number. |
-| `ViewerSymbols` (private class, `IFormulaSymbols`) | ctor: `inputs`, `constants` | - | Supplies the typeset formula with the symbol and nominal/constant value text (invariant "R") for an input or constant reference path. `SymbolFor`, `ValueTextFor`, `Blank`. |
 | `SuiteViewerSection` (class) | ctor: `name` (string), `tests` | - | A heading (`Heading` upper-case) and its tests. |
 | `SuiteViewerViewModel` (ctor) | `dialog` (DialogManager), `assignment` (SuiteAssignment), `assignmentText`, `noticeText` (string), `stepImageStore` (ContentImageStore?) | - | Sets title, version, release, equipment, general notes and constants lines; groups the resolved tests by section (case-insensitive, first-appearance order) and numbers them in display order; wires the image opener to every step. Builds one `SuiteViewerPageSet` for the whole dialog and gives every test its pages from it. |
 | `SuiteViewerPageSet` (class, `ViewModels/SuiteViewerPageSet.cs`) | ctor: `suite` (ResolvedSuite) | - | Once per dialog: `PageReadAnalysis.Analyze`, builds every page read-only with `PageDemoData`, `PageEvaluator.Evaluate`, shows the results. `PagesFor(testId)` (IReadOnlyList<InputPageViewModel>) returns, in suite order, the pages the test owns plus the shared pages it reads; a shared page is the same view model under every test that reads it. |
@@ -2529,10 +2544,8 @@ The read-only "View Suite" dialog: shows the resolved test suite (suite version 
 | `InnerDialog`, `CreateInnerDialog` | - | DialogManager | Nested dialog host with the document viewer registered. |
 | `OpenStepImage` (internal) | `title`, `file` (string) | void | Opens `DocumentViewerViewModel` on `InnerDialog` and starts its load (not awaited). |
 | `EnsureImagesLoading` | - | void | First call starts `LoadImagesAsync` (kept in `ImagesLoad`); later calls do nothing. |
-| `LoadImagesAsync` | - | Task | Collects the steps with images; reads their files on the thread pool through `LatestOnly` (a newer call supersedes an older one); on the UI thread shows each picture; cancellations and superseded loads return quietly. Counters `ImageLoadRequests`/`ImageLoadsApplied` exist for tests. |
-| `Show` | `steps`, `bytes` (byte[]?[]), `version` (int) | void | If still current, assigns each step its bitmap (`PictureOf`). |
-| `PictureOf` (static) | `bytes` (byte[]?) | Bitmap? | Decodes the bytes; null for null or undecodable data (ArgumentException, InvalidOperationException, NotSupportedException). |
-| `ReleaseImages` / `Dispose` | - | void | Clears the requested flag, bumps the load version, cancels the running load and releases each step's image. |
+| `LoadImagesAsync` | - | Task | Sets the requested flag and loads the pictures of `AllSteps` with the dialog's `StepImageLoader`. Counters `ImageLoadRequests`/`ImageLoadsApplied` (from the loader) exist for tests. |
+| `ReleaseImages` / `Dispose` | - | void | Clears the requested flag, cancels the running load (`StepImageLoader.Cancel`) and releases each step's image. |
 
 ### TaskEditorViewModel.cs
 
@@ -3311,7 +3324,7 @@ Abstract base of every page, dialog and child view model. Gives one error path: 
 
 ### WalkthroughEntryViewModel.cs
 
-`ViewModels/WalkthroughEntryViewModel.cs` · 273 lines
+`ViewModels/WalkthroughEntryViewModel.cs` · 204 lines
 
 The Walkthrough tab entry of one test: its steps and their pictures. Moved out of `TestSessionEditorViewModel.cs` unchanged (code review WP-36).
 
@@ -3322,10 +3335,8 @@ The Walkthrough tab entry of one test: its steps and their pictures. Moved out o
 | `ForPreview` | `test` (SuiteTest), `unit`, `constants`, `store`, `number`, `showSectionHeader` | `WalkthroughEntryViewModel` | Entry for designer preview / View Suite with no dialog |
 | Walkthrough state | - | - | `Test`, `CanGoBack`, `ImageOpener`, `Number`, `Name`, `IsFirstInSection`, `SectionHeader`, `Purpose`, `Equipment`, `EquipmentText`, `Steps`, `Notes`, `UnitNotesHeader`, `UnitNotes`, `OtherNotes`, `CriteriaText`, `HasCriteria`, `Reference`, `HasCalculation`, `CalculationFormula`, `CalculationSymbols`, `CalculationResultUnit`, `CalculationLimits` and their `Has...` flags, `PoolRead`, test counters |
 | `BackToTest` ([RelayCommand]) | - | void | Scroll the Tests tab to this test |
-| `LoadImagesAsync` | - | `Task` | Reads step image bytes on the thread pool (latest-wins), builds bitmaps on the UI thread; missing/undecodable pictures show "Image missing" |
-| `Show` | `steps`, `bytes`, `version` | void | Shows decoded pictures if the load is still the current one |
-| `PictureOf` | `bytes` | `Bitmap?` | Decodes; null on decode errors |
-| `ReleaseImages` | - | void | Cancels any load and releases all pictures |
+| `LoadImagesAsync` | - | `Task` | Loads the step pictures with the entry's `StepImageLoader` (pool read, latest wins, bitmaps on the UI thread); missing/undecodable pictures show "Image missing" |
+| `ReleaseImages` | - | void | Cancels any load (`StepImageLoader.Cancel`) and releases all pictures |
 
 ### WalkthroughStepDisplay.cs
 
@@ -3532,7 +3543,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [PageTableEditorViewModel.cs](#pagetableeditorviewmodelcs) | 478 |
 | [PublishSuiteViewModel.cs](#publishsuiteviewmodelcs) | 334 |
 | [ReleasesViewModel.cs](#releasesviewmodelcs) | 551 |
-| [ScopeViewModel.cs](#scopeviewmodelcs) | 681 |
+| [ScopeViewModel.cs](#scopeviewmodelcs) | 660 |
 | [SuiteDiffViewModel.cs](#suitediffviewmodelcs) | 160 |
 | [SuiteDraftViewModel.cs](#suitedraftviewmodelcs) | 754 |
 | [SuiteEditSource.cs](#suiteeditsourcecs) | 9 |
@@ -3542,7 +3553,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [SuitePageScope.cs](#suitepagescopecs) | 43 |
 | [SuiteScreen.cs](#suitescreencs) | 16 |
 | [SuiteSeedBannerViewModel.cs](#suiteseedbannerviewmodelcs) | 60 |
-| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 694 |
+| [TestEditorViewModel.cs](#testeditorviewmodelcs) | 658 |
 | [TestEditorViewModel.Contexts.cs](#testeditorviewmodelcontextscs) | 82 |
 | [TestEditorViewModel.ForEach.cs](#testeditorviewmodelforeachcs) | 65 |
 | [TestEditorViewModel.Id.cs](#testeditorviewmodelidcs) | 151 |
@@ -4147,7 +4158,7 @@ View model of the Releases tab of the Test Suites page. It lists releases (`Rele
 
 ### ScopeViewModel.cs
 
-`ViewModels/Designer/ScopeViewModel.cs` · 681 lines
+`ViewModels/Designer/ScopeViewModel.cs` · 660 lines
 
 Override-layer editor of the draft designer plus the test comparison model. `ScopeViewModel` (implements `IPageScope`) lists the draft's override layers (make, or make and model), lets the user add a layer (Applies to Make/Model, make and model drop-downs from `MakeModelChoices`), shows the resolved tests of the selected layer (via `SuiteResolver.ResolveLayers`), and edits a test in a `TestEditorViewModel` over the resolved copy with the base test shown; each edit derives an override op (`OverrideOpBuilder.Derive`) written into the layer's `Ops` of the definition, then calls `changed`. As an `IPageScope` it also lists and writes the layer's input pages (`DerivePage`). `TestComparisonViewModel` (plus two records) compares a layer test field by field with the base test. In-memory only; the draft persists the definition.
 
@@ -4192,7 +4203,7 @@ Override-layer editor of the draft designer plus the test comparison model. `Sco
 | `TestComparisonViewModel` | optional `baseTest`, `scopeTest` (SuiteTest?) | - | Holds `Rows`, `Notice` ("Not in the base suite"), `Summary`, `ChangedCount`, `StepChanges`, `HasStepChanges`; constants `Dash`, `NotInBase`. |
 | `TestComparisonViewModel.Update` | `baseTest`, `scopeTest` | void | Rebuilds rows, counts, step lines, notice and the summary sentence. |
 | `TestComparisonViewModel.Compare` (static) | `baseTest`, `scopeTest` | IReadOnlyList<TestComparisonRow> | Rows for Name, Section, Kind, Reference, Criteria, Condition, Formula, Result unit, Decimals, Limits min/max/pass, Inputs, Walkthrough; a missing test shows a dash; Inputs/Walkthrough compare by JSON. |
-| `TestComparisonViewModel.CompareSteps` (static) | `baseTest`, `scopeTest` | IReadOnlyList<TestComparisonStepLine> | Per-position text/image/caption changes plus added/removed steps, worded by `SuiteDiffResult.DescribeStepChange`, capitalised. |
+| `TestComparisonViewModel.CompareSteps` (static) | `baseTest`, `scopeTest` | IReadOnlyList<TestComparisonStepLine> | `SuiteDiff.CompareSteps` of the two step lists (a missing step read as an empty one), worded by `SuiteDiffResult.DescribeStepChange`, capitalised; the list-level change has no wording and is left out (WP-64, S15-1). |
 | `Show` / `InputsSummary` / `WalkthroughSummary` (private static) | value / test | string | Dash for empty; "id (label) [unit] xN target T" list; "purpose (counts)". |
 
 ### SuiteDiffViewModel.cs
@@ -4407,7 +4418,7 @@ The test-suite upgrade banner shown on Home and in Admin. It reads `SuiteSeeder`
 
 ### TestEditorViewModel.cs
 
-`ViewModels/Designer/TestEditorViewModel.cs` · 694 lines
+`ViewModels/Designer/TestEditorViewModel.cs` · 658 lines
 
 The test form of the designer: edits one `SuiteTest` in place (identity, kind, inputs grid, formula, limits, condition, applies, for-each, reference text, walkthrough) and shows a live preview, a Problems strip and a walkthrough preview. Used for a draft's test, an override-layer test (with a base test to compare) and a library test. It is `IDisposable`: the owner disposes it when replacing it so timers and picture reads stop. Every edit calls the owner's `changed` action, then debounces the Problems refresh and preview rebuild (300 ms) through an `IDraftTimer` from the context, or a separate preview timer, or immediately when none is given. Reads Units through `UnitSource` or the live preview; counts stored results via `TestManager.CountStoredResults`.
 
@@ -4449,9 +4460,8 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `ConditionProblem` | - | string | First validation error of the Condition formula, or empty; checked again only when the text or context changed (`FirstProblem`) |
 | `ConditionContext`, `AppliesContext`, `FormulaContext`, `LimitContext`, `LimitPassContext` | - | ValidationContext | Contexts per formula part from `ContextFor` (TestEditorViewModel.Contexts.cs), the same instance while the structural key holds |
 | `BuildContext` (private) | `part` (FormulaPart) | ValidationContext | Collects test ids with checklist flags, input reading rules, input ids, constants, unit attributes of the modality, page context, for-each kind and component/hybrid attributes |
-| `FormulaSymbols` / `BuildSymbols` (private) | - | IFormulaSymbols | `CachedSymbols()` / a new `SymbolSource` over inputs, constants and pages |
+| `FormulaSymbols` / `BuildSymbols` (private) | - | IFormulaSymbols | `CachedSymbols()` / a new `SuiteTestSymbols` over inputs, constants and pages |
 | `FormulaReferenceText` | - | string | `FormulaGuide.Markdown` |
-| `SymbolSource` (private class) | inputs, constants, pages | - | `IFormulaSymbols`: `SymbolFor` returns the Symbol of an input, constant or page cell/table column; `ValueTextFor` returns nominal/constant values formatted with "R" and invariant culture; `PageSymbol` resolves `page.cell` or `page.table.column` |
 | Quick fill state | - | - | Observable `QuickFillPercent` (text, default "5"), `QuickFillInput` |
 | `CanQuickFill`, `TryQuickFillPercent` | - / `percent` (out double) | bool | Input exists in the grid and percent parses (invariant, > 0, finite) |
 | `QuickFill` | - | void ([RelayCommand]) | Writes `Limits.Min = -f times {input.target}`, `Limits.Max = f times {input.target}` (f = percent/100, "R" invariant), clears Pass, `Edited()` |
@@ -4474,7 +4484,7 @@ The test form's formula contexts and symbols, cached behind a structural key (WP
 |---|---|---|---|
 | `ContextFor` (private) | `part` (FormulaPart) | ValidationContext | The cached context of the part; the cache is dropped when `ContextKey` changes, then `BuildContext` builds it. |
 | `ContextKey` (private) | - | string | Test id, checklist flag, for-each kind, modality, input ids and readings rules, and `PageEditorViewModel.Signature` of the draft (constants, tests, pages). |
-| `CachedSymbols` (private) | - | IFormulaSymbols | The cached `SymbolSource` while input ids/symbols/targets, constant ids/symbols/values and page item symbols are unchanged; else `BuildSymbols`. |
+| `CachedSymbols` (private) | - | IFormulaSymbols | The cached `SuiteTestSymbols` while input ids/symbols/targets, constant ids/symbols/values and page item symbols are unchanged; else `BuildSymbols`. |
 | `FirstProblem` (private static) | `text` (string?), `context` (ValidationContext), `memo` (ref) | string | First error of a yes or no formula ("code message"), validated again only when the text or context instance changed. |
 
 ### TestEditorViewModel.ForEach.cs

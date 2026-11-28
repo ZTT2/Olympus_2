@@ -304,6 +304,14 @@ public static class SuiteDiff
         Plain(prefix + "sample.style", Blank(sa?.Style), Blank(sb?.Style), into);
     }
 
+    /// <summary>The changes between two walkthroughs' steps under <c>walkthrough.steps</c>, as <see cref="CompareSteps(string, List{WalkthroughStep}, List{WalkthroughStep}, List{FieldChange})"/> reports them (the scope comparison's step lines).</summary>
+    internal static List<FieldChange> CompareSteps(List<WalkthroughStep> a, List<WalkthroughStep> b)
+    {
+        var changes = new List<FieldChange>();
+        CompareSteps("walkthrough.steps", a, b, changes);
+        return changes;
+    }
+
     /// <summary>
     /// Walkthrough steps compared by position (numbers start at 1). A step in both versions reports its text, step image and caption
     /// separately as <c>walkthrough.steps[3].text</c>, <c>.image</c> and <c>.caption</c>. A step that exists in only one version is

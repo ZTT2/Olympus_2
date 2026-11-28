@@ -412,21 +412,12 @@ public static class SuiteResolver
 
     private static void MergePageObject(JsonObject target, JsonObject patch, string type, ref string? error)
     {
-        var allowed = type switch
-        {
-            "page" => new[] { "id", "name", "test", "tables", "cells", "tableOrder", "cellOrder" },
-            "table" => new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns", "columnOrder" },
-            "rows" => new[] { "mode", "labels", "start", "maxRows" },
-            "import" => new[] { "columns", "rowHeader", "skipRows", "decimal" },
-            "column" => new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo" },
-            _ => new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "demo" }
-        };
         foreach (var (key, value) in patch)
         {
-            if (!allowed.Contains(key, StringComparer.Ordinal) || key == "id" || type == "page" && key == "test" || type is "column" or "cell" && key == "kind" || type == "rows" && key == "mode")
+            if (!PageSchema.IsPatchKey(type, key) || PageSchema.IsIdentity(type, key))
             { error = "S420: Unknown property or identity in page patch: " + key; return; }
             if (key.EndsWith("Order", StringComparison.Ordinal)) continue;
-            if ((type == "page" && key is "tables" or "cells") || (type == "table" && key == "columns"))
+            if (PageSchema.IsKeyed(type, key, out var childType, out _))
             {
                 if (value is not JsonObject keyed) { error = "S420: A keyed page patch must be an object."; return; }
                 var array = target[key] as JsonArray ?? new JsonArray();
@@ -440,7 +431,6 @@ public static class SuiteResolver
                         array.Remove(existing); continue;
                     }
                     if (change is not JsonObject child) { error = "S420: A keyed page item must be an object or null."; return; }
-                    var childType = key == "tables" ? "table" : key == "columns" ? "column" : "cell";
                     if (existing is null)
                     {
                         if (child.ContainsKey("id")) { error = "S420: A page item id comes from its patch key."; return; }
@@ -470,7 +460,7 @@ public static class SuiteResolver
         }
         foreach (var (key, value) in patch.Where(p => p.Key.EndsWith("Order", StringComparison.Ordinal)))
         {
-            var collection = key == "tableOrder" ? "tables" : key == "cellOrder" ? "cells" : "columns";
+            var collection = PageSchema.CollectionOf(key);
             if (value is not JsonArray order) { error = "S420: Order must be an array."; return; }
             var items = (target[collection] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
             var ordered = new List<JsonObject>();

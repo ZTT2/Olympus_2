@@ -47,13 +47,13 @@ public static partial class SuiteJson
         public List<SuitePage> Pages(JsonObject d, string path) => Objects(d, path, "pages", false, Page);
         public SuitePage Page(JsonObject o, string p)
         {
-            Known(o, p, "id", "name", "test", "tables", "cells");
+            Known(o, p, PageSchema.KeysOf("page"));
             return new SuitePage { Id = Str(o, p, "id", true) ?? "", Name = Str(o, p, "name", true) ?? "",
                 Test = Str(o, p, "test", false), Tables = Objects(o, p, "tables", false, Table), Cells = Objects(o, p, "cells", false, Cell) };
         }
         private PageTable Table(JsonObject o, string p)
         {
-            Known(o, p, "id", "label", "rows", "rowLabel", "statColumns", "import", "columns");
+            Known(o, p, PageSchema.KeysOf("table"));
             return new PageTable { Id = Str(o, p, "id", true) ?? "", Label = Str(o, p, "label", false),
                 Rows = Obj(o, p, "rows", true) is { } rows ? Rows(rows, p + ".rows") : new(),
                 RowLabel = Str(o, p, "rowLabel", false), StatColumns = Strings(o, p, "statColumns"),
@@ -78,13 +78,13 @@ public static partial class SuiteJson
         }
         private PageRows Rows(JsonObject o, string p)
         {
-            Known(o, p, "mode", "labels", "start", "maxRows");
+            Known(o, p, PageSchema.KeysOf("rows"));
             return new PageRows { Mode = Enum(o, p, "mode", true, PageRows.Fixed, PageRows.Fixed, PageRows.Open),
                 Labels = Strings(o, p, "labels"), Start = Int(o, p, "start", false), MaxRows = Int(o, p, "maxRows", false) };
         }
         private PageImport Import(JsonObject o, string p)
         {
-            Known(o, p, "columns", "rowHeader", "skipRows", "decimal");
+            Known(o, p, PageSchema.KeysOf("import"));
             var result = new PageImport { RowHeader = Str(o, p, "rowHeader", false), SkipRows = Int(o, p, "skipRows", false),
                 Decimal = o.ContainsKey("decimal") ? Enum(o, p, "decimal", false, "auto", "auto", "comma", "point") : null };
             if (Obj(o, p, "columns", false) is { } columns)
@@ -105,7 +105,7 @@ public static partial class SuiteJson
         }
         private PageColumn Column(JsonObject o, string p)
         {
-            Known(o, p, "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo");
+            Known(o, p, PageSchema.KeysOf("column"));
             var kind = Enum(o, p, "kind", false, PageColumn.Reading, PageColumn.Reading, PageColumn.Calculated, PageColumn.Choice, PageColumn.Text);
             return new PageColumn { Id = Str(o, p, "id", true) ?? "", Label = Str(o, p, "label", false), Unit = Str(o, p, "unit", false), Kind = kind,
                 Formula = Str(o, p, "formula", false), Decimals = Int(o, p, "decimals", false), Symbol = Str(o, p, "symbol", false),
@@ -113,7 +113,7 @@ public static partial class SuiteJson
         }
         private PageCell Cell(JsonObject o, string p)
         {
-            Known(o, p, "id", "label", "unit", "kind", "formula", "decimals", "symbol", "demo");
+            Known(o, p, PageSchema.KeysOf("cell"));
             return new PageCell { Id = Str(o, p, "id", true) ?? "", Label = Str(o, p, "label", false), Unit = Str(o, p, "unit", false),
                 Kind = Enum(o, p, "kind", false, PageColumn.Reading, PageColumn.Reading, PageColumn.Calculated), Formula = Str(o, p, "formula", false),
                 Decimals = Int(o, p, "decimals", false), Symbol = Str(o, p, "symbol", false), Demo = Num(o, p, "demo", false) };

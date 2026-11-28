@@ -333,6 +333,17 @@ public sealed class SuiteViewerImagesTests : IDisposable
     }
 
     [Fact]
+    public void The_layer_comparison_reads_a_missing_step_as_an_empty_one()
+    {
+        var baseTest = TestWith(Step("One."), null!, Step("Three."));
+        var scopeTest = TestWith(null!, Step("Two."), Step("Three."), null!);
+
+        var comparison = new TestComparisonViewModel(baseTest, scopeTest);
+
+        Assert.Equal(new[] { "Step 1: text changed", "Step 2: text changed", "Step 4 added" }, comparison.StepChanges.Select(l => l.Text).ToArray());
+    }
+
+    [Fact]
     public void An_unchanged_walkthrough_has_no_changed_step_lines()
     {
         var baseTest = TestWith(Step("One.", subfolder + "/a.png", "Caption"), Step("Two."));

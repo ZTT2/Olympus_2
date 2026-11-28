@@ -2403,7 +2403,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [WalkthroughPreviewPanel.axaml](#walkthroughpreviewpanelaxaml) | 52 |
 | [WalkthroughPreviewPanel.axaml.cs](#walkthroughpreviewpanelaxamlcs) | 13 |
 | [WalkthroughStepsPanel.axaml](#walkthroughstepspanelaxaml) | 178 |
-| [WalkthroughStepsPanel.axaml.cs](#walkthroughstepspanelaxamlcs) | 411 |
+| [WalkthroughStepsPanel.axaml.cs](#walkthroughstepspanelaxamlcs) | 391 |
 
 ### EditTestScreen.axaml
 
@@ -3314,7 +3314,7 @@ The Steps sub-tab, bound to `WalkthroughEditorViewModel`. Local styles make the 
 
 ### WalkthroughStepsPanel.axaml.cs
 
-`Views/Designer/WalkthroughStepsPanel.axaml.cs` · 411 lines
+`Views/Designer/WalkthroughStepsPanel.axaml.cs` · 391 lines
 
 The behaviour of the Steps panel: drag to reorder cards, Alt+Up/Down, picture add (picker, paste, file drop) and the bitmap converter. Static drag format `olympus.walkthrough-step` (carries the dragged step's index as text); accepted picture extensions .png .jpg .jpeg .bmp .webp. Fields: `_editor` (the current view model, whose `ImageRejected` event it listens to), `_press`/`_pressAt`/`_pressStep` (pending drag), `_dropLine` (the visible drop line).
 
@@ -3348,10 +3348,9 @@ The behaviour of the Steps panel: drag to reorder cards, Alt+Up/Down, picture ad
 | `OnDrop` (async void) | sender, `e` | void | step drag: parses the source index and calls `MoveStep(from, position-1 when moving down)`; picture files: reads each file; the first dropped on a card replaces that card's picture and later ones become new steps after it; on a zone each becomes a new step at the running position; unreadable files raise the rejected toast |
 | `ShowDropLine` | `position` (int) | void | hides the old line and shows the `DropLine` in the zone before the card at that position (or the end zone) |
 | `HideDropLine` | - | void | hides the current drop line |
-| `StepBitmapConverter` (private class) | - | - | multi-value converter (step, image bytes) to Bitmap; keeps one bitmap per step in a `ConditionalWeakTable` while the bytes reference stays the same |
+| `StepBitmapConverter` (private class) | - | - | multi-value converter (step, image bytes) to Bitmap; keeps one bitmap per step in a `ConditionalWeakTable` while the bytes reference stays the same; decodes with `StepImageLoader.PictureOf` |
 | `StepBitmapConverter.Convert` | `values` (step, bytes), `targetType`, `parameter`, `culture` | object? - Bitmap or null | returns the cached bitmap when the bytes are the same instance; null (after retiring the cached bitmap) when there are no bytes; otherwise decodes a new bitmap, retires the old one and caches the new |
 | `StepBitmapConverter.Retire` | `step` | void | removes the step's cached bitmap and posts its disposal at background priority |
-| `StepBitmapConverter.PictureOf` (static) | `bytes` (byte[]?) | Bitmap? | decodes the bytes; null for undecodable data |
 
 ## Views/Reporting
 

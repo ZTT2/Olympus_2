@@ -84,7 +84,7 @@ public sealed class SuiteViewerTest
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
         if (pageSet is not null || suite is not null) Pages = (pageSet ?? new SuiteViewerPageSet(suite!)).PagesFor(test.Id);
         Formula = test.Formula ?? string.Empty;
-        FormulaSymbols = new ViewerSymbols(test.Inputs.ToList(), constants.ToList());
+        FormulaSymbols = new SuiteTestSymbols(test.Inputs.ToList(), constants.ToList());
         ResultUnit = test.ResultUnit ?? string.Empty;
         LimitText = LimitsOf(test);
         var criteria = test.Criteria ?? string.Empty;
@@ -249,35 +249,6 @@ public sealed class SuiteViewerTest
         value = parsed;
         return true;
     }
-
-    /// <summary>The symbols of one test's inputs and the suite constants for the typeset formula.</summary>
-    private sealed class ViewerSymbols : IFormulaSymbols
-    {
-        private readonly List<SuiteInput> _inputs;
-        private readonly List<SuiteConstant> _constants;
-
-        public ViewerSymbols(List<SuiteInput> inputs, List<SuiteConstant> constants)
-        {
-            _inputs = inputs;
-            _constants = constants;
-        }
-
-        public string? SymbolFor(ReferencePath path) => path.Kind switch
-        {
-            VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
-            VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
-            _ => null
-        };
-
-        public string? ValueTextFor(ReferencePath path) => path.Kind switch
-        {
-            VariableKind.Input => _inputs.FirstOrDefault(i => i.Id == path.Id)?.Nominal?.ToString("R", CultureInfo.InvariantCulture),
-            VariableKind.Const => _constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture),
-            _ => null
-        };
-
-        private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
-    }
 }
 
 /// <summary>One section of the View Suite dialog: its heading and its tests in order.</summary>
@@ -308,10 +279,9 @@ public sealed class SuiteViewerSection
 public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
 {
     private readonly DialogManager _dialog;
-    private readonly Olympus_2.Models.Imaging.LatestOnly<byte[]?[]> _latest = new();
+    private readonly StepImageLoader _images = new();
     private ContentImageStore _stepImageStore;
     private Action<string, string>? _imageOpener;
-    private int _loadVersion;
     private bool _imagesRequested;
 
     /// <summary>Creates the dialog for a suite assignment.</summary>
@@ -469,10 +439,10 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
     internal Task ImagesLoad { get; private set; } = Task.CompletedTask;
 
     /// <summary>How many times <see cref="LoadImagesAsync"/> was called (for tests).</summary>
-    internal int ImageLoadRequests { get; private set; }
+    internal int ImageLoadRequests => _images.Requests;
 
     /// <summary>How many loads got as far as showing their pictures; a load that a newer one replaced is not counted (for tests).</summary>
-    internal int ImageLoadsApplied { get; private set; }
+    internal int ImageLoadsApplied => _images.Applied;
 
     /// <summary>Starts loading the step images when the dialog is first shown; later calls do nothing.</summary>
     public void EnsureImagesLoading()
@@ -486,76 +456,17 @@ public sealed partial class SuiteViewerViewModel : ViewModelBase, IDisposable
     /// whose file is missing (or whose folder is missing, or that can't be decoded) shows "Image missing"; nothing here throws. A second
     /// call replaces a load that is still running, so only the newest request shows its pictures.
     /// </summary>
-    public async Task LoadImagesAsync()
+    public Task LoadImagesAsync()
     {
         _imagesRequested = true;
-        ImageLoadRequests++;
-        var version = Interlocked.Increment(ref _loadVersion);
-        var pending = AllSteps.Where(s => s.HasImage).ToList();
-        if (pending.Count == 0) return;
-
-        var store = _stepImageStore;
-        var paths = pending.Select(s => s.ImagePath).ToList();
-        bool isCurrent;
-        byte[]?[] bytes;
-        try
-        {
-            (isCurrent, bytes) = await _latest.Run(ct => Task.Run(() =>
-            {
-                var read = new byte[]?[paths.Count];
-                for (var i = 0; i < paths.Count; i++)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    read[i] = store.ReadBytes(paths[i]);
-                }
-                return read;
-            }, ct));
-        }
-        catch (OperationCanceledException)
-        {
-            return;   // a newer request replaced this one
-        }
-
-        // A newer request, or a close, may have come in while the files were being read.
-        if (!isCurrent || version != Volatile.Read(ref _loadVersion)) return;
-        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Show(pending, bytes, version);
-        else await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => Show(pending, bytes, version));
-    }
-
-    private void Show(IReadOnlyList<WalkthroughStepDisplay> steps, byte[]?[] bytes, int version)
-    {
-        if (version != Volatile.Read(ref _loadVersion)) return;
-        ImageLoadsApplied++;
-        for (var i = 0; i < steps.Count; i++) steps[i].ShowImage(PictureOf(bytes[i]));
-    }
-
-    private static Bitmap? PictureOf(byte[]? bytes)
-    {
-        if (bytes is null) return null;
-        try
-        {
-            return new Bitmap(new MemoryStream(bytes));
-        }
-        catch (ArgumentException)
-        {
-            return null;   // not a picture Avalonia can decode: shown as missing
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-        catch (NotSupportedException)
-        {
-            return null;
-        }
+        return _images.LoadAsync(AllSteps, () => _stepImageStore);
     }
 
     /// <summary>Lets go of the loaded pictures and discards the result of a load that is still running (the dialog has closed).</summary>
     public void ReleaseImages()
     {
         _imagesRequested = false;
-        Interlocked.Increment(ref _loadVersion);
-        _latest.Cancel();
+        _images.Cancel();
         foreach (var step in AllSteps) step.ReleaseImage();
     }
 

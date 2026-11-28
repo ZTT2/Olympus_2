@@ -221,4 +221,36 @@ public class DerivePageTests
         Assert.Equal("Temperature", PageRevert.Drop(edited, Sample(), new PageItemPath("p", null, "temp")).Cells[0].Label);
         Assert.Null(OverrideOpBuilder.DerivePage(Sample(), PageRevert.Drop(edited, Sample(), new PageItemPath("p"))));
     }
+
+    /// <summary>
+    /// The stored text of every derived page op (addPage, removePage, patchPage with keyed tables, cells and columns, new children,
+    /// removed children and order arrays) and the message of every refused identity change, for generated pairs. Page ops are stored
+    /// override JSON, so this text is pinned (WP-64 characterisation).
+    /// </summary>
+    [Fact]
+    public void Stored_page_op_text_for_generated_pairs_is_unchanged()
+    {
+        var r = new Random(20261127);
+        var text = new System.Text.StringBuilder();
+        for (var i = 0; i < 500; i++)
+        {
+            var basePage = r.Next(8) == 0 ? null : Generate(r);
+            var edited = r.Next(8) == 0 ? null : Generate(r);
+            if (edited is not null && r.Next(15) == 0) edited.Test = "other";
+            if (edited is not null && r.Next(15) == 0 && edited.Tables.FirstOrDefault()?.Columns.FirstOrDefault() is { } column) column.Kind = PageColumn.Text;
+            if (edited is not null && r.Next(15) == 0 && edited.Tables.FirstOrDefault() is { } table) table.Rows.Mode = table.Rows.Mode == PageRows.Open ? PageRows.Fixed : PageRows.Open;
+            try
+            {
+                var op = OverrideOpBuilder.DerivePage(basePage, edited);
+                if (op is null) { text.Append("none\n"); continue; }
+                var stored = new SuiteDefinition { Overrides = { new OverrideLayer { Make = "M", Ops = { op } } } };
+                text.Append(stored.ToJson()).Append('\n');
+            }
+            catch (InvalidOperationException ex)
+            {
+                text.Append("refused: ").Append(ex.Message).Append('\n');
+            }
+        }
+        Assert.Equal("A02E687E93C4CD7A3FF11DA9733EB50D9B9A2B921A4A070A0A16C962CE05C784", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString()))));
+    }
 }

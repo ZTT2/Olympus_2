@@ -473,46 +473,10 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>The symbols the typeset preview shows: each input's and suite constant's Symbol field (cached until a symbol, value or id changes).</summary>
     public IFormulaSymbols FormulaSymbols => CachedSymbols();
 
-    private IFormulaSymbols BuildSymbols() => new SymbolSource(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(),_context?.Definition?.Pages ?? new List<SuitePage>());
+    private IFormulaSymbols BuildSymbols() => new SuiteTestSymbols(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(), _context?.Definition?.Pages ?? new List<SuitePage>());
 
     /// <summary>The Formula Reference text (the formula guide).</summary>
     public string FormulaReferenceText => FormulaGuide.Markdown;
-
-    private sealed class SymbolSource : IFormulaSymbols
-    {
-        private readonly List<SuiteInput> _inputs;
-        private readonly List<SuiteConstant> _constants;
-        private readonly IReadOnlyDictionary<string,PageContext> _pages;
-
-        public SymbolSource(List<SuiteInput> inputs, List<SuiteConstant> constants, IReadOnlyList<SuitePage> pages)
-        {
-            _inputs = inputs;
-            _constants = constants;
-            _pages = PageContext.From(pages);
-        }
-
-        public string? SymbolFor(ReferencePath path) => path.Kind switch
-        {
-            VariableKind.Input => Blank(_inputs.FirstOrDefault(i => i.Id == path.Id)?.Symbol),
-            VariableKind.Const => Blank(_constants.FirstOrDefault(c => c.Id == path.Id)?.Symbol),
-            VariableKind.Data => PageSymbol(path),
-            _ => null
-        };
-
-        private string? PageSymbol(ReferencePath path)
-        {
-            var parts = path.Id.Split('.'); if (parts.Length < 2 || !_pages.TryGetValue(parts[0],out var page)) return null;
-            var item = parts.Length == 2 ? page.Cells.GetValueOrDefault(parts[1]) : page.Tables.GetValueOrDefault(parts[1])?.Columns.GetValueOrDefault(parts[2]);
-            return item?.Symbol;
-        }
-
-        public string? ValueTextFor(ReferencePath path) => path.Kind switch
-        {
-            VariableKind.Input => _inputs.FirstOrDefault(i => i.Id == path.Id)?.Nominal?.ToString("R", CultureInfo.InvariantCulture),
-            VariableKind.Const => _constants.FirstOrDefault(c => c.Id == path.Id)?.Value.ToString("R", CultureInfo.InvariantCulture),
-            _ => null
-        };
-    }
 
     /// <summary>The percent of the target the "Within ± % Of Target" quick-fill allows, as text (default "5").</summary>
     [ObservableProperty]

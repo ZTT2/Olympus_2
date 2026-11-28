@@ -625,35 +625,16 @@ public sealed partial class TestComparisonViewModel : ObservableObject
     /// "Step 2: image changed", "Step 2: caption changed", "Step 4: added" or "Step 4: removed", in step order. The wording is
     /// <see cref="SuiteDiff.DescribeStepChange"/>'s, with a capital letter. No lines when the steps are the same.
     /// </summary>
-    public static System.Collections.Generic.IReadOnlyList<TestComparisonStepLine> CompareSteps(SuiteTest baseTest, SuiteTest scopeTest)
-    {
-        var a = baseTest.Walkthrough?.Steps ?? new System.Collections.Generic.List<Olympus_2.Models.Testing.WalkthroughStep>();
-        var b = scopeTest.Walkthrough?.Steps ?? new System.Collections.Generic.List<Olympus_2.Models.Testing.WalkthroughStep>();
-        var changes = new System.Collections.Generic.List<FieldChange>();
-
-        void Field(int number, string field, string? before, string? after)
-        {
-            before = string.IsNullOrWhiteSpace(before) ? null : before;
-            after = string.IsNullOrWhiteSpace(after) ? null : after;
-            if (!string.Equals(before, after, StringComparison.Ordinal))
-                changes.Add(new FieldChange($"walkthrough.steps[{number}].{field}", before, after));
-        }
-
-        var common = Math.Min(a.Count, b.Count);
-        for (var i = 0; i < common; i++)
-        {
-            Field(i + 1, "text", a[i]?.Text, b[i]?.Text);
-            Field(i + 1, "image", a[i]?.Image, b[i]?.Image);
-            Field(i + 1, "caption", a[i]?.Caption, b[i]?.Caption);
-        }
-        for (var i = common; i < b.Count; i++) changes.Add(new FieldChange($"walkthrough.steps[{i + 1}]", null, b[i]?.Text ?? string.Empty));
-        for (var i = common; i < a.Count; i++) changes.Add(new FieldChange($"walkthrough.steps[{i + 1}]", a[i]?.Text ?? string.Empty, null));
-
-        return changes.Select(SuiteDiffResult.DescribeStepChange)
+    public static System.Collections.Generic.IReadOnlyList<TestComparisonStepLine> CompareSteps(SuiteTest baseTest, SuiteTest scopeTest) =>
+        SuiteDiff.CompareSteps(Steps(baseTest), Steps(scopeTest))
+            .Select(SuiteDiffResult.DescribeStepChange)
             .Where(text => !string.IsNullOrEmpty(text))
             .Select(text => new TestComparisonStepLine(char.ToUpperInvariant(text![0]) + text[1..]))
             .ToList();
-    }
+
+    /// <summary>A test's walkthrough steps, a missing step read as an empty one.</summary>
+    private static System.Collections.Generic.List<Olympus_2.Models.Testing.WalkthroughStep> Steps(SuiteTest test) =>
+        (test.Walkthrough?.Steps ?? new()).Select(s => s ?? new Olympus_2.Models.Testing.WalkthroughStep()).ToList();
 
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? Dash : value;
 
