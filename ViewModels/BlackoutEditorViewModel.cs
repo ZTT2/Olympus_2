@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FellowOakDicom;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models;
 using Olympus_2.Services.Dicom;
 using ShadUI;
 
@@ -152,7 +153,7 @@ public sealed partial class BlackoutEditorViewModel : ViewModelBase, IDisposable
             added++;
         }
         StatusText = added == 0 ? "The suggested rectangles are already there."
-            : $"Added {added} rectangle{(added == 1 ? "" : "s")} outside the ultrasound image.";
+            : $"Added {added.Plural("rectangle")} outside the ultrasound image.";
     }
 
     [RelayCommand]

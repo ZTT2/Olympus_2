@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>The meter file header names of one column, as one comma list.</summary>
@@ -143,7 +144,7 @@ public partial class PageTableEditorViewModel : ViewModelBase
     public bool SetImportRowHeader(string? header)
     {
         if (IsReadOnly || IsOpen || Model.Import is not { } import) return false;
-        var next = string.IsNullOrWhiteSpace(header) ? null : header.Trim();
+        var next = header.NullIfBlank();
         if (next == import.RowHeader) return false;
         import.RowHeader = next; OnPropertyChanged(nameof(ImportRowHeader)); _owner.Edited();
         return true;
@@ -409,7 +410,7 @@ public partial class PageTableEditorViewModel : ViewModelBase
     /// <summary>Every problem of the table and its columns: the count chip of the card header.</summary>
     public int ProblemCount { get; private set; }
     public bool HasProblems => ProblemCount > 0;
-    public string ProblemCountText => ProblemCount == 1 ? "1 problem" : $"{ProblemCount} problems";
+    public string ProblemCountText => ProblemCount.Plural("problem");
 
     /// <summary>Fills <see cref="CardProblems"/>, the count and each column's own problems from the page editor's problem list.</summary>
     internal void SetProblems(IReadOnlyList<SuiteProblem> problems)

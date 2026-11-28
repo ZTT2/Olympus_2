@@ -177,7 +177,7 @@ public partial class ShieldingViewModel : IPageLeaveGuard
         var designs = units.Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, EquipmentManagerViewModel.FullAddress(s), s.State?.Trim(),
             s.FacilityName, s.Shortcode, photo,
-            $"{Plural(shielded, "shielded unit", "shielded units")} · {Plural(designs, "design", "designs")}", null, ChipKind.None);
+            $"{shielded.Plural("shielded unit", "shielded units")} · {designs.Plural("design", "designs")}", null, ChipKind.None);
     }
 
     public string SiteFilterString
@@ -195,7 +195,7 @@ public partial class ShieldingViewModel : IPageLeaveGuard
     }
 
     private static bool SiteMatchesFilter(Sites x, string filter) =>
-        Matches(x.Name, filter) || Matches(x.Shortcode, filter) || Matches(x.FacilityName, filter) || Matches(x.State, filter);
+        x.Name.ContainsText(filter) || x.Shortcode.ContainsText(filter) || x.FacilityName.ContainsText(filter) || x.State.ContainsText(filter);
 
     /// <summary>Rebuilds the sites grid from <see cref="SiteList"/> and the site filter, keeping the selected site when it is still listed.</summary>
     private void RebuildSites()

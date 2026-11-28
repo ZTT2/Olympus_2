@@ -139,7 +139,7 @@ public static class ServiceCalls
         if (string.IsNullOrWhiteSpace(vendor)) throw new ArgumentException("Enter the vendor.", nameof(vendor));
         if (closed is { } c && c.Date < opened.Date)
             throw new ArgumentException("The closed date can't be before the opened date.", nameof(closed));
-        return (vendor.Trim(), string.IsNullOrWhiteSpace(description) ? null : description.Trim());
+        return (vendor.Trim(), description.NullIfBlank());
     }
 
     private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

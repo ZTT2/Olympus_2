@@ -113,9 +113,9 @@ public static class InstrumentManager
             ("$model", instrument.Model), ("$sn", instrument.SerialNumber), ("$cal", instrument.CalibrationDate?.Date),
             ("$due", instrument.CalibrationDue?.Date), ("$by", instrument.CalibratedBy), ("$cert", instrument.CertificateNumber),
             ("$notes", instrument.Notes), ("$retired", instrument.IsRetired), ("$created", instrument.CreatedDate),
-            ("$modified", instrument.ModifiedDate), ("$nuclide", Clean(instrument.Nuclide)), ("$activity", instrument.Activity),
-            ("$aunit", Clean(instrument.ActivityUnit)), ("$aref", instrument.ActivityReferenceDate?.Date),
-            ("$max", instrument.MaxReading), ("$runit", Clean(instrument.ReadingUnit)),
+            ("$modified", instrument.ModifiedDate), ("$nuclide", instrument.Nuclide.NullIfBlank()), ("$activity", instrument.Activity),
+            ("$aunit", instrument.ActivityUnit.NullIfBlank()), ("$aref", instrument.ActivityReferenceDate?.Date),
+            ("$max", instrument.MaxReading), ("$runit", instrument.ReadingUnit.NullIfBlank()),
             ("$atime", ReferenceTimes.Text(instrument.ActivityReferenceTime))
         ];
 
@@ -157,13 +157,13 @@ public static class InstrumentManager
                     ("CertificateNumber", before.CertificateNumber, instrument.CertificateNumber),
                     ("Retired", before.IsRetired ? "Yes" : "No", instrument.IsRetired ? "Yes" : "No"),
                     ("Notes", before.Notes, instrument.Notes),
-                    ("Nuclide", before.Nuclide, Clean(instrument.Nuclide)),
+                    ("Nuclide", before.Nuclide, instrument.Nuclide.NullIfBlank()),
                     ("Activity", before.Activity?.ToString(CultureInfo.InvariantCulture), instrument.Activity?.ToString(CultureInfo.InvariantCulture)),
-                    ("ActivityUnit", before.ActivityUnit, Clean(instrument.ActivityUnit)),
+                    ("ActivityUnit", before.ActivityUnit, instrument.ActivityUnit.NullIfBlank()),
                     ("ActivityReferenceDate", DateText(before.ActivityReferenceDate), DateText(instrument.ActivityReferenceDate)),
                     ("ActivityReferenceTime", ReferenceTimes.Text(before.ActivityReferenceTime), ReferenceTimes.Text(instrument.ActivityReferenceTime)),
                     ("MaxReading", before.MaxReading?.ToString(CultureInfo.InvariantCulture), instrument.MaxReading?.ToString(CultureInfo.InvariantCulture)),
-                    ("ReadingUnit", before.ReadingUnit, Clean(instrument.ReadingUnit)),
+                    ("ReadingUnit", before.ReadingUnit, instrument.ReadingUnit.NullIfBlank()),
                 });
         }
 
@@ -256,5 +256,4 @@ public static class InstrumentManager
                $". Recalibrate the instrument (or record its new calibration) before completing the {record}, or save it as a draft.";
     }
 
-    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

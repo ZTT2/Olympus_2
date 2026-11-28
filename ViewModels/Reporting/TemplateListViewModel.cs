@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -45,7 +46,7 @@ public sealed class TemplateVersionRow : IVersionRow
         {
             var note = Version.ChangeNote ?? Version.Source ?? "";
             if (ReleaseCount <= 0) return note;
-            var used = ReleaseCount == 1 ? "Used by 1 release" : $"Used by {ReleaseCount} releases";
+            var used = $"Used by {ReleaseCount.Plural("release")}";
             return note.Length == 0 ? used : note + " · " + used;
         }
     }
@@ -123,13 +124,13 @@ public partial class TemplateListViewModel : VersionListViewModel
     }
 
     /// <summary>The count shown in the Templates section header, such as "3 templates".</summary>
-    public string TemplatesCountText => Templates.Count == 1 ? "1 template" : $"{Templates.Count} templates";
+    public string TemplatesCountText => Templates.Count.Plural("template");
 
     /// <summary>True when there is at least one test report template; false shows the Templates section's empty state.</summary>
     public bool HasTemplates => Templates.Count > 0;
 
     /// <summary>The count shown in the Versions section header, such as "2 versions".</summary>
-    public string VersionsCountText => Versions.Count == 1 ? "1 version" : $"{Versions.Count} versions";
+    public string VersionsCountText => Versions.Count.Plural("version");
 
     /// <summary>True when the selected template has at least one template version.</summary>
     public bool HasVersions => Versions.Count > 0;

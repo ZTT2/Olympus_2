@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -55,7 +56,7 @@ public partial class TestSessionEditorViewModel
         var notes = parsed.Warnings
             .Concat(fill.Unmatched.Count == 0 ? Array.Empty<string>() : new[] { "Not matched: " + string.Join(", ", fill.Unmatched) })
             .Concat(fill.Refused.Select(r => r + "."));
-        return $"Filled {fill.Filled} reading{(fill.Filled == 1 ? "" : "s")} from {fileName}." +
+        return $"Filled {fill.Filled.Plural("reading")} from {fileName}." +
                (notes.Any() ? " " + string.Join(" ", notes) : "");
     }
 

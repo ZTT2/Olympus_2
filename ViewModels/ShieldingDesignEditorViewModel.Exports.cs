@@ -100,7 +100,7 @@ public partial class ShieldingDesignEditorViewModel
             CreatedDate = _design.CreatedDate,
             ModifiedDate = _design.ModifiedDate
         };
-        ApplyTo(snapshot, string.IsNullOrWhiteSpace(Name) ? "Untitled design" : Name.Trim(), CurrentRevision, PatientsPerWeek, WorkloadPerPatient);
+        ApplyTo(snapshot, Name.TextOr("Untitled design"), CurrentRevision, PatientsPerWeek, WorkloadPerPatient);
         return snapshot;
     }
 

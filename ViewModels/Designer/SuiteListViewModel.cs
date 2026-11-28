@@ -166,7 +166,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         get
         {
             var drafts = _allRows.Count(r => r.IsDraft);
-            return $"{_allRows.Count} {(_allRows.Count == 1 ? "suite" : "suites")} · {drafts} {(drafts == 1 ? "draft" : "drafts")}";
+            return $"{_allRows.Count.Plural("suite")} · {drafts.Plural("draft")}";
         }
     }
 

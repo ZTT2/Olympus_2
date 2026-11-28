@@ -78,15 +78,9 @@ public static class DicomSeriesLoader
         catch
         {
             // A cancelled or failed scan returns nothing, so nobody else will delete the folders it extracted.
-            foreach (var temp in temps) DeleteFolder(temp);
+            foreach (var temp in temps) Cleanup.TryDeleteFolder(temp);
             throw;
         }
-    }
-
-    private static void DeleteFolder(string folder)
-    {
-        try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
     }
 
     private static SeriesScanResult ScanInto(IReadOnlyList<string> paths, IProgress<int>? filesRead, List<string> temps, CancellationToken ct,
@@ -115,7 +109,7 @@ public static class DicomSeriesLoader
                 {
                     skipped.Add(new SkippedFile(path, "Could not open the ZIP file: " + e.Message));
                     temps.Remove(temp);
-                    DeleteFolder(temp);
+                    Cleanup.TryDeleteFolder(temp);
                 }
             }
             else if (File.Exists(path)) files.Add(path);

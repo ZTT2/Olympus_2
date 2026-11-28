@@ -14,6 +14,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -84,7 +85,7 @@ public partial class PhotoItemViewModel : ObservableObject
 
     partial void OnCaptionChanged(string? value)
     {
-        Photo.Caption = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        Photo.Caption = value.NullIfBlank();
         _list.Context.Changed();
     }
 
@@ -311,7 +312,7 @@ public partial class InspectionItemViewModel : ObservableObject
 
     partial void OnNotesChanged(string? value)
     {
-        Item.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        Item.Notes = value.NullIfBlank();
         if (!_loading) _context.Changed();
     }
 
@@ -469,14 +470,12 @@ public partial class VoidViewModel : ObservableObject
     // text is parsed as typed. Loading writes no text back (A19-09).
     private readonly UntouchedNumbers _numbers = new();
 
-    partial void OnLabelChanged(string? value) { if (!_loading) Void.Label = Clean(value); OnPropertyChanged(nameof(DisplayName)); Edited(); }
+    partial void OnLabelChanged(string? value) { if (!_loading) Void.Label = value.NullIfBlank(); OnPropertyChanged(nameof(DisplayName)); Edited(); }
     partial void OnHeightTextChanged(string? value) { Void.HeightAboveFloor = _numbers.Value(nameof(HeightText), value, VerificationText.Parse); Edited(); }
-    partial void OnDescriptionChanged(string? value) { if (!_loading) Void.Description = Clean(value); Edited(); }
+    partial void OnDescriptionChanged(string? value) { if (!_loading) Void.Description = value.NullIfBlank(); Edited(); }
     partial void OnReadingTextChanged(string? value) { Void.Reading = _numbers.Value(nameof(ReadingText), value, VerificationText.Parse); Edited(); }
-    partial void OnApproximateSizeChanged(string? value) { if (!_loading) Void.ApproximateSize = Clean(value); Edited(); }
-    partial void OnNotesChanged(string? value) { if (!_loading) Void.Notes = Clean(value); Edited(); }
-
-    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+    partial void OnApproximateSizeChanged(string? value) { if (!_loading) Void.ApproximateSize = value.NullIfBlank(); Edited(); }
+    partial void OnNotesChanged(string? value) { if (!_loading) Void.Notes = value.NullIfBlank(); Edited(); }
 
     private void Edited()
     {

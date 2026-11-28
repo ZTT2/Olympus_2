@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [Services](#services-1) (49 files)
+- [Services](#services-1) (50 files)
 - [Services/Dicom](#servicesdicom) (19 files)
 - [Services/Imaging](#servicesimaging) (8 files)
 - [Services/Reporting](#servicesreporting) (8 files)
@@ -26,6 +26,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [BackupService.cs](#backupservicecs) | 572 |
 | [BackupService.Guards.cs](#backupserviceguardscs) | 153 |
 | [ChartStyle.cs](#chartstylecs) | 162 |
+| [Cleanup.cs](#cleanupcs) | 47 |
 | [ColorParser.cs](#colorparsercs) | 140 |
 | [ContentImageStore.cs](#contentimagestorecs) | 241 |
 | [CrashHandler.cs](#crashhandlercs) | 256 |
@@ -219,6 +220,17 @@ Shared look for LiveCharts charts: reads theme colour tokens from the running ap
 | `ChartStyle.Rows` | `name`, `values`, `color?` | RowSeries<double?> | Horizontal bars, max bar width 18. |
 | `ChartStyle.AddLimits` | `series` (List<ISeries>), `key` (List<ChartKey>), `min`, `max` (double?), `count` (int) | void | Adds upper/lower limit lines and key entries; one key ("Limit") when only one bound, a single "Limits" key (replacing the last entry) when both. |
 | `ChartStyle.ShortName` | `name` (string), `max` (int=30) | string | Name cut at the first "(" (when not at index 0), trimmed, truncated with an ellipsis beyond max. |
+
+### Cleanup.cs
+
+`Services/Cleanup.cs` · 47 lines
+
+Best-effort deletion (WP-63): a file in use or a read-only folder is logged and left, and the caller carries on. Only `IOException` and `UnauthorizedAccessException` are swallowed. Replaces twelve private folder-delete and several file-delete copies; the sites that differ on purpose stay (`StudiesTabViewModel.Preview` catches only `IOException`, `ClientAccess`, `ShieldingManager` and `DocumentViewerViewModel` log at Error, `DiskStageCache` words its log differently, `DeviceProbe` is in another assembly).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Cleanup.TryDeleteFolder` | `folder`, `what` (optional), `recursive` (default true), `log` (default true) | bool | Deletes the folder when it exists; true when it did. A failure is logged as "Could not delete {what} {folder}" ("Could not delete {folder}" without `what`) or not at all when `log` is false. |
+| `Cleanup.TryDeleteFile` | `file`, `what` (optional), `log` (default true) | bool | Deletes the file (a missing file is not an error); true when the call went through. Same log text. |
 
 ### ColorParser.cs
 
@@ -1242,7 +1254,6 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 | `VerificationPhotoStore.DeleteStaging` | `session`, `keepFiles` (IReadOnlySet<string>?) | void | Deletes an editor's staging folder except kept files |
 | `VerificationPhotoStore.CleanStaleStaging` | `age` (TimeSpan), `keepFiles` | int | Deletes staging subfolders last written longer ago than `age`; returns the count |
 | `VerificationPhotoStore.DeleteStagingFolder` | `folder`, `keepFiles` | void | Deletes everything, or all but kept files (and the folder only if none kept) |
-| `VerificationPhotoStore.DeleteDirectory` | `folder` | void | Recursive delete with IO errors logged |
 | `VerificationPhotoStore.IsInside` | `path`, `folder` | bool | Full-path prefix test (case-insensitive on Windows) |
 
 ### UiStyleService.cs
@@ -1406,7 +1417,6 @@ Builds the short, sectioned header summary the DICOM Viewer's Header tab opens o
 | `DicomHeaderSummary.DoseRows` | `header` | List<HeaderSummaryRow> | CTDIvol, KAP (Gy·cm²), organ and entrance dose (mGy), exposure time (ms), compression force (N), body part thickness (mm), radionuclide, administered activity (MBq) |
 | `DicomHeaderSummary.ImageRows` | `header`, `image`, `positionText` | List<HeaderSummaryRow> | Matrix, pixel spacing, slice position, bits stored, rescale slope/intercept (+type), photometric, transfer syntax (warning when lossy), burned-in annotation (warning when YES) |
 | `DicomHeaderSummary.AddSection` / `AddNumber` / `Add` | list and values | void | Helpers that skip empty rows/sections and format numbers with a unit |
-| `DicomHeaderSummary.Clean` | `value` (string?) | string? | Trimmed text or null when blank |
 | `DicomHeaderSummary.Number` | `value` (double) | string | "0.######" in the current culture |
 
 ### DicomImportWarmUp.cs
@@ -1455,7 +1465,6 @@ Scans files, folders (recursively, through `DicomFolderWalker`: an unreadable fo
 | `DicomSeriesLoader.SortedByInstance` | - | string | Warning text for the fallback ordering |
 | `DicomSeriesLoader.ScanAsync` | `paths`, `filesRead` (IProgress<int>?), `ct`, `preloadBudgetBytes` (long) | Task<SeriesScanResult> | Runs `Scan` on the pool |
 | `DicomSeriesLoader.Scan` | same | SeriesScanResult | Wraps `ScanInto`; on cancellation or failure deletes the ZIP folders extracted so far and rethrows |
-| `DicomSeriesLoader.DeleteFolder` | `folder` | void | Recursive delete, IO errors logged |
 | `DicomSeriesLoader.ScanInto` | `paths`, `filesRead`, `temps`, `ct`, `preloadBudgetBytes` | SeriesScanResult | Expands paths (folder, DICOMDIR's folder, ZIP extracted to a temp folder, file; "File not found" otherwise), reads headers with `Parallel.For` in file order (optionally decoding frames until the budget is spent), turns results into series or skipped entries ("Not an image (kind)"), groups and orders series by study date then description, and fills the frame store of `SeriesPreloader` |
 | `DicomSeriesLoader.Build` | `slices` (List<DicomHeader>) | ImportedSeries | Sorts by position along the slice normal then instance number when positions and orientations are usable, else by instance number then path (adding the warning); description from the header, "Series n" or "Series"; sums frames; flags simulated |
 | `DicomSeriesLoader.PositionsUsable` | `slices` | bool | All slices have a 3-value position and the same 6-value orientation (within 0.01) |
@@ -1731,7 +1740,6 @@ Saves an imported series to a unit as a set of anonymised files. Each file is bl
 | `SeriesSaver.MoveFolderAsync` | `from`, `to` (string), `attempts` (int, 10), `firstDelayMs` (int, 20) | Task | `Directory.Move` retried with growing delays (max 250 ms) on IO/access errors while the source exists |
 | `SeriesSaver.UnitText` | `unitId` | string | Unit label and serial for the "already saved" message |
 | `SeriesSaver.Stage` | `r`, `staging`, `filesDone`, `ct` | Staged | For each slice: reads the whole file, applies black-out at the series frame index, anonymises, saves as `NNNN.dcm`, hashes (SHA-256) and measures it, reports progress; returns the files, the first series description and the leftover hits |
-| `SeriesSaver.DeleteFolder` | `folder` | void | Recursive delete with IO errors logged |
 | `WrittenFile`, `Staged` (private records) | - | - | Staged file info and the staging result |
 
 ### SeriesZipExporter.cs
@@ -2223,7 +2231,6 @@ Export DICOM of a simulated study: copies the files of one reconstruction folder
 | `ExportSimulationStudy.FolderName` | `studyName`, `reconstructionName` (string) | string | `SeriesZipExporter.SafeName("study – reconstruction")`. |
 | `ExportSimulationStudy.ExportAsync` | `reconstructionFolder`, `destinationFolder`, `folderName` (string), `progress` (IProgress<ExportProgress>?), `ct` | Task<string> - the folder made | Lists the files (ordinal order; none -> `InvalidOperationException(NoFilesMessage)`), picks a free target name (" (2)"...), recreates the partial folder, copies each file with async 80 KB streams reporting progress and honouring `ct`, then `Directory.Move` partial -> target; deletes the partial folder in `finally` unless done. |
 | `ExportSimulationStudy.FreeFolder` (private) | parent, name | string | First non-existing `name`, `name (2)`, ... |
-| `ExportSimulationStudy.TryDelete` (private) | folder | void | Recursive delete, IO failures logged. |
 
 ### PhantomMaterialOverrides.cs
 
@@ -2561,7 +2568,7 @@ Where simulation files live and how they move. Raw data and stage results: `<app
 | `SimulationStore.DeleteReconstructionFolder` | reconstructionUid | void | Deletes that folder. |
 | `SimulationStore.CheckUid` (private) | uid | string | Validates as one path segment. |
 | `SimulationStore.MoveDirectory` / `CopyDirectory` (private) | source, target | void | Move; across different drive roots falls back to copy then delete. |
-| `SimulationStore.TryDelete` / `TryDeleteFile` (private) | path, what | bool | Delete with IO/access failures logged. |
+| `SimulationStore.TryDelete` / `TryDeleteFile` (private) | path, what | bool | `Cleanup.TryDeleteFolder` / `TryDeleteFile` with "the simulation" in the log text. |
 | `SimulationStore.DriveFreeBytes` (private) | folder | long? | Free bytes of the folder's drive; errors give null. |
 | `SimulationStore.FolderBytes` (private) | folder | long | Sum of file sizes under the folder. |
 | `SimulationStore.Gb` (private) | bytes | string | "x.y GB" (binary, invariant culture). |

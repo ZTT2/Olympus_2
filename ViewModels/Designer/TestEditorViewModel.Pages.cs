@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -54,7 +55,7 @@ public sealed partial class TestEditorViewModel
         {
             var texts = new[] { Test.Formula, Test.When, Test.Applies, Test.Limits?.Min, Test.Limits?.Max, Test.Limits?.Pass };
             return (_context?.Definition?.Pages ?? new List<SuitePage>())
-                .Where(p => string.IsNullOrEmpty(p.Test) && texts.Any(t => t?.Contains("{data." + p.Id + ".", StringComparison.OrdinalIgnoreCase) == true))
+                .Where(p => string.IsNullOrEmpty(p.Test) && texts.Any(t => t.ContainsText("{data." + p.Id + ".")))
                 .ToList();
         }
     }

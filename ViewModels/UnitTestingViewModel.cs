@@ -327,7 +327,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 _notify("Testing", editor.Result switch
                 {
                     { IsSigned: true } => "Amendment saved",
-                    { IsComplete: true } when failed > 0 => $"Test completed: {failed} failed item{(failed == 1 ? "" : "s")} added to Follow-ups",
+                    { IsComplete: true } when failed > 0 => $"Test completed: {failed.Plural("failed item")} added to Follow-ups",
                     { IsComplete: true } => "Test completed",
                     _ => "Test saved as a draft"
                 }, true);
@@ -598,8 +598,8 @@ public partial class UnitTestingViewModel : ViewModelBase
         var testedUnits = _fleetResults.Select(r => r.UnitId).Distinct().Count();
 
         ComparisonSummary =
-            $"Compared with all {fleet.Count} {Plural(fleet.Count, "unit")} of the {unit.Make} {unit.Model} in Olympus " +
-            $"({testedUnits} tested, across {sites} {Plural(sites, "site")}), including this one.";
+            $"Compared with all {fleet.Count.Plural("unit")} of the {unit.Make} {unit.Model} in Olympus " +
+            $"({testedUnits} tested, across {sites.Plural("site")}), including this one.";
 
         if (unitTests.Count == 0)
         {
@@ -618,7 +618,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         var outliers = ComparisonRows.Count(r => r.ZScore is { } z && Math.Abs(z) >= 2);
         ComparisonTiles = new[]
         {
-            new StatTile("Units of this model", fleet.Count.ToString(c), $"At {sites} {Plural(sites, "site")}"),
+            new StatTile("Units of this model", fleet.Count.ToString(c), $"At {sites.Plural("site")}"),
             new StatTile("This unit within limits", Percent(unitRate), "All completed tests"),
             new StatTile("Model within limits", Percent(fleetRate), "All units, all tests"),
             new StatTile("Unusual results", outliers.ToString(c), "2+ SD from the model")
@@ -675,7 +675,6 @@ public partial class UnitTestingViewModel : ViewModelBase
     private static string Percent(double? rate) =>
         rate is { } r ? (r * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : "—";
 
-    private static string Plural(int n, string word) => n == 1 ? word : word + "s";
 }
 
 /// <summary>One test on the Reference Comparisons tab: this unit's average against the model's.</summary>

@@ -27,10 +27,10 @@ public static partial class DoseReports
             ("Site", SiteName(transaction, before.SiteId), SiteName(transaction, after.SiteId)),
             ("ExamType", before.ExamType, after.ExamType),
             ("ExamDate", Day(before.ExamDate), Day(after.ExamDate)),
-            ("Physicist", before.Physicist, Trim(after.Physicist)),
-            ("Method", before.Method, Trim(after.Method)),
+            ("Physicist", before.Physicist, after.Physicist.NullIfBlank()),
+            ("Method", before.Method, after.Method.NullIfBlank()),
             // Free text may hold patient details and the audit outlives the report: only the fact of a change is kept.
-            ("Notes", null, string.Equals(Trim(before.Notes), Trim(after.Notes), StringComparison.Ordinal) ? null : NotesChanged),
+            ("Notes", null, string.Equals(before.Notes.NullIfBlank(), after.Notes.NullIfBlank(), StringComparison.Ordinal) ? null : NotesChanged),
             ("Units", UnitLabels(transaction, before.UnitIds), UnitLabels(transaction, after.UnitIds)),
             ("Results", storedResults, resultsJson),
         };

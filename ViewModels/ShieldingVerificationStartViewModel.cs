@@ -2,6 +2,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -31,7 +32,7 @@ public partial class ShieldingVerificationStartViewModel : ViewModelBase
     public string DesignName { get; }
     public int BarrierCount { get; }
 
-    public string BarrierSummary => BarrierCount == 1 ? "1 barrier to survey" : $"{BarrierCount} barriers to survey";
+    public string BarrierSummary => BarrierCount.Plural("barrier to survey", "barriers to survey");
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private DateTime? _date;
@@ -65,7 +66,7 @@ public partial class ShieldingVerificationStartViewModel : ViewModelBase
         DateError = ValidationMessage;
         if (ValidationMessage is not null) return;
         ChosenDate = Date!.Value.Date;
-        ChosenSurveyor = string.IsNullOrWhiteSpace(Surveyor) ? null : Surveyor.Trim();
+        ChosenSurveyor = Surveyor.NullIfBlank();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

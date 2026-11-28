@@ -264,7 +264,7 @@ public partial class SiteVisitViewModel : ViewModelBase
                 var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
                     $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
                     () => CreateVisitPdfAsync(done));
-                if (saved is not null) Message = $"Visit report ({done.Count} test{(done.Count == 1 ? "" : "s")}) saved: {saved}";
+                if (saved is not null) Message = $"Visit report ({done.Count.Plural("test")}) saved: {saved}";
             }, "Could not create the visit report.") is { } failure)
             Message = failure;
     }

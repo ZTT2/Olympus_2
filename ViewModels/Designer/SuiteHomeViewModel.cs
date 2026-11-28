@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -66,7 +67,7 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     public bool HasProblems => ProblemCount > 0;
 
     /// <summary>The chip text: "1 problem", "2 problems".</summary>
-    public string ProblemsText => $"{ProblemCount} {(ProblemCount == 1 ? "problem" : "problems")}";
+    public string ProblemsText => ProblemCount.Plural("problem");
 
     /// <summary>Opens the Problems screen (through the page's leave check); the header chip runs it.</summary>
     [RelayCommand]
@@ -88,7 +89,7 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         DraftText = text;
     }
 
-    private string PagesSummary(int count) => InputPagesAvailable ? $"{count} input {(count == 1 ? "page" : "pages")}" : string.Empty;
+    private string PagesSummary(int count) => InputPagesAvailable ? count.Plural("input page") : string.Empty;
 
     partial void OnInputPagesAvailableChanged(bool value)
     {
@@ -106,7 +107,7 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
     /// <param name="pageCount">Input pages in the draft.</param>
     public void Update(int testCount, int groupCount, int layerCount, int errorCount, int warningCount, int pageCount = 0)
     {
-        _outline.Summary = $"{testCount} {(testCount == 1 ? "test" : "tests")} in {groupCount} {(groupCount == 1 ? "group" : "groups")}";
+        _outline.Summary = $"{testCount.Plural("test")} in {groupCount.Plural("group")}";
         _inputPages.Summary = PagesSummary(pageCount);
         _inputPages.Count = InputPagesAvailable ? pageCount.ToString() : string.Empty;
         _outline.Count = testCount.ToString();
@@ -116,9 +117,9 @@ public sealed partial class SuiteHomeViewModel : ObservableObject
         // The one Primary on the screen is Edit Tests, with or without problems.
         _outline.IsPrimaryAction = true;
         _pageCount = pageCount;
-        _scope.Summary = $"{layerCount} override {(layerCount == 1 ? "layer" : "layers")}";
+        _scope.Summary = layerCount.Plural("override layer");
         _publish.Summary = errorCount > 0
-            ? $"{errorCount} {(errorCount == 1 ? "problem" : "problems")} to fix first"
+            ? $"{errorCount.Plural("problem")} to fix first"
             : "Check and publish this draft";
         _publish.Tone = errorCount > 0 ? SuiteHomeTone.Blocked : warningCount > 0 ? SuiteHomeTone.Attention : SuiteHomeTone.None;
     }

@@ -57,8 +57,7 @@ public static class DicomImportWarmUp
         }
         finally
         {
-            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
+            Cleanup.TryDeleteFolder(folder);
         }
     }
 }

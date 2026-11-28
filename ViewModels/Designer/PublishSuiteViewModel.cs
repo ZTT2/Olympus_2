@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -134,7 +135,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     public string Title => $"Publish Version {NextVersionNumber}";
 
     /// <summary>"1 error blocks publishing" or "3 errors block publishing".</summary>
-    public string ErrorCountText => Errors.Count == 1 ? "1 error blocks publishing" : $"{Errors.Count} errors block publishing";
+    public string ErrorCountText => Errors.Count.Plural("error blocks publishing", "errors block publishing");
 
     /// <summary>What is still missing before Publish works; empty when nothing blocks it.</summary>
     public string BlockedHint
@@ -143,7 +144,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         {
             if (HasPublished) return string.Empty;
             var parts = new List<string>();
-            if (HasErrors) parts.Add(Errors.Count == 1 ? "Fix 1 error" : $"Fix {Errors.Count} errors");
+            if (HasErrors) parts.Add($"Fix {Errors.Count.Plural("error")}");
             var open = Warnings.Count(w => !w.IsAcknowledged);
             if (open > 0) parts.Add(open == 1 ? "acknowledge the warning" : $"acknowledge the {open} warnings");
             if (string.IsNullOrWhiteSpace(ChangeNote)) parts.Add("write a change note");

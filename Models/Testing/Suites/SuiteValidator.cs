@@ -25,8 +25,6 @@ public static class SuiteValidator
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static string Norm(string? text) => Regex.Replace((text ?? string.Empty).Trim(), @"\s+", " ").ToLowerInvariant();
-
     private static bool SameId(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsModelLayer(OverrideLayer layer) => !string.IsNullOrWhiteSpace(layer.Model);
@@ -94,17 +92,17 @@ public static class SuiteValidator
                     null, "An override layer has no make."));
                 continue;
             }
-            if (!seen.Add(Norm(layer.Make) + "|" + Norm(layer.Model)))
+            if (!seen.Add(layer.Make.Norm() + "|" + layer.Model.Norm()))
                 problems.Add(new SuiteProblem("S404", ProblemSeverity.Error, scope, null, $"Duplicate layer {scope}."));
 
-            var makeLayer = definition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make));
+            var makeLayer = definition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && l.Make.Norm() == layer.Make.Norm());
             ResolvedSuite resolved;
             HashSet<string> parentKeys;
             if (IsModelLayer(layer))
             {
                 resolved = SuiteResolver.ResolveLayers(definition, makeLayer, layer);
                 parentKeys = new HashSet<string>(baseKeys);
-                if (makeLayer != null && makeKeys.TryGetValue(Norm(makeLayer.Make), out var mk)) parentKeys.UnionWith(mk);
+                if (makeLayer != null && makeKeys.TryGetValue(makeLayer.Make.Norm(), out var mk)) parentKeys.UnionWith(mk);
             }
             else
             {
@@ -118,16 +116,16 @@ public static class SuiteValidator
             ResolvedSuite? previousScope = null;
             if (previousDefinition is not null)
             {
-                var pm = previousDefinition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make));
-                var pmd = IsModelLayer(layer) ? previousDefinition.Overrides.FirstOrDefault(l => IsModelLayer(l) && Norm(l.Make) == Norm(layer.Make) && Norm(l.Model) == Norm(layer.Model)) : null;
+                var pm = previousDefinition.Overrides.FirstOrDefault(l => !IsModelLayer(l) && l.Make.Norm() == layer.Make.Norm());
+                var pmd = IsModelLayer(layer) ? previousDefinition.Overrides.FirstOrDefault(l => IsModelLayer(l) && l.Make.Norm() == layer.Make.Norm() && l.Model.Norm() == layer.Model.Norm()) : null;
                 previousScope = SuiteResolver.ResolveLayers(previousDefinition, pm, pmd);
             }
             AddSuiteChecks(problems, resolved, scope, checkAll: false, ownKeys, parentKeys, unitKeys, imageExists, previousResolved: previousScope, basePages: definition.Pages,
                 forEachKeys: forEachKeys);
-            if (!IsModelLayer(layer) && !makeKeys.ContainsKey(Norm(layer.Make)))
+            if (!IsModelLayer(layer) && !makeKeys.ContainsKey(layer.Make.Norm()))
             {
                 ownKeys.UnionWith(parentKeys);
-                makeKeys[Norm(layer.Make)] = ownKeys;
+                makeKeys[layer.Make.Norm()] = ownKeys;
             }
 
             if (basedOn != null) AddBaseChanges(problems, start, definition, basedOn, layer, scope);
@@ -486,7 +484,7 @@ public static class SuiteValidator
                     {
                         if (column.Formula is not null || column.Decimals is not null || column.Unit is not null || column.Symbol is not null || column.Kind == PageColumn.Text && column.Items is not null)
                             Problem("S422", owner, cname + ": property is not allowed on this column kind.");
-                        if (column.Kind == PageColumn.Choice && (column.Items is not { Count: >= 1 and <= 50 } items || items.Any(i => string.IsNullOrWhiteSpace(i) || i.Length > 60) || items.Select(Norm).Distinct().Count() != items.Count))
+                        if (column.Kind == PageColumn.Choice && (column.Items is not { Count: >= 1 and <= 50 } items || items.Any(i => string.IsNullOrWhiteSpace(i) || i.Length > 60) || items.Select(TextTools.Norm).Distinct().Count() != items.Count))
                             Problem("S422", owner, cname + ": choice items must contain 1 to 50 distinct entries of 1 to 60 characters.");
                     }
                     else if ((calculated ? string.IsNullOrWhiteSpace(column.Formula) || column.Decimals is < 0 or > 6 || column.Demo is not null : column.Formula is not null || column.Decimals is not null) || column.Items is not null)
@@ -498,7 +496,7 @@ public static class SuiteValidator
                         if (textual)
                         {
                             if (value is not JsonValue v || !v.TryGetValue<string>(out var text)) { Problem("S422", owner, cname + ": entries must be text."); continue; }
-                            if (column.Kind == PageColumn.Choice && !(column.Items?.Any(i => Norm(i) == Norm(text)) ?? false)) Problem("S422", owner, cname + ": entry is not a choice item.");
+                            if (column.Kind == PageColumn.Choice && !(column.Items?.Any(i => i.Norm() == text.Norm()) ?? false)) Problem("S422", owner, cname + ": entry is not a choice item.");
                             if (column.Kind == PageColumn.Text) { textLength += text.Length; if (text.Length > 1000) Problem("S422", owner, cname + ": text exceeds 1,000 characters."); }
                         }
                         else if (value!.GetValueKind() != JsonValueKind.Number) Structure(owner, cname + ": reading entries must be numbers.");
@@ -507,7 +505,7 @@ public static class SuiteValidator
                     {
                         var old = previous?.Pages.FirstOrDefault(p => p.Id == page.Id)?.Tables.FirstOrDefault(t => t.Id == table.Id)?.Columns.FirstOrDefault(c => c.Id == column.Id);
                         foreach (var item in old?.Items ?? new())
-                            if (!(column.Items?.Any(i => Norm(i) == Norm(item)) ?? false)) Problem("W512", owner, $"Choice column \"{column.Label ?? column.Id}\" lost the item \"{item}\" that the published version has");
+                            if (!(column.Items?.Any(i => i.Norm() == item.Norm()) ?? false)) Problem("W512", owner, $"Choice column \"{column.Label ?? column.Id}\" lost the item \"{item}\" that the published version has");
                     }
                 }
                 if (textLength > 100000) Problem("S422", owner, name + ": text exceeds 100,000 characters.");
@@ -520,7 +518,7 @@ public static class SuiteValidator
                         if (!table.Columns.Any(c => SameId(c.Id, id) && c.Kind != PageColumn.Calculated)) Problem("S423", owner, name + ": import names missing or calculated column '" + id + "'.");
                         foreach (var header in names)
                         {
-                            var norm = Norm(header);
+                            var norm = header.Norm();
                             if (headers.TryGetValue(norm, out var other) && !SameId(other, id)) Problem("S423", owner, name + ": a header is mapped under two columns.");
                             else headers[norm] = id;
                         }

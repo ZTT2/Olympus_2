@@ -38,9 +38,9 @@ public static class SimulatedUnitManager
         ArgumentNullException.ThrowIfNull(unit);
         ClientAccess.EnsureCanEdit();
         var name = SimulationText.Name(unit.Name, MaxNameLength, EmptyNameMessage, LongNameMessage);
-        var modality = SimulationText.Optional(unit.Modality) ?? throw new ArgumentException(EmptyModalityMessage);
-        var basedOn = SimulationText.Optional(unit.BasedOnKey);
-        var sourceLabel = SimulationText.Optional(unit.SourceLabel);
+        var modality = unit.Modality.NullIfBlank() ?? throw new ArgumentException(EmptyModalityMessage);
+        var basedOn = unit.BasedOnKey.NullIfBlank();
+        var sourceLabel = unit.SourceLabel.NullIfBlank();
         var parameters = string.IsNullOrWhiteSpace(unit.ParametersJson) ? "{}" : unit.ParametersJson;
         var physics = string.IsNullOrWhiteSpace(unit.PhysicsJson) ? "{}" : unit.PhysicsJson;
         var now = DateTime.UtcNow;

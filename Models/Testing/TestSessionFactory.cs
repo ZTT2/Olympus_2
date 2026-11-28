@@ -349,7 +349,7 @@ public static class TestSessionFactory
 
     /// <summary>Compares trimmed text, with blank and null counting as the same.</summary>
     private static bool SameText(string? a, string? b, StringComparison comparison) =>
-        string.Equals(string.IsNullOrWhiteSpace(a) ? null : a.Trim(), string.IsNullOrWhiteSpace(b) ? null : b.Trim(), comparison);
+        string.Equals(a.NullIfBlank(), b.NullIfBlank(), comparison);
 
     private static TestResult Carried(TestResult r, DateTime fromDate) => new()
     {

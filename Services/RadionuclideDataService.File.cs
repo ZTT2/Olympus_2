@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Olympus_2.Data;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services;
 
@@ -174,7 +175,7 @@ public static partial class RadionuclideDataService
         return $"Radionuclide data file applied from {date}; values from it: {string.Join("; ", applied)}";
     }
 
-    private static string Entries(int n) => n == 1 ? "1 entry" : $"{n.ToString(CultureInfo.CurrentCulture)} entries";
+    private static string Entries(int n) => n.Plural("entry", "entries");
 
     private static State Load()
     {

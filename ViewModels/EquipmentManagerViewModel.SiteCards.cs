@@ -100,7 +100,7 @@ public partial class EquipmentManagerViewModel
         }
 
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, FullAddress(s), s.State?.Trim(), s.FacilityName,
-            s.Shortcode, photo, SitePickerCards.Plural(units.Count, "unit"), chip, kind);
+            s.Shortcode, photo, units.Count.Plural("unit"), chip, kind);
     }
 
     // ------------------------------------------------------------- due state (cards' chips, units' Status column)

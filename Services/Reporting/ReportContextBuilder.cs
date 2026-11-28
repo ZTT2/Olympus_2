@@ -136,7 +136,7 @@ public static class ReportContextBuilder
     /// <summary>True when a key images block needs the session's images, or a block's <c>when</c> reads <c>{session.imageCount}</c>.</summary>
     internal static bool NeedsKeyImages(IEnumerable<ReportBlock> blocks) =>
         blocks.Any(b => b.Type == "keyImages"
-                        || (b.When?.Contains("session.imageCount", StringComparison.OrdinalIgnoreCase) ?? false));
+                        || b.When.ContainsText("session.imageCount"));
 
     /// <summary>True when the layout needs the session's key images (see <see cref="NeedsKeyImages(IEnumerable{ReportBlock})"/>).</summary>
     internal static bool NeedsKeyImages(ReportLayout layout) => NeedsKeyImages(AllBlocks(layout));

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
 
@@ -98,7 +99,7 @@ public sealed partial class TestEditorViewModel
         if (!IsIdLocked) return;
         var ids = ResolvedSuite.IdSet(Test);
         var (results, units) = _context?.CountResults is { } count ? count(ids) : TestManager.CountStoredResults(ids, _context?.Modality);
-        RenameCountText = $"{results} result{(results == 1 ? "" : "s")} across {units} unit{(units == 1 ? "" : "s")} {(results == 1 ? "stays" : "stay")} linked through the previous id";
+        RenameCountText = $"{results.Plural("result")} across {units.Plural("unit")} {(results == 1 ? "stays" : "stay")} linked through the previous id";
         NewId = Test.Id;
         RenameError = string.Empty;
         IsRenaming = true;

@@ -67,7 +67,7 @@ public static partial class SimulationManager
         if (notes is { Length: > MaxNotesLength }) throw new ArgumentException(LongNotesMessage);
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
-        var changed = Db.Execute(tx, "UPDATE SimulatedStudies SET Notes = $n WHERE ID = $id", ("$n", SimulationText.Optional(notes)), ("$id", id));
+        var changed = Db.Execute(tx, "UPDATE SimulatedStudies SET Notes = $n WHERE ID = $id", ("$n", notes.NullIfBlank()), ("$id", id));
         if (changed == 0) throw new InvalidOperationException(NotFoundMessage);
         tx.Commit();
     }

@@ -148,7 +148,7 @@ public static class ForEachExpander
                 components[fitted.Key] = new JsonObject
                 {
                     ["kind"] = KindOf(component.Kind), ["make"] = component.Make, ["model"] = component.Model,
-                    ["serial"] = Blank(fitted.SerialNumber), ["label"] = Blank(fitted.Label), ["values"] = values
+                    ["serial"] = fitted.SerialNumber.NullIfBlank(), ["label"] = fitted.Label.NullIfBlank(), ["values"] = values
                 };
             }
 
@@ -297,5 +297,4 @@ public static class ForEachExpander
     private static string? Text(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
-    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

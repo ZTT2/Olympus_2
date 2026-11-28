@@ -187,7 +187,7 @@ public partial class DosimetryViewModel : PageViewModel
 
     private static bool Matches(DoseReportDisplay r, string f) =>
         r.Report.PatientMrn.Contains(f, StringComparison.OrdinalIgnoreCase) ||
-        (r.Report.PatientName?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        r.Report.PatientName.ContainsText(f) ||
         r.Report.ExamType.Contains(f, StringComparison.OrdinalIgnoreCase);
 
     private void Select(DoseReportDisplay? item)

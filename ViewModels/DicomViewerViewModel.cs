@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
@@ -32,7 +33,7 @@ public sealed partial class ImportedSeriesItem : ObservableObject
         Series = series;
         Title = $"{series.Modality} · {series.Description}";
         var date = series.StudyDate is { } d ? d.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture) : "no date";
-        Detail = $"{series.FrameCount} image{(series.FrameCount == 1 ? "" : "s")} · {date}";
+        Detail = $"{series.FrameCount.Plural("image")} · {date}";
         Group = string.Join(" · ", new[] { series.PatientName, series.StudyDescription }.Where(s => !string.IsNullOrWhiteSpace(s)));
         WarningText = string.Join(" ", series.Warnings);
     }
@@ -120,7 +121,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
     public bool HasSkipped => Skipped.Count > 0;
 
-    public string SkippedHeader => $"{Skipped.Count} file{(Skipped.Count == 1 ? "" : "s")} skipped";
+    public string SkippedHeader => $"{Skipped.Count.Plural("file")} skipped";
 
     /// <summary>Thumbnails of the last import; finished when every thumbnail has been drawn.</summary>
     public Task ThumbnailsTask { get; private set; } = Task.CompletedTask;
@@ -189,10 +190,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
 
             var images = series.Sum(s => s.FrameCount);
             var skippedText = result.Skipped.Count == 0 ? string.Empty
-                : $" {result.Skipped.Count} file{(result.Skipped.Count == 1 ? "" : "s")} skipped.";
+                : $" {result.Skipped.Count.Plural("file")} skipped.";
             StatusText = refused > 0 && series.Count == 0 ? ImportedSeries.SimulatedRefusal + skippedText
                 : series.Count == 0 ? "No DICOM images found." + skippedText
-                : $"Imported {series.Count} series ({images} image{(images == 1 ? "" : "s")}).{skippedText}"
+                : $"Imported {series.Count} series ({images.Plural("image")}).{skippedText}"
                   + (refused > 0 ? " " + ImportedSeries.SimulatedRefusal : string.Empty);
             // Most frames were decoded during the scan; the rest (compressed, multi-frame) are decoded now, on all
             // cores, so the panes and the thumbnails never wait for a slice.
@@ -556,8 +557,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     {
         foreach (var folder in folders)
         {
-            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogService.Warn("Could not delete " + folder, e); }
+            Cleanup.TryDeleteFolder(folder);
         }
     }
 }

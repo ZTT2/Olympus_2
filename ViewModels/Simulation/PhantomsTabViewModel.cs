@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Phantoms;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Models;
 using Olympus_2.Services.Simulation;
 using ShadUI;
 
@@ -55,7 +56,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         ? "Open the phantom's generator parameters (Enter)"
         : "Save a copy of the built-in phantom with your own generator parameters (Enter)";
 
-    public string PhantomSummary => Phantoms.Count == 1 ? "1 phantom" : $"{Phantoms.Count} phantoms";
+    public string PhantomSummary => Phantoms.Count.Plural("phantom");
 
     /// <summary>The three slices of the selected phantom (axial, coronal, sagittal), or null until drawn.</summary>
     [ObservableProperty] private Bitmap? _axialImage;

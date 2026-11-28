@@ -39,7 +39,7 @@ public sealed class TryDraftUnitRow
     /// <summary>The text the search box looks in: site, make, model and serial number.</summary>
     public string SearchText => $"{Site} {Unit.Make} {Unit.Model} {Unit.SerialNumber}";
 
-    private static string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value.Trim();
+    private static string Show(string? value) => value.TextOr("-");
 }
 
 /// <summary>
@@ -66,7 +66,7 @@ public sealed partial class TryDraftViewModel : ViewModelBase
         var errors = problems.Count(p => p.IsError);
         var warnings = problems.Count(p => p.Severity == ProblemSeverity.Warning);
         ProblemsNote = errors == 0 && warnings == 0 ? string.Empty
-            : $"This draft has {Count(errors, "error")} and {Count(warnings, "warning")}. The trial run still opens; a test with a problem shows as incomplete.";
+            : $"This draft has {errors.Plural("error")} and {warnings.Plural("warning")}. The trial run still opens; a test with a problem shows as incomplete.";
 
         var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
         foreach (var unit in EquipmentManager.GetUnits().Where(u => Modalities.Normalize(u.Modality) == Modality))
@@ -74,8 +74,6 @@ public sealed partial class TryDraftViewModel : ViewModelBase
         _all.Sort((a, b) => string.Compare(a.SearchText, b.SearchText, StringComparison.OrdinalIgnoreCase));
         ApplyFilter();
     }
-
-    private static string Count(int n, string noun) => $"{n} {noun}{(n == 1 ? "" : "s")}";
 
     /// <summary>The draft's working definition.</summary>
     public SuiteDefinition Draft { get; }

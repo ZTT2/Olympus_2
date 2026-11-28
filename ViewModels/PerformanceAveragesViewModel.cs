@@ -101,7 +101,7 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
         if (summary.UnitCount == 0)
             Show(null, "No units of this make and model are in the Equipment Manager yet. Averages appear once units are added and tested.");
         else if (!summary.HasMetrics)
-            Show(null, $"{summary.UnitCount} {Plural(summary.UnitCount, "unit")} of this make and model, but no completed tests yet. " +
+            Show(null, $"{summary.UnitCount.Plural("unit")} of this make and model, but no completed tests yet. " +
                 "Averages appear once tests are completed on the units' Test Results tab.");
         else
             Show(summary, null);
@@ -126,7 +126,7 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
             Tiles = new[]
             {
                 new StatTile("Units", summary.UnitCount.ToString(c),
-                    $"At {summary.SiteCount} {Plural(summary.SiteCount, "site")}"),
+                    $"At {summary.SiteCount.Plural("site")}"),
                 new StatTile("Units tested", summary.UnitsWithResults.ToString(c), "With completed tests"),
                 new StatTile("Test sessions", summary.SessionCount.ToString(c), "Completed, all years"),
                 new StatTile("Results within limits",
@@ -161,8 +161,8 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
 
     public string SourceText => Summary is not { } s
         ? string.Empty
-        : $"Averaged from the completed tests of {s.UnitsWithResults} of the {s.UnitCount} {Plural(s.UnitCount, "unit")} " +
-          $"of this make and model in Olympus, across {s.SiteCount} {Plural(s.SiteCount, "site")}. Updated automatically.";
+        : $"Averaged from the completed tests of {s.UnitsWithResults} of the {s.UnitCount.Plural("unit")} " +
+          $"of this make and model in Olympus, across {s.SiteCount.Plural("site")}. Updated automatically.";
 
     public IReadOnlyList<StatTile> Tiles { get; private set; } = Array.Empty<StatTile>();
     public IReadOnlyList<TestAverage> Metrics { get; private set; } = Array.Empty<TestAverage>();
@@ -216,5 +216,4 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
     /// <summary>Axis label for a test: its name without the bracketed unit, shortened if very long.</summary>
     internal static string ShortName(string name) => ChartStyle.ShortName(name);
 
-    private static string Plural(int n, string word) => n == 1 ? word : word + "s";
 }

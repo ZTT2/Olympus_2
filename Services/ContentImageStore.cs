@@ -229,7 +229,7 @@ public sealed class ContentImageStore
             }
             finally
             {
-                try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                Cleanup.TryDeleteFile(temp, log: false);
             }
             return File.Exists(target) ? stored : null;
         }

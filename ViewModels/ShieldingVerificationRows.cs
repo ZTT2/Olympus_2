@@ -7,6 +7,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Controls;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -162,7 +163,7 @@ public partial class VerificationPointViewModel : ObservableObject
 
     private double? StoredOrTyped(string property, string? text) => _numbers.Value(property, text, VerificationText.Parse);
 
-    partial void OnLabelChanged(string? value) { if (!_loading) Point.Label = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
+    partial void OnLabelChanged(string? value) { if (!_loading) Point.Label = value.NullIfBlank(); Edited(); }
     partial void OnSourceDistanceTextChanged(string? value) { Point.SourceDistance = StoredOrTyped(nameof(SourceDistanceText), value); Edited(); }
     partial void OnDetectorDistanceTextChanged(string? value) { Point.DetectorDistance = StoredOrTyped(nameof(DetectorDistanceText), value); Edited(); }
     partial void OnOpenDistanceTextChanged(string? value) { Point.OpenDistance = StoredOrTyped(nameof(OpenDistanceText), value); Edited(); }
@@ -170,7 +171,7 @@ public partial class VerificationPointViewModel : ObservableObject
     partial void OnShieldedReadingTextChanged(string? value) { Point.ShieldedReading = StoredOrTyped(nameof(ShieldedReadingText), value); Edited(); }
     partial void OnPointBackgroundTextChanged(string? value) { Point.PointBackground = StoredOrTyped(nameof(PointBackgroundText), value); Edited(); }
     partial void OnCountTimeTextChanged(string? value) { Point.CountTimeSeconds = StoredOrTyped(nameof(CountTimeText), value); Edited(); }
-    partial void OnNotesChanged(string? value) { if (!_loading) Point.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); Edited(); }
+    partial void OnNotesChanged(string? value) { if (!_loading) Point.Notes = value.NullIfBlank(); Edited(); }
 
     private void Edited()
     {
@@ -292,7 +293,7 @@ public partial class VerificationBarrierViewModel : ObservableObject
 
     partial void OnNotesChanged(string? value)
     {
-        Barrier.Notes = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        Barrier.Notes = value.NullIfBlank();
         if (!_loading) Context.Changed();
     }
 

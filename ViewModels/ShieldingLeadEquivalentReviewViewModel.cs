@@ -131,7 +131,7 @@ public partial class ShieldingLeadEquivalentReviewViewModel : ViewModelBase
             return;
         }
 
-        var count = changed == 1 ? "1 barrier" : $"{changed.ToString(CultureInfo.CurrentCulture)} barriers";
+        var count = changed.Plural("barrier");
         Message = $"{count} recalculated in {row.DesignName}";
         if (changed > 0) _recalculated?.Invoke();
         Load();
@@ -163,7 +163,7 @@ public sealed record LeadEquivalentReviewRow(LeadEquivalentReviewEntry Entry, st
 public sealed record LeadEquivalentReviewDesignRow(int DesignId, string DesignName, string? Status, int AffectedCount, bool CanRecalculate)
 {
     public string Summary => $"{(string.IsNullOrWhiteSpace(Status) ? "No status" : Status)} · " +
-                             (AffectedCount == 1 ? "1 barrier to correct" : $"{AffectedCount.ToString(CultureInfo.CurrentCulture)} barriers to correct");
+                             AffectedCount.Plural("barrier to correct", "barriers to correct");
 
     public string? Reason => CanRecalculate ? null : ShieldingLeadEquivalentReviewViewModel.NotDraftReason(Status);
     public bool ShowReason => !CanRecalculate;

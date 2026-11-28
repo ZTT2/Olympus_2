@@ -232,7 +232,7 @@ public static partial class ShieldingManager
     public const string DesignEntity = "ShieldingDesign";
 
     private static string DesignLabel(string? name, int? revision) =>
-        $"{(string.IsNullOrWhiteSpace(name) ? "(unnamed design)" : name.Trim())} Rev {revision?.ToString(CultureInfo.InvariantCulture) ?? "-"}";
+        $"{name.TextOr("(unnamed design)")} Rev {revision?.ToString(CultureInfo.InvariantCulture) ?? "-"}";
 
     private static string? UnitLabelOrBlank(SqliteTransaction transaction, int? unitId) =>
         unitId is { } id ? AuditTrail.UnitLabel(transaction, id) : null;
@@ -278,7 +278,7 @@ public static partial class ShieldingManager
         var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);
         if (signed > 0)
             throw new InvalidOperationException(
-                $"The design \"{DesignLabel(existing.Name, existing.Revision)}\" has {signed} signed shielding {(signed == 1 ? "verification" : "verifications")}. " +
+                $"The design \"{DesignLabel(existing.Name, existing.Revision)}\" has {signed.Plural("signed shielding verification")}. " +
                 "A signed verification is the permanent record of a survey, so the design can't be deleted.");
 
         // The design's floorplan image and traced underlay and inserted images (best effort, after the commit).

@@ -130,8 +130,8 @@ public static class EquipmentManager
         if (units > 0 || reports > 0)
         {
             var parts = new List<string>();
-            if (units > 0) parts.Add($"{units} {(units == 1 ? "unit" : "units")}");
-            if (reports > 0) parts.Add($"{reports} dose {(reports == 1 ? "report" : "reports")}");
+            if (units > 0) parts.Add(units.Plural("unit"));
+            if (reports > 0) parts.Add(reports.Plural("dose report"));
             throw new InvalidOperationException(
                 $"The site \"{name}\" still has {string.Join(" and ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
         }
@@ -270,8 +270,8 @@ public static class EquipmentManager
         if (signedSessions > 0 || signedVerifications > 0)
         {
             var parts = new List<string>();
-            if (signedSessions > 0) parts.Add($"{signedSessions} signed {(signedSessions == 1 ? "test" : "tests")}");
-            if (signedVerifications > 0) parts.Add($"{signedVerifications} signed shielding {(signedVerifications == 1 ? "verification" : "verifications")}");
+            if (signedSessions > 0) parts.Add(signedSessions.Plural("signed test"));
+            if (signedVerifications > 0) parts.Add(signedVerifications.Plural("signed shielding verification"));
             throw new InvalidOperationException(
                 $"This unit ({label}) has {string.Join(" and ", parts)}. Signed records are the permanent record of what was measured, " +
                 "so the unit can't be deleted.");

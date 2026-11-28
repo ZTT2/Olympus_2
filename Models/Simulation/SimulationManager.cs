@@ -326,22 +326,22 @@ public static partial class SimulationManager
 
     private static (string, object?)[] SetupParameters(SimulatedStudy s) =>
     [
-        ("$phantom", s.PhantomId), ("$phantomKey", SimulationText.Optional(s.BuiltInPhantomKey)), ("$phantomSnap", Json(s.PhantomSnapshotJson)),
-        ("$unit", s.SimulatedUnitId), ("$unitKey", SimulationText.Optional(s.BuiltInUnitKey)), ("$unitSnap", Json(s.UnitSnapshotJson)),
+        ("$phantom", s.PhantomId), ("$phantomKey", s.BuiltInPhantomKey.NullIfBlank()), ("$phantomSnap", Json(s.PhantomSnapshotJson)),
+        ("$unit", s.SimulatedUnitId), ("$unitKey", s.BuiltInUnitKey.NullIfBlank()), ("$unitSnap", Json(s.UnitSnapshotJson)),
         ("$placement", Json(s.PlacementJson)), ("$params", Json(s.ParametersJson)), ("$physics", Json(s.PhysicsJson)),
-        ("$quality", s.Quality.ToString()), ("$seed", s.Seed), ("$group", SimulationText.Optional(s.GroupUid)),
-        ("$groupKind", s.GroupKind?.ToString()), ("$groupRole", SimulationText.Optional(s.GroupRole)), ("$notes", SimulationText.Optional(s.Notes))
+        ("$quality", s.Quality.ToString()), ("$seed", s.Seed), ("$group", s.GroupUid.NullIfBlank()),
+        ("$groupKind", s.GroupKind?.ToString()), ("$groupRole", s.GroupRole.NullIfBlank()), ("$notes", s.Notes.NullIfBlank())
     ];
 
     private static string Json(string? value) => string.IsNullOrWhiteSpace(value) ? "{}" : value;
 
     private static string PhantomLabel(SqliteTransaction tx, SimulatedStudy s) =>
-        SimulationText.Optional(s.BuiltInPhantomKey)
+        s.BuiltInPhantomKey.NullIfBlank()
         ?? Db.Query(tx, "SELECT Name FROM Phantoms WHERE ID = $id", r => r.Str(0), ("$id", s.PhantomId)).FirstOrDefault()
         ?? "(saved phantom)";
 
     private static string UnitLabel(SqliteTransaction tx, SimulatedStudy s) =>
-        SimulationText.Optional(s.BuiltInUnitKey)
+        s.BuiltInUnitKey.NullIfBlank()
         ?? Db.Query(tx, "SELECT Name FROM SimulatedUnits WHERE ID = $id", r => r.Str(0), ("$id", s.SimulatedUnitId)).FirstOrDefault()
         ?? "(saved simulated unit)";
 

@@ -1000,7 +1000,7 @@ Follow-ups page (physicist applications) and the Admin audit-trail dialog. `Issu
 | `FollowUpsViewModel.ClearFilter` (command) | - | void | Sets `FilterText` to empty. |
 | `FollowUpsViewModel.Refresh` (command, public) | - | void | `Loading.Run("the follow-ups")`: reads units, sites, issues (`TestIssues.Get(includeResolved)`) and per-issue artifact counts; apply builds `IssueRow`s, stores `_all`, builds the open / critical / not-yet-reported summary and calls `ApplyFilter(keep)` with the previously selected issue id. |
 | `FollowUpsViewModel.ApplyFilter()` / `ApplyFilter(int? keep)` | `keep` (int?) - issue id to reselect | void | Filters `_all` into `Items` (`ReplaceAll`), rebuilds `Groups` (site, then severity ordered Critical > Major > Minor), expands all, clears selection and reselects the kept issue via `GroupedRows.Select` (falls back to a direct `Items` lookup); raises HasNoItems / NoMatches. |
-| `FollowUpsViewModel.Matches` / `Contains` | `row` (IssueRow), `text` (string) | bool | Case-insensitive substring match on site, unit text, test name, responsible and severity. |
+| `FollowUpsViewModel.Matches` | `row` (IssueRow), `text` (string) | bool | Case-insensitive substring match (`ContainsText`) on site, unit text, test name, responsible and severity. |
 | `FollowUpsViewModel.SaveDetails` (command) | - | void | When `CanChange`, `Attempt`s `TestIssues.Update(id, Severity, Responsible, notified)`; on success toasts "Follow-up saved" and refreshes; failure message goes to `ValidationMessage`. |
 | `FollowUpsViewModel.NotifiedToday` (command) | - | void | Sets `NotifiedDate = DateTime.Today` and calls `SaveDetails`. |
 | `FollowUpsViewModel.Resolve` (command) | - | void | Requires a non-blank `Resolution` (else a validation message); in one `Attempt` calls `TestIssues.Update` then `TestIssues.Resolve(id, Resolution, UtcNow)`; toasts and refreshes. |
@@ -2577,7 +2577,7 @@ Create/edit dialog for a calendar task (used by the Dashboard calendar, the Boar
 | `RemoveAttachment` (command) | `attachment` (TaskAttachment?) | void | Removes it from the list and remembers saved ones (Id != 0) for deletion on Save. |
 | `Save` (command) | - | void | Validates name, assignee, `CanSave` and dates (end after start; all-day last day not before first); writes the fields onto `_task` (a copy of the edited task, `new CalendarTask(task)`) (unit link replaces site link; follow-up only with a unit); refuses a column move that `BoardRules.PlanMove` forbids; saves via `Attempt(CalendarTaskRepository.SaveTask(...))` with new attachments (Id == 0; `SaveTask` gives them their ids once committed, so pressing Save again after a failed card move does not add them twice) and removed ids; as soon as it succeeds copies `_task` back into the listed task (`CopyFrom`), so a refused or failed save, or Cancel, leaves the listed task unchanged; for an existing task with a changed column calls `MoveTask(taskId, columnId, -1, user)` (reports "saved, but card not moved" on failure/refusal and stays open); records `SavedStartAt` and closes with success. |
 | `Cancel` (command) | - | void | Closes without success. |
-| `NullIfBlank`, `ContentTypeFor` (static) | string | string? / string | Trim-or-null; image MIME type by extension (default octet-stream). |
+| `ContentTypeFor` (static) | string | string | Image MIME type by extension (default octet-stream). The trim-or-null of the description and notes is `TextTools.NullIfBlank`. |
 
 ### TestEntryViewModel.cs
 

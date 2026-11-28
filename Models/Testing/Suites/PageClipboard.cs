@@ -34,7 +34,7 @@ public sealed class PagePasteResult
 /// <summary>Pure clipboard parsing and input page paste operations.</summary>
 public static class PageClipboard
 {
-    public static string Normalize(string text) => Regex.Replace(text.Trim(), @"\s+", " ").ToLowerInvariant();
+    public static string Normalize(string text) => text.Norm();
 
     public static PastedBlock Parse(string text, CultureInfo culture)
     {

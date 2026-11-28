@@ -76,7 +76,7 @@ public partial class TestSessionEditorViewModel
 
         InfoMessage = filled == 0
             ? "Every field already has a value: nothing was copied."
-            : $"Copied {filled} reading{(filled == 1 ? "" : "s")} from the {DateList(sources)} test{(sources.Count == 1 ? "" : "s")}. Check each one before completing.";
+            : $"Copied {filled.Plural("reading")} from the {DateList(sources)} {sources.Count.PluralWord("test")}. Check each one before completing.";
         if (pageCopy.Notice.Length > 0) InfoMessage += "\n" + pageCopy.Notice;
     }
 

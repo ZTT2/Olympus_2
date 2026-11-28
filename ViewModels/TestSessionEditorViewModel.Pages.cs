@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
@@ -156,7 +157,7 @@ public partial class TestSessionEditorViewModel
         }
         else if (written.Count > 0)
         {
-            InfoMessage = written.Count + (written.Count == 1 ? " file saved" : " files saved");
+            InfoMessage = written.Count.Plural("file saved", "files saved");
             NotifyUser("Export Input Pages", InfoMessage);
         }
     }

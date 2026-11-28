@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.Generators;
 using Olympus_2.Models.Simulation;
+using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels.Simulation;
 
@@ -52,7 +53,7 @@ public sealed partial class PhantomRow : ObservableObject, IDisposable
 
     public int RegionCount => Definition.AllRegions.Count();
 
-    public string RegionsText => RegionCount == 1 ? "1 region" : string.Create(CultureInfo.CurrentCulture, $"{RegionCount} regions");
+    public string RegionsText => RegionCount.Plural("region");
 
     /// <summary>"QA · 117 regions".</summary>
     public string Detail => $"{Kind} · {RegionsText}";
@@ -64,7 +65,7 @@ public sealed partial class PhantomRow : ObservableObject, IDisposable
     public bool Matches(string filter) =>
         Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
         || Source.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-        || (BasedOn?.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false);
+        || BasedOn.ContainsText(filter);
 
     /// <summary>The preview pane's facts.</summary>
     public IReadOnlyList<StudyFact> Facts =>

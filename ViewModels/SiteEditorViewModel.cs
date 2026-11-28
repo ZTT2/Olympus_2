@@ -119,7 +119,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         var site = _existing?.Clone() ?? new Sites();
         site.Name = Name?.Trim();
         site.AddressLine1 = Al1?.Trim();
-        site.AddressLine2 = string.IsNullOrWhiteSpace(Al2) ? null : Al2.Trim();
+        site.AddressLine2 = Al2.NullIfBlank();
         site.City = City?.Trim();
         site.State = State;
         site.ZIP = Zip?.Trim();

@@ -74,7 +74,7 @@ public static class AssetBackupService
     {
         var c = CultureInfo.CurrentCulture;
         var text = $"{r.Copied.ToString(c)} copied, {r.Skipped.ToString(c)} unchanged, {BackupService.FormatSize(r.Bytes)}";
-        return r.Completed ? text : $"{text}, not complete ({r.Errors.Count.ToString(c)} problem{(r.Errors.Count == 1 ? "" : "s")})";
+        return r.Completed ? text : $"{text}, not complete ({r.Errors.Count.ToString(c)} {r.Errors.Count.PluralWord("problem")})";
     }
 
     /// <summary>One audit entry per run (spec §8). The destination isn't recorded: it is in the log.</summary>
@@ -179,16 +179,11 @@ public static class AssetBackupService
             finally
             {
                 // Only our own unfinished copy is removed; nothing else at the destination is touched.
-                if (partial is not null) TryDelete(partial);
+                if (partial is not null) Cleanup.TryDeleteFile(partial, log: false);
             }
             progress?.Report((++done, files.Count));
         }
         return new AssetBackupResult(copied, skipped, bytes, errors, !cancelled && errors.Count == 0);
     }
 
-    private static void TryDelete(string partial)
-    {
-        try { File.Delete(partial); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
 }

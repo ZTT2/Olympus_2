@@ -265,7 +265,7 @@ public static class UnitReportManager
                                     """,
                 ("$unit", report.UnitID), ("$title", report.Title.Trim()), ("$type", report.ReportType),
                 ("$date", report.ReportDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$path", report.FilePath),
-                ("$notes", string.IsNullOrWhiteSpace(report.Notes) ? null : report.Notes.Trim()), ("$by", report.AddedBy),
+                ("$notes", report.Notes.NullIfBlank()), ("$by", report.AddedBy),
                 ("$added", added.ToString("O", CultureInfo.InvariantCulture)));
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Title", null, report.Title.Trim());
             transaction.Commit();

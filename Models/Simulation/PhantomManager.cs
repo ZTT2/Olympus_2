@@ -37,8 +37,8 @@ public static class PhantomManager
         ClientAccess.EnsureCanEdit();
         var name = SimulationText.Name(phantom.Name, MaxNameLength, EmptyNameMessage, LongNameMessage);
         if (string.IsNullOrWhiteSpace(phantom.DefinitionJson)) throw new ArgumentException(EmptyDefinitionMessage);
-        var description = SimulationText.Optional(phantom.Description);
-        var basedOn = SimulationText.Optional(phantom.BasedOnKey);
+        var description = phantom.Description.NullIfBlank();
+        var basedOn = phantom.BasedOnKey.NullIfBlank();
         var now = DateTime.UtcNow;
         using var c = Db.Open();
         using var tx = c.BeginTransaction();
@@ -115,6 +115,4 @@ internal static class SimulationText
         return trimmed;
     }
 
-    /// <summary>The trimmed text, or null when blank.</summary>
-    public static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

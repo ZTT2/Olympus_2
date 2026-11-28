@@ -15,6 +15,7 @@ using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
@@ -84,12 +85,10 @@ public partial class TestEquipmentViewModel : PageViewModel
     {
         if (!IsFiltering) return true;
         var text = FilterText.Trim();
-        return Contains(instrument.Name, text) || Contains(instrument.Category, text) || Contains(instrument.MakeModel, text)
-               || Contains(instrument.SerialNumber, text);
+        return instrument.Name.ContainsText(text, StringComparison.CurrentCultureIgnoreCase) || instrument.Category.ContainsText(text, StringComparison.CurrentCultureIgnoreCase) || instrument.MakeModel.ContainsText(text, StringComparison.CurrentCultureIgnoreCase)
+               || instrument.SerialNumber.ContainsText(text, StringComparison.CurrentCultureIgnoreCase);
     }
 
-    private static bool Contains(string? value, string text) =>
-        value is not null && value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
     /// <summary>The rows of the grid: the instruments that match the filter, grouped by category.</summary>
     public BulkObservableCollection<GroupRow<TestInstrument>> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<GroupRow<TestInstrument>> Source { get; }
@@ -219,7 +218,7 @@ public partial class TestEquipmentViewModel : PageViewModel
         if (uses > 0)
         {
             NotifyUser("Test equipment",
-                $"{instrument.Name} was used in {uses} recorded test{(uses == 1 ? "" : "s")} or verification{(uses == 1 ? "" : "s")}, so it can't be deleted. Retire it instead.",
+                $"{instrument.Name} was used in {uses.Plural("recorded test")} or {uses.PluralWord("verification")}, so it can't be deleted. Retire it instead.",
                 success: false);
             return;
         }
@@ -430,17 +429,17 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         // Work on a copy: the instrument in the list changes only after the save succeeded.
         var instrument = _existing?.Clone() ?? new TestInstrument();
         instrument.Name = Name.Trim();
-        instrument.Category = Clean(Category);
-        instrument.Make = Clean(Make);
-        instrument.Model = Clean(Model);
-        instrument.SerialNumber = Clean(SerialNumber);
+        instrument.Category = Category.NullIfBlank();
+        instrument.Make = Make.NullIfBlank();
+        instrument.Model = Model.NullIfBlank();
+        instrument.SerialNumber = SerialNumber.NullIfBlank();
         instrument.CalibrationDate = calibrated;
         instrument.CalibrationDue = due;
-        instrument.CalibratedBy = Clean(CalibratedBy);
-        instrument.CertificateNumber = Clean(CertificateNumber);
+        instrument.CalibratedBy = CalibratedBy.NullIfBlank();
+        instrument.CertificateNumber = CertificateNumber.NullIfBlank();
         instrument.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
         // Check-source and meter fields are kept only for those categories.
-        instrument.Nuclide = IsCheckSource ? Clean(Nuclide) : null;
+        instrument.Nuclide = IsCheckSource ? Nuclide.NullIfBlank() : null;
         instrument.Activity = activity;
         instrument.ActivityUnit = activity is null ? null : ActivityUnit;
         instrument.ActivityReferenceDate = IsCheckSource ? activityReference : null;
@@ -457,8 +456,6 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);
-
-    private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
 

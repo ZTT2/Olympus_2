@@ -568,7 +568,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     /// <param name="test">The new suite test.</param>
     public void AddSuggestedTest(SuiteDraftViewModel draft, SuiteTest test)
     {
-        test.Section = string.IsNullOrWhiteSpace(test.Section) ? "General" : test.Section.Trim();
+        test.Section = test.Section.TextOr("General");
         var tests = draft.Definition.Tests;
         var selected = draft.SelectedTest is { } current ? tests.IndexOf(current) : -1;
         int at;

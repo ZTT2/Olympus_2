@@ -47,8 +47,8 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
     {
         DueState.NotScheduled => "Not scheduled",
         DueState.NeverTested => "Never tested",
-        DueState.Overdue => DaysUntilDue is { } d ? $"{Plural(-d, "day")} overdue" : "Overdue",
-        DueState.DueSoon => DaysUntilDue switch { 0 => "Due today", { } d => $"Due in {Plural(d, "day")}", _ => "Due soon" },
+        DueState.Overdue => DaysUntilDue is { } d ? $"{(-d).Plural("day")} overdue" : "Overdue",
+        DueState.DueSoon => DaysUntilDue switch { 0 => "Due today", { } d => $"Due in {d.Plural("day")}", _ => "Due soon" },
         _ => "Up to date"
     };
 
@@ -63,8 +63,6 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
 
     /// <summary>The calendar task name used when the test is added to the schedule.</summary>
     public string TaskName => $"{TaskNamePrefix}{UnitLabel}" + (string.IsNullOrWhiteSpace(Unit.SerialNumber) ? "" : $" (S/N {Unit.SerialNumber})");
-
-    private static string Plural(int n, string word) => n == 1 ? $"1 {word}" : $"{n.ToString(C)} {word}s";
 }
 
 /// <summary>

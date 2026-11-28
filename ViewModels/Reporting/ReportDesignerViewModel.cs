@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using Olympus_2.Services.Reporting;
 
 namespace Olympus_2.ViewModels;
@@ -204,8 +205,8 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
             ? "No problems"
             : string.Join(", ", new[]
             {
-                errors > 0 ? (errors == 1 ? "1 error" : $"{errors} errors") : null,
-                warnings > 0 ? (warnings == 1 ? "1 warning" : $"{warnings} warnings") : null,
+                errors > 0 ? errors.Plural("error") : null,
+                warnings > 0 ? warnings.Plural("warning") : null,
             }.Where(s => s is not null));
         ProblemDetails = string.Join(Environment.NewLine, problems.Take(8).Select(p => p.BlockId is null ? p.Message : $"{p.BlockId}: {p.Message}"));
     }

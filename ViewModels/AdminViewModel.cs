@@ -96,7 +96,7 @@ public partial class AdminViewModel : PageViewModel
 
     private static bool UserMatches(User u, string filter) =>
         new[] { u.Username, u.DisplayName, TitleAndRole(u), u.AccessLevelName }
-            .Any(t => t?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) == true);
+            .Any(t => t.ContainsText(filter, StringComparison.CurrentCultureIgnoreCase));
 
     /// <summary>"Must change" badge for an account whose password is a default or temporary one.</summary>
     private static Control PasswordCell(User? user)
@@ -153,7 +153,7 @@ public partial class AdminViewModel : PageViewModel
                 _clientSiteCounts = data.SiteCounts;
                 Users.ReplaceAll(data.Users);
                 var admins = Users.Count(u => u.IsAdministrator);
-                UserSummary = $"{Users.Count} account{(Users.Count == 1 ? "" : "s")} · {admins} administrator{(admins == 1 ? "" : "s")}";
+                UserSummary = $"{Users.Count.Plural("account")} · {admins.Plural("administrator")}";
                 ApplyUserFilter();
                 Select(Users.FirstOrDefault(u => u.UserId == selectedId));
             });

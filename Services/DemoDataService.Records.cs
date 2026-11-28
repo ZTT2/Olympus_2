@@ -26,7 +26,7 @@ public sealed record DemoDataExtras(
         get
         {
             var parts = new List<string>();
-            void Add(int n, string one, string many) { if (n > 0) parts.Add($"{n} {(n == 1 ? one : many)}"); }
+            void Add(int n, string one, string many) { if (n > 0) parts.Add(n.Plural(one, many)); }
             Add(Instruments, "test instrument", "test instruments");
             Add(SignedTests, "signed test", "signed tests");
             Add(ResolvedFollowUps, "resolved follow-up", "resolved follow-ups");
@@ -133,7 +133,7 @@ public static partial class DemoDataService
     }
 
     private static List<TestInstrument> DemoInstrumentsInDatabase() =>
-        InstrumentManager.GetInstruments(includeRetired: true).Where(i => i.Notes?.Contains(Marker, StringComparison.Ordinal) == true).ToList();
+        InstrumentManager.GetInstruments(includeRetired: true).Where(i => i.Notes.ContainsText(Marker, StringComparison.Ordinal)).ToList();
 
     /// <summary>
     /// What a demo test of this modality used, as recorded on the test date: the calibration due date is the instrument's
@@ -427,7 +427,7 @@ public static partial class DemoDataService
         {
             if (!siteIds.TryGetValue(group.Key, out var siteId)) continue;
             var current = SiteContacts.ForSite(siteId);
-            if (current.Any(c => c.Notes?.Contains(Marker, StringComparison.Ordinal) == true)) continue;
+            if (current.Any(c => c.Notes.ContainsText(Marker, StringComparison.Ordinal))) continue;
             var first = current.Count == 0;
             foreach (var c in group)
             {

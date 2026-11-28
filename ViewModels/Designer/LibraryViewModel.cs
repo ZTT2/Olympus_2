@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -395,7 +396,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         var copy = made!.Test;
         var pages = made.Pages;
         draft.Definition.Pages.AddRange(pages);
-        copy.Section = string.IsNullOrWhiteSpace(copy.Section) ? "General" : copy.Section.Trim();
+        copy.Section = copy.Section.TextOr("General");
         var tests = draft.Definition.Tests;
         var last = tests.FindLastIndex(t => string.Equals(t.Section, copy.Section, StringComparison.Ordinal));
         var at = last < 0 ? tests.Count : last + 1;

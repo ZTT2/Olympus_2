@@ -217,7 +217,7 @@ public static class QualityControl
                                 VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
                                 """,
             ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
-            ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
+            ("$units", check.Units.NullIfBlank()), ("$created", check.CreatedDate.Date));
         AuditTrail.Record(transaction, "QcCheck", check.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Name", null, check.Name.Trim());
         transaction.Commit();
@@ -239,14 +239,14 @@ public static class QualityControl
                                 WHERE ID = $id
                                 """,
             ("$days", check.StoredWorkingDays), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
-            ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$id", id));
+            ("$units", check.Units.NullIfBlank()), ("$id", id));
         AuditTrail.RecordChanges(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
         {
             ("Name", before.Name, check.Name.Trim()),
             ("Frequency", before.Frequency, check.Frequency),
             ("LowLimit", before.LowLimit?.ToString("R", CultureInfo.InvariantCulture), check.LowLimit?.ToString("R", CultureInfo.InvariantCulture)),
             ("HighLimit", before.HighLimit?.ToString("R", CultureInfo.InvariantCulture), check.HighLimit?.ToString("R", CultureInfo.InvariantCulture)),
-            ("Units", before.Units, string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()),
+            ("Units", before.Units, check.Units.NullIfBlank()),
             ("WorkingDays", QcWorkingDays.Text(before.StoredWorkingDays), QcWorkingDays.Text(check.StoredWorkingDays)),
         });
         transaction.Commit();
@@ -312,7 +312,7 @@ public static class QualityControl
                                 VALUES ($c, $u, $d, $by, $v, $s, $n)
                                 """,
             ("$c", checkId), ("$u", check.UnitId), ("$d", performed.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$by", by), ("$v", value), ("$s", status), ("$n", string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()));
+            ("$by", by), ("$v", value), ("$s", status), ("$n", notes.NullIfBlank()));
         AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Value", null, value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)");
         transaction.Commit();

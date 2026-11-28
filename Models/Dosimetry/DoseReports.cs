@@ -140,11 +140,11 @@ public static partial class DoseReports
 
     private static (string Name, object? Value)[] Values(DoseReport report, string inputsJson, string resultsJson) =>
     [
-        ("$site", report.SiteId), ("$mrn", report.PatientMrn.Trim()), ("$name", Trim(report.PatientName)),
+        ("$site", report.SiteId), ("$mrn", report.PatientMrn.Trim()), ("$name", report.PatientName.NullIfBlank()),
         ("$dob", report.PatientDob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         ("$type", report.ExamType), ("$date", report.ExamDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-        ("$phys", Trim(report.Physicist)), ("$inputs", inputsJson), ("$results", resultsJson),
-        ("$method", Trim(report.Method)), ("$notes", Trim(report.Notes)), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture))
+        ("$phys", report.Physicist.NullIfBlank()), ("$inputs", inputsJson), ("$results", resultsJson),
+        ("$method", report.Method.NullIfBlank()), ("$notes", report.Notes.NullIfBlank()), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture))
     ];
 
     /// <summary>The reports for the given sites, newest exam first. Null means every site.</summary>
@@ -203,5 +203,4 @@ public static partial class DoseReports
         transaction.Commit();
     }
 
-    private static string? Trim(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

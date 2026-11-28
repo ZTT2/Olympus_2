@@ -119,7 +119,7 @@ public static class VerificationPhotoStore
     }
 
     /// <summary>Deletes a verification's photo folder (after the verification is deleted).</summary>
-    public static void DeleteFolder(int verificationId) => DeleteDirectory(FolderFor(verificationId));
+    public static void DeleteFolder(int verificationId) => Cleanup.TryDeleteFolder(FolderFor(verificationId), "verification photo folder");
 
     public static void DeleteFolders(IEnumerable<int> verificationIds)
     {
@@ -156,7 +156,7 @@ public static class VerificationPhotoStore
     {
         if (keepFiles is null || keepFiles.Count == 0 || !Directory.Exists(folder))
         {
-            DeleteDirectory(folder);
+            Cleanup.TryDeleteFolder(folder, "verification photo folder");
             return;
         }
         var kept = 0;
@@ -173,19 +173,7 @@ public static class VerificationPhotoStore
                 LogService.Warn($"Could not delete staged verification photo {file}", e);
             }
         }
-        if (kept == 0) DeleteDirectory(folder);
-    }
-
-    private static void DeleteDirectory(string folder)
-    {
-        try
-        {
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete verification photo folder {folder}", e);
-        }
+        if (kept == 0) Cleanup.TryDeleteFolder(folder, "verification photo folder");
     }
 
     private static bool IsInside(string path, string folder)

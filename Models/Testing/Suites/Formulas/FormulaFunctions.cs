@@ -48,7 +48,7 @@ public static class FormulaFunctions
     {
         if (!Table.TryGetValue(name, out var range)) return null;
         if (count >= range.Min && count <= range.Max) return null;
-        var noun = range.Min == 1 ? "argument" : "arguments";
+        var noun = range.Min.PluralWord("argument");
         if (range.Max == int.MaxValue) return $"{name} needs at least {range.Min} {noun}";
         return $"{name} needs {range.Min} {noun}";
     }

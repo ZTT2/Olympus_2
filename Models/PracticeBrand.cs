@@ -82,7 +82,7 @@ public static class PracticeBrandManager
     public static void Save(string? name, IEnumerable<string?> contactLines)
     {
         ClientAccess.EnsureAdministrator(AdminMessage);
-        var cleanName = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        var cleanName = name.NullIfBlank();
         var lines = contactLines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).ToList();
         if (cleanName is { Length: > MaxNameLength })
             throw new ArgumentException($"The practice name can be at most {MaxNameLength} characters.", nameof(name));
@@ -138,7 +138,7 @@ public static class PracticeBrandManager
         }
         catch
         {
-            DeleteQuietly(target);
+            Cleanup.TryDeleteFile(target, "the practice logo file");
             throw;
         }
 
@@ -264,15 +264,7 @@ public static class PracticeBrandManager
     private static void DeleteLogoFile(string stored)
     {
         var file = GlobalConfig.ResolveAssetPath(stored);
-        if (file is not null) DeleteQuietly(file);
+        if (file is not null) Cleanup.TryDeleteFile(file, "the practice logo file");
     }
 
-    private static void DeleteQuietly(string file)
-    {
-        try { File.Delete(file); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not delete the practice logo file {file}", e);
-        }
-    }
 }

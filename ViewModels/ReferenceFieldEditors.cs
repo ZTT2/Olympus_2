@@ -208,11 +208,11 @@ public partial class ReferenceFieldEditor : ObservableObject
         {
             if (IsChoiceList) return ReferenceModelSchema.JoinList(ChoiceChips.Where(c => c.IsOn).Select(c => c.Text));
             if (HasChips) return ReferenceModelSchema.JoinList(Items.Select(i => i.Value));
-            if (IsLinkOne) return SelectedLink?.Uid ?? (string.IsNullOrWhiteSpace(Value) ? null : Value.Trim());
+            if (IsLinkOne) return SelectedLink?.Uid ?? Value.NullIfBlank();
             if (Field.Kind == ReferenceFieldKind.Number)
             {
                 var text = Value == _shownNumber ? _storedNumber : Value is null ? null : NumberText.NormaliseTyped(Value, CultureInfo.CurrentCulture);
-                return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+                return text.NullIfBlank();
             }
             var v = IsChoice ? SelectedOption : Value;
             return string.IsNullOrWhiteSpace(v) || v == NotSpecified ? null : v.Trim();

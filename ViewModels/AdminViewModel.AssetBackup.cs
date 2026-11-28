@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Models;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
@@ -62,7 +63,7 @@ public partial class AdminViewModel
     {
         if (_loadingAssetBackup) return;
         var settings = BackupService.Settings;
-        settings.AssetBackupFolder = string.IsNullOrWhiteSpace(AssetBackupFolder) ? null : AssetBackupFolder.Trim();
+        settings.AssetBackupFolder = AssetBackupFolder.NullIfBlank();
         settings.AssetBackupAfterAutomatic = AssetBackupAfterAutomatic;
         if (!BackupService.SaveSettings())
             NotifyUser("Backups", "The backup settings could not be saved.", success: false);

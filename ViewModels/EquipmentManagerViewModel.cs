@@ -164,13 +164,13 @@ public partial class EquipmentManagerViewModel : PageViewModel
     }
 
     private static bool SiteMatchesFilter(Sites x, string filter) =>
-        Matches(x.Name, filter) || Matches(x.Shortcode, filter) ||
-        Matches(x.FacilityName, filter) || Matches(x.State, filter);
+        x.Name.ContainsText(filter) || x.Shortcode.ContainsText(filter) ||
+        x.FacilityName.ContainsText(filter) || x.State.ContainsText(filter);
 
     private static bool UnitMatchesFilter(Units x, string filter) =>
-        Matches(x.Modality, filter) || Matches(Modalities.Normalize(x.Modality), filter) || Matches(x.Make, filter) ||
-        Matches(x.Model, filter) || Matches(x.SerialNumber, filter) ||
-        Matches(x.LocalID, filter) || Matches(x.Room, filter);
+        x.Modality.ContainsText(filter) || Modalities.Normalize(x.Modality).ContainsText(filter) || x.Make.ContainsText(filter) ||
+        x.Model.ContainsText(filter) || x.SerialNumber.ContainsText(filter) ||
+        x.LocalID.ContainsText(filter) || x.Room.ContainsText(filter);
 
     /// <summary>A site filter or state is set, sites exist, and none match (the "no match" state; never with HasNoSites).</summary>
     public bool NoSitesMatch => IsFiltering && SiteList.Count > 0 && !SiteList.Any(SiteIsShown);
@@ -231,9 +231,6 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     /// <summary>Selects the unit with this id among the units shown; true when it was selected.</summary>
     public bool SelectUnit(int? unitId) => GroupedRows.Select(SourceUnit, UnitGroups, u => unitId is not null && u.id == unitId);
-
-    private static bool Matches(string? field, string filter) =>
-        field?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Shows only the selected site's units, optionally narrowed by the unit filter text.</summary>
     private void ApplyUnitFilter()
