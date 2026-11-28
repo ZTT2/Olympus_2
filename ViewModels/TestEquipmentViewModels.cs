@@ -73,9 +73,12 @@ public partial class TestEquipmentViewModel : PageViewModel
 
     partial void OnFilterTextChanged(string value)
     {
+        var selected = Selected;
         BuildGroups();
-        if (Selected is { } selected && !GroupedRows.Items(Groups).Any(i => i.Id == selected.Id))
-            Selected = null;
+        if (selected is null) return;
+        // Rebuilding the rows clears the grid's selection: put it back when the instrument still matches.
+        if (GroupedRows.Items(Groups).Any(i => i.Id == selected.Id)) Select(selected);
+        else Selected = null;
     }
 
     [RelayCommand]

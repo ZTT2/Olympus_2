@@ -139,12 +139,12 @@ public partial class ShieldingVerificationEditorViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPlannerMessage))]
     private string? _plannerMessage;
 
-    public ObservableCollection<PlannerRow> PlannerRows { get; } = new();
+    public BulkObservableCollection<PlannerRow> PlannerRows { get; } = new();
     public bool ShowPlanner => IsCheckSourceMethod;
     public bool HasPlannerMessage => !string.IsNullOrWhiteSpace(PlannerMessage);
 
-    partial void OnPlannerSourceDistanceTextChanged(string? value) => UpdatePlanner();
-    partial void OnPlannerDetectorDistanceTextChanged(string? value) => UpdatePlanner();
+    partial void OnPlannerSourceDistanceTextChanged(string? value) { UpdatePlanner(); Recalculate(); }
+    partial void OnPlannerDetectorDistanceTextChanged(string? value) { UpdatePlanner(); Recalculate(); }
     partial void OnPlannerCountTimeTextChanged(string? value) => UpdatePlanner();
     partial void OnPlannerDetectionLimitTextChanged(string? value) => UpdatePlanner();
     partial void OnPlannerCountsPerUnitTextChanged(string? value) => UpdatePlanner();

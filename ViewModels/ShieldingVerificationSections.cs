@@ -531,7 +531,7 @@ public partial class BarrierVoidTestViewModel : ObservableObject
     public VerificationBarrierViewModel Row { get; }
     public ShieldingVerificationBarrier Barrier => Row.Barrier;
     public ObservableCollection<VoidViewModel> Voids { get; } = new();
-    public ObservableCollection<SuggestedVoidViewModel> Suggestions { get; } = new();
+    public BulkObservableCollection<SuggestedVoidViewModel> Suggestions { get; } = new();
 
     public static IReadOnlyList<string> ResultOptions => VoidTestResults.All;
     public static IReadOnlyList<string> MethodOptions { get; } = SectionChoices.WithNone(VoidTestMethods.All);
@@ -642,18 +642,19 @@ public partial class BarrierVoidTestViewModel : ObservableObject
         ThresholdText = VerificationText.Show(e.Threshold, readingUnit);
         ThresholdBasis = e.ThresholdBasis;
 
-        Suggestions.Clear();
+        var suggestions = new List<SuggestedVoidViewModel>();
         foreach (var p in e.SuggestedPoints)
         {
             if (Voids.Any(v => v.Void.Reading == p.ShieldedReading && v.Void.X == p.X && v.Void.Y == p.Y)) continue;   // already recorded
             var row = points.FirstOrDefault(r => ReferenceEquals(r.Point, p));
             var name = row?.DisplayName ?? p.Label ?? "Point";
             var point = p;
-            Suggestions.Add(new SuggestedVoidViewModel(
+            suggestions.Add(new SuggestedVoidViewModel(
                 $"{name}: {VerificationText.Show(p.ShieldedReading, readingUnit)} is above the threshold {VerificationText.Show(e.Threshold, readingUnit)}",
                 new RelayCommand(() => AddVoid(point.X, point.Y, point.ShieldedReading, $"Reading above threshold at {name}"), () => !IsReadOnly)));
         }
 
+        Suggestions.ReplaceAll(suggestions);
         OnPropertyChanged(nameof(HasSuggestions));
     }
 

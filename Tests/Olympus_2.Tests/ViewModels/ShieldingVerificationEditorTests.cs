@@ -179,6 +179,21 @@ public class ShieldingVerificationEditorTests
     }
 
     [AvaloniaFact]
+    public void Changing_a_planner_distance_recalculates_the_void_test_at_once()
+    {
+        using var f = Create();
+        var vm = f.Editor();
+        vm.SelectedCheckSource = vm.CheckSources.Single();
+        var voidTest = vm.Barriers[0].VoidTest;
+
+        vm.PlannerSourceDistanceText = "0.5";
+        var shown = (voidTest.ThresholdText, voidTest.ThresholdBasis);
+        vm.Recalculate();
+
+        Assert.Equal((voidTest.ThresholdText, voidTest.ThresholdBasis), shown);
+    }
+
+    [AvaloniaFact]
     public void Clicking_a_wall_places_a_point_whose_results_and_marker_follow_the_readings()
     {
         using var f = Create();
