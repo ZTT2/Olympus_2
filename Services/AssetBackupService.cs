@@ -18,8 +18,9 @@ public sealed record AssetBackupResult(int Copied, int Skipped, long Bytes, IRea
 /// Incremental copy of the asset folder (glossary: asset backup) into <c>&lt;destination&gt;/Olympus Assets</c>: a file is
 /// copied when its backup copy is missing or differs in size or modified time. Copies go to a <c>.partial</c> file first
 /// and are renamed when complete. Nothing at the destination is ever deleted, so a file removed from the asset folder
-/// stays in the backup. The half-saved series in <c>Images/.staging</c> are skipped. Files are copied on the thread
-/// pool; each run is audited and logged. Database backups stay small: the database and verification photos only (spec U4).
+/// stays in the backup. The half-saved series in <c>Images/.staging</c> and other writers' in-flight <c>.tmp</c> files are skipped. Files are copied on the thread
+/// pool; each run is audited and logged. Database backups stay small: the database, the verification photos and the practice brand
+/// (logo and letterhead) only (spec U4).
 /// </summary>
 public static class AssetBackupService
 {
@@ -109,6 +110,10 @@ public static class AssetBackupService
     private static bool IsStaging(string relative) =>
         relative.Replace('\\', '/').StartsWith("Images/.staging/", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>A <c>.tmp</c> file is another writer's half-written file (<see cref="ContentImageStore"/> moves it into place).</summary>
+    private static bool IsInFlightTemp(string relative) =>
+        relative.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
+
     private static AssetBackupResult Copy(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct)
     {
         var errors = new List<string>();
@@ -134,7 +139,7 @@ public static class AssetBackupService
         var files = Directory.Exists(source)
             ? Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories)
                 .Select(f => (Full: f, Relative: Path.GetRelativePath(source, f)))
-                .Where(f => !IsStaging(f.Relative))
+                .Where(f => !IsStaging(f.Relative) && !IsInFlightTemp(f.Relative))
                 .ToList()
             : new List<(string Full, string Relative)>();
         int copied = 0, skipped = 0, done = 0;

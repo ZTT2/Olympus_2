@@ -157,7 +157,7 @@ public static partial class BackupService
 
     /// <summary>
     /// Writes a consistent copy of the current database to <paramref name="path"/> (replacing it), and the asset files
-    /// backups include (<see cref="IncludedAssetFolders"/>) to a ZIP beside it (<see cref="AssetsPathFor"/>).
+    /// backups include (verification photos and the practice brand, <see cref="IncludedAssetFolders"/>) to a ZIP beside it (<see cref="AssetsPathFor"/>).
     /// The copy is written to a <c>.partial</c> file first and moved over the target only when complete, so a failed backup
     /// leaves the old file as it was. Runs inside the backup gate.
     /// </summary>
@@ -210,7 +210,8 @@ public static partial class BackupService
 
     /// <summary>
     /// Folders under Assets (portable, '/'-separated) that backups include: shielding verification photos
-    /// (architecture.md §6.6, D27). Staging folders (names starting with '_') are left out.
+    /// (architecture.md §6.6, D27) and the practice brand (logo and letterhead). Files under any folder whose name
+    /// starts with '_' are left out.
     /// </summary>
     public static IReadOnlyList<string> IncludedAssetFolders { get; } = new[] { VerificationPhotoStore.AssetSubfolder, PracticeBrandManager.AssetSubfolder };
 

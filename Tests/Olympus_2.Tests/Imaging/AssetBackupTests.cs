@@ -227,6 +227,20 @@ public class AssetBackupTests
     }
 
     [Fact]
+    public async Task In_flight_tmp_files_are_not_copied()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        var temp = sample.Write("scan.0123456789abcdef.tmp", "half-written");
+
+        await Run(dest.Path);
+
+        Assert.False(File.Exists(Target(dest.Path, temp)));
+        Assert.True(File.Exists(Target(dest.Path, sample.Files[0])));
+    }
+
+    [Fact]
     public async Task Run_is_audited_and_clients_are_refused()
     {
         using var db = TestDatabase.Create();

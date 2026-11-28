@@ -1688,7 +1688,7 @@ Floorplan rendering (`FloorplanRenderer`, `FloorplanItemRenderer`, `ImageService
 | File | Lines |
 |---|---|
 | [AnonymiserTests.cs](#anonymisertestscs) | 191 |
-| [AssetBackupTests.cs](#assetbackuptestscs) | 331 |
+| [AssetBackupTests.cs](#assetbackuptestscs) | 358 |
 | [BlackoutTests.cs](#blackouttestscs) | 257 |
 | [CanvasImageTextTests.cs](#canvasimagetexttestscs) | 179 |
 | [ClientImagesTests.cs](#clientimagestestscs) | 152 |
@@ -1764,7 +1764,7 @@ Tests `DicomAnonymiser` on synthetic fo-dicom datasets (`Identified(...)` builde
 
 ### AssetBackupTests.cs
 
-`Tests/Olympus_2.Tests/Imaging/AssetBackupTests.cs` · 331 lines
+`Tests/Olympus_2.Tests/Imaging/AssetBackupTests.cs` · 358 lines
 
 `AssetBackupService` (copying the asset folder to a backup destination) plus audit and view-model hooks. Each test creates a `TestDatabase` and a private `Sample` (files under `GlobalConfig.assetPath_Units/backup-test-xxxx`, removed in Dispose) and a `TempFolder` destination.
 
@@ -1778,6 +1778,7 @@ Tests `DicomAnonymiser` on synthetic fo-dicom datasets (`Identified(...)` builde
 | `Overlapping_folders_are_found` (Theory) | five Windows-style path pairs (e.g. `C:\Data\Assets\Olympus Assets` vs `C:\Data\Assets`, case differences, `Assets2`, different drive) | `AssetBackupService.Overlaps` equals expected bool |
 | `Unavailable_destination_is_reported` | non-existent destination under temp | not Completed; Copied 0; destination not created |
 | `A_file_that_fails_leaves_the_run_incomplete` | folder placed where a file must go; LastAssetBackup preset | not Completed; error names "photo2.jpg"; other file copied; LastAssetBackup unchanged; setting restored |
+| `In_flight_tmp_files_are_not_copied` | a `scan.<guid>.tmp` file beside a photo | `.tmp` absent at destination, photo copied |
 | `Staging_folder_is_skipped` | file in `Images/.staging` | not present at destination |
 | `Run_is_audited_and_clients_are_refused` | admin run; client user | one audit entry whose NewValue contains "N copied"; client gets `UnauthorizedAccessException` |
 | `Runs_after_automatic_backup_only_when_ticked` | setting off/on | null when off; Completed when on |
@@ -4711,7 +4712,8 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [AppFontTests.cs](#appfonttestscs) | 39 |
 | [BackupAndLogTests.cs](#backupandlogtestscs) | 387 |
 | [ConfigAndOptionsTests.cs](#configandoptionstestscs) | 240 |
-| [ContentImageStoreTests.cs](#contentimagestoretestscs) | 401 |
+| [ContentImageStoreTests.cs](#contentimagestoretestscs) | 430 |
+| [DoseReportDisplayTitleTests.cs](#dosereportdisplaytitletestscs) | 29 |
 | [LogTimingTests.cs](#logtimingtestscs) | 19 |
 | [MeterImportTableTests.cs](#meterimporttabletestscs) | 175 |
 | [NumberTextCharacterisationTests.cs](#numbertextcharacterisationtestscs) | 151 |
@@ -4727,7 +4729,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | [TextToolsTests.cs](#texttoolstestscs) | 128 |
 | [TestSessionFactoryPagesTests.cs](#testsessionfactorypagestestscs) | 59 |
 | [ThemeContrastTests.cs](#themecontrasttestscs) | 77 |
-| [ThemeServiceTests.cs](#themeservicetestscs) | 398 |
+| [ThemeServiceTests.cs](#themeservicetestscs) | 389 |
 | [ThemeSimulationTokenTests.cs](#themesimulationtokentestscs) | 91 |
 | [UiDensityServiceTests.cs](#uidensityservicetestscs) | 127 |
 | [UiStyleServiceTests.cs](#uistyleservicetestscs) | 336 |
@@ -4802,7 +4804,7 @@ Six small classes in one file: `GlobalConfigTests`, `OptionsTests`, `ShieldingCo
 
 ### ContentImageStoreTests.cs
 
-`Tests/Olympus_2.Tests/Services/ContentImageStoreTests.cs` · 401 lines
+`Tests/Olympus_2.Tests/Services/ContentImageStoreTests.cs` · 430 lines
 
 Covers `ContentImageStore`: hash-named PNG files, scaling, 20 MB limit, path resolving, orphan sweep. Each test class instance uses its own sub-folder under the test Assets root (`TestSuites/images-test-<guid>`), deleted in `Dispose`. Images are generated with SkiaSharp (a hand-written BMP encoder is a helper). Sweep tests set file times with `File.SetLastWriteTimeUtc`.
 
@@ -4817,6 +4819,9 @@ Covers `ContentImageStore`: hash-named PNG files, scaling, 20 MB limit, path res
 | `A_tall_picture_is_scaled_by_its_long_side` | 400x1600+ tall | (400,1600) |
 | `The_size_limit_comes_from_the_constructor` | `maxPixels: 100` | (100,50) |
 | `Jpeg_bmp_and_webp_pictures_are_accepted_and_stored_as_png` | JPEG, BMP, WebP | All stored non-null as .png |
+| `JpegWithOrientation` | Width, height, EXIF orientation | A JPEG with an APP1 EXIF orientation tag injected |
+| `A_photo_whose_exif_orientation_says_rotated_is_stored_upright` | 120x80 JPEG, orientation 6 | Stored PNG is 80x120 |
+| `A_photo_with_the_normal_exif_orientation_keeps_its_size` | 120x80 JPEG, orientation 1 | Stored PNG is 120x80 |
 | `Bytes_that_are_not_a_picture_give_null_and_no_file` | 2048 zero bytes, empty | Null; no file |
 | `A_source_over_20_MB_gives_null_and_no_file` | 20 MB + 1 | Null; folder empty |
 | `A_cancelled_add_throws_and_leaves_no_file` | Cancelled token | `OperationCanceledException`; no file |
@@ -4836,6 +4841,16 @@ Covers `ContentImageStore`: hash-named PNG files, scaling, 20 MB limit, path res
 | `Sweep_compares_stored_paths_without_regard_to_case` | Reference in upper case | Sweep 0; file stays |
 | `Sweep_with_nothing_referenced_removes_every_old_file` | Two 45-day-old files | Returns 2; folder empty |
 | `Sweep_of_a_missing_folder_returns_zero` | No folder | 0 |
+
+### DoseReportDisplayTitleTests.cs
+
+`Tests/Olympus_2.Tests/Services/DoseReportDisplayTitleTests.cs` · 29 lines
+
+Covers `DoseReportDisplay.Title` (A14-10): it prints the same invariant exam date as the list column whatever the machine's calendar.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Title_uses_the_gregorian_year_under_a_buddhist_calendar_culture` | Current culture th-TH, exam date 2026-03-02 | `ExamDateText` is "2026-03-02" and `Title` ends with it |
 
 ### LogTimingTests.cs
 
@@ -5064,7 +5079,7 @@ WP-63: the shared text helpers do what the private copies did, and `Cleanup` swa
 
 ### ThemeServiceTests.cs
 
-`Tests/Olympus_2.Tests/Services/ThemeServiceTests.cs` · 398 lines
+`Tests/Olympus_2.Tests/Services/ThemeServiceTests.cs` · 389 lines
 
 Covers `ThemeService` (listing, name normalisation, mode/colour split, applying themes, resource dictionaries) and `ChartStyle`. Most tests are headless Avalonia; a `RestoreTheme` disposable re-applies the saved mode/colours, and a `Probe()` helper shows a 400x300 window with a `Border` to read resources through `TryFindResource`.
 
@@ -5090,7 +5105,6 @@ Covers `ThemeService` (listing, name normalisation, mode/colour split, applying 
 | `Dark_theme_applies_the_accessible_error_colour` (Avalonia) | Dark | Error colour #FFE0686A |
 | `System_follows_the_os_with_the_dark_and_light_themes` (Avalonia) | System | Variant Default; both dictionaries present |
 | `Chart_colours_follow_the_theme_tokens` (Avalonia) | Apply themes | `ChartStyle.Background`, Primary etc. equal hex of theme tokens |
-| `Blend_moves_between_two_colours` | #FF000000 to #FFFFFFFF at 0, 1, 0.5 | #FF000000, #FFFFFFFF, #FF808080 |
 | `Missing_alpha_variants_are_derived_and_missing_colours_fall_back` (Avalonia) | Theme with only PrimaryColor #123456 | PrimaryColor #FF123456; PrimaryColor75 #BF123456; missing colours fall back |
 
 ### UiDensityServiceTests.cs

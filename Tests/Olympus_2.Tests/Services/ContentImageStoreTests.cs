@@ -154,6 +154,35 @@ public sealed class ContentImageStoreTests : IDisposable
         }
     }
 
+    /// <summary>A JPEG whose pixels are stored unrotated and whose EXIF orientation tag asks for <paramref name="orientation"/> (phone camera style).</summary>
+    private static byte[] JpegWithOrientation(int width, int height, ushort orientation)
+    {
+        var jpeg = Encode(width, height, SKEncodedImageFormat.Jpeg);
+        var exif = new List<byte> { (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0, (byte)'I', (byte)'I', 0x2A, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, (byte)orientation, (byte)(orientation >> 8), 0, 0, 0, 0, 0, 0 };
+        var length = exif.Count + 2;
+        var result = new List<byte> { 0xFF, 0xD8, 0xFF, 0xE1, (byte)(length >> 8), (byte)length };
+        result.AddRange(exif);
+        result.AddRange(jpeg.Skip(2));
+        return result.ToArray();
+    }
+
+    [Fact]
+    public async Task A_photo_whose_exif_orientation_says_rotated_is_stored_upright()
+    {
+        var stored = await store.AddAsync(JpegWithOrientation(120, 80, 6), CancellationToken.None);
+
+        Assert.NotNull(stored);
+        Assert.Equal((80, 120), SizeOf(store.ReadBytes(stored)!));
+    }
+
+    [Fact]
+    public async Task A_photo_with_the_normal_exif_orientation_keeps_its_size()
+    {
+        var stored = await store.AddAsync(JpegWithOrientation(120, 80, 1), CancellationToken.None);
+
+        Assert.Equal((120, 80), SizeOf(store.ReadBytes(stored)!));
+    }
+
     [Fact]
     public async Task Bytes_that_are_not_a_picture_give_null_and_no_file()
     {

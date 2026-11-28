@@ -162,12 +162,45 @@ public sealed class ContentImageStore
         }
     }
 
+    /// <summary>Decodes the picture and turns it as its EXIF orientation says (phone photos carry their rotation only there).</summary>
+    private static SKBitmap? DecodeUpright(SKCodec codec)
+    {
+        var origin = codec.EncodedOrigin;
+        var raw = SKBitmap.Decode(codec);
+        if (raw is null || origin == SKEncodedOrigin.TopLeft || origin == SKEncodedOrigin.Default) return raw;
+        float w = raw.Width, h = raw.Height;
+        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        // dest.x = sx*x + kx*y + tx ; dest.y = ky*x + sy*y + ty
+        var m = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+            _ => SKMatrix.Identity,
+        };
+        var turned = new SKBitmap(new SKImageInfo(swap ? raw.Height : raw.Width, swap ? raw.Width : raw.Height, raw.ColorType, raw.AlphaType));
+        using (var canvas = new SKCanvas(turned))
+        {
+            canvas.SetMatrix(m);
+            canvas.DrawBitmap(raw, 0, 0);
+        }
+
+        raw.Dispose();
+        return turned;
+    }
+
     /// <summary>Decodes the picture, scales it down (never up) so its long side is at most the limit, and returns it as PNG bytes; null when it cannot be decoded.</summary>
     private byte[]? DecodeScaleAndEncode(byte[] source)
     {
         try
         {
-            using var decoded = SKBitmap.Decode(source);
+            using var codec = SKCodec.Create(new MemoryStream(source, writable: false));
+            if (codec is null) return null;
+            using var decoded = DecodeUpright(codec);
             if (decoded is null || decoded.Width <= 0 || decoded.Height <= 0) return null;
 
             SKBitmap? resized = null;

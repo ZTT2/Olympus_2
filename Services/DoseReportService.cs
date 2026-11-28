@@ -40,7 +40,7 @@ public sealed class DoseReportDisplay
 
     /// <summary>Exam date for list columns. TreeDataGrid can't parse a method call on a DateTime in a column, so format it here.</summary>
     public string ExamDateText => Report.ExamDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    public string Title => $"{Report.ExamType} · {Report.ExamDate:yyyy-MM-dd}";
+    public string Title => $"{Report.ExamType} · {ExamDateText}";
     public string PatientText => string.IsNullOrWhiteSpace(Report.PatientName) ? $"MRN {Report.PatientMrn}" : $"{Report.PatientName} · MRN {Report.PatientMrn}";
     public string MethodText => Report.Method ?? "—";
     public string PhysicistText => Report.Physicist ?? "—";
