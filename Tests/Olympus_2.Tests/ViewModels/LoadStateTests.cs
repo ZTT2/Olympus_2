@@ -436,7 +436,7 @@ public class LoadStateTests
 
         var result = UserAuthentication.SignIn("Admin", "Admin", out var account);
 
-        Assert.Equal(SignInResult.Failed, result);
+        Assert.Equal(SignInResult.Unavailable, result);   // a busy database, not a wrong password (A18-10)
         Assert.Null(account);
         Assert.Null(GlobalConfig.currentUser);
     }

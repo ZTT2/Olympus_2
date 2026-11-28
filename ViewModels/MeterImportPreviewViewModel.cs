@@ -51,6 +51,7 @@ public partial class MeterImportPreviewViewModel : ViewModelBase
     private readonly PageTable _table;
     private readonly TableCells _current;
     private readonly CultureInfo _culture;
+    private readonly char _delimiter;
     private TableImportPlan _plan = new(Array.Empty<PlannedChange>(), 0, 0, 0, Array.Empty<string>());
     internal DialogManager? Dialog { get; set; }
     public MeterImportPreviewViewModel(string text, PageTable table, TableCells current, CultureInfo? culture = null, DialogManager? dialog = null)
@@ -60,11 +61,12 @@ public partial class MeterImportPreviewViewModel : ViewModelBase
         var choices = new List<ColumnChoice> { new(null, "Ignore") };
         if (table.Rows.Mode == PageRows.Fixed) choices.Add(new(MeterImport.RowLabelColumn, table.RowLabel ?? "Row"));
         choices.AddRange(table.Columns.Where(c => c.Kind != PageColumn.Calculated).Select(c => new ColumnChoice(c.Id, c.Label ?? c.Id)));
+        _delimiter = parsed.Mapping.Delimiter;
         foreach (var mapping in parsed.Mapping.Columns) Mappings.Add(new MeterImportMappingRow(mapping, choices, Replan));
         Replan();
     }
     public ObservableCollection<MeterImportMappingRow> Mappings { get; } = new();
-    public ObservableCollection<MeterImportChangeRow> Changes { get; } = new();
+    public BulkObservableCollection<MeterImportChangeRow> Changes { get; } = new();
     public IReadOnlyList<string> Warnings { get; private set; } = Array.Empty<string>();
     public int NewCount => _plan.NewCount;
     public int ReplaceCount => Changes.Count(c => c.IsTicked);
@@ -77,19 +79,20 @@ public partial class MeterImportPreviewViewModel : ViewModelBase
     private void Replan()
     {
         var selected = Changes.ToDictionary(c => (c.Change.Row, c.Change.ColumnId, c.Change.New), c => c.IsTicked);
-        var mapping = new TableImportMapping(Mappings.Select(m => new FileColumnMap(m.FileIndex, m.Header, m.Selected?.Id)).ToList(), ',');
+        var mapping = new TableImportMapping(Mappings.Select(m => new FileColumnMap(m.FileIndex, m.Header, m.Selected?.Id)).ToList(), _delimiter);
         var parsed = MeterImport.ParseTable(_text, _table, _table.Import, _culture, mapping);
         _plan = MeterImport.ApplyToTable(parsed, _table, _current);
         Warnings = parsed.Warnings;
-        Changes.Clear();
+        var rows = new List<MeterImportChangeRow>();
         for (var i = 0; i < _plan.Changes.Count; i++)
         {
             var change = _plan.Changes[i];
             if (!change.IsListed) continue;
             var row = new MeterImportChangeRow(i, change, _table.Columns.First(c => c.Id == change.ColumnId).Label ?? change.ColumnId, Changed);
             if (selected.TryGetValue((change.Row, change.ColumnId, change.New), out var ticked)) row.IsTicked = ticked;
-            Changes.Add(row);
+            rows.Add(row);
         }
+        Changes.ReplaceAll(rows);
         OnPropertyChanged(nameof(Warnings)); OnPropertyChanged(nameof(DroppedNote)); OnPropertyChanged(nameof(DroppedRows));
         OnPropertyChanged(nameof(HasChanges)); Changed();
     }
@@ -100,7 +103,7 @@ public partial class MeterImportPreviewViewModel : ViewModelBase
     [RelayCommand] private void SortByColumn()
     {
         var sorted = Changes.OrderBy(c => c.Column, StringComparer.CurrentCultureIgnoreCase).ThenBy(c => c.Change.Row).ToList();
-        Changes.Clear(); foreach (var row in sorted) Changes.Add(row);
+        Changes.ReplaceAll(sorted);
     }
     [RelayCommand] private void Apply()
     {

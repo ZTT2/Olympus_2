@@ -43,7 +43,6 @@ public partial class SetPasswordViewModel : ViewModelBase
     private string? _validationMessage;
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
-    public bool Saved { get; private set; }
 
     // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
     [ObservableProperty] private string? _passwordError;
@@ -72,7 +71,6 @@ public partial class SetPasswordViewModel : ViewModelBase
             "Could not save the password.");
         if (ValidationMessage is not null) return;
 
-        Saved = true;
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

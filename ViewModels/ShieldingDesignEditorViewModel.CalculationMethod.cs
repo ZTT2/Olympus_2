@@ -48,6 +48,9 @@ public partial class ShieldingDesignEditorViewModel
     /// <summary>The nuclide a new source location starts with: F-18 for PET units, Tc-99m otherwise.</summary>
     public string DefaultNuclide => Modalities.Is(_unit.Modality, Modalities.NMPET) ? "F-18" : "Tc-99m";
 
+    /// <summary>The footer message when a typed body transmission is not a number above 0 and up to 1.</summary>
+    public const string BodyTransmissionProblem = "Body transmission must be a number above 0 and up to 1 (for example 0.64). The nuclide's default is used until it is.";
+
     /// <summary>The selected source's body transmission as text; blank = the nuclide's default.</summary>
     public string? SelectedSourceBodyTransmissionText
     {
@@ -55,7 +58,12 @@ public partial class ShieldingDesignEditorViewModel
         set
         {
             if (SelectedSource is not { } s) return;
-            s.BodyTransmission = ParseNumber(value) is { } v and > 0 and <= 1 ? v : null;
+            var typed = ParseNumber(value);
+            var valid = typed is > 0 and <= 1;
+            s.BodyTransmission = valid ? typed : null;
+            // A typed value that is refused says so (A18-32): the nuclide default is used, which the blank box would not show.
+            if (!valid && !string.IsNullOrWhiteSpace(value)) ValidationMessage = BodyTransmissionProblem;
+            else if (ValidationMessage == BodyTransmissionProblem) ValidationMessage = null;
             OnPropertyChanged();
         }
     }

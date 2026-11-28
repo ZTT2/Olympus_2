@@ -165,7 +165,18 @@ public partial class FollowUpsViewModel : PageViewModel
         });
     }
 
-    private void ApplyFilter() => ApplyFilter(Selected?.Issue.Id);
+    /// <summary>
+    /// The filter was typed in: the selected follow-up stays selected if it is still shown, and what was typed into its
+    /// edit boxes (not saved yet) stays too (A18-03). A reload (<see cref="Refresh"/>) shows the stored values.
+    /// </summary>
+    private void ApplyFilter()
+    {
+        var keep = Selected?.Issue.Id;
+        var (severity, responsible, notified, resolution) = (Severity, Responsible, NotifiedDate, Resolution);
+        ApplyFilter(keep);
+        if (keep is null || Selected?.Issue.Id != keep) return;
+        (Severity, Responsible, NotifiedDate, Resolution) = (severity, responsible, notified, resolution);
+    }
 
     /// <summary>Shows the loaded follow-ups that match the filter, keeping the follow-up <paramref name="keep"/> selected if it is still shown.</summary>
     private void ApplyFilter(int? keep)

@@ -224,6 +224,31 @@ public static class QualityControl
         return check.Id.Value;
     }
 
+    /// <summary>Adds several checks to a unit's checklist in one transaction: all of them are stored, or none (a refused one stores nothing).</summary>
+    public static void AddChecks(IReadOnlyList<QcCheck> checks)
+    {
+        ClientAccess.EnsureCanEdit();
+        foreach (var check in checks)
+            if (Problem(check) is { } problem) throw new ArgumentException(problem, nameof(checks));
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        var ids = new List<int>(checks.Count);
+        foreach (var check in checks)
+        {
+            var id = (int)Db.Insert(transaction, """
+                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
+                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
+                                """,
+                ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+                ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
+            AuditTrail.Record(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Name", null, check.Name.Trim());
+            ids.Add(id);
+        }
+
+        transaction.Commit();
+        for (var i = 0; i < checks.Count; i++) checks[i].Id = ids[i];
+    }
+
     /// <summary>Changes a check's name, frequency or limits. Its history is kept as recorded.</summary>
     public static void UpdateCheck(QcCheck check)
     {

@@ -886,9 +886,9 @@ Sign-in flow over `UserManager`. `SignIn` = `CheckPassword` (safe off the UI thr
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SignInResult` (enum) | - | - | Failed, Succeeded, PasswordChangeRequired. |
-| `UserAuthentication.SignIn` | `username`, `password`, `account` (out User?) | `SignInResult` | Runs `CheckPassword`; on success calls `CompleteSignIn` (a failure to record becomes Failed and null account) and returns the up-to-date current user in `account`. |
-| `UserAuthentication.CheckPassword` | `username`, `password`, `account` (out) | `SignInResult` | `UserManager.Authenticate(..., recordSignIn: false)`; a `SqliteException` is logged and gives Failed; wrong credentials Failed; reset flag gives PasswordChangeRequired. |
+| `SignInResult` (enum) | - | - | Failed (wrong username or password), Succeeded, PasswordChangeRequired, Unavailable (the database was busy or locked: the password check could not read it, or the sign-in could not be recorded). |
+| `UserAuthentication.SignIn` | `username`, `password`, `account` (out User?) | `SignInResult` | Runs `CheckPassword`; on success calls `CompleteSignIn` (a failure to record becomes Unavailable and null account) and returns the up-to-date current user in `account`. |
+| `UserAuthentication.CheckPassword` | `username`, `password`, `account` (out) | `SignInResult` | `UserManager.Authenticate(..., recordSignIn: false)`; a `SqliteException` is logged and gives Unavailable; wrong credentials Failed; reset flag gives PasswordChangeRequired. |
 | `UserAuthentication.CompleteSignIn` | `account` | bool | `UserManager.RecordSignIn` then sets `GlobalConfig.currentUser`; returns false (nobody signed in) when a `SqliteException` occurs. |
 | `UserAuthentication.TryLogin` | `username`, `password`, `type` (unused) | bool | `SignIn(...) == Succeeded`. |
 | `UserAuthentication.CompletePasswordChange` | `account`, `currentPassword`, `newPassword` | `User` | `UserManager.ChangePassword` (throws with a message on a wrong or invalid password), records the sign-in and makes the account current; InvalidOperationException if the account is gone. |
@@ -1561,6 +1561,7 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | `C` (local function) | `frequency`, `name`, `low`, `high`, `units` | QcCheck | Check factory inside StandardChecks. |
 | `Problem` | `check` | string? | Name required, frequency Daily/Weekly, low <= high, a daily check has at least one working day (`NoWorkingDays`). |
 | `AddCheck` | `check` | int - new id | Edit check, validation (`ArgumentException`), insert with CreatedDate, audit Created/Name, commit; sets `check.Id`. |
+| `AddChecks` | `checks` | void | The same for a list in ONE transaction (the standard checks): all stored or none; validates every check first; sets each `check.Id` after the commit. |
 | `UpdateCheck` | `check` | void | Edit check, requires saved id and existing row (`InvalidOperationException`); updates frequency, name, limits, units and working days, and audits Name, Frequency, LowLimit, HighLimit (round-trip invariant text), Units and WorkingDays (as `QcWorkingDays.Text`) changes. |
 | `DeleteForUnit` (internal) | `transaction`, `unitId` | void | Inside the unit's deletion: a Deleted row per QC record (field Value) and per check (field Name), then deletes both. |
 | `Retire` | `checkId` | void | Sets Active = 0 and audits Active Yes to No; records stay. |

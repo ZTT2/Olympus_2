@@ -827,7 +827,7 @@ Code-behind for InstrumentEditorView; only `InitializeComponent`.
 
 `Views/LoginView.axaml` · 126 lines
 
-The sign-in screen (x:DataType `LoginViewModel`). A centred 480 px card on the window background: the logo (dark-theme or light-theme artwork chosen by the `IsDarkTheme` resource), title and description, then step 1 (username and password boxes, shown while `IsSigningIn`) or step 2 (read-only username, new and confirm password, rules hint and error, shown while `IsPasswordChangeRequired`). Footer: Exit (step 1) or Back (step 2) on the left, Sign In or "Save and Sign In" on the right, disabled while `IsCheckingPassword`. Key bindings: Return runs the window's `MainViewModel.LoginCommand` with `LoginParameters`; Escape runs `ExitApplicationDialogCommand`. A hint line "Press Enter to sign in . Esc to exit" sits below.
+The sign-in screen (x:DataType `LoginViewModel`). A centred 480 px card on the window background: the logo (dark-theme or light-theme artwork chosen by the `IsDarkTheme` resource), title and description, then step 1 (username and password boxes, shown while `IsSigningIn`) or step 2 (read-only username, new and confirm password, rules hint and error, shown while `IsPasswordChangeRequired`). Footer: Exit (step 1) or Back (step 2) on the left, Sign In or "Save and Sign In" on the right, disabled while `IsCheckingPassword`. Key bindings: Return runs the window's `MainViewModel.LoginCommand` with `LoginParameters`; Escape runs `MainViewModel.ExitCommand` (the same Exit Olympus? question as the account menu). A hint line "Press Enter to sign in . Esc to exit" sits below.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
@@ -835,7 +835,7 @@ The sign-in screen (x:DataType `LoginViewModel`). A centred 480 px card on the w
 | Card header | `Title`, `Description` | Step text |
 | Step 1 fields | `IsSigningIn`, `UsernameText`, `PasswordText` | Credentials |
 | Step 2 fields | `IsPasswordChangeRequired`, `UsernameText`, `NewPassword` (`NewPasswordBox`), `ConfirmNewPassword`, `PasswordRules`, `PasswordChangeMessage`, `HasPasswordChangeMessage` | Forced password change |
-| Buttons | `MainViewModel.ExitApplicationDialogCommand`, `CancelPasswordChangeCommand`, `MainViewModel.LoginCommand`, `LoginParameters`, `IsCheckingPassword` | Exit, Back, Sign In |
+| Buttons | `MainViewModel.ExitCommand`, `CancelPasswordChangeCommand`, `MainViewModel.LoginCommand`, `LoginParameters`, `IsCheckingPassword` | Exit, Back, Sign In |
 
 ### LoginView.axaml.cs
 

@@ -49,10 +49,6 @@ public partial class SettingsViewModel : PageViewModel
 
     // ------------------------------------------------------------- appearance
 
-    public IReadOnlyList<string> ModeOptions => ThemeService.Modes;
-
-    public IReadOnlyList<string> ColourOptions => ThemeService.ColourOptions;
-
     /// <summary>Dark, Light or System. Applied and saved as soon as it changes.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModeDark), nameof(IsModeLight), nameof(IsModeSystem))]

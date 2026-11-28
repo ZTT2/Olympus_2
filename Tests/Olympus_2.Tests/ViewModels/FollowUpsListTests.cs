@@ -44,6 +44,24 @@ public class FollowUpsListTests
     }
 
     [AvaloniaFact]
+    public void Typing_in_the_filter_keeps_unsaved_edits_of_a_follow_up_that_is_still_shown()
+    {
+        using var db = TestDatabase.Create();
+        var alpha = OpenIssueAt(db, "Alpha Hospital", "SN-A");
+        OpenIssueAt(db, "Beta Clinic", "SN-B");
+        var page = new FollowUpsViewModel();
+        page.Selected = page.Items.Single(i => i.Issue.Id == alpha.Id);
+        page.Resolution = "Collimator recalibrated";
+        page.Severity = TestIssues.Critical;
+
+        page.FilterText = "alpha";
+
+        Assert.Equal(alpha.Id, page.Selected?.Issue.Id);
+        Assert.Equal("Collimator recalibrated", page.Resolution);
+        Assert.Equal(TestIssues.Critical, page.Severity);
+    }
+
+    [AvaloniaFact]
     public void NoMatches_is_true_only_when_a_filter_hides_everything()
     {
         using var db = TestDatabase.Create();

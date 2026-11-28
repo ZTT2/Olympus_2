@@ -216,7 +216,7 @@ public class AdminTabsTests
                 var buttons = window.GetVisualDescendants().OfType<Button>().ToList();
                 foreach (var segment in new[] { "Dark", "Light", "System" })
                     Assert.Contains(buttons, b => b.Classes.Contains("Segment") && Equals(b.Content, segment));
-                Assert.Equal(settings.Swatches.Count, buttons.Count(b => b.CommandParameter is string name && settings.ColourOptions.Contains(name)));
+                Assert.Equal(settings.Swatches.Count, buttons.Count(b => b.CommandParameter is string name && ThemeService.ColourOptions.Contains(name)));
                 Assert.Single(window.GetVisualDescendants().OfType<Slider>());
 
                 var commands = buttons.Select(b => (object?)b.Command).ToList();
