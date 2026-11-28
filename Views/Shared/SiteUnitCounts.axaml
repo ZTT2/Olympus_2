@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="300"
+             x:Class="Olympus_2.Views.SiteUnitCounts"
+             x:DataType="vm:EquipmentManagerViewModel">
+
+    <!-- The Site details flyout's unit counts: the units at the site, the total and the breakdown by modality. Shared by
+         the Equipment Manager and the Client Report Viewer; it takes the page's DataContext (EquipmentManagerViewModel). -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="UNITS AT SITE" />
+            <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding TotalUnitCount}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource Space2Xl}">
+            <StackPanel Grid.Column="0">
+                <TextBlock Classes="GroupLabel" Text="X-RAY" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Rooms" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayRoomCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Portables" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding XRayPortableCount}" />
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="FLUOROSCOPY" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="R/F Rooms" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroRoomCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="C-Arms" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCArmCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Mini C-Arms" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroMiniCArmCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Cath Labs" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding FluoroCathLabCount}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1">
+                <TextBlock Classes="GroupLabel" Text="CT · MRI · ULTRASOUND" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="CT" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding CTCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="MRI" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MRICount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Ultrasound" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding UltrasoundCount}" />
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="MAMMOGRAPHY" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Rooms" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoRoomCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Stereotactic" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoStereotacticCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Monitors" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding MammoMonitorCount}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE" />
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Gamma Cameras" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMGammaCameraCount}" />
+                </Grid>
+                <Grid Classes="CountRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="PET Scanners" />
+                    <TextBlock Grid.Column="1" Classes="Count" Text="{Binding NMPETCount}" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

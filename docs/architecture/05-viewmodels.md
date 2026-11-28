@@ -30,7 +30,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [BulkObservableCollection.cs](#bulkobservablecollectioncs) | 23 |
 | [CalendarDayCell.cs](#calendardaycellcs) | 40 |
 | [CarriedResultViewModel.cs](#carriedresultviewmodelcs) | 34 |
-| [CardPhotoLoads.cs](#cardphotoloadscs) | 74 |
+| [CardPhotoLoads.cs](#cardphotoloadscs) | 71 |
 | [ClientReportViewerViewModel.cs](#clientreportviewerviewmodelcs) | 111 |
 | [CtProtocolsViewModel.cs](#ctprotocolsviewmodelcs) | 123 |
 | [DashboardViewModel.Boards.cs](#dashboardviewmodelboardscs) | 82 |
@@ -51,7 +51,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [DrawingImportViewModel.cs](#drawingimportviewmodelcs) | 182 |
 | [EquipmentManagerViewModel.cs](#equipmentmanagerviewmodelcs) | 558 |
 | [EquipmentManagerViewModel.ReportsAndDesigns.cs](#equipmentmanagerviewmodelreportsanddesignscs) | 147 |
-| [EquipmentManagerViewModel.SiteCards.cs](#equipmentmanagerviewmodelsitecardscs) | 237 |
+| [EquipmentManagerViewModel.SiteCards.cs](#equipmentmanagerviewmodelsitecardscs) | 206 |
 | [EquipmentManagerViewModel.SiteTools.cs](#equipmentmanagerviewmodelsitetoolscs) | 153 |
 | [EquipmentManagerViewModel.UnitSelection.cs](#equipmentmanagerviewmodelunitselectioncs) | 151 |
 | [ExistingFileChoice.cs](#existingfilechoicecs) | 9 |
@@ -123,10 +123,11 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingViewModel.cs](#shieldingviewmodelcs) | 731 |
 | [ShieldingViewModel.LeadEquivalentReview.cs](#shieldingviewmodelleadequivalentreviewcs) | 69 |
 | [ShieldingViewModel.Revisions.cs](#shieldingviewmodelrevisionscs) | 81 |
-| [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 278 |
+| [ShieldingViewModel.SitePicker.cs](#shieldingviewmodelsitepickercs) | 252 |
 | [ShieldingViewModel.Verifications.cs](#shieldingviewmodelverificationscs) | 209 |
 | [SiteCard.cs](#sitecardcs) | 43 |
 | [SiteEditorViewModel.cs](#siteeditorviewmodelcs) | 209 |
+| [SitePickerCards.cs](#sitepickercardscs) | 131 |
 | [SiteSummaryViewModel.cs](#sitesummaryviewmodelcs) | 231 |
 | [SiteViewModels.cs](#siteviewmodelscs) | 279 |
 | [SuiteTestSymbols.cs](#suitetestsymbolscs) | 41 |
@@ -387,16 +388,16 @@ A result a retest reads from the original test session, shown read-only with the
 
 ### CardPhotoLoads.cs
 
-`ViewModels/CardPhotoLoads.cs` · 74 lines
+`ViewModels/CardPhotoLoads.cs` · 71 lines
 
-The photos of a page's site cards, shared by Equipment and Shielding (WP-24): decodes each distinct stored path once in the background through `PhotoLoader` and hands the bitmap to the page when it arrives; the card shows its placeholder until then. A card that goes away has its decode cancelled so it does not stay queued.
+The photo decodes of a page's site cards, used by `SitePickerCards` (WP-24; reworked in WP-31, A17-19): starts a background decode through `PhotoLoader` for each shown card that has no photo yet and hands the bitmap to the cards of that path when it arrives; the card shows its placeholder until then. A card that goes away has its decode cancelled so it does not stay queued. It keeps no bitmaps: they are only in `PhotoLoader`'s cache, keyed by path, file time and size, so a photo overwritten on disk is decoded again.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `CardPhotoLoads` (ctor) | `width` (int), `apply` (Action<int, Bitmap>) | - | Width the photos are decoded to; the callback puts an arrived bitmap on the card of a site id (UI thread). |
-| `Cached` | `path` (string?) | Bitmap? | The photo already decoded for the path, or null (not loaded yet, missing or undecodable). |
-| `Load` | `cards` ((int SiteId, string? Path) sequence) | void | Cancels and forgets pending decodes whose photo no shown card needs (a later `Load` asks again), then starts the decode of each shown card's photo not yet requested. |
-| `LoadAsync` | `siteId`, `path` | Task | Registers a `CancellationTokenSource`, awaits `PhotoLoader.LoadAsync`; unless cancelled, caches the result and calls `apply` for a bitmap. |
+| `CardPhotoLoads` (ctor) | `width` (int), `apply` (Action<string, Bitmap>) | - | Width the photos are decoded to; the callback puts an arrived bitmap on the cards of a stored path (UI thread). |
+| `Cached` | `path` (string?) | Bitmap? | `PhotoLoader.TryGetCached(path, width)`: the photo as it is on disk now, when already decoded; else null. |
+| `Load` | `cards` ((string? Path, bool HasPhoto) sequence) | void | Cancels and forgets the decodes of paths no shown card has, then starts a decode for each shown card without a photo whose path is not already being decoded. |
+| `LoadAsync` | `path` | Task | Registers a `CancellationTokenSource`, awaits `PhotoLoader.LoadAsync`; unless cancelled, forgets the load and calls `apply` for a bitmap. |
 
 ### ClientReportViewerViewModel.cs
 
@@ -860,7 +861,7 @@ Core of the Equipment Manager page view model (partial, PageViewModel). The page
 | `SiteMatchesFilter` / `UnitMatchesFilter` / `Matches` | - | bool | Case-insensitive contains over name, shortcode, facility, state / modality, make, model, serial, local id, room. |
 | `SelectedSite` / `SelectedSiteId` (private) | - | Sites? / int? | From the site grid's selection. |
 | `UnitLabel` (private static) | `u` (Units) | string | "Make Model". |
-| `RebuildSiteGroups` | - | void | Rebuilds cards and grouped rows (state, facility, site) for shown sites while `_rebuilding`, keeps the selection, and updates the selected site if it disappeared. |
+| `RebuildSiteGroups` | - | void | `Picker.Rebuild(SiteList, SiteMatchesText)` (cards, states, summary, photos; returns the sites shown), then the grouped rows (state, facility, site) for them while `_rebuilding`, keeps the selection, and updates the selected site if it disappeared. |
 | `SelectSite` / `SelectUnit` | `siteId` / `unitId` (int?) | bool | Select by id in the grouped rows. |
 | `ApplyUnitFilter` | - | void | Shows only the selected site's units matching the filter, grouped by normalised modality; keeps selection. |
 | `OpenSelectedSite` / `ShowSitePicker` (commands) | - | void | Leave/enter the picker. |
@@ -898,20 +899,19 @@ The unit workspace's Reports, Shielding Designs, Service Log, Components and Tas
 
 ### EquipmentManagerViewModel.SiteCards.cs
 
-`ViewModels/EquipmentManagerViewModel.SiteCards.cs` · 237 lines
+`ViewModels/EquipmentManagerViewModel.SiteCards.cs` · 206 lines
 
-The site picker's cards (state filter, summary text, photos, overdue chips), the unit status column and the site band's address and contact.
+The site picker's cards (through `SitePickerCards`; this page builds the card with its overdue chip), the unit status column and the site band's address and contact.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SiteStates` / `SelectedSiteState` / `SiteSummaryText` | - | list / string? | States offered and chosen; "state · facility · N sites". |
-| `HasSiteFilter` / `SiteIsShown` (private) | site | bool | Filter text and state test. |
+| `Picker` (private) | - | SitePickerCards | Lazily created with `BuildCard` and `OnSitePickerChanged`. |
+| `SiteCards` / `SiteStates` / `SelectedSiteState` / `SiteSummaryText` | - | collection / list / string? / string | Forward to `Picker` (names kept for the view and the tests); setting `SelectedSiteState` rebuilds the site groups when it changed. |
+| `OnSitePickerChanged` | `property` (string) | void | Raises the page's name for the picker's `States`, `SummaryText`, `SelectedState`; for the state also re-sets `IsFiltering` and raises `NoSitesMatch` (a state dropped on reload included). |
+| `HasSiteFilter` / `SiteMatchesText` / `SiteIsShown` (private) | site | bool | Filter active; text test; text and state test. |
 | `OpenSite` (command) | `card` (SiteCard?) | void | Selects the site and leaves the picker. |
 | `FullAddress` (internal static) | `s` (Sites) | string | One-line address. |
-| `Plural` (private static) | `n`, `word` | string | "1 unit" / "N units". |
-| `RebuildSiteCards` | `shown` | void | Recomputes states (only replacing the list when it changed), cards sorted by name, summary text (shared state/facility), starts photo loads. |
-| `BuildCard` | `s` (Sites) | SiteCard | Card with unit count and an overdue/up-to-date chip from `TestSchedule.Evaluate` for each unit, cached photo. |
-| `LoadCardPhotos` / `ApplyCardPhoto` / `CardPhotos` | cards / siteId, photo | void / void / CardPhotoLoads | `LoadCardPhotos` hands the cards' photo paths to the shared `CardPhotoLoads` (640 px, decoded in the background; pending decodes of cards no longer shown are cancelled); `ApplyCardPhoto` swaps the arrived bitmap into the matching card (the card shows its placeholder until then); `CardPhotos` is the lazily created helper. |
+| `BuildCard` | `s` (Sites), `photo` (IImage?) | SiteCard | Card with unit count and an overdue/up-to-date chip from `TestSchedule.Evaluate` for each unit, and the photo the picker passes. |
 | `LoadDueIntervals` | - | void | `Loading.Run("the test intervals")`; then rebuilds groups, unit filter and selected unit status. |
 | `UnitStatusCell` / `UnitStatusText` / `UnitStatusClass` | unit / due | Control / string | Status badge of a unit in the grid. |
 | `RaiseSelectedUnitStatus` / `OnSelectedUnitStatusTextChanged` / `OnSelectedUnitStatusClassChanged` | - | void | Raise pass/warning/fail/neutral flags. |
@@ -2333,28 +2333,27 @@ Partial of the Shielding page: approved designs (D127).
 
 ### ShieldingViewModel.SitePicker.cs
 
-`ViewModels/ShieldingViewModel.SitePicker.cs` · 278 lines
+`ViewModels/ShieldingViewModel.SitePicker.cs` · 252 lines
 
-Partial of `ShieldingViewModel` for the page's site picker (cards) and site band: opening/closing the picker, site/state filter, card building with async photos, grouped sites grid rebuild, site contact, the site switcher and the unsaved-changes leave guard (`IPageLeaveGuard`). Reads `SiteList`, `UnitList` and `_designCounts` already loaded by `LoadSource`; the contact comes from `SiteContacts.ForSite`.
+Partial of `ShieldingViewModel` for the page's site picker (cards) and site band: opening/closing the picker, site/state filter, card building (cards, states, summary and photos through `SitePickerCards`), grouped sites grid rebuild, site contact, the site switcher and the unsaved-changes leave guard (`IPageLeaveGuard`). Reads `SiteList`, `UnitList` and `_designCounts` already loaded by `LoadSource`; the contact comes from `SiteContacts.ForSite`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `TryLeave` | `leave` (Action) | bool | True (may leave) unless the design editor has unsaved changes; then asks the editor to confirm (`RequestClose(leave)`) and returns false. |
-| State properties | - | - | `IsSitePickerOpen` (default true; notifies `IsSiteOpen`), `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner` (each notifies `SiteFactsTip`), `ContactText`, `ContactPhone`, `NoSitesMatch`, `SiteStates`, `SiteSummaryText`, `SiteCards`. |
+| State properties | - | - | `IsSitePickerOpen` (default true; notifies `IsSiteOpen`), `ParentFacility`, `Shortcode`, `TestStatus`, `SiteOwner` (each notifies `SiteFactsTip`), `ContactText`, `ContactPhone`, `NoSitesMatch`; `SiteCards`, `SiteStates`, `SiteSummaryText` forward to `Picker` (lazily created `SitePickerCards`). |
 | `IsSiteOpen`, `SiteFactsTip`, `HasNoSites` | get | bool/string | Opposite of picker open; tooltip text with shortcode, test status, primary physicist; no sites and no filter match. |
 | `LoadContact` | `site` (Sites?) | void | Clears the shown contact when the site changed; `Loading.Run` of `SiteContacts.ForSite` showing the primary (else first) contact; `Loading.Forget` for no site. |
 | `ShowContact` | `contact` (SiteContact?) | void | Sets `ContactText` ("Name, Role") and `ContactPhone`. |
 | `OnNoSitesMatchChanged` | `value` | void | Raises `HasNoSites`. |
 | `ClearSiteFilter` (command) | - | void | Resets state filter then the filter text. |
-| `SelectedSiteState` | get/set string? | string? | Blank normalised to null; changing it re-runs the filter via `SiteFilterString`. |
-| `HasSiteFilter`, `SiteIsShown` | - | bool | Filter active; whether a site passes text (name, shortcode, facility, state) and state filters. |
+| `SelectedSiteState` | get/set string? | string? | `Picker.SelectedState`; a change (blank is null) re-runs the filter via `SiteFilterString`. |
+| `OnSitePickerChanged` | `property` (string) | void | Raises the page's name for the picker's `States`, `SummaryText`, `SelectedState`; for the state also re-sets `IsFiltering` and `NoSitesMatch` (a state dropped on reload included). |
+| `HasSiteFilter`, `SiteMatchesText`, `SiteIsShown` | - | bool | Filter active; whether a site passes the text (name, shortcode, facility, state); text and state. |
 | `OpenSite` (command) | `card` (SiteCard?) | void | Selects the card's site in the sites grid and closes the picker when found. |
-| `RebuildSiteCards` | `shown` (IReadOnlyList<Sites>) | void | Recomputes the distinct sorted state list; builds cards (by name) with `ReplaceAll`; builds the summary "state · facility · N sites" using fields shared by all shown sites; starts photo loads. |
-| `BuildCard` | `s` (Sites) | SiteCard | Count text "n shielded units · m designs" from `UnitList` and `_designCounts`; cached photo if present; address from `EquipmentManagerViewModel.FullAddress`; no chip. |
-| `LoadCardPhotos` / `ApplyCardPhoto` | `cards` / `siteId`, `photo` | void | Same as the Equipment page: the shared `CardPhotoLoads` (640 px, background decode, cancel on card removal); `ApplyCardPhoto` swaps the arrived bitmap into the matching card. |
+| `BuildCard` | `s` (Sites), `photo` (IImage?) | SiteCard | Count text "n shielded units · m designs" from `UnitList` and `_designCounts`; the photo the picker passes; address from `EquipmentManagerViewModel.FullAddress`; no chip. |
 | `SiteFilterString` | get/set string | string | Setter stores the text, sets `IsFiltering`, rebuilds the sites, sets `NoSitesMatch`, raises change. |
 | `SiteMatchesFilter` | `x` (Sites), `filter` (string) | bool | Case-insensitive contains on name, shortcode, facility, state. |
-| `RebuildSites` | - | void | No-op before the grid exists. Filters `SiteList`, rebuilds cards, replaces `SiteGroups` (State/Facility/Site), expands all, re-selects the previously selected site while `_rebuildingSites` is set, refreshes the selection if it changed, and reopens the picker when no site is selected. |
+| `RebuildSites` | - | void | No-op before the grid exists. `Picker.Rebuild(SiteList, SiteMatchesText)` (cards, states, summary, photos; returns the sites shown), replaces `SiteGroups` (State/Facility/Site), expands all, re-selects the previously selected site while `_rebuildingSites` is set, refreshes the selection if it changed, and reopens the picker when no site is selected. |
 | `OpenSelectedSite` (command) | - | void | Closes the picker when a site is selected. |
 | `ShowSitePicker` (command) | - | void | Opens the picker. |
 | `SwitcherSite` | get/set Sites? | Sites? | Getter: selected site. Setter: for another site clears any filter and selects it, closing the picker. |
@@ -2411,6 +2410,24 @@ The Add Site / Edit Site dialog view model (opened by `EquipmentManagerViewModel
 | `Cancel` (command) | - | void | Closes without success. |
 | `LoadImage` (async command) | `anchor` (Control?) | Task | Image picker; sets `Photo` and marks the photo as changed. |
 | `SiteValidation.MissingFields` (internal static) | `facility`, `name`, `address1`, `city`, `state`, `zip`, `shortcode` (string?) | string? | "Required: a, b, ..." listing blank required fields, else null (matches NOT NULL columns). |
+
+### SitePickerCards.cs
+
+`ViewModels/SitePickerCards.cs` · 131 lines
+
+The site picker's cards of a page (WP-31, A19-04): the Equipment Manager (and the Client Report Viewer through it) and Shielding each own one, built with the page's card builder; the page keeps its filter text, access rules, card content, unit header and open / switch logic, and forwards its bound names (`SiteCards`, `SiteStates`, `SelectedSiteState`, `SiteSummaryText`). No reference to its owner: a builder delegate in, a property-name callback out. Keeps no photos of its own (A17-19): cards are built with `PhotoLoader.TryGetCached` and the rest decode through `CardPhotoLoads`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `PhotoWidth` (internal const) | - | int | 640 px, the width the card photos are decoded to. |
+| `SitePickerCards` (ctor) | `buildCard` (Func<Sites, IImage?, SiteCard>), `changed` (Action<string>) | - | The page's card builder (given the cached photo or null) and the callback told `States`, `SelectedState` or `SummaryText` when one changes. |
+| `Cards` | - | BulkObservableCollection<SiteCard> | The sites shown, in name order. |
+| `States` / `SelectedState` / `SummaryText` | - | list / string? / string | States that have sites; the state chosen (null for all); "state · facility · N sites". |
+| `SetState` | `value` (string?) | bool | Blank is null; false when already chosen; else stores it and reports `SelectedState` (the page then rebuilds). |
+| `IsInState` | `s` (Sites) | bool | True for every state, or when the site's trimmed state matches (culture, case-insensitive). |
+| `Rebuild` | `sites` (IReadOnlyList<Sites>), `matchesText` (Func<Sites, bool>) | IReadOnlyList<Sites> | Recomputes the states (replaced only when changed); drops a chosen state no site has any more (A03-01: the drop-down's "All states" and the cards agree after a reload); filters by text and state; builds the cards with their cached photos, the summary, and starts the missing photo decodes; returns the sites shown. |
+| `Plural` (internal static) | `n`, `word` | string | "1 site" / "N sites". |
+| `ApplyPhoto` (private) | `path`, `photo` | void | Puts an arrived bitmap on every card whose site has that stored path. |
 
 ### SiteSummaryViewModel.cs
 
