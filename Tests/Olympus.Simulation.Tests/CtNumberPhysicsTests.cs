@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Physics.Ct;
+using Olympus.Simulation.Physics.Xray;
 
 namespace Olympus.Simulation.Tests;
 

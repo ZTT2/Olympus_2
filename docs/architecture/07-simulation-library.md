@@ -17,7 +17,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Olympus.Simulation/Phantoms](#olympussimulationphantoms) (6 files)
 - [Olympus.Simulation/Phantoms/BuiltIns](#olympussimulationphantomsbuiltins) (2 files)
 - [Olympus.Simulation/Phantoms/Generators](#olympussimulationphantomsgenerators) (8 files)
-- [Olympus.Simulation/Physics/Ct](#olympussimulationphysicsct) (52 files)
+- [Olympus.Simulation/Physics/Ct](#olympussimulationphysicsct) (51 files)
 - [Olympus.Simulation/Physics/Ct/ReconKernels](#olympussimulationphysicsctreconkernels) (12 files)
 - [Olympus.Simulation/Physics/Transport](#olympussimulationphysicstransport) (15 files)
 - [Olympus.Simulation/Physics/Xray](#olympussimulationphysicsxray) (3 files)
@@ -340,7 +340,7 @@ Binary cache format (`.ostage`) for intermediate pipeline results: 56-byte heade
 |---|---|
 | [BuiltInMaterials.cs](#builtinmaterialscs) | 71 |
 | [CtPhantomMaterials.cs](#ctphantommaterialscs) | 145 |
-| [MaterialMixing.cs](#materialmixingcs) | 96 |
+| [MaterialMixing.cs](#materialmixingcs) | 34 |
 | [PhantomMaterial.cs](#phantommaterialcs) | 155 |
 | [PhantomMaterialLibrary.cs](#phantommateriallibrarycs) | 31 |
 | [Stoichiometry.cs](#stoichiometrycs) | 37 |
@@ -374,26 +374,18 @@ CT test-object materials: water-equivalent epoxy, bone mimic, low-density polyet
 
 ### MaterialMixing.cs
 
-`Olympus.Simulation/Materials/MaterialMixing.cs` · 96 lines
+`Olympus.Simulation/Materials/MaterialMixing.cs` · 34 lines
 
-Mixture rules for attenuation, electron density and (for MR and ultrasound) volume- or path-weighted signals, plus fraction validation.
+Mixture rules for attenuation. The electron-density, MR partial-volume, ultrasound path and fraction-validation rules only tests call, so they moved to test support (WP-61, unchanged): static extension members in `Tests/Olympus.Simulation.Tests/TestSupport/MaterialMixingRules.cs` (`AvogadroPerMol` is a property there).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `AvogadroPerMol`, `FractionSumTolerance` | n/a | const | Physical constant and 1e-6 tolerance. |
 | `MassAttenuation(fractions, keV, tables)` | fractions, energy, tables | double | Mass-fraction-weighted total mu/rho. |
 | `MassAttenuation(fractions, keV, process, tables)` | plus `PhotonProcess` | double | Same for one interaction process. |
 | `MassEnergyAbsorption(fractions, keV, tables)` | fractions, energy, tables | double | Weighted mu_en/rho. |
 | `MassAttenuation(material, keV)` | material, energy | double | Uses the loaded tables. |
 | `LinearAttenuationPerCm(massAtt, density)` | two doubles | double | Product. |
 | `LinearAttenuationPerCm(material, keV)` | material, energy | double | Mass attenuation times the material's density. |
-| `ElectronsPerGram(fractions, tables)` | fractions, tables | double | Sum of w x Z / A times Avogadro. |
-| `ElectronDensityPerCm3(material, tables)` | material, tables | double | Density times electrons per gram. |
-| `RelativeElectronDensity(material, tables)` | material, tables | double | Electron density relative to water. |
-| `PartialVolumeSignal(compartments)` | (volume fraction, signal) list | double | Volume-weighted signal after fraction check. |
-| `MixtureRelaxationTimeMs(components)` | (volume fraction, T ms) list | double | Harmonic volume-weighted relaxation time; times must be positive. |
-| `PathSpeedOfSound(segments)` | (path fraction, speed) list | double | Harmonic path-weighted speed; speeds must be positive. |
-| `CheckFractions(fractions, name)` (private) | fractions, parameter name | void | Each in [0, 1], at least one, sum within tolerance of 1. |
 
 ### PhantomMaterial.cs
 
@@ -807,9 +799,9 @@ Test-pattern generator for the ACR module-1 wire ramp: a row of thin wires along
 | [Bowtie.cs](#bowtiecs) | 110 |
 | [CtdiTable.cs](#ctditablecs) | 165 |
 | [CtImageVolume.cs](#ctimagevolumecs) | 48 |
-| [CtNumberReference.cs](#ctnumberreferencecs) | 119 |
+| [CtNumberReference.cs](#ctnumberreferencecs) | 61 |
 | [Detector.cs](#detectorcs) | 185 |
-| [DetectorQuanta.cs](#detectorquantacs) | 164 |
+| [DetectorQuanta.cs](#detectorquantacs) | 148 |
 | [Dose.cs](#dosecs) | 284 |
 | [EdgePreservingPrior.cs](#edgepreservingpriorcs) | 145 |
 | [FanBeamGeometry.cs](#fanbeamgeometrycs) | 127 |
@@ -844,7 +836,6 @@ Test-pattern generator for the ACR module-1 wire ramp: a row of thin wires along
 | [SiemensStyleIr.Noise.cs](#siemensstyleirnoisecs) | 118 |
 | [SiemensStyleIr.Operators.cs](#siemensstyleiroperatorscs) | 104 |
 | [SiemensStyleIrNames.cs](#siemensstyleirnamescs) | 61 |
-| [SizeDose.cs](#sizedosecs) | 134 |
 | [SpectralQuadrature.cs](#spectralquadraturecs) | 251 |
 | [SubRayPattern.cs](#subraypatterncs) | 102 |
 | [SupportGrid.cs](#supportgridcs) | 153 |
@@ -1015,9 +1006,9 @@ Immutable record for a reconstructed axial CT volume in HU in the scanner frame,
 
 ### CtNumberReference.cs
 
-`Olympus.Simulation/Physics/Ct/CtNumberReference.cs` · 119 lines
+`Olympus.Simulation/Physics/Ct/CtNumberReference.cs` · 61 lines
 
-Declares the Phase 3 CT-number approximation used to fit phantom-material densities: the reference spectrum (generic unit `generic-ct-64@1`, body bowtie centre, hardened by 100 mm of water), effective mu under energy-integrating weights, HU relative to water, plus closed-form density fits (`CtNumberFit`) and the `BoneMimicFit` record. Ignores scatter, beam-hardening correction and reconstruction. The spectrum per kV is cached in a static `ConcurrentDictionary`.
+Declares the Phase 3 CT-number approximation used to fit phantom-material densities: the reference spectrum (generic unit `generic-ct-64@1`, body bowtie centre, hardened by 100 mm of water), effective mu under energy-integrating weights, HU relative to water, (the closed-form density fits, `CtNumberFit` and the `BoneMimicFit` record, only tests call: test support, `Tests/Olympus.Simulation.Tests/TestSupport/CtNumberFit.cs`, WP-61). Ignores scatter, beam-hardening correction and reconstruction. The spectrum per kV is cached in a static `ConcurrentDictionary`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1027,12 +1018,6 @@ Declares the Phase 3 CT-number approximation used to fit phantom-material densit
 | `CtNumberReference.EffectiveMuPerCm(material, spectrum)` | `material` (PhantomMaterial); `spectrum` | double - 1/cm | Overload using the material's composition and density. |
 | `CtNumberReference.Hu(material, spectrum)` | `material`; `spectrum` | double - HU | 1000 (mu - mu_water)/mu_water. |
 | `CtNumberReference.Hu(material, kv)` | `material`; `kv` | double - HU | Uses the cached reference spectrum. |
-| `BoneMimicFit` (record) | `HydroxyapatiteFraction`, `DensityGPerCm3`, `Hu80`, `Hu120`, `Hu140` | - | Result of the fit. |
-| `BoneMimicFit.Ratio80To140` | - | double | Hu80/Hu140. |
-| `CtNumberFit` (static class) | - | - | Constants `FitKv` (120), `LowKv` (80), `HighKv` (140). |
-| `CtNumberFit.DensityForHu` | `massFractions`; `targetHu`; `spectrum` | double - g/cm3 | Closed-form density (1 + HU/1000) mu_water / (mu/rho). |
-| `CtNumberFit.FitBoneMimic` | `hu120`, `ratioTarget`, `minFraction`, `maxFraction`, `fractionStep`, `minDensity`, `maxDensity` (double) | BoneMimicFit? | Steps the hydroxyapatite fraction, finds the density giving `hu120` at 120 kV, keeps fractions with density in range and returns the one whose HU80/HU140 is closest to the target; null if none in range. |
-| `CtNumberFit.HuOf` | `comp` (mass fractions); `rho`; `s` (XraySpectrum) | double - HU | HU of a composition at a density under a spectrum. |
 
 ### Detector.cs
 
@@ -1055,7 +1040,7 @@ The energy-integrating scintillator detector model (GOS-like) with K-fluorescenc
 
 ### DetectorQuanta.cs
 
-`Olympus.Simulation/Physics/Ct/DetectorQuanta.cs` · 164 lines
+`Olympus.Simulation/Physics/Ct/DetectorQuanta.cs` · 148 lines
 
 Photon fluence and noise-equivalent quanta per detector channel for `QuantumNoise`. `DetectorQuanta` stores per channel a table (every 4 mm of water to 600 mm) of line integral p and ln of noise-equivalent quanta per incident photon, plus the incident photons per channel per view per mAs per mm of slice; `TubeOutput` converts spectra to air kerma.
 
@@ -1070,7 +1055,8 @@ Photon fluence and noise-equivalent quanta per detector channel for `QuantumNois
 | `DetectorQuanta.IncidentPhotonsPerMasPerMm` | `channel` | double | Incident photons per view per mAs per mm of slice. |
 | `DetectorQuanta.QuantaPerIncidentPhoton` | `channel`; `p` | double | exp of the interpolated ln q. |
 | `DetectorQuanta.LnQ` | `channel`; `p` | double | Binary search + linear interpolation of ln q in p; linear extrapolation outside. |
-| `TubeOutput.AirKermaMilliGrayPerMasAt1m` | `spectrum` | double - mGy/mAs | Spectrum air kerma x keV/g-to-mGy constant. |
+
+Moved to test support (WP-61), unchanged: `TubeOutput` (air kerma per mAs at 1 m; only tests call it) is in `Tests/Olympus.Simulation.Tests/TestSupport/TubeOutput.cs`.
 
 ### Dose.cs
 
@@ -1720,24 +1706,6 @@ Static helper for the names an iterative image carries: profile display name, th
 | `SiemensStyleIrNames.SeriesSuffix` | `kernelShortName` (string); `strength` (int 1-5); `profile` | string - "Br40 S3 SAFIRE-style" | Builds the series-description suffix (invariant culture); validates strength. |
 | `SiemensStyleIrNames.IterativeTwin` (private) | `fbpLetter` (char) | char | Letter mapping, unchanged for other letters. |
 
-### SizeDose.cs
-
-`Olympus.Simulation/Physics/Ct/SizeDose.cs` · 134 lines
-
-Patient-size dose helpers: the SSDE conversion fits (AAPM 204/220/293) as `SsdeConversion`, the region enum, and `SizeDose` which computes the water-equivalent diameter Dw from an image or from the ground-truth phantom and converts a CTDIvol to an SSDE. Pure functions with no state; the table is not removed from images because synthetic phantoms have none.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `SsdeRegion` (enum) | - | - | `Body` (AAPM 204/220), `Head` (AAPM 293). |
-| `SsdeConversion` (sealed record) | `Name` (string), `A` (double), `BPerCm` (double) | - | Conversion f(Dw) = A exp(-B Dw), Dw in cm. Static instances `Body32` (3.704369, 0.03671937), `Body16` (1.874799, 0.03871313), `Head16` (1.9852, 0.0486). |
-| `SsdeConversion.Factor` | `dwCm` (double) | double - conversion factor | ArgumentOutOfRangeException unless Dw is positive and finite; A*exp(-B*Dw). |
-| `SsdeConversion.For` | `phantom` (CtdiPhantomSize); `region` (SsdeRegion) | SsdeConversion | (Body32, Body) gives Body32; (Head16, Body) Body16; (Head16, Head) Head16; any other pair (a head SSDE from a 32 cm CTDIvol) throws ArgumentException. |
-| `SizeDose.AirThresholdHu` / `DefaultSampleStepMm` | - | consts -900 / 0.5 | Air threshold and default sampling step of the expected Dw. |
-| `SizeDose.WaterEquivalentDiameterMm` (volume overload) | `volume` (CtImageVolume); `slice` (int); `thresholdHu` (double) | double - Dw, mm | Validates slice index (ArgumentOutOfRangeException) and delegates to the span overload on that slice's HU values. |
-| `SizeDose.WaterEquivalentDiameterMm` (span overload) | `hu` (ReadOnlySpan<float>) - one image; `pixelSpacingMm` (double); `thresholdHu` | double - Dw, mm | Sums (HU/1000 + 1) over pixels at or above the threshold, multiplies by the pixel area to get A_w, returns 2 sqrt(A_w/pi). |
-| `SizeDose.ExpectedWaterEquivalentDiameterMm` | `phantom` (CompiledPhantom); `materials` (PhantomMaterialLibrary); `zMm` (double); `kv` (double); `stepMm` (double) | double - ground-truth Dw, mm | Per label computes the effective attenuation relative to water at the reference spectrum for the kV (labels below the air threshold count as 0), unions the region bounds, samples `phantom.LabelAt` on a grid of stepMm at the slice z, and returns 2 sqrt(A_w/pi). 0 for an empty phantom. |
-| `SizeDose.Ssde` | `ctdiVol` (CtdiVolume); `dwMm` (double); `region` (SsdeRegion) | double - SSDE, mGy | f(Dw/10) x CtdiVolume value using `SsdeConversion.For(phantom, region)`. |
-
 ### SpectralQuadrature.cs
 
 `Olympus.Simulation/Physics/Ct/SpectralQuadrature.cs` · 251 lines
@@ -2377,7 +2345,7 @@ One material prepared for photon transport: XCOM partial mass attenuation (coher
 |---|---|
 | [FilterMaterials.cs](#filtermaterialscs) | 62 |
 | [TungstenSpectra.cs](#tungstenspectracs) | 101 |
-| [XraySpectrum.cs](#xrayspectrumcs) | 164 |
+| [XraySpectrum.cs](#xrayspectrumcs) | 108 |
 
 ### FilterMaterials.cs
 
@@ -2412,9 +2380,9 @@ Unfiltered tungsten-anode spectra from SpekPy 2.5.4: embedded CSV tables (one pe
 
 ### XraySpectrum.cs
 
-`Olympus.Simulation/Physics/Xray/XraySpectrum.cs` · 164 lines
+`Olympus.Simulation/Physics/Xray/XraySpectrum.cs` · 108 lines
 
-Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering, normalising, kerma and half-value-layer helpers. Attenuation uses XCOM total mu/rho at bin centres (narrow beam); air kerma uses NISTIR 5632 mu_en/rho of dry air. Used throughout the CT model (beam, detector quanta, scatter sources).
+Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering and normalising. Attenuation uses XCOM total mu/rho at bin centres (narrow beam). The air-kerma and half-value-layer helpers only tests call, so they are extension methods in test support (`Tests/Olympus.Simulation.Tests/TestSupport/XraySpectrumHvl.cs`, WP-61). Used throughout the CT model (beam, detector quanta, scatter sources).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -2428,12 +2396,6 @@ Immutable x-ray spectrum as photon fluence per 1 keV bin with filtering, normali
 | `XraySpectrum.Filter` (element) | `z` (int); `thicknessMm` | XraySpectrum | `Filter(FilterMaterials.Element(z), thickness)`. |
 | `XraySpectrum.LinearAttenuationPerMm` | `material` | double[] - 1/mm per bin | XCOM mass attenuation x density / 10. |
 | `XraySpectrum.EnergyIntegratingWeights` | - | double[] | E x fluence normalised to sum 1. |
-| `XraySpectrum.AirKermaPerBin` | - | double[] | Fluence x E x (mu_en/rho)_air per bin (0 for empty bins). |
-| `XraySpectrum.AirKerma` | - | double | Sum of `AirKermaPerBin`. |
-| `XraySpectrum.Hvl1Mm` | `material` (PhantomMaterial?) default aluminium | double - mm | Thickness halving the air kerma. |
-| `XraySpectrum.Hvl2Mm` | `material` | double - mm | Quarter-value thickness minus HVL1. |
-| `XraySpectrum.HomogeneityCoefficient` | `material` | double | HVL1/HVL2. |
-| `XraySpectrum.KermaFractionThicknessMm` | `material`; `fraction` (double) in (0,1) | double - mm | Bracket by doubling from 1 mm then up to 200 bisections to 1e-9 mm on the kerma transmitted through the thickness; local function `Transmitted(t)`. |
 
 ## Olympus.Simulation/Pipeline
 
@@ -2725,11 +2687,11 @@ The stage cache and key builder: `IStageCache` interface, a thread-safe LRU in-m
 
 | File | Lines |
 |---|---|
-| [Philox.cs](#philoxcs) | 157 |
+| [Philox.cs](#philoxcs) | 150 |
 
 ### Philox.cs
 
-`Olympus.Simulation/Random/Philox.cs` · 157 lines
+`Olympus.Simulation/Random/Philox.cs` · 150 lines
 
 Counter-based Philox4x32-10 generator, keyed from a seed and a domain tag, with float and double conversions and a sequential stream wrapper. Namespace is `Olympus.Simulation.Rng`. The conversions map into (0, 1], never zero.
 
@@ -2740,9 +2702,10 @@ Counter-based Philox4x32-10 generator, keyed from a seed and a domain tag, with 
 | `Philox4x32.Block(c0..c3, k0, k1)` | counter and key words | `PhiloxBlock` | Ten Philox rounds. |
 | `Philox4x32.Key(seed, domain)` | seed, domain | `(uint, uint)` | SplitMix64 mix of seed and domain into a 64-bit key. |
 | `Philox4x32.MulHiLo16(a, b)` (internal) | two uints | `(uint, uint)` | 32x32 multiply high and low halves using 16-bit pieces (mirrors the shader). |
-| `Philox4x32.ToUnitFloat(u)` | uint | float | 24-bit value in (0, 1]. |
 | `Philox4x32.ToUnitDouble(u)` | uint | double | 32-bit value in (0, 1]. |
 | `Philox4x32.ToUnitDouble(hi, lo)` | two uints | double | 53-bit value in (0, 1]. |
+
+Moved to test support (WP-61), unchanged: `Philox4x32.ToUnitFloat` (24-bit float in (0, 1]; only a test calls it) is a static extension member in `Tests/Olympus.Simulation.Tests/TestSupport/PhiloxUnitFloat.cs`.
 | `PhiloxStream(seed, streamId, domain)` | seed, stream id, domain | instance | Sets the key and stream counter words. |
 | `PhiloxStream.NextUInt32()` | none | uint | Next word, refilling a block when exhausted. |
 | `PhiloxStream.NextDouble()` | none | double | Two words as a 53-bit unit double. |

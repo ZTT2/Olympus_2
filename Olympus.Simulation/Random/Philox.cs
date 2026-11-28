@@ -41,7 +41,6 @@ public static class Philox4x32
     private const uint KeyBumpA = 0x9E3779B9u; // golden ratio
     private const uint KeyBumpB = 0xBB67AE85u; // sqrt(3) - 1
 
-    private const double TwoPowMinus24 = 1.0 / 16777216.0;
     private const double TwoPowMinus32 = 1.0 / 4294967296.0;
     private const double TwoPowMinus53 = 1.0 / 9007199254740992.0;
 
@@ -93,9 +92,6 @@ public static class Philox4x32
         uint hi = p11 + (p01 >> 16) + (p10 >> 16) + (mid >> 16);
         return (hi, lo);
     }
-
-    /// <summary>Maps a 32-bit word to a float in (0, 1] using its top 24 bits (exactly representable).</summary>
-    public static float ToUnitFloat(uint u) => (float)(((u >> 8) + 1) * TwoPowMinus24);
 
     /// <summary>Maps a 32-bit word to a double in (0, 1] with 32-bit resolution.</summary>
     public static double ToUnitDouble(uint u) => ((double)u + 1.0) * TwoPowMinus32;

@@ -1641,7 +1641,7 @@ Pure formatting of the technique values (kVp, mA, TR and so on) shown over an im
 | [SavedSliceMap.cs](#savedslicemapcs) | 76 |
 | [SeriesSaver.cs](#seriessavercs) | 172 |
 | [SeriesZipExporter.cs](#serieszipexportercs) | 67 |
-| [SyntheticDicom.cs](#syntheticdicomcs) | 338 |
+| [SyntheticDicom.cs](#syntheticdicomcs) | 246 |
 
 ### ImageRenderer.cs
 
@@ -1750,7 +1750,7 @@ Saves an imported series to a unit as a set of anonymised files. Each file is bl
 
 ### SyntheticDicom.cs
 
-`Services/Imaging/SyntheticDicom.cs` · 338 lines
+`Services/Imaging/SyntheticDicom.cs` · 246 lines
 
 Builds synthetic DICOM datasets and files with known content (fake patient TEST^PHANTOM, SYN-0001, Synthetic Hospital): CT slices from a HU function, CT and MR series written to disk, greyscale/RGB/multi-frame/ultrasound slices and an undecodable JPEG 2000 slice. Used by tests, by `DicomImportWarmUp` and by demo data.
 
@@ -1764,14 +1764,12 @@ Builds synthetic DICOM datasets and files with known content (fake patient TEST^
 | `SyntheticDicom.RingArtifact` | `phantom`, `radiusMm`, `widthMm`, `amplitudeHu` | Func<double,double,double> | Adds a ring of the given amplitude to a phantom |
 | `SyntheticDicom.SetDates` | `ds`, `date` | void | Study, series and acquisition dates |
 | `SyntheticDicom.MonoSlice` | `photometric`, `signed`, `pixels` (int[]?), `rows`, `cols`, `withSpacing`, `modality`, `bitsStored`, `slope`, `intercept` | DicomDataset | A small 16-bit greyscale slice with given stored values |
-| `SyntheticDicom.RgbSlice` | `rows`, `cols` | DicomDataset | RGB secondary capture where pixel i is (i, 2i, 3i) mod 256 |
-| `SyntheticDicom.MultiFrame` | `frames`, `modality`, `rows`, `cols` | DicomDataset | Multi-frame greyscale where frame f has value f x 10 |
-| `SyntheticDicom.UltrasoundSlice` | `burnedIn` (string?), `withRegions` (bool) | DicomDataset | 32 x 32 8-bit ultrasound image, optional Burned In Annotation and a Sequence of Ultrasound Regions covering 8..23 |
-| `SyntheticDicom.UndecodableSlice` | - | DicomDataset | CT slice declaring JPEG 2000 with bytes no codec can decode |
 | `SyntheticDicom.DefaultPhantom` | `halfFov` | Func<double,double,double> | `Disc(halfFov)` |
-| `SyntheticDicom.Base` | `sopClass`, `modality`, `seriesUid`, `studyUid`, `syntax` | DicomDataset | Identity, UIDs, institution, date, device and fake patient |
-| `SyntheticDicom.SetGrey16` | `ds`, `rows`, `cols`, `values` (ushort[]), `signed`, `frames`, `photometric`, `bitsStored` | void | Writes the 16-bit pixel module and frames |
+| `SyntheticDicom.Base` (internal) | `sopClass`, `modality`, `seriesUid`, `studyUid`, `syntax` | DicomDataset | Identity, UIDs, institution, date, device and fake patient |
+| `SyntheticDicom.SetGrey16` (internal) | `ds`, `rows`, `cols`, `values` (ushort[]), `signed`, `frames`, `photometric`, `bitsStored` | void | Writes the 16-bit pixel module and frames |
 | `SyntheticDicom.Num` | `v` (double) | string | Invariant "0.###" |
+
+Moved to test support (WP-61), unchanged: `RgbSlice`, `MultiFrame`, `UltrasoundSlice` and `UndecodableSlice` (only tests call them) are static extension members in `Tests/Olympus_2.Tests/TestSupport/SyntheticDicomBuilders.cs`; `CtImageStorage`, `Base` and `SetGrey16` are internal for them.
 
 ## Services/Reporting
 
@@ -2136,7 +2134,7 @@ The summary table (one row per result, configurable columns) and the readings bl
 | [SimulationJobs.Reconstruction.cs](#simulationjobsreconstructioncs) | 132 |
 | [SimulationNavigator.cs](#simulationnavigatorcs) | 27 |
 | [SimulationPhysicsVersion.cs](#simulationphysicsversioncs) | 55 |
-| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 270 |
+| [SimulationRequestMapper.cs](#simulationrequestmappercs) | 240 |
 | [SimulationStorageSettings.cs](#simulationstoragesettingscs) | 88 |
 | [SimulationStore.cs](#simulationstorecs) | 408 |
 | [SimulationThumbnails.cs](#simulationthumbnailscs) | 318 |
@@ -2490,7 +2488,7 @@ The physics version a study was acquired with (its fingerprint's `physicsVersion
 
 ### SimulationRequestMapper.cs
 
-`Services/Simulation/SimulationRequestMapper.cs` · 270 lines
+`Services/Simulation/SimulationRequestMapper.cs` · 240 lines
 
 The one translation between a simulated study's stored set-up (snapshots, ParametersJson, PhysicsJson, PlacementJson, Quality) and the library's `CtAcquisitionRequest`. Pure apart from the built-in registry.
 
@@ -2503,14 +2501,15 @@ The one translation between a simulated study's stored set-up (snapshots, Parame
 | `SimulationRequestMapper.Apply` | `settings`, `study` | void | Writes the four set-up columns into the study object (caller saves). |
 | `SimulationRequestMapper.Request` | `study`, `settings`, `preview` (bool) | CtAcquisitionRequest | Refuses iterative-method problems and more than `StudySettings.MaxSlices` slices (`SliceCountProblem`, M08-3); builds unit with set-up, recipe by quality/physics with method and IR strength, kernel, FOV, seed (min 1), slice thickness, noise detector. Throws `InvalidOperationException` with a plain message. |
 | `SimulationRequestMapper.WithReconstruction` | study, settings, `reconstruction` (ReconstructionSettings) | CtAcquisitionRequest | Study request with the new kernel, FOV, thickness, increment (slice count recomputed over the same extent with `ReconstructionSettings.SliceCountOver`, refused over the slice cap), matrix, method (OS-SART via the recipe) and OS-SART settings. |
-| `SimulationRequestMapper.FromRequest` | request, quality | StudySettings | Inverse of `Request` for a non-preview request (used by round-trip tests). |
 | `SimulationRequestMapper.WithSetup` | unit, settings | SimulatedUnitDefinition | Applies rotation time, rows, row width and anti-scatter grid and validates; invalid data becomes `InvalidOperationException`. |
 | `SimulationRequestMapper.RecipeFor` | quality, physics, preview | SimulationRecipe | Preview recipe (noise + bone correction only) or Realistic with scatter model, scatter correction, bone correction, noise. |
 | `SimulationRequestMapper.KernelOf` | `name`, `unit` | IReconKernel | Resolves a generic or Siemens-style kernel via the unit's catalogue; unusable name -> `InvalidOperationException` with the reason. |
 | `SimulationRequestMapper.CatalogueOf` | unit | KernelCatalogue | Catalogue for the unit; unreadable list -> `InvalidOperationException`. |
 | `SimulationRequestMapper.StoredName` | kernel | string | Siemens-style kernel text without "-style", else the kernel name. |
-| `SimulationRequestMapper.ToLibrary` / `ToApp` | scatter model | LibraryScatterModel / ScatterModel | Enum mapping (unknown -> MonteCarlo). |
+| `SimulationRequestMapper.ToLibrary` | scatter model | LibraryScatterModel | Enum mapping (unknown -> MonteCarlo). |
 | `SimulationRequestMapper.ReadOrBuiltIn<T>` (private) | json, read func, builtInKey, builtIn func | T? | Tries the snapshot, then the built-in; null if neither. |
+
+Moved to test support (WP-61), unchanged: `FromRequest` (the inverse of `Request`) and `ToApp` are static extension members in `Tests/Olympus_2.Tests/TestSupport/SimulationRequestMapperInverse.cs`.
 
 ### SimulationStorageSettings.cs
 

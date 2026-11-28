@@ -22,7 +22,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Tests/Olympus_2.Tests/SuiteFormulas](#testsolympus_2testssuiteformulas) (33 files)
 - [Tests/Olympus_2.Tests/Suites](#testsolympus_2testssuites) (53 files)
 - [Tests/Olympus_2.Tests/Sync](#testsolympus_2testssync) (4 files)
-- [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (7 files)
+- [Tests/Olympus_2.Tests/TestSupport](#testsolympus_2teststestsupport) (10 files)
 - [Tests/Olympus_2.Tests/ViewModels](#testsolympus_2testsviewmodels) (78 files)
 - [Tests/Olympus_2.Tests/Views](#testsolympus_2testsviews) (46 files)
 
@@ -8641,6 +8641,9 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | TestCultureTests.cs | 34 | Two tests of `TestCulture`. |
 | TestUsers.cs | 40 | `SignInAsAdmin`, `AddAccount` (password "test-pass") and `Setup()` (database, Admin, invariant numbers, one site with one unit). The caller resets the signed-in user. |
 | TestWindows.cs | 16 | `TestWindows.Show(content, width, height)`: shows content in a headless window and runs the queued UI jobs. |
+| SimulationRequestMapperInverse.cs | 45 | `SimulationRequestMapper.FromRequest` and `ToApp` (the inverse of `Request`), moved out of the app unchanged (WP-61) as static extension members; call sites are unchanged. |
+| SyntheticDicomBuilders.cs | 111 | `SyntheticDicom.RgbSlice`, `MultiFrame`, `UltrasoundSlice`, `UndecodableSlice`, moved out of the app unchanged (WP-61) as static extension members. |
+| ViewerRibbonLayout.cs | 99 | `ViewerRibbonLayout` (the viewer ribbon's tabs, groups and command names, the oracle of `ViewerRibbonTests`), moved out of the app unchanged (WP-61). |
 
 ## Tests/Olympus_2.Tests/ViewModels
 

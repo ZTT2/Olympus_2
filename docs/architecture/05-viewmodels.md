@@ -8,7 +8,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 ## Contents
 
-- [ViewModels](#viewmodels) (131 files)
+- [ViewModels](#viewmodels) (130 files)
 - [ViewModels/Boards](#viewmodelsboards) (5 files)
 - [ViewModels/Designer](#viewmodelsdesigner) (43 files)
 - [ViewModels/Reporting](#viewmodelsreporting) (11 files)
@@ -165,7 +165,6 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ViewerPaneViewModel.cs](#viewerpaneviewmodelcs) | 389 |
 | [ViewerPaneViewModel.Saved.cs](#viewerpaneviewmodelsavedcs) | 95 |
 | [ViewerPaneViewModel.Slider.cs](#viewerpaneviewmodelslidercs) | 23 |
-| [ViewerRibbonLayout.cs](#viewerribbonlayoutcs) | 99 |
 | [ViewerShortcuts.cs](#viewershortcutscs) | 63 |
 | [ViewModelBase.cs](#viewmodelbasecs) | 107 |
 | [WalkthroughEntryViewModel.cs](#walkthroughentryviewmodelcs) | 273 |
@@ -3275,20 +3274,6 @@ Partial of `ViewerPaneViewModel` with the slice slider bindings used under the i
 | `SliderSlice` | get/set `int` | `int` | Gets the slice index; setting a different value shows that slice with notification (linked panes follow) |
 | `LastSliceIndex` | - | `int` | Last slice index (0 with no series): the slider maximum |
 | `HasManySlices` | - | `bool` | More than one slice |
-
-### ViewerRibbonLayout.cs
-
-`ViewModels/ViewerRibbonLayout.cs` · 99 lines
-
-Pure data describing the DICOM Viewer's ribbon: tabs, groups and the names of the `DicomViewerViewModel` members each group's controls use. `DicomViewerView.axaml` builds the ribbon in this order and tests check every name is a real member. Declares the records `RibbonGroupInfo` and `RibbonTabInfo` and the static `ViewerRibbonLayout`.
-
-| Member | Inputs | Output | What it does |
-|---|---|---|---|
-| `RibbonGroupInfo` (record) | `Title`, `CommandNames` | - | A group and its member names |
-| `RibbonTabInfo` (record) | `Name`, `Groups` | - | A tab and its groups |
-| `ViewerRibbonLayout` (static class) | - | - | Constants `HomeTab`, `LayoutTab`, `ImageTab` and `SeriesTabCommandNames` (the Import files / folder commands of the side panel's Series tab) |
-| `TabsFor` | `isHosted` (bool) | `IReadOnlyList<RibbonTabInfo>` | Home (Tools, Window, View, and Series unless hosted), Layout (Panes, Link, Side panel) and Image (Display, This image with Save to unit unless hosted, Export) |
-| `AllCommandNames` | - | `IReadOnlyList<string>` | Every member name of the full (non-hosted) ribbon |
 
 ### ViewerShortcuts.cs
 

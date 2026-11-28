@@ -3,6 +3,7 @@ using Olympus.Simulation.Phantoms;
 using Olympus.Simulation.Phantoms.BuiltIns;
 using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Raster;
+using Olympus.Simulation.Physics.Xray;
 
 namespace Olympus.Simulation.Tests;
 

@@ -9,6 +9,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 ## Contents
 
 - [Tests/Olympus.Simulation.Tests](#testsolympussimulationtests) (118 files)
+- [Tests/Olympus.Simulation.Tests/TestSupport](#testsolympussimulationteststestsupport) (7 files)
 
 ## Tests/Olympus.Simulation.Tests
 
@@ -1833,3 +1834,16 @@ Checks z-invariant row sharing in the analytic projector.
 | `Acr_rows_that_share_a_cross_section_project_bit_identically` | ACR rows in the same cross-section | Bit-identical projections |
 | `A_row_on_a_prism_face_or_through_a_sphere_is_cast_on_its_own` | Rows on a prism face or through a sphere (representatives [0,1,2,2]) | Such rows are not shared |
 
+## Tests/Olympus.Simulation.Tests/TestSupport
+
+Measuring tools and helpers shared by the physics tests. Six of them were production members that only tests called; WP-61 moved them out of `Olympus.Simulation` unchanged, as extension members where they belong to a type that stays in the library, so call sites did not change (a test file may need a `using` for the namespace).
+
+| File | Lines | What it holds |
+|---|---|---|
+| CtNumberFit.cs | 62 | `CtNumberFit` (closed-form density fits, bone-mimic fit) and the `BoneMimicFit` record. |
+| MaterialMixingRules.cs | 76 | Static extension members of `MaterialMixing`: electron density, MR partial volume, relaxation time, path speed of sound, fraction check; `AvogadroPerMol` as a property. |
+| PhiloxUnitFloat.cs | 16 | Static extension member `Philox4x32.ToUnitFloat`. |
+| RepoRoot.cs | 12 | `RepoRoot.Find()`. |
+| SizeDose.cs | 134 | `SsdeRegion`, `SsdeConversion` and `SizeDose` (water-equivalent diameter, SSDE). |
+| TubeOutput.cs | 19 | `TubeOutput.AirKermaMilliGrayPerMasAt1m`. |
+| XraySpectrumHvl.cs | 71 | Extension methods of `XraySpectrum`: `AirKermaPerBin`, `AirKerma`, `Hvl1Mm`, `Hvl2Mm`, `HomogeneityCoefficient`, `KermaFractionThicknessMm`. |
