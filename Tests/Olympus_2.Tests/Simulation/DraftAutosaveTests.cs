@@ -72,4 +72,42 @@ public class DraftAutosaveTests
         Assert.False(autosave.Tick());
         Assert.Equal(1, calls);
     }
+
+    [Fact]
+    public void A_save_that_reports_failure_is_kept_and_retried_once_by_flush_not_by_the_tick()
+    {
+        var calls = new List<string>();
+        var works = false;
+        var clock = new FakeClock();
+        var autosave = DraftAutosave<string>.Reporting(v => { calls.Add(v); return works; }, clock: () => clock.Now);
+        autosave.Changed("x");
+        clock.Advance(1);
+        Assert.True(autosave.Tick());
+        Assert.False(autosave.HasPending);
+        Assert.True(autosave.HasFailed);
+        clock.Advance(5);
+        Assert.False(autosave.Tick());          // backs off: no retry on a tick
+        works = true;
+        Assert.True(autosave.Flush());          // the flush retries once
+        Assert.Equal(new[] { "x", "x" }, calls);
+        Assert.False(autosave.HasFailed);
+        Assert.False(autosave.Flush());
+    }
+
+    [Fact]
+    public void A_newer_change_or_a_cancel_supersedes_a_failed_value()
+    {
+        var calls = new List<string>();
+        var clock = new FakeClock();
+        var autosave = DraftAutosave<string>.Reporting(v => { calls.Add(v); return false; }, clock: () => clock.Now);
+        autosave.Changed("old");
+        autosave.Flush();
+        autosave.Changed("new");
+        Assert.False(autosave.HasFailed);
+        autosave.Flush();
+        autosave.Cancel();
+        Assert.False(autosave.HasFailed);
+        Assert.False(autosave.Flush());
+        Assert.Equal(new[] { "old", "new" }, calls);
+    }
 }
