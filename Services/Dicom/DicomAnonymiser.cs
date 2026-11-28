@@ -162,7 +162,7 @@ public sealed class DicomAnonymiser
             var tag = element.Tag;
             if (tag.Element > 0xFF && (byte)tag.Element == siemens.MethodOffset
                 && PrivateReconstruction.MethodOf(element) is { } method
-                && patterns.Any(p => method.Contains(p, StringComparison.OrdinalIgnoreCase)))
+                && patterns.Any(p => MentionsPattern(method, p)))
             {
                 var hit = $"({tag.Group:X4},{tag.Element:X4}) Reconstruction method";
                 if (!_leftoverHits.Contains(hit)) _leftoverHits.Add(hit);
@@ -172,16 +172,38 @@ public sealed class DicomAnonymiser
         }
     }
 
-    /// <summary>Name parts of 3+ characters and the patient ID (3+ characters), to search for in leftover text.</summary>
+    /// <summary>
+    /// Name parts of 2+ characters and the patient ID (3+ characters), to search for in leftover text. A pattern of
+    /// 3+ characters matches anywhere in the text; a 2-character name part ("Li", "Wu") only as a whole word.
+    /// </summary>
     private static List<string> PatientPatterns(DicomDataset source) =>
         PatientPatterns(source.TryGetString(DicomTag.PatientName, out var name) ? name : null,
             source.TryGetString(DicomTag.PatientID, out var id) ? id : null);
+
+    private const int MinShortPart = 2;
+    private const int MinSubstringPattern = 3;
+
+    /// <summary>True when <paramref name="text"/> mentions <paramref name="pattern"/> (short patterns: as a whole word only).</summary>
+    private static bool MentionsPattern(string text, string pattern)
+    {
+        if (pattern.Length >= MinSubstringPattern) return text.Contains(pattern, StringComparison.OrdinalIgnoreCase);
+        for (var at = text.IndexOf(pattern, StringComparison.OrdinalIgnoreCase); at >= 0;
+             at = text.IndexOf(pattern, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = at == 0 || !char.IsLetterOrDigit(text[at - 1]);
+            var end = at + pattern.Length;
+            var after = end >= text.Length || !char.IsLetterOrDigit(text[end]);
+            if (before && after) return true;
+        }
+
+        return false;
+    }
 
     private static List<string> PatientPatterns(string? name, string? id)
     {
         var patterns = new List<string>();
         if (!string.IsNullOrWhiteSpace(name))
-            patterns.AddRange(name.Split(new[] { '^', ' ', '=', ',' }, StringSplitOptions.RemoveEmptyEntries).Where(p => p.Length >= 3));
+            patterns.AddRange(name.Split(new[] { '^', ' ', '=', ',' }, StringSplitOptions.RemoveEmptyEntries).Where(p => p.Length >= MinShortPart));
         if (id?.Trim() is { Length: >= 3 } trimmed) patterns.Add(trimmed);
         return patterns.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -191,7 +213,7 @@ public sealed class DicomAnonymiser
     /// header text is used as a default that would be stored or audited.
     /// </summary>
     public static bool ContainsPatientText(string? text, string? patientName, string? patientId) =>
-        !string.IsNullOrWhiteSpace(text) && PatientPatterns(patientName, patientId).Any(p => text.Contains(p, StringComparison.OrdinalIgnoreCase));
+        !string.IsNullOrWhiteSpace(text) && PatientPatterns(patientName, patientId).Any(p => MentionsPattern(text, p));
 
     private static void RemovePrivate(DicomDataset ds)
     {
@@ -211,7 +233,7 @@ public sealed class DicomAnonymiser
             if (element.Tag == DicomTag.PatientName || element.Tag == DicomTag.PatientID) continue;
             if (!TextVrs.Contains(element.ValueRepresentation.Code)) continue;
             var value = Text(ds, element.Tag);
-            if (patterns.Any(p => value.Contains(p, StringComparison.OrdinalIgnoreCase)))
+            if (patterns.Any(p => MentionsPattern(value, p)))
             {
                 ds.Remove(element.Tag);
                 hits.Add($"{element.Tag} {element.Tag.DictionaryEntry.Name}");

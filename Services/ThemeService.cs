@@ -110,15 +110,28 @@ public static class ThemeService
             Add(themes, Parse(reader.ReadToEnd(), "built-in " + resource[ResourcePrefix.Length..]));
         }
 
+        IEnumerable<string> userFiles = [];
         try
         {
             if (Directory.Exists(UserFolder))
-                foreach (var file in Directory.EnumerateFiles(UserFolder, "*.json").Order())
-                    Add(themes, Parse(File.ReadAllText(file), file));
+                userFiles = Directory.EnumerateFiles(UserFolder, "*.json").Order().ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             LogService.Error($"Could not read the themes in {UserFolder}", e);
+        }
+
+        // One locked or unreadable file must not hide the user's other themes.
+        foreach (var file in userFiles)
+        {
+            try
+            {
+                Add(themes, Parse(File.ReadAllText(file), file));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogService.Error($"Could not read the theme file {file}", e);
+            }
         }
 
         _themes = themes;

@@ -2030,7 +2030,7 @@ Static storage for shielding verifications. Owns tables `ShieldingVerifications`
 | `RequireKnown` / `RequireKnownIfSet` (private) | `all`, `value`, `what` | void | `Validate`'s check of a text value against its list of allowed values: ArgumentException "Unknown {what} '{value}'."; the second skips a value that is not set (WP-60, S03-1). |
 | `StagedPhotoFiles` | - | IReadOnlySet of string | Full paths of stored photo files that still sit in the staging folder (so clean-up keeps them). |
 | `InsertPhoto` (private) | `transaction`, `photo` | void | Inserts one photo row and sets its Id. |
-| `PlacePhotos` (private) | `v` | int - failed moves | `VerificationPhotoStore.MoveIntoPlace`, updates stored paths of moved photos in a new transaction, and for unsigned verifications `RemoveUnreferenced`. |
+| `PlacePhotos` (private) | `v` | int - failed moves | `VerificationPhotoStore.MoveIntoPlace`, updates stored paths of moved photos in a new transaction (when that fails the files are put back, `UndoMove`, and the exception is rethrown), and for unsigned verifications `RemoveUnreferenced`. |
 | `FailedItems` (private) | `v` | string? | "barrier:code" list of failed inspection items for audit, or null. |
 | `BarrierSummary` (private) | `v` | string? | "label=result; ..." for audit, or null. |
 | `Validate` (private) | `v` | void | Throws `ArgumentException` for missing design/unit, unknown method/status/unit/mode/stage/void value/photo owner, invalid times, pass fraction outside (0,1], negative tolerance, points/items/voids without barrier key, unknown inspection code or answer, non-positive inspection height, void threshold factor <= 1, photos without file. |

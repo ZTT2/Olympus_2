@@ -117,6 +117,35 @@ public class SaveFailureRecoveryTests
         Assert.Empty(ShieldingVerificationManager.StagedPhotoFiles());
     }
 
+    [Fact]
+    public void A_staged_photo_is_put_back_when_its_new_path_cannot_be_stored()
+    {
+        using var db = TestDatabase.Create();
+        if (Directory.Exists(VerificationPhotoStore.Root)) Directory.Delete(VerificationPhotoStore.Root, recursive: true);
+        var source = Path.Combine(TestEnvironment.Root, $"{Guid.NewGuid():N}-photo.png");
+        File.WriteAllBytes(source, new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 });
+
+        var v = NewVerification(db);
+        var stagedPath = VerificationPhotoStore.Import(source, null, "editor-2");
+        v.Photos.Add(new ShieldingVerificationPhoto { FilePath = stagedPath });
+        var staged = GlobalConfig.ResolveAssetPath(stagedPath)!;
+
+        Db.Execute("CREATE TRIGGER ZzPhotoPathFails BEFORE UPDATE OF FilePath ON ShieldingVerificationPhotos BEGIN SELECT RAISE(ABORT, 'no'); END");
+        try
+        {
+            Assert.ThrowsAny<SqliteException>(() => ShieldingVerificationManager.Save(v));
+        }
+        finally
+        {
+            Db.Execute("DROP TRIGGER ZzPhotoPathFails");
+        }
+
+        // The row still names the staged file, so the file must still be there (before the fix: moved away, photo unreachable).
+        var stored = ShieldingVerificationManager.Get(v.Id!.Value)!.Photos.Single();
+        Assert.True(File.Exists(GlobalConfig.ResolveAssetPath(stored.FilePath)));
+        Assert.True(File.Exists(staged));
+    }
+
     // ------------------------------------------------------------------ 6: unit photos
 
     private static WriteableBitmap NewBitmap() =>

@@ -75,6 +75,26 @@ public class ShieldingVerificationReportTests
     }
 
     [Fact]
+    public void Date_only_fields_print_without_a_time_and_the_decay_times_and_yes_no_are_shown()
+    {
+        var data = Data(VerificationMethods.CheckSource, VerificationResults.Pass);
+        var due = new DateTime(2026, 12, 1);
+        data.Verification.MeterCalibrationDue = due;
+        data.Verification.SourceCalibrationDue = due;
+        data.Verification.SourceReferenceDate = new DateTime(2026, 6, 1);
+        data.Verification.SourceReferenceTime = new TimeSpan(9, 30, 0);
+        data.Verification.SurveyTime = new TimeSpan(14, 15, 0);
+        data.Verification.Points[0].MeetsRequired = true;
+        var text = ReadText(ShieldingVerificationReportService.GeneratePdf(data));
+        Assert.DoesNotContain(due.ToString("g", System.Globalization.CultureInfo.CurrentCulture), text);
+        Assert.Contains("Calibration due " + due.ToString("d", System.Globalization.CultureInfo.CurrentCulture), text);
+        Assert.Contains(DateTime.Today.Add(new TimeSpan(9, 30, 0)).ToString("t", System.Globalization.CultureInfo.CurrentCulture), text);
+        Assert.Contains(DateTime.Today.Add(new TimeSpan(14, 15, 0)).ToString("t", System.Globalization.CultureInfo.CurrentCulture), text);
+        Assert.DoesNotContain("True", text);
+        Assert.DoesNotContain("False", text);
+    }
+
+    [Fact]
     public void Photographs_are_embedded_with_their_captions()
     {
         using var bitmap = new SKBitmap(64, 64);

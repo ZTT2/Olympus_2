@@ -91,6 +91,20 @@ public class AnonymiserTests
     }
 
     [Fact]
+    public void Short_name_parts_are_found_as_whole_words_only()
+    {
+        var source = Identified();
+        source.AddOrUpdate(DicomTag.PatientName, "Li^Wu");
+        source.AddOrUpdate(DicomTag.SeriesDescription, "Follow up for Wu");
+        var anonymiser = new DicomAnonymiser("PHANTOM");
+        var result = anonymiser.Anonymise(source);
+        Assert.Null(Text(result, DicomTag.SeriesDescription));
+        Assert.Contains(anonymiser.LeftoverHits, h => h.Contains("Series Description"));
+        Assert.True(DicomAnonymiser.ContainsPatientText("Li scan", "Li^Wu", null));
+        Assert.False(DicomAnonymiser.ContainsPatientText("Lime scan", "Li^Wu", null));
+    }
+
+    [Fact]
     public void Leftover_patient_text_is_removed()
     {
         var source = Identified();

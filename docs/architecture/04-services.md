@@ -1182,7 +1182,7 @@ Computes one uniform UI scale factor so the interface (designed for 2560x1440 DI
 | `UiScaleService.Settings` | - | DisplaySettings | Loaded once at type initialisation |
 | `UiScaleService.SettingsChanged` / `ScaleChanged` | - | events | After Save; when Update records a different scale |
 | `UiScaleService.Save` | - | bool | Sanitises, writes the JSON (error logged, false), raises `SettingsChanged` regardless |
-| `UiScaleService.EnvironmentOverridesScale` | - | bool | True when the env variable is non-blank |
+| `UiScaleService.EnvironmentOverridesScale` | - | bool | True when OLYMPUS_UI_SCALE holds a usable (positive number) scale |
 | `UiScaleService.CurrentScale` / `LastDetection` | - | double / string | Last scale and a description for the log |
 | `UiScaleService.ComputeScale` | `logicalArea` (Size) | double | Forced scale if set; the current scale for an empty area; else min(width ratio, height ratio) x multiplier clamped to Min/Max |
 | `UiScaleService.LogicalSize` | `screen` (Screen) | Size | Pixel bounds divided by OS scaling |
@@ -1237,6 +1237,7 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 | `VerificationPhotoStore.NewFileName` | `sourceFile` | string | `yyyyMMdd-HHmmss-<8 hex>.<ext>` |
 | `VerificationPhotoStore.Resolve` | `photo` | string? | Machine path of the photo, null if missing |
 | `VerificationPhotoStore.MoveIntoPlace` | `v`, `failed` (out int) | List<ShieldingVerificationPhoto> | For a saved verification, moves staged photos (copies other outside files) into its folder, avoiding name clashes, updates `FilePath`, returns the changed photos and counts failures (IO errors logged) |
+| `VerificationPhotoStore.UndoMove` | `photo`, `originalStoredPath`, `originalFile` | void | Puts a moved staged photo back and restores its stored path when the new path could not be saved |
 | `VerificationPhotoStore.RemoveUnreferenced` | `v` | int | Deletes files in the verification folder no photo refers to; returns the count |
 | `VerificationPhotoStore.DeleteFolder` / `DeleteFolders` | `verificationId` / ids | void | Deletes photo folder(s) |
 | `VerificationPhotoStore.DeleteStaging` | `session`, `keepFiles` (IReadOnlySet<string>?) | void | Deletes an editor's staging folder except kept files |
@@ -1309,7 +1310,7 @@ Anonymises copies of DICOM datasets before an image series is saved. Uses fo-dic
 | `DicomAnonymiser.KeptPrivateName` | `tag` | string | Preview label for a kept private creator, method or strength element |
 | `DicomAnonymiser.KeepReconstruction` | `source`, `result`, `patterns` | void | Re-adds the Siemens private creator and method/strength elements (creators first); a method containing patient text is not added and is recorded as a leftover hit |
 | `DicomAnonymiser.PatientPatterns` (two overloads) | dataset, or `name` (string?), `id` (string?) | List<string> | Name parts of 3+ characters (split on ^ space = ,) and the trimmed patient ID if 3+ characters, distinct, case-insensitive |
-| `DicomAnonymiser.ContainsPatientText` | `text`, `patientName`, `patientId` (strings) | bool | True when the text contains any pattern (used to avoid defaulting header text into stored values) |
+| `DicomAnonymiser.ContainsPatientText` | `text`, `patientName`, `patientId` (strings) | bool | True when the text contains any pattern (name parts and ID of 3+ characters anywhere; 2-character name parts as whole words only) (used to avoid defaulting header text into stored values) |
 | `DicomAnonymiser.RemovePrivate` | `ds` | void | Removes private tags, recursing into sequence items |
 | `DicomAnonymiser.RemoveLeftovers` | `ds`, `patterns` | List<string> | Removes text-VR elements containing a pattern (not PatientName/PatientID), recursing into sequences; returns "(gggg,eeee) Name" per removal |
 

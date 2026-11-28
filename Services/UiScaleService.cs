@@ -103,9 +103,14 @@ public static class UiScaleService
         return ok;
     }
 
-    /// <summary>True when OLYMPUS_UI_SCALE is set, which overrides the saved scale settings.</summary>
-    public static bool EnvironmentOverridesScale =>
-        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OLYMPUS_UI_SCALE"));
+    /// <summary>True when OLYMPUS_UI_SCALE holds a usable (positive number) scale, which overrides the saved scale settings.</summary>
+    public static bool EnvironmentOverridesScale => TryGetEnvScale(out _);
+
+    private static bool TryGetEnvScale(out double scale)
+    {
+        var env = Environment.GetEnvironmentVariable("OLYMPUS_UI_SCALE");
+        return double.TryParse(env, NumberStyles.Float, CultureInfo.InvariantCulture, out scale) && scale > 0;
+    }
 
     public static double CurrentScale { get; private set; } = 1.0;
 
@@ -223,10 +228,7 @@ public static class UiScaleService
 
     private static double? GetForcedScale()
     {
-        var env = Environment.GetEnvironmentVariable("OLYMPUS_UI_SCALE");
-        if (!string.IsNullOrWhiteSpace(env) &&
-            double.TryParse(env, NumberStyles.Float, CultureInfo.InvariantCulture, out var envScale) &&
-            envScale > 0)
+        if (TryGetEnvScale(out var envScale))
             return Math.Clamp(envScale, 0.25, 4.0);
 
         if (Settings.ScaleOverride is double o && o > 0)

@@ -582,14 +582,24 @@ public static partial class ShieldingVerificationManager
     /// </summary>
     private static int PlacePhotos(ShieldingVerification v)
     {
+        var before = v.Photos.ToDictionary(p => p, p => (Stored: p.FilePath, File: VerificationPhotoStore.Resolve(p)));
         var moved = VerificationPhotoStore.MoveIntoPlace(v, out var failed);
         if (moved.Count > 0)
         {
-            using var connection = Db.Open();
-            using var transaction = connection.BeginTransaction();
-            foreach (var photo in moved)
-                Db.Execute(transaction, "UPDATE ShieldingVerificationPhotos SET FilePath = $path WHERE ID = $id", ("$path", photo.FilePath), ("$id", photo.Id));
-            transaction.Commit();
+            try
+            {
+                using var connection = Db.Open();
+                using var transaction = connection.BeginTransaction();
+                foreach (var photo in moved)
+                    Db.Execute(transaction, "UPDATE ShieldingVerificationPhotos SET FilePath = $path WHERE ID = $id", ("$path", photo.FilePath), ("$id", photo.Id));
+                transaction.Commit();
+            }
+            catch
+            {
+                // The stored rows still name the old paths: put the files back so no photo becomes unreachable.
+                foreach (var photo in moved) VerificationPhotoStore.UndoMove(photo, before[photo].Stored, before[photo].File);
+                throw;
+            }
         }
 
         if (!v.IsSigned) VerificationPhotoStore.RemoveUnreferenced(v);
