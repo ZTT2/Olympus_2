@@ -50,12 +50,7 @@ public static partial class ShieldingManager
                                 """;
 
         using var connection = Olympus_2.Data.Db.Open();
-        foreach (var sql in new[] { designsSql, barriersSql, indexSql })
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.ExecuteNonQuery();
-        }
+        foreach (var sql in new[] { designsSql, barriersSql, indexSql }) Olympus_2.Data.Db.Execute(connection, sql);
 
         // Columns added after the first release: add them to existing databases.
         Olympus_2.Data.Db.EnsureColumns(connection, "ShieldingDesigns",
@@ -91,40 +86,20 @@ public static partial class ShieldingManager
     /// <summary>All designs for a unit (without barriers), newest first. A client gets the Approved ones only.</summary>
     public static List<ShieldingDesign> GetDesignsForUnit(int? unitId)
     {
-        var designs = new List<ShieldingDesign>();
-        if (unitId is null) return designs;
+        if (unitId is null) return new List<ShieldingDesign>();
         var approvedOnly = ShowsOnlyApproved(GlobalConfig.currentUser);
-
-        using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-                                  SELECT * FROM ShieldingDesigns
-                                  WHERE UnitID = $unit AND ($all = 1 OR Status = $approved)
-                                  ORDER BY COALESCE(ModifiedDate, CreatedDate) DESC, ID DESC
-                              """;
-        command.Parameters.AddWithValue("$unit", unitId);
-        command.Parameters.AddWithValue("$all", approvedOnly ? 0 : 1);
-        command.Parameters.AddWithValue("$approved", ApprovedStatus);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-            designs.Add(ReadDesign(reader));
-        return designs;
+        return Olympus_2.Data.Db.Query("""
+                                           SELECT * FROM ShieldingDesigns
+                                           WHERE UnitID = $unit AND ($all = 1 OR Status = $approved)
+                                           ORDER BY COALESCE(ModifiedDate, CreatedDate) DESC, ID DESC
+                                       """, ReadDesign, ("$unit", unitId), ("$all", approvedOnly ? 0 : 1), ("$approved", ApprovedStatus));
     }
 
     /// <summary>Number of designs per unit, used for the counts shown next to units (a client's count is of Approved designs).</summary>
-    public static Dictionary<int, int> GetDesignCountsByUnit()
-    {
-        var counts = new Dictionary<int, int>();
-        using var connection = Olympus_2.Data.Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT UnitID, COUNT(*) FROM ShieldingDesigns WHERE ($all = 1 OR Status = $approved) GROUP BY UnitID";
-        command.Parameters.AddWithValue("$all", ShowsOnlyApproved(GlobalConfig.currentUser) ? 0 : 1);
-        command.Parameters.AddWithValue("$approved", ApprovedStatus);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-            counts[reader.GetInt32(0)] = reader.GetInt32(1);
-        return counts;
-    }
+    public static Dictionary<int, int> GetDesignCountsByUnit() =>
+        Olympus_2.Data.Db.Query("SELECT UnitID, COUNT(*) FROM ShieldingDesigns WHERE ($all = 1 OR Status = $approved) GROUP BY UnitID",
+                r => (Unit: r.GetInt32(0), Count: r.GetInt32(1)), ("$all", ShowsOnlyApproved(GlobalConfig.currentUser) ? 0 : 1), ("$approved", ApprovedStatus))
+            .ToDictionary(row => row.Unit, row => row.Count);
 
     /// <summary>Loads one design including its barriers; null for a client when it is not Approved (as if it did not exist).</summary>
     public static ShieldingDesign? GetDesign(int? designId) =>
@@ -136,51 +111,33 @@ public static partial class ShieldingManager
         if (designId is null) return null;
 
         using var connection = Olympus_2.Data.Db.Open();
-        ShieldingDesign? design = null;
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT * FROM ShieldingDesigns WHERE ID = $id";
-            command.Parameters.AddWithValue("$id", designId);
-            using var reader = command.ExecuteReader();
-            if (reader.Read())
-                design = ReadDesign(reader);
-        }
-
+        var design = Olympus_2.Data.Db.QueryFirst(connection, "SELECT * FROM ShieldingDesigns WHERE ID = $id", ReadDesign, ("$id", designId));
         if (design is null) return null;
 
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT * FROM ShieldingBarriers WHERE DesignID = $id ORDER BY ID";
-            command.Parameters.AddWithValue("$id", designId);
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+        design.Barriers.AddRange(Olympus_2.Data.Db.Query(connection, "SELECT * FROM ShieldingBarriers WHERE DesignID = $id ORDER BY ID",
+            reader => new ShieldingBarrier
             {
-                design.Barriers.Add(new ShieldingBarrier
-                {
-                    BarrierID = GetInt(reader, "ID"),
-                    DesignID = GetInt(reader, "DesignID"),
-                    Name = GetString(reader, "Name"),
-                    BarrierType = GetString(reader, "BarrierType"),
-                    AdjacentArea = GetString(reader, "AdjacentArea"),
-                    Material = GetString(reader, "Material"),
-                    Distance = GetDouble(reader, "Distance"),
-                    OccupancyFactor = GetDouble(reader, "OccupancyFactor"),
-                    UseFactor = GetDouble(reader, "UseFactor"),
-                    DesignGoal = GetDouble(reader, "DesignGoal"),
-                    Thickness = GetString(reader, "Thickness"),
-                    Notes = GetString(reader, "Notes"),
-                    WallId = GetString(reader, "WallId"),
-                    Preshielding = GetString(reader, "Preshielding"),
-                    PreshieldingCustom = GetDouble(reader, "PreshieldingCustom"),
-                    SecondaryKerma = GetString(reader, "SecondaryKerma"),
-                    RequiredThickness = GetDouble(reader, "RequiredThickness"),
-                    RequiredLeadEquivalent = GetDouble(reader, "RequiredLeadEquivalent"),
-                    SpecifiedThickness = GetString(reader, "SpecifiedThickness"),
-                    RequiredByDesigner = GetString(reader, "RequiredByDesigner")
-                });
-            }
-        }
-
+                BarrierID = GetInt(reader, "ID"),
+                DesignID = GetInt(reader, "DesignID"),
+                Name = GetString(reader, "Name"),
+                BarrierType = GetString(reader, "BarrierType"),
+                AdjacentArea = GetString(reader, "AdjacentArea"),
+                Material = GetString(reader, "Material"),
+                Distance = GetDouble(reader, "Distance"),
+                OccupancyFactor = GetDouble(reader, "OccupancyFactor"),
+                UseFactor = GetDouble(reader, "UseFactor"),
+                DesignGoal = GetDouble(reader, "DesignGoal"),
+                Thickness = GetString(reader, "Thickness"),
+                Notes = GetString(reader, "Notes"),
+                WallId = GetString(reader, "WallId"),
+                Preshielding = GetString(reader, "Preshielding"),
+                PreshieldingCustom = GetDouble(reader, "PreshieldingCustom"),
+                SecondaryKerma = GetString(reader, "SecondaryKerma"),
+                RequiredThickness = GetDouble(reader, "RequiredThickness"),
+                RequiredLeadEquivalent = GetDouble(reader, "RequiredLeadEquivalent"),
+                SpecifiedThickness = GetString(reader, "SpecifiedThickness"),
+                RequiredByDesigner = GetString(reader, "RequiredByDesigner")
+            }, ("$id", designId)));
         return design;
     }
 
@@ -191,7 +148,7 @@ public static partial class ShieldingManager
         EnsureNmNotBlocked(design);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = connection.BeginTransaction();
-        InsertDesign(connection, transaction, design);
+        InsertDesign(transaction, design);
         AuditTrail.Record(transaction, DesignEntity, design.DesignID!.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             null, null, $"{DesignLabel(design.Name, design.Revision)}, unit {UnitLabelOrBlank(transaction, design.UnitID)}");
         transaction.Commit();
@@ -199,16 +156,13 @@ public static partial class ShieldingManager
     }
 
     /// <summary>Inserts the design row and its barriers inside the caller's transaction (no audit row) and sets the new IDs.</summary>
-    private static void InsertDesign(SqliteConnection connection, SqliteTransaction transaction, ShieldingDesign design)
+    private static void InsertDesign(SqliteTransaction transaction, ShieldingDesign design)
     {
         var now = DateTime.UtcNow;
         design.CreatedDate ??= now;
         design.ModifiedDate = now;
 
-        using (var command = connection.CreateCommand())
-        {
-            command.Transaction = transaction;
-            command.CommandText = """
+        design.DesignID = (int)Olympus_2.Data.Db.Insert(transaction, """
                                       INSERT INTO ShieldingDesigns (UnitID, Name, Revision, DesignType, Status, Designer,
                                           WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate,
                                           FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod,
@@ -217,14 +171,9 @@ public static partial class ShieldingManager
                                       VALUES ($unit, $name, $rev, $type, $status, $designer,
                                           $dist, $patients, $wpp, $notes, $created, $modified, $image, $plan, $kvp, $output, $method,
                                           $headN, $bodyN, $headDlp, $bodyDlp, $ctKvp, $contrast, $nmHourly,
-                                          $outDesigner, $outCompany, $outReport);
-                                      SELECT last_insert_rowid();
-                                  """;
-            AddDesignParameters(command, design);
-            design.DesignID = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        }
-
-        WriteBarriers(connection, transaction, design);
+                                          $outDesigner, $outCompany, $outReport)
+                                  """, DesignParameters(design));
+        WriteBarriers(transaction, design);
     }
 
     /// <summary>
@@ -250,10 +199,7 @@ public static partial class ShieldingManager
         EnsureNotApproved(transaction, design.DesignID.Value);   // the stored status decides, inside the transaction (D127)
         design.ModifiedDate = DateTime.UtcNow;
 
-        using (var command = connection.CreateCommand())
-        {
-            command.Transaction = transaction;
-            command.CommandText = """
+        Olympus_2.Data.Db.Execute(transaction, """
                                       UPDATE ShieldingDesigns
                                       SET UnitID=$unit, Name=$name, Revision=$rev, DesignType=$type, Status=$status,
                                           Designer=$designer, WorkloadDistribution=$dist, PatientsPerWeek=$patients,
@@ -263,21 +209,9 @@ public static partial class ShieldingManager
                                           HeadDlp=$headDlp, BodyDlp=$bodyDlp, CtKvp=$ctKvp, CtContrastRepeatPercent=$contrast, NmHourlyCheck=$nmHourly,
                                           OutsideDesigner=$outDesigner, OutsideCompany=$outCompany, OutsideReportReference=$outReport
                                       WHERE ID=$id
-                                  """;
-            AddDesignParameters(command, design);
-            command.Parameters.AddWithValue("$id", design.DesignID);
-            command.ExecuteNonQuery();
-        }
-
-        using (var command = connection.CreateCommand())
-        {
-            command.Transaction = transaction;
-            command.CommandText = "DELETE FROM ShieldingBarriers WHERE DesignID=$id";
-            command.Parameters.AddWithValue("$id", design.DesignID);
-            command.ExecuteNonQuery();
-        }
-
-        WriteBarriers(connection, transaction, design);
+                                  """, [.. DesignParameters(design), ("$id", design.DesignID)]);
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ShieldingBarriers WHERE DesignID=$id", ("$id", design.DesignID));
+        WriteBarriers(transaction, design);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, DesignEntity, design.DesignID.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -371,76 +305,64 @@ public static partial class ShieldingManager
     // ---------------------------------------------------------------- helpers
 
 
-    private static void WriteBarriers(SqliteConnection connection, SqliteTransaction transaction, ShieldingDesign design)
+    private static void WriteBarriers(SqliteTransaction transaction, ShieldingDesign design)
     {
         foreach (var barrier in design.Barriers)
         {
             barrier.DesignID = design.DesignID;
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = """
+            barrier.BarrierID = (int)Olympus_2.Data.Db.Insert(transaction, """
                                       INSERT INTO ShieldingBarriers (DesignID, Name, BarrierType, AdjacentArea, Material,
                                           Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, WallId,
                                           Preshielding, PreshieldingCustom, RequiredThickness, RequiredLeadEquivalent, SecondaryKerma,
                                           SpecifiedThickness, RequiredByDesigner)
                                       VALUES ($design, $name, $type, $adjacent, $material,
-                                          $distance, $t, $u, $p, $thickness, $notes, $wall, $pre, $precustom, $req, $reqpb, $ksec, $specified, $byDesigner);
-                                      SELECT last_insert_rowid();
-                                  """;
-            command.Parameters.AddWithValue("$design", design.DesignID);
-            command.Parameters.AddWithValue("$name", Db(barrier.Name));
-            command.Parameters.AddWithValue("$type", Db(barrier.BarrierType));
-            command.Parameters.AddWithValue("$adjacent", Db(barrier.AdjacentArea));
-            command.Parameters.AddWithValue("$material", Db(barrier.Material));
-            command.Parameters.AddWithValue("$distance", Db(barrier.Distance));
-            command.Parameters.AddWithValue("$t", Db(barrier.OccupancyFactor));
-            command.Parameters.AddWithValue("$u", Db(barrier.UseFactor));
-            command.Parameters.AddWithValue("$p", Db(barrier.DesignGoal));
-            command.Parameters.AddWithValue("$thickness", Db(barrier.Thickness));
-            command.Parameters.AddWithValue("$notes", Db(barrier.Notes));
-            command.Parameters.AddWithValue("$wall", Db(barrier.WallId));
-            command.Parameters.AddWithValue("$pre", Db(barrier.Preshielding));
-            command.Parameters.AddWithValue("$precustom", Db(barrier.PreshieldingCustom));
-            command.Parameters.AddWithValue("$req", Db(barrier.RequiredThickness));
-            command.Parameters.AddWithValue("$reqpb", Db(barrier.RequiredLeadEquivalent));
-            command.Parameters.AddWithValue("$ksec", Db(barrier.SecondaryKerma));
-            command.Parameters.AddWithValue("$specified", Db(barrier.SpecifiedThickness));
-            command.Parameters.AddWithValue("$byDesigner", Db(barrier.RequiredByDesigner));
-            barrier.BarrierID = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+                                          $distance, $t, $u, $p, $thickness, $notes, $wall, $pre, $precustom, $req, $reqpb, $ksec, $specified, $byDesigner)
+                                  """,
+                ("$design", design.DesignID), ("$name", Db(barrier.Name)), ("$type", Db(barrier.BarrierType)),
+                ("$adjacent", Db(barrier.AdjacentArea)), ("$material", Db(barrier.Material)), ("$distance", Db(barrier.Distance)),
+                ("$t", Db(barrier.OccupancyFactor)), ("$u", Db(barrier.UseFactor)), ("$p", Db(barrier.DesignGoal)),
+                ("$thickness", Db(barrier.Thickness)), ("$notes", Db(barrier.Notes)), ("$wall", Db(barrier.WallId)),
+                ("$pre", Db(barrier.Preshielding)), ("$precustom", Db(barrier.PreshieldingCustom)), ("$req", Db(barrier.RequiredThickness)),
+                ("$reqpb", Db(barrier.RequiredLeadEquivalent)), ("$ksec", Db(barrier.SecondaryKerma)), ("$specified", Db(barrier.SpecifiedThickness)),
+                ("$byDesigner", Db(barrier.RequiredByDesigner)));
         }
     }
 
-    private static void AddDesignParameters(SqliteCommand command, ShieldingDesign d)
-    {
-        command.Parameters.AddWithValue("$unit", Db(d.UnitID));
-        command.Parameters.AddWithValue("$name", Db(d.Name));
-        command.Parameters.AddWithValue("$rev", Db(d.Revision));
-        command.Parameters.AddWithValue("$type", Db(d.DesignType));
-        command.Parameters.AddWithValue("$status", Db(d.Status));
-        command.Parameters.AddWithValue("$designer", Db(d.Designer));
-        command.Parameters.AddWithValue("$dist", Db(d.WorkloadDistribution));
-        command.Parameters.AddWithValue("$patients", Db(d.PatientsPerWeek));
-        command.Parameters.AddWithValue("$wpp", Db(d.WorkloadPerPatient));
-        command.Parameters.AddWithValue("$notes", Db(d.Notes));
-        command.Parameters.AddWithValue("$image", Db(d.FloorplanImagePath));
-        command.Parameters.AddWithValue("$plan", Db(d.FloorplanData));
-        command.Parameters.AddWithValue("$kvp", Db(d.BeamKvp));
-        command.Parameters.AddWithValue("$output", Db(d.TubeOutput));
-        command.Parameters.AddWithValue("$method", Db(d.CalculationMethod));
-        command.Parameters.AddWithValue("$headN", Db(d.HeadProceduresPerWeek));
-        command.Parameters.AddWithValue("$bodyN", Db(d.BodyProceduresPerWeek));
-        command.Parameters.AddWithValue("$headDlp", Db(d.HeadDlp));
-        command.Parameters.AddWithValue("$bodyDlp", Db(d.BodyDlp));
-        command.Parameters.AddWithValue("$ctKvp", Db(d.CtKvp));
-        command.Parameters.AddWithValue("$contrast", Db(d.CtContrastRepeatPercent));
-        command.Parameters.AddWithValue("$nmHourly", d.NmHourlyCheck is { } h ? (h ? 1 : 0) : DBNull.Value);
-        command.Parameters.AddWithValue("$outDesigner", Db(d.OutsideDesigner));
-        command.Parameters.AddWithValue("$outCompany", Db(d.OutsideCompany));
-        command.Parameters.AddWithValue("$outReport", Db(d.OutsideReportReference));
+    /// <summary>
+    /// The design columns the insert and the update share. Every value goes through the private <c>Db(object?)</c>, which passes it
+    /// through as it is (plan rule 16: never <c>Db.Value</c> here); the hourly-check flag and the two dates are converted by hand.
+    /// </summary>
+    private static (string Name, object? Value)[] DesignParameters(ShieldingDesign d) =>
+    [
+        ("$unit", Db(d.UnitID)),
+        ("$name", Db(d.Name)),
+        ("$rev", Db(d.Revision)),
+        ("$type", Db(d.DesignType)),
+        ("$status", Db(d.Status)),
+        ("$designer", Db(d.Designer)),
+        ("$dist", Db(d.WorkloadDistribution)),
+        ("$patients", Db(d.PatientsPerWeek)),
+        ("$wpp", Db(d.WorkloadPerPatient)),
+        ("$notes", Db(d.Notes)),
+        ("$image", Db(d.FloorplanImagePath)),
+        ("$plan", Db(d.FloorplanData)),
+        ("$kvp", Db(d.BeamKvp)),
+        ("$output", Db(d.TubeOutput)),
+        ("$method", Db(d.CalculationMethod)),
+        ("$headN", Db(d.HeadProceduresPerWeek)),
+        ("$bodyN", Db(d.BodyProceduresPerWeek)),
+        ("$headDlp", Db(d.HeadDlp)),
+        ("$bodyDlp", Db(d.BodyDlp)),
+        ("$ctKvp", Db(d.CtKvp)),
+        ("$contrast", Db(d.CtContrastRepeatPercent)),
+        ("$nmHourly", d.NmHourlyCheck is { } h ? (h ? 1 : 0) : DBNull.Value),
+        ("$outDesigner", Db(d.OutsideDesigner)),
+        ("$outCompany", Db(d.OutsideCompany)),
+        ("$outReport", Db(d.OutsideReportReference)),
         // ISO 8601 round-trip format sorts correctly as text and parses identically on every OS/locale.
-        command.Parameters.AddWithValue("$created", Db(d.CreatedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
-        command.Parameters.AddWithValue("$modified", Db(d.ModifiedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)));
-    }
+        ("$created", Db(d.CreatedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture))),
+        ("$modified", Db(d.ModifiedDate?.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)))
+    ];
 
     private static ShieldingDesign ReadDesign(SqliteDataReader reader) => new()
     {
