@@ -192,27 +192,8 @@ public sealed class TemplateDiff
     /// <summary>The indexes that are not in the first longest increasing run of <paramref name="values"/>.</summary>
     private static IEnumerable<int> OutsideLongestRun(int[] values)
     {
-        var n = values.Length;
-        if (n == 0) yield break;
-        var length = new int[n];
-        var previous = new int[n];
-        var best = 0;
-        for (var i = 0; i < n; i++)
-        {
-            length[i] = 1;
-            previous[i] = -1;
-            for (var j = 0; j < i; j++)
-                if (values[j] < values[i] && length[j] + 1 > length[i])
-                {
-                    length[i] = length[j] + 1;
-                    previous[i] = j;
-                }
-            if (length[i] > length[best]) best = i;
-        }
-
-        var inRun = new bool[n];
-        for (var k = best; k >= 0; k = previous[k]) inRun[k] = true;
-        for (var i = 0; i < n; i++)
+        var inRun = LongestRun.Mark(values);
+        for (var i = 0; i < inRun.Length; i++)
             if (!inRun[i]) yield return i;
     }
 

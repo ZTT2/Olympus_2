@@ -48,14 +48,10 @@ public static class InstrumentManager
                                """);
 
         // Check sources and meter ranges (shielding verification, phase 6).
-        foreach (var (column, type) in new[]
-                 {
-                     ("Nuclide", "TEXT"), ("Activity", "REAL"), ("ActivityUnit", "TEXT"), ("ActivityReferenceDate", "TEXT"),
-                     ("ActivityReferenceTime", "TEXT"),
-                     ("MaxReading", "REAL"), ("ReadingUnit", "TEXT")
-                 })
-            if (!Db.HasColumn(connection, "TestInstruments", column))
-                Db.Execute(connection, $"ALTER TABLE TestInstruments ADD COLUMN {column} {type}");
+        Db.EnsureColumns(connection, "TestInstruments",
+            ("Nuclide", "TEXT"), ("Activity", "REAL"), ("ActivityUnit", "TEXT"), ("ActivityReferenceDate", "TEXT"),
+            ("ActivityReferenceTime", "TEXT"),
+            ("MaxReading", "REAL"), ("ReadingUnit", "TEXT"));
     }
 
     private const string Columns =

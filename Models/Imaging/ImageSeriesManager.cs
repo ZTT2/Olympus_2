@@ -82,8 +82,7 @@ public static partial class ImageSeriesManager
                       """);
         // Additive: how many frames each file holds (NULL = saved before it was recorded), so a saved slice index
         // still finds its file when another file of the series is missing (D115).
-        if (!Db.HasColumn(c, "ImageSeriesFiles", "FrameCount"))
-            Db.Execute(c, "ALTER TABLE ImageSeriesFiles ADD COLUMN FrameCount INTEGER");
+        Db.EnsureColumns(c, "ImageSeriesFiles", ("FrameCount", "INTEGER"));
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeriesFiles_Series ON ImageSeriesFiles(ImageSeriesID)");
         Db.Execute(c, """
                       CREATE TABLE IF NOT EXISTS ImageSeriesTests (
@@ -112,8 +111,7 @@ public static partial class ImageSeriesManager
                           CreatedAt  TEXT NOT NULL);
                       """);
         // Additive: a key image's colour LUT (NULL = Grey).
-        if (!Db.HasColumn(c, "ImageAnnotations", "Lut"))
-            Db.Execute(c, "ALTER TABLE ImageAnnotations ADD COLUMN Lut TEXT");
+        Db.EnsureColumns(c, "ImageAnnotations", ("Lut", "TEXT"));
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageAnnotations_Series ON ImageAnnotations(ImageSeriesID, SliceIndex)");
     }
 
@@ -261,8 +259,6 @@ public static partial class ImageSeriesManager
     }
 
     public static long TotalSizeBytes() => Db.Query("SELECT COALESCE(SUM(SizeBytes), 0) FROM ImageSeries", r => r.GetInt64(0)).Single();
-
-    public static long SizeForUnit(int unitId) => ForUnit(unitId).Sum(s => s.SizeBytes);
 
     // ------------------------------------------------------------------ writing
 

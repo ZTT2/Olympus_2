@@ -98,11 +98,7 @@ public sealed class PhantomRasterizer
     /// <summary>Builds every slab (in parallel, at most <paramref name="maxDegreeOfParallelism"/> threads; ≤ 0 = all cores) and joins them.</summary>
     public VoxelGrid Build(int maxDegreeOfParallelism = 0, CancellationToken cancellationToken = default)
     {
-        var po = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = maxDegreeOfParallelism > 0 ? maxDegreeOfParallelism : Environment.ProcessorCount,
-            CancellationToken = cancellationToken,
-        };
+        var po = Compute.ParallelLimits.Options(maxDegreeOfParallelism, cancellationToken);
         try
         {
             Parallel.For(0, _slabs.Length, po, s => GetSlab(s, cancellationToken));

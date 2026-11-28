@@ -95,7 +95,7 @@ public sealed partial class AnalyticProjector
         _groupOfChannel = Enumerable.Range(0, spectrum.Channels).Select(c => spectrum.HasSharedEnergies ? 0 : c).ToArray();
         _muPerMm = new double[groups][][];
         _worldMuPerMm = new double[groups][];
-        Parallel.For(0, groups, new ParallelOptions { MaxDegreeOfParallelism = Threads(_options) }, g =>
+        Parallel.For(0, groups, Compute.ParallelLimits.Options(_options.MaxDegreeOfParallelism), g =>
         {
             double[] energies = spectrum.ChannelEnergiesKeV(g).ToArray();
             _muPerMm[g] = resolved.Select(m => MuPerMm(m, energies)).ToArray();
@@ -120,11 +120,7 @@ public sealed partial class AnalyticProjector
         if (rowZMm.Count == 0) throw new ArgumentException("At least one detector row is needed.", nameof(rowZMm));
         var sino = new Sinogram(rowZMm, Geometry.ViewsPerRotation, Geometry.Channels);
         int chunks = (Geometry.ViewsPerRotation + _options.ViewsPerChunk - 1) / _options.ViewsPerChunk;
-        var po = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = Threads(_options),
-            CancellationToken = cancellationToken,
-        };
+        var po = Compute.ParallelLimits.Options(_options.MaxDegreeOfParallelism, cancellationToken);
         ProjectedRegion[][] byRow = rowZMm.Select(RegionsAtZ).ToArray();
         var chunkProgress = new Compute.ChunkProgress(progress, chunks);
         Parallel.For(0, chunks, po, chunk =>
@@ -207,7 +203,6 @@ public sealed partial class AnalyticProjector
         return sum;
     }
 
-    private static int Threads(ProjectorOptions o) => o.MaxDegreeOfParallelism > 0 ? o.MaxDegreeOfParallelism : Environment.ProcessorCount;
 
     private static double[] MuPerMm(PhantomMaterial m, IReadOnlyList<double> energies) =>
         energies.Select(e => MaterialMixing.LinearAttenuationPerCm(m, e) / MmPerCm).ToArray();

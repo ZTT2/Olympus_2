@@ -71,11 +71,7 @@ public sealed partial class MonteCarloScatter
     {
         if (count < 0 || firstBatch < 0) throw new ArgumentOutOfRangeException(nameof(count), "Batch numbers must not be negative.");
         var tallies = new ScatterTally[count];
-        var po = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = Options.MaxDegreeOfParallelism > 0 ? Options.MaxDegreeOfParallelism : Environment.ProcessorCount,
-            CancellationToken = cancellationToken,
-        };
+        var po = Compute.ParallelLimits.Options(Options.MaxDegreeOfParallelism, cancellationToken);
         try
         {
             Parallel.For(0, count, po, i =>

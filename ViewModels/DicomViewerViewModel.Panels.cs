@@ -240,9 +240,6 @@ public sealed partial class DicomViewerViewModel
         if (annotation is not null) ActivePane.Remove(annotation);
     }
 
-    [RelayCommand]
-    private void DeleteSelectedAnnotation() => ActivePane.DeleteSelected();
-
     // ------------------------------------------------------------------ profile
 
     private void RefreshProfile()

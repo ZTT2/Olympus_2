@@ -2552,7 +2552,7 @@ Where simulation files live and how they move. Raw data and stage results: `<app
 | `SimulationStore.ScatterKernelsSizeBytes` | - | long | Folder size. |
 | `SimulationStore.SweepStaging` | - | int | Start-up: deletes everything in staging and `*.tmp` files in the stage, kernel and CTDI folders; returns the count. |
 | `SimulationStore.EnsureFreeSpace` | `neededBytes` | void | Creates the cache root; throws `SimulationStorageException` with figures when free space minus need is under the 2 GB margin; unknown free space passes. |
-| `SimulationStore.CacheSizeBytes` / `StagesSizeBytes` / `ReconstructionsSizeBytes` | - | long | Recursive folder sizes. |
+| `SimulationStore.CacheSizeBytes` / `StagesSizeBytes` | - | long | Recursive folder sizes. |
 | `SimulationStore.QuotaWarning` | `quotaBytes` | string? | Text when the cache exceeds the quota, else null. |
 | `SimulationStore.DeleteStudyFiles` | studyUid, reconstructionUids | void | Deletes raw data, staging, previews, thumbnail and the reconstruction folders. |
 | `SimulationStore.ClearCache` | - | long - bytes freed | Refused (`SimulationStorageException`) while any job exists; deletes stages, thumbnails, previews, kernel tables, CTDI tables and the legacy folder; logs. |

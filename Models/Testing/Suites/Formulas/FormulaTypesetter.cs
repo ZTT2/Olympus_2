@@ -45,6 +45,18 @@ public static class FormulaTypesetter
     private const int PrecPowerBase = 90;
     private const int PrecAtom = 100;
 
+    /// <summary>The text of an operator that is not printed as written (<c>&lt;</c>, <c>&gt;</c>, <c>=</c> and <c>/</c> are, and are not listed); the product has its own spellings.</summary>
+    private static readonly Dictionary<string, string> OperatorGlyph = new(StringComparer.Ordinal)
+    {
+        ["+"] = "+", ["-"] = Minus, ["<="] = "≤", [">="] = "≥", ["!="] = "≠", ["and"] = "∧", ["or"] = "∨",
+    };
+
+    /// <summary>The statistics of a reading set that are written as a function of it, <c>max(x)</c>.</summary>
+    private static readonly HashSet<string> FunctionStatistics = new(StringComparer.Ordinal)
+    {
+        "max", "min", "sum", "median", "range", "first", "last", "worst",
+    };
+
     private static readonly Dictionary<string, string> GreekLetters = new(StringComparer.Ordinal)
     {
         ["alpha"] = "α", ["beta"] = "β", ["gamma"] = "γ", ["delta"] = "δ",
@@ -301,27 +313,15 @@ public static class FormulaTypesetter
 
         private static MathNode OperatorText(BinaryExpr b)
         {
-            switch (b.Op)
-            {
-                case "+": return new MathText("+", MathStyle.Operator);
-                case "-": return new MathText(Minus, MathStyle.Operator);
-                case "*":
-                    return b.Spelling switch
-                    {
-                        MultiplySpelling.Times => new MathText("×", MathStyle.Operator),
-                        MultiplySpelling.Dot => new MathText("·", MathStyle.Operator),
-                        _ => new MathText(ThinSpace, MathStyle.Normal),
-                    };
-                case "<": return new MathText("<", MathStyle.Operator);
-                case "<=": return new MathText("≤", MathStyle.Operator);
-                case ">": return new MathText(">", MathStyle.Operator);
-                case ">=": return new MathText("≥", MathStyle.Operator);
-                case "=": return new MathText("=", MathStyle.Operator);
-                case "!=": return new MathText("≠", MathStyle.Operator);
-                case "and": return new MathText("∧", MathStyle.Operator);
-                case "or": return new MathText("∨", MathStyle.Operator);
-                default: return new MathText(b.Op, MathStyle.Operator);
-            }
+            if (b.Op == "*")
+                return b.Spelling switch
+                {
+                    MultiplySpelling.Times => new MathText("×", MathStyle.Operator),
+                    MultiplySpelling.Dot => new MathText("·", MathStyle.Operator),
+                    _ => new MathText(ThinSpace, MathStyle.Normal),
+                };
+
+            return new MathText(OperatorGlyph.GetValueOrDefault(b.Op, b.Op), MathStyle.Operator);
         }
 
         // ----- calls, big operators, cases -----
@@ -426,14 +426,7 @@ public static class FormulaTypesetter
                     return new MathScripts(new MathText("n", MathStyle.Italic, hue), baseNode, null);
                 case "target":
                     return new MathScripts(baseNode, null, new MathText("set", MathStyle.Upright, hue));
-                case "max":
-                case "min":
-                case "sum":
-                case "median":
-                case "range":
-                case "first":
-                case "last":
-                case "worst":
+                case var _ when FunctionStatistics.Contains(prop):
                     return Row(new List<MathNode>
                     {
                         new MathText(prop, MathStyle.Operator, hue),

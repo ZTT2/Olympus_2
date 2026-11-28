@@ -152,10 +152,6 @@ public static class EquipmentManager
     public static Units? GetUnit(int unitId) =>
         Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
 
-    /// <summary>Every unit that is an instance of the reference model (at any site).</summary>
-    public static List<Units> GetUnitsOfModel(int referenceModelId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE ReferenceModelID = $r", ReadUnit, ("$r", referenceModelId));
-
     private static Units ReadUnit(SqliteDataReader r) => new()
     {
         id = r.Int(0), SiteID = r.Int(1), Modality = r.Str(2), Make = r.Str(3), Model = r.Str(4),

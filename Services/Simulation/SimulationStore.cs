@@ -250,9 +250,6 @@ public sealed class SimulationStore
         foreach (var uid in reconstructionUids) DeleteReconstructionFolder(uid);
     }
 
-    /// <summary>The size of the reconstructions under Assets (<see cref="StudiesRoot"/>, backed up with the assets), bytes.</summary>
-    public long ReconstructionsSizeBytes() => FolderBytes(StudiesRoot);
-
     /// <summary>The sentence Clear Cache refuses with while a simulation job is queued or running (it holds stage results).</summary>
     public const string ClearCacheBusyMessage = "A simulation is running. Wait for it to finish, or cancel it, then clear the cache.";
 

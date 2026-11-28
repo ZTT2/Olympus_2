@@ -187,6 +187,7 @@ Static helpers over Microsoft.Data.Sqlite so data classes share connection, para
 | `Db.CountRows` | `table` (string) | `long` | Resolves the name case-insensitively against `sqlite_master`, quotes the stored name, `COUNT(*)`; throws `ArgumentException` when no such table |
 | `Db.TryCountRows` | `table`, `count` (out long) | `bool` | Catches ArgumentException/SqliteException/InvalidOperationException; count 0 on failure |
 | `Db.HasColumn` | `connection`, `table`, `column` | `bool` | `PRAGMA table_info(table)` name match, case-insensitive (table name is interpolated; callers pass constants) |
+| `Db.EnsureColumns` | `connection`, `table`, `params (Column, Definition)[]` | `int` (columns added) | Reads `PRAGMA table_info(table)` once, then `ALTER TABLE ... ADD COLUMN` for each column not present (case-insensitive), in the order given. SQLite appends added columns, so the call order is the stored column order (pinned by `FixtureMigrationTests`). |
 
 ### DbErrors.cs
 

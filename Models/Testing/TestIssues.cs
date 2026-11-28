@@ -59,8 +59,7 @@ public static class TestIssues
                                    UNIQUE (SessionID, TestID));
                                """);
         // Follow-ups of failed shielding verification barriers: SessionID 0, TestID "verification:{id}:{barrier key}".
-        if (!Db.HasColumn(connection, "TestIssues", "VerificationID"))
-            Db.Execute(connection, "ALTER TABLE TestIssues ADD COLUMN VerificationID INTEGER");
+        Db.EnsureColumns(connection, "TestIssues", ("VerificationID", "INTEGER"));
     }
 
     /// <summary>The TestID of a verification barrier's follow-up (unique with SessionID 0).</summary>

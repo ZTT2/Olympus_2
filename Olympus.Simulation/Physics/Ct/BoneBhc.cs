@@ -58,7 +58,7 @@ public sealed class BoneBeamHardeningCorrection
         double muRef = water.ReferenceMuPerMm;
         _coefficients = new double[spectrum.Channels][];
         var worst = new double[spectrum.Channels];
-        Parallel.For(0, spectrum.Channels, new ParallelOptions { MaxDegreeOfParallelism = Threads(maxThreads) }, c =>
+        Parallel.For(0, spectrum.Channels, Compute.ParallelLimits.Options(maxThreads), c =>
         {
             ReadOnlySpan<double> e = spectrum.ChannelEnergiesKeV(c), w = spectrum.Weights(c);
             var dw = new double[e.Length];
@@ -163,7 +163,7 @@ public sealed class BoneBeamHardeningCorrection
         if (boneMm.Values.Length != waterCorrected.Values.Length) throw new ArgumentException("One bone length per ray.", nameof(boneMm));
         Sinogram output = waterCorrected.Clone();
         int channels = waterCorrected.Channels;
-        var po = new ParallelOptions { MaxDegreeOfParallelism = Threads(_maxThreads), CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(_maxThreads, cancellationToken);
         Parallel.For(0, waterCorrected.RowZMm.Count * waterCorrected.Views, po, rv =>
         {
             long start = (long)rv * channels;
@@ -265,5 +265,4 @@ public sealed class BoneBeamHardeningCorrection
         return x;
     }
 
-    private static int Threads(int maxThreads) => maxThreads > 0 ? maxThreads : Environment.ProcessorCount;
 }

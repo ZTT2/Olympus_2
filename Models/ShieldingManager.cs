@@ -58,48 +58,19 @@ public static partial class ShieldingManager
         }
 
         // Columns added after the first release: add them to existing databases.
-        EnsureColumn(connection, "ShieldingDesigns", "FloorplanImagePath", "TEXT");
-        EnsureColumn(connection, "ShieldingDesigns", "FloorplanData", "TEXT");
-        EnsureColumn(connection, "ShieldingDesigns", "BeamKvp", "INTEGER");
-        EnsureColumn(connection, "ShieldingDesigns", "TubeOutput", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "CalculationMethod", "TEXT");
-        EnsureColumn(connection, "ShieldingDesigns", "HeadProceduresPerWeek", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "BodyProceduresPerWeek", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "HeadDlp", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "BodyDlp", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "CtKvp", "INTEGER");
-        EnsureColumn(connection, "ShieldingDesigns", "CtContrastRepeatPercent", "REAL");
-        EnsureColumn(connection, "ShieldingDesigns", "NmHourlyCheck", "INTEGER");
-        EnsureColumn(connection, "ShieldingDesigns", "OutsideDesigner", "TEXT");
-        EnsureColumn(connection, "ShieldingDesigns", "OutsideCompany", "TEXT");
-        EnsureColumn(connection, "ShieldingDesigns", "OutsideReportReference", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "SpecifiedThickness", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "RequiredByDesigner", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "WallId", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "Preshielding", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "PreshieldingCustom", "REAL");
-        EnsureColumn(connection, "ShieldingBarriers", "SecondaryKerma", "TEXT");
-        EnsureColumn(connection, "ShieldingBarriers", "RequiredThickness", "REAL");
-        EnsureColumn(connection, "ShieldingBarriers", "RequiredLeadEquivalent", "REAL");
+        Olympus_2.Data.Db.EnsureColumns(connection, "ShieldingDesigns",
+            ("FloorplanImagePath", "TEXT"), ("FloorplanData", "TEXT"), ("BeamKvp", "INTEGER"), ("TubeOutput", "REAL"),
+            ("CalculationMethod", "TEXT"), ("HeadProceduresPerWeek", "REAL"), ("BodyProceduresPerWeek", "REAL"),
+            ("HeadDlp", "REAL"), ("BodyDlp", "REAL"), ("CtKvp", "INTEGER"), ("CtContrastRepeatPercent", "REAL"),
+            ("NmHourlyCheck", "INTEGER"), ("OutsideDesigner", "TEXT"), ("OutsideCompany", "TEXT"),
+            ("OutsideReportReference", "TEXT"));
+        Olympus_2.Data.Db.EnsureColumns(connection, "ShieldingBarriers",
+            ("SpecifiedThickness", "TEXT"), ("RequiredByDesigner", "TEXT"), ("WallId", "TEXT"), ("Preshielding", "TEXT"),
+            ("PreshieldingCustom", "REAL"), ("SecondaryKerma", "TEXT"), ("RequiredThickness", "REAL"),
+            ("RequiredLeadEquivalent", "REAL"));
 
         // Verifications belong to designs: their tables are created with them.
         Shielding.ShieldingVerificationManager.CreateTables();
-    }
-
-    private static void EnsureColumn(SqliteConnection connection, string table, string column, string type)
-    {
-        using (var check = connection.CreateCommand())
-        {
-            check.CommandText = $"PRAGMA table_info({table})";
-            using var reader = check.ExecuteReader();
-            while (reader.Read())
-                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
-                    return;
-        }
-
-        using var alter = connection.CreateCommand();
-        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {type}";
-        alter.ExecuteNonQuery();
     }
 
     /// <summary>

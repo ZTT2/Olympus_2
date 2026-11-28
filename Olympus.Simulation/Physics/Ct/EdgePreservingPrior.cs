@@ -78,7 +78,7 @@ public sealed class EdgePreservingPrior
         Validate(image, variance, columns, rows, slices);
         int lines = rows * slices;
         var partial = new double[lines];
-        Parallel.For(0, lines, NoiseVarianceMap.Options(maxThreads, cancellationToken), line =>
+        Parallel.For(0, lines, Compute.ParallelLimits.Options(maxThreads, cancellationToken), line =>
         {
             int z = line / rows, y = line % rows;
             double sum = 0.0;
@@ -107,7 +107,7 @@ public sealed class EdgePreservingPrior
         Validate(image, variance, columns, rows, slices);
         ArgumentNullException.ThrowIfNull(gradient);
         if (gradient.Length != image.Length) throw new ArgumentException("The gradient must have one value per voxel.", nameof(gradient));
-        Parallel.For(0, rows * slices, NoiseVarianceMap.Options(maxThreads, cancellationToken), line =>
+        Parallel.For(0, rows * slices, Compute.ParallelLimits.Options(maxThreads, cancellationToken), line =>
         {
             int z = line / rows, y = line % rows;
             for (int x = 0; x < columns; x++)

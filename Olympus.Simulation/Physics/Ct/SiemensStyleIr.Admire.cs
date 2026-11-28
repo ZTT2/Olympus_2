@@ -233,7 +233,7 @@ public static partial class SiemensStyleIr
     internal static void LowPass(double[] residual, double[] low, int views, int bins, double[] gain, int maxThreads, CancellationToken cancellationToken)
     {
         int n = gain.Length;
-        Parallel.For(0, views, new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken },
+        Parallel.For(0, views, Compute.ParallelLimits.Options(maxThreads, cancellationToken),
             () => (Signal: new double[n], Re: new double[n], Im: new double[n]),
             (v, _, buf) =>
             {

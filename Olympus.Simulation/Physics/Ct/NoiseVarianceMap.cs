@@ -1,3 +1,4 @@
+using Olympus.Simulation.Compute;
 using Olympus.Simulation.Numerics;
 
 namespace Olympus.Simulation.Physics.Ct;
@@ -73,7 +74,7 @@ public static class NoiseVarianceMap
             incident[c] = quanta.IncidentPhotonsPerMasPerMm(c) * scale;
             airQuanta[c] = incident[c] * quanta.QuantaPerIncidentPhoton(c, 0.0);
         }
-        var po = Options(maxThreads, cancellationToken);
+        var po = ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, meanLineIntegrals.RowZMm.Count * meanLineIntegrals.Views, po, rv =>
         {
             long start = (long)rv * channels;
@@ -127,7 +128,7 @@ public static class NoiseVarianceMap
         var plan = new NoiseMapPlan(rebin, grid, ImpulseResponse(filterResponse, rebin.Bins), terms);
         int m = grid.Matrix;
         var image = new float[(long)fanVariance.RowZMm.Count * m * m];
-        ParallelOptions po = Options(maxThreads, cancellationToken);
+        ParallelOptions po = ParallelLimits.Options(maxThreads, cancellationToken);
         for (int row = 0; row < fanVariance.RowZMm.Count; row++) plan.Slice(fanVariance, row, image, po);
         return image;
     }
@@ -146,10 +147,6 @@ public static class NoiseVarianceMap
         for (int m = 1 - bins; m < bins; m++) g[m + bins - 1] = re[(m + n) % n];
         return g;
     }
-
-    /// <summary>Parallel options with at most <paramref name="maxThreads"/> threads (0 = all).</summary>
-    internal static ParallelOptions Options(int maxThreads, CancellationToken cancellationToken) =>
-        new() { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
 }
 
 /// <summary>

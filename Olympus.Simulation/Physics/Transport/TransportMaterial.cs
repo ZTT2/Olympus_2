@@ -109,9 +109,6 @@ public sealed class TransportMaterial
     /// <summary>Photoelectric mass attenuation coefficient, cm²/g.</summary>
     public double Photoelectric(double keV) => Lerp(_photoelectric, keV);
 
-    /// <summary>Total mass attenuation coefficient at grid point <paramref name="index"/> (energy = index · <see cref="EnergyStepKeV"/>).</summary>
-    internal double TotalAtGridPoint(int index) => _total[index];
-
     /// <summary>
     /// The tables the transport interpolates (read by the GPU twin to upload them): total, coherent and incoherent mass attenuation
     /// (cm²/g) and the coherent and incoherent angular norms on the energy grid; F², S and the F² cumulative on the x grid; and S_max.

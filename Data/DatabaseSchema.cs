@@ -110,12 +110,9 @@ public static class DatabaseSchema
             Db.Execute(connection, UnitsSql);
             Db.Execute(connection, UsersSql);
 
-            // Added after the first release: the reference model (Resources page) a unit is an instance of.
-            if (!Db.HasColumn(connection, "Units", "ReferenceModelID"))
-                Db.Execute(connection, "ALTER TABLE Units ADD COLUMN ReferenceModelID INTEGER");
-            // Added with the X-ray room suite: the date the unit was made, read by formulas as {unit.manufactureDate}.
-            if (!Db.HasColumn(connection, "Units", "ManufactureDate"))
-                Db.Execute(connection, "ALTER TABLE Units ADD COLUMN ManufactureDate DATETIME");
+            // Added after the first release: the reference model (Resources page) a unit is an instance of, then, with the
+            // X-ray room suite, the date the unit was made, read by formulas as {unit.manufactureDate}.
+            Db.EnsureColumns(connection, "Units", ("ReferenceModelID", "INTEGER"), ("ManufactureDate", "DATETIME"));
             Db.Execute(connection, IndexesSql);
 
             SeedDefaultAdministrator(connection);

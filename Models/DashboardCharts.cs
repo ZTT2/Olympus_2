@@ -392,10 +392,6 @@ public static class DashboardCharts
     public static Dictionary<string, int> CountByMonth(IEnumerable<DateTime> dates) =>
         dates.GroupBy(MonthKey).ToDictionary(g => g.Key, g => g.Count());
 
-    /// <summary>Complete test sessions per month ("yyyy-MM") over the twelve months up to <paramref name="today"/>'s.</summary>
-    public static Dictionary<string, int> CompletedTestMonths(DateTime today) =>
-        CountByMonth(CompletedSessions(FirstMonth(today)).Select(s => s.Date));
-
     /// <summary>Twelve months from <paramref name="first"/>, oldest first, each with its count (zero when none).</summary>
     private static List<ChartValue> MonthValues(DateTime first, IReadOnlyDictionary<string, int> countByMonth) =>
         Enumerable.Range(0, Months).Select(i => first.AddMonths(i)).Select(month =>

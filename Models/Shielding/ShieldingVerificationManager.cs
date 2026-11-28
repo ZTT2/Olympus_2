@@ -99,21 +99,14 @@ public static partial class ShieldingVerificationManager
                                    Result  TEXT,
                                    ResultReason  TEXT);
                                """);
-        if (!Db.HasColumn(connection, "ShieldingVerifications", "SourceCalibrationDue"))
-            Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN SourceCalibrationDue TEXT"); // phase 6
-        foreach (var column in new[] { "SourceReferenceTime", "SurveyTime" }) // decay to the hour: "HH:mm", null = not recorded
-            if (!Db.HasColumn(connection, "ShieldingVerifications", column))
-                Db.Execute(connection, $"ALTER TABLE ShieldingVerifications ADD COLUMN {column} TEXT");
-        // WP-03e (D127): the floor plan the verification was surveyed on; null in older rows.
-        if (!Db.HasColumn(connection, "ShieldingVerifications", "FloorplanSnapshot"))
-            Db.Execute(connection, "ALTER TABLE ShieldingVerifications ADD COLUMN FloorplanSnapshot TEXT");
+        // SourceCalibrationDue is phase 6; the two times are decay to the hour ("HH:mm", null = not recorded); FloorplanSnapshot
+        // (WP-03e, D127) is the floor plan the verification was surveyed on, null in older rows.
+        Db.EnsureColumns(connection, "ShieldingVerifications", ("SourceCalibrationDue", "TEXT"), ("SourceReferenceTime", "TEXT"),
+            ("SurveyTime", "TEXT"), ("FloorplanSnapshot", "TEXT"));
 
         // Phase 8: barrier sections, stable point keys, inspection items, voids and photos (architecture.md D27).
-        foreach (var (column, type) in BarrierSectionColumns)
-            if (!Db.HasColumn(connection, "ShieldingVerificationBarriers", column))
-                Db.Execute(connection, $"ALTER TABLE ShieldingVerificationBarriers ADD COLUMN {column} {type}");
-        if (!Db.HasColumn(connection, "ShieldingVerificationPoints", "PointKey"))
-            Db.Execute(connection, "ALTER TABLE ShieldingVerificationPoints ADD COLUMN PointKey TEXT");
+        Db.EnsureColumns(connection, "ShieldingVerificationBarriers", BarrierSectionColumns);
+        Db.EnsureColumns(connection, "ShieldingVerificationPoints", ("PointKey", "TEXT"));
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS ShieldingInspectionItems (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -622,10 +615,10 @@ public static partial class ShieldingVerificationManager
     {
         if (v.DesignId <= 0) throw new ArgumentException("A verification belongs to a shielding design.");
         if (v.UnitId <= 0) throw new ArgumentException("A verification belongs to a unit.");
-        if (!VerificationMethods.All.Contains(v.Method)) throw new ArgumentException($"Unknown verification method '{v.Method}'.");
-        if (!VerificationStatuses.All.Contains(v.Status)) throw new ArgumentException($"Unknown status '{v.Status}'.");
-        if (!ReadingUnits.All.Contains(v.ReadingUnit)) throw new ArgumentException($"Unknown reading unit '{v.ReadingUnit}'.");
-        if (!DetectionModes.All.Contains(v.DetectionMode)) throw new ArgumentException($"Unknown detection mode '{v.DetectionMode}'.");
+        RequireKnown(VerificationMethods.All, v.Method, "verification method");
+        RequireKnown(VerificationStatuses.All, v.Status, "status");
+        RequireKnown(ReadingUnits.All, v.ReadingUnit, "reading unit");
+        RequireKnown(DetectionModes.All, v.DetectionMode, "detection mode");
         if (!ReferenceTimes.IsValid(v.SurveyTime) || !ReferenceTimes.IsValid(v.SourceReferenceTime))
             throw new ArgumentException("A time must be from 00:00 to 23:59.");
         if (v.PassFraction is <= 0 or > 1) throw new ArgumentException("The pass fraction must be between 0 and 1.");
@@ -636,15 +629,15 @@ public static partial class ShieldingVerificationManager
         {
             if (string.IsNullOrWhiteSpace(item.BarrierKey)) throw new ArgumentException("Every inspection item belongs to a barrier.");
             if (InspectionItems.Find(item.ItemCode) is null) throw new ArgumentException($"Unknown inspection item '{item.ItemCode}'.");
-            if (item.Result is { } r && !InspectionItemResults.All.Contains(r)) throw new ArgumentException($"Unknown inspection answer '{r}'.");
+            RequireKnownIfSet(InspectionItemResults.All, item.Result, "inspection answer");
         }
 
         foreach (var b in v.Barriers)
         {
-            if (b.InspectionStage is { } stage && !InspectionStages.All.Contains(stage)) throw new ArgumentException($"Unknown inspection stage '{stage}'.");
-            if (b.VoidTestResult is { } vr && !VoidTestResults.All.Contains(vr)) throw new ArgumentException($"Unknown void test result '{vr}'.");
-            if (b.VoidTestMethod is { } vm && !VoidTestMethods.All.Contains(vm)) throw new ArgumentException($"Unknown void test method '{vm}'.");
-            if (b.VoidTestCoverage is { } vc && !VoidTestCoverages.All.Contains(vc)) throw new ArgumentException($"Unknown void test coverage '{vc}'.");
+            RequireKnownIfSet(InspectionStages.All, b.InspectionStage, "inspection stage");
+            RequireKnownIfSet(VoidTestResults.All, b.VoidTestResult, "void test result");
+            RequireKnownIfSet(VoidTestMethods.All, b.VoidTestMethod, "void test method");
+            RequireKnownIfSet(VoidTestCoverages.All, b.VoidTestCoverage, "void test coverage");
             if (b.InspectionHeight is <= 0) throw new ArgumentException($"{b.Label}: the inspection height must be above zero.");
             if (b.VoidThresholdFactor is <= 1) throw new ArgumentException($"{b.Label}: the void threshold must be more than 1 × the baseline.");
         }
@@ -653,9 +646,21 @@ public static partial class ShieldingVerificationManager
             if (string.IsNullOrWhiteSpace(x.BarrierKey)) throw new ArgumentException("Every void belongs to a barrier.");
         foreach (var photo in v.Photos)
         {
-            if (!PhotoOwnerKinds.All.Contains(photo.OwnerKind)) throw new ArgumentException($"Unknown photo owner '{photo.OwnerKind}'.");
+            RequireKnown(PhotoOwnerKinds.All, photo.OwnerKind, "photo owner");
             if (string.IsNullOrWhiteSpace(photo.FilePath)) throw new ArgumentException("A photo needs a file.");
         }
+    }
+
+    /// <summary>Refuses a value that is not one of <paramref name="all"/>: "Unknown {what} '{value}'."</summary>
+    private static void RequireKnown(IReadOnlyList<string> all, string? value, string what)
+    {
+        if (!all.Contains(value!)) throw new ArgumentException($"Unknown {what} '{value}'.");
+    }
+
+    /// <summary>As <see cref="RequireKnown"/>, for an optional value: nothing is checked when it is not set.</summary>
+    private static void RequireKnownIfSet(IReadOnlyList<string> all, string? value, string what)
+    {
+        if (value is not null) RequireKnown(all, value, what);
     }
 
     private static string? Num(double? d) => d?.ToString("0.####", CultureInfo.InvariantCulture);

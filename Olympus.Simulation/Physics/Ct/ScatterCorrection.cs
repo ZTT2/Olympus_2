@@ -40,11 +40,7 @@ public static class ScatterCorrection
         int views = measured.Views, rows = measured.RowZMm.Count, nc = measured.Channels;
         int[] estimated = Enumerable.Range(0, (views + o.ViewStride - 1) / o.ViewStride).Select(i => i * o.ViewStride).ToArray();
         var coarse = new double[estimated.Length][];
-        var po = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = o.MaxDegreeOfParallelism > 0 ? o.MaxDegreeOfParallelism : Environment.ProcessorCount,
-            CancellationToken = cancellationToken,
-        };
+        var po = Compute.ParallelLimits.Options(o.MaxDegreeOfParallelism, cancellationToken);
         for (int i = 0; i < estimated.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();

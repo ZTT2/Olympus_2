@@ -71,8 +71,7 @@ public static partial class DoseReports
                                    UnitID  INTEGER NOT NULL,
                                    PRIMARY KEY (ReportID, UnitID));
                                """);
-        if (!Db.HasColumn(connection, "DoseReports", "PatientDOB"))
-            Db.Execute(connection, "ALTER TABLE DoseReports ADD COLUMN PatientDOB TEXT");
+        Db.EnsureColumns(connection, "DoseReports", ("PatientDOB", "TEXT"));
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_DoseReports_Site ON DoseReports(SiteID, ExamDate)");
     }
 

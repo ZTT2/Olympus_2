@@ -73,7 +73,7 @@ public sealed partial class AnalyticProjector
         (double wa, double wb, _) = Fit(_worldMuPerMm[g0]);
         int na = (int)Math.Round((AMaxMm - AMinMm) / AStepMm) + 1, nb = (int)Math.Round((BMaxMm - BMinMm) / BStepMm) + 1;
         var table = new float[_spectrum.Channels][];
-        Parallel.For(0, _spectrum.Channels, new ParallelOptions { MaxDegreeOfParallelism = Threads(_options) }, c =>
+        Parallel.For(0, _spectrum.Channels, Compute.ParallelLimits.Options(_options.MaxDegreeOfParallelism), c =>
         {
             double[] e = _spectrum.ChannelEnergiesKeV(c).ToArray(), w = _spectrum.Weights(c).ToArray();
             double[] mw = MuPerMm(BuiltInMaterials.Water, e), mb = MuPerMm(BuiltInMaterials.CorticalBone, e);

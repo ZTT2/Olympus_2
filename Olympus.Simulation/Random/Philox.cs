@@ -151,7 +151,4 @@ public sealed class PhiloxStream
         uint lo = NextUInt32();
         return Philox4x32.ToUnitDouble(hi, lo);
     }
-
-    /// <summary>Next float in (0, 1].</summary>
-    public float NextFloat() => Philox4x32.ToUnitFloat(NextUInt32());
 }

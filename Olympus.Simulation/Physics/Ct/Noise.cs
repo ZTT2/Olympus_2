@@ -56,7 +56,7 @@ public static class QuantumNoise
             incident[c] = quanta.IncidentPhotonsPerMasPerMm(c) * scale;
             airQuanta[c] = incident[c] * quanta.QuantaPerIncidentPhoton(c, 0.0);
         }
-        var po = new ParallelOptions { MaxDegreeOfParallelism = maxThreads > 0 ? maxThreads : Environment.ProcessorCount, CancellationToken = cancellationToken };
+        var po = Compute.ParallelLimits.Options(maxThreads, cancellationToken);
         Parallel.For(0, mean.RowZMm.Count * views, po, rv =>
         {
             int row = rv / views, view = rv % views;

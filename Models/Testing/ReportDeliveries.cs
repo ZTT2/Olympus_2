@@ -91,9 +91,5 @@ public static class ReportDeliveries
         transaction.Commit();
     }
 
-    /// <summary>Removes the delivery of a session inside the session's (or its unit's) deletion.</summary>
-    public static void DeleteForSession(SqliteTransaction transaction, int sessionId) =>
-        Db.Execute(transaction, "DELETE FROM ReportDeliveries WHERE SessionID = $id", ("$id", sessionId));
-
     private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
