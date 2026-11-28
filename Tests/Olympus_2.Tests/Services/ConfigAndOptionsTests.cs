@@ -60,6 +60,19 @@ public class GlobalConfigTests
         Assert.Null(GlobalConfig.ResolveAssetPath(null));
     }
 
+    [Theory]
+    [InlineData("../{0}")]
+    [InlineData("Units/../../{0}")]
+    [InlineData(@"..\{0}")]
+    public void Relative_paths_cannot_climb_out_of_the_assets_folder(string template)
+    {
+        var name = $"outside_{Guid.NewGuid():N}.png";
+        var file = Path.Combine(GlobalConfig.appFolder, name);   // the folder above Assets
+        File.WriteAllBytes(file, new byte[] { 1 });
+        try { Assert.Null(GlobalConfig.ResolveAssetPath(string.Format(template, name))); }
+        finally { File.Delete(file); }
+    }
+
     [Fact]
     public void Connection_string_points_at_the_current_database()
     {

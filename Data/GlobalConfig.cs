@@ -39,7 +39,7 @@ public static class GlobalConfig
     /// <summary>Default size above which the simulation cache warns (glossary: Simulation cache): 20 GB (binary), plan step 4.3.</summary>
     public const long DefaultSimulationCacheQuotaBytes = 20L * 1024 * 1024 * 1024;
 
-    /// <summary>The simulation cache size that raises the quota warning. Settings › Simulation will store it; until then the default.</summary>
+    /// <summary>The simulation cache size that raises the quota warning. Settings › Simulation stores it (<c>SimulationStorageSettings.LoadAndApply</c> reads it at start-up); this is the default until then.</summary>
     public static long simulationCacheQuotaBytes = DefaultSimulationCacheQuotaBytes;
 
     /// <summary>
@@ -48,7 +48,7 @@ public static class GlobalConfig
     /// </summary>
     public const long DefaultSimulationStageCacheCapBytes = 5L * 1024 * 1024 * 1024;
 
-    /// <summary>The stage cache's size cap. Settings › Simulation will store it beside the quota; until then the default.</summary>
+    /// <summary>The stage cache's size cap. Settings › Simulation stores it beside the quota (read at start-up); this is the default until then.</summary>
     public static long simulationStageCacheCapBytes = DefaultSimulationStageCacheCapBytes;
 
     /// <summary>
@@ -159,7 +159,7 @@ public static class GlobalConfig
             if (!looksLikeWindowsAbsolute && !normalized.StartsWith('/'))
             {
                 var candidate = CombineUnderAssets(normalized);
-                if (File.Exists(candidate))
+                if (candidate is not null && File.Exists(candidate))
                     return candidate;
             }
 
@@ -168,7 +168,7 @@ public static class GlobalConfig
             if (marker >= 0)
             {
                 var candidate = CombineUnderAssets(normalized[(marker + "/Assets/".Length)..]);
-                if (File.Exists(candidate))
+                if (candidate is not null && File.Exists(candidate))
                     return candidate;
             }
 
@@ -210,9 +210,12 @@ public static class GlobalConfig
         return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
     }
 
-    private static string CombineUnderAssets(string relative)
+    /// <summary>The path under the assets folder, or null when a ".." segment would climb out of it.</summary>
+    private static string? CombineUnderAssets(string relative)
     {
         var parts = relative.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Contains(".."))
+            return null;
         return Path.Combine(new[] { assetsRoot }.Concat(parts).ToArray());
     }
 }

@@ -4,8 +4,8 @@
              xmlns:local="using:Olympus_2"
              RequestedThemeVariant="Dark"
              xmlns:themes="clr-namespace:ShadUI;assembly=ShadUI">
-    <!-- Always dark: "Default" would follow the OS and give a mixed light/dark UI on
-         macOS and Ubuntu machines that use a light system theme. -->
+    <!-- Dark until the start-up code applies the saved theme (ThemeService.Apply in App.axaml.cs). "Default" would
+         follow the OS and give a mixed light/dark UI on macOS and Ubuntu machines that use a light system theme. -->
 
     <Application.DataTemplates>
         <local:ViewLocator />

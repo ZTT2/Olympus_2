@@ -129,7 +129,7 @@
             <SolidColorBrush x:Key="ResultPendingColor">#FF7E7E84</SolidColorBrush>
             <SolidColorBrush x:Key="ResultPendingForegroundColor">#FF111112</SolidColorBrush>
 
-            <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Function = SystemAccentColorLight3, Error = ErrorColor. -->
+            <!-- Formulas: reference kinds and syntax colours (MathBlock, formula editor). Function = SystemAccentColorLight3, Error = ErrorForegroundColor (text, so it has to read on the card). -->
             <SolidColorBrush x:Key="FormulaInputColor">#FF6FA8DC</SolidColorBrush>
             <SolidColorBrush x:Key="FormulaTestColor">#FFB38BE0</SolidColorBrush>
             <SolidColorBrush x:Key="FormulaUnitColor">#FF5EC2B7</SolidColorBrush>
@@ -138,7 +138,7 @@
             <SolidColorBrush x:Key="FormulaNumberColor">#FF8FBF6A</SolidColorBrush>
             <SolidColorBrush x:Key="FormulaStringColor">#FF9A9AA0</SolidColorBrush>
             <SolidColorBrush x:Key="FormulaCommentColor">#FF6B6B70</SolidColorBrush>
-            <SolidColorBrush x:Key="FormulaErrorColor">#FF9D4042</SolidColorBrush>
+            <SolidColorBrush x:Key="FormulaErrorColor">#FFF58486</SolidColorBrush>
 
             <!-- Specific controls -->
             <SolidColorBrush x:Key="SwitchBackgroundColor">#FF33464A</SolidColorBrush>
@@ -275,8 +275,8 @@
             <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
             <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
             <SolidColorBrush x:Key="ChartLimitColor">#FFB4282C</SolidColorBrush>
-            <SolidColorBrush x:Key="ResultPassColor">#FF2E8A57</SolidColorBrush>
-            <SolidColorBrush x:Key="ResultPassForegroundColor">#FF111112</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassColor">#FF24794B</SolidColorBrush>
+            <SolidColorBrush x:Key="ResultPassForegroundColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="ResultFailColor">#FFC0393C</SolidColorBrush>
             <SolidColorBrush x:Key="ResultFailForegroundColor">#FFFFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="ResultWarningColor">#FFC27C0E</SolidColorBrush>
@@ -422,8 +422,6 @@
     <x:Double x:Key="PhotoSize">280</x:Double>
     <!-- Photo / placeholder in a page's summary header (Shielding, Resources) -->
     <x:Double x:Key="PhotoSizeSmall">140</x:Double>
-    <!-- Height of a page's summary header (Shielding): fits a photo and four lines of details -->
-    <x:Double x:Key="SummaryHeaderMinHeight">164</x:Double>
     <x:Double x:Key="FilterBoxMinWidth">200</x:Double>
     <!-- A filter box or site picker that sits in an Auto column of a panel header (it can't stretch) -->
     <x:Double x:Key="FilterBoxWidthWide">280</x:Double>
@@ -431,7 +429,6 @@
     <x:Double x:Key="NotesMinHeight">80</x:Double>
     <!-- Hit area around a HelpTip's info icon -->
     <Thickness x:Key="HelpTipPadding">4</Thickness>
-    <x:Double x:Key="StatCardMinHeight">168</x:Double>
     <!-- Style picker (Settings › Appearance): the small picture of a style on its card, its sidebar strip, a text line and its button -->
     <x:Double x:Key="StylePreviewWidth">300</x:Double>
     <x:Double x:Key="StylePreviewHeight">150</x:Double>
@@ -521,7 +518,6 @@
     <x:Double x:Key="FieldMinWidth">140</x:Double>
     <x:Double x:Key="PageCellMinWidth">108</x:Double>
     <x:Double x:Key="PageRowLabelWidth">96</x:Double>
-    <x:Double x:Key="PageListWidth">280</x:Double>
     <x:Double x:Key="CellMinWidth">96</x:Double>
     <!-- Test Suites screens: combo box minimum width, dialog minimum height, text area minimum heights (Xs, Md) and
          drop zone height -->

@@ -345,7 +345,7 @@ Drop-down choices and classification helpers for the shielding design editor, pl
 | `ShieldingOptions` (static class) | - | - | Option lists |
 | `DesignTypes`, `Statuses`, `BarrierTypes`, `Materials`, `WorkloadDistributions` | - | `string[]` | Editor choices (Materials ends with "Other"; distributions include Neuroangiography and Other) |
 | Method constants | - | `const string` | `MethodRadiographic`, `MethodCt`, `MethodNuclearMedicine`, `MethodOutside` |
-| `CalculationMethods`, `AvailableCalculationMethods` | - | `string[]` | Both hold the four methods |
+| `CalculationMethods` | - | `string[]` | The four methods the design editor offers |
 | `ShieldingOptions.EffectiveCalculationMethod` | `stored` (string?) | `string` | Radiographic when blank, else the stored value |
 | `ShieldingOptions.DefaultCalculationMethodFor` | `modality` (string?) | `string` | CT gives CT method; gamma camera or PET gives nuclear medicine; anything else radiographic; falls back to radiographic if not in the available list |
 | `CalculationMaterials` | - | `string[]` | Materials minus "Other" |

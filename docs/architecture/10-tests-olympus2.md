@@ -242,7 +242,7 @@ Three classes: `RadionuclideTableTests` (built-in table and transmission/decay m
 | `File_values_override_and_extend_the_built_in_table` | writes JSON overriding Tc-99m exposure constant and adding Xx-1; Reload; finally deletes | Tc exposure 0.8, half-life kept, user-entered; "Xx-1" last in Names; after cleanup Tc back to 0.795 |
 | `An_unreadable_file_falls_back_to_the_built_in_table` | writes "{ not json" | All.Count equals built-in count; cleanup in finally |
 | `CalculationMethodTests.Designs_with_no_method_stored_are_radiographic` | null, new design, CT design | effective method radiographic / CT |
-| `Default_method_is_always_one_the_editor_can_offer` | each modality | default is in AvailableCalculationMethods; XRayRoom default radiographic; available subset of all |
+| `Default_method_is_always_one_the_editor_can_offer` | each modality | default is in CalculationMethods; XRayRoom default radiographic |
 | `Calculation_method_round_trips_through_the_database` | TestDatabase; design with and without method | stored method read back; legacy null stays null with effective radiographic |
 | `Editor_sets_and_saves_the_method` | TestDatabase, shielding editor view-model (headless) | default method for modality, option list, ShowCalculationMethod when >1 option; saves chosen method |
 

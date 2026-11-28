@@ -339,9 +339,8 @@ public class CalculationMethodTests
     public void Default_method_is_always_one_the_editor_can_offer()
     {
         foreach (var modality in new[] { Modalities.XRayRoom, Modalities.CT, Modalities.NMGammaCamera, Modalities.NMPET, null })
-            Assert.Contains(ShieldingOptions.DefaultCalculationMethodFor(modality), ShieldingOptions.AvailableCalculationMethods);
+            Assert.Contains(ShieldingOptions.DefaultCalculationMethodFor(modality), ShieldingOptions.CalculationMethods);
         Assert.Equal(ShieldingOptions.MethodRadiographic, ShieldingOptions.DefaultCalculationMethodFor(Modalities.XRayRoom));
-        Assert.All(ShieldingOptions.AvailableCalculationMethods, m => Assert.Contains(m, ShieldingOptions.CalculationMethods));
     }
 
     [Fact]
@@ -376,8 +375,8 @@ public class CalculationMethodTests
         var vm = new ShieldingDesignEditorViewModel(ShieldingEditorMode.Create, site, unit, null, new DialogManager());
 
         Assert.Equal(ShieldingOptions.DefaultCalculationMethodFor(unit.Modality), vm.CalculationMethod);
-        Assert.Equal(ShieldingOptions.AvailableCalculationMethods, vm.CalculationMethodOptions);
-        Assert.Equal(ShieldingOptions.AvailableCalculationMethods.Length > 1, vm.ShowCalculationMethod);
+        Assert.Equal(ShieldingOptions.CalculationMethods, vm.CalculationMethodOptions);
+        Assert.Equal(ShieldingOptions.CalculationMethods.Length > 1, vm.ShowCalculationMethod);
 
         vm.Name = "Method saved";
         try { vm.SaveCommand.Execute(null); } catch (Exception) { /* closing a dialog that was never shown */ }

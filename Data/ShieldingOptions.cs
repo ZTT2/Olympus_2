@@ -16,14 +16,9 @@ public static class ShieldingOptions
     public const string MethodNuclearMedicine = "Nuclear Medicine (TG-108 method)";
     public const string MethodOutside = "Outside design (no calculation)";
 
+    /// <summary>The calculation methods the design editor offers. A method is added here as its calculation is built.</summary>
     public static readonly string[] CalculationMethods =
         { MethodRadiographic, MethodCt, MethodNuclearMedicine, MethodOutside };
-
-    /// <summary>
-    /// Calculation methods the design editor can offer. Methods are added here as their
-    /// calculations are built.
-    /// </summary>
-    public static readonly string[] AvailableCalculationMethods = { MethodRadiographic, MethodCt, MethodNuclearMedicine, MethodOutside };
 
     /// <summary>The calculation method a design stored with none (older databases) uses.</summary>
     public static string EffectiveCalculationMethod(string? stored) =>
@@ -32,11 +27,10 @@ public static class ShieldingOptions
     /// <summary>The default calculation method for a new design of a unit with this modality.</summary>
     public static string DefaultCalculationMethodFor(string? modality)
     {
-        var preferred =
+        return
             Modalities.Is(modality, Modalities.CT) ? MethodCt :
             Modalities.Is(modality, Modalities.NMGammaCamera) || Modalities.Is(modality, Modalities.NMPET) ? MethodNuclearMedicine :
             MethodRadiographic;
-        return AvailableCalculationMethods.Contains(preferred) ? preferred : MethodRadiographic;
     }
 
     public static readonly string[] BarrierTypes = { "Primary", "Secondary" };
