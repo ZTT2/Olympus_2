@@ -310,29 +310,10 @@
                                                Text="{Binding SelectedUnitContext}" />
                                 </StackPanel>
                                 <Panel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding UnitSelected}">
-                                    <Border Classes="StatusBadge Pass" IsVisible="{Binding IsSelectedUnitPass}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="CircleCheck" />
-                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsSelectedUnitWarning}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="TriangleAlert" />
-                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding IsSelectedUnitFail}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="CircleX" />
-                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding IsSelectedUnitNeutral}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Text="{Binding SelectedUnitStatusText}" />
-                                        </StackPanel>
-                                    </Border>
+                                    <controls:StatusBadge Kind="Pass" IsVisible="{Binding IsSelectedUnitPass}" Text="{Binding SelectedUnitStatusText}" />
+                                    <controls:StatusBadge Kind="Warning" IsVisible="{Binding IsSelectedUnitWarning}" Text="{Binding SelectedUnitStatusText}" />
+                                    <controls:StatusBadge Kind="Fail" IsVisible="{Binding IsSelectedUnitFail}" Text="{Binding SelectedUnitStatusText}" />
+                                    <controls:StatusBadge Kind="Neutral" IsVisible="{Binding IsSelectedUnitNeutral}" Text="{Binding SelectedUnitStatusText}" />
                                 </Panel>
                                 <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
                                         ToolTip.Tip="Edit the selected unit (F2 in the units list)"

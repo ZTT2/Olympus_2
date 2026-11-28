@@ -106,21 +106,9 @@
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
                                 <TextBlock Classes="Hint" Text="{Binding Selected.SiteName}" />
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <Border Classes="StatusBadge Fail" IsVisible="{Binding Selected.IsCritical}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="CircleX" />
-                                            <TextBlock Text="{Binding Selected.Issue.Severity}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding Selected.IsMajor}">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="TriangleAlert" />
-                                            <TextBlock Text="{Binding Selected.Issue.Severity}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="StatusBadge Neutral" IsVisible="{Binding Selected.IsMinor}">
-                                        <TextBlock Text="{Binding Selected.Issue.Severity}" />
-                                    </Border>
+                                    <controls:StatusBadge Kind="Fail" IsVisible="{Binding Selected.IsCritical}" Text="{Binding Selected.Issue.Severity}" />
+                                    <controls:StatusBadge Kind="Warning" IsVisible="{Binding Selected.IsMajor}" Text="{Binding Selected.Issue.Severity}" />
+                                    <controls:StatusBadge Kind="Neutral" IsVisible="{Binding Selected.IsMinor}" Text="{Binding Selected.Issue.Severity}" />
                                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Selected.Status}" />
                                 </StackPanel>
                             </StackPanel>

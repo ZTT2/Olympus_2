@@ -67,6 +67,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [SeriesPicker.axaml.cs](#seriespickeraxamlcs) | 77 |
 | [StageGraph.cs](#stagegraphcs) | 69 |
 | [StageStepper.cs](#stagesteppercs) | 111 |
+| [StatusBadge.cs](#statusbadgecs) | 60 |
 | [StatusBadgeCell.cs](#statusbadgecellcs) | 64 |
 | [ViewerImportButtons.axaml](#viewerimportbuttonsaxaml) | 36 |
 | [ViewerImportButtons.axaml.cs](#viewerimportbuttonsaxamlcs) | 13 |
@@ -1126,6 +1127,21 @@ Declares the stage stepper used by the simulation job strip and jobs flyout. `St
 | `StageStepper.Announcement` | - | string | Last announced text. |
 | `StageStepper.OnPropertyChanged` | `change` | void | On Steps change: sets ItemsSource, computes the announcement and, if it differs, stores it and sets the accessible name. |
 | `StageStepper.AnnouncementFor` | `steps` (IReadOnlyList<StageStep>?) | string | Empty for none; "Stopped at X, stage i of n" for the first failed; "X, stage i of n" for the first running; "All n stages done"; else "Waiting for X, stage i of n" for the first not-done stage. Internal static. |
+
+### StatusBadge.cs
+
+`Controls/StatusBadge.cs` · 60 lines
+
+The status chip as one control. Its template (`Styles/Controls.axaml`, theme `StatusBadge`) has root `Border.StatusBadge` holding a 4 px spaced icon and text, so the `Border.StatusBadge.*` styles apply unchanged. Views place one per state in a `Panel` and bind each one's `IsVisible` to the view model's existing flag (used by the unit status header in Equipment Manager and Client Report Viewer, the CT protocol check, Follow-ups severity, and the QC page's unit, check and history chips).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `StatusBadge` (class) | - | - | `TemplatedControl`; left/centre aligned by default, like the Border style. |
+| `StatusBadge.Text` | string? | string? | The word in the chip. |
+| `StatusBadge.Kind` | string? | string? | The style class: a `StatusBadgeCell` constant (default Neutral); added to the template root's classes and swapped when it changes. |
+| `StatusBadge.Icon` | `LucideIconKind?` | `LucideIconKind?` | Overrides the icon; null takes `StatusBadgeCell.IconFor(Kind)` (none for Neutral and Accent). The icon is hidden when there is none. |
+| `StatusBadge.OnApplyTemplate` | `e` | void | Finds `PART_Root` and `PART_Icon` and applies class and icon. |
+| `StatusBadge.OnPropertyChanged` | `change` | void | Re-applies class and icon when `Kind` or `Icon` changes. |
 
 ### StatusBadgeCell.cs
 

@@ -6,6 +6,23 @@
     <!-- Shared Olympus styles. Use these classes in views instead of per-control font sizes/colors. -->
 
     <Styles.Resources>
+        <!-- StatusBadge control (Controls/StatusBadge.cs): the chip as one element. The template root is the shared
+             Border.StatusBadge, so the StatusBadge styles below it apply unchanged. -->
+        <ControlTheme x:Key="{x:Type controls:StatusBadge}" TargetType="controls:StatusBadge">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="PART_Root" Classes="StatusBadge">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon x:Name="PART_Icon" />
+                            <TextBlock Text="{TemplateBinding Text}" />
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
         <!-- An imported series as a row: thumbnail, title, detail, patient and study, warning. Shared by the DICOM
              Viewer's series list and the series picker so the two never drift. -->
         <DataTemplate x:Key="ImportedSeriesRowTemplate" x:DataType="vm:ImportedSeriesItem">
