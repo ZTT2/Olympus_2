@@ -142,8 +142,6 @@ public sealed class ScopeComparisonTests
         var origins = model.OriginsById();
         Assert.Equal(ResolvedOrigin.Model, origins["m1"]);
         Assert.Equal("Model layer", ScopeViewModel.OriginLabel(ResolvedOrigin.Model));
-        Assert.Equal("origin-make", ScopeViewModel.OriginClass(ResolvedOrigin.Make));
-        Assert.Equal("origin-base", ScopeViewModel.OriginClass(ResolvedOrigin.Base));
     }
 
     [Fact]

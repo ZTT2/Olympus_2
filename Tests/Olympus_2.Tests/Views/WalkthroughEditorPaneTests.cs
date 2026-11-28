@@ -469,13 +469,13 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     {
         var test = await TestWithTwoStepsAsync();
         var vm = EditorFor(test);
-        var pane = new WalkthroughEditorPane { DataContext = vm.Walkthrough };
+        var panel = new WalkthroughStepsPanel { DataContext = vm.Walkthrough };
         var notices = new List<string>();
         Action<string, string> listener = (_, message) => notices.Add(message);
         UserNotices.Raised += listener;
         try
         {
-            var added = await pane.AddStepWithPictureAsync(1, Png(20, 10));
+            var added = await panel.AddStepWithPictureAsync(1, Png(20, 10));
 
             Assert.NotNull(added);
             Assert.Equal(3, vm.Walkthrough.Steps.Count);
@@ -485,7 +485,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
             Assert.Equal(new[] { 1, 2, 3 }, vm.Walkthrough.Steps.Select(s => s.Number).ToArray());
             Assert.Empty(notices);
 
-            var refused = await pane.AddStepWithPictureAsync(0, new byte[] { 1, 2, 3 });
+            var refused = await panel.AddStepWithPictureAsync(0, new byte[] { 1, 2, 3 });
 
             Assert.Null(refused);
             Assert.Equal(3, vm.Walkthrough.Steps.Count);
@@ -510,7 +510,7 @@ public sealed class WalkthroughEditorPaneTests : IDisposable
     [InlineData("", false)]
     [InlineData(null, false)]
     public void Only_picture_files_are_taken_for_a_drop_or_a_paste(string? name, bool expected) =>
-        Assert.Equal(expected, WalkthroughEditorPane.IsImageFileName(name));
+        Assert.Equal(expected, WalkthroughStepsPanel.IsImageFileName(name));
 
     // ------------------------------------------------------------------ the form's walkthrough
 

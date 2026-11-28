@@ -20,8 +20,9 @@ public partial class PageEditorView : UserControl
 
     private void OnPageNameLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (sender is not TextBox box || Editor is not { } editor || box.Text is not { Length: > 0 } text || text == editor.Page.Name) return;
-        if (editor.Rename(null, null, text) is not null) box.Text = editor.Page.Name;
+        if (sender is not TextBox box || Editor is not { } editor) return;
+        if (string.IsNullOrWhiteSpace(box.Text) || box.Text == editor.Page.Name) { box.Text = editor.Page.Name; return; }
+        if (editor.Rename(null, null, box.Text) is not null) box.Text = editor.Page.Name;
     }
 
     private void OnAddTable(object? sender, RoutedEventArgs e) => Editor?.AddTable();

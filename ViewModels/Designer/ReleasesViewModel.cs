@@ -153,6 +153,9 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     /// <summary>True when a release is selected (its details show on the right).</summary>
     public bool HasSelection => SelectedRelease is not null;
 
+    /// <summary>True when the list holds no release at all (the empty state shows, whatever is selected).</summary>
+    public bool HasNoReleases => Releases.Count == 0;
+
     /// <summary>True when a question is waiting.</summary>
     public bool HasConfirmation => ConfirmationText.Length > 0;
 
@@ -194,6 +197,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsPublishedSelected));
         OnPropertyChanged(nameof(CanSetDefault));
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasNoReleases));
         OnPropertyChanged(nameof(HasSelection));
         if (_openBundle is not null) RefreshBundle();
     }

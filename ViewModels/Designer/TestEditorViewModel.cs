@@ -475,8 +475,10 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
 
     private IFormulaSymbols BuildSymbols() => new SuiteTestSymbols(Test.Inputs.ToList(), (_context?.Definition?.Constants ?? new List<SuiteConstant>()).ToList(), _context?.Definition?.Pages ?? new List<SuitePage>());
 
-    /// <summary>The Formula Reference text (the formula guide).</summary>
-    public string FormulaReferenceText => FormulaGuide.Markdown;
+    private static readonly IReadOnlyList<GuideSection> Guide = FormulaGuideSections.Parse(FormulaGuide.Markdown);
+
+    /// <summary>The Formula Reference (the formula guide) as titled sections of lines, the same parse the formula dialog shows.</summary>
+    public IReadOnlyList<GuideSection> GuideSections => Guide;
 
     /// <summary>The percent of the target the "Within ± % Of Target" quick-fill allows, as text (default "5").</summary>
     [ObservableProperty]
