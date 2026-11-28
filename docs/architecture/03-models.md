@@ -50,7 +50,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ReferenceModelRetiredKeys.cs](#referencemodelretiredkeyscs) | 156 |
 | [ReferenceModelSeeder.cs](#referencemodelseedercs) | 208 |
 | [ServiceCalls.cs](#servicecallscs) | 137 |
-| [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
+| [ShieldingDesign.cs](#shieldingdesigncs) | 255 |
 | [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
 | [ShieldingManager.cs](#shieldingmanagercs) | 507 |
 | [ShieldingManager.LeadEquivalent.cs](#shieldingmanagerleadequivalentcs) | 60 |
@@ -712,7 +712,7 @@ The unit service log: vendor service calls, open from an opened date until a clo
 
 ### ShieldingDesign.cs
 
-`Models/ShieldingDesign.cs` · 244 lines
+`Models/ShieldingDesign.cs` · 255 lines
 
 Plain models for a shielding design (`ShieldingDesign`: one design/revision for a unit's room, with radiographic, CT (NCRP 147 DLP), nuclear-medicine (TG-108) or outside-design fields, the floorplan image path and floorplan JSON, and its `Barriers`) and one barrier (`ShieldingBarrier`: type, adjacent area, material, distance, T, U, P, existing/specified thickness, preshielding, K_sec component, calculated required thickness and lead equivalent). Barrier properties also produce the display strings used by the design summary panel and reports. Persisted by `ShieldingManager`.
 
@@ -721,6 +721,7 @@ Plain models for a shielding design (`ShieldingDesign`: one design/revision for 
 | `ShieldingDesign` state | - | - | Plain properties: `DesignID`, `UnitID`, `Name`, `Revision`, `DesignType`, `Status`, `CalculationMethod`, `Designer`, `WorkloadDistribution`, `PatientsPerWeek`, `WorkloadPerPatient`, `BeamKvp`, `TubeOutput`, CT fields (`HeadProceduresPerWeek`, `BodyProceduresPerWeek`, `HeadDlp`, `BodyDlp`, `CtKvp`, `CtContrastRepeatPercent`), `NmHourlyCheck`, outside-design fields (`OutsideDesigner`, `OutsideCompany`, `OutsideReportReference`), `Notes`, `FloorplanImagePath`, `FloorplanData`, `CreatedDate`, `ModifiedDate`, `Barriers`. |
 | `ShieldingDesign.EffectiveCalculationMethod` | - | string | `ShieldingOptions.EffectiveCalculationMethod(CalculationMethod)`; no stored method means radiographic. |
 | `ShieldingDesign.IsCt`, `IsNm`, `IsOutside` | - | bool | The effective method equals the CT, nuclear-medicine or outside-design method. |
+| `ShieldingDesign.Clone` | - | ShieldingDesign | A copy to edit without touching the original: a memberwise copy with each barrier cloned too (the design editor saves onto a copy). |
 | `ShieldingDesign.TotalWorkload` | - | double? | Patients per week times workload per patient (mA·min/week); null when either is missing. |
 | `ShieldingDesign.RevisionDisplay`, `ModifiedDisplay` | - | string | "Rev n" or an em dash; modified (else created) date, local short format, or an em dash. |
 | `ShieldingBarrier` state | - | - | Plain properties: `BarrierID`, `DesignID`, `WallId` (floorplan wall it came from), `Name`, `BarrierType`, `AdjacentArea`, `Material`, `Distance` (m), `OccupancyFactor`, `UseFactor`, `DesignGoal` (mGy/wk), `Thickness` (free text), `Preshielding`, `PreshieldingCustom`, `SecondaryKerma`, `SpecifiedThickness`, `RequiredByDesigner`, `RequiredThickness`, `RequiredLeadEquivalent`, `Notes`. |

@@ -101,8 +101,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [ShieldingDesignEditorChoices.cs](#shieldingdesigneditorchoicescs) | 49 |
 | [ShieldingDesignEditorViewModel.CalculationMethod.cs](#shieldingdesigneditorviewmodelcalculationmethodcs) | 147 |
 | [ShieldingDesignEditorViewModel.cs](#shieldingdesigneditorviewmodelcs) | 355 |
-| [ShieldingDesignEditorViewModel.Exports.cs](#shieldingdesigneditorviewmodelexportscs) | 210 |
-| [ShieldingDesignEditorViewModel.FloorplanSync.cs](#shieldingdesigneditorviewmodelfloorplansynccs) | 178 |
+| [ShieldingDesignEditorViewModel.Exports.cs](#shieldingdesigneditorviewmodelexportscs) | 235 |
+| [ShieldingDesignEditorViewModel.FloorplanSync.cs](#shieldingdesigneditorviewmodelfloorplansynccs) | 226 |
 | [ShieldingDesignEditorViewModel.LeadSpecification.cs](#shieldingdesigneditorviewmodelleadspecificationcs) | 20 |
 | [ShieldingDesignEditorViewModel.Page.cs](#shieldingdesigneditorviewmodelpagecs) | 213 |
 | [ShieldingDesignEditorViewModel.Revision.cs](#shieldingdesigneditorviewmodelrevisioncs) | 46 |
@@ -1862,7 +1862,7 @@ Main partial: the `ShieldingEditorMode` enum, the editor class declaration (deri
 
 ### ShieldingDesignEditorViewModel.Exports.cs
 
-`ViewModels/ShieldingDesignEditorViewModel.Exports.cs` · 210 lines
+`ViewModels/ShieldingDesignEditorViewModel.Exports.cs` · 235 lines
 
 Partial of the shielding design editor: exports (floorplan PNG, PDF report), the design snapshot, floorplan image import / removal, and Save / Cancel.
 
@@ -1871,15 +1871,16 @@ Partial of the shielding design editor: exports (floorplan PNG, PDF report), the
 | `ExportFloorplanPng` (command, async) | `anchor` (Control?) | Task | Renders the floorplan (with the underlay, grid per the Grid toggle) and saves it via `ExportService.SaveAsync`; message when nothing is drawn; failures go to `ValidationMessage` through `AttemptAsync`. |
 | `GenerateReport` (command, async) | `anchor` (Control?) | Task | Ignored while exporting. Takes the current snapshot and a grid-free image on the UI thread, then builds the PDF on the pool (`ShieldingReportService.GeneratePdf` with the practice letterhead) and saves it; sets `IsExporting` around it; message on success or failure. |
 | `CurrentRevision` (private) | - | int? | Parsed revision text (current culture), else the stored revision. |
-| `CurrentDesignSnapshot` (internal) | - | ShieldingDesign | Syncs barriers from the floorplan when editable, then builds a new `ShieldingDesign` from every field (name default "Untitled design", parsed numbers, method inputs, barrier models) without touching the stored copy. |
+| `CurrentDesignSnapshot` (internal) | - | ShieldingDesign | Syncs barriers from the floorplan when editable, then builds a new `ShieldingDesign` (id, unit and dates from the live design) with `ApplyTo` and the lenient numbers: name default "Untitled design", a revision that is not a number keeps the stored one, a number that is not one is null. Carries no floorplan files. Does not touch the live design. |
+| `ApplyTo` (private) | `ShieldingDesign target, string? name, int? revision, double? patients, double? workload` | void | The one mapping from the form to a design, used by `Save` (validated values, onto a copy) and `CurrentDesignSnapshot` (lenient values, onto a fresh instance): every design field and the barrier models. Leaves id, dates and floorplan files as `target` has them. |
 | `ImportFloorplanImage` (command, async) | `anchor` | Task | Picks an image through `ImageService`, forgets any PDF drawing, sets it as the underlay and refreshes the preview. |
 | `RemoveFloorplanImage` (command) | - | void | Removes the underlay and stored image and refreshes the preview. |
-| `Save` (command) | - | void | Validates (`Validate`), copies all fields into the design, syncs and copies the barriers, refuses with `ShieldingManager.ApprovedLockMessage` when the stored design is Approved (D127, before any file is written), writes the floorplan files (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign`; on success refreshes the header line, marks saved and closes with saved = true. |
+| `Save` (command) | - | void | Validates (`Validate`), syncs the barriers, writes the form onto `_design.Clone()` with `ApplyTo`, refuses with `ShieldingManager.ApprovedLockMessage` when the stored design is Approved (D127, before any file is written), writes the floorplan files onto the copy (`SaveFloorplanFiles`), then `Attempt`s `ShieldingManager.AddDesign` / `UpdateDesign` with the copy. On success the copy replaces the live design (`_design`), the header line is refreshed, the state is marked saved and the editor closes with saved = true. On any failure the live design and the form stay as they were and `UndoFloorplanFiles` puts the files back. |
 | `Cancel` (command) | - | void | `RequestClose()` (asks first when there are unsaved changes). |
 
 ### ShieldingDesignEditorViewModel.FloorplanSync.cs
 
-`ViewModels/ShieldingDesignEditorViewModel.FloorplanSync.cs` · 178 lines
+`ViewModels/ShieldingDesignEditorViewModel.FloorplanSync.cs` · 226 lines
 
 Partial of the shielding design editor: keeps the barrier table in step with the drawn floorplan and handles floorplan files. Each wall of the drawing maps to a `BarrierRowViewModel` (matched by `WallId`); distance, adjacent area, occupancy and goal come from the drawing, while hand-entered rows are untouched.
 
@@ -1890,7 +1891,9 @@ Partial of the shielding design editor: keeps the barrier table in step with the
 | `RebuildZoneChoices` (private) | - | void | "Auto-detect" plus the drawn zones; replaces the list only when it differs. |
 | `UpdateRowLocks` (private) | - | void | Row read-only = editor read-only or row linked to a wall; spec read-only = editor read-only. |
 | `RefreshPreview` (private) | - | void | Renders the floorplan bitmap (`FloorplanRenderer.RenderToBitmap`) or falls back to the underlay / stored image; render errors are logged. |
-| `SaveFloorplanFiles` (private) | - | string? | Null when it worked, else the message `Save` shows (and stops). When the underlay changed writes it to Assets/Shielding and stores its path (a failed save keeps the old path and leaves the underlay-changed flag set, reported through `Attempt`); refreshes the preview and writes the floorplan image (a failure also stops the save); sets `FloorplanData` to the floorplan JSON unless there is neither drawing nor underlay. |
+| `SaveFloorplanFiles` (private) | `ShieldingDesign target, List<WrittenFile> written` | string? | Null when it worked, else the message `Save` shows (and stops). When the underlay changed writes it to Assets/Shielding and stores its path on the drawing (a failed underlay write keeps the old path and leaves the underlay-changed flag set, reported through `Attempt`); refreshes the preview and writes the floorplan image path onto `target` (a failure also stops the save); sets `target.FloorplanData` to the floorplan JSON unless there is neither drawing nor underlay. Every file written is noted in `written` through `WritePng`. |
+| `WritePng` (private static) | `Bitmap, string name, List<WrittenFile>` | string | `ImageService.SavePng` into Assets/Shielding, first keeping the bytes of a file of that name so a failed save can restore it. |
+| `UndoFloorplanFiles` (private) | `List<WrittenFile>, string? underlayPath, bool underlayChanged` | void | After a failed save: deletes the files the save created, restores the bytes of those it overwrote (never deletes a file that existed before), and gives the drawing its underlay path and changed flag back. |
 | `ReuseName` (private static) | `storedPath` (string?), `prefix` (string) | string | File name stem of an existing stored path (so re-saving overwrites), else `prefix_<guid>`. |
 
 ### ShieldingDesignEditorViewModel.LeadSpecification.cs

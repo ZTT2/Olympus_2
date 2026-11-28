@@ -96,6 +96,14 @@ public class ShieldingDesign
 
     public List<ShieldingBarrier> Barriers { get; set; } = new();
 
+    /// <summary>A copy to edit without touching this one: every value is a string or number, and each barrier is copied too.</summary>
+    public ShieldingDesign Clone()
+    {
+        var copy = (ShieldingDesign)MemberwiseClone();
+        copy.Barriers = Barriers.Select(b => b.Clone()).ToList();
+        return copy;
+    }
+
     /// <summary>Total weekly workload in mA·min/week (patients × workload per patient).</summary>
     public double? TotalWorkload =>
         PatientsPerWeek is { } n && WorkloadPerPatient is { } w ? n * w : null;

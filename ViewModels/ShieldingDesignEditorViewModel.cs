@@ -37,7 +37,10 @@ public enum ShieldingEditorMode
 public partial class ShieldingDesignEditorViewModel : PageViewModel
 {
     private readonly DialogManager _dialog;
-    private readonly ShieldingDesign _design;
+    private ShieldingDesign _design;
+
+    /// <summary>The design the editor was opened on, or the copy a successful save replaced it with (tests).</summary>
+    internal ShieldingDesign LiveDesign => _design;
     private readonly FloorplanChangeTracker _tracker;
     private Bitmap? _storedImage;
     private bool _underlayChanged;
