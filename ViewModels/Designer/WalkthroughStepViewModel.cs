@@ -10,7 +10,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// One step card in the walkthrough editor: an editable view of a <see cref="WalkthroughStep"/> (its text, its step image and
 /// the image caption). It edits the model step in place and holds no Avalonia type: the view loads the bitmap from
-/// <see cref="ReadImageBytes"/>.
+/// <see cref="ImageBytes"/>, which is read on the thread pool.
 /// </summary>
 public sealed class WalkthroughStepViewModel : ObservableObject
 {
@@ -143,9 +143,6 @@ public sealed class WalkthroughStepViewModel : ObservableObject
         get => _isImageLoading;
         private set => SetProperty(ref _isImageLoading, value);
     }
-
-    /// <summary>The bytes of the stored step image for the view to turn into a bitmap, or null when there is none or its file is missing.</summary>
-    public byte[]? ReadImageBytes() => HasImage ? _store.ReadBytes(Step.Image) : null;
 
     /// <summary>
     /// Adds or replaces the step image from the bytes of a picture file or clipboard bitmap. The picture is decoded, scaled,

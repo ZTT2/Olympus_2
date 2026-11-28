@@ -4469,7 +4469,6 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | `Limits` | - | SuiteLimits | The test's limits, created on demand |
 | `Blank` | `v` (string?) | string? | Null for blank text |
 | Text properties | - | - | `Name`, `Section`, `Reference`, `Criteria`, `Formula`, `ResultUnit`, `Decimals`, `LimitMin`, `LimitMax`, `LimitPass`, `Condition`; blank text stored as null; all go through `Set` |
-| `IsChecklist` | get/set bool | bool | Kind is checklist; setting writes Checklist or Numeric |
 | `KindChoices` | - | IReadOnlyList<string> | "Numeric", "Informational", "Checklist" |
 | `Kind` (get/set) | string | string | Displays the stored lower-case kind capitalised; the setter accepts only the three kinds, ignores unchanged, clears limits for Informational, sets `LastEditedField`, `Edited()` |
 | `IsNumeric`, `IsInformational`, `HasLimits` | - | bool | Kind flags for the layout (limits only for a numeric test) |
@@ -4486,8 +4485,8 @@ The test form of the designer: edits one `SuiteTest` in place (identity, kind, i
 | Base comparison | - | - | `BaseFormula`, `BaseLimitMin/Max/Pass`, `BaseName`, `BaseResultUnit`, `BaseDecimals` (empty or 0 without a base); `IsNameChanged`, `IsResultUnitChanged`, `IsDecimalsChanged`, `IsFormulaChanged`, `IsLimitsChanged`, `IsChanged` (true only with a base and a difference) |
 | `AddInput` | - | void ([RelayCommand]) | Adds an input with the first free id `inputN` and label "Input N", selects its row, sets the quick-fill input, `InputEdited()` |
 | `RemoveInputMessage` | observable string | - | Why the last remove was refused |
-| `FormulaInputIds` | - | IReadOnlyList<string> | Input ids read by the parsed result formula |
-| `RemoveInputBlocker` | `row`, `formulaInputIds` | string? | Message when the formula reads the input, else null |
+| `FormulaFields` | - | IEnumerable<(Label, Text)> | The formula, the three limits, Condition and Applies when, each with the label a refusal names it by |
+| `RemoveInputBlocker` | `row` | string? | Message naming the first formula field that reads the input, else null |
 | `RemoveInput` | `row` (InputRowViewModel?) | void ([RelayCommand]) | Removes the row (or the selected input) unless blocked; updates selection and quick-fill input; `InputEdited()` |
 
 ### TestEditorViewModel.Contexts.cs
@@ -4774,7 +4773,6 @@ One step card of the walkthrough editor: edits a `WalkthroughStep` in place (tex
 | `Text`, `Caption` | get/set string | string | Blank stored as null; raise change and call `changed` |
 | `ImagePath`, `HasImage`, `IsCaptionVisible` | - | - | Stored path and flags |
 | `ImageMissing` | - | bool | Has a path whose file is not in the store (a file existence check per read) |
-| `ReadImageBytes` | - | byte[]? | Synchronous read of the stored picture |
 | `SetImageFromBytesAsync` | `sourceBytes`, `ct` | Task | Shows the loading flag; the store decodes, scales and writes first; a refused picture raises `ImageRejected`; same stored path only refreshes state; else sets `Step.Image`, refreshes state, calls `changed`; cancel leaves the step |
 | `RemoveImage` | - | void | Clears image and caption, refreshes state, calls `changed` |
 | `OnImageStateChanged` | - | void | Raises image properties and reloads the bytes |

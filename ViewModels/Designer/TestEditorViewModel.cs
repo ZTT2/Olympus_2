@@ -393,13 +393,6 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>The section the test is listed under.</summary>
     public string Section { get => Test.Section; set => Set(Test.Section, value ?? string.Empty, v => Test.Section = v); }
 
-    /// <summary>True for a checklist, false for a numeric test.</summary>
-    public bool IsChecklist
-    {
-        get => Test.IsChecklist;
-        set => Set(Test.IsChecklist, value, v => Test.Kind = v ? SuiteTest.Checklist : SuiteTest.Numeric);
-    }
-
     /// <summary>The kinds the Kind box offers.</summary>
     public static IReadOnlyList<string> KindChoices { get; } = new[] { "Numeric", "Informational", "Checklist" };
 
@@ -631,15 +624,27 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>Why the last Remove Input was refused; empty when it was not.</summary>
     [ObservableProperty] private string _removeInputMessage = string.Empty;
 
-    /// <summary>The ids of the inputs the test's formula reads; empty when the formula is blank or does not parse.</summary>
-    private IReadOnlyList<string> FormulaInputIds() =>
-        FormulaParser.Parse(Test.Formula).Root is { } root ? FormulaWalker.InputIds(root) : Array.Empty<string>();
+    /// <summary>The formula fields of the test with the label each is named by in a refusal: the formula first, then limits, condition and Applies when.</summary>
+    private IEnumerable<(string Label, string? Text)> FormulaFields()
+    {
+        yield return ("The formula", Test.Formula);
+        yield return ("The minimum limit", Test.Limits?.Min);
+        yield return ("The maximum limit", Test.Limits?.Max);
+        yield return ("The pass limit", Test.Limits?.Pass);
+        yield return ("The Condition", Test.When);
+        yield return ("The Applies when", Test.Applies);
+    }
 
-    /// <summary>Why <paramref name="row"/> must not be removed now (the formula reads it), or null when it may be.</summary>
-    private static string? RemoveInputBlocker(InputRowViewModel row, IReadOnlyList<string> formulaInputIds) =>
-        formulaInputIds.Contains(row.Id, StringComparer.Ordinal)
-            ? $"The formula reads {row.Id}. Remove it from the formula first."
-            : null;
+    /// <summary>Why <paramref name="row"/> must not be removed now (a formula field of the test reads it), or null when it may be.</summary>
+    private string? RemoveInputBlocker(InputRowViewModel row)
+    {
+        foreach (var (label, text) in FormulaFields())
+        {
+            if (FormulaParser.Parse(text).Root is not { } root || !FormulaWalker.InputIds(root).Contains(row.Id, StringComparer.Ordinal)) continue;
+            return $"{label} reads {row.Id}. Remove it from there first.";
+        }
+        return null;
+    }
 
     /// <summary>Removes <paramref name="row"/> (a row's own Remove button), or the selected input when it is null.</summary>
     [RelayCommand]
@@ -647,7 +652,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     {
         row ??= SelectedInput;
         if (row is null) return;
-        RemoveInputMessage = RemoveInputBlocker(row, FormulaInputIds()) ?? string.Empty;
+        RemoveInputMessage = RemoveInputBlocker(row) ?? string.Empty;
         if (RemoveInputMessage.Length > 0) return;
         Test.Inputs.Remove(row.Input);
         Inputs.Remove(row);
