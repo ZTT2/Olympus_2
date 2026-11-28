@@ -3793,7 +3793,9 @@ Covers `TemplateListViewModel`, `TemplateVersionRow`, the draft view model (Appl
 | [ReportTemplateStoreTests.cs](#reporttemplatestoretestscs) | 294 |
 | [ReportTestContext.cs](#reporttestcontextcs) | 68 |
 | [ReportTokensTests.cs](#reporttokenstestscs) | 226 |
+| [SeededTemplateVersionsTests.cs](#seededtemplateversionstestscs) | 54 |
 | [SessionBlocksTests.cs](#sessionblockstestscs) | 251 |
+| [SharedPropertyRulesTests.cs](#sharedpropertyrulestestscs) | 141 |
 | [SheetsTests.cs](#sheetstestscs) | 162 |
 | [SimpleBlocksTests.cs](#simpleblockstestscs) | 280 |
 | [StandardRefreshTests.cs](#standardrefreshtestscs) | 218 |
@@ -3802,6 +3804,7 @@ Covers `TemplateListViewModel`, `TemplateVersionRow`, the draft view model (Appl
 | [TemplateColumnsMigrationTests.cs](#templatecolumnsmigrationtestscs) | 68 |
 | [TemplateDiffTests.cs](#templatedifftestscs) | 273 |
 | [TemplateExchangeTests.cs](#templateexchangetestscs) | 476 |
+| [TemplatePropertyRulesScanTests.cs](#templatepropertyrulesscantestscs) | 132 |
 | [TemplateValidatorTests.cs](#templatevalidatortestscs) | 642 |
 
 ### AnchorSpikeTests.cs
@@ -4347,6 +4350,16 @@ Covers `ReportTokens.Expand` / unknown-token detection (spec 3.2): value tokens,
 | `Page_tokens_survive_expansion_and_split_into_segments` | "Page {page.number} of {page.count}, {site.name}" | Expanded keeps page tokens; segment split correct |
 | `Page_tokens_inside_a_segment_are_kept` | "[[Page {page.number}]]" | "Page {page.number}" |
 
+### SeededTemplateVersionsTests.cs
+
+`Tests/Olympus_2.Tests/Reporting/SeededTemplateVersionsTests.cs` · 54 lines
+
+WP-34a characterisation over a seeded database (`TestDatabase.Create(includeSuites: true)`).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Every_seeded_template_version_reads_and_keeps_its_hash` | Every `ReportTemplateVersions` row | `LayoutJson.Read` gives a layout; the stored hash equals the canonical hash; the hashes equal the pinned ones (Standard v1); no R604 or R607 from the validator |
+
 ### SessionBlocksTests.cs
 
 `Tests/Olympus_2.Tests/Reporting/SessionBlocksTests.cs` · 251 lines
@@ -4370,6 +4383,22 @@ Covers the notes, signature, keyImages and followUps renderers (`SessionBlocks.A
 | `FollowUps_All_ListsClosedFollowUpsToo` | filter all | Both present |
 | `FollowUps_NothingToList_IsHidden` | None | No "ACTIONS" heading |
 | `FollowUps_PrintTheDueDateOnlyWhenThereIsOne` | One with severity and due date; one without | "High · Due" and "No severity" present; no due text for the other |
+
+### SharedPropertyRulesTests.cs
+
+`Tests/Olympus_2.Tests/Reporting/SharedPropertyRulesTests.cs` · 141 lines
+
+WP-34a (A06-03): the layout editor and the template validator share `PropertyRules` and `BlockCatalogue.PlacementProblem`; the reader stays looser.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Block` | type, id | A block (a columns block gets widths [1,1] and two empty columns) |
+| `The_editor_and_the_validator_refuse_the_same_value_with_the_same_sentence` | 16 bad values over every kind | `SetProp` refuses; the validator reports exactly one R607 "type.property: " + the editor's sentence without its full stop |
+| `The_editor_and_the_validator_accept_the_same_value` | 12 good values | `SetProp` accepts; no R607 |
+| `The_editor_and_the_validator_refuse_a_header_placement_with_the_same_sentence` | infoPanel into the header | "An info panel block can't be placed in the header." / R604 without the full stop |
+| `The_editor_and_the_validator_refuse_a_column_placement_with_the_same_sentence` | pageBreak into a column | "A page break block can't be placed in a column." / R604 without the full stop |
+| `The_page_and_style_table_holds_the_limits_the_editor_and_the_validator_use` | `PropertyRules.PageSettings`, `StyleSettings` | Names in pane order; limits and choices equal the `LayoutEditor` constants |
+| `The_reader_still_reads_values_only_the_shared_rule_refuses` | Stored JSON with a choice outside its list, a level of 9, four widths | `LayoutJson.Read` has no errors; the validator reports four R607 |
 
 ### SheetsTests.cs
 
@@ -4563,6 +4592,18 @@ Covers template files (Stage D spec 7.3): `TemplateExchange.Export/Read/PrepareI
 | `Import_of_a_hand_edited_file_shows_the_path_and_stores_nothing` | File with bad property "colour" | Message starts "Nothing was imported." and names the path; nothing stored |
 | `Import_asks_before_replacing_a_draft_and_keeps_it_when_declined` | Existing draft; Confirm returns false | Question contains "already has a draft"; draft kept |
 
+### TemplatePropertyRulesScanTests.cs
+
+`Tests/Olympus_2.Tests/Reporting/TemplatePropertyRulesScanTests.cs` · 132 lines
+
+WP-34a scan (rule 14), skipped unless `OLYMPUS_SCAN_DB` names a backup copy: the file (with any -wal/-shm) is copied to a temp folder and opened read-only; the result (ids, states, block ids, property names and kinds only) goes to the test output and to `OLYMPUS_SCAN_OUT` when set.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Stored_template_versions_that_fail_the_shared_property_rules_in_a_backup_copy` | `OLYMPUS_SCAN_DB` | Lists every version and draft whose properties fail `PropertyRules.Check`, and those today's reader refuses; the temp copy is deleted |
+| `The_scan_names_each_failing_property_by_block_id_and_kind_only` | Small JSON with a bad choice and a nested bad level; text that is not JSON | "block b1 align (Choice)", "block b3 level (Integer)"; nothing for bad JSON |
+| `Failures` / `Walk` | Stored layout JSON | Walks header, body, footer and nested columns as stored |
+
 ### TemplateValidatorTests.cs
 
 `Tests/Olympus_2.Tests/Reporting/TemplateValidatorTests.cs` · 642 lines
@@ -4588,7 +4629,7 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | `R603_SuiteLacksSection_IsAWarning` | Section "Table" absent | Message contains "section 'Table'", warning |
 | `R603_NoSuite_NoCheck` | No suite | No problems |
 | `R603_NamesTheSuiteWhenTheCheckGivesItsName` | Suite name "CT annual survey v3 (draft)" | Message "...which CT annual survey v3 (draft) doesn't have" |
-| `R604_PageBreakInHeader` | pageBreak in header | "A page break can't be placed in the header" |
+| `R604_PageBreakInHeader` | pageBreak in header | "A page break block can't be placed in the header" (WP-34a wording) |
 | `R604_BodyOnlyBlockInFooter` | Body-only block in footer | Message contains "can't be placed in the footer" |
 | `R604_PageBreakInAColumn` | pageBreak in column | BlockId "b2"; "can't be placed in a column" |
 | `R604_ColumnsInColumnsIsAllowed` | columns in a top-level column | No problems |
@@ -4601,8 +4642,8 @@ In-memory tests of `TemplateValidator` (R601-R607, W651), `LayoutJson` Read/Writ
 | `R605_ValidWhen_NoProblem` | `{session.overall} = "Fail"` | No problems |
 | `R606_MissingPicture` | image missing per checks | "Block b3 names a picture that is missing"; none when `ImageExists` true |
 | `R606_NoImageCheck_NoProblem` | No image check | No problems |
-| `R607_OrderedChoiceNotAColumn` | column "prev" | "summaryTable.columns: 'prev' is not a column" |
-| `R607_ChoiceNotInChoices` | filter "some" | "summaryTable.filter: 'some' is not a choice" |
+| `R607_OrderedChoiceNotAColumn` | column "prev" | "summaryTable.columns: 'prev' is not a choice for Columns" (WP-34a wording) |
+| `R607_ChoiceNotInChoices` | filter "some" | "summaryTable.filter: 'some' is not a choice for Filter" (WP-34a wording) |
 | `R607_NumberRange` (Theory) | level 4, 0 (invalid); 1, 3 (valid) | 1 or 0 R607 problems |
 | `R607_PageMargins` (Theory) | 17.9 invalid; 18.0, 72.0 valid; 72.1 invalid | Count by validity |
 | `R607_PageBaseSize` (Theory) | 7.9 invalid; 8.0, 12.0 valid; 12.5 invalid | Count by validity |

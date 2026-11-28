@@ -4744,9 +4744,9 @@ One step card of the walkthrough editor: edits a `WalkthroughStep` in place (tex
 | File | Lines |
 |---|---|
 | [BlockPaletteViewModel.cs](#blockpaletteviewmodelcs) | 201 |
-| [BlockPropertiesViewModel.cs](#blockpropertiesviewmodelcs) | 346 |
+| [BlockPropertiesViewModel.cs](#blockpropertiesviewmodelcs) | 338 |
 | [ILayoutHost.cs](#ilayouthostcs) | 37 |
-| [PropertyFieldViewModel.cs](#propertyfieldviewmodelcs) | 693 |
+| [PropertyFieldViewModel.cs](#propertyfieldviewmodelcs) | 688 |
 | [PublishTemplateViewModel.cs](#publishtemplateviewmodelcs) | 153 |
 | [ReportDesignerViewModel.cs](#reportdesignerviewmodelcs) | 212 |
 | [ReportPreviewViewModel.cs](#reportpreviewviewmodelcs) | 463 |
@@ -4782,14 +4782,14 @@ The block palette of the report designer (namespace `Olympus_2.ViewModels`). Lis
 
 ### BlockPropertiesViewModel.cs
 
-`ViewModels/Reporting/BlockPropertiesViewModel.cs` · 346 lines
+`ViewModels/Reporting/BlockPropertiesViewModel.cs` · 338 lines
 
 The properties pane of the report designer. Follows the selected block of the open draft and builds ONE generic form from the catalogue's `PropertyDescription`s (or the page and style settings when nothing is selected), plus the block's `when` condition and the Internal tick. Every change goes through `LayoutEditor` then `ILayoutHost.Apply`; refused changes set `Message` and the form is read back. Subscribes to the host and must be disposed. Template pictures are stored by a `ContentImageStore` for `ReportTemplates/images` (created lazily unless one is supplied).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `BlockPropertiesViewModel` ctor | `host` (ILayoutHost), `imageStore` (ContentImageStore?, null = default store) | - | Stores them, subscribes to the host and runs `Reload(force: true)`. |
-| Constants | - | - | `PageAndStyleTitle`, `PictureRejectedMessage`, `ReadOnlyMessage`; static `PageAndStyle` list of seven page/style field descriptions (size, orientation, margins 18-72, font, baseSize 8-12, accent, tableStripe). |
+| Constants | - | - | `PageAndStyleTitle`, `PictureRejectedMessage`, `ReadOnlyMessage`; static `PageAndStyle` list: the shared `PropertyRules.PageSettings` (page scope) then `StyleSettings` (style scope). |
 | State properties | - | - | `Fields`, `Title`, `HasBlock`, `CanEdit`, `Message`/`HasMessage`, `WhenProblem`/`HasWhenProblem`, `InternalLabel`, `PickImageFile` (view-supplied picker), internal `Host`. |
 | `When` | - | `string` | Condition text. Setter stores it, re-validates, and unless a reload is loading it into the field commits `LayoutEditor.SetWhen` (reloading the form if refused). |
 | `Internal` | - | `bool` | Internal tick; setter commits `LayoutEditor.SetInternal` the same way. |
@@ -4800,7 +4800,6 @@ The properties pane of the report designer. Follows the selected block of the op
 | `UpdateWhenProblem` | - | void | Empty condition -> no problem; else `FormulaValidator.ValidateBlockWhen` and the first error message. |
 | `FindBlock` (two overloads) | layout/blocks, `id` | `ReportBlock?` (static) | Depth-first search of header, body, footer and column children. |
 | `PageSource` | `layout` | `ReportBlock` (static) | Wraps page and style settings as block props so fields read them uniformly. |
-| `Setting` | name, label, kind, min, max, choices | `PropertyDescription` (static) | Builds a page/style property description. |
 | `CommitField` | `field`, `value` (JsonNode?) | `bool` | Applies via `SetProp` (block), `SetPage` or `SetStyle`; reloads on refusal. |
 | `Commit` | `edit` (Func<ReportLayout, LayoutEdit>) | `bool` | Read-only check, runs the edit on `Host.Layout`, applies it, sets/clears `Message`, reloads on success. |
 | `Report` | `message` | void (internal) | Shows a refusal reason. |
@@ -4825,7 +4824,7 @@ Interface and one record describing what the block canvas, properties pane and p
 
 ### PropertyFieldViewModel.cs
 
-`ViewModels/Reporting/PropertyFieldViewModel.cs` · 693 lines
+`ViewModels/Reporting/PropertyFieldViewModel.cs` · 688 lines
 
 One editable field of the properties pane plus four small row view models. A field is built from a `PropertyDescription` (or a page/style setting); `Kind` decides which editor shows (text, number, tick, choice, ordered/multi-select checkbox list, text list, info rows, picture, test/section picker). Every user change builds a JSON value and hands it to `BlockPropertiesViewModel.CommitField`; `Refresh(source)` reads the stored value back with `_loading` set so no edit is raised.
 
@@ -4855,7 +4854,7 @@ One editable field of the properties pane plus four small row view models. A fie
 | `RefreshLines` / `RefreshRows` | `stored` | void | Rebuild `Lines` / `Rows` only when the content differs. |
 | `RefreshPicker` | `stored`, `choices` | void | Builds "(none)" + choices (+ a not-in-suite entry for an unknown stored value), rebuilds `PickerOptions` if different, and selects the matching entry from the collection. |
 | `Commit` | `value` (JsonNode?) | void | Sends to `owner.CommitField` unless loading. |
-| `CommitNumber` | - | void | Null commits null (default applies); NaN/infinity, non-integer for Integer kind, or outside Min/Max is refused with a sentence and the owner reloads; otherwise commits an int or double. |
+| `CommitNumber` | - | void | Null commits null (default applies); NaN/infinity is refused; then `PropertyRules.Check` on the field's description (whole number, range) refuses with its sentence and the owner reloads; otherwise commits an int or double. |
 | `CommitWidths` | - | void | Splits `_text` on commas/semicolons, parses each with InvariantCulture, refuses on a bad part, commits a JSON array of numbers. |
 | `Refuse` | `message` | void | Reports and reloads the owner. |
 | `OptionsChanged` | - | void (internal) | Commits the ticked names as a string array (null for multi-section with none ticked, meaning all). |

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -48,23 +47,23 @@ public sealed record LayoutEdit(ReportLayout Layout, string? Problem, string? Bl
 /// </summary>
 public static class LayoutEditor
 {
-    /// <summary>The paper sizes a template may use (page setting <c>size</c>).</summary>
-    public static readonly IReadOnlyList<string> PageSizes = new[] { "Letter", "A4" };
+    /// <summary>The paper sizes a template may use (page setting <c>size</c>); the list in <see cref="PropertyRules"/>.</summary>
+    public static readonly IReadOnlyList<string> PageSizes = PropertyRules.PageSizes;
 
-    /// <summary>The page orientations a template may use (page setting <c>orientation</c>).</summary>
-    public static readonly IReadOnlyList<string> PageOrientations = new[] { "portrait", "landscape" };
+    /// <summary>The page orientations a template may use (page setting <c>orientation</c>); the list in <see cref="PropertyRules"/>.</summary>
+    public static readonly IReadOnlyList<string> PageOrientations = PropertyRules.PageOrientations;
 
     /// <summary>The smallest page margin in points.</summary>
-    public const double MinMargins = 18;
+    public const double MinMargins = PropertyRules.MinMargins;
 
     /// <summary>The largest page margin in points.</summary>
-    public const double MaxMargins = 72;
+    public const double MaxMargins = PropertyRules.MaxMargins;
 
     /// <summary>The smallest base text size in points.</summary>
-    public const double MinBaseSize = 8;
+    public const double MinBaseSize = PropertyRules.MinBaseSize;
 
     /// <summary>The largest base text size in points.</summary>
-    public const double MaxBaseSize = 12;
+    public const double MaxBaseSize = PropertyRules.MaxBaseSize;
 
     private static readonly Regex IdPattern = new("^b([0-9]+)$", RegexOptions.Compiled);
 
@@ -171,7 +170,7 @@ public static class LayoutEditor
             return new LayoutEdit(work, null);
         }
 
-        var wrong = CheckValue(p, value);
+        var wrong = PropertyRules.Check(p, value);
         if (wrong is not null) return Refuse(layout, wrong);
 
         if (isWidths)
@@ -367,44 +366,27 @@ public static class LayoutEditor
             columnDepth = parent.ColumnDepth + 1;
         }
 
-        var needed = region switch
-        {
-            BlockTarget.Header => BlockPlacement.Header,
-            BlockTarget.Footer => BlockPlacement.Footer,
-            _ => BlockPlacement.Body
-        };
-        var wrongPlace = CheckSubtree(block, needed, region, columnDepth > 0);
-        if (wrongPlace is not null) return wrongPlace;
+        var wrongPlace = CheckSubtree(block, region, columnDepth > 0);
+        if (wrongPlace is not null) return wrongPlace + ".";
 
         var levels = ColumnLevels(block);
-        if (levels > 0 && columnDepth + levels > 2)
-            return "Columns can't be nested more than two levels deep.";
+        if (levels > 0 && columnDepth + levels > BlockCatalogue.MaxColumnLevels)
+            return BlockCatalogue.NestedColumnsProblem + ".";
 
         targetList.Insert(Math.Clamp(target.Position, 0, targetList.Count), block);
         return null;
     }
 
-    /// <summary>The block and everything in its columns must be allowed in the region (and, for nested blocks, in a column).</summary>
-    private static string? CheckSubtree(ReportBlock block, BlockPlacement needed, string region, bool inColumn)
+    /// <summary>The block and everything in its columns must be allowed in the region (and, for nested blocks, in a column); the problem has no full stop.</summary>
+    private static string? CheckSubtree(ReportBlock block, string region, bool inColumn)
     {
-        var d = BlockCatalogue.Find(block.Type);
-        if (d is not null)
-        {
-            var name = d.Label.ToLowerInvariant();
-            if (!d.Placement.HasFlag(needed))
-            {
-                var where = region == BlockTarget.Header ? "the header" : region == BlockTarget.Footer ? "the footer" : "the body";
-                return $"A {name} block can't be placed in {where}.";
-            }
-
-            if (inColumn && !d.Placement.HasFlag(BlockPlacement.Column))
-                return $"A {name} block can't be placed in a column.";
-        }
+        if (BlockCatalogue.Find(block.Type) is { } d && BlockCatalogue.PlacementProblem(d, region, inColumn) is { } wrong)
+            return wrong;
 
         if (block.Children is not null)
             foreach (var column in block.Children)
                 foreach (var child in column)
-                    if (CheckSubtree(child, needed, region, true) is { } problem)
+                    if (CheckSubtree(child, region, true) is { } problem)
                         return problem;
         return null;
     }
@@ -419,98 +401,13 @@ public static class LayoutEditor
         return 1 + deepest;
     }
 
-    // ---- values ----
+    // ---- values (the shared rules in PropertyRules) ----
 
-    private static string? AsString(JsonNode? n) =>
-        n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
+    private static string? AsString(JsonNode? n) => PropertyRules.Text(n);
 
-    private static bool? AsBool(JsonNode? n)
-    {
-        if (n is not JsonValue v) return null;
-        var kind = v.GetValueKind();
-        if (kind == JsonValueKind.True) return true;
-        if (kind == JsonValueKind.False) return false;
-        return null;
-    }
+    private static bool? AsBool(JsonNode? n) => PropertyRules.Flag(n);
 
-    private static double? AsNumber(JsonNode? n)
-    {
-        if (n is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return null;
-        try
-        {
-            var d = double.Parse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture);
-            return double.IsFinite(d) ? d : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static bool AllStrings(JsonNode n) => n is JsonArray a && a.All(x => AsString(x) is not null);
-
-    /// <summary>Null when the value fits the property's kind, range and choices; otherwise one readable sentence.</summary>
-    private static string? CheckValue(PropertyDescription p, JsonNode value)
-    {
-        var label = p.Label;
-        switch (p.Kind)
-        {
-            case PropertyKind.Text:
-            case PropertyKind.TokenText:
-            case PropertyKind.ImagePath:
-                return AsString(value) is null ? $"{label} must be text." : null;
-            case PropertyKind.Choice:
-                if (AsString(value) is not { } choice) return $"{label} must be one of the listed choices.";
-                return p.Choices is not null && !p.Choices.Contains(choice, StringComparer.Ordinal)
-                    ? $"'{choice}' is not a choice for {label}."
-                    : null;
-            case PropertyKind.Integer:
-            case PropertyKind.Number:
-                if (AsNumber(value) is not { } n) return $"{label} must be a number.";
-                if (p.Kind == PropertyKind.Integer && n != Math.Floor(n)) return $"{label} must be a whole number.";
-                if ((p.Min is { } min && n < min) || (p.Max is { } max && n > max))
-                    return $"{label} must be {Range(p)}.";
-                return null;
-            case PropertyKind.Boolean:
-                return AsBool(value) is null ? $"{label} must be true or false." : null;
-            case PropertyKind.TestId:
-            case PropertyKind.Section:
-                return AsString(value) is not null || AllStrings(value) ? null : $"{label} must be text or a list of text.";
-            case PropertyKind.TextList:
-            case PropertyKind.TokenTextList:
-                return AllStrings(value) ? null : $"{label} must be a list of text.";
-            case PropertyKind.OrderedChoices:
-                if (!AllStrings(value)) return $"{label} must be a list of choices.";
-                if (p.Choices is not null)
-                    foreach (var item in ((JsonArray)value).Select(AsString))
-                        if (!p.Choices.Contains(item!, StringComparer.Ordinal))
-                            return $"'{item}' is not a choice for {label}.";
-                return null;
-            case PropertyKind.Widths:
-                if (value is not JsonArray widths || widths.Count is not (2 or 3) || widths.Any(w => AsNumber(w) is not > 0))
-                    return $"{label} must be 2 or 3 positive numbers.";
-                return null;
-            case PropertyKind.InfoRows:
-                if (value is not JsonArray rows) return $"{label} must be a list of rows.";
-                foreach (var row in rows)
-                {
-                    if (row is not JsonObject o || o.Any(kv => kv.Key is not ("label" or "value") || (kv.Value is not null && AsString(kv.Value) is null)))
-                        return $"Each row of {label} must have a label and a value, both text.";
-                }
-
-                return null;
-            default:
-                return null;
-        }
-    }
-
-    private static string Range(PropertyDescription p) => (p.Min, p.Max) switch
-    {
-        ({ } lo, { } hi) => $"from {Fmt(lo)} to {Fmt(hi)}",
-        ({ } lo, null) => $"at least {Fmt(lo)}",
-        (null, { } hi) => $"at most {Fmt(hi)}",
-        _ => "in range"
-    };
+    private static double? AsNumber(JsonNode? n) => PropertyRules.Number(n);
 
     // ---- copying ----
 

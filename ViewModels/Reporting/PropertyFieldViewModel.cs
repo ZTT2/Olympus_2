@@ -173,6 +173,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
     private const string NotInSuiteSuffix = " (not in this suite)";
 
     private readonly BlockPropertiesViewModel _owner;
+    private readonly PropertyDescription _description;
     private bool _loading;
     private string _text = string.Empty;
     private bool _flag;
@@ -184,6 +185,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
     internal PropertyFieldViewModel(BlockPropertiesViewModel owner, PropertyDescription description, PropertyScope scope)
     {
         _owner = owner;
+        _description = description;
         Name = description.Name;
         Label = description.Label;
         Kind = description.Kind;
@@ -568,17 +570,10 @@ public sealed class PropertyFieldViewModel : ObservableObject
             return;
         }
 
-        if (Kind == PropertyKind.Integer && n != Math.Floor(n))
+        // The shared rule (whole number, range) refuses here first, so the stored value is put back into the field.
+        if (PropertyRules.Check(_description, JsonValue.Create(n)) is { } problem)
         {
-            Refuse($"{Label} must be a whole number.");
-            return;
-        }
-
-        if ((Min is { } lo && n < lo) || (Max is { } hi && n > hi))
-        {
-            Refuse(Min is { } low && Max is { } high
-                ? $"{Label} must be between {Format(low)} and {Format(high)}."
-                : Min is { } atLeast ? $"{Label} must be at least {Format(atLeast)}." : $"{Label} must be at most {Format(Max!.Value)}.");
+            Refuse(problem);
             return;
         }
 

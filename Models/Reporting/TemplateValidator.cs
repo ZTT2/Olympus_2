@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Olympus_2.Models.Testing.Suites;
@@ -74,14 +73,14 @@ public static class TemplateValidator
 
         public void CheckPage(PageSettings page)
         {
-            if (page.Size is not ("Letter" or "A4"))
+            if (!PropertyRules.PageSizes.Contains(page.Size, StringComparer.Ordinal))
                 Error("R607", null, $"page.size: '{page.Size}' is not a choice");
-            if (page.Orientation is not ("portrait" or "landscape"))
+            if (!PropertyRules.PageOrientations.Contains(page.Orientation, StringComparer.Ordinal))
                 Error("R607", null, $"page.orientation: '{page.Orientation}' is not a choice");
-            if (page.Margins is < 18 or > 72 || double.IsNaN(page.Margins))
-                Error("R607", null, $"page.margins: {Fmt(page.Margins)} is outside 18 to 72");
-            if (page.BaseSize is < 8 or > 12 || double.IsNaN(page.BaseSize))
-                Error("R607", null, $"page.baseSize: {Fmt(page.BaseSize)} is outside 8 to 12");
+            if (page.Margins is < PropertyRules.MinMargins or > PropertyRules.MaxMargins || double.IsNaN(page.Margins))
+                Error("R607", null, $"page.margins: {Fmt(page.Margins)} is outside {Fmt(PropertyRules.MinMargins)} to {Fmt(PropertyRules.MaxMargins)}");
+            if (page.BaseSize is < PropertyRules.MinBaseSize or > PropertyRules.MaxBaseSize || double.IsNaN(page.BaseSize))
+                Error("R607", null, $"page.baseSize: {Fmt(page.BaseSize)} is outside {Fmt(PropertyRules.MinBaseSize)} to {Fmt(PropertyRules.MaxBaseSize)}");
             if (_checks?.FontInstalled is { } installed && !installed(page.Font))
                 Problems.Add(new TemplateProblem("W651", ProblemSeverity.Warning, null,
                     $"Font '{page.Font}' is not installed here; Lato will be used"));
@@ -131,23 +130,17 @@ public static class TemplateValidator
 
         private void CheckPlacement(ReportBlock block, BlockDescription d, Region region, int columnDepth)
         {
-            var needed = region switch
+            var name = region switch
             {
-                Region.Header => BlockPlacement.Header,
-                Region.Footer => BlockPlacement.Footer,
-                _ => BlockPlacement.Body
+                Region.Header => BlockTarget.Header,
+                Region.Footer => BlockTarget.Footer,
+                _ => BlockTarget.Body
             };
-            var name = d.Label.ToLowerInvariant();
-            if (!d.Placement.HasFlag(needed))
-            {
-                var where = region == Region.Header ? "the header" : region == Region.Footer ? "the footer" : "the body";
-                Error("R604", block.Id, $"{Article(name)} can't be placed in {where}");
-            }
-            else if (columnDepth > 0 && !d.Placement.HasFlag(BlockPlacement.Column))
-                Error("R604", block.Id, $"{Article(name)} can't be placed in a column");
+            if (BlockCatalogue.PlacementProblem(d, name, columnDepth > 0) is { } wrong)
+                Error("R604", block.Id, wrong);
 
-            if (d.Type == "columns" && columnDepth >= 2)
-                Error("R604", block.Id, "Columns can't be nested more than two levels deep");
+            if (d.Type == "columns" && columnDepth >= BlockCatalogue.MaxColumnLevels)
+                Error("R604", block.Id, BlockCatalogue.NestedColumnsProblem);
         }
 
         private void CheckChildren(ReportBlock block, int columnDepth)
@@ -187,6 +180,10 @@ public static class TemplateValidator
         {
             var id = block.Id;
             var label = $"{d.Type}.{p.Name}";
+            // The shared rules first (kind, range, choices), with the editor's sentence; then the checks only publishing makes.
+            foreach (var problem in PropertyRules.Problems(p, value))
+                Error("R607", id, $"{label}: {problem.TrimEnd('.')}");
+
             switch (p.Kind)
             {
                 case PropertyKind.TokenText:
@@ -200,39 +197,9 @@ public static class TemplateValidator
                         foreach (var row in rows.OfType<JsonObject>())
                             if (row.TryGetPropertyValue("value", out var cell) && Text(cell) is { } rv) Tokens(id, rv);
                     break;
-                case PropertyKind.Choice:
-                    if (Text(value) is { } choice && p.Choices is not null && !p.Choices.Contains(choice, StringComparer.Ordinal))
-                        Error("R607", id, $"{label}: '{choice}' is not a choice");
-                    break;
-                case PropertyKind.OrderedChoices:
-                    if (p.Choices is not null)
-                    {
-                        var noun = p.Name == "columns" ? "column" : "choice";
-                        foreach (var item in Texts(value))
-                            if (!p.Choices.Contains(item, StringComparer.Ordinal))
-                                Error("R607", id, $"{label}: '{item}' is not a {noun}");
-                    }
-
-                    break;
-                case PropertyKind.Integer:
-                case PropertyKind.Number:
-                    if (Number(value) is { } n)
-                    {
-                        if (p.Kind == PropertyKind.Integer && n != Math.Floor(n))
-                            Error("R607", id, $"{label}: {Fmt(n)} is not a whole number");
-                        else if ((p.Min is { } min && n < min) || (p.Max is { } max && n > max))
-                            Error("R607", id, $"{label}: {Fmt(n)} is outside {Range(p)}");
-                    }
-
-                    break;
                 case PropertyKind.ImagePath:
                     if (Text(value) is { Length: > 0 } path && _checks?.ImageExists is { } exists && !exists(path))
                         Error("R606", id, $"Block {id} names a picture that is missing");
-                    break;
-                case PropertyKind.Widths:
-                    var widths = value is JsonArray w ? w.Select(Number).ToList() : new List<double?>();
-                    if (widths.Count is not (2 or 3) || widths.Any(x => x is not > 0))
-                        Error("R607", id, $"{label}: needs 2 or 3 positive numbers");
                     break;
                 case PropertyKind.TestId:
                     foreach (var name in Texts(value)) NamedTest(id, name);
@@ -282,8 +249,7 @@ public static class TemplateValidator
             Problems.Add(new TemplateProblem("R603", severity, id, $"Block {id} names {what}, which {_checks?.SuiteName ?? _suite!.Scope} doesn't have"));
         }
 
-        private static string? Text(JsonNode? n) =>
-            n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
+        private static string? Text(JsonNode? n) => PropertyRules.Text(n);
 
         private static IEnumerable<string> Texts(JsonNode? n)
         {
@@ -292,24 +258,6 @@ public static class TemplateValidator
             return Array.Empty<string>();
         }
 
-        // An in-memory number (the designer sets one as an int) can't be read as a double with GetValue, so try the number types in turn.
-        private static double? Number(JsonNode? n)
-        {
-            if (n is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return null;
-            if (v.TryGetValue<double>(out var d)) return d;
-            if (v.TryGetValue<int>(out var i)) return i;
-            if (v.TryGetValue<long>(out var l)) return l;
-            if (v.TryGetValue<decimal>(out var m)) return (double)m;
-            return null;
-        }
-
-        private static string Range(PropertyDescription p) =>
-            p.Min is { } min && p.Max is { } max ? $"{Fmt(min)} to {Fmt(max)}"
-            : p.Min is { } only ? $"{Fmt(only)} or more"
-            : $"{Fmt(p.Max ?? 0)} or less";
-
         private static string Fmt(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
-
-        private static string Article(string s) => ("aeiou".Contains(s.FirstOrDefault()) ? "An " : "A ") + s;
     }
 }
