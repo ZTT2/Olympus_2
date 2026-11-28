@@ -48,13 +48,17 @@ public partial class ViewerSidePanelWindow : ShadUI.Window
     {
         var width = MinContentWidth * uiScale;
         var height = MinContentHeight * uiScale;
-        if (workingArea is { } area && scaling > 0)
-        {
-            width = Math.Min(width, area.Width / scaling);
-            height = Math.Min(height, area.Height / scaling - 48);
-        }
-        return (width, height);
+        return workingArea is { } area ? CapToWorkingArea(width, height, area, scaling) : (width, height);
     }
+
+    /// <summary>Room left for the title bar when a window is capped to the working area.</summary>
+    private const double TitleBarAllowance = 48;
+
+    /// <summary>The size capped to the working area (in device-independent units) less the title bar; unchanged when the scaling is unknown.</summary>
+    private static (double Width, double Height) CapToWorkingArea(double width, double height, PixelSize area, double scaling) =>
+        scaling > 0
+            ? (Math.Min(width, area.Width / scaling), Math.Min(height, area.Height / scaling - TitleBarAllowance))
+            : (width, height);
 
     /// <summary>The side panel shown in this window (null once it has been taken back).</summary>
     public Control? SidePanel
@@ -77,11 +81,7 @@ public partial class ViewerSidePanelWindow : ShadUI.Window
         var scaling = screen?.Scaling ?? 1;
         var width = InitialWidth * UiScaleService.CurrentScale;
         var height = InitialHeight * UiScaleService.CurrentScale;
-        if (screen is not null && scaling > 0)
-        {
-            width = Math.Min(width, screen.WorkingArea.Width / scaling);
-            height = Math.Min(height, screen.WorkingArea.Height / scaling - 48);
-        }
+        if (screen is not null) (width, height) = CapToWorkingArea(width, height, screen.WorkingArea.Size, scaling);
         window.Width = Math.Max(window.MinWidth, width);
         window.Height = Math.Max(window.MinHeight, height);
 

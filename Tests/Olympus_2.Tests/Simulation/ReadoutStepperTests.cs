@@ -66,6 +66,18 @@ public class ReadoutStepperTests
     }
 
     [AvaloniaFact]
+    public void The_step_button_tooltips_name_the_page_step_that_is_in_force()
+    {
+        var stepper = new ReadoutStepper { Label = "kV", Minimum = 70, Maximum = 150, SmallChange = 10, Value = 120 };
+        var decrease = stepper.FindControl<Button>("DecreaseButton")!;
+        Assert.Equal("Decrease kV (Down arrow; Page Down ×10)", ToolTip.GetTip(decrease));
+        stepper.LargeChange = 50;
+        Assert.Equal("Decrease kV (Down arrow; Page Down ×5)", ToolTip.GetTip(decrease));
+        stepper.LargeChange = double.NaN;
+        Assert.Equal("Decrease kV (Down arrow; Page Down ×10)", ToolTip.GetTip(decrease));
+    }
+
+    [AvaloniaFact]
     public void A_set_large_change_is_used_and_small_decimal_steps_do_not_drift()
     {
         var stepper = new ReadoutStepper { Minimum = 0.25, Maximum = 2, SmallChange = 0.05, Value = 0.25 };

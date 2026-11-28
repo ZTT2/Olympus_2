@@ -568,7 +568,6 @@ public static class MathRenderer
                 break;
             }
             case "|":
-            case "‖":
                 ctx.DrawLine(pen, new Point(x + width / 2, top), new Point(x + width / 2, bottom));
                 break;
             case "[":
@@ -582,10 +581,6 @@ public static class MathRenderer
             case "⌈":
             case "⌉":
                 Polyline(ctx, pen, new Point(near, top), new Point(far, top), new Point(far, bottom));
-                break;
-            case "{":
-            case "}":
-                Brace(ctx, pen, Math.Min(near, far), Math.Max(near, far), top, bottom, opening);
                 break;
             default:
             {

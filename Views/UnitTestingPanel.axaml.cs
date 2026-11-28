@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Olympus_2.Controls;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -12,9 +14,17 @@ public partial class UnitTestingPanel : UserControl
     }
 
     /// <summary>Double-clicking a test opens it.</summary>
-    private void OnSessionDoubleTapped(object? sender, TappedEventArgs e)
+    private void OnSessionDoubleTapped(object? sender, TappedEventArgs e) => OpenFromTap(e.Source as Visual);
+
+    /// <summary>
+    /// Opens the selected test for a double-click on <paramref name="source"/>. A double-click on a column header or on the empty
+    /// area under the rows is not a click on a test, so it opens nothing. True when the open command was run.
+    /// </summary>
+    internal bool OpenFromTap(Visual? source)
     {
-        if (DataContext is UnitTestingViewModel { HasSelectedSession: true } vm && vm.OpenTestCommand.CanExecute(null))
-            vm.OpenTestCommand.Execute(null);
+        if (!ListShortcuts.IsOnRow(source, this)) return false;
+        if (DataContext is not UnitTestingViewModel { HasSelectedSession: true } vm || !vm.OpenTestCommand.CanExecute(null)) return false;
+        vm.OpenTestCommand.Execute(null);
+        return true;
     }
 }

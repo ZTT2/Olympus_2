@@ -175,7 +175,8 @@ public sealed partial class ReadoutStepper : UserControl
         if (change.Property == ReadoutFlyoutProperty) ReadoutButton.Flyout = ReadoutFlyout;
         if (change.Property == LabelProperty || change.Property == UnitProperty || change.Property == ValueProperty
             || change.Property == ValueTextProperty || change.Property == DetailProperty || change.Property == IsReadOnlyProperty
-            || change.Property == ShowsStepButtonsProperty || change.Property == ReadoutFlyoutProperty)
+            || change.Property == ShowsStepButtonsProperty || change.Property == ReadoutFlyoutProperty
+            || change.Property == SmallChangeProperty || change.Property == LargeChangeProperty)
             Refresh();
         if (change.Property == ValueProperty && ControlAutomationPeer.FromElement(this) is ReadoutStepperAutomationPeer peer)
             peer.RaiseValueChanged(change.GetOldValue<double>(), change.GetNewValue<double>());
@@ -195,8 +196,11 @@ public sealed partial class ReadoutStepper : UserControl
         var label = string.IsNullOrEmpty(Label) ? "the value" : Label;
         AutomationProperties.SetName(DecreaseButton, $"Decrease {label}");
         AutomationProperties.SetName(IncreaseButton, $"Increase {label}");
-        ToolTip.SetTip(DecreaseButton, $"Decrease {label} (Down arrow; Page Down ×10)");
-        ToolTip.SetTip(IncreaseButton, $"Increase {label} (Up arrow; Page Up ×10)");
+        var pageFactor = SmallChange > 0 && !double.IsNaN(EffectiveLargeChange)
+            ? (EffectiveLargeChange / SmallChange).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            : DefaultLargeChangeFactor.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        ToolTip.SetTip(DecreaseButton, $"Decrease {label} (Down arrow; Page Down ×{pageFactor})");
+        ToolTip.SetTip(IncreaseButton, $"Increase {label} (Up arrow; Page Up ×{pageFactor})");
         AutomationProperties.SetName(ReadoutButton, AccessibleText);
         AutomationProperties.SetName(this, AccessibleText);
     }
