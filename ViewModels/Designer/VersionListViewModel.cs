@@ -115,22 +115,25 @@ public abstract partial class VersionListViewModel : ViewModelBase
     public Func<string, string, Task<bool>>? Confirm { get; set; }
 
     /// <summary>True when the selected version is a draft.</summary>
-    public bool CanDeleteDraft => SelectedRow?.State == SuiteStates.Draft;
+    public bool CanDeleteDraft => !IsStale && SelectedRow?.State == SuiteStates.Draft;
 
     /// <summary>True when the selected version is published.</summary>
-    public bool CanRetire => SelectedRow?.State == SuiteStates.Published;
+    public bool CanRetire => !IsStale && SelectedRow?.State == SuiteStates.Published;
 
     /// <summary>True when the selected version can be the source of a new draft (published or retired).</summary>
-    public bool CanNewDraftFrom => SelectedRow is not null && SelectedRow.State != SuiteStates.Draft;
+    public bool CanNewDraftFrom => !IsStale && SelectedRow is not null && SelectedRow.State != SuiteStates.Draft;
 
     /// <summary>True when a version is selected, so it can be exported.</summary>
-    public virtual bool CanExport => SelectedRow is not null;
+    public virtual bool CanExport => !IsStale && SelectedRow is not null;
 
     /// <summary>True when two different versions are picked.</summary>
-    public bool CanCompare => SelectedRow is not null && CompareWithRow is not null && SelectedRow.VersionId != CompareWithRow.VersionId;
+    public bool CanCompare => !IsStale && SelectedRow is not null && CompareWithRow is not null && SelectedRow.VersionId != CompareWithRow.VersionId;
 
     /// <summary>True when a diff is open.</summary>
     public bool HasDiff => DiffContent is not null;
+
+    /// <summary>True while what the lists show may be out of date (a load failed): the version commands are off. The base class is never stale.</summary>
+    protected virtual bool IsStale => false;
 
     /// <summary>Reloads the lists, keeping the selection where it still exists.</summary>
     public abstract void Reload();
@@ -203,7 +206,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     [RelayCommand]
     public async Task NewDraftFromAsync()
     {
-        if (!HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
+        if (IsStale || !HasOwner || SelectedRow is not { } row || row.State == SuiteStates.Draft) return;
         var replaceExisting = OwnerHasDraft();
         if (replaceExisting && !await AskAsync(ReplaceDraftQuestion(row), "Replace Draft")) return;
         if (Try(ActionTitle, () => CreateDraftFrom(row, replaceExisting),
@@ -218,7 +221,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     [RelayCommand]
     public async Task DeleteDraftAsync()
     {
-        if (SelectedRow is not { } row || row.State != SuiteStates.Draft) return;
+        if (IsStale || SelectedRow is not { } row || row.State != SuiteStates.Draft) return;
         if (!await AskAsync("Delete this draft? It cannot be recovered.", "Delete Draft")) return;
         if (Try(ActionTitle, () => DeleteDraftVersion(row),
                 failure: "The draft could not be deleted. It is still there. Try again in a moment."))
@@ -232,7 +235,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
     [RelayCommand]
     public async Task RetireAsync()
     {
-        if (SelectedRow is not { } row || row.State != SuiteStates.Published) return;
+        if (IsStale || SelectedRow is not { } row || row.State != SuiteStates.Published) return;
         if (!await AskAsync(RetireQuestion(row), "Retire")) return;
         if (Try(ActionTitle, () => RetireVersion(row),
                 failure: "The version could not be retired. It is still published. Try again in a moment."))

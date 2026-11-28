@@ -14,6 +14,7 @@
             <StackPanel Classes="StackSm">
                 <TextBlock Classes="PageTitle" Text="Releases" />
                 <TextBlock Classes="ScreenLead" Text="A release is one published suite version per modality plus a report template version. The practice default applies unless a user is pinned to another release." />
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             </StackPanel>
         </Border>
 

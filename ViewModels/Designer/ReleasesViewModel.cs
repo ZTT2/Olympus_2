@@ -108,6 +108,8 @@ public sealed class ReleaseListRow
 public sealed partial class ReleasesViewModel : ViewModelBase
 {
     private Action? _confirmAction;
+    private int? _fieldsReleaseId; // the release whose name and notes the boxes hold
+    private bool _itemsLoaded = true; // false while the selected release's items are not on screen (a failed read): saving then would wipe them
 
     /// <inheritdoc />
     protected override bool ShowOnlyOwnMessages => true;
@@ -175,13 +177,17 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanSetDefault));
     }
 
-    /// <summary>Reloads the release list, keeping the selection where it still exists.</summary>
-    public void Refresh()
+    /// <summary>
+    /// Reloads the release list, keeping the selection where it still exists. A failed read keeps what is shown and sets
+    /// <see cref="ViewModelBase.Loading"/> (the tab shows the banner with Retry), so a failure is not an empty list.
+    /// </summary>
+    public void Refresh() => _ = Loading.Run("the releases", () => (Releases: ReleaseManager.GetReleases(), DefaultId: ReleaseManager.DefaultRelease()?.Id), ApplyReleases);
+
+    private void ApplyReleases((List<Release> Releases, int? DefaultId) read)
     {
         var keep = SelectedRelease?.Release.Id;
-        var defaultId = ReleaseManager.DefaultRelease()?.Id;
         Releases.Clear();
-        foreach (var r in ReleaseManager.GetReleases()) Releases.Add(new ReleaseListRow(r, r.Id == defaultId));
+        foreach (var r in read.Releases) Releases.Add(new ReleaseListRow(r, r.Id == read.DefaultId));
         SelectedRelease = Releases.FirstOrDefault(r => r.Release.Id == keep) ?? Releases.FirstOrDefault();
         LoadItems();
         OnPropertyChanged(nameof(IsDraftSelected));
@@ -192,49 +198,84 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         if (_openBundle is not null) RefreshBundle();
     }
 
+    /// <summary>What the item rows of one release are built from; every database read of the rows happens in <see cref="ReadItems"/>.</summary>
+    private sealed record ItemsRead(
+        List<ReleaseItem> Stored,
+        int? StandardId,
+        List<(ReportTemplate Template, ReportTemplateVersion Version)> PublishedTemplates,
+        Dictionary<string, List<SuiteVersion>> SuiteVersions,
+        Dictionary<int, ReleaseTemplateOption> KeptTemplates);
+
+    private static ItemsRead ReadItems(int releaseId)
+    {
+        var stored = ReleaseManager.GetItems(releaseId).ToList();
+        var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
+        var published = ReportTemplateManager.GetTemplates()
+            .SelectMany(t => ReportTemplateManager.GetVersions(t.Id).Where(v => v.State == SuiteStates.Published && v.Id != standardId).Select(v => (Template: t, Version: v)))
+            .ToList();
+        var suiteVersions = new Dictionary<string, List<SuiteVersion>>(StringComparer.Ordinal);
+        foreach (var modality in Modalities.All)
+            if (SuiteManager.GetSuiteByModality(modality) is { } suite) suiteVersions[modality] = SuiteManager.GetVersions(suite.Id);
+        var kept = new Dictionary<int, ReleaseTemplateOption>();
+        foreach (var id in stored.Select(i => i.TemplateVersionID).OfType<int>().Distinct())
+            if (id != standardId) kept[id] = KeptTemplateOption(id);
+        return new ItemsRead(stored, standardId, published, suiteVersions, kept);
+    }
+
     private void LoadItems()
     {
         Items.Clear();
+        _itemsLoaded = false;
         if (SelectedRelease is not { } row)
         {
             Name = string.Empty;
             Notes = string.Empty;
+            _fieldsReleaseId = null;
+            _itemsLoaded = true;
             return;
         }
-        Name = row.Release.Name;
-        Notes = row.Release.Notes ?? string.Empty;
-        var stored = ReleaseManager.GetItems(row.Release.Id).ToList();
-        var chosen = stored.ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
-        var chosenTemplate = stored.ToDictionary(i => i.Modality, i => i.TemplateVersionID, StringComparer.Ordinal);
-        var draft = row.Release.State == SuiteStates.Draft;
-        var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
-        var templates = ReportTemplateManager.GetTemplates();
-        var published = templates
-            .SelectMany(t => ReportTemplateManager.GetVersions(t.Id).Where(v => v.State == SuiteStates.Published && v.Id != standardId).Select(v => (Template: t, Version: v)))
-            .ToList();
+        // A reload of the same release (Retry, a refresh) keeps what was typed in the name and notes boxes.
+        if (_fieldsReleaseId != row.Release.Id)
+        {
+            Name = row.Release.Name;
+            Notes = row.Release.Notes ?? string.Empty;
+            _fieldsReleaseId = row.Release.Id;
+        }
+        var release = row.Release;
+        _ = Loading.Run("the release's items", () => ReadItems(release.Id), read => BuildItems(release, read));
+    }
+
+    private void BuildItems(Release release, ItemsRead read)
+    {
+        var chosen = read.Stored.ToDictionary(i => i.Modality, i => i.SuiteVersionId, StringComparer.Ordinal);
+        var chosenTemplate = read.Stored.ToDictionary(i => i.Modality, i => i.TemplateVersionID, StringComparer.Ordinal);
+        var draft = release.State == SuiteStates.Draft;
+        var rows = new List<ReleaseItemRow>();
         foreach (var modality in Modalities.All)
         {
             var options = new List<ReleaseVersionOption> { new(null, "None") };
-            if (SuiteManager.GetSuiteByModality(modality) is { } suite)
+            if (read.SuiteVersions.TryGetValue(modality, out var versions))
             {
-                foreach (var v in SuiteManager.GetVersions(suite.Id).Where(v => v.State == SuiteStates.Published || chosen.GetValueOrDefault(modality) == v.Id))
+                foreach (var v in versions.Where(v => v.State == SuiteStates.Published || chosen.GetValueOrDefault(modality) == v.Id))
                     options.Add(new ReleaseVersionOption(v.Id, $"Version {v.VersionNumber}" + (string.IsNullOrWhiteSpace(v.ChangeNote) ? string.Empty : ": " + v.ChangeNote)));
             }
             var selected = chosen.TryGetValue(modality, out var id) ? options.FirstOrDefault(o => o.VersionId == id) ?? options[0] : options[0];
             var templateOptions = new List<ReleaseTemplateOption> { new(null, StandardTemplateText) };
-            foreach (var (t, v) in published)
+            foreach (var (t, v) in read.PublishedTemplates)
             {
                 if (t.Scope.Equals("Any", StringComparison.OrdinalIgnoreCase) || Modalities.Normalize(t.Scope) == Modalities.Normalize(modality))
                     templateOptions.Add(new ReleaseTemplateOption(v.Id, $"{t.Name} v{v.VersionNumber}"));
             }
             var selectedTemplate = templateOptions[0];
-            if (chosenTemplate.GetValueOrDefault(modality) is { } templateId && templateId != standardId)
+            if (chosenTemplate.GetValueOrDefault(modality) is { } templateId && templateId != read.StandardId)
             {
-                selectedTemplate = templateOptions.FirstOrDefault(o => o.VersionId == templateId) ?? KeptTemplateOption(templateId);
+                selectedTemplate = templateOptions.FirstOrDefault(o => o.VersionId == templateId) ?? read.KeptTemplates[templateId];
                 if (!templateOptions.Contains(selectedTemplate)) templateOptions.Add(selectedTemplate);
             }
-            if (draft || selected.VersionId is not null) Items.Add(new ReleaseItemRow(modality, options, selected, templateOptions, selectedTemplate, draft));
+            if (draft || selected.VersionId is not null) rows.Add(new ReleaseItemRow(modality, options, selected, templateOptions, selectedTemplate, draft));
         }
+        foreach (var r in rows) Items.Add(r);
+        _itemsLoaded = true;
     }
 
     /// <summary>
@@ -242,7 +283,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     /// "(retired)" when it is retired, "(not available for this modality)" when another stored version is not offered, and
     /// "Template version [id] (missing)" when the row no longer exists.
     /// </summary>
-    private ReleaseTemplateOption KeptTemplateOption(int versionId)
+    private static ReleaseTemplateOption KeptTemplateOption(int versionId)
     {
         var version = ReportTemplateManager.GetVersion(versionId);
         var template = version is null ? null : ReportTemplateManager.GetTemplate(version.TemplateId);
@@ -298,6 +339,11 @@ public sealed partial class ReleasesViewModel : ViewModelBase
     private void SaveDraft()
     {
         if (SelectedRelease is not { } row || !IsDraftSelected) return;
+        if (!_itemsLoaded)
+        {
+            StatusMessage = "The release's items did not load, so nothing was saved. Use Retry above, then save again.";
+            return;
+        }
         var items = Items.Where(i => i.SelectedOption.VersionId is not null)
             .Select(i => new ReleaseItem { ReleaseId = row.Release.Id, Modality = i.Modality, SuiteVersionId = i.SelectedOption.VersionId!.Value, TemplateVersionID = i.SelectedTemplate?.VersionId }).ToList();
         if (!Run(() => ReleaseManager.SaveDraftRelease(row.Release.Id, Name, string.IsNullOrWhiteSpace(Notes) ? null : Notes, row.Release.ReportTemplate, items), "The draft could not be saved.")) return;

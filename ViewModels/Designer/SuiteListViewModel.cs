@@ -133,6 +133,7 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>Creates the list and loads it.</summary>
     public SuiteListViewModel()
     {
+        Loading.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LoadState.HasError)) RaiseFlags(); };
         Reload();
     }
 
@@ -183,13 +184,12 @@ public partial class SuiteListViewModel : VersionListViewModel
         SelectedGroup = null;
     }
 
-    private void RebuildModalityFilters()
+    private List<ModalityFilterOption> BuildModalityFilters(List<SuiteListRow> rows)
     {
-        ModalityFilters.Clear();
-        ModalityFilters.Add(new ModalityFilterOption(null, _allRows.Count));
-        foreach (var g in ModalityGroup.All)
-            ModalityFilters.Add(new ModalityFilterOption(g.Name, _allRows.Count(r => r.GroupName == g.Name)));
-        MarkActiveFilter();
+        var options = new List<ModalityFilterOption> { new(null, rows.Count) };
+        foreach (var g in ModalityGroup.All) options.Add(new ModalityFilterOption(g.Name, rows.Count(r => r.GroupName == g.Name)));
+        foreach (var o in options) o.IsActive = o.Group == SelectedGroup;
+        return options;
     }
 
     private void MarkActiveFilter()
@@ -270,33 +270,100 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>True when a test suite is selected, so its suite versions can be acted on.</summary>
     protected override bool HasOwner => HasSuite;
 
-    /// <summary>Reloads the lists, keeping the selected suite and suite version where they still exist.</summary>
-    public override void Reload()
+    private bool _reloading;
+
+    /// <summary>True while <see cref="Reload"/> is applying a load: the selection moves once, at its end, and <see cref="Reloaded"/> follows.</summary>
+    public bool IsReloading => _reloading;
+
+    /// <summary>Raised once after a reload was applied (the lists are rebuilt and the selection restored); not raised when the read failed.</summary>
+    public event EventHandler? Reloaded;
+
+    private sealed record ListRead(List<TestSuite> Suites, List<SuiteListRow> Rows, int? SuiteId, List<SuiteVersion> Versions);
+
+    /// <summary>
+    /// Reloads the lists, keeping the selected suite and suite version where they still exist. The selection is restored once, at the end,
+    /// and <see cref="Reloaded"/> tells the page; a failed read keeps what is shown and sets <see cref="ViewModelBase.Loading"/>.
+    /// </summary>
+    public override void Reload() => _ = Loading.Run("the test suites", ReadList, ApplyList);
+
+    private ListRead ReadList()
     {
-        var keepSuite = SelectedSuite?.Id;
+        // Run on the UI thread (D48), so reading the selection here is safe; a Retry reads the selection as it is by then.
+        var keep = SelectedSuite?.Id;
+        var suites = SuiteManager.GetSuites();
+        var rows = suites.Select(s => new SuiteListRow(s, SuiteManager.GetLatestPublished(s.Id), SuiteManager.GetDraft(s.Id) is not null)).ToList();
+        var id = suites.FirstOrDefault(s => s.Id == keep)?.Id ?? suites.FirstOrDefault()?.Id;
+        var versions = id is { } suiteId ? SuiteManager.GetVersions(suiteId) : new List<SuiteVersion>();
+        return new ListRead(suites, rows, id, versions);
+    }
+
+    private const string VersionsWhat = "the suite's versions";
+
+    private void ApplyList(ListRead read)
+    {
+        // Everything is built first and swapped in afterwards, so an exception here leaves what was shown.
         var keepVersion = SelectedVersion?.Version.Id;
-        Suites.Clear();
-        foreach (var s in SuiteManager.GetSuites()) Suites.Add(s);
-        _allRows = Suites.Select(s => new SuiteListRow(s, SuiteManager.GetLatestPublished(s.Id), SuiteManager.GetDraft(s.Id) is not null)).ToList();
-        RebuildModalityFilters();
-        NewSuiteModalities.Clear();
-        foreach (var m in Modalities.All.Where(m => !Suites.Any(s => string.Equals(s.Modality, m, StringComparison.OrdinalIgnoreCase)))) NewSuiteModalities.Add(m);
-        NewSuiteModality = NewSuiteModalities.FirstOrDefault();
-        OnPropertyChanged(nameof(CanCreateSuite));
-        OnPropertyChanged(nameof(SummaryText));
-        ApplyFilter();
-        SelectedSuite = Suites.FirstOrDefault(s => s.Id == keepSuite) ?? Suites.FirstOrDefault();
-        LoadVersions();
-        SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
+        var suite = read.Suites.FirstOrDefault(s => s.Id == read.SuiteId);
+        var filters = BuildModalityFilters(read.Rows);
+        var freeModalities = Modalities.All.Where(m => !read.Suites.Any(s => string.Equals(s.Modality, m, StringComparison.OrdinalIgnoreCase))).ToList();
+        var versionRows = read.Versions.Select(v => new SuiteVersionRow(v)).ToList();
+        var selected = versionRows.FirstOrDefault(v => v.Version.Id == keepVersion) ?? versionRows.FirstOrDefault();
+        Loading.Forget(VersionsWhat); // a versions read still failed or running is for a selection this reload replaces
+        _reloading = true;
+        try
+        {
+            Suites.Clear();
+            foreach (var s in read.Suites) Suites.Add(s);
+            _allRows = read.Rows;
+            ModalityFilters.Clear();
+            foreach (var f in filters) ModalityFilters.Add(f);
+            NewSuiteModalities.Clear();
+            foreach (var m in freeModalities) NewSuiteModalities.Add(m);
+            NewSuiteModality = NewSuiteModalities.FirstOrDefault();
+            OnPropertyChanged(nameof(CanCreateSuite));
+            OnPropertyChanged(nameof(SummaryText));
+            SelectedSuite = suite;
+            Versions.Clear();
+            Rows.Clear();
+            foreach (var row in versionRows)
+            {
+                Versions.Add(row);
+                Rows.Add(row);
+            }
+            ApplyFilter();
+            CompareWith = null;
+            SelectedVersion = selected;
+        }
+        finally
+        {
+            _reloading = false;
+        }
+        Reloaded?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnSelectedSuiteChanged(TestSuite? value)
     {
-        LoadVersions();
-        SelectedVersion = Versions.FirstOrDefault();
-        CompareWith = null;
-        SyncSelectedRow();
+        if (_reloading) return; // Reload sets the versions and the selected version itself, once
+        var id = value?.Id;
+        _ = Loading.Run(VersionsWhat, () => id is { } suiteId ? SuiteManager.GetVersions(suiteId) : new List<SuiteVersion>(), versions =>
+        {
+            if (SelectedSuite?.Id != id) return; // the selection moved on (a Retry after a reload, say): these rows are not for it
+            FillVersions(versions);
+            SelectedVersion = Versions.FirstOrDefault();
+            CompareWith = null;
+            SyncSelectedRow();
+        });
+        // A failed read leaves the previous suite's rows; never show or act on a version of another suite.
+        if (Versions.Any(v => v.Version.SuiteId != id))
+        {
+            Versions.Clear();
+            Rows.Clear();
+            SelectedVersion = null;
+        }
     }
+
+    /// <summary>Version commands are off while a list load has failed: what is shown may be out of date (a published draft, a deleted one).</summary>
+    protected override bool IsStale => Loading.HasError;
 
     partial void OnFilterTextChanged(string value) => ApplyFilter();
 
@@ -329,12 +396,11 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>Tells the view that <see cref="Diff"/> changed.</summary>
     protected override void OnDiffContentReplaced(object? value) => OnPropertyChanged(nameof(Diff));
 
-    private void LoadVersions()
+    private void FillVersions(IEnumerable<SuiteVersion> versions)
     {
         Versions.Clear();
         Rows.Clear();
-        if (SelectedSuite is null) return;
-        foreach (var v in SuiteManager.GetVersions(SelectedSuite.Id))
+        foreach (var v in versions)
         {
             var row = new SuiteVersionRow(v);
             Versions.Add(row);
