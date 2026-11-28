@@ -43,7 +43,7 @@ public sealed partial class TestEditorViewModel
     private PageEditorViewModel CreatePageEditor(SuitePage page) =>
         new(page, Edited, new PageEditorContext
         {
-            Definition = _context?.Definition, Modality = _context?.Modality, DraftProblems = _context?.DraftProblems,
+            Definition = _context?.Definition, Modality = _context?.Modality, DraftProblems = _context?.DraftProblems, Published = _context?.Published,
             // The owned page's Problems strip waits for the validation pause too (D129); the form disposes the editor.
             ProblemsTimer = SuiteDraftViewModel.ValidationTimerFactory?.Invoke()
         });

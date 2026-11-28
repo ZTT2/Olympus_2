@@ -306,26 +306,7 @@ public sealed class SuiteNavigationTests : IDisposable
 
         Assert.Equal(new[] { "Tests and Outline", "Input Pages", "Scope", "Preview", "Publish" }, cards.Select(c => c.Title).ToArray());
         var inputPages = cards[1];
-        Assert.True(page.Home.InputPagesAvailable);
-        Assert.True(inputPages.IsAvailable);
         Assert.True(inputPages.OpenCommand.CanExecute(null));
-        Assert.All(cards, c => Assert.True(c.IsAvailable));
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task The_Input_Pages_card_is_disabled_when_input_pages_are_not_available()
-    {
-        var page = OpenDraftPage();
-        await page.OpenSuiteCommand.ExecuteAsync(null);
-        var inputPages = page.Home!.Cards[1];
-
-        page.Home.InputPagesAvailable = false;
-
-        Assert.False(inputPages.IsAvailable);
-        Assert.Equal("Coming with input pages", inputPages.UnavailableText);
-        Assert.False(inputPages.OpenCommand.CanExecute(null));
-        Assert.All(page.Home.Cards.Where(c => c.Title != "Input Pages"), c => Assert.True(c.IsAvailable));
         page.Dispose();
     }
 

@@ -64,8 +64,7 @@
                     <DataTemplate x:DataType="vm:SuiteHomeCardViewModel">
                         <Border Classes="HomeCard" Margin="{DynamicResource CardGridMargin}" ToolTip.Tip="{Binding Description}"
                                 Classes.Attention="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Attention}}"
-                                Classes.Blocked="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Blocked}}"
-                                Classes.Unavailable="{Binding !IsAvailable}">
+                                Classes.Blocked="{Binding Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SuiteHomeTone.Blocked}}">
                             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackMd">
                                     <Border Classes="IconTile"><LucideIcon Kind="{Binding IconKind}" /></Border>
@@ -73,11 +72,10 @@
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Classes="StackSm" VerticalAlignment="Top">
                                     <TextBlock Classes="Body" Text="{Binding Summary}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="Hint" Text="{Binding UnavailableText}" TextWrapping="Wrap" IsVisible="{Binding !IsAvailable}" />
                                 </StackPanel>
                                 <Button Grid.Row="2" HorizontalAlignment="Left"
                                         Classes.Outline="{Binding !IsPrimaryAction}" Classes.Primary="{Binding IsPrimaryAction}"
-                                        Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}">
+                                        Command="{Binding OpenCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="{Binding ActionIcon}" />
                                         <TextBlock Text="{Binding ActionText}" />

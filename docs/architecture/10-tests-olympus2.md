@@ -1214,8 +1214,7 @@ Screen navigation, breadcrumbs, and Home cards of `TestSuitesViewModel`. Per-tes
 | `A_layer_test_opens_with_the_layer_crumb_and_its_own_editor` | layer test | EditTest; EditSource Layer; layer crumb |
 | `A_library_test_opens_with_library_crumbs_no_suite_links_and_Back_To_Test_Library` | library test | EditSource Library; no suite links; back label |
 | `The_Test_Library_crumb_returns_to_the_Test_Library_tab` | crumb click | Screen SuiteList; PageTab 2 |
-| `The_Input_Pages_card_is_enabled_by_default` | home | cards {"Tests and Outline","Input Pages","Scope","Preview","Publish"}; InputPagesAvailable |
-| `The_Input_Pages_card_is_disabled_when_input_pages_are_not_available` | flag off | IsAvailable false; text "Coming with input pages" |
+| `The_Input_Pages_card_is_enabled_by_default` | home | cards {"Tests and Outline","Input Pages","Scope","Preview","Publish"}; the Input Pages card can open |
 | `The_Input_Pages_card_summary_shows_the_page_count` | 3 pages, then 1 | "3 input pages", "1 input page" |
 | `Home_cards_show_counts_and_open_their_screens` | cards | summaries contain "test","group"; each card opens its screen |
 
@@ -1476,9 +1475,7 @@ Trial run of a draft on a unit (`TryDraft` picker/editor) and the Publish dialog
 | `Notes_rows_add_edit_remove_and_reorder_write_through` | notes edits | {"first","second","third"} then reordered |
 | `Manufacturer_notes_add_and_remove_keep_the_model_list_in_step` | add/remove | 2 notes; row entry same instance |
 | `All_models_is_shown_for_no_model_and_stores_null` | row with no model | ModelText "All models"; picking Selenia stores "Selenia" |
-| `Suggestions_come_from_the_context_and_refresh_when_the_make_changes` | context makes Hologic/GE/Siemens | MakeSuggestions; ModelSuggestions {"All models","Selenia","3Dimensions"} |
 | `A_new_make_and_model_are_accepted_as_free_text` | Fujifilm / Amulet Innovality | stored as typed |
-| `Without_a_context_there_are_no_suggestions_beyond_all_models` | no context | Make suggestions empty; Model {"All models"} |
 | `Every_edit_calls_changed_once_and_reading_calls_it_never` | every edit kind, plus reads | each edit raises changed exactly once |
 
 ### WalkthroughLifecycleTests.cs
@@ -11242,9 +11239,8 @@ Covers `WalkthroughEditorPane`, `EditTestScreen` (Walkthrough tab, preview tab) 
 | `A_picture_file_dropped_between_cards_adds_a_step_and_a_refused_one_adds_none` | `AddStepWithPictureAsync(1, png)` then `(0, junk)` | Step inserted at index 1 with image, numbers 1 to 3, no notices; refused returns null, steps still 3, one notice |
 | `Only_picture_files_are_taken_for_a_drop_or_a_paste` (Theory) | "shot.png", "shot.JPG", "shot.jpeg", "shot.bmp", "shot.webp" (true); "notes.txt", "manual.pdf", "noextension", "", null (false) | `IsImageFileName` result |
 | `The_preview_is_rebuilt_after_an_edit_and_when_the_unit_changes` | Edit step 2 text; choose Siemens, then GE as preview unit | New preview instance each time; unit notes shown only for the matching make, other notes otherwise; no-unit shows other-manufacturer notes |
-| `Make_and_model_suggestions_come_from_the_units_of_the_modality_and_the_override_layers` | Definition with override layers Philips Brilliance and Siemens Definition plus units | Makes GE, Philips, Siemens; models for Siemens All models, Definition, Somatom; preview units list (No unit, GE Revolution, Philips Brilliance, Siemens Definition, Siemens Somatom) |
-| `Suggestions_given_by_the_page_are_used_as_they_are` | Context with `KnownMakes`, `ModelsForMake`, and a `UnitSource` that throws | Make suggestions Hologic; models All models, Selenia; units never listed |
-| `A_form_with_no_unit_source_and_no_database_still_opens_with_empty_suggestions` | `TestEditorViewModel` without context | Walkthrough with 2 steps and a preview; PreviewUnits only NoUnit; no make suggestions |
+| `Preview_units_come_from_the_units_of_the_modality_and_the_override_layers` | Definition with override layers Philips Brilliance and Siemens Definition plus units | preview units list (No unit, GE Revolution, Philips Brilliance, Siemens Definition, Siemens Somatom) |
+| `A_form_with_no_unit_source_and_no_database_still_opens` | `TestEditorViewModel` without context | Walkthrough with 2 steps and a preview; PreviewUnits only NoUnit |
 
 ### WindowStandardTests.cs
 

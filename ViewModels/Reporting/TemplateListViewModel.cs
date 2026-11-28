@@ -52,6 +52,9 @@ public sealed class TemplateVersionRow : IVersionRow
     }
 }
 
+/// <summary>One line of the template diff: a heading and its detail text.</summary>
+public sealed record DiffLine(string Heading, string Detail);
+
 /// <summary>
 /// What differs between two template versions of one test report template: the one-line summary and the changes in reading order.
 /// Shown in the version list's diff area and, for a draft, in the publish dialog.

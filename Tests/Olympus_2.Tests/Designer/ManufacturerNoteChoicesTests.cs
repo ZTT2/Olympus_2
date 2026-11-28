@@ -53,7 +53,7 @@ public class ManufacturerNoteChoicesTests
 
         Assert.Equal(new[] { "All models", "Revolution" }, row.ModelChoices.ToArray());
         Assert.Null(note.Model);
-        Assert.Equal(ManufacturerNoteRowViewModel.AllModelsText, row.ModelText);
+        Assert.Equal(MakeModelChoices.AllModels, row.ModelText);
         Assert.NotEmpty(edits);
     }
 

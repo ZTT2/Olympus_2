@@ -45,8 +45,8 @@
                               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Tests" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewTestsText}" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Input pages" IsVisible="{Binding PreviewShowsPages}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewPageCount}" IsVisible="{Binding PreviewShowsPages}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Input pages" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewPageCount}" />
                             <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Scope" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" Text="{Binding PreviewScopeText}" TextWrapping="Wrap" />
                             <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Used by" IsVisible="{Binding PreviewHasUsedBy}" />

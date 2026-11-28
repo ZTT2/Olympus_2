@@ -376,7 +376,7 @@ public partial class PageTableEditorViewModel : ViewModelBase
     {
         for (var i = 0; i < Columns.Count && i < Model.Columns.Count; i++)
         {
-            Columns[i].Label = Model.Columns[i].Label ?? Model.Columns[i].Id;
+            Columns[i].Refresh(); // raises the new label; never writes it back into the model (A22-13)
             Columns[i].StatTick = Model.Columns[i].Kind == PageColumn.Reading && IsTicked(Model.Columns[i].Id);
         }
         OnPropertyChanged(nameof(Id)); OnPropertyChanged(nameof(Label)); OnPropertyChanged(nameof(StatColumns)); OnPropertyChanged(nameof(IsReadOnly));
@@ -468,5 +468,5 @@ public partial class PageTableEditorViewModel : ViewModelBase
     // The column editor writes straight into the model column; a locked id (a published version has it) is given as its published column.
     private PageColumnEditorViewModel MakeColumn(PageColumn column) =>
         new(column, Model, _owner.Page, () => _owner.FormulaContextFor(FormulaPart.PageColumn, Model.Id),
-            publishedColumn: _owner.IsLocked(Model.Id, column.Id) ? column : null, changed: _owner.Edited) { SetStatTick = SetStatTick };
+            publishedColumn: _owner.PublishedColumn(Model.Id, column.Id), changed: _owner.Edited) { SetStatTick = SetStatTick };
 }

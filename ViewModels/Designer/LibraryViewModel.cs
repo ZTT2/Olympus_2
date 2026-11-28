@@ -319,6 +319,8 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         // The page is being left, so a toast on this page can no longer be seen: raise the notice for the main window.
         if (!Flush()) WarnUnsaved();
         if (_timer != null) _timer.Tick -= OnTimerTick;
+        // The open entry's editor has its own timers and picture reads (A22-02).
+        Editor?.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -344,7 +346,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         // The entry carries the test's owned pages and an independent owned copy of each shared page the test reads (E§4.3).
         var def = definition ?? new SuiteDefinition();
         var owned = PageGuard.OwnedBy(def, test.Id);
-        var shared = def.Pages.Where(p => string.IsNullOrWhiteSpace(p.Test)).ToList();
+        var shared = PageGuard.SharedPages(def);
         var pages = TestPageCopier.Copy(test, owned, new SuiteDefinition(), shared).Pages;
         if (Attempt(() => id = TestLibrary.Save(name, modality, test, pages), "The test could not be saved to the library.") is { } error)
         {

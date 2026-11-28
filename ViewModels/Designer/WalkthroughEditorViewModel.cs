@@ -12,17 +12,10 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// What the walkthrough editor needs from the page: the makes and models offered in the manufacturer note boxes (those of
-/// existing units of the suite's modality and of the draft's override layers) and the step image store.
+/// What the walkthrough editor needs from the page: the reference makes and models offered in the manufacturer note boxes and the step image store.
 /// </summary>
 public sealed class WalkthroughEditorContext
 {
-    /// <summary>The makes of existing units that the make box offers; empty by default.</summary>
-    public IReadOnlyList<string> KnownMakes { get; init; } = Array.Empty<string>();
-
-    /// <summary>The known models of a make; returns none by default.</summary>
-    public Func<string, IReadOnlyList<string>> ModelsForMake { get; init; } = _ => Array.Empty<string>();
-
     /// <summary>The suite's modality (such as "CT"); the Make and Model dropdowns of a manufacturer note offer that modality's reference models.</summary>
     public string? Modality { get; init; }
 

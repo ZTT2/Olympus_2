@@ -3016,7 +3016,7 @@ The preview of the selected suite beside the suite list (namespace `Olympus_2.Vi
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | `OpenSuiteButton`, `EditDraftButton`, `OpenSuitePrimaryButton` | `OpenSuiteCommand`, `EditDraftCommand`, `PreviewIsDraft`, `PreviewIsNotDraft` | open the suite home or edit the draft |
-| facts grid | `PreviewTestsText`, `PreviewShowsPages`, `PreviewPageCount`, `PreviewScopeText`, `PreviewHasUsedBy`, `PreviewUsedByText` | suite summary |
+| facts grid | `PreviewTestsText`, `PreviewPageCount`, `PreviewScopeText`, `PreviewHasUsedBy`, `PreviewUsedByText` | suite summary |
 | problems callout, `GoToProblemsButton` | `PreviewHasProblems`, `PreviewProblemsTitle`, `PreviewProblemsSummary`, `PreviewFirstProblem`, `ShowScreenCommand` | draft problems |
 | outline list | `PreviewOutline` | groups and tests |
 | empty state | `HasNoPreview` | nothing selected |

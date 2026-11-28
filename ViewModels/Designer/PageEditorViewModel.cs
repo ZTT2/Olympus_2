@@ -260,6 +260,11 @@ public partial class PageEditorViewModel : ViewModelBase, IDisposable
 
     // ----- change tracking, Problems, preview -----
 
+    /// <summary>The same column in the last published version (what the W512 line compares with), or null when that version has no such column.</summary>
+    internal PageColumn? PublishedColumn(string tableId, string columnId) =>
+        _context?.Published?.LastOrDefault()?.Pages.FirstOrDefault(p => p.Id == Page.Id)
+            ?.Tables.FirstOrDefault(t => t.Id == tableId)?.Columns.FirstOrDefault(c => c.Id == columnId);
+
     internal bool IsLocked(string? tableId, string? itemId)
     {
         if (_context?.Published is not { } published) return false;

@@ -101,6 +101,8 @@
                                     <ComboBox x:Name="ModelBox" ItemsSource="{Binding Models}" SelectedItem="{Binding NewModel}" HorizontalAlignment="Stretch"
                                               IsEnabled="{Binding ModelEnabled}" PlaceholderText="Pick a make first" />
                                     <TextBlock Classes="Hint" Text="Lists only the models of the make" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="ModelHintText" Classes="Hint" Text="{Binding ModelHint}" TextWrapping="Wrap"
+                                               IsVisible="{Binding ModelHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
                             <StackPanel Classes="StackXs" HorizontalAlignment="Left">

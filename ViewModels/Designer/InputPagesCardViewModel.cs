@@ -86,6 +86,9 @@ public partial class InputPagesCardViewModel : ViewModelBase
     /// </summary>
     public Func<IReadOnlyList<SuiteProblem>>? DraftProblems { get; init; }
 
+    /// <summary>The suite's published versions, oldest first (<see cref="SuiteDraftViewModel.PublishedDefinitions"/>): the page editor locks ids and compares choice items against them. Null: none.</summary>
+    public IReadOnlyCollection<SuiteDefinition>? Published { get; init; }
+
     /// <summary>Stops the refresh timer and the open page editor's; the page calls it when it replaces or drops the card.</summary>
     public void Stop()
     {
@@ -323,7 +326,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
         if (item.Page.Test is { } owner) { OpenTestRequested?.Invoke(owner); return; }
         var id = item.Page.Id;
         Editor = new PageEditorViewModel(item.Page, () => WriteFromEditor(id, item.Page),
-            new PageEditorContext { Definition = _definition, Modality = _modality, ProblemsTimer = _timers?.Invoke(), DraftProblems = DraftProblems },
+            new PageEditorContext { Definition = _definition, Modality = _modality, ProblemsTimer = _timers?.Invoke(), DraftProblems = DraftProblems, Published = Published },
             Scope?.IsLayer == true && item.Origin == PageOrigin.RemovedInLayer,
             Scope?.IsLayer == true ? Scope.BasePage(id) : null, Scope?.IsLayer == true);
     }

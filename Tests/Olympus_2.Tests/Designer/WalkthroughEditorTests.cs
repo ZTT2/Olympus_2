@@ -546,16 +546,7 @@ public sealed class WalkthroughEditorTests : IDisposable
 
     // ------------------------------------------------------------------ manufacturer notes
 
-    private static WalkthroughEditorContext Makes() => new()
-    {
-        KnownMakes = new[] { "Hologic", "GE", "Siemens" },
-        ModelsForMake = make => make switch
-        {
-            "Hologic" => new[] { "Selenia", "3Dimensions" },
-            "GE" => new[] { "Senographe Pristina" },
-            _ => Array.Empty<string>()
-        }
-    };
+    private WalkthroughEditorContext Makes() => new() { ImageStore = _store };
 
     [Fact]
     public void Manufacturer_notes_add_and_remove_keep_the_model_list_in_step()
@@ -608,27 +599,6 @@ public sealed class WalkthroughEditorTests : IDisposable
     }
 
     [Fact]
-    public void Suggestions_come_from_the_context_and_refresh_when_the_make_changes()
-    {
-        var w = new TestWalkthrough();
-        w.ManufacturerNotes.Add(new ManufacturerNote { Make = "Hologic" });
-        var editor = Editor(w, Makes());
-        var row = editor.ManufacturerNotes[0];
-        var raised = new List<string>();
-        row.PropertyChanged += (_, e) => raised.Add(e.PropertyName!);
-
-        Assert.Equal(new[] { "Hologic", "GE", "Siemens" }, row.MakeSuggestions);
-        Assert.Equal(new[] { "All models", "Selenia", "3Dimensions" }, row.ModelSuggestions);
-
-        row.Make = "GE";
-        Assert.Equal(new[] { "All models", "Senographe Pristina" }, row.ModelSuggestions);
-        Assert.Contains(nameof(row.ModelSuggestions), raised);
-
-        row.Make = "Siemens";   // a known make with no known models
-        Assert.Equal(new[] { "All models" }, row.ModelSuggestions);
-    }
-
-    [Fact]
     public void A_new_make_and_model_are_accepted_as_free_text()
     {
         var w = new TestWalkthrough();
@@ -641,22 +611,7 @@ public sealed class WalkthroughEditorTests : IDisposable
 
         Assert.Equal("Fujifilm", w.ManufacturerNotes[0].Make);
         Assert.Equal("Amulet Innovality", w.ManufacturerNotes[0].Model);
-        Assert.Equal(new[] { "All models" }, row.ModelSuggestions);
         Assert.True(w.ManufacturerNotes[0].AppliesTo("fujifilm", "AMULET innovality"));
-    }
-
-    [Fact]
-    public void Without_a_context_there_are_no_suggestions_beyond_all_models()
-    {
-        var w = new TestWalkthrough();
-        w.ManufacturerNotes.Add(new ManufacturerNote { Make = "Hologic" });
-        var editor = Editor(w, new WalkthroughEditorContext { ImageStore = _store });
-
-        Assert.Empty(editor.ManufacturerNotes[0].MakeSuggestions);
-        Assert.Equal(new[] { "All models" }, editor.ManufacturerNotes[0].ModelSuggestions);
-
-        var bare = new ManufacturerNoteRowViewModel(new ManufacturerNote(), () => { }, null);
-        Assert.Empty(bare.MakeSuggestions);
     }
 
     // ------------------------------------------------------------------ changed callback
@@ -668,7 +623,7 @@ public sealed class WalkthroughEditorTests : IDisposable
         w.Equipment.Add("kit");
         w.Notes.Add("note");
         w.ManufacturerNotes.Add(new ManufacturerNote { Make = "GE" });
-        var editor = Editor(w, new WalkthroughEditorContext { ImageStore = _store, KnownMakes = new[] { "GE" } });
+        var editor = Editor(w, new WalkthroughEditorContext { ImageStore = _store });
 
         void Edit(Action action, string what)
         {

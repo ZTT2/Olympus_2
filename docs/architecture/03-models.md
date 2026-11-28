@@ -2769,7 +2769,7 @@ Derives each unit's work state (the Boards/Dashboard pipeline) from due state, s
 | [PageClipboard.cs](#pageclipboardcs) | 167 |
 | [PageCopier.cs](#pagecopiercs) | 70 |
 | [PageDemoData.cs](#pagedemodatacs) | 40 |
-| [PageGuard.cs](#pageguardcs) | 10 |
+| [PageGuard.cs](#pageguardcs) | 14 |
 | [PageKeys.cs](#pagekeyscs) | 38 |
 | [PageRevert.cs](#pagerevertcs) | 29 |
 | [PageRevisions.cs](#pagerevisionscs) | 78 |
@@ -2951,12 +2951,13 @@ Makes made-up values for an input page, used by the suite viewer, the designer l
 
 ### PageGuard.cs
 
-`Models/Testing/Suites/PageGuard.cs` · 10 lines
+`Models/Testing/Suites/PageGuard.cs` · 14 lines
 
 One helper: the pages a test owns.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
+| `PageGuard.SharedPages` | `def` (SuiteDefinition) | `IReadOnlyList<SuitePage>` | The definition's pages no test owns (`Test` blank): the pages Duplicate and Save To Library offer as readable. |
 | `PageGuard.OwnedBy` | `def` (SuiteDefinition), `testId` (string) | `IReadOnlyList<SuitePage>` | The definition's pages whose `Test` equals the id (case-insensitive). Used by the designer before removing, copying or duplicating a test. |
 
 ### PageKeys.cs

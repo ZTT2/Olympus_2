@@ -85,6 +85,10 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private string? _modality;
     private SuiteDefinition? _lastPublished;
     private readonly HashSet<string> _publishedIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<SuiteDefinition> _publishedDefinitions = new();
+
+    /// <summary>The definitions of the suite's published versions, oldest first: the page editors lock ids and compare choice items against them.</summary>
+    internal IReadOnlyList<SuiteDefinition> PublishedDefinitions => _publishedDefinitions;
     private bool _syncingSelection;
 
     /// <summary>
@@ -430,8 +434,12 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             _modality = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId)?.Modality;
             _lastPublished = SuiteManager.GetLatestPublished(version.SuiteId) is { } latest ? SuiteDefinition.FromJson(latest.Definition) : null;
             foreach (var v in SuiteManager.GetVersions(version.SuiteId).Where(v => v.State != SuiteStates.Draft))
-                foreach (var t in SuiteDefinition.FromJson(v.Definition).Tests)
-                    _publishedIds.Add(t.Id);
+            {
+                var definition = SuiteDefinition.FromJson(v.Definition);
+                foreach (var t in definition.Tests) _publishedIds.Add(t.Id);
+                if (v.State == SuiteStates.Published) _publishedDefinitions.Add(definition);
+            }
+            _publishedDefinitions.Reverse(); // the versions come newest first
         }
         catch (System.Text.Json.JsonException e)
         {
@@ -465,6 +473,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             Definition = Definition,
             Modality = _modality,
             IsPublished = IsPublished,
+            Published = _publishedDefinitions,
             CountResults = Count,
             ProblemsTimer = TimerFactory?.Invoke(),
             // The form filters the draft's problems as they stand: the draft pushes them again after every validation (Revalidate),

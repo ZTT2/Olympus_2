@@ -1123,7 +1123,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
 
-    <!-- Home card: a tile on the suite home. Attention and Blocked tint it; Unavailable is muted and does not respond to the pointer -->
+    <!-- Home card: a tile on the suite home. Attention and Blocked tint it -->
     <Style Selector="Border.HomeCard">
         <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
@@ -1143,13 +1143,6 @@
     <Style Selector="Border.HomeCard.Blocked">
         <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
-    </Style>
-    <Style Selector="Border.HomeCard.Unavailable">
-        <Setter Property="Opacity" Value="0.6" />
-    </Style>
-    <Style Selector="Border.HomeCard.Unavailable:pointerover">
-        <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource PanelEdgeBrush}" />
     </Style>
 
     <!-- Group header row of a grouped list: collapsible (a Button.Chevron opens and closes it) -->

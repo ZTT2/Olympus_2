@@ -48,6 +48,9 @@ public sealed class TestEditorContext
     /// <summary>True when the test exists in a published (or retired) suite version, so its id is locked and Rename… applies.</summary>
     public Func<SuiteTest, bool> IsPublished { get; init; } = _ => false;
 
+    /// <summary>The suite's published versions, oldest first, for the owned page's editor (id lock, W512); null when there are none to compare with.</summary>
+    public IReadOnlyCollection<SuiteDefinition>? Published { get; init; }
+
     /// <summary>Counts the stored results and units that carry any id of an id set; null counts through <see cref="TestManager.CountStoredResults"/> for the suite's <see cref="Modality"/>.</summary>
     public Func<IReadOnlyCollection<string>, (int Results, int Units)>? CountResults { get; init; }
 
@@ -56,12 +59,6 @@ public sealed class TestEditorContext
     /// Null refreshes the strip immediately after every change.
     /// </summary>
     public IDraftTimer? ProblemsTimer { get; init; }
-
-    /// <summary>The makes the walkthrough editor's make boxes offer; null takes the makes of existing units of the suite's modality and of the draft's override layers.</summary>
-    public IReadOnlyList<string>? KnownMakes { get; init; }
-
-    /// <summary>The models the walkthrough editor's model boxes offer for a make; null takes the models of existing units of the suite's modality and of the draft's override layers.</summary>
-    public Func<string, IReadOnlyList<string>>? ModelsForMake { get; init; }
 
     /// <summary>The store the walkthrough editor writes step images to; null means the store for <c>TestSuites/images</c>.</summary>
     public ContentImageStore? ImageStore { get; init; }
@@ -127,8 +124,6 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         test.Walkthrough ??= new TestWalkthrough();
         Walkthrough = new WalkthroughEditorViewModel(test.Walkthrough, WalkthroughEdited, new WalkthroughEditorContext
         {
-            KnownMakes = context?.KnownMakes ?? new LazyList<string>(MakesOfUnits),
-            ModelsForMake = context?.ModelsForMake ?? ModelsOfUnits,
             ImageStore = context?.ImageStore,
             Modality = context?.Modality
         });
@@ -239,7 +234,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         return _unitCatalog = units;
     }
 
-    /// <summary>The make and model pairs the walkthrough editor offers: those of existing units and those named by the draft's override layers.</summary>
+    /// <summary>The make and model pairs the walkthrough preview offers: those of existing units and those named by the draft's override layers.</summary>
     private IEnumerable<(string Make, string Model)> KnownMakeModels()
     {
         foreach (var u in UnitCatalog())
@@ -247,13 +242,6 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
         foreach (var layer in _context?.Definition?.Overrides ?? new List<OverrideLayer>())
             if (!string.IsNullOrWhiteSpace(layer.Make)) yield return (layer.Make.Trim(), layer.Model?.Trim() ?? string.Empty);
     }
-
-    private IReadOnlyList<string> MakesOfUnits() => KnownMakeModels().Select(p => p.Make)
-        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
-
-    private IReadOnlyList<string> ModelsOfUnits(string make) => KnownMakeModels()
-        .Where(p => p.Model.Length > 0 && string.Equals(p.Make, make.Trim(), StringComparison.OrdinalIgnoreCase)).Select(p => p.Model)
-        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     private IReadOnlyList<WalkthroughPreviewUnit> BuildPreviewUnits()
     {
