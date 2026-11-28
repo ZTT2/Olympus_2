@@ -253,4 +253,19 @@ public class BlackoutTests
         var vm = new SaveSeriesViewModel(new DialogManager(), Array.Empty<ImportedSeries>());
         Assert.True(vm.CanBlackOut);
     }
+
+    [AvaloniaFact]
+    public async Task Suggesting_from_an_unreadable_file_says_so_instead_of_reporting_no_regions()
+    {
+        using var t = new TempFolder();
+        var series = await UltrasoundSeries(t, withRegions: true);
+        using var editor = new BlackoutEditorViewModel(new DialogManager(), series);
+        await editor.Pane.LoadTask;
+        File.Delete(series.Slices[0].FilePath);
+
+        editor.SuggestFromRegionsCommand.Execute(null);
+
+        Assert.Empty(editor.Regions);
+        Assert.Equal("Could not read the image file to suggest rectangles from.", editor.StatusText);
+    }
 }

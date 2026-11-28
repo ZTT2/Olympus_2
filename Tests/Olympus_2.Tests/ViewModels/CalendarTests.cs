@@ -351,4 +351,28 @@ public class CalendarTests
         Assert.Contains("cal-phys6", names);
         Assert.DoesNotContain("cal-client", names);
     }
+
+    [AvaloniaFact]
+    public void Selecting_a_task_whose_images_cannot_be_read_shows_the_load_error_instead_of_throwing()
+    {
+        using var db = NewDatabase();
+        var admin = AddAccount("cal-admin-att", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var day = DateTime.Today;
+        CalendarTaskRepository.SaveTask(NewTask(admin, day.AddHours(9), day.AddHours(10)), [], [], admin);
+        var dashboard = new DashboardViewModel { SelectedDate = day };
+        var task = dashboard.TasksForSelectedDate.Single();
+        Assert.False(dashboard.Loading.HasError);
+
+        db.RenameTable("CalendarTaskAttachments", "CalendarTaskAttachments_x");
+        dashboard.SelectedTask = null;
+        dashboard.SelectedTask = task;
+
+        Assert.True(dashboard.Loading.HasError);
+        Assert.Empty(dashboard.SelectedTaskAttachments);
+
+        db.RenameTable("CalendarTaskAttachments_x", "CalendarTaskAttachments");
+        dashboard.Loading.RetryCommand.Execute(null);
+        Assert.False(dashboard.Loading.HasError);
+    }
 }

@@ -89,8 +89,8 @@ public class DashboardRedesignTests
             // Unfiltered, the worklist holds every unit due, every calibration due and every open follow-up, once each.
             Assert.Null(dashboard.ActiveFilter);
             Assert.Equal(dashboard.DueUnits.Count + dashboard.DueCalibrations.Count + dashboard.OpenFollowUpCount,
-                dashboard.WorklistItems.Count());
-            Assert.Equal(dashboard.Tiles.Sum(t => t.Count) + dashboard.CalibrationDueTile.Count, dashboard.WorklistItems.Count());
+                dashboard.WorklistGroups.SelectMany(g => g.Items).Count());
+            Assert.Equal(dashboard.Tiles.Sum(t => t.Count) + dashboard.CalibrationDueTile.Count, dashboard.WorklistGroups.SelectMany(g => g.Items).Count());
             Assert.Equal(new[] { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp },
                 dashboard.WorklistGroups.Select(g => g.Kind));
             Assert.Equal(new[] { "Overdue for testing (2)", "Due soon (1)", "Test equipment calibration (3)", "Follow-ups (2)" },
@@ -127,26 +127,26 @@ public class DashboardRedesignTests
             var group = Assert.Single(dashboard.WorklistGroups);
             Assert.Equal(AttentionKind.Overdue, group.Kind);
             Assert.Equal(dashboard.OverdueTile.GroupTitle, dashboard.WorklistTitle);
-            Assert.Equal(dashboard.DueUnits.Where(u => u.IsOverdue), dashboard.WorklistItems.Select(i => i.Unit));
-            Assert.Equal(dashboard.OverdueTile.Count, dashboard.WorklistItems.Count());
+            Assert.Equal(dashboard.DueUnits.Where(u => u.IsOverdue), dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.Unit));
+            Assert.Equal(dashboard.OverdueTile.Count, dashboard.WorklistGroups.SelectMany(g => g.Items).Count());
 
             dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);                  // another tile: switches
-            Assert.Equal(dashboard.DueUnits.Where(u => u.IsDueSoon), dashboard.WorklistItems.Select(i => i.Unit));
+            Assert.Equal(dashboard.DueUnits.Where(u => u.IsDueSoon), dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.Unit));
             Assert.False(dashboard.OverdueTile.IsActive);
 
             dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationExpiredTile);
-            Assert.Equal(dashboard.DueCalibrations.Where(c => c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
-            Assert.All(dashboard.WorklistItems, i => Assert.False(i.CanSchedule));
+            Assert.Equal(dashboard.DueCalibrations.Where(c => c.IsExpired), dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.Calibration));
+            Assert.All(dashboard.WorklistGroups.SelectMany(g => g.Items), i => Assert.False(i.CanSchedule));
 
             Assert.Equal("Test equipment calibration", dashboard.WorklistTitle);
 
             dashboard.ToggleFilterCommand.Execute(dashboard.FollowUpsTile);
             Assert.Equal(AttentionKind.FollowUp, Assert.Single(dashboard.WorklistGroups).Kind);
-            Assert.Equal(dashboard.FollowUpsTile.Count, dashboard.WorklistItems.Count());
-            Assert.All(dashboard.WorklistItems, i => Assert.NotNull(i.FollowUp));
+            Assert.Equal(dashboard.FollowUpsTile.Count, dashboard.WorklistGroups.SelectMany(g => g.Items).Count());
+            Assert.All(dashboard.WorklistGroups.SelectMany(g => g.Items), i => Assert.NotNull(i.FollowUp));
 
             dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);           // kept off the page, still filters
-            Assert.Equal(dashboard.DueCalibrations.Where(c => !c.IsExpired), dashboard.WorklistItems.Select(i => i.Calibration));
+            Assert.Equal(dashboard.DueCalibrations.Where(c => !c.IsExpired), dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.Calibration));
 
             dashboard.ToggleFilterCommand.Execute(dashboard.CalibrationDueTile);           // the same tile again: everything
             Assert.Null(dashboard.ActiveFilter);
@@ -179,7 +179,7 @@ public class DashboardRedesignTests
             var dashboard = new DashboardViewModel();
             var (window, host) = ScheduleDialogs.Show(dashboard);
             dashboard.ToggleFilterCommand.Execute(dashboard.DueSoonTile);
-            var row = Assert.Single(dashboard.WorklistItems);
+            var row = Assert.Single(dashboard.WorklistGroups.SelectMany(g => g.Items));
             Assert.True(row.CanSchedule);
 
             var unit = row.Unit!;
@@ -358,7 +358,7 @@ public class DashboardRedesignTests
             var (window, host) = ScheduleDialogs.Show(dashboard);
             var opened = new List<DashboardDestination>();
             dashboard.OpenRequested += opened.Add;
-            WorkItem Row(AttentionKind kind) => dashboard.WorklistItems.First(i => i.Kind == kind);
+            WorkItem Row(AttentionKind kind) => dashboard.WorklistGroups.SelectMany(g => g.Items).First(i => i.Kind == kind);
 
             // Overdue: Start test opens the unit on the Equipment Manager's Test Results tab (no test is started here).
             var overdue = Row(AttentionKind.Overdue);
@@ -456,7 +456,7 @@ public class DashboardRedesignTests
             // One labelled action per row.
             var actions = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("WorkAction"))
                 .Select(b => b.Content as string).ToList();
-            Assert.Equal(dashboard.WorklistItems.Select(i => i.ActionLabel), actions);
+            Assert.Equal(dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.ActionLabel), actions);
 
             var segments = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Segment"))
                 .Select(b => b.Content as string).ToList();

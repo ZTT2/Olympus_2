@@ -138,8 +138,7 @@ public partial class BarrierRowViewModel : ObservableObject
     private string? _wallId;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(CanRemove), nameof(UseFactorEditable), nameof(PreshieldingEditable),
-        nameof(SecondaryKermaEditable))]
+    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(CanRemove), nameof(UseFactorEditable))]
     private bool _isReadOnly;
 
     public string[] SecondaryKermaOptions => NcrpTable47.Components;

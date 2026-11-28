@@ -25,13 +25,6 @@ public sealed record ChartSlice(string Name, int Count, string Color)
     public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
 }
 
-/// <summary>One position dot under the chart carousel: a click shows that chart.</summary>
-public sealed record ChartDot(int Index, string Title, bool IsCurrent, System.Windows.Input.ICommand Show)
-{
-    /// <summary>Tooltip and screen-reader name, e.g. "Chart 3 of 27: Units by Make".</summary>
-    public string Label { get; init; } = Title;
-}
-
 public partial class DashboardViewModel : PageViewModel
 {
     // Slice colours come from the theme's ChartSeries1..8 tokens; this gray ramp is the fallback
@@ -81,9 +74,6 @@ public partial class DashboardViewModel : PageViewModel
 
     /// <summary>What the chart shown counts and over which period (under the title).</summary>
     public string ChartNote => CurrentChart?.Note ?? string.Empty;
-
-    /// <summary>One dot per chart under the carousel; the current one is filled.</summary>
-    public IReadOnlyList<ChartDot> ChartDots { get; private set; } = Array.Empty<ChartDot>();
 
     /// <summary>
     /// The chart titles, in carousel order: the items of the "Go to chart" dropdown. A pick runs
@@ -202,16 +192,11 @@ public partial class DashboardViewModel : PageViewModel
             ChartYAxes = new[] { ChartStyle.Axis(rows.Select(v => ChartStyle.ShortName(v.Name, 28)).ToArray()) };
         }
 
-        ChartDots = Charts.Select((c, i) => new ChartDot(i, c.Title, i == ChartIndex, GoToChartCommand)
-        {
-            Label = $"Chart {i + 1} of {Charts.Count}: {c.Title}"
-        }).ToList();
-
         foreach (var name in new[]
                  {
                      nameof(ChartTitle), nameof(ChartPosition), nameof(HasChartData), nameof(ChartEmptyText), nameof(IsPieChart),
                      nameof(IsColumnChart), nameof(ChartSeries), nameof(ChartXAxes), nameof(ChartYAxes), nameof(ChartLegend),
-                     nameof(ChartNote), nameof(ChartDots)
+                     nameof(ChartNote)
                  })
             OnPropertyChanged(name);
     }
@@ -548,14 +533,14 @@ public partial class DashboardViewModel : PageViewModel
     private void LoadSelectedTaskAttachments()
     {
         SelectedTaskAttachments.Clear();
-        if (SelectedTask is not null)
-        {
-            foreach (var attachment in CalendarTaskRepository.GetAttachments(SelectedTask.Id))
-            {
-                SelectedTaskAttachments.Add(attachment);
-            }
-        }
         OnPropertyChanged(nameof(HasSelectedTaskAttachments));
+        if (SelectedTask is not { } task) return;
+        _ = Loading.Run("the task's images", () => CalendarTaskRepository.GetAttachments(task.Id), attachments =>
+        {
+            if (!ReferenceEquals(SelectedTask, task)) return;   // another task was selected meanwhile
+            foreach (var attachment in attachments) SelectedTaskAttachments.Add(attachment);
+            OnPropertyChanged(nameof(HasSelectedTaskAttachments));
+        });
     }
 
     [RelayCommand]

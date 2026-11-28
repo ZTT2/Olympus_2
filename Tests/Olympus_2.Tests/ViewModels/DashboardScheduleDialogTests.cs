@@ -72,7 +72,7 @@ public class DashboardScheduleDialogTests
             var dashboard = new DashboardViewModel();
             var (window, host) = ScheduleDialogs.Show(dashboard);
             var soon = Due(dashboard, "SN-SOON");
-            var row = dashboard.WorklistItems.Single(i => i.Unit?.Unit.SerialNumber == "SN-SOON");
+            var row = dashboard.WorklistGroups.SelectMany(g => g.Items).Single(i => i.Unit?.Unit.SerialNumber == "SN-SOON");
 
             dashboard.RunWorkActionCommand.Execute(row);
 
