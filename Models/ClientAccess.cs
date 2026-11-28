@@ -22,42 +22,25 @@ public static class ClientAccess
 {
     public static void CreateTables()
     {
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-                              CREATE TABLE IF NOT EXISTS ClientSites (
-                                  UserID  INTEGER NOT NULL,
-                                  SiteID  INTEGER NOT NULL,
-                                  PRIMARY KEY (UserID, SiteID));
-                              """;
-        command.ExecuteNonQuery();
+        Db.Execute("""
+                   CREATE TABLE IF NOT EXISTS ClientSites (
+                       UserID  INTEGER NOT NULL,
+                       SiteID  INTEGER NOT NULL,
+                       PRIMARY KEY (UserID, SiteID));
+                   """);
     }
 
     /// <summary>The sites assigned to an account (empty for none or an unsaved account).</summary>
     public static HashSet<int> GetSiteIds(int? userId)
     {
-        var ids = new HashSet<int>();
-        if (userId is null) return ids;
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT SiteID FROM ClientSites WHERE UserID = $user";
-        command.Parameters.AddWithValue("$user", userId);
-        using var reader = command.ExecuteReader();
-        while (reader.Read()) ids.Add(reader.GetInt32(0));
-        return ids;
+        if (userId is null) return new HashSet<int>();
+        return Db.Query("SELECT SiteID FROM ClientSites WHERE UserID = $user", r => r.GetInt32(0), ("$user", userId)).ToHashSet();
     }
 
     /// <summary>Number of assigned sites per account, for the Admin page.</summary>
-    public static Dictionary<int, int> CountSitesByUser()
-    {
-        var counts = new Dictionary<int, int>();
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT UserID, COUNT(*) FROM ClientSites GROUP BY UserID";
-        using var reader = command.ExecuteReader();
-        while (reader.Read()) counts[reader.GetInt32(0)] = reader.GetInt32(1);
-        return counts;
-    }
+    public static Dictionary<int, int> CountSitesByUser() =>
+        Db.Query("SELECT UserID, COUNT(*) FROM ClientSites GROUP BY UserID", r => (User: r.GetInt32(0), Count: r.GetInt32(1)))
+            .ToDictionary(row => row.User, row => row.Count);
 
     /// <summary>Replaces an account's site assignments (administrators only).</summary>
     public static void SetSites(int? userId, IEnumerable<int> siteIds)
@@ -210,64 +193,47 @@ public static class UnitReportManager
 {
     public static void CreateTables()
     {
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-                              CREATE TABLE IF NOT EXISTS UnitReports (
-                                  ID  INTEGER UNIQUE NOT NULL PRIMARY KEY AUTOINCREMENT,
-                                  UnitID  INTEGER NOT NULL,
-                                  Title  TEXT NOT NULL,
-                                  ReportType  TEXT NOT NULL,
-                                  ReportDate  TEXT,
-                                  FilePath  TEXT NOT NULL,
-                                  Notes  TEXT,
-                                  AddedBy  TEXT,
-                                  AddedDate  TEXT);
-                              """;
-        command.ExecuteNonQuery();
+        Db.Execute("""
+                   CREATE TABLE IF NOT EXISTS UnitReports (
+                       ID  INTEGER UNIQUE NOT NULL PRIMARY KEY AUTOINCREMENT,
+                       UnitID  INTEGER NOT NULL,
+                       Title  TEXT NOT NULL,
+                       ReportType  TEXT NOT NULL,
+                       ReportDate  TEXT,
+                       FilePath  TEXT NOT NULL,
+                       Notes  TEXT,
+                       AddedBy  TEXT,
+                       AddedDate  TEXT);
+                   """);
     }
 
     /// <summary>A unit's reports, newest first.</summary>
     public static List<UnitReport> GetReports(int? unitId)
     {
-        var reports = new List<UnitReport>();
-        if (unitId is null) return reports;
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-                              SELECT ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate
-                              FROM UnitReports WHERE UnitID = $unit
-                              ORDER BY COALESCE(ReportDate, AddedDate) DESC, ID DESC
-                              """;
-        command.Parameters.AddWithValue("$unit", unitId);
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-            reports.Add(new UnitReport
+        if (unitId is null) return new List<UnitReport>();
+        return Db.Query("""
+                        SELECT ID, UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate
+                        FROM UnitReports WHERE UnitID = $unit
+                        ORDER BY COALESCE(ReportDate, AddedDate) DESC, ID DESC
+                        """,
+            reader => new UnitReport
             {
                 Id = reader.GetInt32(0),
                 UnitID = reader.GetInt32(1),
                 Title = reader.GetString(2),
                 ReportType = reader.GetString(3),
-                ReportDate = Date(reader, 4),
+                ReportDate = reader.Date(4),
                 FilePath = reader.GetString(5),
-                Notes = reader.IsDBNull(6) ? null : reader.GetString(6),
-                AddedBy = reader.IsDBNull(7) ? null : reader.GetString(7),
-                AddedDate = Date(reader, 8)
-            });
-        return reports;
+                Notes = reader.Str(6),
+                AddedBy = reader.Str(7),
+                AddedDate = reader.Date(8)
+            }, ("$unit", unitId));
     }
 
     /// <summary>Number of reports per unit.</summary>
-    public static Dictionary<int, int> CountReportsByUnit()
-    {
-        var counts = new Dictionary<int, int>();
-        using var connection = Db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT UnitID, COUNT(*) FROM UnitReports GROUP BY UnitID";
-        using var reader = command.ExecuteReader();
-        while (reader.Read()) counts[reader.GetInt32(0)] = reader.GetInt32(1);
-        return counts;
-    }
+    public static Dictionary<int, int> CountReportsByUnit() =>
+        Db.Query("SELECT UnitID, COUNT(*) FROM UnitReports GROUP BY UnitID", r => (Unit: r.GetInt32(0), Count: r.GetInt32(1)))
+            .ToDictionary(row => row.Unit, row => row.Count);
 
     /// <summary>Copies the file into Assets/Reports/&lt;unit&gt;/ and records the report; returns its ID.</summary>
     public static int AddReport(UnitReport report, string sourceFile)
@@ -293,7 +259,7 @@ public static class UnitReportManager
         {
             using var connection = Db.Open();
             using var transaction = connection.BeginTransaction();
-            Db.Execute(transaction, """
+            var id = (int)Db.Insert(transaction, """
                                     INSERT INTO UnitReports (UnitID, Title, ReportType, ReportDate, FilePath, Notes, AddedBy, AddedDate)
                                     VALUES ($unit, $title, $type, $date, $path, $notes, $by, $added)
                                     """,
@@ -301,7 +267,6 @@ public static class UnitReportManager
                 ("$date", report.ReportDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$path", report.FilePath),
                 ("$notes", string.IsNullOrWhiteSpace(report.Notes) ? null : report.Notes.Trim()), ("$by", report.AddedBy),
                 ("$added", added.ToString("O", CultureInfo.InvariantCulture)));
-            var id = (int)Db.ScalarLong(transaction, "SELECT last_insert_rowid()");
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Title", null, report.Title.Trim());
             transaction.Commit();
             report.Id = id;
@@ -372,11 +337,5 @@ public static class UnitReportManager
             Services.LogService.Error($"Could not delete report file '{file}'", e);
         }
     }
-
-    private static DateTime? Date(SqliteDataReader reader, int i) =>
-        !reader.IsDBNull(i) && DateTime.TryParse(reader.GetString(i), CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind, out var d)
-            ? d
-            : null;
 
 }

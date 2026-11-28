@@ -27,8 +27,8 @@ Every file has an overview and a table of its members with inputs, outputs and b
 |---|---|
 | [CalendarTask.cs](#calendartaskcs) | 217 |
 | [CalendarTaskRepository.Boards.cs](#calendartaskrepositoryboardscs) | 253 |
-| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 633 |
-| [ClientAccess.cs](#clientaccesscs) | 365 |
+| [CalendarTaskRepository.cs](#calendartaskrepositorycs) | 538 |
+| [ClientAccess.cs](#clientaccesscs) | 341 |
 | [CtProtocols.cs](#ctprotocolscs) | 118 |
 | [CTReport.cs](#ctreportcs) | 8 |
 | [DashboardCharts.cs](#dashboardchartscs) | 506 |
@@ -45,14 +45,14 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [PracticeBrand.cs](#practicebrandcs) | 278 |
 | [ReferenceComponents.cs](#referencecomponentscs) | 373 |
 | [ReferenceData.cs](#referencedatacs) | 425 |
-| [ReferenceDataManager.cs](#referencedatamanagercs) | 440 |
+| [ReferenceDataManager.cs](#referencedatamanagercs) | 360 |
 | [ReferenceModelFields.cs](#referencemodelfieldscs) | 298 |
 | [ReferenceModelRetiredKeys.cs](#referencemodelretiredkeyscs) | 156 |
 | [ReferenceModelSeeder.cs](#referencemodelseedercs) | 208 |
 | [ServiceCalls.cs](#servicecallscs) | 137 |
 | [ShieldingDesign.cs](#shieldingdesigncs) | 244 |
 | [ShieldingManager.Audit.cs](#shieldingmanagerauditcs) | 137 |
-| [ShieldingManager.cs](#shieldingmanagercs) | 507 |
+| [ShieldingManager.cs](#shieldingmanagercs) | 426 |
 | [ShieldingManager.LeadEquivalent.cs](#shieldingmanagerleadequivalentcs) | 60 |
 | [ShieldingManager.Revisions.cs](#shieldingmanagerrevisionscs) | 177 |
 | [SitePointsOfContact.cs](#sitepointsofcontactcs) | 170 |
@@ -61,7 +61,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [Units.cs](#unitscs) | 66 |
 | [User.cs](#usercs) | 109 |
 | [UserAuthentication.cs](#userauthenticationcs) | 114 |
-| [UserManager.cs](#usermanagercs) | 419 |
+| [UserManager.cs](#usermanagercs) | 433 |
 | [XRayReport.cs](#xrayreportcs) | 29 |
 
 ### CalendarTask.cs
@@ -125,7 +125,7 @@ Second half of the partial static class `CalendarTaskRepository`: the board-side
 
 ### CalendarTaskRepository.cs
 
-`Models/CalendarTaskRepository.cs` · 633 lines
+`Models/CalendarTaskRepository.cs` · 538 lines
 
 First half of the static partial `CalendarTaskRepository`: schema creation, the shared SELECT/row mapper, calendar queries, the save/delete/complete/approve writes and the audit helpers. Dates are stored as ISO-8601 local text ("s" format) so they compare as strings. Owns tables `CalendarTasks` (with additive columns BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName) and `CalendarTaskAttachments` (image blobs); board tables belong to `TaskBoardManager`. Every change writes an `AuditTrail` row (entity "CalendarTask").
 
@@ -156,13 +156,13 @@ First half of the static partial `CalendarTaskRepository`: schema creation, the 
 | `ColumnForNewTask` | `transaction`, `requestedColumnId` (int) | (int BoardId, int ColumnId) | Returns the requested column if it exists and is not Done; otherwise the first To do (then any non-Done) column of that board, or of the default board; throws InvalidOperationException if none. |
 | `SelectTaskColumns` (const) | - | string | The shared SELECT with joins to Users, TaskBoards, TaskBoardColumns, Units, Sites (linked and the unit's site) and TestIssues. |
 | `ReadTask` | `reader` (SqliteDataReader) | `CalendarTask` | Maps the 30 SELECT columns by ordinal to a task; dates via `ParseDate`. |
-| `BindTaskFields` | `command`, `task` | void | Adds the shared name/description/dates/notes/assignee/scheduled/link parameters. |
+| `TaskFieldParameters` | `task` | `(string, object?)[]` | The shared name/description/dates/notes/assignee/scheduled/link parameters of the insert and the update; dates as `IsoFormat` text, never `DateTime` (WP-62). |
 | `ViewerFilter` | `viewer` (User) | object | DBNull for admins (no per-user filter), else the user id (-1 when null). |
 | `ParseDate` | `text` (string) | DateTime | `ParseExact` with "s" and invariant culture. |
 
 ### ClientAccess.cs
 
-`Models/ClientAccess.cs` · 365 lines
+`Models/ClientAccess.cs` · 341 lines
 
 Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites a client account may see (table `ClientSites`, PK UserID+SiteID) and the write guards `EnsureCanEdit`/`EnsureAdministrator` that data classes call; "nobody signed in" (start-up, tests) is allowed to write. (2) `UnitReport`, `UnitReportTypes`: the model and fixed type list for report files attached to units. (3) `UnitReportManager`: reads/writes table `UnitReports` and copies the report file under `Assets/Reports/<unitId>/`. Callers: Admin page, Client Report Viewer, `EquipmentManager` (site/unit delete), `DatabaseSchema` (table creation).
 
@@ -196,7 +196,6 @@ Despite the name, holds three unrelated groups. (1) `ClientAccess`: which sites 
 | `UnitReportManager.DeleteReportsForUnit` | `transaction`, `unitId` (int), `afterCommit` (List<Action>) | void | Deletes the unit's report rows in the caller's transaction, each with its Deleted audit row, and queues file deletions for after the commit (internal). |
 | `UnitReportManager.IsInReportsFolder` | `file` (string) | bool | Full path starts with the Reports folder path (case-insensitive). |
 | `UnitReportManager.TryDelete` | `file` (string) | void | Deletes a file, logging any exception. |
-| `UnitReportManager.Date` | `reader`, `i` (int) | DateTime? | Parses a stored date with invariant culture and round-trip kind; null on NULL/failure. |
 
 ### CtProtocols.cs
 
@@ -606,9 +605,9 @@ Types for the Resources page. `ModalityGroup` defines the seven modality tabs (X
 
 ### ReferenceDataManager.cs
 
-`Models/ReferenceDataManager.cs` · 440 lines
+`Models/ReferenceDataManager.cs` · 360 lines
 
-SQLite storage for the Resources page: reference unit models (table `ReferenceUnitModels`: Modality, Make, Model, UnitType, Data JSON, Notes, dates; `Uid` added by the sync schema) and resource documents (table `Resources`). Uses raw `SqliteCommand`s with its own `Str`/`Date`/`Db` helpers. Every write calls `ClientAccess.EnsureCanEdit`, runs in a transaction and is audited (entities "ReferenceModel", "Resource"). Renaming a model also renames the `Units` that reference it; deleting a model is refused while units use it; deleting a resource removes its copied library file unless another resource shares it.
+SQLite storage for the Resources page: reference unit models (table `ReferenceUnitModels`: Modality, Make, Model, UnitType, Data JSON, Notes, dates; `Uid` added by the sync schema) and resource documents (table `Resources`). Reads and writes through the `Db` helpers (WP-62); its own `Db(string?)` stays (blank text stored as NULL, the rest trimmed). Every write calls `ClientAccess.EnsureCanEdit`, runs in a transaction and is audited (entities "ReferenceModel", "Resource"). Renaming a model also renames the `Units` that reference it; deleting a model is refused while units use it; deleting a resource removes its copied library file unless another resource shares it.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -622,7 +621,7 @@ SQLite storage for the Resources page: reference unit models (table `ReferenceUn
 | `DeleteReferenceModel` | `id` (int?) | void | Refused (InvalidOperationException) while units are linked; deletes and audits. |
 | `Validate(ReferenceModel)` | `model` | void | ArgumentException for blank make/model or an unknown modality group. |
 | `EnsureUniqueModel` | `connection`, `model` | void | InvalidOperationException when another model in the same modality has the same make and model (case-insensitive). |
-| `BindModel` | `command`, `model` | void | Binds modality, trimmed make/model, unit type, JSON data, notes. |
+| `ModelParameters` | `model` | `(string, object?)[]` | Modality, trimmed make/model, unit type, JSON data, notes: the parameters the insert and the update share. |
 | `GetResources` | `modality` (string?) | `List<ResourceItem>` | All resources (or one tab) ordered by sub-type, title. |
 | `AddResource` | `item` | int - new id | Edit check, `Validate`, insert with UTC added date, audit "Created". |
 | `UpdateResource` | `item` | void | Needs a saved id; validates; updates; audits changed fields (looks the old row up in the full list). |
@@ -630,8 +629,8 @@ SQLite storage for the Resources page: reference unit models (table `ReferenceUn
 | `IsInResourceLibrary` | `storedPath` (string?) | bool | Path starts with "Resources/" (either slash). |
 | `CopyIntoLibrary` | `sourceFile`, `modality` | string - stored path | Edit check; copies the file into `Assets/Resources/<modality>/` with " (2)" style de-duplication and returns the portable path. |
 | `Validate(ResourceItem)` | `item` | void | ArgumentException for missing title, unknown tab, missing type, or neither file nor URL. |
-| `BindResource` | `command`, `item` | void | Binds the resource parameters. |
-| `Db`, `Str`, `Date` | value / reader, index | object / string? / DateTime? | Blank-to-DBNull trimmer; nullable string read; tolerant ISO date read. |
+| `ResourceParameters` | `item` | `(string, object?)[]` | The resource parameters the insert and the update share. |
+| `Db` | value (string?) | object | Blank-to-DBNull trimmer (not `Data.Db.Value`, which would store blank text; plan rule 16). |
 
 ### ReferenceModelFields.cs
 
@@ -748,7 +747,7 @@ The audit rows for `UpdateDesign` beyond the core fields: every design input the
 
 ### ShieldingManager.cs
 
-`Models/ShieldingManager.cs` · 507 lines
+`Models/ShieldingManager.cs` · 426 lines
 
 SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`ShieldingBarriers`), including the additive column migrations. Saving a design replaces all its barrier rows. A partial class: the audit diff of a save is in `ShieldingManager.Audit.cs`. Writes require `ClientAccess.EnsureCanEdit` and are audited (entity "ShieldingDesign"). Deleting a design (or all designs of a deleted unit) is refused while it has a signed verification, and removes verifications, floorplan image, underlay and inserted images after the commit. Uses raw `SqliteCommand`s and its own helper functions.
 
@@ -759,7 +758,7 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `GetDesignCountsByUnit` | - | `Dictionary<int,int>` | Design count per unit. |
 | `GetDesign` | `designId` (int?) | `ShieldingDesign?` | One design with its barriers ordered by id. |
 | `AddDesign` | `design` | int - new id | Edit check; inserts design and barriers (`InsertDesign`) in one transaction; audits "Created" with design label and unit. |
-| `InsertDesign` | `connection`, `transaction`, `design` | void | Sets created (if null) and modified UTC dates, inserts the design row and its barriers inside the caller's transaction and sets the new IDs; no audit row (private; `AddDesign`, `NewRevision`). |
+| `InsertDesign` | `transaction`, `design` | void | Sets created (if null) and modified UTC dates, inserts the design row and its barriers inside the caller's transaction and sets the new IDs; no audit row (private; `AddDesign`, `NewRevision`). |
 | `UpdateDesign` | `design` | void | No-op for a null id; edit check; refuses a design whose stored status is Approved inside the transaction (`InvalidOperationException` `ApprovedLockMessage`, D127); reads the old design, updates the row (including CreatedDate), deletes and re-inserts all barriers, audits changes to name, revision, unit, type, status, method, designer, notes and the barrier count, plus every other design input (`DesignInputChanges`) and every barrier value (`BarrierChanges`), in the same transaction. |
 | `DesignEntity` (const) | - | string | "ShieldingDesign". |
 | `DesignLabel` | `name`, `revision` | string | "Name Rev n" for audit text. |
@@ -767,10 +766,10 @@ SQLite storage for shielding designs (`ShieldingDesigns`) and their barriers (`S
 | `DeleteDesign(int?)` | `designId` | void | Edit check; deletes one design in a transaction and then runs the queued file clean-up. |
 | `DeleteDesignsForUnit` | `transaction`, `unitId`, `afterCommit` | void | Deletes every design of the unit (internal). |
 | `DeleteDesign(transaction, designId, afterCommit)` | transaction, id, list | void | Throws InvalidOperationException for an Approved or Archived design (`DeleteLockMessage`, D127) or if signed verifications exist; queues deletion of the floorplan image, underlay and inserted images (best effort), deletes barriers, design and unsigned verifications (each with its Deleted row, through `ShieldingVerificationManager.DeleteForDesign`), audits "Deleted", queues verification photo folder deletion. |
-| `WriteBarriers` | `connection`, `transaction`, `design` | void | Inserts each barrier (19 columns) and sets its id. |
-| `AddDesignParameters` | `command`, `d` | void | Binds all design parameters; dates as UTC "o" text; NmHourlyCheck as 0/1. |
+| `WriteBarriers` | `transaction`, `design` | void | Inserts each barrier (19 columns) with `Db.Insert` and sets its id. |
+| `DesignParameters` | `d` | `(string, object?)[]` | All design parameters through the private `Db(object?)`; dates as UTC "o" text; NmHourlyCheck as 0/1. |
 | `ReadDesign` | `reader` | `ShieldingDesign` | Maps a design row by column name. |
-| `Db`, `GetString`, `GetInt`, `GetDouble`, `GetDate` | value / reader, column | object / typed nullable | Null-to-DBNull and null-safe named-column readers (dates parsed with invariant culture, round-trip kind). |
+| `Db`, `GetString`, `GetInt`, `GetDouble`, `GetDate` | value / reader, column | object / typed nullable | Null-to-DBNull (kept, plan rule 16: never `Data.Db.Value` here) and null-safe named-column readers (dates parsed with invariant culture, round-trip kind). |
 
 ### ShieldingManager.LeadEquivalent.cs
 
@@ -897,7 +896,7 @@ Sign-in flow over `UserManager`. `SignIn` = `CheckPassword` (safe off the UI thr
 
 ### UserManager.cs
 
-`Models/UserManager.cs` · 419 lines
+`Models/UserManager.cs` · 433 lines
 
 Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `LastLoggedIn`). Passwords are salted PBKDF2 hashes (`PasswordHasher`); plain-text passwords from old builds are converted at start-up and hashes with an old work factor are re-hashed at sign-in. Admin-only operations (add, delete, reset password) go through `ClientAccess.EnsureAdministrator`; self-service operations check the signed-in account. Deleting an account is refused for the signed-in account, the last administrator and while unarchived tasks refer to it; it re-homes archived tasks, removes window/level presets, simulation settings, release pin/notice and client site assignments, and audits.
 
@@ -919,14 +918,14 @@ Static data manager for accounts (table `Users`; also `PasswordResetFlag`, `Last
 | `EnsureCanUpdate` | `user` | void | Allows administrators or nobody signed in; others may only update their own profile and not username or access level (UnauthorizedAccessException otherwise). |
 | `CountAdministrators` | - | int | Number of administrator accounts. |
 | `UnknownUserHash` (Lazy) | - | string | Dummy hash for constant-time failure on unknown usernames. |
-| `StorePassword` | `connection`, `id`, `password`, `transaction` | void | Writes a fresh hash. |
+| `StorePassword` | `connection`, `id`, `password`, `transaction` | void | Writes a fresh hash (`Db.Command`, with the caller's transaction or none). |
 | `PasswordProblem` | `password` | string? | Message for blank, shorter than 5 characters, or leading/trailing spaces; else null. |
 | `ValidatePassword`, `ValidateProfile` | password / user | void | Throw ArgumentException: password rules; username required without spaces, a name required, access level one of the known levels. |
 | `EnsureUniqueUsername` | `connection`, `username`, `exceptId` | void | InvalidOperationException if another account has the username (case-insensitive). |
 | `IsLastAdministrator` | `connection`, `userId`, `transaction` | bool | The account is an administrator and at most one administrator exists. |
-| `Bind` | `command`, `user` | void | Binds profile parameters (level defaults to `AccessLevels.Default`). |
+| `ProfileParameters` | `user` | `(string, object?)[]` | The profile parameters the insert and the update share (level defaults to `AccessLevels.Default`). |
 | `Read` | `r` | `User` | Maps the 18 `Columns`. |
-| `Str`, `Db` | reader, index / string | string? / object | Null-safe text read; blank-to-DBNull trimmer. |
+| `Db` | value (string?) | object | Blank-to-DBNull trimmer (not `Data.Db.Value`; plan rule 16). |
 
 ### XRayReport.cs
 
