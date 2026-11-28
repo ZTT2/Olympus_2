@@ -67,7 +67,7 @@
                               ItemsSource="{Binding Bowties}" SelectedItem="{Binding DefaultBowtie}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="The bowtie a new study uses: body for adult bodies, head for heads and small phantoms." />
                     <CheckBox x:Name="GridBox" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}"
-                              ToolTip.Tip="A grid in front of the detector removes scatter and some primary" />
+                              ToolTip.Tip="{x:Static vm:StudySetupViewModel.GridHint}" />
                 </StackPanel>
 
                 <!-- Physics defaults -->
@@ -83,13 +83,13 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.ScatterHint}" />
                     <CheckBox x:Name="ScatterCorrectionBox" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
-                              ToolTip.Tip="Subtract the estimated scatter before reconstruction, as a scanner does" />
+                              ToolTip.Tip="{x:Static vm:StudySetupViewModel.ScatterCorrectionHint}" />
                     <CheckBox x:Name="BoneCorrectionBox" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
-                              ToolTip.Tip="Off shows bone reading low and streaks between dense objects" />
+                              ToolTip.Tip="{x:Static vm:StudySetupViewModel.BoneCorrectionHint}" />
                     <CheckBox x:Name="NoiseBox" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}"
-                              ToolTip.Tip="Off gives noise-free images, useful to see other effects alone" />
+                              ToolTip.Tip="{x:Static vm:StudySetupViewModel.NoiseHint}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

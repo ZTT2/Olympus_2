@@ -124,7 +124,7 @@ public class InstrumentWorkspaceTests
             window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(value, done.Setup.MAs.Value);
-            Assert.True(Named<Border>(workspace, "SetupLockNote").IsEffectivelyVisible);
+            Assert.True(Named<SetupLockNote>(workspace, "SetupLockNote").IsEffectivelyVisible);
         }
         finally { window.Close(); }
     }

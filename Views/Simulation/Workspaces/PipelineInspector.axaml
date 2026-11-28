@@ -41,28 +41,15 @@
                 <StackPanel x:Name="InspectorBody" Margin="{DynamicResource InsetRowPadding}"
                             Spacing="{DynamicResource SpaceMd}">
                     <!-- Outside Draft: "Cancel to change settings" while Running, Duplicate to Change… once acquired -->
-                    <Border x:Name="InspectorLockNote" Classes="Callout">
-                        <Border.IsVisible>
+                    <Panel>
+                        <Panel.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="Study.IsSetupLocked" />
                                 <Binding Path="SelectedNode.HasSettings" />
                             </MultiBinding>
-                        </Border.IsVisible>
-                        <StackPanel Spacing="{DynamicResource SpaceSm}">
-                            <!-- the lock note wraps in its column (a horizontal StackPanel would give it infinite width and clip it) -->
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
-                                <TextBlock x:Name="LockText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Study.SetupLockText}" />
-                            </Grid>
-                            <Button x:Name="InspectorDuplicateToChange" Classes="Outline" HorizontalAlignment="Left" Command="{Binding Study.DuplicateCommand}"
-                                    IsVisible="{Binding Study.ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Copy" />
-                                    <TextBlock Text="Duplicate to Change…" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
+                        </Panel.IsVisible>
+                        <panels:SetupLockNote x:Name="InspectorLockNote" DataContext="{Binding Study}" />
+                    </Panel>
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{x:Static vm:StudyScreenViewModel.NoSetupText}">
                         <TextBlock.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">

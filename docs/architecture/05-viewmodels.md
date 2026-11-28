@@ -5102,9 +5102,10 @@ The Templates pane of the Report Templates page: the test report templates (New,
 | [StudyScreenViewModel.Preview.cs](#studyscreenviewmodelpreviewcs) | 260 |
 | [StudyScreenViewModel.Recon.cs](#studyscreenviewmodelreconcs) | 446 |
 | [StudyScreenViewModel.ReconFailure.cs](#studyscreenviewmodelreconfailurecs) | 81 |
-| [StudyScreenViewModel.Setup.cs](#studyscreenviewmodelsetupcs) | 157 |
+| [StudyScreenViewModel.Setup.cs](#studyscreenviewmodelsetupcs) | 160 |
 | [StudyScreenViewModel.Workspace.cs](#studyscreenviewmodelworkspacecs) | 109 |
 | [StudySetupViewModel.cs](#studysetupviewmodelcs) | 420 |
+| [StudySetupViewModel.Hints.cs](#studysetupviewmodelhintscs) | 21 |
 | [StudyStates.cs](#studystatescs) | 176 |
 
 ### EditSimulatedUnitViewModel.cs
@@ -5879,13 +5880,13 @@ Partial of `StudyScreenViewModel`: the failed-row state of the Reconstructions l
 
 ### StudyScreenViewModel.Setup.cs
 
-`ViewModels/Simulation/StudyScreenViewModel.Setup.cs` · 157 lines
+`ViewModels/Simulation/StudyScreenViewModel.Setup.cs` · 160 lines
 
 Partial of `StudyScreenViewModel`: the Set-up. The sections live in `Setup` (`StudySetupViewModel`), are editable only in Draft and are autosaved one second after the last change (`DraftAutosave<SimulatedStudy>` polled by a 250 ms `DispatcherTimer`, not audited), when the screen is left and when the study is acquired. Saving goes through `SimulationManager.SaveDraft`; the pending dose requests share the timer.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Setup constants` | - | - | RunningLockText, AcquiredLockText, NoSetupText, SetupTick (250 ms). |
+| `Setup constants` | - | - | RunningLockText, AcquiredLockText, NoSetupText, EstimateHint (the hint under the estimate in every workspace), SetupTick (250 ms). |
 | `Setup` / `HasSetup` / `CurrentSettings` | - | - | The set-up view model; whether its unit could be read; the settings as shown (null when invalid or none). |
 | `IsSetupLocked` / `SetupLockText` / `ShowsDuplicateToChange` | - | bool / string | Read-only in any state but Draft; the note to show; Duplicate to Change shown over locked sections unless Running. |
 | `StoredFingerprintJson` (internal) | - | string? | The stored study's acquisition fingerprint JSON. |
@@ -5942,6 +5943,16 @@ The Set-up sections of a study (Technique, Geometry, Detector, Physics, Placemen
 | `RangeText` / `PreviewRangeText` (internal static) | `slices` (IReadOnlyList<double>) | string | "N slices from z a to b mm" / "Preview makes one slice, at z m mm. Realistic makes ...". |
 | `Format` | `value` (double) | string | Invariant "0.###". |
 | `Placeholder` | - | UnitNumberField | Empty field used before the first load. |
+
+### StudySetupViewModel.Hints.cs
+
+`ViewModels/Simulation/StudySetupViewModel.Hints.cs` · 21 lines
+
+Partial of `StudySetupViewModel`: the Set-up › Physics hints as constants, one wording for the Physics section, the Pipeline's Primary, Scatter and Noise parts, the Ribbon's scatter box tooltip and the simulated unit dialog's physics defaults (A28-01, WP-33c). Bound with `{x:Static}`.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `QualityHint`, `ScatterHint`, `ScatterCorrectionHint`, `BoneCorrectionHint`, `NoiseHint`, `GridHint` | - | string constants | The hint under (or tooltip of) each Physics switch |
 
 ### StudyStates.cs
 

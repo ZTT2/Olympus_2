@@ -22,15 +22,7 @@
             <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource InsetRowPadding}" RowSpacing="{DynamicResource SpaceSm}">
                 <!-- The canvas toolbar: Preview Image (Outline, Draft only), Auto Preview, and the Inspector toggle -->
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <Button x:Name="PipelinePreviewButton" Classes="Outline" Command="{Binding Study.PreviewImageCommand}" IsVisible="{Binding Study.IsDraftStudy}"
-                            ToolTip.Tip="A fast, approximate slice of the set-up in about 2 s; never stored (Ctrl+P)">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Eye" />
-                            <TextBlock Text="Preview Image" />
-                        </StackPanel>
-                    </Button>
-                    <CheckBox x:Name="PipelineAutoPreview" Grid.Column="1" Content="Auto Preview" VerticalAlignment="Center" IsChecked="{Binding Study.IsAutoPreview}"
-                              IsVisible="{Binding Study.IsDraftStudy}" ToolTip.Tip="Runs Preview Image again 600 ms after each change (saved for your account)" />
+                    <panels:SetupPreviewControls x:Name="PipelinePreviewControls" Grid.ColumnSpan="2" DataContext="{Binding Study}" />
                     <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                                Text="Pick a node to see its settings · arrows move along the pipeline · Enter opens the inspector" />
                     <ToggleButton x:Name="InspectorToggle" Grid.Column="3" Classes="Outline" IsChecked="{Binding IsInspectorOpen, Mode=TwoWay}"

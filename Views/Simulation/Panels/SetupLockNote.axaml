@@ -1,0 +1,27 @@
+<Border xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+        mc:Ignorable="d" d:DesignWidth="400"
+        x:DataType="vm:StudyScreenViewModel"
+        x:Class="Olympus_2.Views.Simulation.Panels.SetupLockNote"
+        Classes="Callout" IsVisible="{Binding IsSetupLocked}">
+
+    <!-- Set-up's read-only note outside Draft: "Cancel to change settings" while Running, Duplicate to Change… once acquired. One copy for
+         every workspace (WP-33c); the host sets the study as the DataContext. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <!-- the lock note wraps in its column (a horizontal StackPanel would give it infinite width and clip it) -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+            <TextBlock x:Name="LockText" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding SetupLockText}" />
+        </Grid>
+        <Button x:Name="DuplicateToChangeButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding DuplicateCommand}"
+                IsVisible="{Binding ShowsDuplicateToChange}" ToolTip.Tip="A new Draft with the same settings, to change and acquire">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Copy" />
+                <TextBlock Text="Duplicate to Change…" />
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</Border>

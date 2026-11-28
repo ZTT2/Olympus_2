@@ -23,6 +23,9 @@ public sealed partial class StudyScreenViewModel
     /// <summary>The set-up when the study's simulated unit can't be read.</summary>
     public const string NoSetupText = "The set-up can't be shown: the study's saved copy of its simulated unit can't be read.";
 
+    /// <summary>The hint under the set-up estimate in every workspace (<c>SetupEstimateView</c>, the Notebook's §2 line).</summary>
+    public const string EstimateHint = "Approximate: the time comes from a short benchmark of this computer; the dose is a simulated CTDIvol, not a measurement.";
+
     /// <summary>How often the set-up's autosave looks whether its wait has passed.</summary>
     private static readonly TimeSpan SetupTick = TimeSpan.FromMilliseconds(250);
 

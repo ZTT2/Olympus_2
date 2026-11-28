@@ -25,7 +25,7 @@
                                  AutomationProperties.Name="Quality: Realistic" IsChecked="{Binding IsRealisticQuality}" />
                 </StackPanel>
             </Border>
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Preview is fast and approximate (no scatter, one slice); Realistic is full physics." />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.QualityHint}" />
 
             <ComboBox x:Name="ScatterBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scatter" AutomationProperties.Name="Scatter"
                       ItemsSource="{Binding ScatterChoices}" SelectedItem="{Binding Scatter}" IsHitTestVisible="{Binding IsEditable}">
@@ -36,21 +36,21 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="Monte Carlo is the most faithful and the slowest; Kernel is a fast approximate model; Off leaves scatter out. Realistic only." />
+                       Text="{x:Static vm:StudySetupViewModel.ScatterHint}" />
 
             <CheckBox x:Name="ScatterCorrectionBox" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
                       IsHitTestVisible="{Binding IsEditable}" IsEnabled="{Binding UsesScatter}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Subtracts the estimated scatter before reconstruction, as a scanner does; off leaves the cupping in." />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.ScatterCorrectionHint}" />
 
             <CheckBox x:Name="BoneCorrectionBox" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
                       IsHitTestVisible="{Binding IsEditable}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off shows bone reading low and streaks between dense objects." />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.BoneCorrectionHint}" />
 
             <CheckBox x:Name="NoiseBox" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}" IsHitTestVisible="{Binding IsEditable}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Off gives noise-free images, to see other effects alone." />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.NoiseHint}" />
 
             <CheckBox x:Name="GridBox" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}" IsHitTestVisible="{Binding IsEditable}" />
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A grid in front of the detector removes most scatter and a little primary (approximate model)." />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.GridHint}" />
         </StackPanel>
     </Panel>
 </UserControl>
