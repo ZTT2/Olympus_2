@@ -47,6 +47,8 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
     private string _whenProblem = string.Empty;
     private bool _internal;
     private bool _loadingMeta;
+    private ReportLayout? _shownLayout;
+    private string? _shownBlockId;
 
     /// <summary>Creates the pane's view model for an open template draft and shows the selected block (or the page and style settings).</summary>
     /// <param name="host">The open draft.</param>
@@ -143,6 +145,9 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
 
     internal ILayoutHost Host => _host;
 
+    /// <summary>How many times the form was reloaded from the draft (a test seam: one edit must cost one reload).</summary>
+    internal int ReloadCount { get; private set; }
+
     internal ContentImageStore ImageStore => _imageStore ??= _suppliedStore ?? new ContentImageStore("ReportTemplates/images");
 
     /// <summary>Stops following the draft.</summary>
@@ -152,16 +157,30 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ILayoutHost.CanEdit)) OnPropertyChanged(nameof(CanEdit));
-        var force = e.PropertyName is nameof(ILayoutHost.TestChoices) or nameof(ILayoutHost.SectionChoices);
-        Reload(force);
+        // Only what the form shows matters; the draft also raises IsDirty, CanUndo, HasErrors, EditProblem and so on for one edit (A21-01).
+        switch (e.PropertyName)
+        {
+            case nameof(ILayoutHost.CanEdit):
+                OnPropertyChanged(nameof(CanEdit));
+                break;
+            case nameof(ILayoutHost.TestChoices) or nameof(ILayoutHost.SectionChoices):
+                Reload(force: true);
+                break;
+            case nameof(ILayoutHost.Layout) or nameof(ILayoutHost.SelectedBlockId):
+                // One edit raises SelectedBlockId and Layout; the second finds the same layout and selection already shown.
+                if (!ReferenceEquals(_shownLayout, _host.Layout) || _shownBlockId != _host.SelectedBlockId) Reload(force: false);
+                break;
+        }
     }
 
     internal void Reload() => Reload(force: false);
 
     private void Reload(bool force)
     {
+        ReloadCount++;
         var layout = _host.Layout;
+        _shownLayout = layout;
+        _shownBlockId = _host.SelectedBlockId;
         var block = _host.SelectedBlockId is { } id ? FindBlock(layout, id) : null;
         var identity = block is null ? "page" : block.Type + ":" + block.Id;
         var source = block ?? PageSource(layout);
@@ -199,8 +218,8 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             {
                 _when = when;
                 OnPropertyChanged(nameof(When));
+                UpdateWhenProblem();
             }
-            UpdateWhenProblem();
 
             var isInternal = block?.HasTag("internal") == true;
             if (_internal != isInternal)
@@ -295,8 +314,8 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             return false;
         }
 
+        // The host's Layout notification reloads the form once; no explicit reload here.
         Message = string.Empty;
-        Reload();
         return true;
     }
 
