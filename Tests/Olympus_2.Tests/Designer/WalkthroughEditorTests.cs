@@ -290,7 +290,8 @@ public sealed class WalkthroughEditorTests : IDisposable
         Assert.False(step.ImageMissing);
         Assert.False(step.IsImageLoading);
         Assert.True(_store.Exists(step.ImagePath));   // written before the step names it
-        Assert.Equal(_store.ReadBytes(step.ImagePath), step.ReadImageBytes());
+        await step.LoadImageBytesAsync();
+        Assert.Equal(_store.ReadBytes(step.ImagePath), step.ImageBytes);
         Assert.Equal(1, _changedCalls);
     }
 
@@ -408,7 +409,8 @@ public sealed class WalkthroughEditorTests : IDisposable
         Assert.Null(step.ImagePath);
         Assert.Equal(string.Empty, step.Caption);
         Assert.False(step.HasImage);
-        Assert.Null(step.ReadImageBytes());
+        await step.LoadImageBytesAsync();
+        Assert.Null(step.ImageBytes);
         Assert.Equal(before + 1, _changedCalls);
 
         step.RemoveImage();   // nothing left to remove
@@ -460,7 +462,8 @@ public sealed class WalkthroughEditorTests : IDisposable
         Assert.False(editor.Steps[0].ImageMissing);
         Assert.True(editor.Steps[1].ImageMissing);
         Assert.True(editor.Steps[1].HasImage);
-        Assert.Null(editor.Steps[1].ReadImageBytes());
+        await editor.Steps[1].LoadImageBytesAsync();
+        Assert.Null(editor.Steps[1].ImageBytes);
         Assert.False(editor.Steps[2].ImageMissing);
     }
 

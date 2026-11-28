@@ -80,6 +80,25 @@ public sealed class TestEditorInputTests
         Assert.Equal(string.Empty, form.RemoveInputMessage);
     }
 
+    [AvaloniaTheory]
+    [InlineData("limit")]
+    [InlineData("when")]
+    [InlineData("applies")]
+    public void Remove_input_is_refused_while_a_limit_condition_or_applies_reads_it(string field)
+    {
+        var test = TwoInputs("{a} * 2");
+        test.Limits = new SuiteLimits();
+        if (field == "limit") test.Limits.Min = "-0.05 times {b.target}";
+        else if (field == "when") test.When = "{b} > 1";
+        else test.Applies = "{b} > 1";
+        var form = FormOf(test);
+
+        form.RemoveInputCommand.Execute(form.Inputs[1]);
+
+        Assert.Equal(2, test.Inputs.Count);
+        Assert.Contains("reads b", form.RemoveInputMessage);
+    }
+
     [AvaloniaFact]
     public void Any_input_edit_clears_the_refusal_message()
     {
