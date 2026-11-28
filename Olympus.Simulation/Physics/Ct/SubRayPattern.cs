@@ -24,14 +24,14 @@ public sealed class SubRayPattern
     private const int RootScanSteps = 3989; // odd, so x = 0 (a root for odd n) is never a scan point
     private const int RootBisections = 200;
 
-    /// <summary>Creates the pattern for a channel pitch (rad) and focal-spot FWHM (mm); counts of 1 give the nominal ray.</summary>
-    public SubRayPattern(int detectorCount, int focalCount, double channelPitchRad, double focalSpotFwhmMm)
+    /// <summary>Creates the pattern for a detector aperture width (rad; the callers pass the geometry's aperture, not the channel pitch) and focal-spot FWHM (mm); counts of 1 give the nominal ray.</summary>
+    public SubRayPattern(int detectorCount, int focalCount, double apertureRad, double focalSpotFwhmMm)
     {
         if (detectorCount < 1 || detectorCount > MaxCount || focalCount < 1 || focalCount > MaxCount)
             throw new ArgumentOutOfRangeException(nameof(detectorCount), $"Sub-ray counts must be within 1-{MaxCount}.");
         DetectorCount = detectorCount;
         FocalCount = focalCount;
-        DetectorOffsetsRad = Enumerable.Range(0, detectorCount).Select(k => ((k + 0.5) / detectorCount - 0.5) * channelPitchRad).ToArray();
+        DetectorOffsetsRad = Enumerable.Range(0, detectorCount).Select(k => ((k + 0.5) / detectorCount - 0.5) * apertureRad).ToArray();
         (double[] nodes, double[] weights) = GaussHermite(focalCount);
         double sigma = focalSpotFwhmMm / FwhmPerSigma;
         FocalOffsetsMm = nodes.Select(x => x * sigma).ToArray();

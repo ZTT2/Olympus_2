@@ -145,6 +145,7 @@ public sealed partial class MonteCarloScatter
     private double ResponseAt(double keV)
     {
         double t = keV / ResponseStepKeV;
+        if (t <= 0.0) return _response[0];
         int i = (int)t;
         if (i >= _response.Length - 1) return _response[^1];
         return _response[i] + (t - i) * (_response[i + 1] - _response[i]);
