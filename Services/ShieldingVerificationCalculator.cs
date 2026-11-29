@@ -42,11 +42,11 @@ public sealed partial class VerificationEnergy
     public double? Thickness(string? material, double b) => b >= 1 ? 0 : b <= 0 ? null : _thickness(material, b);
 
     /// <summary>Lead thickness (mm) giving transmission <paramref name="b"/>.</summary>
-    public double? LeadThickness(double b) => Thickness("Lead", b);
+    public double? LeadThickness(double b) => Thickness(ShieldingMaterials.Lead, b);
 
     /// <summary>Lead equivalent (mm) of <paramref name="mm"/> of the material at this energy.</summary>
     public double? LeadEquivalentOf(string? material, double mm) =>
-        IsLead(material) ? mm : Transmission(material, mm) is { } b ? LeadThickness(b) : null;
+        ShieldingMaterials.IsLead(material) ? mm : Transmission(material, mm) is { } b ? LeadThickness(b) : null;
 
     /// <summary>Where the material's curve comes from (for reports), or null.</summary>
     public string? DataSource(string? material) => _source(material);
@@ -63,9 +63,9 @@ public sealed partial class VerificationEnergy
     {
         var table = NcrpTableA1.KvpValues;
         var nearest = table.OrderBy(k => Math.Abs(k - kvp)).ThenBy(k => k).First();
-        var used = NcrpTableA1.Get(nearest, "Lead") is not null
+        var used = NcrpTableA1.Get(nearest, ShieldingMaterials.Lead) is not null
             ? nearest
-            : table.Where(k => k > nearest && NcrpTableA1.Get(k, "Lead") is not null).DefaultIfEmpty(nearest).First();
+            : table.Where(k => k > nearest && NcrpTableA1.Get(k, ShieldingMaterials.Lead) is not null).DefaultIfEmpty(nearest).First();
         var notes = new List<string>();
         if (used != nearest)
             notes.Add($"Table A.1 has no lead fit at {nearest.ToString(CultureInfo.InvariantCulture)} kVp; NCRP 147 Table A.1 at {used.ToString(CultureInfo.InvariantCulture)} kVp is used");
@@ -79,8 +79,6 @@ public sealed partial class VerificationEnergy
             (material, b) => NcrpTableA1.Get(used, material) is { } f ? ArcherCalculator.Thickness(b, f.Alpha, f.Beta, f.Gamma) : null,
             material => NcrpTableA1.Get(used, material) is null ? null : $"NCRP 147 Table A.1, {used.ToString(CultureInfo.InvariantCulture)} kVp");
     }
-
-    private static bool IsLead(string? material) => string.Equals(material, "Lead", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>The outcome of one measurement point.</summary>

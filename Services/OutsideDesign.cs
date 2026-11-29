@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Olympus_2.Data;
 
 namespace Olympus_2.Services;
 
@@ -21,7 +22,7 @@ public static class OutsideDesign
             return new BarrierResult(null, null, null, null, 0, problem, problem);
         }
 
-        var lead = string.Equals(material, "Lead", StringComparison.OrdinalIgnoreCase);
+        var lead = ShieldingMaterials.IsLead(material);
         double? required = isLead && !lead ? null : mm;
         double? leadEq = isLead || lead ? mm : null;
         var c = CultureInfo.CurrentCulture;

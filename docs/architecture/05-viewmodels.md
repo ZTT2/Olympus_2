@@ -3545,7 +3545,7 @@ The Tasks tab of the Equipment Manager unit view: the unit's non-archived tasks 
 | [IPageScope.cs](#ipagescopecs) | 12 |
 | [LeaveChoice.cs](#leavechoicecs) | 9 |
 | [LeaveScreenViewModel.cs](#leavescreenviewmodelcs) | 50 |
-| [LibraryViewModel.cs](#libraryviewmodelcs) | 481 |
+| [LibraryViewModel.cs](#libraryviewmodelcs) | 503 |
 | [LivePreviewViewModel.cs](#livepreviewviewmodelcs) | 540 |
 | [LivePreviewViewModel.ForEach.cs](#livepreviewviewmodelforeachcs) | 93 |
 | [MakeModelChoices.cs](#makemodelchoicescs) | 60 |
@@ -3731,7 +3731,7 @@ View model of the "Save changes?" leave prompt. Records the first choice only an
 
 ### LibraryViewModel.cs
 
-`ViewModels/Designer/LibraryViewModel.cs` · 481 lines
+`ViewModels/Designer/LibraryViewModel.cs` · 503 lines
 
 View model of the Test Library tab of the Test Suites page (spec stage B 8.4). It lists `TestLibrary` entries (table TestLibrary, via `TestLibrary.List/Save/Update/Rename/Delete/CopyIntoWithPages`, administrator-only writes) with name/test-id and modality filters, edits the selected entry's test in a `TestEditorViewModel` on a JSON-cloned copy, and saves it back after 1 second of inactivity (via an `IDraftTimer`), on selection change, on refresh and on dispose. It also copies a suite test into the library (`SaveToLibrary`) and a library test into the open draft (`AddToSuite`). Holds a leave-check baseline (JSON) for the Edit Test screen. UI-thread only; DB access is synchronous.
 
@@ -3740,7 +3740,7 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `LibraryViewModel()` | - | - | Uses `SuiteDraftViewModel.TimerFactory` to create the delayed-save timer (null in tests/headless). |
 | `LibraryViewModel(timer)` | `timer` (IDraftTimer?) | - | Subscribes `OnTimerTick`, builds `AddToSuiteCommand`, builds `ModalityOptions` ("All modalities" + `Modalities.All`) and calls `Refresh`. |
 | `AllModalities` (const) | - | string | "All modalities". |
-| State properties | - | - | `Entries` (filtered list), `ModalityOptions`, `Selected`, `Editor`, `FilterText`, `ModalityFilter`, `RenameText`, `Notice`, `ConfirmationText`; derived `IsLibraryEmpty`, `HasNoMatches`, `HasSelection`, `HasConfirmation`, `HasUnsavedChanges`, `HasDraft`, `CanAddToSuite`, `HasPendingEdits`; `AddToSuiteCommand`; `CurrentDraft` (Func providing the open draft). |
+| State properties | - | - | `Entries` (filtered list), `ModalityOptions`, `Selected`, `Editor`, `FilterText`, `ModalityFilter`, `RenameText`, `Notice`, `ConfirmationText`; derived `IsLibraryEmpty`, `HasNoMatches`, `HasSelection`, `HasConfirmation`, `HasUnsavedChanges`, `HasDraft`, `CanAddToSuite` (a readable entry and a draft), `CanEditSelected` (a readable entry is selected), `IsSelectedUnreadable` (the selection is an unreadable placeholder, A08-17: only Delete is offered), `HasPendingEdits`; `AddToSuiteCommand`; `CurrentDraft` (Func providing the open draft). |
 | `CurrentDraft` setter | `value` (Func<SuiteDraftViewModel?>?) | - | Stores the provider and calls `RefreshDraftState`. |
 | `OnEditorChanging` | `oldValue`, `newValue` (TestEditorViewModel?) | void | Disposes the editor being replaced. |
 | `ClearFilter` ([RelayCommand]) | - | void | Empties the filter text and resets modality to All. |
@@ -3752,7 +3752,7 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `Refresh` ([RelayCommand], public) | - | void | Flushes pending edit first (on failure warns and returns). Reads `TestLibrary.List()` via `Attempt` (error goes to `Notice`), replaces `_all`, clears `_editingEntry`, rebuilds the list keeping the selection by id. |
 | `ApplyFilter` (private) | - | void | Rebuilds the list unless a rebuild is in progress. |
 | `Rebuild` (private) | `keepId` (int?) - entry id to reselect | void | Filters `_all` by modality (entries with null modality always match) and by name/test id contains (ignore case); keeps an unsaved edited entry visible; refills `Entries` under the `_rebuilding` guard; reselects keepId; calls `SelectionChanged`. |
-| `SelectionChanged` (private) | `value` (LibraryEntry?) | void | No-op if already editing that entry. Flushes the old edit (on failure warns and reselects the old entry); clears confirmation; sets `_editingEntry`, `RenameText`, and creates a new `TestEditorViewModel` over a clone of the entry's test with a `TestEditorContext{Modality}` and a new timer from `SuiteDraftViewModel.TimerFactory`. |
+| `SelectionChanged` (private) | `value` (LibraryEntry?) | void | No-op if already editing that entry. Flushes the old edit (on failure warns and reselects the old entry); clears confirmation; sets `_editingEntry`, `RenameText`, and creates a new `TestEditorViewModel` over a clone of the entry's test with a `TestEditorContext{Modality}` and a new timer from `SuiteDraftViewModel.TimerFactory`; an unreadable entry gets no editor (so Edit Test refuses it). |
 | `OnEditorChanged` (private) | - | void | Editor callback: sets `_dirty`, raises HasUnsavedChanges, starts the 1 s save timer. |
 | `OnTimerTick` (private) | - | void | Stops the timer and flushes. |
 | `Flush` | - | bool - true when nothing is left unsaved | Stops the timer; if dirty, clones the editor's test and calls `TestLibrary.Update(id, name, modality, edited, entry.Pages)` through `Attempt`; on error sets `Notice` and returns false; otherwise stores the copy in the entry and clears dirty. |
@@ -3763,9 +3763,9 @@ View model of the Test Library tab of the Test Suites page (spec stage B 8.4). I
 | `WarnUnsaved` (private) | - | void | Raises a persistent `UserNotices.Warn("Test Library", ...)`. |
 | `Dispose` | - | void | Flushes (warning if refused), unsubscribes the timer tick and disposes the open entry's `Editor` (its timers and picture reads). |
 | `SaveToLibrary` | `test` (SuiteTest), `modality` (string?), `definition` (SuiteDefinition?) - for the pages the test owns/reads | LibraryEntry? - the new selected entry or null on failure | Flushes (a failed flush stops here: warns, keeps the unsaved edit, returns null), names the entry after the test, copies owned pages plus independent copies of shared pages via `PageGuard.OwnedBy`/`TestPageCopier.Copy`, calls `TestLibrary.Save`, clears the filters, reloads the list, selects the new entry and sets a success `Notice`. |
-| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | Flushes (a failed flush warns; the edit stays); `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
+| `AddToSuite` | `entry` (LibraryEntry), `draft` (SuiteDraftViewModel) | SuiteTest? - the added copy or null | An unreadable entry is refused with a notice; otherwise Flushes (a failed flush warns; the edit stays); `TestLibrary.CopyIntoWithPages` (unique id); appends the pages to the draft definition; defaults the section to "General"; inserts after the last test of that section in both `draft.Definition.Tests` and `draft.Tests`; clears the outline filter, rebuilds the outline, selects the copy, calls `draft.MarkChanged`; sets a notice. |
 | `AddSelectedToSuite` (private) | - | void | Command body: adds the selected entry to the current draft if both exist. |
-| `CanRename` / `HasSelected` (private) | - | bool | CanExecute guards. |
+| `CanRename` / `HasSelected` (private) | - | bool | CanExecute guards (Rename needs a readable entry; Delete any selection). |
 | `RenameSelected` ([RelayCommand]) | - | void | Flushes, calls `TestLibrary.Rename(id, trimmed name)`, notices and `Refresh`. |
 | `DeleteSelected` ([RelayCommand]) | - | void | Sets a confirmation question and a deferred action that clears dirty, calls `TestLibrary.Delete`, notices, deselects and refreshes. |
 | `Confirm` / `CancelConfirmation` ([RelayCommand]) | - | void | Yes: clears the question and runs the deferred action. No: clears it and sets "Nothing was changed." |

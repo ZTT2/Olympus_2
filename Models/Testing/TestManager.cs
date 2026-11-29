@@ -346,6 +346,12 @@ public static class TestManager
         transaction.Commit();
     }
 
+    /// <summary>
+    /// A test date as audit text: yyyy-MM-dd in the invariant culture, like every other audit writer (A09-09, decision D13x),
+    /// so the stored text never depends on the user's culture or calendar. Screens keep <see cref="TestSession.TestDateDisplay"/>.
+    /// </summary>
+    private static string AuditDate(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
     /// <summary>Writes the audit entries for a save: a new test, or the changes to an existing one.</summary>
     private static void WriteAudit(SqliteTransaction transaction, TestSession session, TestSession? before, DateTime at)
     {
@@ -353,13 +359,13 @@ public static class TestManager
         if (before is null)
         {
             AuditTrail.Record(transaction, "TestSession", sessionId, AuditTrail.Created, null, null,
-                $"Unit {AuditTrail.UnitLabel(transaction, session.UnitId)}, {session.TestType}, {session.TestDateDisplay}", at);
+                $"Unit {AuditTrail.UnitLabel(transaction, session.UnitId)}, {session.TestType}, {AuditDate(session.TestDate)}", at);
             return;
         }
 
         AuditTrail.RecordChanges(transaction, "TestSession", sessionId, new (string, string?, string?)[]
         {
-            ("TestDate", before.TestDateDisplay, session.TestDateDisplay),
+            ("TestDate", AuditDate(before.TestDate), AuditDate(session.TestDate)),
             ("TestType", before.TestType, session.TestType),
             ("Physicist", before.Physicist, session.Physicist),
             ("ProtocolName", before.ProtocolName, session.ProtocolName),
@@ -480,7 +486,7 @@ public static class TestManager
         if (existing is [{ Signed.Length: > 0 }, ..])
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         var label = existing is [var s, ..]
-            ? $"Unit {AuditTrail.UnitLabel(transaction, s.UnitId)}, {s.Type}, {s.Date?.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}"
+            ? $"Unit {AuditTrail.UnitLabel(transaction, s.UnitId)}, {s.Type}, {(s.Date is { } date ? AuditDate(date) : null)}"
             : null;
         var linkLabel = existing is [var l, ..] ? l.Link : null;   // as LinkRetest names the retest
         if (label is not null)

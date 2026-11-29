@@ -450,7 +450,7 @@ public partial class FloorplanWall : ObservableObject
     }
 
     [ObservableProperty] private string? _barrierType = "Secondary";
-    [ObservableProperty] private string? _material = "Lead";
+    [ObservableProperty] private string? _material = Olympus_2.Data.ShieldingMaterials.Lead;
     [ObservableProperty] private string? _thickness;
     /// <summary>Use factor U (0–1); only used for primary barriers.</summary>
     [ObservableProperty] private double _useFactor = 1;

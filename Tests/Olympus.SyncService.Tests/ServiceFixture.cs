@@ -52,7 +52,7 @@ public sealed class ServiceFixture : IDisposable
 
     private readonly WebApplicationFactory<Program> _factory;
 
-    public ServiceFixture(Action<Dictionary<string, string?>>? configure = null)
+    public ServiceFixture(Action<Dictionary<string, string?>>? configure = null, Action<IServiceCollection>? services = null)
     {
         Folder = Path.Combine(Path.GetTempPath(), "olympus-sync-tests-" + Guid.NewGuid().ToString("N"));
         var settings = new Dictionary<string, string?>
@@ -67,10 +67,11 @@ public sealed class ServiceFixture : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             foreach (var (key, value) in settings) builder.UseSetting(key, value);
-            builder.ConfigureTestServices(services =>
+            builder.ConfigureTestServices(serviceCollection =>
             {
-                services.AddSingleton<TimeProvider>(Time);
-                services.AddTransient<IStartupFilter, FakeConnectionAddress>();
+                serviceCollection.AddSingleton<TimeProvider>(Time);
+                serviceCollection.AddTransient<IStartupFilter, FakeConnectionAddress>();
+                services?.Invoke(serviceCollection);
             });
         });
         Client = _factory.CreateClient();

@@ -52,19 +52,19 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [MeterImport.cs](#meterimportcs) | 132 |
 | [MeterImport.Table.cs](#meterimporttablecs) | 160 |
 | [NmShieldingCalculator.cs](#nmshieldingcalculatorcs) | 165 |
-| [OutsideDesign.cs](#outsidedesigncs) | 31 |
+| [OutsideDesign.cs](#outsidedesigncs) | 32 |
 | [PageCsvFiles.cs](#pagecsvfilescs) | 87 |
 | [PageCsvRows.cs](#pagecsvrowscs) | 56 |
 | [PageCsvText.cs](#pagecsvtextcs) | 21 |
 | [PdfText.cs](#pdftextcs) | 28 |
 | [PhotoLoader.cs](#photoloadercs) | 287 |
-| [RadionuclideData.cs](#radionuclidedatacs) | 338 |
+| [RadionuclideData.cs](#radionuclidedatacs) | 345 |
 | [ReferenceTimes.cs](#referencetimescs) | 39 |
 | [ReportLetterhead.cs](#reportletterheadcs) | 91 |
 | [ShieldingConstants.cs](#shieldingconstantscs) | 561 |
 | [ShieldingReportService.cs](#shieldingreportservicecs) | 700 |
 | [ShieldingReportService.LeadEquivalent.cs](#shieldingreportserviceleadequivalentcs) | 31 |
-| [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 409 |
+| [ShieldingVerificationCalculator.cs](#shieldingverificationcalculatorcs) | 407 |
 | [ShieldingVerificationReportService.cs](#shieldingverificationreportservicecs) | 173 |
 | [ShieldingVerificationSections.cs](#shieldingverificationsectionscs) | 220 |
 | [StartupTasks.cs](#startuptaskscs) | 73 |
@@ -708,13 +708,13 @@ Nuclear medicine and PET shielding by the AAPM TG-108 method for one barrier. Fo
 
 ### OutsideDesign.cs
 
-`Services/OutsideDesign.cs` · 31 lines
+`Services/OutsideDesign.cs` · 32 lines
 
 Barrier "calculation" for designs done by someone else: the requirement is the free text the outside designer wrote (for example "1/16 in Pb", "6 in concrete"). Parsed with `ThicknessParser`; a lead-equivalent figure on a non-lead material is kept as the lead equivalent only.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `OutsideDesign.RequirementFrom` | `text` (string?), `material` (string?) | BarrierResult | Blank text: result with only a note. Unparseable: failed result with an example message. Otherwise required thickness = mm unless it is a Pb figure on a non-lead material (then null), lead equivalent = mm when the text is Pb or the barrier is lead, and a detail line quoting the requirement. |
+| `OutsideDesign.RequirementFrom` | `text` (string?), `material` (string?) | BarrierResult | Blank text: result with only a note. Unparseable: failed result with an example message. Otherwise required thickness = mm unless it is a Pb figure on a non-lead material (then null), lead equivalent = mm when the text is Pb or the barrier is lead (exact name "Lead", `ShieldingMaterials.IsLead`, D13x), and a detail line quoting the requirement. |
 
 ### PageCsvFiles.cs
 
@@ -791,7 +791,7 @@ Static cache of width-limited decoded photos, bounded by entry count (128, enoug
 
 ### RadionuclideData.cs
 
-`Services/RadionuclideData.cs` · 338 lines
+`Services/RadionuclideData.cs` · 345 lines
 
 Radionuclide data for shielding and verification. `Radionuclide` is the runtime object: the built-in `RadionuclideTable` entry merged with overrides/additions from `radionuclide-data.json` in the app folder (half-life, exposure-rate constant Gamma, lead HVL/QVL/TVL/CVL/MVL layers, Archer fits per material, a tabulated effective dose-rate constant). It provides decay, activity-at-time, air-kerma rates, and broad-beam transmission/thickness for a material (Archer fit, or interpolation of lead layers). `RadionuclideDataService` loads and caches the merged list and the file's status (static `_current`, first-use load, lock-free `Interlocked.CompareExchange`; `Reload` replaces it, also from Settings › About › Reload); the loader writes a JSON template file when none exists. Since A14-22 (`RadionuclideDataService.File.cs`) the file is read tolerantly, like `phantom-materials.json`: names ignore case, comments and trailing commas are allowed, each bad entry is reported and skipped while the rest are kept, unknown members are reported, not rejected. A file that cannot be parsed at all blocks everything that uses radionuclide data (`Get` returns null; NM shielding, NM design reports, NM design saves, check-source evaluation, the survey planner, check-source decay) until it is fixed or removed and reloaded; demo data runs inside `UseBuiltInTable()` and never sees the block. The reader before A14-22 is kept as `LegacyRead` so the nuclides whose values now differ (`FileStatus.Changes`) are computed on every load, never stored. Override DTOs (`RadionuclideOverride`, `RadionuclideFitOverride`, `RadionuclideDataFile`) mirror the JSON.
 
@@ -808,13 +808,12 @@ Radionuclide data for shielding and verification. `Radionuclide` is the runtime 
 | `ActivityAtDay` | `activity`, `referenceDate`, `at` | double | Decay over the plain difference of the two values (24 h per day) when a time of day is missing. |
 | `ToUtc` | `local` (DateTime), `zone` (TimeZoneInfo) | DateTime | UTC of a local wall-clock time; UTC input is returned as is; a time skipped by the spring change uses the standard offset; an ambiguous autumn time is taken as standard time. |
 | `AirKermaRate` | `activityMBq`, `distanceMetres` (double) | double? | k * A / d^2 in uGy/h; null when no constant or distance <= 0. |
-| `HasData` | `material` (string?) | bool | An Archer fit exists, or the material is lead and lead layers exist. |
+| `HasData` | `material` (string?) | bool | An Archer fit exists, or the material is lead and lead layers exist. The material must be a listed name spelled exactly (`ShieldingMaterials.TryGet` / `IsLead`, D13x), here and in `DataSource`, `Transmission` and `Thickness`, although `Fits` ignores case for the file reader. |
 | `DataSource` | `material` (string?) | string? | Source text of the curve ("(user-entered)" marked), or Smith & Stabin lead layers, or null. |
 | `Transmission` | `material` (string?), `thicknessMm` (double) | double? | Null for no material/negative thickness/no data; 1 at zero; Archer transmission, or lead-layer interpolation. |
 | `Thickness` | `material` (string?), `b` (double) | double? | Null for b <= 0 or no data; 0 for b >= 1; inverse Archer or inverse lead-layer interpolation. |
 | `LeadEquivalent` | `b` (double) | double? | `Thickness("Lead", b)`. |
 | `LeadEquivalentOf` | `material`, `thicknessMm` | double? | Lead thickness giving the same transmission as the material at this nuclide's energy. |
-| `IsLead` | `material` (string) | bool | Case-insensitive "Lead". |
 | `LayerX` / `LayerLogB` | lead layers | double[] | Thickness nodes (0, HVL, QVL, TVL, CVL, MVL) and ln of the matching transmissions (1, 1/2, 1/4, 1/10, 1/100, 1/1000). |
 | `LayerTransmission` | `l` (LeadLayers), `x` (double mm) | double | ln B linear in x between nodes; beyond the MVL the last slope continues. |
 | `LayerThickness` | `l`, `b` (double) | double | Inverse of `LayerTransmission`. |
@@ -947,7 +946,7 @@ The shielding report's lead-equivalent correction notes (WP-01a). The report rec
 
 ### ShieldingVerificationCalculator.cs
 
-`Services/ShieldingVerificationCalculator.cs` · 409 lines
+`Services/ShieldingVerificationCalculator.cs` · 407 lines
 
 The pure calculation for a shielding verification (no database or UI). It declares `VerificationEnergy` (the photon energy a verification measures at: a check-source nuclide's transmission curves or an NCRP 147 Table A.1 kVp column), the `PointEvaluation` record and the static `ShieldingVerificationCalculator`. It converts open and shielded readings (net of background, with inverse-square correction and Currie detection limit in count mode) into a transmission, infers a lead equivalent at the check energy, compares it with the specified thickness (pass fraction), and rolls points up to barriers (with the inspection and void-test sections from `ShieldingVerificationSections`) and to the verification. `Evaluate` writes results back onto the model objects. Used by the verification editor view model, the survey planner and tests.
 
@@ -959,11 +958,10 @@ The pure calculation for a shielding verification (no database or UI). It declar
 | `VerificationEnergy.Transmission` | `material` (string?), `mm` (double) - thickness | double? - transmission 0..1 or null without data | Returns 1 for `mm <= 0`, otherwise the delegate |
 | `VerificationEnergy.Thickness` | `material` (string?), `b` (double) - transmission | double? - thickness (mm) | 0 when `b >= 1`; null when `b <= 0` or no data; else the delegate |
 | `VerificationEnergy.LeadThickness` | `b` (double) | double? | `Thickness("Lead", b)` |
-| `VerificationEnergy.LeadEquivalentOf` | `material` (string?), `mm` (double) | double? - mm Pb | Lead is returned as is (case-insensitive); otherwise transmission through the material converted to the lead thickness with that transmission |
+| `VerificationEnergy.LeadEquivalentOf` | `material` (string?), `mm` (double) | double? - mm Pb | Lead is returned as is (exact name, `ShieldingMaterials.IsLead`, D13x); otherwise transmission through the material converted to the lead thickness with that transmission |
 | `VerificationEnergy.DataSource` | `material` (string?) | string? | Where the curve comes from, for reports |
 | `VerificationEnergy.ForNuclide` | `nuclide` (Radionuclide) | VerificationEnergy | Wraps the nuclide's `Transmission`/`Thickness`/`DataSource`; notes user-entered values |
 | `VerificationEnergy.ForKvp` | `kvp` (int) | VerificationEnergy | Chooses the nearest tabulated kVp in `NcrpTableA1.KvpValues` (ties go to the lower); a row without a lead fit (40, 45 kVp) moves to the next row with one (50 kVp, M07-4), never the 35 kVp molybdenum row; builds notes (not tabulated, molybdenum anode, broad beams) and Archer-equation delegates using the table's alpha/beta/gamma |
-| `VerificationEnergy.IsLead` | `material` (string?) | bool | Case-insensitive "Lead" test |
 | `PointEvaluation` (record) | - | - | Fields: Result, Reason, Transmission, InferredLeadEquivalent, SpecifiedLeadEquivalent, BelowDetection, MeetsRequired, ExpectedOpenReading, Warnings |
 | `ShieldingVerificationCalculator` (static class) | - | - | The calculation entry points |
 | `ShieldingVerificationCalculator.EnergyFor` | `v` (ShieldingVerification), `problem` (out string?) | VerificationEnergy? | X-ray: `ForKvp` when `XrayKvp > 0`, else problem "Enter the beam kVp."; check source: needs a nuclide known to `RadionuclideDataService` else a problem message |

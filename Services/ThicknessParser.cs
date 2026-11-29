@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Olympus_2.Data;
 
 namespace Olympus_2.Services;
 
@@ -202,13 +203,13 @@ public static partial class ThicknessParser
     public static Additional? AdditionalNeeded(string? existing, double? required, double? requiredLead, string? material)
     {
         if (required is not { } req) return null;
-        if (string.IsNullOrWhiteSpace(existing)) return new Additional(Math.Max(0, req), material == "Lead");
+        if (string.IsNullOrWhiteSpace(existing)) return new Additional(Math.Max(0, req), ShieldingMaterials.IsLead(material));
         if (!TryParse(existing, out var have, out var isLead)) return null;
 
-        if (isLead && material != "Lead")
+        if (isLead && !ShieldingMaterials.IsLead(material))
             return requiredLead is { } pb ? new Additional(Math.Max(0, pb - have), true) : null;
 
-        return new Additional(Math.Max(0, req - have), material == "Lead");
+        return new Additional(Math.Max(0, req - have), ShieldingMaterials.IsLead(material));
     }
 
     /// <summary>An ASCII number with a dot or comma decimal; null when it can't be read or isn't finite.</summary>

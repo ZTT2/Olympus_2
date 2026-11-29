@@ -2350,7 +2350,7 @@ Code-behind that handles only the week strip's drag and drop: a board card dragg
 | [InputPagesScreen.axaml.cs](#inputpagesscreenaxamlcs) | 41 |
 | [LeaveScreenView.axaml](#leavescreenviewaxaml) | 36 |
 | [LeaveScreenView.axaml.cs](#leavescreenviewaxamlcs) | 13 |
-| [LibraryPane.axaml](#librarypaneaxaml) | 98 |
+| [LibraryPane.axaml](#librarypaneaxaml) | 105 |
 | [LibraryPane.axaml.cs](#librarypaneaxamlcs) | 13 |
 | [LivePreviewPane.axaml](#livepreviewpaneaxaml) | 160 |
 | [LivePreviewPane.axaml.cs](#livepreviewpaneaxamlcs) | 28 |
@@ -2566,7 +2566,7 @@ Code-behind; only initialises the component.
 
 ### LibraryPane.axaml
 
-`Views/Designer/LibraryPane.axaml` · 98 lines
+`Views/Designer/LibraryPane.axaml` · 105 lines
 
 The Test Library tab, bound to `LibraryViewModel` (namespace `Olympus_2.Views.Designer`). A header with title, lead and a Refresh button; a panel below holds a Tests heading, a filter box (`FilterBox`, `FilterText`) and a modality `ComboBox` (`ModalityBox`, `ModalityOptions`/`ModalityFilter`), then the selected-entry block (visible while `HasSelection`: rename box with Rename, Edit Test which runs `EditLibraryTestCommand` of the `TestSuitesView` ancestor with `Selected`, Add To Suite, a Delete button, a delete confirmation panel with Delete Test and Cancel, the `Notice` and a hint that Add To Suite needs an open draft), and finally the list (`EntryList` of `LibraryEntry`: name, id, modality) with empty states for an empty library and for no filter matches (Clear Filter).
 
@@ -2574,11 +2574,12 @@ The Test Library tab, bound to `LibraryViewModel` (namespace `Olympus_2.Views.De
 |---|---|---|
 | Refresh | `RefreshCommand` | reload the library |
 | `FilterBox`, `ModalityBox` | `FilterText`, `ModalityOptions`, `ModalityFilter` | narrow the list |
-| `RenameBox`, Rename | `RenameText`, `RenameSelectedCommand` | rename the entry in the library |
-| Edit Test | ancestor `EditLibraryTestCommand`, `Selected` | open the library test in the Edit Test screen |
+| `RenameBox`, Rename | `RenameText`, `RenameSelectedCommand`, `CanEditSelected` | rename the entry in the library |
+| Edit Test | ancestor `EditLibraryTestCommand`, `Selected`, `CanEditSelected` | open the library test in the Edit Test screen |
+| `UnreadableNote` | `Selected.UnreadableMessage`, `IsSelectedUnreadable` | under an unreadable entry: it can only be deleted (A08-17) |
 | Add To Suite | `AddToSuiteCommand`, `HasDraft` | copy the entry into the open draft |
 | Delete / confirmation | `DeleteSelectedCommand`, `HasConfirmation`, `ConfirmationText`, `ConfirmCommand`, `CancelConfirmationCommand` | delete with a confirm step |
-| `EntryList` | `Entries`, `Selected` | the saved tests |
+| `EntryList` | `Entries`, `Selected` | the saved tests; an unreadable entry (`IsUnreadable`) is greyed (name in `MutedColor`) with "Can't be read" in place of its test id |
 | `EmptyState`, `NoMatchState`, `ClearFilterButton` | `IsLibraryEmpty`, `HasNoMatches`, `ClearFilterCommand` | empty messages |
 | `SelectionEmptyState` | `HasSelection` | "Select a test" hint |
 

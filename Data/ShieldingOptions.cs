@@ -35,11 +35,11 @@ public static class ShieldingOptions
 
     public static readonly string[] BarrierTypes = { "Primary", "Secondary" };
 
-    public static readonly string[] Materials =
-        { "Lead", "Concrete", "Gypsum Wallboard", "Steel", "Plate Glass", "Wood", "Other" };
+    /// <summary>The barrier materials of the drop-down list (<see cref="ShieldingMaterials.All"/>), matched by exact spelling.</summary>
+    public static readonly string[] Materials = ShieldingMaterials.All;
 
     /// <summary>Materials with Archer transmission parameters (everything except "Other").</summary>
-    public static readonly string[] CalculationMaterials = Materials.Where(m => m != "Other").ToArray();
+    public static readonly string[] CalculationMaterials = Materials.Where(m => !ShieldingMaterials.Is(m, ShieldingMaterials.Other)).ToArray();
 
     /// <summary>Workload distributions as named in NCRP Report No. 147.</summary>
     public static readonly string[] WorkloadDistributions =

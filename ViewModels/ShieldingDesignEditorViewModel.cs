@@ -99,7 +99,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         {
             Name = $"Barrier {Barriers.Count + 1}",
             BarrierType = "Secondary",
-            Material = "Lead",
+            Material = ShieldingMaterials.Lead,
             DesignGoalText = Format(0.02) // uncontrolled area default; change to 0.1 for controlled areas
         });
         UpdateRowLocks();
