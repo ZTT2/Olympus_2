@@ -27,7 +27,6 @@ public class NmShieldingTests
         Assert.False(f18.DoseRateFromAirKerma);
         Assert.True(f18.IsPositronEmitter);
         Assert.Equal(0.092, f18.DefaultBodyTransmission * 0.143, 9);
-        Assert.Contains("TG-108", f18.DoseRateConstantSource);
 
         var tc = RadionuclideDataService.Get("Tc-99m")!;
         Assert.True(tc.DoseRateFromAirKerma);
@@ -197,7 +196,6 @@ public class NmShieldingTests
             var tc = RadionuclideDataService.Get("Tc-99m")!;
             Assert.Equal(0.0203, tc.DoseRateConstant);
             Assert.False(tc.DoseRateFromAirKerma);
-            Assert.Contains("user-entered", tc.DoseRateConstantSource);
             Assert.True(tc.HasUserEnteredValues);
         }
         finally

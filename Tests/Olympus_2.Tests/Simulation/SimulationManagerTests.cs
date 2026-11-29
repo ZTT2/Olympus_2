@@ -50,8 +50,8 @@ public class SimulationManagerTests
 
         SimulationManager.Rename(id, "ACR CT 100 kV");
         SimulationManager.Rename(id, "ACR CT 100 kV");   // unchanged: no entry
-        SimulationManager.Acquire(id);
-        SimulationManager.Complete(id, rawBytes: 1234, fingerprintJson: "{\"f\":1}", durationSeconds: 2.5);
+        SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
+        SimulationManager.Complete(id, rawBytes: 1234, fingerprintJson: "{\"f\":1}", durationSeconds: 2.5, by: GlobalConfig.currentUser);
         Assert.Equal(afterCreate + 2, Audit(id).Count);
         Assert.Contains(Audit(id), e => e.Field == "State" && e.OldValue == "Draft" && e.NewValue == "Running");
         Assert.Contains(Audit(id), e => e.Field == "Name" && e.OldValue == "ACR CT 120 kV" && e.NewValue == "ACR CT 100 kV");
@@ -74,16 +74,16 @@ public class SimulationManagerTests
         using var db = TestDatabase.Create();
         var study = Study("S");
         var id = SimulationManager.CreateStudy(study);
-        SimulationManager.Acquire(id);
+        SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
         Assert.Equal(SimulationManager.NotDraftMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.SaveDraft(study)).Message);
-        Assert.Equal(SimulationManager.CannotAcquireMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.Acquire(id)).Message);
+        Assert.Equal(SimulationManager.CannotAcquireMessage, Assert.Throws<InvalidOperationException>(() => SimulationManager.Acquire(id, by: GlobalConfig.currentUser)).Message);
 
-        SimulationManager.Fail(id, "Out of memory");
+        SimulationManager.Fail(id, "Out of memory", by: GlobalConfig.currentUser);
         Assert.Equal("Out of memory", SimulationManager.Get(id)!.Error);
-        SimulationManager.Acquire(id);
+        SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
         Assert.Null(SimulationManager.Get(id)!.Error);
         Assert.Equal(SimulatedStudyState.Running, SimulationManager.Get(id)!.State);
-        Assert.Throws<InvalidOperationException>(() => SimulationManager.Complete(999, 0, null, 0));
+        Assert.Throws<InvalidOperationException>(() => SimulationManager.Complete(999, 0, null, 0, by: GlobalConfig.currentUser));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class SimulationManagerTests
         As(Pat, () =>
         {
             id = SimulationManager.CreateStudy(Study("Pat's study"));
-            reconId = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Standard" });
+            reconId = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Standard" }, by: GlobalConfig.currentUser);
         });
 
         GlobalConfig.currentUser = Sam;
@@ -150,8 +150,8 @@ public class SimulationManagerTests
         using var db = TestDatabase.Create();
         var id = SimulationManager.CreateStudy(Study("S"));
         var first = new SimulationReconstruction { StudyId = id, Name = "Standard", SizeBytes = 10, FileCount = 2 };
-        SimulationManager.AddReconstruction(first);
-        var second = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Bone" });
+        SimulationManager.AddReconstruction(first, by: GlobalConfig.currentUser);
+        var second = SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Bone" }, by: GlobalConfig.currentUser);
         Assert.True(first.IsDefault);
         Assert.Equal($"Simulation/Studies/{first.Uid}", first.Path);
         Assert.Equal(first.Id, SimulationManager.Reconstructions(id).Single(r => r.IsDefault).Id);
@@ -171,7 +171,7 @@ public class SimulationManagerTests
         var study = Study("S");
         var id = SimulationManager.CreateStudy(study);
         var recon = new SimulationReconstruction { StudyId = id, Name = "Standard" };
-        SimulationManager.AddReconstruction(recon);
+        SimulationManager.AddReconstruction(recon, by: GlobalConfig.currentUser);
         var store = SimulationStore.Default;
         Directory.CreateDirectory(store.RawDataFolder(study.Uid));
         File.WriteAllText(Path.Combine(store.RawDataFolder(study.Uid), "a.osim"), "x");

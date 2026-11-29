@@ -27,6 +27,16 @@ public static class PasswordHasher
     private const int MinIterations = 1_000;
     private const int MaxIterations = 10_000_000;
 
+    /// <summary>
+    /// A stored value that no password matches: hash-shaped (so <see cref="IsHash"/> is true and a start-up upgrade of
+    /// plain-text passwords leaves it alone), with a zero salt and a zero hash that PBKDF2 does not produce in practice.
+    /// It has the <see cref="DefaultIterations"/> work factor, so checking a password against it takes as long as against a
+    /// real hash (no timing tells a pulled account apart) and it never needs a rehash. The sync applier writes it as the
+    /// local password of an account pulled to an installation, because password hashes never sync (Q20): signing in there
+    /// needs the server.
+    /// </summary>
+    public const string Unusable = Prefix + "600000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
     /// <summary>Work factor for new hashes. The test suite lowers it to keep tests fast.</summary>
     public static int Iterations { get; set; } = DefaultIterations;
 

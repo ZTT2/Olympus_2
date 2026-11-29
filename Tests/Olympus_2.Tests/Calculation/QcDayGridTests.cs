@@ -161,10 +161,10 @@ public class QcDayGridTests
         var passAfterFail = new[] { Rec(1, 1, Today, 3, QualityControl.Fail), Rec(2, 1, Today, 1.5, QualityControl.Pass) };
         var failYesterday = new[] { Rec(1, 1, Today.AddDays(-1), 3, QualityControl.Fail) };
 
-        Assert.True(QcDayGrid.IsOutOfLimit(Daily(), failToday, Today));
-        Assert.False(QcDayGrid.IsOutOfLimit(Daily(), passAfterFail, Today));
-        Assert.False(QcDayGrid.IsOutOfLimit(Daily(), failYesterday, Today));
-        Assert.True(QcDayGrid.IsOutOfLimit(Weekly(1), failYesterday, Today));   // weekly: Thursday is this week
+        Assert.True(QcStanding.LatestInPeriodFailed(Daily(), failToday, Today));
+        Assert.False(QcStanding.LatestInPeriodFailed(Daily(), passAfterFail, Today));
+        Assert.False(QcStanding.LatestInPeriodFailed(Daily(), failYesterday, Today));
+        Assert.True(QcStanding.LatestInPeriodFailed(Weekly(1), failYesterday, Today));   // weekly: Thursday is this week
 
         Assert.Equal("Out of limit today", QcDayGrid.StateText(Daily(), QcDueState.Done, outOfLimit: true));
         Assert.Equal("Out of limit this week", QcDayGrid.StateText(Weekly(), QcDueState.Done, outOfLimit: true));

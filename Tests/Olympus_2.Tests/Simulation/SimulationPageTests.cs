@@ -40,9 +40,9 @@ public class SimulationPageTests
     {
         var id = SimulationManager.CreateStudy(Study(name));
         if (state == SimulatedStudyState.Draft) return id;
-        SimulationManager.Acquire(id);
-        if (state == SimulatedStudyState.Complete) SimulationManager.Complete(id, rawBytes: 10, fingerprintJson: "{}", durationSeconds: 1);
-        if (state == SimulatedStudyState.Failed) SimulationManager.Fail(id, "The scatter stage ran out of memory.");
+        SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
+        if (state == SimulatedStudyState.Complete) SimulationManager.Complete(id, rawBytes: 10, fingerprintJson: "{}", durationSeconds: 1, by: GlobalConfig.currentUser);
+        if (state == SimulatedStudyState.Failed) SimulationManager.Fail(id, "The scatter stage ran out of memory.", by: GlobalConfig.currentUser);
         if (state == SimulatedStudyState.Interrupted) SimulationManager.InterruptRunning();
         return id;
     });

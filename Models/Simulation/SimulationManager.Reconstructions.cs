@@ -34,12 +34,8 @@ public static partial class SimulationManager
     /// Registers a reconstruction of a study (its files are moved into place by <see cref="SimulationStore"/> after this
     /// commits). It gets a new Uid when it has none and the folder <c>Simulation/Studies/&lt;Uid&gt;</c>; the study's first
     /// reconstruction, or one marked <see cref="SimulationReconstruction.IsDefault"/>, becomes the default. Not audited.
-    /// Returns its id.
+    /// Returns its id. Made for <paramref name="by"/>, the account a simulation job captured.
     /// </summary>
-    /// <exception cref="UnauthorizedAccessException">A client account is signed in.</exception>
-    public static int AddReconstruction(SimulationReconstruction reconstruction) => AddReconstruction(reconstruction, GlobalConfig.currentUser);
-
-    /// <summary>Registers a reconstruction for <paramref name="by"/> (a simulation job's captured account); otherwise as <see cref="AddReconstruction(SimulationReconstruction)"/>.</summary>
     /// <exception cref="UnauthorizedAccessException"><paramref name="by"/> is a client account.</exception>
     public static int AddReconstruction(SimulationReconstruction reconstruction, User? by)
     {

@@ -35,6 +35,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 | [CtShieldingTests.cs](#ctshieldingtestscs) | 207 |
 | [NcrpTableTests.cs](#ncrptabletestscs) | 214 |
 | [NmShieldingTests.cs](#nmshieldingtestscs) | 231 |
+| [PreshieldingSteelTests.cs](#preshieldingsteeltestscs) | 109 |
 | [QcDayGridTests.cs](#qcdaygridtestscs) | 175 |
 | [QcTrendTests.cs](#qctrendtestscs) | 77 |
 | [RadionuclideDataTests.cs](#radionuclidedatatestscs) | 389 |
@@ -64,7 +65,7 @@ Pure-calculation tests of `ArcherCalculator` (NCRP 147 Archer equation, Table A.
 | `Custom_preshielding_and_use_factor` | N200 W2 d1.5 U0.25, custom pre 0.5 | thickness 0.930668-0.5 |
 | `Preshielding_never_makes_the_requirement_negative` | custom pre 5 mm | Ok, thickness 0 |
 | `Cross_table_preshielding_is_subtracted_for_lead_and_concrete_with_the_lead_equivalent_corrected` | lead and concrete, PreshieldCrossTable | pre used 0.3 (lead)/30 (concrete); lead thickness 2.345288-0.3; concrete's lead-equiv equals lead thickness |
-| `A_material_with_no_tabulated_preshielding_gets_no_credit_and_says_so` | Steel, PreshieldTable | PreshieldingUsed 0; Detail contains "no preshielding credit" |
+| `A_material_with_no_tabulated_preshielding_gets_no_credit_and_says_so` | Wood (Steel until D138), PreshieldTable | PreshieldingUsed 0; Detail contains "no preshielding credit" |
 | `Secondary_kerma_comes_from_table_4_7` (Theory) | secondary, W2.5, components LeakageForwardBackscatter, SideScatter | thickness 0.735226 / 0.623940; Detail "Table 4.7" |
 | `Secondary_leakage_only_needs_no_shielding_here` | component Leakage | Ok; transmission > 1; thickness 0 |
 | `Secondary_kerma_is_scaled_and_ignores_use_factor_and_preshielding` | gypsum, N150 W5 d3 T0.5 P0.1, PreshieldTable | thickness 68.055037; lead equiv 0.230893; PreshieldingUsed 0 |
@@ -175,6 +176,20 @@ Tests `NmShieldingCalculator` (AAPM TG-108 nuclear-medicine shielding) with `Rad
 | `A_weekly_goal_no_practical_thickness_can_meet_is_reported_as_such` | concrete, 1e100 MBq x 1e100 patients | not Ok; thickness null; "No practical thickness of Concrete meets the weekly goal" |
 | `An_hourly_limit_no_practical_thickness_can_meet_is_reported_even_when_the_weekly_goal_is_easy` | T=1e-110, 1e100 MBq, hourly | not Ok "meets 0.02 mSv in any hour"; weekly-only is Ok with thickness 0 |
 
+### PreshieldingSteelTests.cs
+
+`Tests/Olympus_2.Tests/Calculation/PreshieldingSteelTests.cs` · 109 lines
+
+N7 / D138: the steel column of the built-in NCRP 147 Table 4.6 (Table / chest bucky 7 mm, Cross-table 2 mm). Collection "Shielding constants" (reloads the constants file).
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `Primary`, `WithFile`, `SetSteel` helpers | 80 kVp Rad Room primary barrier; a template file rewritten with a Steel value for both table options, deleted and reloaded afterwards | - |
+| `Every_material_but_steel_keeps_its_table_4_6_value_with_each_option` | Template constants | Characterisation (green before D138): lead 0.85/0.3, concrete 72/30, every other material null, None and Custom null |
+| `Steel_with_a_table_option_is_credited_the_built_in_steel_value` (theory) | Steel with Table (7) and Cross-table (2) | `PreshieldingFor` value; `PreshieldingUsed`; thickness = max(0, no-preshielding thickness − value); no "no preshielding credit" note; lead equivalent still credits the receptor's lead value |
+| `A_file_with_the_old_templates_null_steel_takes_the_built_in_values` | File with Steel: null | 7 and 2 mm; Wood still null; the file holds 7 and 2 and no .tmp file is left |
+| `A_number_in_the_file_wins_over_the_built_in_steel_value` | File with Steel 5.5 | 5.5 for both options |
+
 ### QcDayGridTests.cs
 
 `Tests/Olympus_2.Tests/Calculation/QcDayGridTests.cs` · 175 lines
@@ -193,7 +208,7 @@ Tests `QcDayGrid` (QC day/week cell grid for daily and weekly checks) with a fix
 | `A_weekly_check_has_one_cell_per_week_with_its_date_and_value` | one record 11-04 | 2 cells span 7 columns 0,7; first Pass day 11-04 caption "2026-11-04 · 3"; second Due "Due this week" |
 | `A_weekly_check_missed_last_week_marks_only_last_week_missed_over_four_weeks` | Missed, FourWeeks | marks NoRecord,NoRecord,Missed,Due; columns 0,7,14,21; tooltip "Week from 2026-11-02 · Missed" |
 | `Fourteen_and_twenty_eight_day_rows_hold_the_same_records_on_the_same_days` | records 11-03 and 10-20 | 2-week has 1 record cell, 4-week has 2; 11-03 at column 1 vs 15 |
-| `Out_of_limit_is_the_latest_value_of_the_current_period_and_changes_the_status_line` | fail today, pass-after-fail, fail yesterday | IsOutOfLimit true/false/false (daily), true (weekly); StateText strings "Out of limit today/this week", "Done today", "Missed last week", "Due today" |
+| `Out_of_limit_is_the_latest_value_of_the_current_period_and_changes_the_status_line` | fail today, pass-after-fail, fail yesterday | `QcStanding.LatestInPeriodFailed` true/false/false (daily), true (weekly); StateText strings "Out of limit today/this week", "Done today", "Missed last week", "Due today" |
 
 ### QcTrendTests.cs
 
@@ -8439,7 +8454,7 @@ Covers export/import of suites with pages through `SuiteManager.ExportVersion/Im
 | `Export_of_a_draft_says_the_current_schema` | new draft | exported schemaVersion = current |
 | `Import_of_a_schema_4_file_with_pages_creates_a_draft_that_keeps_them` | D2 example import | Draft with current schema, no hash; page kvpRun and 2 override layers kept; save keeps page; publish has no S425 |
 | `Import_of_a_published_schema_3_file_saves_as_the_current_schema_without_a_published_hash` | import of exported schema 3 version | current schema, null hash, Draft; canonical hash equals original |
-| `A_release_bundle_with_a_page_suite_matches_the_content_hash` | schema 4 page suite in a draft release | bundle export without notices; read Ok; item SuiteHash equals version hash |
+| `A_release_bundle_with_a_page_suite_matches_the_content_hash` | schema 4 page suite in a draft release | bundle export; read Ok; item SuiteHash equals version hash |
 | `A_schema_6_file_is_refused_with_the_existing_message` | schemaVersion 6 | single newer-schema error; ImportDraft throws; version count unchanged |
 | `A_bad_page_file_stores_nothing` | unknown page property | ImportDraft throws; no new version |
 | `Library_Save_from_the_suite_screen_keeps_the_pages_of_a_test_with_pages` [AvaloniaFact] | import D2 draft, open in `TestSuitesViewModel`, save selected test to library | exactly one library entry |
@@ -8963,6 +8978,7 @@ Covers the `SyncSchema` catalogue (which tables and columns sync) against a real
 | `Every_table_is_declared_consistently` | each table | one LocalKey on a record table, at most one otherwise; other declaration rules |
 | `A_local_only_column_is_nullable_or_has_a_placeholder` | new DB | each LocalOnly column nullable or has a default placeholder |
 | `Board_decisions_D1_and_D7_are_in_the_catalogue` | DoseReports columns | PatientMRN, PatientName, PatientDOB, Notes are LocalOnly with placeholder "" |
+| `Password_hashes_never_sync_and_a_pulled_account_gets_a_local_password_that_never_verifies` | Users catalogue entry; a Users row inserted with `PasswordHasher.Unusable` | Q20: `Password` LocalOnly with placeholder `Unusable`, `PasswordResetFlag` LocalOnly, no synced password/hash/salt/iteration column; `Unusable` is hash-shaped with the default iterations, needs no rehash and verifies nothing; `UpgradeStoredPasswords` changes 0 rows; `Authenticate` returns null |
 | `Simulated_studies_and_reconstructions_are_local_only_and_the_simulation_definitions_sync` | SimulatedStudies, SimulationReconstructions, definitions | LocalOnlyRows "1 = 1", UidBeforeSync; definitions synced |
 | `Input_pages_add_no_sync_column_and_keep_the_columns_the_sync_needs` | TestResults, TestSuiteVersions | InputData, Definition, SchemaVersion exist; no new page column |
 | `Entity_names_in_the_audit_log_point_at_record_tables` | "Site", "TestResult", "AssetBackup" and others | "Sites"; null for children |
@@ -9053,6 +9069,7 @@ Helpers shared by the test classes (code review WP-40). They replace private cop
 | [PageCsvRowsTests.cs](#pagecsvrowstestscs) | 149 |
 | [PageOpeningTests.cs](#pageopeningtestscs) | 105 |
 | [PageTableImportTests.cs](#pagetableimporttestscs) | 157 |
+| [QcOutOfLimitRuleTests.cs](#qcoutoflimitruletestscs) | 114 |
 | [QualityControlGridTests.cs](#qualitycontrolgridtestscs) | 285 |
 | [QualityControlListTests.cs](#qualitycontrollisttestscs) | 372 |
 | [ReadablePageKeyTests.cs](#readablepagekeytestscs) | 14 |
@@ -9899,6 +9916,19 @@ Covers meter-file import into input page tables (`PageTableViewModel.ImportMeter
 | `Cancel_in_either_picker_or_preview_keeps_values_and_the_previous_undo` | Cancel in the file picker and in the preview | Values "65" kept; previous undo still works (empty after undo) |
 | `File_read_errors_show_a_message_and_read_only_import_refuses_all_calls` | Reader throws; read-only page | Non-empty import notice, nothing stored; read-only command cannot execute and picker never called |
 | `Import_button_is_hidden_in_a_read_only_view` | View with the "Import Meter File…" button | Hidden when read-only, visible otherwise |
+
+### QcOutOfLimitRuleTests.cs
+
+`Tests/Olympus_2.Tests/ViewModels/QcOutOfLimitRuleTests.cs` · 114 lines
+
+WP-34b (A04-12, Q18): the QC grid, the QC page's per-unit count (`QualityControlViewModel.ReadUnits`) and the Dashboard summary (`QualityControl.Summary`) use one out-of-limit rule (`QcStanding.IsOutOfLimit`). Written as characterisation tests green on the old rules; the per-unit and Dashboard expectations then changed with Q18 (old values in comments), the grid's did not.
+
+| Test / helper | Arranges (inputs) | Asserts (expected output) |
+|---|---|---|
+| `AddCheck` helper | Check with limits 1-2, every day a working day | check id |
+| `A_fail_rechecked_and_passed_in_the_same_period_and_a_retired_checks_fail_are_not_out_of_limit` | Today: daily fail then pass, daily fail, retired daily fail, weekly fail then pass; page opened as a physicist | Grid rows and checklist out of limit false/true/false; unit's Failed 1 (was 4); `Summary` out of limit 1 (was 4) |
+| `A_missed_check_that_failed_today_counts_as_missed_not_out_of_limit` | Daily check, Monday recorded, Tuesday not, Wednesday fail | State Missed, not out of limit; unit (0, 1, 0) and `Summary` (0, 1, 0) (out of limit was 1) |
+| `A_daily_checks_fail_yesterday_is_not_out_of_limit_today_but_a_weekly_checks_fail_earlier_this_week_is` | Daily fail Tuesday then pass Wednesday; weekly fail Tuesday | Weekly out of limit, daily not; unit Failed 1 (was 2); `Summary` (0, 0, 1) (was 2) |
 
 ### QualityControlGridTests.cs
 

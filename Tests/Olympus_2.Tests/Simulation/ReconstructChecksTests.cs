@@ -6,6 +6,7 @@ using Olympus_2.Services.Simulation;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels.Simulation;
 using static Olympus_2.Tests.Simulation.JobFixtures;
+using Olympus_2.Data;
 
 namespace Olympus_2.Tests.Simulation;
 
@@ -108,8 +109,8 @@ public class ReconstructChecksTests
         using var jobs = new JobsScope(acquisitions: runner);
         var study = NewStudy("Older physics");
         var old = (Result(Request()).Fingerprint with { PhysicsVersion = "p0-old" }).ToJson();
-        SimulationManager.Acquire(study.Id);
-        SimulationManager.Complete(study.Id, 10, old, 1);
+        SimulationManager.Acquire(study.Id, by: GlobalConfig.currentUser);
+        SimulationManager.Complete(study.Id, 10, old, 1, by: GlobalConfig.currentUser);
         var raw = SimulationStore.Default.RawDataFolder(study.Uid);
         Directory.CreateDirectory(raw);
         await File.WriteAllTextAsync(Path.Combine(raw, SimulationJobs.RawDataFileName), "raw", TestContext.Current.CancellationToken);

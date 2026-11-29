@@ -107,7 +107,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <LucideIcon Kind="TriangleAlert" />
                             <TextBlock x:Name="FailedTotal" Classes="QcCount" Text="{Binding SiteFailed}" />
-                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Out of limit this week" />
+                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Out of limit" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -143,7 +143,8 @@ public class ShieldingConstantsServiceTests
         Assert.Equal(72.0, ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldTable, "Concrete"));
         Assert.Equal(0.3, ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldCrossTable, "Lead"));
         Assert.Equal(30.0, ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldCrossTable, "Concrete"));
-        Assert.Null(ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldTable, "Steel"));
+        Assert.Equal(7.0, ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldTable, "Steel"));   // D138 (was null)
+        Assert.Null(ShieldingConstantsService.PreshieldingFor(ShieldingConstantsService.PreshieldTable, "Wood"));
         Assert.Null(ShieldingConstantsService.PreshieldingFor(null, "Lead"));
     }
 

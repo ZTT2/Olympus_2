@@ -19,6 +19,12 @@ Set them in `appsettings.json`, or as environment variables with `__` for the co
 2. `POST /admin/bootstrap` with the header `X-Setup-Secret: <the secret>` and a JSON body `{"username": "...", "password": "..."}` (password at least 8 characters).
 3. Once any account exists the endpoint answers 409 and nothing else happens. Remove the secret from the configuration afterwards if you like; it is not needed again.
 
+## Passwords stay on the server
+
+The service keeps its own password hash per account (`Accounts.PasswordHash`) for signing in to the service. It never
+sends a hash to a client and never takes one from a client's synced data: `Users.Password` (and `Users.PasswordResetFlag`) is local only in the sync
+catalogue (decision Q20, 28 Nov 2026), so signing in on a new installation needs the server.
+
 ## Reverse proxy (recommended)
 
 Run the service behind a reverse proxy that terminates TLS (nginx, Caddy, IIS ARR), and keep the service itself bound to

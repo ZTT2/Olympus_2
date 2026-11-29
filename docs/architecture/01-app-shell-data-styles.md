@@ -330,7 +330,7 @@ Built-in radionuclide data for check sources and nuclear medicine shielding: hal
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `RadionuclideTable` (static class) | - | - | Built-in data |
-| Source constants | - | `const string` | `Tg108`, `Oumano2025`, `SmithStabin2012`, `Icrp107`, `Tg108DoseRate` |
+| Source constants | - | `const string` | `Tg108`, `Oumano2025`, `SmithStabin2012`, `Icrp107` |
 | `RadionuclideTable.Fit` | `Alpha`, `Beta`, `Gamma` (double), `Source` (string) | readonly record struct | Archer fit with citation |
 | `RadionuclideTable.LeadLayers` | `Hvl`, `Qvl`, `Tvl`, `Cvl`, `Mvl` (double mm) | readonly record struct | Lead thickness for transmission 1/2, 1/4, 1/10, 1/100, 1/1000 |
 | `RadionuclideTable.Entry` | `Name`, `HalfLifeHours`, `ExposureRateConstant`, `Lead`, `Fits` (dictionary), `Note`, `DoseRateConstant` (double?, uSv m2/(MBq h)) | sealed record | One nuclide |

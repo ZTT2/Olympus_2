@@ -124,16 +124,15 @@ public static class ReleaseBundle
     /// <summary>
     /// Builds the bundle of a release: <c>release.json</c> plus, per modality, the suite version's file and, unless the item uses Standard
     /// version 1, the template version's file. Every version must have a content hash (be published or retired). A picture missing from
-    /// the Assets folder is left out of its file and reported in <paramref name="notices"/>.
+    /// the Assets folder stops the export (<see cref="SuiteLifecycleException"/>): a bundle is matched by content hash, so a file that
+    /// lost a picture could never be rebuilt into the same version.
     /// </summary>
     /// <param name="releaseId">The release to export, in any state.</param>
-    /// <param name="notices">Sentences to show after saving (missing pictures); empty when there are none.</param>
-    public static byte[] Export(int releaseId, out IReadOnlyList<string> notices)
+    public static byte[] Export(int releaseId)
     {
         var release = ReleaseManager.GetRelease(releaseId) ?? throw new SuiteLifecycleException("There is no such release.");
         var items = ReleaseManager.GetItems(releaseId);
         if (items.Count == 0) throw new SuiteLifecycleException("A release with no suite versions has nothing to export.");
-        var notes = new List<string>();
         var files = new List<(string Name, byte[] Bytes)>();
         var templateFiles = new Dictionary<int, string>();
         var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
@@ -201,7 +200,6 @@ public static class ReleaseBundle
             foreach (var (name, bytes) in files) Add(zip, name, bytes);
         }
 
-        notices = notes;
         return stream.ToArray();
     }
 

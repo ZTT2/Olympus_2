@@ -64,7 +64,7 @@ public sealed class ReleaseBundleTests : IDisposable
         return (release, template);
     }
 
-    private static byte[] Export(int releaseId) => ReleaseBundle.Export(releaseId, out _);
+    private static byte[] Export(int releaseId) => ReleaseBundle.Export(releaseId);
 
     /// <summary>Opens the bundle's zip, lets the caller change <c>release.json</c>, and returns the new bundle bytes.</summary>
     private static byte[] Edited(byte[] bundle, Action<JsonObject> edit, Func<string, byte[], byte[]?>? replaceEntry = null)

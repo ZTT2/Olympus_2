@@ -106,9 +106,6 @@ public sealed class TransportMaterial
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double Incoherent(double keV) => Lerp(_incoherent, keV);
 
-    /// <summary>Photoelectric mass attenuation coefficient, cm²/g.</summary>
-    public double Photoelectric(double keV) => Lerp(_photoelectric, keV);
-
     /// <summary>
     /// The tables the transport interpolates (read by the GPU twin to upload them): total, coherent and incoherent mass attenuation
     /// (cm²/g) and the coherent and incoherent angular norms on the energy grid; F², S and the F² cumulative on the x grid; and S_max.

@@ -30,7 +30,6 @@ public sealed partial class AnalyticProjectorGpu
         public required uint[] Ints { get; init; }
         public required float[] Physics { get; init; }
         public required uint[] Params { get; init; }
-        public required int SubRays { get; init; }
     }
 
     /// <summary>The tables of <paramref name="request"/> over <paramref name="scene"/>, or null when the GPU can't take it (too many materials, too deep a CSG).</summary>
@@ -118,7 +117,6 @@ public sealed partial class AnalyticProjectorGpu
         return new Tables
         {
             Rays = rays, Primitives = prims.ToArray(), Regions = regions.ToArray(), Ints = ints.ToArray(), Physics = physics, Params = param,
-            SubRays = subRays,
         };
     }
 

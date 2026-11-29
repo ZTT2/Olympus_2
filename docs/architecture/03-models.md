@@ -1414,15 +1414,15 @@ Owner of the `WindowLevelPresets` table (UserID, Modality, Name, Centre, Width, 
 
 | File | Lines |
 |---|---|
-| [QcDayGrid.cs](#qcdaygridcs) | 181 |
+| [QcDayGrid.cs](#qcdaygridcs) | 180 |
 | [QcTrend.cs](#qctrendcs) | 106 |
-| [QcStanding.cs](#qcstandingcs) | 47 |
+| [QcStanding.cs](#qcstandingcs) | 71 |
 | [QcWorkingDays.cs](#qcworkingdayscs) | 58 |
 | [QualityControl.cs](#qualitycontrolcs) | 446 |
 
 ### QcDayGrid.cs
 
-`Models/Qc/QcDayGrid.cs` · 181 lines
+`Models/Qc/QcDayGrid.cs` · 180 lines
 
 Pure builder for the QC page's day grid. Declares `QcMark`, `QcDayCell` and static `QcDayGrid`. The grid is whole Monday-to-Sunday weeks ending with this week (14 days all-units view, 28 days single-unit view). Daily checks get one cell per day; weekly checks one 7-column cell per week. Only yesterday (daily) or last week (weekly) can be "Missed", and only when the check's overall state is Missed; older gaps are "No record".
 
@@ -1439,7 +1439,6 @@ Pure builder for the QC page's day grid. Declares `QcMark`, `QcDayCell` and stat
 | `ValueText` | `value` (double?) | string | Current-culture value or an em dash. |
 | `Cells` | `check`, `state` (QcDueState), `records` (any checks), `today`, `dayCount` | IReadOnlyList of QcDayCell | Filters records to the check (latest per day or week wins, ordered by Performed then Id) and emits record, Future, Due, Missed or NoRecord cells with tooltips; weekly cells carry a caption. |
 | `RecordCell` (private) | `column`, `span`, `record`, `check`, `caption` | QcDayCell | Builds a record cell with tooltip "day . value units . status". |
-| `IsOutOfLimit` | `check`, `records`, `today` | bool | True when the latest record in the current day/week is Fail. |
 | `StateText` | `check`, `state`, `outOfLimit` | string | Status line, e.g. "Done today", "Out of limit this week", "Missed last working day", "Due this week", "Not due today" (`QcDueState.NotDue`). |
 
 ### QcTrend.cs
@@ -1477,14 +1476,16 @@ The working days of a daily QC check as a seven-day bit mask (D128): Monday 1, T
 
 ### QcStanding.cs
 
-`Models/Qc/QcStanding.cs` · 47 lines
+`Models/Qc/QcStanding.cs` · 71 lines
 
-The due and missed rules of QC checks in one pure function (WP-23, A04-11), used by `QualityControl.DueFor`, `QualityControl.Summary` and the QC page's site read (`QualityControl.StandingFor`).
+The due, missed and out-of-limit rules of QC checks in pure functions (WP-23, A04-11; WP-34b, A04-12, Q18), used by `QualityControl.DueFor`, `QualityControl.Summary` (the Dashboard), the QC page's site read (`QualityControl.StandingFor`, `QualityControlViewModel.ReadUnits`'s per-unit counts) and its day grid and checklist.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `QcStanding.WindowStart` | `today` | DateTime | Last week's Monday: the first day the rules look at. |
 | `QcStanding.Evaluate` | `check`, `recordedDays` (days of the check's records), `today` | QcDueState | Weekly: Done if a record falls this week; Missed if last week (from the check's first week) has none. Daily: Done if today has one; Missed if the previous working day (`QualityControl.PreviousDay`) has none. Missed wins over Done; otherwise Due on a working day and NotDue on any other day. |
+| `QcStanding.LatestInPeriodFailed` | `check`, `records` (any checks), `today` | bool | True when the check's latest record (by Performed, then Id) of its current period (today; this Monday-to-Sunday week for a weekly check) is Fail. Was `QcDayGrid.IsOutOfLimit`. |
+| `QcStanding.IsOutOfLimit` | `item` (QcDueItem), `records`, `today` | bool | Q18's one rule: `item.State` is Done and `LatestInPeriodFailed`. A missed check is not out of limit (missed wins); retired checks have no item. |
 
 ### QualityControl.cs
 
@@ -1517,7 +1518,7 @@ Daily and weekly QC checklists per unit. Declares `QcCheck`, `QcRecord`, `QcDueS
 | `DueFor` | `unitId`, `today` | List of QcDueItem | The unit's entry of `StandingFor` without the unit's own records (three queries): each active check's state from `QcStanding.Evaluate` and its last performed day. |
 | `StandingFor` | `unitIds`, `today`, `recordsFrom`, `withUnitRecords` (default true; false reads only the checks' records, through the check index) | QcUnitsStanding | Three queries whatever the number of units (WP-23): the units' active checks (by unit, then `ChecksFor`'s order), every record of those units or their checks from `recordsFrom` (or `QcStanding.WindowStart` when earlier) with no upper bound, and `MAX(PerformedDate)` per active check; states from `QcStanding.Evaluate`. No query for no units. |
 | `PreviousDay` | `check`, `day` | DateTime? | The daily check's last working day before `day`, or null when that is before the check was added. |
-| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last week's Monday), with `QcStanding.Evaluate` (NotDue counts as neither). OutOfLimit counts every Fail record from this Monday. |
+| `Summary` | `today` | (Due, Missed, OutOfLimit) | Dashboard counts from two queries (active checks; records since last week's Monday), with `QcStanding.Evaluate` (NotDue counts as neither). OutOfLimit counts the active checks for which `QcStanding.IsOutOfLimit` holds (Q18, WP-34b; until then every Fail record from this Monday, retired checks included). |
 | `History` | `checkId` | List of QcRecord | All records of a check, oldest first. |
 | `RecordsForSite` | `siteId`, `fromInclusive`, `toExclusive` | List of QcRecord | All records of the site's units in the date range, oldest first, in one read. |
 | `OutOfLimit` | `unitId`, `since` | List of QcRecord | Fail records for the unit since the day, newest first. |
@@ -2193,9 +2194,9 @@ Core of the static partial `SimulationManager`, owner of `SimulatedStudies` (and
 | `SimulationManager.CreateStudy` | `study` | int | Edit access; name and exactly one phantom and one unit source checked; saved links must exist; inserts a Draft with new Uid if none; audits Name, Phantom and SimulatedUnit; fills the object. |
 | `SimulationManager.SaveDraft` | `study` | void | Autosave of the set-up for a Draft only (else `InvalidOperationException`); clears links to deleted phantoms/units; not audited; name unchanged. |
 | `SimulationManager.Rename` | `id`, `name` | void | Renames in any state; no-op if unchanged; audited. |
-| `SimulationManager.Acquire` (2 overloads) | `id`, optional `by` | void | Draft/Failed/Interrupted becomes Running, requiring non-empty snapshots; clears error, completion and duration; audits under the account. |
-| `SimulationManager.Complete` (2 overloads) | `id`, `rawBytes`, `fingerprintJson`, `durationSeconds`, optional `by` | void | Running becomes Complete without a reconstruction row. |
-| `SimulationManager.Fail` (2 overloads) | `id`, `error`, optional `by` | void | Running becomes Failed. |
+| `SimulationManager.Acquire` | `id`, `by` (the job's account; the signed-in overload was removed, A06-12) | void | Draft/Failed/Interrupted becomes Running, requiring non-empty snapshots; clears error, completion and duration; audits under the account. |
+| `SimulationManager.Complete` | `id`, `rawBytes`, `fingerprintJson`, `durationSeconds`, `by` | void | Running becomes Complete without a reconstruction row. Test seam only (production finishes through `CompleteAcquisition`); kept, A06-12. |
+| `SimulationManager.Fail` | `id`, `error`, `by` | void | Running becomes Failed. |
 | `SimulationManager.CompleteIn` | `tx`, args | void | The Complete update within a transaction. |
 | `SimulationManager.Delete` | `id` | void | Checks delete rule and refusal, deletes reconstructions and study, audits; after commit cancels light jobs and deletes study files. |
 | `SimulationManager.ForgetPhantom` / `ForgetSimulatedUnit` | `transaction`, id | void | Null out the study links. |
@@ -2242,7 +2243,7 @@ Partial of `SimulationManager`: reconstructions (rows of `SimulationReconstructi
 | `SimulationManager.Reconstructions` | `studyId` | List<SimulationReconstruction> | A study's reconstructions oldest first. |
 | `SimulationManager.ReconstructionsByStudy` | - | ILookup<int, SimulationReconstruction> | Every reconstruction in one read, keyed by study, oldest first within a study (the Studies list, WP-23). |
 | `SimulationManager.GetReconstruction` | `id` | SimulationReconstruction? | One row. |
-| `SimulationManager.AddReconstruction` (2 overloads) | `reconstruction`, optional `by` (User?) | int | Edit access (for the signed-in or given account); inserts via `InsertReconstruction`; returns the id. |
+| `SimulationManager.AddReconstruction` | `reconstruction`, `by` (User?) | int | Edit access (for the given account); inserts via `InsertReconstruction`; returns the id. |
 | `SimulationManager.InsertReconstruction` | `tx`, `reconstruction` | Func<int> | Checks name and study exists, creates Uid and portable path, applies the default rule (first or marked), inserts; returns a delegate that fills the object after commit. |
 | `SimulationManager.SetDefaultReconstruction` | `id` | void | Makes it the study's default. |
 | `SimulationManager.RenameReconstruction` | `id`, `name` | void | Validates and renames; not audited. |
@@ -3008,7 +3009,7 @@ Release bundles: `*.olympus-release.zip` holding `release.json` (name, notes, an
 | `ReleaseBundle` constants | - | - | `FormatName` "olympus-release-bundle", `ExtensionKind`, `JsonEntryName`, `SchemaVersion` 1, `StandardTemplateText`, `MaxEntryBytes` 64 MB. |
 | `ReleaseBundle.SuggestedFileName` | `releaseName` (string) | string | `Safe(name)` + `.olympus-release.zip`. |
 | `ReleaseBundle.Safe` (private) | `name` | string | Replaces invalid file-name characters, `/`, `\` by `-` and spaces by `-`; "release" when empty. |
-| `ReleaseBundle.Export` | `releaseId` (int), `notices` (out list; always empty) | byte[] - the zip | Loads the release and its items (throws `SuiteLifecycleException` for an unknown or empty release, a vanished or draft suite/template version, or any missing step picture). For each modality (ordinal order) adds `suites/<file>` from `SuiteManager.ExportVersionFile`; adds the template file once per template version (not for Standard); writes `release.json` (format, schema, exportedAt UTC, exportedBy, app version, release name/notes, items). Compresses with Fastest. |
+| `ReleaseBundle.Export` | `releaseId` (int) (the never-filled `notices` out parameter was removed, A08-03) | byte[] - the zip | Loads the release and its items (throws `SuiteLifecycleException` for an unknown or empty release, a vanished or draft suite/template version, or any missing step picture). For each modality (ordinal order) adds `suites/<file>` from `SuiteManager.ExportVersionFile`; adds the template file once per template version (not for Standard); writes `release.json` (format, schema, exportedAt UTC, exportedBy, app version, release name/notes, items). Compresses with Fastest. |
 | `ReleaseBundle.Add` (private) | `zip`, `name`, `bytes` | void | Writes one zip entry. |
 | `ReleaseBundle.Read` | `bundleBytes` (byte[]) | `ReleaseBundleRead` | Never throws (except out of memory): any exception becomes one refusal line. |
 | `ReleaseBundle.ReadCore` (private) | `bundleBytes` | `ReleaseBundleRead` | Checks the `PK` header, unpacks every entry into memory (each <= 64 MB, total <= `ExportEnvelope.MaxTotalBytes`; names normalised to `/`, case-insensitive), parses `release.json` and validates strictly: unknown properties at every level, format, schemaVersion (number, not newer), release name, each item's modality (known, not repeated), suite file+hash (required) and template file+hash(+name) (optional). Errors carry JSON paths; any error returns only errors. |

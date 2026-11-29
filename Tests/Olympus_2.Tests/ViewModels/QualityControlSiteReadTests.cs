@@ -147,7 +147,7 @@ public class QualityControlSiteReadTests
     }
 
     [Fact]
-    public void Out_of_limit_counts_the_units_fails_from_this_Monday_on_including_retired_checks_and_later_days()
+    public void Out_of_limit_counts_only_active_checks_whose_latest_record_of_today_failed_not_every_fail_this_week()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
@@ -167,7 +167,9 @@ public class QualityControlSiteReadTests
 
         var row = Unit(data, unitId);
         Assert.Equal(new List<(int?, QcDueState, DateTime?)> { (output, QcDueState.Done, Monday16) }, Shape(row.Items));
-        Assert.Equal((0, 0, 4), (row.Due, row.Missed, row.Failed));
+        // Q18 (WP-34b): Wednesday's latest Output record passed and the retired check has no standing, so 0 (was 4: every
+        // Fail record of the unit from Monday on, the retired check's and Friday's included).
+        Assert.Equal((0, 0, 0), (row.Due, row.Missed, row.Failed));
         Assert.Equal(new[] { lastWeek.Id, monday.Id, tuesday.Id, tuesdayOutput.Id, wednesday.Id, friday.Id }, data.Records.Select(r => r.Id));
     }
 

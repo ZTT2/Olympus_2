@@ -100,9 +100,9 @@ public static partial class StressData
                 Name = $"ACR CT study {i}", BuiltInPhantomKey = "acr-ct-464@1", PhantomSnapshotJson = phantom,
                 BuiltInUnitKey = "generic-ct-64@1", UnitSnapshotJson = unit, Seed = 1000 + i,
             });
-            SimulationManager.Acquire(id);
-            SimulationManager.Complete(id, rawBytes: 1_000_000, fingerprintJson: "{}", durationSeconds: 30);
-            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Standard" });
+            SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
+            SimulationManager.Complete(id, rawBytes: 1_000_000, fingerprintJson: "{}", durationSeconds: 30, by: GlobalConfig.currentUser);
+            SimulationManager.AddReconstruction(new SimulationReconstruction { StudyId = id, Name = "Standard" }, by: GlobalConfig.currentUser);
             ids.Add(id);
         }
 

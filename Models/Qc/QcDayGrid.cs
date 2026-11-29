@@ -162,20 +162,6 @@ public static class QcDayGrid
     }
 
     /// <summary>
-    /// True when the check's latest record in its current period (today, or this week for a weekly check) is out of
-    /// limit: the check is done, but its status reads "Out of limit today" or "Out of limit this week".
-    /// </summary>
-    public static bool IsOutOfLimit(QcCheck check, IEnumerable<QcRecord> records, DateTime today)
-    {
-        var day = today.Date;
-        var from = check.Frequency == QcCheck.Weekly ? QualityControl.StartOfWeek(day) : day;
-        var to = check.Frequency == QcCheck.Weekly ? from.AddDays(7) : day.AddDays(1);
-        var latest = records.Where(r => r.CheckId == check.Id && r.Performed.Date >= from && r.Performed.Date < to)
-            .OrderBy(r => r.Performed).ThenBy(r => r.Id).LastOrDefault();
-        return latest?.Status == QualityControl.Fail;
-    }
-
-    /// <summary>
     /// A check's status line: Done, Out of limit (done, but the latest value failed), Due or Missed, today or this week, or
     /// Not due today (a daily check on a day that is not one of its working days).
     /// </summary>

@@ -38,8 +38,8 @@ public class PipelineNodeValuesTests
             study.Quality = quality;
             var id = SimulationManager.CreateStudy(study);
             if (fingerprint is null) return id;
-            SimulationManager.Acquire(id);
-            SimulationManager.Complete(id, rawBytes: 10, fingerprintJson: fingerprint, durationSeconds: 1);
+            SimulationManager.Acquire(id, by: GlobalConfig.currentUser);
+            SimulationManager.Complete(id, rawBytes: 10, fingerprintJson: fingerprint, durationSeconds: 1, by: GlobalConfig.currentUser);
             return id;
         }
         finally { GlobalConfig.currentUser = null; }
